@@ -1,0 +1,952 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="de" original="../GitWords.resx">
+    <body>
+      <trans-unit id="BinarySame">
+        <source>{name} is binary, and as the last commit has it</source>
+        <target state="new">{name} is binary, and as the last commit has it</target>
+        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</note>
+      </trans-unit>
+      <trans-unit id="BinaryNew">
+        <source>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</source>
+        <target state="new">{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</target>
+        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</note>
+      </trans-unit>
+      <trans-unit id="BinaryDeleted">
+        <source>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</source>
+        <target state="new">{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</target>
+        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</note>
+      </trans-unit>
+      <trans-unit id="BinaryDiffers">
+        <source>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</source>
+        <target state="new">Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</target>
+        <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</note>
+      </trans-unit>
+      <trans-unit id="NotCommittedYet">
+        <source>Not committed yet</source>
+        <target state="new">Not committed yet</target>
+        <note>What the authors above a stretch of code say where none of its lines is committed.</note>
+      </trans-unit>
+      <trans-unit id="AuthorAndOthers">
+        <source>{author} +{others, number}</source>
+        <target state="new">{author} +{others, number}</target>
+        <note>The authors above a stretch of code: the author of most of its lines, and how many others changed any ("Jane Doe +1").</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleOwnChanges">
+        <source>{name} is a submodule: its own {changes, select, both {modified and untracked files} modified {modified files} other {untracked files}} are committed in it, not here</source>
+        <target state="new">{name} is a submodule: its own {changes, select, both {modified and untracked files} modified {modified files} other {untracked files}} are committed in it, not here</target>
+        <note>Why a change cannot be committed, as the Commit window's tip says it; {name} the submodule's name; {changes} which of its own files changed (both, modified, untracked).</note>
+      </trans-unit>
+      <trans-unit id="Unfiltered">
+        <source>The folder is not trusted: {name} is stored through Git's {filter} filter, which runs only once the folder is trusted</source>
+        <target state="new">The folder is not trusted: {name} is stored through Git's {filter} filter, which runs only once the folder is trusted</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {name} the file's name, {filter} the filter's name (lfs).</note>
+      </trans-unit>
+      <trans-unit id="ModeNowExecutable">
+        <source>File mode changed from 100644 to 100755: now executable</source>
+        <target state="new">File mode changed from 100644 to 100755: now executable</target>
+        <note>A file's mode change, as the status bar says it of the file shown.</note>
+      </trans-unit>
+      <trans-unit id="ModeNoLongerExecutable">
+        <source>File mode changed from 100755 to 100644: no longer executable</source>
+        <target state="new">File mode changed from 100755 to 100644: no longer executable</target>
+        <note>A file's mode change, as the status bar says it of the file shown.</note>
+      </trans-unit>
+      <trans-unit id="ModeChanged">
+        <source>File mode changed from {before} to {after}</source>
+        <target state="new">File mode changed from {before} to {after}</target>
+        <note>A file's mode change, as the status bar says it of the file shown; {before} and {after} the modes as git writes them (100644).</note>
+      </trans-unit>
+      <trans-unit id="RepositoryRefused">
+        <source>Git refuses this folder's repository: {why}</source>
+        <target state="new">Git refuses this folder's repository: {why}</target>
+        <note>Why the folder's Git repository is not read, as the window says it; {why} git's own words, on one line.</note>
+      </trans-unit>
+      <trans-unit id="IndexUnread">
+        <source>git could not read the index</source>
+        <target state="new">git could not read the index</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; git's index could not be listed.</note>
+      </trans-unit>
+      <trans-unit id="MergeCommitsWhole">
+        <source>A merge commits whole files: choose whole files while it is under way</source>
+        <target state="new">A merge commits whole files: choose whole files while it is under way</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; some of a file's lines were chosen while a merge is under way.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSinceChosen">
+        <source>{file} changed since its changes were chosen: stage them again</source>
+        <target state="new">{file} changed since its changes were chosen: stage them again</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="IndexNoTextStage">
+        <source>Git's index has no text of {file}: stage it whole</source>
+        <target state="new">Git's index has no text of {file}: stage it whole</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; staging some of its lines.</note>
+      </trans-unit>
+      <trans-unit id="IndexHoldsNoText">
+        <source>Git's index holds {file} as no text: stage it whole</source>
+        <target state="new">Git's index holds {file} as no text: stage it whole</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; staging some of its lines.</note>
+      </trans-unit>
+      <trans-unit id="IndexNoTextUnstage">
+        <source>Git's index has no text of {file}: unstage it whole</source>
+        <target state="new">Git's index has no text of {file}: unstage it whole</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; unstaging some of its lines.</note>
+      </trans-unit>
+      <trans-unit id="CannotTakeOut">
+        <source>Passenger can't take part of what Git's index holds of {file} out: unstage it whole</source>
+        <target state="new">Passenger can't take part of what Git's index holds of {file} out: unstage it whole</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; unstaging some of its lines.</note>
+      </trans-unit>
+      <trans-unit id="MovedNoneInLastCommit">
+        <source>The last commit has none of the moved files where they were</source>
+        <target state="new">The last commit has none of the moved files where they were</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; committing files moved.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSinceSelected">
+        <source>{file} changed since its changes were selected; review its diff again</source>
+        <target state="new">{file} changed since its changes were selected; review its diff again</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</note>
+      </trans-unit>
+      <trans-unit id="OnlyTextPartial">
+        <source>Only regular text files support partial commits</source>
+        <target state="new">Only regular text files support partial commits</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; committing some of a file's lines.</note>
+      </trans-unit>
+      <trans-unit id="StagedCannotKeep">
+        <source>{file} has staged changes Passenger can't keep beside the ones chosen: commit it whole, or unstage it first</source>
+        <target state="new">{file} has staged changes Passenger can't keep beside the ones chosen: commit it whole, or unstage it first</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</note>
+      </trans-unit>
+      <trans-unit id="DetachedNoBranch">
+        <source>A detached head has no branch to push</source>
+        <target state="new">A detached head has no branch to push</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; Push with no branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="NoLocalChanges">
+        <source>No local changes to save</source>
+        <target state="new">No local changes to save</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; Stash Changes with nothing changed.</note>
+      </trans-unit>
+      <trans-unit id="StashGone">
+        <source>The stash "{stash}" is no longer in the list: it was popped or dropped since the list was read</source>
+        <target state="new">The stash "{stash}" is no longer in the list: it was popped or dropped since the list was read</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleLeft">
+        <source>{name} was left as it is: a submodule's own changes are rolled back in it</source>
+        <target state="new">{name} was left as it is: a submodule's own changes are rolled back in it</target>
+        <note>What Rollback left, as the status bar says it; {name} the submodule's name.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleLeftCheckedOut">
+        <source>{name} was left checked out as it is: a submodule is checked out at the commit recorded only in a trusted folder</source>
+        <target state="new">{name} was left checked out as it is: a submodule is checked out at the commit recorded only in a trusted folder</target>
+        <note>What Rollback left, as the status bar says it; {name} the submodule's name.</note>
+      </trans-unit>
+      <trans-unit id="OutputUnread">
+        <source>git's output could not be read: {why}</source>
+        <target state="new">git's output could not be read: {why}</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalledWhy">
+        <source>git is not installed: {why}</source>
+        <target state="new">git is not installed: {why}</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStart">
+        <source>git could not be started: {why}</source>
+        <target state="new">git could not be started: {why}</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NotRunInGone">
+        <source>git was not run in {folder}, which is not there</source>
+        <target state="new">git was not run in {folder}, which is not there</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {folder} the folder, deleted.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalledInstalls">
+        <source>git is not installed: {command} installs it</source>
+        <target state="new">git is not installed: {command} installs it</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; on macOS; {command} the command that installs it.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalled">
+        <source>git is not installed</source>
+        <target state="new">git is not installed</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</note>
+      </trans-unit>
+      <trans-unit id="FilterUnsaid">
+        <source>The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</source>
+        <target state="new">The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</target>
+        <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; in a folder not trusted.</note>
+      </trans-unit>
+      <trans-unit id="UntrustedManySubmodules">
+        <source>git was not run: the folder is not trusted, and it has more than {most, plural, one {# submodule} other {# submodules}} checked out, whose configurations are each read first</source>
+        <target state="new">git was not run: the folder is not trusted, and it has more than {most, plural, one {# submodule} other {# submodules}} checked out, whose configurations are each read first</target>
+        <note>Why git was not run in a folder not trusted, as a sentence the window shows; {most} how many it reads at most.</note>
+      </trans-unit>
+      <trans-unit id="UntrustedSubmoduleTree">
+        <source>git was not run: the folder is not trusted, and its submodule {repository} names its working tree at {named}</source>
+        <target state="new">git was not run: the folder is not trusted, and its submodule {repository} names its working tree at {named}</target>
+        <note>Why git was not run in a folder not trusted, as a sentence the window shows; {repository} the submodule's folder, {named} the folder its settings name.</note>
+      </trans-unit>
+      <trans-unit id="UntrustedOldGit">
+        <source>git was not run: the folder is not trusted, and this git (one before 2.31) takes no settings from its environment, which keep the programs the repository names from running</source>
+        <target state="new">git was not run: the folder is not trusted, and this git (one before 2.31) takes no settings from its environment, which keep the programs the repository names from running</target>
+        <note>Why git was not run in a folder not trusted, as a sentence the window shows; git is older than 2.31.</note>
+      </trans-unit>
+      <trans-unit id="UntrustedConfigUnread">
+        <source>git was not run: the folder is not trusted, and the configuration of {repository} could not be read: {why}</source>
+        <target state="new">git was not run: the folder is not trusted, and the configuration of {repository} could not be read: {why}</target>
+        <note>Why git was not run in a folder not trusted, as a sentence the window shows; {repository} the repository's folder, {why} git's or the system's words.</note>
+      </trans-unit>
+      <trans-unit id="PlaceKey">
+        <source>the key</source>
+        <target state="new">the key</target>
+        <note>What Git's question asks of, where it names no key: as "Passphrase for the key".</note>
+      </trans-unit>
+      <trans-unit id="PlaceRemote">
+        <source>the remote</source>
+        <target state="new">the remote</target>
+        <note>What Git's question asks of, where it names no address: as "Sign in to the remote".</note>
+      </trans-unit>
+      <trans-unit id="AsksLogin">
+        <source>the login to {place}</source>
+        <target state="new">the login to {place}</target>
+        <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</note>
+      </trans-unit>
+      <trans-unit id="AsksPasswordOf">
+        <source>the password of {user} at {place}</source>
+        <target state="new">the password of {user} at {place}</target>
+        <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {user} the user, {place} the host.</note>
+      </trans-unit>
+      <trans-unit id="AsksPasswordFor">
+        <source>the password for {place}</source>
+        <target state="new">the password for {place}</target>
+        <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</note>
+      </trans-unit>
+      <trans-unit id="AsksPassphrase">
+        <source>the passphrase of key {place}</source>
+        <target state="new">the passphrase of key {place}</target>
+        <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the key's file or id.</note>
+      </trans-unit>
+      <trans-unit id="AsksTrust">
+        <source>whether to trust {place}</source>
+        <target state="new">whether to trust {place}</target>
+        <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</note>
+      </trans-unit>
+      <trans-unit id="AsksAnswer">
+        <source>an answer to "{prompt}"</source>
+        <target state="new">an answer to "{prompt}"</target>
+        <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {prompt} git's own question.</note>
+      </trans-unit>
+      <trans-unit id="NotGiven">
+        <source>{asks} was not given</source>
+        <target state="new">{asks} was not given</target>
+        <note>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com").</note>
+      </trans-unit>
+      <trans-unit id="NotGivenBeforeEnd">
+        <source>{asks} was not given before git ended</source>
+        <target state="new">{asks} was not given before git ended</target>
+        <note>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com"); git ended first.</note>
+      </trans-unit>
+      <trans-unit id="NotGivenFolderClosed">
+        <source>{asks} was not given: its folder was closed first</source>
+        <target state="new">{asks} was not given: its folder was closed first</target>
+        <note>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com"); the window left the folder.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeFolderGone">
+        <source>its folder is gone</source>
+        <target state="new">its folder is gone</target>
+        <note>Why a Git worktree cannot be opened, as a clause after its name ("… cannot be opened: …").</note>
+      </trans-unit>
+      <trans-unit id="KeyFromCommand">
+        <source>the {kind} key {setting} gives</source>
+        <target state="new">the {kind} key {setting} gives</target>
+        <note>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (SSH), {setting} the git setting whose command gives it.</note>
+      </trans-unit>
+      <trans-unit id="NoKey">
+        <source>no key</source>
+        <target state="new">no key</target>
+        <note>The key commits are signed with, as the Commit window names it after "Sign with"; none is set.</note>
+      </trans-unit>
+      <trans-unit id="CommittersKey">
+        <source>the committer's {kind} key</source>
+        <target state="new">the committer's {kind} key</target>
+        <note>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (GPG, X.509); the committer's own.</note>
+      </trans-unit>
+      <trans-unit id="KeyNamed">
+        <source>{kind} key {key}</source>
+        <target state="new">{kind} key {key}</target>
+        <note>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (GPG, SSH, X.509), {key} its file's name, comment or id.</note>
+      </trans-unit>
+      <trans-unit id="CommitSigningSetUp">
+        <source>Commit Signing…</source>
+        <target state="new">Commit Signing…</target>
+        <note>The Git menu's Commit Signing… action, which sets up how commits are signed, as a signing failure names it; as the action's title.</note>
+      </trans-unit>
+      <trans-unit id="NotSigned">
+        <source>The commit was not signed: {why}</source>
+        <target state="new">The commit was not signed: {why}</target>
+        <note>Why a commit was not made, as the Commit window says it; {why} why it was not signed.</note>
+      </trans-unit>
+      <trans-unit id="SignWrongPassphrase">
+        <source>the passphrase given is not that of {key}. Commit again and give its passphrase</source>
+        <target state="new">the passphrase given is not that of {key}. Commit again and give its passphrase</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key ("SSH key id_ed25519").</note>
+      </trans-unit>
+      <trans-unit id="SignKeyMissing">
+        <source>{key} is not there ({setting}). Choose a key in {setUp}</source>
+        <target state="new">{key} is not there ({setting}). Choose a key in {setUp}</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setting} the git setting naming it, {setUp} the Commit Signing… action.</note>
+      </trans-unit>
+      <trans-unit id="SignNoSshKey">
+        <source>git signs with SSH, but no key is set to sign with. Choose one in {setUp}</source>
+        <target state="new">git signs with SSH, but no key is set to sign with. Choose one in {setUp}</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
+      </trans-unit>
+      <trans-unit id="SignNoAgent">
+        <source>{key} is to come from an SSH agent, and no agent holds it. Add it to the agent (ssh-add), or choose its file in {setUp}</source>
+        <target state="new">{key} is to come from an SSH agent, and no agent holds it. Add it to the agent (ssh-add), or choose its file in {setUp}</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setUp} the Commit Signing… action.</note>
+      </trans-unit>
+      <trans-unit id="SignNoGpgsm">
+        <source>gpgsm, which signs with X.509 certificates, is not installed. Install GnuPG's gpgsm, or sign with SSH in {setUp}</source>
+        <target state="new">gpgsm, which signs with X.509 certificates, is not installed. Install GnuPG's gpgsm, or sign with SSH in {setUp}</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
+      </trans-unit>
+      <trans-unit id="SignNoGpg">
+        <source>gpg is not installed. Install GnuPG, or sign with SSH in {setUp}</source>
+        <target state="new">gpg is not installed. Install GnuPG, or sign with SSH in {setUp}</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
+      </trans-unit>
+      <trans-unit id="SignProgramUnrun">
+        <source>the program git signs with could not be run: {said}</source>
+        <target state="new">the program git signs with could not be run: {said}</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {said} git's own words.</note>
+      </trans-unit>
+      <trans-unit id="SignNoSecretKey">
+        <source>there is no secret key for {key}. Import it, or choose another in {setUp}</source>
+        <target state="new">there is no secret key for {key}. Import it, or choose another in {setUp}</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setUp} the Commit Signing… action.</note>
+      </trans-unit>
+      <trans-unit id="SignPassphraseUnasked">
+        <source>the passphrase of {key} could not be asked for. Commit again from Passenger, which asks for it</source>
+        <target state="new">the passphrase of {key} could not be asked for. Commit again from Passenger, which asks for it</target>
+        <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key.</note>
+      </trans-unit>
+      <trans-unit id="SignatureGood">
+        <source>Good {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</source>
+        <target state="new">Good {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); good, by a signer git trusts.</note>
+      </trans-unit>
+      <trans-unit id="SignatureSignerUnlisted">
+        <source>Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: no allowed signers file lists its signer</source>
+        <target state="new">Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: no allowed signers file lists its signer</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); SSH, its signer not listed.</note>
+      </trans-unit>
+      <trans-unit id="SignatureKeyUntrusted">
+        <source>Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key is not trusted</source>
+        <target state="new">Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key is not trusted</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); GPG or X.509, its key not trusted.</note>
+      </trans-unit>
+      <trans-unit id="SignatureUncheckable">
+        <source>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked</source>
+        <target state="new">Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it.</note>
+      </trans-unit>
+      <trans-unit id="SignatureUncheckableAs">
+        <source>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked, as {why}</source>
+        <target state="new">Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked, as {why}</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it, {why} why (git's words, or that the key is not in the keyring).</note>
+      </trans-unit>
+      <trans-unit id="KeyNotInKeyring">
+        <source>the key is not in the keyring</source>
+        <target state="new">the key is not in the keyring</target>
+        <note>Why git cannot check a signature, as a clause after "it cannot be checked, as".</note>
+      </trans-unit>
+      <trans-unit id="SignatureBad">
+        <source>Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the commit is not what was signed</source>
+        <target state="new">Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the commit is not what was signed</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); bad.</note>
+      </trans-unit>
+      <trans-unit id="SignatureExpired">
+        <source>Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</source>
+        <target state="new">Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); expired.</note>
+      </trans-unit>
+      <trans-unit id="SignatureKeyExpired">
+        <source>Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key has expired</source>
+        <target state="new">Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key has expired</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); made by an expired key.</note>
+      </trans-unit>
+      <trans-unit id="SignatureRevoked">
+        <source>Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key was revoked</source>
+        <target state="new">Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key was revoked</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); made by a revoked key.</note>
+      </trans-unit>
+      <trans-unit id="SignatureUnchecked">
+        <source>Unverified {kind} signature: git could not check it</source>
+        <target state="new">Unverified {kind} signature: git could not check it</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git could not check it at all.</note>
+      </trans-unit>
+      <trans-unit id="SignatureUncheckedAs">
+        <source>Unverified {kind} signature: git could not check it, as {why}</source>
+        <target state="new">Unverified {kind} signature: git could not check it, as {why}</target>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git could not check it at all, {why} git's words.</note>
+      </trans-unit>
+      <trans-unit id="RefNameEmpty">
+        <source>{kind, select, branch {Name the branch} remote {Name the remote} other {Name the tag}}</source>
+        <target state="new">{kind, select, branch {Name the branch} remote {Name the remote} other {Name the tag}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag); nothing is typed.</note>
+      </trans-unit>
+      <trans-unit id="RefNameDash">
+        <source>{kind, select, branch {A branch's name cannot begin with a dash} remote {A remote's name cannot begin with a dash} other {A tag's name cannot begin with a dash}}</source>
+        <target state="new">{kind, select, branch {A branch's name cannot begin with a dash} remote {A remote's name cannot begin with a dash} other {A tag's name cannot begin with a dash}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
+      </trans-unit>
+      <trans-unit id="BranchNamedHead">
+        <source>A branch cannot be named HEAD</source>
+        <target state="new">A branch cannot be named HEAD</target>
+        <note>Why git takes no branch of the name typed, as a dialog's refusal.</note>
+      </trans-unit>
+      <trans-unit id="RefNameControl">
+        <source>{kind, select, branch {A branch's name cannot hold a control character} remote {A remote's name cannot hold a control character} other {A tag's name cannot hold a control character}}</source>
+        <target state="new">{kind, select, branch {A branch's name cannot hold a control character} remote {A remote's name cannot hold a control character} other {A tag's name cannot hold a control character}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
+      </trans-unit>
+      <trans-unit id="RefNameSpace">
+        <source>{kind, select, branch {A branch's name cannot hold a space} remote {A remote's name cannot hold a space} other {A tag's name cannot hold a space}}</source>
+        <target state="new">{kind, select, branch {A branch's name cannot hold a space} remote {A remote's name cannot hold a space} other {A tag's name cannot hold a space}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
+      </trans-unit>
+      <trans-unit id="RefNameCharacter">
+        <source>{kind, select, branch {A branch's name cannot hold {character}} remote {A remote's name cannot hold {character}} other {A tag's name cannot hold {character}}}</source>
+        <target state="new">{kind, select, branch {A branch's name cannot hold {character}} remote {A remote's name cannot hold {character}} other {A tag's name cannot hold {character}}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag); {character} what it cannot hold (~, ^, :, ?, *, [, \, @{).</note>
+      </trans-unit>
+      <trans-unit id="RefNameTwoDots">
+        <source>{kind, select, branch {A branch's name cannot hold two dots together} remote {A remote's name cannot hold two dots together} other {A tag's name cannot hold two dots together}}</source>
+        <target state="new">{kind, select, branch {A branch's name cannot hold two dots together} remote {A remote's name cannot hold two dots together} other {A tag's name cannot hold two dots together}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
+      </trans-unit>
+      <trans-unit id="RefNameSlash">
+        <source>{kind, select, branch {A branch's name cannot begin or end with a slash, nor hold two together} remote {A remote's name cannot begin or end with a slash, nor hold two together} other {A tag's name cannot begin or end with a slash, nor hold two together}}</source>
+        <target state="new">{kind, select, branch {A branch's name cannot begin or end with a slash, nor hold two together} remote {A remote's name cannot begin or end with a slash, nor hold two together} other {A tag's name cannot begin or end with a slash, nor hold two together}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
+      </trans-unit>
+      <trans-unit id="RefNameEndDot">
+        <source>{kind, select, branch {A branch's name cannot end with a dot} remote {A remote's name cannot end with a dot} other {A tag's name cannot end with a dot}}</source>
+        <target state="new">{kind, select, branch {A branch's name cannot end with a dot} remote {A remote's name cannot end with a dot} other {A tag's name cannot end with a dot}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
+      </trans-unit>
+      <trans-unit id="RefPartDot">
+        <source>{kind, select, branch {No part of a branch's name between slashes can begin with a dot} remote {No part of a remote's name between slashes can begin with a dot} other {No part of a tag's name between slashes can begin with a dot}}</source>
+        <target state="new">{kind, select, branch {No part of a branch's name between slashes can begin with a dot} remote {No part of a remote's name between slashes can begin with a dot} other {No part of a tag's name between slashes can begin with a dot}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
+      </trans-unit>
+      <trans-unit id="RefPartLock">
+        <source>{kind, select, branch {No part of a branch's name between slashes can end with .lock} remote {No part of a remote's name between slashes can end with .lock} other {No part of a tag's name between slashes can end with .lock}}</source>
+        <target state="new">{kind, select, branch {No part of a branch's name between slashes can end with .lock} remote {No part of a remote's name between slashes can end with .lock} other {No part of a tag's name between slashes can end with .lock}}</target>
+        <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
+      </trans-unit>
+      <trans-unit id="RemoteNameTaken">
+        <source>There is a remote named {name} already</source>
+        <target state="new">There is a remote named {name} already</target>
+        <note>Why git takes no remote of the name typed, as the remote dialog's refusal; {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="RemoteUrlEmpty">
+        <source>Give the URL of the repository: an https:// or ssh:// address, git@host:path, or a folder</source>
+        <target state="new">Give the URL of the repository: an https:// or ssh:// address, git@host:path, or a folder</target>
+        <note>Why the remote dialog's URL is refused: none is typed.</note>
+      </trans-unit>
+      <trans-unit id="RemoteUrlSpace">
+        <source>A URL cannot begin or end with a space</source>
+        <target state="new">A URL cannot begin or end with a space</target>
+        <note>Why the remote dialog's URL is refused.</note>
+      </trans-unit>
+      <trans-unit id="RemoteUrlControl">
+        <source>A URL cannot hold a control character</source>
+        <target state="new">A URL cannot hold a control character</target>
+        <note>Why the remote dialog's URL is refused.</note>
+      </trans-unit>
+      <trans-unit id="MergingInto">
+        <source>Merging {theirs} into {ours}</source>
+        <target state="new">Merging {theirs} into {ours}</target>
+        <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch merged, {ours} the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="RebasingStoppedEdit">
+        <source>Rebasing {theirs} onto {ours}, stopped to edit {commit}</source>
+        <target state="new">Rebasing {theirs} onto {ours}, stopped to edit {commit}</target>
+        <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash.</note>
+      </trans-unit>
+      <trans-unit id="RebasingStoppedBreak">
+        <source>Rebasing {theirs} onto {ours}, stopped at a break</source>
+        <target state="new">Rebasing {theirs} onto {ours}, stopped at a break</target>
+        <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto.</note>
+      </trans-unit>
+      <trans-unit id="RebasingStoppedExec">
+        <source>Rebasing {theirs} onto {ours}, stopped after exec {command}</source>
+        <target state="new">Rebasing {theirs} onto {ours}, stopped after exec {command}</target>
+        <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {command} the step's command.</note>
+      </trans-unit>
+      <trans-unit id="RebasingOnto">
+        <source>Rebasing {theirs} onto {ours}</source>
+        <target state="new">Rebasing {theirs} onto {ours}</target>
+        <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto.</note>
+      </trans-unit>
+      <trans-unit id="RebasingStoppedAt">
+        <source>Rebasing {theirs} onto {ours}, stopped at {commit}</source>
+        <target state="new">Rebasing {theirs} onto {ours}, stopped at {commit}</target>
+        <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash.</note>
+      </trans-unit>
+      <trans-unit id="CherryPicking">
+        <source>Cherry-picking {commit}</source>
+        <target state="new">Cherry-picking {commit}</target>
+        <note>What git is in the middle of, as the Commit window's banner says it; {commit} the commit's hash.</note>
+      </trans-unit>
+      <trans-unit id="Reverting">
+        <source>Reverting {commit}</source>
+        <target state="new">Reverting {commit}</target>
+        <note>What git is in the middle of, as the Commit window's banner says it; {commit} the commit's hash.</note>
+      </trans-unit>
+      <trans-unit id="SidesMerge">
+        <source>Merging branch {theirs} into branch {ours}</source>
+        <target state="new">Merging branch {theirs} into branch {ours}</target>
+        <note>What is under way, over the Conflicts dialog's list of files; {theirs} the branch merged, {ours} the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="SideYoursBranch">
+        <source>Your version, branch {ours}</source>
+        <target state="new">Your version, branch {ours}</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; {ours} the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="SideChangesFromBranch">
+        <source>Changes from branch {theirs}</source>
+        <target state="new">Changes from branch {theirs}</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; {theirs} the branch merged.</note>
+      </trans-unit>
+      <trans-unit id="SidesRebase">
+        <source>Rebasing branch {theirs} onto branch {ours}</source>
+        <target state="new">Rebasing branch {theirs} onto branch {ours}</target>
+        <note>What is under way, over the Conflicts dialog's list of files; {theirs} the branch rebased, {ours} the one it goes onto.</note>
+      </trans-unit>
+      <trans-unit id="SidesRebaseStopped">
+        <source>Rebasing branch {theirs} onto branch {ours}, stopped at {commit}</source>
+        <target state="new">Rebasing branch {theirs} onto branch {ours}, stopped at {commit}</target>
+        <note>What is under way, over the Conflicts dialog's list of files; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash and subject.</note>
+      </trans-unit>
+      <trans-unit id="SideRebasing">
+        <source>Rebasing {theirs}</source>
+        <target state="new">Rebasing {theirs}</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; {theirs} the branch rebased.</note>
+      </trans-unit>
+      <trans-unit id="SideRebasingCommit">
+        <source>Rebasing {commit} from {theirs}</source>
+        <target state="new">Rebasing {commit} from {theirs}</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit's hash, {theirs} the branch rebased.</note>
+      </trans-unit>
+      <trans-unit id="SideRebasedAndFrom">
+        <source>Already rebased commits and commits from {ours}</source>
+        <target state="new">Already rebased commits and commits from {ours}</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; {ours} the branch rebased onto.</note>
+      </trans-unit>
+      <trans-unit id="SidesCherryPick">
+        <source>Conflicts during cherry-picking commit {commit}</source>
+        <target state="new">Conflicts during cherry-picking commit {commit}</target>
+        <note>What is under way, over the Conflicts dialog's list of files; {commit} the commit's hash.</note>
+      </trans-unit>
+      <trans-unit id="SideLocalChanges">
+        <source>Local Changes</source>
+        <target state="new">Local Changes</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's, during a cherry-pick or a revert.</note>
+      </trans-unit>
+      <trans-unit id="SideFromCherryPick">
+        <source>Changes from cherry-pick {commit}</source>
+        <target state="new">Changes from cherry-pick {commit}</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit's hash.</note>
+      </trans-unit>
+      <trans-unit id="SidesRevert">
+        <source>Conflicts during revert of commit {commit}</source>
+        <target state="new">Conflicts during revert of commit {commit}</target>
+        <note>What is under way, over the Conflicts dialog's list of files; {commit} the commit's hash.</note>
+      </trans-unit>
+      <trans-unit id="SideChangesFrom">
+        <source>Changes from {commit}</source>
+        <target state="new">Changes from {commit}</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit reverted, by its hash.</note>
+      </trans-unit>
+      <trans-unit id="SidesUnstash">
+        <source>Conflicts during unstashing {stash}</source>
+        <target state="new">Conflicts during unstashing {stash}</target>
+        <note>What is under way, over the Conflicts dialog's list of files; {stash} the stash.</note>
+      </trans-unit>
+      <trans-unit id="SideLocalChangesUnstash">
+        <source>Local changes</source>
+        <target state="new">Local changes</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's, during an unstash.</note>
+      </trans-unit>
+      <trans-unit id="SideFromStash">
+        <source>Changes from stash</source>
+        <target state="new">Changes from stash</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; the stash's.</note>
+      </trans-unit>
+      <trans-unit id="SidesConflicts">
+        <source>The following files have conflicts:</source>
+        <target state="new">The following files have conflicts:</target>
+        <note>What is under way, over the Conflicts dialog's list of files; nothing named is under way.</note>
+      </trans-unit>
+      <trans-unit id="SideYourVersion">
+        <source>Your version</source>
+        <target state="new">Your version</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's.</note>
+      </trans-unit>
+      <trans-unit id="SideTheirVersion">
+        <source>Their version</source>
+        <target state="new">Their version</target>
+        <note>A conflict's side as the Conflicts dialog and the merge window name it; the side brought in.</note>
+      </trans-unit>
+      <trans-unit id="ColumnYours">
+        <source>Yours</source>
+        <target state="new">Yours</target>
+        <note>The Conflicts dialog's column of your side.</note>
+      </trans-unit>
+      <trans-unit id="ColumnYoursOf">
+        <source>Yours ({branch})</source>
+        <target state="new">Yours ({branch})</target>
+        <note>The Conflicts dialog's column of your side; {branch} its branch.</note>
+      </trans-unit>
+      <trans-unit id="ColumnTheirs">
+        <source>Theirs</source>
+        <target state="new">Theirs</target>
+        <note>The Conflicts dialog's column of the side brought in.</note>
+      </trans-unit>
+      <trans-unit id="ColumnTheirsOf">
+        <source>Theirs ({branch})</source>
+        <target state="new">Theirs ({branch})</target>
+        <note>The Conflicts dialog's column of the side brought in; {branch} its branch.</note>
+      </trans-unit>
+      <trans-unit id="RebaseFoldsFirst">
+        <source>{commit} cannot be {command, select, squash {squashed} other {fixed up}}: no commit kept comes before it to fold it into</source>
+        <target state="new">{commit} cannot be {command, select, squash {squashed} other {fixed up}}: no commit kept comes before it to fold it into</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit's hash, {command} squash or fixup.</note>
+      </trans-unit>
+      <trans-unit id="RebaseNeedsMessage">
+        <source>The commit made of {commit} needs a message</source>
+        <target state="new">The commit made of {commit} needs a message</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the first commit folded into it, by its hash.</note>
+      </trans-unit>
+      <trans-unit id="RebaseNothingChanges">
+        <source>Nothing changes yet: move a commit, or choose another action for one</source>
+        <target state="new">Nothing changes yet: move a commit, or choose another action for one</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; nothing is changed.</note>
+      </trans-unit>
+      <trans-unit id="RebaseNoCommit">
+        <source>{commit} is no commit here</source>
+        <target state="new">{commit} is no commit here</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, by its hash.</note>
+      </trans-unit>
+      <trans-unit id="RebaseNotInHistory">
+        <source>{commit} is not in the history of {branch}, which a rebase rewrites</source>
+        <target state="new">{commit} is not in the history of {branch}, which a rebase rewrites</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, {branch} the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="RebaseHoldsMerge">
+        <source>The commits from {commit} hold a merge, {merge}, which a rebase of commits one by one leaves out</source>
+        <target state="new">The commits from {commit} hold a merge, {merge}, which a rebase of commits one by one leaves out</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, {merge} the merge commit, by their hashes.</note>
+      </trans-unit>
+      <trans-unit id="RebaseMovedSince">
+        <source>The branch moved since the rebase was planned, so it did not run: plan it again</source>
+        <target state="new">The branch moved since the rebase was planned, so it did not run: plan it again</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; the branch changed after the dialog read it.</note>
+      </trans-unit>
+      <trans-unit id="RebaseNoTwin">
+        <source>Git made no commit of {commit} under its new message</source>
+        <target state="new">Git made no commit of {commit} under its new message</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit reworded, by its hash.</note>
+      </trans-unit>
+      <trans-unit id="RebaseStepsUnwritten">
+        <source>The rebase's steps could not be written: {why}</source>
+        <target state="new">The rebase's steps could not be written: {why}</target>
+        <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="DriverBash">
+        <source>Bash and POSIX shell</source>
+        <target state="new">Bash and POSIX shell</target>
+        <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
+      </trans-unit>
+      <trans-unit id="DriverBibtex">
+        <source>BibTeX references</source>
+        <target state="new">BibTeX references</target>
+        <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
+      </trans-unit>
+      <trans-unit id="DriverCpp">
+        <source>C and C++</source>
+        <target state="new">C and C++</target>
+        <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
+      </trans-unit>
+      <trans-unit id="DriverDevicetree">
+        <source>devicetree sources</source>
+        <target state="new">devicetree sources</target>
+        <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
+      </trans-unit>
+      <trans-unit id="DriverFountain">
+        <source>Fountain screenplays</source>
+        <target state="new">Fountain screenplays</target>
+        <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
+      </trans-unit>
+      <trans-unit id="DriverHtml">
+        <source>HTML and XHTML</source>
+        <target state="new">HTML and XHTML</target>
+        <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
+      </trans-unit>
+      <trans-unit id="DriverMatlab">
+        <source>MATLAB and Octave</source>
+        <target state="new">MATLAB and Octave</target>
+        <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
+      </trans-unit>
+      <trans-unit id="DriverPascal">
+        <source>Pascal and Delphi</source>
+        <target state="new">Pascal and Delphi</target>
+        <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
+      </trans-unit>
+      <trans-unit id="MergeText">
+        <source>a three-way merge of lines, conflicts marked in the file</source>
+        <target state="new">a three-way merge of lines, conflicts marked in the file</target>
+        <note>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (text)</note>
+      </trans-unit>
+      <trans-unit id="MergeBinary">
+        <source>the branch's own version kept, the merge marked a conflict</source>
+        <target state="new">the branch's own version kept, the merge marked a conflict</target>
+        <note>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (binary)</note>
+      </trans-unit>
+      <trans-unit id="MergeUnion">
+        <source>both sides' lines kept, no conflict marked</source>
+        <target state="new">both sides' lines kept, no conflict marked</target>
+        <note>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (union)</note>
+      </trans-unit>
+      <trans-unit id="AttrText">
+        <source>Whether Git keeps the file's line breaks as LF in the repository: set, it does; unset, never; auto, where Git takes the file for text.</source>
+        <target state="new">Whether Git keeps the file's line breaks as LF in the repository: set, it does; unset, never; auto, where Git takes the file for text.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (text); set, unset and auto are written as in the file.</note>
+      </trans-unit>
+      <trans-unit id="TextAuto">
+        <source>Git decides by the file's content whether it is text</source>
+        <target state="new">Git decides by the file's content whether it is text</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; text=auto.</note>
+      </trans-unit>
+      <trans-unit id="AttrEol">
+        <source>The line break Git writes the file with in the working tree; the file is text.</source>
+        <target state="new">The line break Git writes the file with in the working tree; the file is text.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (eol).</note>
+      </trans-unit>
+      <trans-unit id="LfBreaks">
+        <source>LF line breaks</source>
+        <target state="new">LF line breaks</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; eol=lf, crlf=input.</note>
+      </trans-unit>
+      <trans-unit id="CrlfBreaks">
+        <source>CRLF line breaks</source>
+        <target state="new">CRLF line breaks</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; eol=crlf.</note>
+      </trans-unit>
+      <trans-unit id="AttrBinary">
+        <source>Git's own macro: the file is neither text, nor shown as a diff of lines, nor merged as text (-text -diff -merge).</source>
+        <target state="new">Git's own macro: the file is neither text, nor shown as a diff of lines, nor merged as text (-text -diff -merge).</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (binary); -text -diff -merge written as in the file.</note>
+      </trans-unit>
+      <trans-unit id="AttrDiff">
+        <source>How Git shows the file's changes: set, as lines; unset, as a binary file; a driver, by that driver's hunk headers or conversion.</source>
+        <target state="new">How Git shows the file's changes: set, as lines; unset, as a binary file; a driver, by that driver's hunk headers or conversion.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (diff).</note>
+      </trans-unit>
+      <trans-unit id="AttrMerge">
+        <source>How Git merges the file: set, as text; unset, as a binary file kept as the branch has it; a driver, by that driver.</source>
+        <target state="new">How Git merges the file: set, as text; unset, as a binary file kept as the branch has it; a driver, by that driver.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (merge).</note>
+      </trans-unit>
+      <trans-unit id="AttrFilter">
+        <source>A driver git's configuration declares that changes the file as it is checked in and out (Git LFS's lfs).</source>
+        <target state="new">A driver git's configuration declares that changes the file as it is checked in and out (Git LFS's lfs).</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (filter).</note>
+      </trans-unit>
+      <trans-unit id="AttrTreeEncoding">
+        <source>The encoding Git writes the file in in the working tree, the repository keeping it UTF-8.</source>
+        <target state="new">The encoding Git writes the file in in the working tree, the repository keeping it UTF-8.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (working-tree-encoding).</note>
+      </trans-unit>
+      <trans-unit id="Utf16Bom">
+        <source>UTF-16 with a byte order mark</source>
+        <target state="new">UTF-16 with a byte order mark</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16.</note>
+      </trans-unit>
+      <trans-unit id="Utf16LeBom">
+        <source>UTF-16, little-endian, with a byte order mark</source>
+        <target state="new">UTF-16, little-endian, with a byte order mark</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16LE-BOM.</note>
+      </trans-unit>
+      <trans-unit id="Utf16Be">
+        <source>UTF-16, big-endian</source>
+        <target state="new">UTF-16, big-endian</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16BE.</note>
+      </trans-unit>
+      <trans-unit id="Utf16Le">
+        <source>UTF-16, little-endian</source>
+        <target state="new">UTF-16, little-endian</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16LE.</note>
+      </trans-unit>
+      <trans-unit id="AttrIdent">
+        <source>Git writes the file's object name into $Id$ as it checks the file out.</source>
+        <target state="new">Git writes the file's object name into $Id$ as it checks the file out.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (ident); $Id$ written as in the file.</note>
+      </trans-unit>
+      <trans-unit id="AttrWhitespace">
+        <source>Which white space problems git diff and git apply point out in the file, as core.whitespace names them.</source>
+        <target state="new">Which white space problems git diff and git apply point out in the file, as core.whitespace names them.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (whitespace).</note>
+      </trans-unit>
+      <trans-unit id="BlankAtEol">
+        <source>white space at a line's end</source>
+        <target state="new">white space at a line's end</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=blank-at-eol.</note>
+      </trans-unit>
+      <trans-unit id="SpaceBeforeTab">
+        <source>a space before a tab in the indent</source>
+        <target state="new">a space before a tab in the indent</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=space-before-tab.</note>
+      </trans-unit>
+      <trans-unit id="IndentWithNonTab">
+        <source>an indent of eight spaces or more</source>
+        <target state="new">an indent of eight spaces or more</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=indent-with-non-tab.</note>
+      </trans-unit>
+      <trans-unit id="TabInIndent">
+        <source>a tab in the indent</source>
+        <target state="new">a tab in the indent</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=tab-in-indent.</note>
+      </trans-unit>
+      <trans-unit id="BlankAtEof">
+        <source>blank lines at the file's end</source>
+        <target state="new">blank lines at the file's end</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=blank-at-eof.</note>
+      </trans-unit>
+      <trans-unit id="TrailingSpace">
+        <source>both blank-at-eol and blank-at-eof</source>
+        <target state="new">both blank-at-eol and blank-at-eof</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=trailing-space; blank-at-eol and blank-at-eof are values, written as in the file.</note>
+      </trans-unit>
+      <trans-unit id="CrAtEol">
+        <source>a CR at a line's end is no problem</source>
+        <target state="new">a CR at a line's end is no problem</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=cr-at-eol.</note>
+      </trans-unit>
+      <trans-unit id="AttrConflictMarkerSize">
+        <source>How long the conflict markers are that a merge writes in the file.</source>
+        <target state="new">How long the conflict markers are that a merge writes in the file.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (conflict-marker-size).</note>
+      </trans-unit>
+      <trans-unit id="AttrExportIgnore">
+        <source>git archive leaves the file out.</source>
+        <target state="new">git archive leaves the file out.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (export-ignore).</note>
+      </trans-unit>
+      <trans-unit id="AttrExportSubst">
+        <source>git archive expands $Format:…$ placeholders in the file.</source>
+        <target state="new">git archive expands $Format:…$ placeholders in the file.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (export-subst); $Format:…$ written as in the file.</note>
+      </trans-unit>
+      <trans-unit id="AttrDelta">
+        <source>Unset, Git stores the file whole rather than as a change of another.</source>
+        <target state="new">Unset, Git stores the file whole rather than as a change of another.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (delta).</note>
+      </trans-unit>
+      <trans-unit id="AttrEncoding">
+        <source>The encoding gitk and git gui show the file's text in.</source>
+        <target state="new">The encoding gitk and git gui show the file's text in.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (encoding).</note>
+      </trans-unit>
+      <trans-unit id="AttrCrlf">
+        <source>Older form of text and eol: set, as text; unset, as -text; input, as eol=lf.</source>
+        <target state="new">Older form of text and eol: set, as text; unset, as -text; input, as eol=lf.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (crlf); text, eol, -text and eol=lf written as in the file.</note>
+      </trans-unit>
+      <trans-unit id="AttrVendored">
+        <source>GitHub counts the file as vendored code, left out of the repository's languages.</source>
+        <target state="new">GitHub counts the file as vendored code, left out of the repository's languages.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-vendored).</note>
+      </trans-unit>
+      <trans-unit id="Vendored">
+        <source>vendored</source>
+        <target state="new">vendored</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-vendored=true.</note>
+      </trans-unit>
+      <trans-unit id="NotVendored">
+        <source>not vendored</source>
+        <target state="new">not vendored</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-vendored=false.</note>
+      </trans-unit>
+      <trans-unit id="AttrGenerated">
+        <source>GitHub counts the file as generated: left out of the languages and folded in diffs.</source>
+        <target state="new">GitHub counts the file as generated: left out of the languages and folded in diffs.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-generated).</note>
+      </trans-unit>
+      <trans-unit id="Generated">
+        <source>generated</source>
+        <target state="new">generated</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-generated=true.</note>
+      </trans-unit>
+      <trans-unit id="NotGenerated">
+        <source>not generated</source>
+        <target state="new">not generated</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-generated=false.</note>
+      </trans-unit>
+      <trans-unit id="AttrDocumentation">
+        <source>GitHub counts the file as documentation, left out of the repository's languages.</source>
+        <target state="new">GitHub counts the file as documentation, left out of the repository's languages.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-documentation).</note>
+      </trans-unit>
+      <trans-unit id="Documentation">
+        <source>documentation</source>
+        <target state="new">documentation</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-documentation=true.</note>
+      </trans-unit>
+      <trans-unit id="NotDocumentation">
+        <source>not documentation</source>
+        <target state="new">not documentation</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-documentation=false.</note>
+      </trans-unit>
+      <trans-unit id="AttrDetectable">
+        <source>Whether GitHub counts the file among the repository's languages.</source>
+        <target state="new">Whether GitHub counts the file among the repository's languages.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-detectable).</note>
+      </trans-unit>
+      <trans-unit id="Counted">
+        <source>counted</source>
+        <target state="new">counted</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-detectable=true.</note>
+      </trans-unit>
+      <trans-unit id="NotCounted">
+        <source>not counted</source>
+        <target state="new">not counted</target>
+        <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-detectable=false.</note>
+      </trans-unit>
+      <trans-unit id="AttrLanguage">
+        <source>The language GitHub colours and counts the file as, by Linguist's name for it.</source>
+        <target state="new">The language GitHub colours and counts the file as, by Linguist's name for it.</target>
+        <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-language).</note>
+      </trans-unit>
+      <trans-unit id="EolTakes">
+        <source>eol takes lf or crlf, not {value}</source>
+        <target state="new">eol takes lf or crlf, not {value}</target>
+        <note>A .gitattributes problem, as its mark and hover card say it; {value} the value written; eol, lf and crlf written as in the file.</note>
+      </trans-unit>
+      <trans-unit id="NoDriver">
+        <source>No {kind} driver {value}: git has none built in, and its configuration declares no [{kind} "{value}"]</source>
+        <target state="new">No {kind} driver {value}: git has none built in, and its configuration declares no [{kind} "{value}"]</target>
+        <note>A .gitattributes problem, as its mark and hover card say it; {kind} diff, merge or filter, {value} the driver named.</note>
+      </trans-unit>
+      <trans-unit id="DetachedHead">
+        <source>detached HEAD</source>
+        <target state="new">detached HEAD</target>
+        <note>A side of a merge or rebase that is no branch (a rebase of a detached HEAD), as the conflict's words name it; HEAD is git's own word.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

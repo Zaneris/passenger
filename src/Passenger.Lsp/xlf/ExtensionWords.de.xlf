@@ -1,0 +1,812 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="de" original="../ExtensionWords.resx">
+    <body>
+      <trans-unit id="Quoted">
+        <source>''{name}''</source>
+        <target state="new">''{name}''</target>
+        <note>A name in quotes, as the words around it quote one; {name} a type's or member's name.</note>
+      </trans-unit>
+      <trans-unit id="InNamespaceAlready">
+        <source>''{type}'' is already in namespace ''{space}''</source>
+        <target state="new">''{type}'' is already in namespace ''{space}''</target>
+        <note>Why a C# refactoring refuses what it is asked: Move to Namespace given the namespace the type is in; {type} the type's name, {space} the namespace.</note>
+      </trans-unit>
+      <trans-unit id="SpecifyNamespace">
+        <source>Specify namespace</source>
+        <target state="new">Specify namespace</target>
+        <note>Why a C# refactoring refuses what it is asked: Move to Namespace given no namespace.</note>
+      </trans-unit>
+      <trans-unit id="NotANamespaceName">
+        <source>''{written}'' is not a valid namespace name</source>
+        <target state="new">''{written}'' is not a valid namespace name</target>
+        <note>Why a C# refactoring refuses what it is asked: Move to Namespace given a namespace that is no name; {written} as written.</note>
+      </trans-unit>
+      <trans-unit id="FileNameEmpty">
+        <source>file name is empty</source>
+        <target state="new">file name is empty</target>
+        <note>Why a C# refactoring refuses what it is asked: a new file given no name.</note>
+      </trans-unit>
+      <trans-unit id="NotASourceFileName">
+        <source>The new file name extension is not valid for source code files</source>
+        <target state="new">The new file name extension is not valid for source code files</target>
+        <note>Why a C# refactoring refuses what it is asked: a new C# file's name not ending in .cs.</note>
+      </trans-unit>
+      <trans-unit id="NotAFileName">
+        <source>''{fileName}'' is not a file name</source>
+        <target state="new">''{fileName}'' is not a file name</target>
+        <note>Why a C# refactoring refuses what it is asked: a new file's name that is a path or holds characters no file name may; {fileName} as written.</note>
+      </trans-unit>
+      <trans-unit id="InterfaceUnnamed">
+        <source>The interface needs a name</source>
+        <target state="new">The interface needs a name</target>
+        <note>Why a C# refactoring refuses what it is asked: Extract Interface given no name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnInterfaceName">
+        <source>''{name}'' is not a valid interface name</source>
+        <target state="new">''{name}'' is not a valid interface name</target>
+        <note>Why a C# refactoring refuses what it is asked: Extract Interface given a name C# takes for none; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="ChooseInterfaceMembers">
+        <source>Choose the members the interface is to have</source>
+        <target state="new">Choose the members the interface is to have</target>
+        <note>Why a C# refactoring refuses what it is asked: Extract Interface given no member.</note>
+      </trans-unit>
+      <trans-unit id="ChooseMembersToPullUp">
+        <source>Select the members to pull up</source>
+        <target state="new">Select the members to pull up</target>
+        <note>Why a C# refactoring refuses what it is asked: Pull Members Up given no member.</note>
+      </trans-unit>
+      <trans-unit id="ChooseMembersToPushDown">
+        <source>Select the members to push down</source>
+        <target state="new">Select the members to push down</target>
+        <note>Why a C# refactoring refuses what it is asked: Push Members Down given no member.</note>
+      </trans-unit>
+      <trans-unit id="ChooseDerivedClasses">
+        <source>Choose the classes derived from ''{type}'' to push members down to</source>
+        <target state="new">Choose the classes derived from ''{type}'' to push members down to</target>
+        <note>Why a C# refactoring refuses what it is asked: Push Members Down given no class to push to; {type} the class the members leave.</note>
+      </trans-unit>
+      <trans-unit id="MethodUnnamed">
+        <source>Method name can not be empty</source>
+        <target state="new">Method name can not be empty</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given no method name.</note>
+      </trans-unit>
+      <trans-unit id="NotAMethodName">
+        <source>''{name}'' is not a valid method name</source>
+        <target state="new">''{name}'' is not a valid method name</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a method name C# takes for none; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="ReturnTypeTooDeep">
+        <source>The return type is nested too deeply to read</source>
+        <target state="new">The return type is nested too deeply to read</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a return type nested too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="ReturnTypeInvalid">
+        <source>The return type is invalid</source>
+        <target state="new">The return type is invalid</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a return type that is no type.</note>
+      </trans-unit>
+      <trans-unit id="ParameterListedTwice">
+        <source>A parameter is listed twice</source>
+        <target state="new">A parameter is listed twice</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given one parameter twice.</note>
+      </trans-unit>
+      <trans-unit id="ParamsNotLast">
+        <source>''{name}'' parameter must appear after all other parameters</source>
+        <target state="new">''{name}'' parameter must appear after all other parameters</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a params parameter before others; {name} its name.</note>
+      </trans-unit>
+      <trans-unit id="OptionalBeforeRegular">
+        <source>Optional parameters must appear after all regular parameters</source>
+        <target state="new">Optional parameters must appear after all regular parameters</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with a default value before one without.</note>
+      </trans-unit>
+      <trans-unit id="ExtensionParameterFirst">
+        <source>The first parameter of the extension method ''{method}'' must stay first</source>
+        <target state="new">The first parameter of the extension method ''{method}'' must stay first</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature moving an extension method's first parameter; {method} the method's name.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTypeTooDeep">
+        <source>A parameter''s type is nested too deeply to read</source>
+        <target state="new">A parameter''s type is nested too deeply to read</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type nested too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTypeInvalid">
+        <source>A parameter has an invalid type</source>
+        <target state="new">A parameter has an invalid type</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's type that is no type.</note>
+      </trans-unit>
+      <trans-unit id="ParameterUnnamed">
+        <source>Parameter name can not be empty</source>
+        <target state="new">Parameter name can not be empty</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter with no name.</note>
+      </trans-unit>
+      <trans-unit id="ParameterNameInvalid">
+        <source>A parameter has an invalid name</source>
+        <target state="new">A parameter has an invalid name</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's name C# takes for none.</note>
+      </trans-unit>
+      <trans-unit id="ParameterNamesSame">
+        <source>Parameters should have different names</source>
+        <target state="new">Parameters should have different names</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given two parameters of one name.</note>
+      </trans-unit>
+      <trans-unit id="NotAModifier">
+        <source>''{modifier}'' is not a parameter modifier</source>
+        <target state="new">''{modifier}'' is not a parameter modifier</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a modifier C# has none of; {modifier} as written.</note>
+      </trans-unit>
+      <trans-unit id="ParameterValueTooDeep">
+        <source>A parameter''s value is nested too deeply to read</source>
+        <target state="new">A parameter''s value is nested too deeply to read</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter's value nested too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="DefaultValueInvalid">
+        <source>Error in default value expression</source>
+        <target state="new">Error in default value expression</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a value that is no expression.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTooDeep">
+        <source>A parameter is nested too deeply to read</source>
+        <target state="new">A parameter is nested too deeply to read</target>
+        <note>Why a C# refactoring refuses what it is asked: Change Signature given a parameter nested too deeply to read as its declaration.</note>
+      </trans-unit>
+      <trans-unit id="ConstructorNamed">
+        <source>constructor ''{type}''</source>
+        <target state="new">constructor ''{type}''</target>
+        <note>A constructor as Change Signature's refusals name it; {type} its type's name.</note>
+      </trans-unit>
+      <trans-unit id="MethodNamed">
+        <source>method ''{type}.{name}''</source>
+        <target state="new">method ''{type}.{name}''</target>
+        <note>A method as Change Signature's refusals name it; {type} its type's name, {name} its own.</note>
+      </trans-unit>
+      <trans-unit id="SignatureOfParameters">
+        <source>Unable to change signature of {method}: it is declared as a record''s or a type''s parameters</source>
+        <target state="new">Unable to change signature of {method}: it is declared as a record''s or a type''s parameters</target>
+        <note>Why a C# refactoring refuses what it is asked; {method} the method or constructor (constructor 'Point').</note>
+      </trans-unit>
+      <trans-unit id="SignatureImplementsOutside">
+        <source>Change Signature is applied to {method} that also implements {other} that will not be converted. Please resolve the conflict manually.</source>
+        <target state="new">Change Signature is applied to {method} that also implements {other} that will not be converted. Please resolve the conflict manually.</target>
+        <note>Why a C# refactoring refuses what it is asked; {method} the method, {other} the interface's method outside the solution's code it implements.</note>
+      </trans-unit>
+      <trans-unit id="SignatureOverridesOutside">
+        <source>Change Signature is applied to {method} that also overrides {other} that will not be changed. Please resolve the conflict manually.</source>
+        <target state="new">Change Signature is applied to {method} that also overrides {other} that will not be changed. Please resolve the conflict manually.</target>
+        <note>Why a C# refactoring refuses what it is asked; {method} the method, {other} the method outside the solution's code it overrides.</note>
+      </trans-unit>
+      <trans-unit id="NoMethodHere">
+        <source>Change Signature changes a method or a constructor: put the caret on one, or on a call of one</source>
+        <target state="new">Change Signature changes a method or a constructor: put the caret on one, or on a call of one</target>
+        <note>Why a C# refactoring refuses what it is asked: no method or constructor at the caret.</note>
+      </trans-unit>
+      <trans-unit id="SignatureOutsideSolution">
+        <source>Unable to change signature of {method}: it is not declared in this solution''s code</source>
+        <target state="new">Unable to change signature of {method}: it is not declared in this solution''s code</target>
+        <note>Why a C# refactoring refuses what it is asked; {method} the method or constructor (method 'List.Add').</note>
+      </trans-unit>
+      <trans-unit id="SameParameterTypes">
+        <source>{type} already has {other} with the parameter types of {method}: Change Signature cannot tell the two apart, so change one by hand first</source>
+        <target state="new">{type} already has {other} with the parameter types of {method}: Change Signature cannot tell the two apart, so change one by hand first</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {other} its other member as code names it, {method} the method changed.</note>
+      </trans-unit>
+      <trans-unit id="NameTaken">
+        <source>{type} already has the {kind, select, field {field} property {property} event {event} type {type} other {member}} {named}, whose name the new signature of {method} would take</source>
+        <target state="new">{type} already has the {kind, select, field {field} property {property} event {event} type {type} other {member}} {named}, whose name the new signature of {method} would take</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {kind} what the member taking the name is, {named} that member as code names it, {method} the method changed.</note>
+      </trans-unit>
+      <trans-unit id="ParameterTypesTaken">
+        <source>{type} already has {other}, whose parameter types the new signature of {method} would take</source>
+        <target state="new">{type} already has {other}, whose parameter types the new signature of {method} would take</target>
+        <note>Why a C# refactoring refuses what it is asked: a constructor's new parameters those of another; {type} the type's name, {other} the other constructor as code names it, {method} the constructor changed.</note>
+      </trans-unit>
+      <trans-unit id="NameAndParameterTypesTaken">
+        <source>{type} already has {other}, whose name and parameter types the new signature of {method} would take</source>
+        <target state="new">{type} already has {other}, whose name and parameter types the new signature of {method} would take</target>
+        <note>Why a C# refactoring refuses what it is asked: a method's new name and parameters those of another; {type} the type's name, {other} the other method as code names it, {method} the method changed.</note>
+      </trans-unit>
+      <trans-unit id="ConstructorOf">
+        <source>{type}''s constructor</source>
+        <target state="new">{type}''s constructor</target>
+        <note>A constructor as a use Change Signature left names it; {type} its type's name.</note>
+      </trans-unit>
+      <trans-unit id="CalledUnnamed">
+        <source>{method}, called here without its name, which the new signature no longer fits</source>
+        <target state="new">{method}, called here without its name, which the new signature no longer fits</target>
+        <note>A use Change Signature left as it was: a call written with no name (a collection's Add, a deconstruction); {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="CallLeft">
+        <source>a call of {method} {why}</source>
+        <target state="new">a call of {method} {why}</target>
+        <note>A use Change Signature left as it was: a call whose arguments it could not move; {method} the method, {why} why (whose argument x cannot be passed by ref to 'count').</note>
+      </trans-unit>
+      <trans-unit id="ArgumentNotPassable">
+        <source>whose argument {argument} cannot be passed {passing} to ''{parameter}''</source>
+        <target state="new">whose argument {argument} cannot be passed {passing} to ''{parameter}''</target>
+        <note>Why a call's argument could not follow its parameter, after 'a call of Shop.Add'; {argument} the argument as written, {passing} how the parameter takes it (by ref), {parameter} the parameter's name.</note>
+      </trans-unit>
+      <trans-unit id="ArgumentUnassigned">
+        <source>whose argument {argument} may have no value yet, which ''{parameter}'' passed {passing} would read</source>
+        <target state="new">whose argument {argument} may have no value yet, which ''{parameter}'' passed {passing} would read</target>
+        <note>Why a call's argument could not follow its parameter, after 'a call of Shop.Add'; {argument} the argument as written, {parameter} the parameter's name, {passing} how it would take it (by ref).</note>
+      </trans-unit>
+      <trans-unit id="PassedByValue">
+        <source>by value</source>
+        <target state="new">by value</target>
+        <note>How a parameter takes its argument, after 'passed'.</note>
+      </trans-unit>
+      <trans-unit id="PassedAsOut">
+        <source>as out</source>
+        <target state="new">as out</target>
+        <note>How a parameter takes its argument, after 'passed': as C#'s out.</note>
+      </trans-unit>
+      <trans-unit id="PassedByRef">
+        <source>by ref</source>
+        <target state="new">by ref</target>
+        <note>How a parameter takes its argument, after 'passed': as C#'s ref.</note>
+      </trans-unit>
+      <trans-unit id="PassedAsIn">
+        <source>as in</source>
+        <target state="new">as in</target>
+        <note>How a parameter takes its argument, after 'passed': as C#'s in.</note>
+      </trans-unit>
+      <trans-unit id="CallDynamic">
+        <source>a call of {method} bound as the program runs, whose arguments are dynamic</source>
+        <target state="new">a call of {method} bound as the program runs, whose arguments are dynamic</target>
+        <note>A use Change Signature left as it was; {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="CallUnmatched">
+        <source>a call of {method} whose arguments do not all match its parameters</source>
+        <target state="new">a call of {method} whose arguments do not all match its parameters</target>
+        <note>A use Change Signature left as it was; {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="GroupAs">
+        <source>{method} as {made}</source>
+        <target state="new">{method} as {made}</target>
+        <note>A method named where a delegate is made of it; {method} the method, {made} the delegate (a Func&lt;int&gt;).</note>
+      </trans-unit>
+      <trans-unit id="GroupNoLongerFits">
+        <source>{group}, which the new signature no longer fits</source>
+        <target state="new">{group}, which the new signature no longer fits</target>
+        <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;).</note>
+      </trans-unit>
+      <trans-unit id="GroupMakesOther">
+        <source>{group}, which it now makes {made} instead</source>
+        <target state="new">{group}, which it now makes {made} instead</target>
+        <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;), {made} the delegate it would make now.</note>
+      </trans-unit>
+      <trans-unit id="GroupPassesElsewhere">
+        <source>{group}, whose calls would pass their arguments to other parameters</source>
+        <target state="new">{group}, whose calls would pass their arguments to other parameters</target>
+        <note>A use Change Signature left as it was; {group} the method as a delegate (Shop.Add as a Func&lt;int&gt;).</note>
+      </trans-unit>
+      <trans-unit id="CrefUnwritten">
+        <source>a documentation comment''s cref of {method}, whose new parameter types it could not write</source>
+        <target state="new">a documentation comment''s cref of {method}, whose new parameter types it could not write</target>
+        <note>A use Change Signature left as it was; {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="DelegateTyped">
+        <source>{start, select, vowel {an {type}} other {a {type}}}</source>
+        <target state="new">{start, select, vowel {an {type}} other {a {type}}}</target>
+        <note>A delegate by its type (a Func&lt;int&gt;); {type} the type as code names it, {start} vowel where it begins with one.</note>
+      </trans-unit>
+      <trans-unit id="AnonymousDelegate">
+        <source>a delegate</source>
+        <target state="new">a delegate</target>
+        <note>A delegate of no type a name is given, made of a method.</note>
+      </trans-unit>
+      <trans-unit id="MethodGroup">
+        <source>a method group</source>
+        <target state="new">a method group</target>
+        <note>A method named where no delegate is made of it.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeForInterface">
+        <source>Extract Interface extracts from a class, a struct or a record: put the caret on one</source>
+        <target state="new">Extract Interface extracts from a class, a struct or a record: put the caret on one</target>
+        <note>Why a C# refactoring refuses what it is asked: no class, struct or record at the caret.</note>
+      </trans-unit>
+      <trans-unit id="TypeInNamespace">
+        <source>A type named ''{type}'' already exists in namespace ''{space}''</source>
+        <target state="new">A type named ''{type}'' already exists in namespace ''{space}''</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {space} the namespace.</note>
+      </trans-unit>
+      <trans-unit id="TypeInGlobalNamespace">
+        <source>A type named ''{type}'' already exists in the global namespace</source>
+        <target state="new">A type named ''{type}'' already exists in the global namespace</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnInterfaceMember">
+        <source>{member} is not a public member of ''{type}'' an interface can have</source>
+        <target state="new">{member} is not a public member of ''{type}'' an interface can have</target>
+        <note>Why a C# refactoring refuses what it is asked: Extract Interface given a member it cannot take; {member} the member's documentation id, {type} the type's name.</note>
+      </trans-unit>
+      <trans-unit id="FileNotOnDisk">
+        <source>The file is not on disk</source>
+        <target state="new">The file is not on disk</target>
+        <note>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</note>
+      </trans-unit>
+      <trans-unit id="FileExists">
+        <source>Unable to move {type} because a file with the name ''{fileName}'' already exists</source>
+        <target state="new">Unable to move {type} because a file with the name ''{fileName}'' already exists</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {fileName} the new file's name.</note>
+      </trans-unit>
+      <trans-unit id="NoInterfaceMembers">
+        <source>''{type}'' has no public members an interface can have</source>
+        <target state="new">''{type}'' has no public members an interface can have</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the type's name.</note>
+      </trans-unit>
+      <trans-unit id="OnlyTypeInFile">
+        <source>''{type}'' is the only type in {file}: there is nothing to move it away from</source>
+        <target state="new">''{type}'' is the only type in {file}: there is nothing to move it away from</target>
+        <note>Why a C# refactoring refuses what it is asked: Move to Another File; {type} the type's name, {file} its file's name.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeToMove">
+        <source>Move moves a type: put the caret on one</source>
+        <target state="new">Move moves a type: put the caret on one</target>
+        <note>Why a C# refactoring refuses what it is asked: no type at the caret.</note>
+      </trans-unit>
+      <trans-unit id="NoClassForMembers">
+        <source>Pull Members Up and Push Members Down move a class''s members: put the caret on one</source>
+        <target state="new">Pull Members Up and Push Members Down move a class''s members: put the caret on one</target>
+        <note>Why a C# refactoring refuses what it is asked: no class at the caret.</note>
+      </trans-unit>
+      <trans-unit id="ChooseBaseType">
+        <source>Choose a base type of ''{type}'' in this solution to pull members up to</source>
+        <target state="new">Choose a base type of ''{type}'' in this solution to pull members up to</target>
+        <note>Why a C# refactoring refuses what it is asked: Pull Members Up given no base type; {type} the class.</note>
+      </trans-unit>
+      <trans-unit id="OverridesAsGiven">
+        <source>''{member}'' overrides {overridden} as ''{shown}'' gives it, so it cannot take the place of that declaration in ''{target}''</source>
+        <target state="new">''{member}'' overrides {overridden} as ''{shown}'' gives it, so it cannot take the place of that declaration in ''{target}''</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {overridden} what it overrides as code names it, {shown} the base type as the class names it, {target} the base type's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAbstractable">
+        <source>''{member}'' cannot be made abstract</source>
+        <target state="new">''{member}'' cannot be made abstract</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name.</note>
+      </trans-unit>
+      <trans-unit id="PushDownToo">
+        <source>: push it down to {classes} too</source>
+        <target state="new">: push it down to {classes} too</target>
+        <note>What a refusal of Push Members Down adds to say what would do; {classes} the classes, listed.</note>
+      </trans-unit>
+      <trans-unit id="KeepAbstractIn">
+        <source>: keep it abstract in ''{type}''</source>
+        <target state="new">: keep it abstract in ''{type}''</target>
+        <note>What a refusal of Push Members Down adds to say what would do; {type} the class.</note>
+      </trans-unit>
+      <trans-unit id="OverriderLoses">
+        <source>''{holder}'' overrides {member}, which it would no longer have{hint}</source>
+        <target state="new">''{holder}'' overrides {member}, which it would no longer have{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {holder} the class, {member} the member as code names it, {hint} what would do, or nothing (: push it down to 'Circle' too).</note>
+      </trans-unit>
+      <trans-unit id="ImplementerLoses">
+        <source>''{holder}'' implements {implemented} with {member}, which it would no longer have{hint}</source>
+        <target state="new">''{holder}'' implements {implemented} with {member}, which it would no longer have{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {holder} the class, {implemented} the interface's member, {member} the member as code names it, {hint} what would do, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="WouldNotImplement">
+        <source>{classes} would not implement {member}, {how}{hint}</source>
+        <target state="new">{classes} would not implement {member}, {how}{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {classes} the classes, listed, {member} the member as code names it, {how} where it is abstract or declared (abstract in 'Shape'), {hint} what would do, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="AbstractIn">
+        <source>abstract in ''{type}''</source>
+        <target state="new">abstract in ''{type}''</target>
+        <note>Where a member is abstract; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="KeptAbstractIn">
+        <source>kept abstract in ''{type}''</source>
+        <target state="new">kept abstract in ''{type}''</target>
+        <note>Where a member would stay abstract; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="DeclaredIn">
+        <source>declared in ''{type}''</source>
+        <target state="new">declared in ''{type}''</target>
+        <note>Where an interface's member is declared; {type} the interface.</note>
+      </trans-unit>
+      <trans-unit id="UseIn">
+        <source>{user} in {file}</source>
+        <target state="new">{user} in {file}</target>
+        <note>A use of a member a refusal names; {user} the member or type using it, {file} its file's name.</note>
+      </trans-unit>
+      <trans-unit id="UseThrough">
+        <source>{use}, through ''{type}''</source>
+        <target state="new">{use}, through ''{type}''</target>
+        <note>A use of a member a refusal names, made through a type; {use} the use (Shop.Total in Shop.cs), {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="SomeCode">
+        <source>code</source>
+        <target state="new">code</target>
+        <note>What uses a member, where it is in no type or member.</note>
+      </trans-unit>
+      <trans-unit id="Apart">
+        <source>{first}; {rest}</source>
+        <target state="new">{first}; {rest}</target>
+        <note>Uses one after the other; {first} the first, {rest} the rest.</note>
+      </trans-unit>
+      <trans-unit id="AndMore">
+        <source>{uses}; and {count, number} more</source>
+        <target state="new">{uses}; and {count, number} more</target>
+        <note>Uses a refusal names, and how many more it leaves out; {uses} those named, {count} the rest's number.</note>
+      </trans-unit>
+      <trans-unit id="GoneFromCode">
+        <source>''{member}'' would be gone from code still using it: {uses}{hint}</source>
+        <target state="new">''{member}'' would be gone from code still using it: {uses}{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {uses} the uses, {hint} what would do, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="MadeAbstractButMade">
+        <source>''{type}'' would be made abstract, but code makes one: {places}</source>
+        <target state="new">''{type}'' would be made abstract, but code makes one: {places}</target>
+        <note>Why a C# refactoring refuses what it is asked; {type} the class, {places} the code that makes one.</note>
+      </trans-unit>
+      <trans-unit id="FieldInInterface">
+        <source>''{member}'' is a field, which an interface cannot declare</source>
+        <target state="new">''{member}'' is a field, which an interface cannot declare</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the field's name.</note>
+      </trans-unit>
+      <trans-unit id="NotPublicInstance">
+        <source>''{member}'' is not a public instance member, which an interface could declare</source>
+        <target state="new">''{member}'' is not a public instance member, which an interface could declare</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name.</note>
+      </trans-unit>
+      <trans-unit id="BetweenDeclares">
+        <source>''{between}'', between ''{type}'' and ''{target}'', also declares {member}</source>
+        <target state="new">''{between}'', between ''{type}'' and ''{target}'', also declares {member}</target>
+        <note>Why a C# refactoring refuses what it is asked; {between} the class between, {type} the class, {target} the base type, {member} the member as code names it.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyDeclares">
+        <source>''{target}'' already declares {member}</source>
+        <target state="new">''{target}'' already declares {member}</target>
+        <note>Why a C# refactoring refuses what it is asked; {target} the base type, {member} the member as code names it.</note>
+      </trans-unit>
+      <trans-unit id="OwnTypeParameter">
+        <source>''{member}'' declares its own {parameter}, which ''{target}'' would read as another type parameter</source>
+        <target state="new">''{member}'' declares its own {parameter}, which ''{target}'' would read as another type parameter</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the method's name, {parameter} its type parameter's, {target} the base type.</note>
+      </trans-unit>
+      <trans-unit id="UsesUnmoved">
+        <source>''{member}'' uses {name}, {whose}, which ''{target}'' does not have</source>
+        <target state="new">''{member}'' uses {name}, {whose}, which ''{target}'' does not have</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {name} what it uses, {whose} what that is (a type parameter of 'Shop'), {target} the base type.</note>
+      </trans-unit>
+      <trans-unit id="TypeParameterOf">
+        <source>a type parameter of ''{type}''</source>
+        <target state="new">a type parameter of ''{type}''</target>
+        <note>What a member uses; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="PrimaryParameterOf">
+        <source>a parameter of the primary constructor of ''{type}''</source>
+        <target state="new">a parameter of the primary constructor of ''{type}''</target>
+        <note>What a member uses; {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="UsesBase">
+        <source>''{member}'' uses base.{name}, which in ''{target}'' would be another member</source>
+        <target state="new">''{member}'' uses base.{name}, which in ''{target}'' would be another member</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {name} what it calls through base, {target} the base type.</note>
+      </trans-unit>
+      <trans-unit id="UsesStaying">
+        <source>''{member}'' uses {names}, which {count, plural, one {stays} other {stay}} in {where}{hint}</source>
+        <target state="new">''{member}'' uses {names}, which {count, plural, one {stays} other {stay}} in {where}{hint}</target>
+        <note>Why a C# refactoring refuses what it is asked; {member} the member's name, {names} what it uses, listed, {count} how many, {where} where they stay ('Circle', or the classes below 'Shape'), {hint} what would do, or nothing.</note>
+      </trans-unit>
+      <trans-unit id="ClassesBelow">
+        <source>the classes below ''{type}''</source>
+        <target state="new">the classes below ''{type}''</target>
+        <note>Where members stay; {type} the base type.</note>
+      </trans-unit>
+      <trans-unit id="PullUpWith">
+        <source>: pull {count, plural, one {it} other {them}} up with ''{member}''</source>
+        <target state="new">: pull {count, plural, one {it} other {them}} up with ''{member}''</target>
+        <note>What a refusal of Pull Members Up adds to say what would do; {count} how many members it uses, {member} the member's name.</note>
+      </trans-unit>
+      <trans-unit id="ToolkitMakesNoProperty">
+        <source>the MVVM Toolkit would make no property of ''{name}'' for {member}''s uses</source>
+        <target state="new">the MVVM Toolkit would make no property of ''{name}'' for {member}''s uses</target>
+        <note>Why a rename of a field whose property the MVVM Toolkit makes is refused, as a clause; {name} the new name, {member} the field's name.</note>
+      </trans-unit>
+      <trans-unit id="AspireFixStale">
+        <source>The Aspire reference was not added: the source changed since the fix was offered, and the reference is no longer missing there; request the fix again</source>
+        <target state="new">The Aspire reference was not added: the source changed since the fix was offered, and the reference is no longer missing there; request the fix again</target>
+        <note>Why Aspire's fix of a missing reference was not made.</note>
+      </trans-unit>
+      <trans-unit id="AppHostNotLoaded">
+        <source>The AppHost is not loaded in the C# language server</source>
+        <target state="new">The AppHost is not loaded in the C# language server</target>
+        <note>Why an Aspire AppHost's resources cannot be read.</note>
+      </trans-unit>
+      <trans-unit id="AppHostResourcesTwice">
+        <source>The AppHost declares multiple project resources with the same name</source>
+        <target state="new">The AppHost declares multiple project resources with the same name</target>
+        <note>Why an Aspire AppHost's resources cannot be read.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNamedAlready">
+        <source>The AppHost has a resource named {name} already</source>
+        <target state="new">The AppHost has a resource named {name} already</target>
+        <note>Why an Aspire resource's rename is refused; {name} the new name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNotPlainlyNamed">
+        <source>{name} is not named by a plain string in the AppHost, so it is renamed by hand</source>
+        <target state="new">{name} is not named by a plain string in the AppHost, so it is renamed by hand</target>
+        <note>Why an Aspire resource's rename is refused; {name} the resource's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceReadEscaped">
+        <source>{file} reads {name} in a string written with escapes, so it is renamed by hand</source>
+        <target state="new">{file} reads {name} in a string written with escapes, so it is renamed by hand</target>
+        <note>Why an Aspire resource's rename is refused; {file} the file's name, {name} the resource's name.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameLength">
+        <source>A resource''s name has 1 to 64 characters</source>
+        <target state="new">A resource''s name has 1 to 64 characters</target>
+        <note>Why an Aspire resource's new name is refused.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameStart">
+        <source>A resource''s name begins with a letter</source>
+        <target state="new">A resource''s name begins with a letter</target>
+        <note>Why an Aspire resource's new name is refused.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameCharacters">
+        <source>A resource''s name has only letters, digits and dashes</source>
+        <target state="new">A resource''s name has only letters, digits and dashes</target>
+        <note>Why an Aspire resource's new name is refused.</note>
+      </trans-unit>
+      <trans-unit id="ResourceNameDashes">
+        <source>A resource''s name has no dash at its end and no two together</source>
+        <target state="new">A resource''s name has no dash at its end and no two together</target>
+        <note>Why an Aspire resource's new name is refused.</note>
+      </trans-unit>
+      <trans-unit id="NotInGodotProject">
+        <source>{file} is in no Godot project the C# language server has loaded</source>
+        <target state="new">{file} is in no Godot project the C# language server has loaded</target>
+        <note>Why a Godot scene's fix in C# is refused; {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="NoScriptClass">
+        <source>No class of the code is the script {script}</source>
+        <target state="new">No class of the code is the script {script}</target>
+        <note>Why a Godot scene's fix in C# is refused; {script} the script's path (res://player.cs).</note>
+      </trans-unit>
+      <trans-unit id="NoFileDeclares">
+        <source>No file of the code declares {type}</source>
+        <target state="new">No file of the code declares {type}</target>
+        <note>Why a Godot scene's fix in C# is refused; {type} the class's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAMethodNameInCSharp">
+        <source>''{name}'' is not a name C# takes for a method</source>
+        <target state="new">''{name}'' is not a name C# takes for a method</target>
+        <note>Why a Godot scene's fix in C# is refused; {name} the handler's name as asked.</note>
+      </trans-unit>
+      <trans-unit id="MemberNamedAlready">
+        <source>{type} has a member {name} already</source>
+        <target state="new">{type} has a member {name} already</target>
+        <note>Why a Godot scene's fix in C# is refused; {type} the class's name, {name} the handler's.</note>
+      </trans-unit>
+      <trans-unit id="NotAPropertyNameInCSharp">
+        <source>''{name}'' is not a name C# takes for a property</source>
+        <target state="new">''{name}'' is not a name C# takes for a property</target>
+        <note>Why a Godot scene's fix in C# is refused; {name} the property's name as asked.</note>
+      </trans-unit>
+      <trans-unit id="PropertyNamedAlready">
+        <source>{type} has a property {name} already</source>
+        <target state="new">{type} has a property {name} already</target>
+        <note>Why a Godot scene's fix in C# is refused; {type} the class's name, {name} the property's.</note>
+      </trans-unit>
+      <trans-unit id="GetNodeNotFound">
+        <source>The GetNode call was not found</source>
+        <target state="new">The GetNode call was not found</target>
+        <note>Why a GetNode call's type was not fixed.</note>
+      </trans-unit>
+      <trans-unit id="GetNodeUntyped">
+        <source>The GetNode call no longer asks for a type there</source>
+        <target state="new">The GetNode call no longer asks for a type there</target>
+        <note>Why a GetNode call's type was not fixed.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeNamed">
+        <source>No type of the code is {type}</source>
+        <target state="new">No type of the code is {type}</target>
+        <note>Why a GetNode call's type was not fixed; {type} the type asked.</note>
+      </trans-unit>
+      <trans-unit id="FillArgumentsWhere">
+        <source>Fill Arguments with Doubles fills the missing arguments of the call the caret is in with {library}''s doubles, where its project references it</source>
+        <target state="new">Fill Arguments with Doubles fills the missing arguments of the call the caret is in with {library}''s doubles, where its project references it</target>
+        <note>Why Fill Arguments with Doubles does nothing; {library} the mocking library (NSubstitute).</note>
+      </trans-unit>
+      <trans-unit id="CreateFakeWhere">
+        <source>Create Fake makes a fake of an interface, or of a class with members a fake can override: put the caret on its name</source>
+        <target state="new">Create Fake makes a fake of an interface, or of a class with members a fake can override: put the caret on its name</target>
+        <note>Why Create Fake does nothing at the caret.</note>
+      </trans-unit>
+      <trans-unit id="ProjectDoesNotSee">
+        <source>{project} does not see {type}</source>
+        <target state="new">{project} does not see {type}</target>
+        <note>Why Create Fake is refused; {project} the test project's name, {type} the type.</note>
+      </trans-unit>
+      <trans-unit id="FileAlreadyIn">
+        <source>{file} is already in {project}</source>
+        <target state="new">{file} is already in {project}</target>
+        <note>Why Create Fake is refused; {file} the fake's file name, {project} the test project's name.</note>
+      </trans-unit>
+      <trans-unit id="ClonesTwoOrMore">
+        <source>A group of clones has two or more</source>
+        <target state="new">A group of clones has two or more</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="CloneGone">
+        <source>{place} no longer holds the clone''s statements: find the clones again</source>
+        <target state="new">{place} no longer holds the clone''s statements: find the clones again</target>
+        <note>Why Extract Method from clones is refused; {place} the clone's file and line (Shop.cs:12).</note>
+      </trans-unit>
+      <trans-unit id="ClonesUnlike">
+        <source>The clones are no longer alike: find the clones again</source>
+        <target state="new">The clones are no longer alike: find the clones again</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="CloneInNoMember">
+        <source>The clone at {place} is in no type''s member, where no method can be added or called from</source>
+        <target state="new">The clone at {place} is in no type''s member, where no method can be added or called from</target>
+        <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="ClonesInTwoProjects">
+        <source>The clones are in two projects, {first} and {other}: one method can''t serve both</source>
+        <target state="new">The clones are in two projects, {first} and {other}: one method can''t serve both</target>
+        <note>Why Extract Method from clones is refused; {first} and {other} the projects' names.</note>
+      </trans-unit>
+      <trans-unit id="ClonesReturnAndSet">
+        <source>The clones return from their method and set {name}, which it passes out too; one method returns one</source>
+        <target state="new">The clones return from their method and set {name}, which it passes out too; one method returns one</target>
+        <note>Why Extract Method from clones is refused; {name} the variable.</note>
+      </trans-unit>
+      <trans-unit id="LambdaWrites">
+        <source>A lambda in the clones writes {name}, which a method would take as a copy</source>
+        <target state="new">A lambda in the clones writes {name}, which a method would take as a copy</target>
+        <note>Why Extract Method from clones is refused; {name} the variable.</note>
+      </trans-unit>
+      <trans-unit id="OwnMembersInStatic">
+        <source>The clones use {type}''s own members, which the clone at {place}, in a static member, can''t reach</source>
+        <target state="new">The clones use {type}''s own members, which the clone at {place}, in a static member, can''t reach</target>
+        <note>Why Extract Method from clones is refused; {type} the type's name, {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="OwnMembersApart">
+        <source>The clones use {type}''s own members, which the clone in {other} can''t reach through one method</source>
+        <target state="new">The clones use {type}''s own members, which the clone in {other} can''t reach through one method</target>
+        <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
+      </trans-unit>
+      <trans-unit id="GenericApart">
+        <source>The clones are in two types, and {type} is generic: a method of it can''t be called from {other} without its type arguments</source>
+        <target state="new">The clones are in two types, and {type} is generic: a method of it can''t be called from {other} without its type arguments</target>
+        <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
+      </trans-unit>
+      <trans-unit id="TypeUnreached">
+        <source>{type} can''t be reached from the clone in {other}</source>
+        <target state="new">{type} can''t be reached from the clone in {other}</target>
+        <note>Why Extract Method from clones is refused; {type} and {other} the types' names.</note>
+      </trans-unit>
+      <trans-unit id="FlowUnknown">
+        <source>The C# language server could not tell how the clones'' code flows</source>
+        <target state="new">The C# language server could not tell how the clones'' code flows</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="ReturnsPartway">
+        <source>The clone at {place} returns from its method partway, which a method of its code can''t do for it</source>
+        <target state="new">The clone at {place} returns from its method partway, which a method of its code can''t do for it</target>
+        <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="ReturnUnknown">
+        <source>The C# language server could not tell what the clones return from</source>
+        <target state="new">The C# language server could not tell what the clones return from</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="ReturnDifferently">
+        <source>The clones return from {first} and {other}, which return differently</source>
+        <target state="new">The clones return from {first} and {other}, which return differently</target>
+        <note>Why Extract Method from clones is refused; {first} and {other} the methods' names.</note>
+      </trans-unit>
+      <trans-unit id="JumpsOut">
+        <source>The clones break, continue or go to a label outside them, which a method of their code can''t do for them</source>
+        <target state="new">The clones break, continue or go to a label outside them, which a method of their code can''t do for them</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="YieldsValues">
+        <source>The clones yield their method''s values, which a method of their code can''t do for them</source>
+        <target state="new">The clones yield their method''s values, which a method of their code can''t do for them</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="HoldsUnsafe">
+        <source>The clones hold unsafe code, which Passenger moves into no method</source>
+        <target state="new">The clones hold unsafe code, which Passenger moves into no method</target>
+        <note>Why Extract Method from clones is refused.</note>
+      </trans-unit>
+      <trans-unit id="CallsLocalFunction">
+        <source>The clones call {name}, a local function only their method sees</source>
+        <target state="new">The clones call {name}, a local function only their method sees</target>
+        <note>Why Extract Method from clones is refused; {name} the local function.</note>
+      </trans-unit>
+      <trans-unit id="UsesQueryVariable">
+        <source>The clones use {name}, a query''s variable, which no method takes</source>
+        <target state="new">The clones use {name}, a query''s variable, which no method takes</target>
+        <note>Why Extract Method from clones is refused; {name} the variable.</note>
+      </trans-unit>
+      <trans-unit id="DeclaredOnlyHere">
+        <source>{name} at {place} is a variable the clone declares, but {theirs} at {other} is not</source>
+        <target state="new">{name} at {place} is a variable the clone declares, but {theirs} at {other} is not</target>
+        <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
+      </trans-unit>
+      <trans-unit id="OutsideOnlyHere">
+        <source>{name} at {place} is a variable from outside it, but {theirs} at {other} is not</source>
+        <target state="new">{name} at {place} is a variable from outside it, but {theirs} at {other} is not</target>
+        <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
+      </trans-unit>
+      <trans-unit id="StandsForBoth">
+        <source>{name} at {place} stands for both {was} and {matched} at {other}</source>
+        <target state="new">{name} at {place} stands for both {was} and {matched} at {other}</target>
+        <note>Why Extract Method from clones is refused; {name} the name, {place} and {other} the clones' files and lines, {was} and {matched} what it stands for.</note>
+      </trans-unit>
+      <trans-unit id="TypedApart">
+        <source>{name} at {place} is {type} where {theirs} at {other} is {theirType}</source>
+        <target state="new">{name} at {place} is {type} where {theirs} at {other} is {theirType}</target>
+        <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines, {type} and {theirType} their types.</note>
+      </trans-unit>
+      <trans-unit id="RefLocal">
+        <source>{name} at {place} is a ref local, which a method takes only as a copy</source>
+        <target state="new">{name} at {place} is a ref local, which a method takes only as a copy</target>
+        <note>Why Extract Method from clones is refused; {name} the variable, {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="NamesDiffer">
+        <source>The clones name different things: {name} at {place}, {theirs} at {other}; one method can''t take both</source>
+        <target state="new">The clones name different things: {name} at {place}, {theirs} at {other}; one method can''t take both</target>
+        <note>Why Extract Method from clones is refused; {name} and {theirs} the names, {place} and {other} the clones' files and lines.</note>
+      </trans-unit>
+      <trans-unit id="StandsForSet">
+        <source>{name} at {place} stands for {names} at {first} and is set there, which one method taking them apart can''t do</source>
+        <target state="new">{name} at {place} stands for {names} at {first} and is set there, which one method taking them apart can''t do</target>
+        <note>Why Extract Method from clones is refused; {name} the name, {place} and {first} the clones' files and lines, {names} what it stands for, listed.</note>
+      </trans-unit>
+      <trans-unit id="StandsForFlowing">
+        <source>{name} at {place} stands for {names} at {first}, and its value flows on</source>
+        <target state="new">{name} at {place} stands for {names} at {first}, and its value flows on</target>
+        <note>Why Extract Method from clones is refused; {name} the name, {place} and {first} the clones' files and lines, {names} what it stands for, listed.</note>
+      </trans-unit>
+      <trans-unit id="ClonesLeaveMany">
+        <source>The clones leave {names} to the code after them, and one method returns one</source>
+        <target state="new">The clones leave {names} to the code after them, and one method returns one</target>
+        <note>Why Extract Method from clones is refused; {names} the variables, listed.</note>
+      </trans-unit>
+      <trans-unit id="Unreturnable">
+        <source>{name}''s value, which flows on, is of a type a method can''t return</source>
+        <target state="new">{name}''s value, which flows on, is of a type a method can''t return</target>
+        <note>Why Extract Method from clones is refused; {name} the variable.</note>
+      </trans-unit>
+      <trans-unit id="InterpolationDiffers">
+        <source>The clones'' strings differ inside an interpolated string, at {place}, which a parameter can''t stand for</source>
+        <target state="new">The clones'' strings differ inside an interpolated string, at {place}, which a parameter can''t stand for</target>
+        <note>Why Extract Method from clones is refused; {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="ConstantDiffers">
+        <source>{constant} at {place} is a constant, where another clone writes {other}; a parameter can''t stand for it</source>
+        <target state="new">{constant} at {place} is a constant, where another clone writes {other}; a parameter can''t stand for it</target>
+        <note>Why Extract Method from clones is refused; {constant} and {other} the code as written, {place} the clone's file and line.</note>
+      </trans-unit>
+      <trans-unit id="TypesDiffer">
+        <source>{value} at {place} and {theirs} at {other} are of different types, which one parameter can''t take</source>
+        <target state="new">{value} at {place} and {theirs} at {other} are of different types, which one parameter can''t take</target>
+        <note>Why Extract Method from clones is refused; {value} and {theirs} the code as written, {place} and {other} the clones' files and lines.</note>
+      </trans-unit>
+      <trans-unit id="NoVariable">
+        <source>{name} is no variable a method can take</source>
+        <target state="new">{name} is no variable a method can take</target>
+        <note>Why Extract Method from clones is refused; {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="TypeUnnamed">
+        <source>The clones'' code uses a value of {type}, a type the method could not name</source>
+        <target state="new">The clones'' code uses a value of {type}, a type the method could not name</target>
+        <note>Why Extract Method from clones is refused; {type} the type as code names it.</note>
+      </trans-unit>
+      <trans-unit id="SignatureNeedsRestart">
+        <source>Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</source>
+        <target state="new">Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</target>
+        <note>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
