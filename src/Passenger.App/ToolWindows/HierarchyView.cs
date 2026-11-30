@@ -268,7 +268,8 @@ public sealed class HierarchyView : DockPanel
     /// <summary>A row opened or closed is the one chosen.</summary>
     private void Choose(HierarchyRow row) => list.SelectedItem = row;
 
-    /// <summary>A row for whichever symbol the list hands its container: its chevron, name, and what and where it is.</summary>
+    /// <summary>A row for whichever symbol the list hands its container: its chevron, name, and what and where it is, which
+    /// narrowed ends in an ellipsis first, then the name, each whole in its tip.</summary>
     private Control Row()
     {
         RowExpander chevron = RowExpander.Of<HierarchyRow>(Toggle);
@@ -281,7 +282,7 @@ public sealed class HierarchyView : DockPanel
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
         detail.Classes.Add(StyleClasses.Muted);
-        StackPanel line = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Children = { chevron, name, detail } };
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, name, detail } };
         return line.Showing<HierarchyRow>(row =>
         {
             line.Margin = new Thickness(Gaps.Normal + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);

@@ -534,7 +534,7 @@ public sealed class DependencyMapView : DockPanel
             Classes = { StyleClasses.Caption, StyleClasses.Muted },
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        StackPanel line = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Children = { chevron, name, detail } };
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, name, detail } };
         return line.Showing<MapRow>(row =>
         {
             line.Margin = new Thickness(Gaps.Normal + (row.Depth * Gaps.Indent), 0, Gaps.Normal, 0);
