@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="fr" original="../WelcomeWords.resx">
+    <body>
+      <trans-unit id="WelcomeTitle">
+        <source>Welcome to Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bienvenue dans Passenger</target>
+        <note>The Welcome page's and the first start's title.</note>
+      </trans-unit>
+      <trans-unit id="Subtitle">
+        <source>Version {version}. Start a new solution, open a solution, project, folder or file, or clone a repository.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Version {version}. Créez une solution, ouvrez une solution, un projet, un dossier ou un fichier, ou clonez un dépôt.</target>
+        <note>The Welcome page's words under its title; {version} is Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="NewSolution">
+        <source>New Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nouvelle solution</target>
+        <note>The Welcome page's action making a new solution.</note>
+      </trans-unit>
+      <trans-unit id="FromTemplate">
+        <source>From a template</source>
+        <target state="translated" state-qualifier="leveraged-mt">À partir d’un modèle</target>
+        <note>What New Solution makes its solution from.</note>
+      </trans-unit>
+      <trans-unit id="OpenSolution">
+        <source>Open Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir une solution</target>
+        <note>The Welcome page's action opening a solution or project.</note>
+      </trans-unit>
+      <trans-unit id="SolutionOrProject">
+        <source>A solution or project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Une solution ou un projet</target>
+        <note>What Open Solution opens.</note>
+      </trans-unit>
+      <trans-unit id="OpenFolder">
+        <source>Open Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir un dossier</target>
+        <note>The Welcome page's action opening a folder.</note>
+      </trans-unit>
+      <trans-unit id="FolderOfCode">
+        <source>A folder of code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un dossier de code</target>
+        <note>What Open Folder opens.</note>
+      </trans-unit>
+      <trans-unit id="OpenFile">
+        <source>Open File</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir un fichier</target>
+        <note>The Welcome page's action opening a file.</note>
+      </trans-unit>
+      <trans-unit id="AnyFile">
+        <source>Any file, on its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">N’importe quel fichier, seul</target>
+        <note>What Open File opens.</note>
+      </trans-unit>
+      <trans-unit id="CloneRepository">
+        <source>Clone Repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cloner un dépôt</target>
+        <note>The Welcome page's action cloning a repository.</note>
+      </trans-unit>
+      <trans-unit id="FromGitUrl">
+        <source>From a Git URL</source>
+        <target state="translated" state-qualifier="leveraged-mt">À partir d’une URL Git</target>
+        <note>What Clone Repository clones from.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutions">
+        <source>Recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solutions récentes</target>
+        <note>The Welcome page's heading over what was opened before.</note>
+      </trans-unit>
+      <trans-unit id="SearchRecent">
+        <source>Search recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rechercher dans les solutions récentes</target>
+        <note>The Welcome page's search field.</note>
+      </trans-unit>
+      <trans-unit id="Open">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir</target>
+        <note>A recent solution's row menu item opening it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFromRecent">
+        <source>Remove from Recent Solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retirer des solutions récentes</target>
+        <note>A recent solution's row menu item.</note>
+      </trans-unit>
+      <trans-unit id="NoRecent">
+        <source>No recent solutions yet
+The solutions, projects and folders you open are listed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune solution récente pour l’instant
+Les solutions, projets et dossiers que vous ouvrez sont listés ici</target>
+        <note>The Welcome page's list before anything was opened.</note>
+      </trans-unit>
+      <trans-unit id="Missing">
+        <source>Missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Introuvable</target>
+        <note>A recent solution's mark where its file or folder is gone.</note>
+      </trans-unit>
+      <trans-unit id="SolutionFilter">
+        <source>Solution Filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Filtre de solution</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Solution">
+        <source>Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solution</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Project">
+        <source>Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projet</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Folder">
+        <source>Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dossier</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Back">
+        <source>Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retour</target>
+        <note>The first start's link to the question before.</note>
+      </trans-unit>
+      <trans-unit id="KeepDefaults">
+        <source>Keep the Defaults</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conserver les valeurs par défaut</target>
+        <note>The first start's link leaving every choice as it is.</note>
+      </trans-unit>
+      <trans-unit id="VimOverKeys">
+        <source>Vim mode over these keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mode Vim sur ces touches</target>
+        <note>The first start's switch turning Vim mode on over the keymap chosen.</note>
+      </trans-unit>
+      <trans-unit id="PassengerLook">
+        <source>Roomy and rounded, in deep blues</source>
+        <target state="translated" state-qualifier="leveraged-mt">Spacieux et arrondi, dans des bleus profonds</target>
+        <note>Passenger's own theme in a few words, on its tile.</note>
+      </trans-unit>
+      <trans-unit id="ChooseThemeContrast">
+        <source>Your system asks for high contrast, so {contrast} shows while it does. Choose the theme for when it no longer asks, then dark or light. {place} changes either at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Votre système demande un contraste élevé, donc {contrast} s’affiche tant qu’il le demande. Choisissez le thème pour quand il ne le demandera plus, puis sombre ou clair. {place} modifie l’un ou l’autre à tout moment.</target>
+        <note>The first start's theme question while the system asks for high contrast; {place} is where Settings changes it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseTheme">
+        <source>Choose a theme to begin, then dark or light. {place} changes either at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Choisissez un thème pour commencer, puis sombre ou clair. {place} modifie l’un ou l’autre à tout moment.</target>
+        <note>The first start's theme question; {place} is where Settings changes it.</note>
+      </trans-unit>
+      <trans-unit id="DarkOrLight">
+        <source>Dark or light</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sombre ou clair</target>
+        <note>The first start's second question's title.</note>
+      </trans-unit>
+      <trans-unit id="ComesInBoth">
+        <source>{theme} comes in both. {place} changes it at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} existe dans les deux variantes. {place} le modifie à tout moment.</target>
+        <note>The first start's dark or light question.</note>
+      </trans-unit>
+      <trans-unit id="Dark">
+        <source>Dark</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sombre</target>
+        <note>The first start's dark tile.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>Light</source>
+        <target state="translated" state-qualifier="leveraged-mt">Clair</target>
+        <note>The first start's light tile.</note>
+      </trans-unit>
+      <trans-unit id="YourKeys">
+        <source>Your keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vos touches</target>
+        <note>The first start's keymap question's title.</note>
+      </trans-unit>
+      <trans-unit id="ChooseKeys">
+        <source>Choose the keys your hands know. {keymap} changes them and any shortcut at any time, and {typing} turns Vim mode on or off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Choisissez les touches que vos mains connaissent. {keymap} les modifie, ainsi que tout raccourci, à tout moment, et {typing} active ou désactive le mode Vim.</target>
+        <note>The first start's keymap question; {keymap} and {typing} are where Settings changes them.</note>
+      </trans-unit>
+      <trans-unit id="VisualStudioMacKeys">
+        <source>Visual Studio for Mac's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Touches de Visual Studio pour Mac</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="VisualStudioKeys">
+        <source>Visual Studio's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Touches de Visual Studio</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeMacKeys">
+        <source>VS Code's keys on macOS</source>
+        <target state="translated" state-qualifier="leveraged-mt">Touches de VS Code sous macOS</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeKeys">
+        <source>VS Code's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Touches de VS Code</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="IntelliJMacKeys">
+        <source>IntelliJ IDEA's keys on macOS</source>
+        <target state="translated" state-qualifier="leveraged-mt">Touches d’IntelliJ IDEA sous macOS</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="IntelliJKeys">
+        <source>IntelliJ IDEA's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Touches d’IntelliJ IDEA</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="EmacsKeys">
+        <source>Emacs's keys on every system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Touches d’Emacs sur tous les systèmes</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="FollowSystem">
+        <source>Follow the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Suivre le système</target>
+        <note>The first start's choice following the system's dark or light.</note>
+      </trans-unit>
+      <trans-unit id="FollowSystemNow">
+        <source>Follow the system ({variant, select, dark {dark} other {light}} now)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Suivre le système ({variant, select, dark {sombre} other {clair}} actuellement)</target>
+        <note>The first start's choice following the system, saying what it is now.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

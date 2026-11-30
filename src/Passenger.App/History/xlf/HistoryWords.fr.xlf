@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="fr" original="../HistoryWords.resx">
+    <body>
+      <trans-unit id="ShowLocalHistory">
+        <source>Show Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher l’historique local</target>
+        <note>The action that lists a file's or folder's versions, named in a sentence; {keys} may follow it in brackets.</note>
+      </trans-unit>
+      <trans-unit id="ListsVersionsHere">
+        <source>{action} on a file or folder lists its versions here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action} sur un fichier ou un dossier en liste ici les versions</target>
+        <note>The Local History window's words while no history is open; {action} names the action with its keys.</note>
+      </trans-unit>
+      <trans-unit id="RevertSelectedAndLater">
+        <source>Revert Selected and Later Changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Annuler les modifications sélectionnées et suivantes</target>
+        <note>A history's button and row menu item: puts back what the chosen change set and those after it changed.</note>
+      </trans-unit>
+      <trans-unit id="RevertSelection">
+        <source>Revert Selection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Annuler la sélection</target>
+        <note>A folder's history: puts back the chosen files alone, as they were before the chosen change set.</note>
+      </trans-unit>
+      <trans-unit id="SelectActivity">
+        <source>Select activity to view changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sélectionnez une activité pour voir les modifications</target>
+        <note>The diff's place while no row of the history is chosen.</note>
+      </trans-unit>
+      <trans-unit id="SearchByFileName">
+        <source>Search changes by file name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rechercher les modifications par nom de fichier</target>
+        <note>A folder's history's search field.</note>
+      </trans-unit>
+      <trans-unit id="SearchByContent">
+        <source>Search changes by content</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rechercher les modifications par contenu</target>
+        <note>A file's history's search field.</note>
+      </trans-unit>
+      <trans-unit id="NoMatchingActivity">
+        <source>No matching activity in {name} detected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune activité correspondante détectée dans {name}</target>
+        <note>A history's list where the search keeps no row; {name} is the file or folder.</note>
+      </trans-unit>
+      <trans-unit id="NoActivity">
+        <source>No activity in {name} detected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune activité détectée dans {name}</target>
+        <note>A history's list where nothing was kept; {name} is the file or folder.</note>
+      </trans-unit>
+      <trans-unit id="NoChanges">
+        <source>No changes detected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune modification détectée</target>
+        <note>A folder's history where no file differs since the chosen change set.</note>
+      </trans-unit>
+      <trans-unit id="LabelVersion">
+        <source>{title} · {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title} · {when}</target>
+        <note>The diff's left side for a label: its name and when it was put.</note>
+      </trans-unit>
+      <trans-unit id="VersionBefore">
+        <source>Before {title} · {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Avant {title} · {when}</target>
+        <note>The diff's left side: the file before a change set, named by what the set did, and when.</note>
+      </trans-unit>
+      <trans-unit id="Current">
+        <source>Current</source>
+        <target state="translated" state-qualifier="leveraged-mt">Actuel</target>
+        <note>The diff's right side: the file as it stands now.</note>
+      </trans-unit>
+      <trans-unit id="FileGone">
+        <source>File does not exist</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le fichier n’existe pas</target>
+        <note>The diff's side, or its place, where the file did not exist then or does not now.</note>
+      </trans-unit>
+      <trans-unit id="ChangedFiles">
+        <source>Change {file} + {more, number} more</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modifier {file} + {more, number} autres</target>
+        <note>A change set's title in a folder's history where it changed several files: the last, and how many others.</note>
+      </trans-unit>
+      <trans-unit id="Created">
+        <source>Create {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Créer {file}</target>
+        <note>A change set's title where it made a file.</note>
+      </trans-unit>
+      <trans-unit id="Deleted">
+        <source>Delete {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Supprimer {file}</target>
+        <note>A change set's title where it deleted a file.</note>
+      </trans-unit>
+      <trans-unit id="Renamed">
+        <source>Rename {file} to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Renommer {file} en {name}</target>
+        <note>A change set's title where it renamed a file in its folder.</note>
+      </trans-unit>
+      <trans-unit id="Moved">
+        <source>Move {file} to {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Déplacer {file} vers {folder}</target>
+        <note>A change set's title where it moved a file to another folder.</note>
+      </trans-unit>
+      <trans-unit id="Changed">
+        <source>Change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modifier</target>
+        <note>A change set's title in a file's own history, where it changed the file.</note>
+      </trans-unit>
+      <trans-unit id="Modified">
+        <source>Modify {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modifier {file}</target>
+        <note>A change set's title in a folder's history where it changed one file.</note>
+      </trans-unit>
+      <trans-unit id="RecentChanges">
+        <source>Recent Changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modifications récentes</target>
+        <note>The popup listing the open folder's change sets.</note>
+      </trans-unit>
+      <trans-unit id="SearchByName">
+        <source>Search by name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rechercher par nom</target>
+        <note>Recent Changes' search field.</note>
+      </trans-unit>
+      <trans-unit id="NoRecentChanges">
+        <source>There are no changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il n’y a aucune modification</target>
+        <note>Recent Changes where Local History kept none.</note>
+      </trans-unit>
+      <trans-unit id="PutLabelTitle">
+        <source>Put Label</source>
+        <target state="translated" state-qualifier="leveraged-mt">Poser une étiquette</target>
+        <note>The title of Put Label's box, which takes the label's name.</note>
+      </trans-unit>
+      <trans-unit id="LabelNeedsName">
+        <source>A label needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Une étiquette doit avoir un nom</target>
+        <note>Why Put Label made no label: its name is empty.</note>
+      </trans-unit>
+      <trans-unit id="LabelCreated">
+        <source>Label {label} created</source>
+        <target state="translated" state-qualifier="leveraged-mt">Étiquette {label} créée</target>
+        <note>The status bar once Put Label made a label in Local History.</note>
+      </trans-unit>
+      <trans-unit id="ReadingRecentChanges">
+        <source>Reading the recent changes…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture des modifications récentes…</target>
+        <note>Recent Changes' work while it reads Local History.</note>
+      </trans-unit>
+      <trans-unit id="ExternalChange">
+        <source>External change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modification externe</target>
+        <note>A Local History change set's name: changes another program made to the files.</note>
+      </trans-unit>
+      <trans-unit id="RevertToNamed">
+        <source>Revert to ''{name}'' at {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Revenir à « {name} » du {when}</target>
+        <note>The change set and command Revert Selected and Later Changes makes, from a named row: {name} its name, {when} its time as the history shows it.</note>
+      </trans-unit>
+      <trans-unit id="RevertTo">
+        <source>Revert to {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Revenir à {when}</target>
+        <note>The change set and command Revert Selected and Later Changes makes, from a row with no name: {when} its time as the history shows it.</note>
+      </trans-unit>
+      <trans-unit id="RevertNamed">
+        <source>Revert ''{name}'' at {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Annuler « {name} » du {when}</target>
+        <note>The change set and command Revert Selection makes, from a named row: {name} its name, {when} its time as the history shows it.</note>
+      </trans-unit>
+      <trans-unit id="RevertAt">
+        <source>Revert {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Annuler {when}</target>
+        <note>The change set and command Revert Selection makes, from a row with no name: {when} its time as the history shows it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

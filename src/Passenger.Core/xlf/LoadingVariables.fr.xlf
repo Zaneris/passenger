@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="fr" original="../LoadingVariables.resx">
+    <body>
+      <trans-unit id="PipeOthers">
+        <source>{name} has its runtime connect to {pipe}, a named pipe another user could have made</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} fait se connecter le runtime à {pipe}, un canal nommé qu’un autre utilisateur aurait pu créer</target>
+        <note>Why a service is not started on Windows: a variable has its runtime connect to a named pipe; {name} the variable, {pipe} the pipe it names.</note>
+      </trans-unit>
+      <trans-unit id="NotFullPath">
+        <source>{name} names {path}, which is no full path to a file of the person's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} désigne {path}, qui n’est pas un chemin d’accès complet vers l’un de vos propres fichiers</target>
+        <note>Why a service is not started: a variable loading code names no full path; {name} the variable, {path} what it names.</note>
+      </trans-unit>
+      <trans-unit id="LoadsOutside">
+        <source>{name} loads {path}, outside the folders only the person and the system write, where another user could have put it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} charge {path} hors des dossiers où seuls vous et le système écrivez, là où un autre utilisateur aurait pu le placer</target>
+        <note>Why a service is not started: a variable loads code from where another user may write; {name} the variable, {path} the file it loads.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
