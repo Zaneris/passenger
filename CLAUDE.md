@@ -406,6 +406,11 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   comes from `AppDocuments`, never a process-wide cache. `ResourceFiles` is the one reader and writer of `.resx` and
   `xlf/*.xlf`, a table's change one edit of the open text. A configuration read is checked against the programs running
   its code (`ProjectSession.ConfiguredCodeOf`, `ProjectModel.ProgramsRunning`), never its own library's folder, checked again as evaluations change what configures it (`ProjectSession.OnEvaluated`).
+- **DB Deck.** `DatabaseController` reads one thing at a time, each a `Working`, another refused with `Refusals.DatabaseBusy`;
+  an action on the explorer's chosen row runs in `MainWindow.DatabaseContext`, its menu item through `RowMenuItem`; a
+  cloud sign-in is kept only in `SystemCredentials` under Passenger's own services, which Sign Out alone forgets
+  (`AzureSignIn.SignOutAsync`, `AwsSso.SignOut`), the CLIs' own left to them; an agent reads databases only through
+  `database`, read-only.
 - **Debugging.** `DebugController`, `DebugSession`; Variables and the hover card are one list, a hover evaluating only
   inside the stopped frame's method (`MethodBounds`). A row's expression is the debugger's `evaluateName`, never built
   in the window. A frame is named only through `FrameNames` (a lambda or local function by the method it is written in, never the compiler's name); an exception's StackTrace as the runtime writes it. A library's types are shown as the App tells the debugger at launch (`DapTypePresentation`), never by
