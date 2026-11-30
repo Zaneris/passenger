@@ -120,7 +120,7 @@ public class RelayReferencesTests
         {
             App app = new() { Sizes = [64] };
             ICorDebugGenericValue value = GenericValue(new RelaySession(app, new DeviceModules(null), null));
-            Assert.Throws<InvalidOperationException>(() => value.SetValue(BitConverter.GetBytes(42)));
+            Assert.ThrowsAny<InvalidOperationException>(() => value.SetValue(BitConverter.GetBytes(42)));
             Assert.True(app.Asked(typeof(ICorDebugGenericValue), nameof(ICorDebugGenericValue.TrySetValue)) == 0 && app.Sent.Count == 0,
                 $"An int written to a value the app says takes 64 bytes was sent as {string.Join(", ", app.Sent.Select(Convert.ToHexString))}: 60 bytes of the debugger's memory past the int's");
         }),

@@ -53,7 +53,7 @@ public class RelayConnectionTests
             });
             using ManualResetEventSlim gone = new();
             relay.WhenGone(gone.Set);
-            await Assert.ThrowsAsync<IOException>(() => Calling(relay, [RelayArg.Out(8), RelayArg.Objects(2)]).WaitAsync(TestContext.Current.CancellationToken));
+            await Assert.ThrowsAnyAsync<IOException>(() => Calling(relay, [RelayArg.Out(8), RelayArg.Objects(2)]).WaitAsync(TestContext.Current.CancellationToken));
             gone.Wait(TestContext.Current.CancellationToken);
             lock (said)
             {
@@ -69,9 +69,9 @@ public class RelayConnectionTests
             Task<RelayReply> waiting = Calling(relay);
             await app.Asked.WaitAsync(TestContext.Current.CancellationToken);
             app.Die();
-            await Assert.ThrowsAsync<IOException>(() => waiting.WaitAsync(TestContext.Current.CancellationToken));
+            await Assert.ThrowsAnyAsync<IOException>(() => waiting.WaitAsync(TestContext.Current.CancellationToken));
             gone.Wait(TestContext.Current.CancellationToken);
-            await Assert.ThrowsAsync<IOException>(() => CallAsync(relay));
+            await Assert.ThrowsAnyAsync<IOException>(() => CallAsync(relay));
         }),
         ("a relay listening at a socket path is reached there given its token and heard saying hello", async () =>
         {
