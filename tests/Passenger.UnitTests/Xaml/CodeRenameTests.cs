@@ -210,8 +210,8 @@ public sealed class CodeRenameTests
         CodeSymbol symbol = Assert.IsType<CodeSymbol>(CodeSymbol.Of("F:Shop.Kinds.Ready", null));
         IReadOnlyList<TextRange> uses = XamlNavigation.Uses(view, symbol.NamesIn(view.Types), symbol.Is);
         Assert.Equal("ready", Markup.Substring(Assert.Single(uses).Start, uses[0].Length));
-        (IReadOnlyList<TextEdit> edits, string? problem) = XamlRefactorings.CodeRename(view, symbol, uses, "Waiting");
-        Assert.True(problem is null, $"Renaming Ready was refused: {problem}");
+        (IReadOnlyList<TextEdit> edits, Passenger.Core.Words? problem) = XamlRefactorings.CodeRename(view, symbol, uses, "Waiting");
+        Assert.True(problem is null, $"Renaming Ready was refused: {problem?.English}");
         Assert.Equal(Markup.Replace("ready", "Waiting", StringComparison.Ordinal), XamlFiles.Applied(Markup, edits));
     }
 
@@ -226,17 +226,17 @@ public sealed class CodeRenameTests
     private static string Renamed(string id, string declared, string name)
     {
         (XamlFile view, CodeSymbol symbol) = Read(id, declared);
-        (IReadOnlyList<TextEdit> edits, string? problem) = XamlRefactorings.CodeRename(view, symbol, XamlNavigation.Uses(view, symbol.NamesIn(view.Types), symbol.Is), name);
-        Assert.True(problem is null, $"Renaming {declared} to {name} was refused: {problem}");
+        (IReadOnlyList<TextEdit> edits, Passenger.Core.Words? problem) = XamlRefactorings.CodeRename(view, symbol, XamlNavigation.Uses(view, symbol.NamesIn(view.Types), symbol.Is), name);
+        Assert.True(problem is null, $"Renaming {declared} to {name} was refused: {problem?.English}");
         return XamlFiles.Applied(View, edits);
     }
 
     private static string? Refused(string id, string declared, string name)
     {
         (XamlFile view, CodeSymbol symbol) = Read(id, declared);
-        (IReadOnlyList<TextEdit> edits, string? problem) = XamlRefactorings.CodeRename(view, symbol, XamlNavigation.Uses(view, symbol.NamesIn(view.Types), symbol.Is), name);
+        (IReadOnlyList<TextEdit> edits, Passenger.Core.Words? problem) = XamlRefactorings.CodeRename(view, symbol, XamlNavigation.Uses(view, symbol.NamesIn(view.Types), symbol.Is), name);
         Assert.True(edits.Count == 0, $"A refused rename of {declared} gave edits: {string.Join(", ", edits)}");
-        return problem;
+        return problem?.English;
     }
 
     private static (XamlFile View, CodeSymbol Symbol) Read(string id, string declared)

@@ -503,27 +503,27 @@ internal sealed partial class CSharpAssist
     /// whose text is another now (<see cref="WorkspaceEdits.OutOfDateAsync"/>), saved before the folder's watcher told of it.
     /// The index reads it again at once, so that a command's next attempt (<paramref name="patience"/>) finds its places in
     /// it as it is. Null when each is as read.</summary>
-    internal async Task<string?> GodotOutOfDateAsync(IReadOnlyList<PlacedEdits> files, Asked? asked, Patience? patience)
+    internal async Task<Words?> GodotOutOfDateAsync(IReadOnlyList<PlacedEdits> files, Asked? asked, Patience? patience)
     {
         if (await WorkspaceEdits.OutOfDateAsync(context.Editors, files, asked) is not { } path)
         {
             return null;
         }
         context.GodotScenes?.Invoke()?.FilesChanged([path]);
-        string said = Refusals.ChangedSinceRead(Path.GetFileName(path)).Shown;
+        Words said = Refusals.ChangedSinceRead(Words.Verbatim(Path.GetFileName(path)));
         return patience?.Behind([path], null, said, said) ?? said;
     }
 
     /// <summary>Why a rename of a Godot name must not change files as it read them (<paramref name="read"/>, each file's text
     /// by its path), the index told at once (<see cref="GodotOutOfDateAsync"/>); null when each is as read.</summary>
-    private async Task<string?> GodotBehindAsync(IReadOnlyDictionary<string, string> read, string old, Patience? patience) =>
-        (await GodotOutOfDateAsync([.. read.Select(r => new PlacedEdits(r.Key, [], r.Value))], null, patience) is { } unread ? Refusals.NotRenamed(old, unread) : null)?.Shown;
+    private async Task<Words?> GodotBehindAsync(IReadOnlyDictionary<string, string> read, string old, Patience? patience) =>
+        await GodotOutOfDateAsync([.. read.Select(r => new PlacedEdits(r.Key, [], r.Value))], null, patience) is { } unread ? Refusals.NotRenamed(Words.Verbatim(old), unread) : null;
 
     /// <summary>Why a rename stopped at a file whose text is not what it was told of, a language server's places in it or the
     /// index's: the file waited for by <paramref name="patience"/> before the next attempt.</summary>
-    private static string Overtaken(string file, string old, Patience? patience)
+    private static Words Overtaken(string file, string old, Patience? patience)
     {
-        string said = Refusals.ChangedAsRead(old, Path.GetFileName(file)).Shown;
+        Words said = Refusals.ChangedAsRead(old, Path.GetFileName(file));
         return patience?.Behind([file], null, said, said) ?? said;
     }
 
@@ -532,7 +532,7 @@ internal sealed partial class CSharpAssist
     /// with it, each res:// path naming one is written anew in the texts and C# strings (<see cref="GodotFollowedAsync"/>),
     /// and the binary scenes and resources and the uid caches follow (<see cref="GodotRewriteAsync"/>). Null once they
     /// follow, else why one could not; what Passenger cannot rewrite said into <paramref name="left"/>.</summary>
-    internal async Task<string?> GodotFollowAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left)
+    internal async Task<Words?> GodotFollowAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left)
     {
         if (moved.Count == 0 || context.GodotScenes?.Invoke() is not { } index || !moved.Any(m => index.GameOf(m.To) is not null))
         {
@@ -545,7 +545,7 @@ internal sealed partial class CSharpAssist
         {
             if (recording.Move(from, to) is { } refused)
             {
-                return $"{Path.GetFileName(from)} could not go with {Path.GetFileNameWithoutExtension(to)}: {refused}";
+                return AssistWords.CouldNotGoWith(Words.Verbatim(Path.GetFileName(from)), Words.Verbatim(Path.GetFileNameWithoutExtension(to)), refused);
             }
         }
         if (followed.Files.Count > 0)
@@ -558,11 +558,11 @@ internal sealed partial class CSharpAssist
             }
             catch (WorkspaceEditFailed failed)
             {
-                return failed.Message;
+                return failed.Why;
             }
             if (dropped.Count > 0)
             {
-                return $"{Plural.Listed(dropped)} could not follow the files moved: {Refusals.EditedMeanwhile(dropped.Count)}";
+                return AssistWords.CouldNotFollow(Plural.Listed(Words.Names(dropped)), Refusals.EditedMeanwhile(dropped.Count));
             }
         }
         return await GodotRewriteAsync(followed.Binary, followed.Projects, recording);
@@ -719,7 +719,7 @@ internal sealed partial class CSharpAssist
     /// naming its moved files where they went (<see cref="GodotCacheMoved"/>), Undo and Redo naming them where each leaves
     /// them; and each binary scene or resource rewritten, which Undo puts back as it was and Redo writes again, unless it has
     /// changed since. Null once written, else why one could not be, those before it kept in the command.</summary>
-    private async Task<string?> GodotRewriteAsync(IReadOnlyList<GodotRewritten> binary, IReadOnlyList<(string Folder, IReadOnlyList<(string From, string To)> Paths)> projects,
+    private async Task<Words?> GodotRewriteAsync(IReadOnlyList<GodotRewritten> binary, IReadOnlyList<(string Folder, IReadOnlyList<(string From, string To)> Paths)> projects,
         CommandHistory.Recording recording)
     {
         // First, as the moves stand whatever becomes of the rest.
@@ -742,14 +742,14 @@ internal sealed partial class CSharpAssist
         }
         if (await recording.ClearAsync([.. binary.Select(b => b.Path)]) is { } held)
         {
-            return held.Shown;
+            return held;
         }
         foreach (GodotRewritten rewritten in binary)
         {
             string name = Path.GetFileName(rewritten.Path);
             if (await BackgroundWork.Run(() => Put(rewritten.Path, rewritten.After)) is { } unwritten)
             {
-                return $"{name} could not follow the files moved: {unwritten}";
+                return AssistWords.CouldNotFollow(Words.Verbatim(name), Words.Verbatim(unwritten));
             }
             recording.Also(new CommandHistory.Part(name, _ => null, async redo => await context.Editors.ClearAsync([redo ? rewritten.Path : rewritten.Was]) is { } unclear ? unclear
                 : await BackgroundWork.Run(() => redo ? Put(rewritten.Path, rewritten.After) : Put(rewritten.Was, rewritten.Before)) is { } unput ? Words.Verbatim(unput) : null)

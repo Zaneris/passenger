@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.CSharp;
 
 /// <summary>What Show Context Actions says beside a language server's action: what it is, a quick-fix or a context
@@ -6,11 +8,11 @@ namespace Passenger.App.CSharp;
 internal static class CodeActionKinds
 {
     // Every refactoring offered at the caret is a context action: the server's sub-kinds mark only some.
-    public static string Shown(string? kind) => kind switch
+    public static Words Shown(string? kind) => kind switch
     {
         null => string.Empty,
-        _ when Is(kind, "quickfix") => "Quick-fix",
-        _ when Is(kind, "refactor") => "Context action",
+        _ when Is(kind, "quickfix") => AssistWords.QuickFixKind,
+        _ when Is(kind, "refactor") => AssistWords.ContextActionKind,
         _ => string.Empty,
     };
 

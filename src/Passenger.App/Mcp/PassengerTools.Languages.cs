@@ -495,7 +495,7 @@ public sealed partial class PassengerTools
             string key = name ?? value.Suggested;
             if (XamlRefactorings.KeyProblem(xaml.File, key) is { } problem)
             {
-                throw new InvalidOperationException($"{what} cannot name the resource '{key}': {problem}");
+                throw new InvalidOperationException($"{what} cannot name the resource '{key}': {problem.English}");
             }
             refused = (await window.Assist.Actions.ApplyFileChangesAsync("Extract Resource", XamlRefactorings.ExtractResource(xaml.File, value, key, place, everywhere: true)))?.English;
             if (refused is not null)
@@ -515,7 +515,7 @@ public sealed partial class PassengerTools
         }
         if (XamlRefactorings.StyleNameProblem(xaml.File, source, style) is { } named)
         {
-            throw new InvalidOperationException($"{what} cannot name the style '{style}': {named}");
+            throw new InvalidOperationException($"{what} cannot name the style '{style}': {named.English}");
         }
         refused = (await window.Assist.Actions.ApplyFileChangesAsync("Extract Style", XamlRefactorings.ExtractStyle(xaml.File, source, style, properties, into)))?.English;
         if (refused is not null)

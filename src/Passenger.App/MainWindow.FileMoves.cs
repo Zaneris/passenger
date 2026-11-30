@@ -415,8 +415,8 @@ public partial class MainWindow
     /// <summary>The Godot projects' files follow files and folders of theirs moved within the move's command
     /// (<see cref="CSharpAssist.GodotFollowAsync"/>). Null once they follow, else why one could not; what Passenger cannot
     /// rewrite said into <paramref name="left"/>.</summary>
-    private Task<string?> FollowGodotAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left) =>
-        assist.Languages.CSharp.GodotFollowAsync(moved, recording, left);
+    private async Task<string?> FollowGodotAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left) =>
+        (await assist.Languages.CSharp.GodotFollowAsync(moved, recording, left))?.Shown;
 
     private static string? Taken(string into, string name) =>
         File.Exists(Path.Combine(into, name)) || Directory.Exists(Path.Combine(into, name)) ? $"{name} is already there" : null;

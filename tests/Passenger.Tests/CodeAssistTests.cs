@@ -2106,7 +2106,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         List<string> ended = [];
-        window.CSharpService!.Stopped += (_, why) => ended.Add(why);
+        window.CSharpService!.Stopped += (_, why) => ended.Add(why.English);
         Ui.Settle();
         int At(string text) => document.Text.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal);
         void Edit(string what, params TextEdit[] edits)
@@ -4078,7 +4078,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         MainWindow window = Ui.OpenFolder(project.Folder, autosaves: false);
         window.OpenFile(project.PathOf("Pantry.cs"));
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         (int fewItems, long fewKey) = Narrowed(window, project.PathOf("Pantry.cs"));
         (int manyItems, long manyKey) = Narrowed(window, project.PathOf("Granary.cs"));
         TestContext.Current.TestOutputHelper?.WriteLine(
@@ -4144,7 +4144,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.OpenFile(project.PathOf("Pantry.cs"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         Ui.PlaceAfter(editor, "        int total = 0;");
         editor.Focus();
         Ui.Press(window, "ENTER");
@@ -4368,7 +4368,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         MainWindow window = Ui.OpenFolder(project.Folder, autosaves: false);
         window.OpenFile(project.PathOf("Pantry.cs"));
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         (int fewItems, long fewKey) = StatementNarrowed(window, project.PathOf("Pantry.cs"));
         (int manyItems, long manyKey) = StatementNarrowed(window, project.PathOf("Silo.cs"));
         TestContext.Current.TestOutputHelper?.WriteLine(
@@ -4398,7 +4398,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         {
             window.OpenFile(yard);
             Ui.Settle();
-            Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+            Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
             CodeEditor editor = window.EditorArea.CodeEditor;
             Ui.PlaceAfter(editor, "        int total = 0;");
             editor.Focus();
@@ -4830,7 +4830,7 @@ public sealed class CodeAssistBytesTests : IClassFixture<CodeAssistTests.Project
         MainWindow window = Ui.OpenFolder(project.Folder, autosaves: false);
         window.OpenFile(bare);
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         (int fewItems, long fewRead, long fewFrame) = StatementCompletion(window, bare);
         (int manyItems, long manyRead, long manyFrame) = StatementCompletion(window, used);
         TestContext.Current.TestOutputHelper?.WriteLine(

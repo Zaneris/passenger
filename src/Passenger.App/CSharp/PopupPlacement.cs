@@ -333,7 +333,7 @@ internal sealed class PopupPlacement
         }
     }
 
-    public void ShowModal(ChoicePopup popup, int offset, string what, Func<Choice?, Task> done)
+    public void ShowModal(ChoicePopup popup, int offset, Words what, Func<Choice?, Task> done)
     {
         if (Refused(what, () => done(null)))
         {
@@ -361,18 +361,19 @@ internal sealed class PopupPlacement
 
     public void ShowModal(RenameBox box, int offset, Func<string?, Task> done)
     {
-        if (Refused("Rename", () => done(null)))
+        Words renaming = ActionTitles.Rename.TrimmedEnd('…');
+        if (Refused(renaming, () => done(null)))
         {
             return;
         }
-        Open(box, () => IdeErrors.Observe(Carried("Rename", () => done(null))));
+        Open(box, () => IdeErrors.Observe(Carried(renaming, () => done(null))));
         Place(box, offset, above: true);
-        box.Done += (_, name) => IdeErrors.Observe(Carried("Rename", () => done(name)));
+        box.Done += (_, name) => IdeErrors.Observe(Carried(renaming, () => done(name)));
     }
 
     /// <summary>Whether a modal an agent's action asks for, which would take the person's keys, is refused
     /// (<see cref="AgentAsks.Refused"/>): answered at once as dismissed, as Escape answers it, any modal open left open.</summary>
-    private bool Refused(string what, Func<Task> dismissed)
+    private bool Refused(Words what, Func<Task> dismissed)
     {
         refused = AgentAsks.Refused();
         if (refused)
@@ -419,7 +420,7 @@ internal sealed class PopupPlacement
     /// <summary>What a modal's answer does (a fix chosen, a new name), carried out as background work. A failure of the
     /// server's, or an edit the disk refused, is said in the status bar, should the work not say it itself; anything else
     /// is the IDE's own bug, reported as an IDE error rather than lost in the event's handler.</summary>
-    public async Task Carried(string what, Func<Task> done, bool closeModal = true)
+    public async Task Carried(Words what, Func<Task> done, bool closeModal = true)
     {
         if (closeModal)
         {
@@ -436,7 +437,7 @@ internal sealed class PopupPlacement
         }
         catch (WorkspaceEditFailed failed)
         {
-            context.Say($"{what} failed: {failed.Message}");
+            context.Say(SharedWords.Failed(what, failed.Why));
         }
         catch (Exception error)
         {

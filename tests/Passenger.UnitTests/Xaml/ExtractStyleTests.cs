@@ -51,8 +51,8 @@ public class ExtractStyleTests
     {
         string dictionary = $"<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"{declared}>\n</ResourceDictionary>\n";
         XamlFile file = XamlFiles.Read("MainWindow.xaml", Window, WpfDialect.Instance, ("Code.cs", Code));
-        (StyleSource? source, string? why) = XamlRefactorings.StyleAt(file, Window.IndexOf("<c:Box", StringComparison.Ordinal) + 2);
-        Assert.True(source is not null, why);
+        (StyleSource? source, Passenger.Core.Words? why) = XamlRefactorings.StyleAt(file, Window.IndexOf("<c:Box", StringComparison.Ordinal) + 2);
+        Assert.True(source is not null, why?.English);
         IReadOnlyList<XamlFileChange> changes = XamlRefactorings.ExtractStyle(file, source, "WideBox", ["Width", "Height"],
             new ResourcePlace(XamlFiles.PathOf("Styles.xaml"), "Styles.xaml <ResourceDictionary>"));
 

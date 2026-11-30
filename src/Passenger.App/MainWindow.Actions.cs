@@ -359,11 +359,11 @@ public partial class MainWindow
             restarting?.Dispose();
             return;
         }
-        string starting = csharp.State;
+        Words starting = csharp.State;
         CancellationTokenRegistration stopped = default;
         void Follow(object? sender, EventArgs e)
         {
-            if (!restarting.IsStopped && csharp.State == starting && !csharp.IsStopped)
+            if (!restarting.IsStopped && csharp.State.Equals(starting) && !csharp.IsStopped)
             {
                 return;
             }
@@ -372,7 +372,7 @@ public partial class MainWindow
             if (!restarting.IsStopped)
             {
                 bool started = !csharp.IsStopped && !csharp.IsUnavailable;
-                restarting.Tell(started, started ? $"The C# language server started again: {csharp.State}" : csharp.State);
+                restarting.Tell(started, started ? CSharp.AssistWords.StartedAgainSaying(csharp.State) : csharp.State);
             }
             restarting.Dispose();
         }

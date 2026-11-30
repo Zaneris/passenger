@@ -112,7 +112,7 @@ internal sealed partial class CodeActions
         using IDisposable held = BackgroundWork.Scope();
         try
         {
-            if (context.Ask("Optimize Imports") is not { } lsp || context.Editors.Active is not { } document)
+            if (context.Ask(ActionTitles.OptimizeUsings) is not { } lsp || context.Editors.Active is not { } document)
             {
                 return;
             }
@@ -121,17 +121,17 @@ internal sealed partial class CodeActions
         }
         catch (LanguageServerFailed failed)
         {
-            context.Failed("Optimize Imports", failed);
+            context.Failed(ActionTitles.OptimizeUsings, failed);
         }
     }
 
     /// <summary>What Optimize Imports says it did to a file.</summary>
-    public static string Optimized(bool removed, bool sorted) => (removed, sorted) switch
+    public static Words Optimized(bool removed, bool sorted) => (removed, sorted) switch
     {
-        (true, true) => "Optimize Imports removed unused usings and sorted the rest",
-        (true, false) => "Optimize Imports removed unused usings",
-        (false, true) => "Optimize Imports sorted the usings",
-        _ => "The usings are already optimized",
+        (true, true) => AssistWords.OptimizedRemovedAndSorted,
+        (true, false) => AssistWords.OptimizedRemoved,
+        (false, true) => AssistWords.OptimizedSorted,
+        _ => AssistWords.AlreadyOptimized,
     };
 
     /// <summary>Optimize Imports in C#, as Code Cleanup's first step too: the usings the server finds unnecessary

@@ -1006,7 +1006,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             renaming = force ? await anyway.Make(patience) : renaming with { Problem = $"{renaming.Problem?.English}; force: true renames it anyway, leaving them" };
         }
         return await SymbolRenamed(renaming, cancel);
-    }, AgentCall.Say, cancel));
+    }, said => AgentCall.Say(said?.English), cancel));
 
     /// <summary>What Local History names an agent's rename of the name at an offset of a file.</summary>
     private string Renaming(OpenDocument document, int offset, string newName) =>
@@ -1192,7 +1192,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (await WorkspaceEdits.StaleAsync(Editors, lsp, edit, asked.Since, patience) is { } stale)
         {
-            throw new InvalidOperationException($"{what} was not applied: {stale}");
+            throw new InvalidOperationException($"{what} was not applied: {stale.English}");
         }
         // Made as the window makes it, under the action's title in Undo, a type it renames taking its files along.
         RefactorOutcome made = await window.Assist.Actions.ApplyEditAsync(edit, asked, title, what);
@@ -1202,7 +1202,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         await SaveLandedAsync(cancel);
         return ActionApplied(what, made, unrun);
-    }, AgentCall.Say, cancel));
+    }, said => AgentCall.Say(said?.English), cancel));
 
     /// <summary>Refuses a code action on a file the editor shows read-only, before its fixes or any server's actions are
     /// asked for.</summary>
@@ -1270,7 +1270,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         if (Resolve(path) is { } full && !Reaches(full, changes: true))
         {
-            throw new InvalidOperationException(CSharp.CodeActions.Reformatted.Refused("Reformat Code", ReadOnlyHere(full, Path.GetFileName(full))).Said);
+            throw new InvalidOperationException(CSharp.CodeActions.Reformatted.Refused(ActionTitles.Reformat, ReadOnlyHere(full, Path.GetFileName(full))).Said.English);
         }
         OpenDocument document;
         LspDocument? lsp = null;
@@ -1303,14 +1303,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         if (!done.Applied)
         {
-            throw new InvalidOperationException(done.Said);
+            throw new InvalidOperationException(done.Said.English);
         }
         if (document.IsModified)
         {
             document.Save();
             await LandedAsync(cancel);
         }
-        return done.Said;
+        return done.Said.English;
     }
 
     [McpServerTool(Name = McpTools.FindSymbol, Title = "Go to symbol", ReadOnly = true), Description(
@@ -3952,7 +3952,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return Unloadable() is { } found ? throw new InvalidOperationException(found)
             : Session.CSharp is { IsReady: true, Session: { } server } ? server
             : ServerDown() is { } down ? throw new InvalidOperationException(down)
-            : throw new TimeoutException(Refusals.StillLoading(ServerLimit, Session.CSharp?.State ?? "none").English);
+            : throw new TimeoutException(Refusals.StillLoading(ServerLimit, Session.CSharp?.State ?? Core.Words.Verbatim("none")).English);
     }
 
     /// <summary>Why the C# language server will answer nothing however long a question waits, in Refusals' words: left
@@ -4084,7 +4084,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         return (document, Session.CSharp?.For(document)?.Lsp
             ?? throw new TimeoutException((Session.CSharp is { IsReady: false } loading ? Refusals.StillLoading(ServerLimit, loading.State)
-                : $"The language server has not loaded {Path.GetFileName(document.Path)} ({Session.CSharp?.State ?? "none"})").English));
+                : $"The language server has not loaded {Path.GetFileName(document.Path)} ({Session.CSharp?.State.English ?? "none"})").English));
     }
 
     /// <summary>Waits until the C# language server answers for a file of the folder's, or with none the whole solution, as
@@ -4559,7 +4559,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             })],
             [.. session.Configurations.All.Where(c => inside is null || PlacesOf(c).Any(Here)).Select(c => c.Name)],
             session.Configurations.Chosen?.Name,
-            session.CSharp is not { } csharp ? "none" : csharp.IsReady ? "ready" : csharp.State,
+            session.CSharp is not { } csharp ? "none" : csharp.IsReady ? "ready" : csharp.State.English,
             [.. Editors.Documents.Where(d => (d.IsModified || Editors.HasTab(d) || !kept.Keeps(d)) && Here(d.Path)).Select(d => Relative(d.Path) + (d.IsModified ? " (unsaved)" : "")),
                 .. Editors.Diffs.Where(d => Here(d.Path)).Select(DiffNamed)],
             active is null ? null : $"{(active.Diff is null ? Relative(active.Path) : DiffNamed(active))}:{caret!.Value.Line + 1}:{caret.Value.Column + 1}",

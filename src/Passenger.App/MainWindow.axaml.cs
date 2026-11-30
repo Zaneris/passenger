@@ -1444,7 +1444,7 @@ public partial class MainWindow : IdeWindow
                 : language;
         }
         CSharpService? csharp = session.CSharp;
-        string? shown = csharp?.Progress ?? (csharp is { IsReady: false, State: { Length: > 0 } state } ? state : null);
+        string? shown = (csharp?.Progress ?? (csharp is { IsReady: false, State: { IsEmpty: false } state } ? state : null))?.Shown;
         if (shown is not null)
         {
             return language.Length > 0 ? $"{language} · {shown}" : shown;

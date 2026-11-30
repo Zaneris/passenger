@@ -354,7 +354,7 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
         {
             window.OpenFile(order);
             Ui.Settle();
-            Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+            Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
             RoslynSession session = window.CSharpService!.Session!;
             // Read by the server as first written, which it holds until told otherwise.
             Assert.NotNull(Assert.Single(Ui.Await(session.HeldTextsAsync([till]), "the server's text of Till.cs")).Hash);

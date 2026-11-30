@@ -601,18 +601,18 @@ public sealed class AccessibilityTests : IDisposable
     {
         Member name = new("P:Shop.Cart.Name", "Name: string", "property");
         Member total = new("M:Shop.Cart.Total", "Total(): int", "method");
-        Named(new ExtractInterfaceDialog(new InterfaceSource(null, "Cart", "ICart", "ICart.cs", "Shop", [name, total]), (_, _, _) => Task.FromResult<string?>(null)),
+        Named(new ExtractInterfaceDialog(new InterfaceSource(null, "Cart", "ICart", "ICart.cs", "Shop", [name, total]), (_, _, _) => Task.FromResult<Passenger.Core.Words?>(null)),
             "Interface name", "File name");
-        Named(MoveTypeDialog.ToFile(new TypeSource(null, "Cart", "class", "Shop", "Program.cs", "Cart.cs", 2), folder, _ => Task.FromResult<string?>(null)), "Target file name");
-        Named(MoveTypeDialog.ToNamespace(new TypeSource(null, "Cart", "class", "Shop", "Program.cs", "Cart.cs", 2), _ => Task.FromResult<string?>(null)), "Target namespace");
-        Named(MembersMoveDialog.PullUp(new Hierarchy(null, "Cart", [name, total], [new Member("T:Shop.Basket", "Basket", "class")], []), (_, _, _) => Task.FromResult<string?>(null)),
+        Named(MoveTypeDialog.ToFile(new TypeSource(null, "Cart", "class", "Shop", "Program.cs", "Cart.cs", 2), folder, _ => Task.FromResult<Passenger.Core.Words?>(null)), "Target file name");
+        Named(MoveTypeDialog.ToNamespace(new TypeSource(null, "Cart", "class", "Shop", "Program.cs", "Cart.cs", 2), _ => Task.FromResult<Passenger.Core.Words?>(null)), "Target namespace");
+        Named(MembersMoveDialog.PullUp(new Hierarchy(null, "Cart", [name, total], [new Member("T:Shop.Basket", "Basket", "class")], []), (_, _, _) => Task.FromResult<Passenger.Core.Words?>(null)),
             "Base type");
         Named(new ChangeSignatureDialog(new Signature(null, "method", "Cart", "public", "Total", "int", [new Parameter(string.Empty, "int", "tax", string.Empty)], false),
-            (_, _, _) => Task.FromResult<string?>(null)), "Name", "Return type");
+            (_, _, _) => Task.FromResult<Passenger.Core.Words?>(null)), "Name", "Return type");
         Named(new ExtractResourceDialog(new ExtractableValue("Background", "Red", new ResourceShape("https://github.com/avaloniaui", "SolidColorBrush", "Brush", true, '"'), "RedBrush", [(0, 3)]), [new ResourcePlace("App.axaml", "Application")],
-            _ => null, (_, _, _) => Task.FromResult<string?>(null)), "Resource name", "Create in");
+            _ => null, (_, _, _) => Task.FromResult<Passenger.Core.Words?>(null)), "Resource name", "Create in");
         Named(new ExtractStyleDialog(new StyleSource("Button", 0, [new StyleProperty("Margin", "12", false, 0, 1, "12")], "Spaced", true), [new ResourcePlace("App.axaml", "Application")],
-            _ => null, (_, _, _) => Task.FromResult<string?>(null)), "Style class", "Create in");
+            _ => null, (_, _, _) => Task.FromResult<Passenger.Core.Words?>(null)), "Style class", "Create in");
     }
 
     /// <summary>Shows a dialog and walks it as a screen reader does, holding it to each label naming a field and to no field

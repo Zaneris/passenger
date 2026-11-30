@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Passenger.Core;
 using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Metadata;
@@ -49,29 +50,29 @@ public static partial class XamlRefactorings
     };
 
     /// <summary>The value of the attribute at an offset, when Extract Resource can take it; else why not.</summary>
-    public static (ExtractableValue? Value, string? Why) ValueAt(XamlFile file, int offset)
+    public static (ExtractableValue? Value, Words? Why) ValueAt(XamlFile file, int offset)
     {
         XmlPlace place = file.Tree.PlaceAt(offset);
         if (place is not { Kind: XmlPlaceKind.AttributeValue or XmlPlaceKind.AttributeName, Attribute: { } attribute })
         {
-            return (null, "Put the caret on a property's value to extract it to a resource");
+            return (null, XamlRefactoringWords.CaretOnValue);
         }
         if (!attribute.HasValue || !attribute.IsValueClosed || attribute.Value.Trim().Length == 0)
         {
-            return (null, $"'{attribute.Name}' has no value to extract");
+            return (null, XamlRefactoringWords.NoValue(Words.Verbatim(attribute.Name)));
         }
         if (attribute.Value.TrimStart().StartsWith('{'))
         {
-            return (null, "A markup extension is not a value to extract to a resource");
+            return (null, XamlRefactoringWords.MarkupExtensionNoValue);
         }
         if (PropertyOf(file, attribute) is not { } property)
         {
-            return (null, $"'{attribute.Name}' sets no property whose value a resource can hold");
+            return (null, XamlRefactoringWords.NoPropertyForResource(Words.Verbatim(attribute.Name)));
         }
         ClrType? type = file.Types.Resolve(file.Dialect.ValueTypeOf(property.ValueType));
         if (Shape(file, attribute, type) is not { } shape)
         {
-            return (null, $"A {type?.Name ?? property.ValueType.Display} value cannot be written as a resource here");
+            return (null, XamlRefactoringWords.NotWritableAsResource(Words.Verbatim(type?.Name ?? property.ValueType.Display)));
         }
         List<(int, int)> uses = [(attribute.ValueStart, attribute.ValueEnd)];
         foreach (XmlAttribute other in file.Tree.Elements.SelectMany(e => e.Attributes))
@@ -89,23 +90,23 @@ public static partial class XamlRefactorings
 
     /// <summary>Why a key will not do for a new resource reached from the file: empty, not one XAML can write, or the key of
     /// a resource the file reaches already; null when it will.</summary>
-    public static string? KeyProblem(XamlFile file, string key)
+    public static Words? KeyProblem(XamlFile file, string key)
     {
         if (key.Trim().Length == 0)
         {
-            return "Resource name is empty";
+            return XamlRefactoringWords.ResourceNameEmpty;
         }
         if (key.IndexOfAny(['"', '\'', '<', '>', '&', '{', '}']) >= 0 || key != key.Trim())
         {
-            return $"'{key}' is not a valid resource name";
+            return XamlRefactoringWords.NotResourceName(Words.Verbatim(key));
         }
-        return Reached(file).Any(r => r.Key == key) ? "Resource with the same name already exists" : null;
+        return Reached(file).Any(r => r.Key == key) ? XamlRefactoringWords.ResourceNameTaken : null;
     }
 
     /// <summary>Why the elements named <paramref name="old"/> cannot be named <paramref name="name"/>: another element of
     /// their name scope has that name, or, for one in the file's own scope (whose field the code-behind's class is given),
     /// that class or a member it declares has; null when nothing does.</summary>
-    public static string? ElementNameProblem(XamlFile file, string old, string name)
+    public static Words? ElementNameProblem(XamlFile file, string old, string name)
     {
         if (name == old)
         {
@@ -119,7 +120,7 @@ public static partial class XamlRefactorings
         HashSet<XmlElement?> scopes = [.. names.Where(a => a.Value == old).Select(a => XamlNavigation.NameScopeOf(a.Owner))];
         if (names.FirstOrDefault(a => a.Value == name && scopes.Contains(XamlNavigation.NameScopeOf(a.Owner))) is { } other)
         {
-            return $"'{name}' names another element already, on line {file.Text.AsSpan(0, other.ValueStart).Count('\n') + 1}";
+            return XamlDiagnosticWords.NameTaken(Words.Verbatim(name), LineOf(file, other.ValueStart));
         }
         if (!scopes.Contains(null) || file.ClassType is not { } owner)
         {
@@ -127,17 +128,17 @@ public static partial class XamlRefactorings
         }
         if (owner.Name == name)
         {
-            return $"'{name}' names the code-behind's class itself";
+            return XamlRefactoringWords.NamesCodeBehindClass(Words.Verbatim(name));
         }
         return owner.Members.FirstOrDefault(m => m.Name == name && m.Kind != MemberKind.Constructor) is { } member
-            ? $"'{name}' names a {member.Kind.ToString().ToLowerInvariant()} of {owner.Name} already" : null;
+            ? XamlRefactoringWords.NamesMemberAlready(Words.Verbatim(name), KindOf(member.Kind), Words.Verbatim(owner.Name)) : null;
     }
 
     /// <summary>The edits a file's uses of a C# symbol (<see cref="XamlNavigation.Uses"/>) take as it is renamed to
     /// <paramref name="name"/>: each use's last part, after its prefix, namespace or owner, as the new name spells it
     /// (<see cref="CodeSymbol.Respells"/>), a use that does not spell the symbol's name left as it is. Instead why not, where a
     /// use's new name would be another member's of the type it is read from, or the MVVM Toolkit would make none.</summary>
-    public static (IReadOnlyList<TextEdit> Edits, string? Problem) CodeRename(XamlFile file, CodeSymbol symbol, IReadOnlyList<TextRange> uses, string name)
+    public static (IReadOnlyList<TextEdit> Edits, Words? Problem) CodeRename(XamlFile file, CodeSymbol symbol, IReadOnlyList<TextRange> uses, string name)
     {
         if (WhyNotChanged(file) is { } unread)
         {
@@ -156,14 +157,14 @@ public static partial class XamlRefactorings
             {
                 continue;
             }
-            int line = file.Text.AsSpan(0, use.Start).Count('\n') + 1;
+            Words line = LineOf(file, use.Start);
             if (renamed is null)
             {
-                return ([], $"the MVVM Toolkit would make no property of '{name}' for the {part} {where} uses on line {line}");
+                return ([], XamlRefactoringWords.ToolkitMakesNoProperty(Words.Verbatim(name), Words.Verbatim(part), Words.Verbatim(where), line));
             }
             if (TakenBy(file, symbol, use, renamed) is { } other)
             {
-                return ([], $"'{renamed}' names another {other.Kind.ToString().ToLowerInvariant()} of {other.DeclaringType.Name}, which {where} would then use on line {line}");
+                return ([], XamlRefactoringWords.NamesAnotherMember(Words.Verbatim(renamed), KindOf(other.Kind), Words.Verbatim(other.DeclaringType.Name), Words.Verbatim(where), line));
             }
             edits.Add(new TextEdit(start + last + 1, part.Length, renamed));
         }
@@ -171,8 +172,15 @@ public static partial class XamlRefactorings
     }
 
     /// <summary>Why a change of every use in a file cannot be made: a use past where reading stopped would go unseen.</summary>
-    private static string? WhyNotChanged(XamlFile file) =>
-        file.Tree.Stopped is null ? null : $"{Path.GetFileName(file.Path)} is nested too deeply for Passenger to read whole";
+    private static Words? WhyNotChanged(XamlFile file) =>
+        file.Tree.Stopped is null ? null : XamlRefactoringWords.TooDeepToChange(Words.Verbatim(Path.GetFileName(file.Path)));
+
+    /// <summary>The line an offset of a file is on, from one, as a message names it.</summary>
+    private static Words LineOf(XamlFile file, int offset) =>
+        Words.Verbatim((file.Text.AsSpan(0, offset).Count('\n') + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>A member's kind as a message's select names it.</summary>
+    private static string KindOf(MemberKind kind) => kind.ToString().ToLowerInvariant();
 
     /// <summary>The member of the type a use of a symbol's member is read from that the use's new name would name instead:
     /// one of that name declared elsewhere (a method's overload aside, which its signature tells apart); null for none.</summary>
@@ -266,7 +274,7 @@ public static partial class XamlRefactorings
 
     /// <summary>The element at an offset and the properties it sets that a style can set, when Extract Style can take it;
     /// else why not.</summary>
-    public static (StyleSource? Source, string? Why) StyleAt(XamlFile file, int offset)
+    public static (StyleSource? Source, Words? Why) StyleAt(XamlFile file, int offset)
     {
         XmlElement? element = file.Tree.ElementAt(offset);
         while (element is { IsPropertyElement: true })
@@ -275,11 +283,11 @@ public static partial class XamlRefactorings
         }
         if (element is null || element.Parent is null)
         {
-            return (null, "Put the caret on an element to extract its properties to a style");
+            return (null, XamlRefactoringWords.CaretOnElement);
         }
         if (file.TypeOf(element) is null)
         {
-            return (null, $"Cannot resolve symbol '{element.Name}'");
+            return (null, XamlDiagnosticWords.CannotResolveSymbol(Words.Verbatim(element.Name)));
         }
         List<StyleProperty> properties = [];
         foreach (XmlAttribute attribute in element.Attributes)
@@ -296,7 +304,7 @@ public static partial class XamlRefactorings
         }
         if (properties.Count == 0)
         {
-            return (null, $"'{element.Name}' sets no property a style can set");
+            return (null, XamlRefactoringWords.NoPropertyForStyle(Words.Verbatim(element.Name)));
         }
         bool byClass = file.Dialect is AvaloniaDialect;
         string suggested = byClass ? Camel(element.LocalName) + "Style" : element.LocalName + "Style";
@@ -305,13 +313,13 @@ public static partial class XamlRefactorings
 
     /// <summary>Why a style's name will not do: for Avalonia a class a selector can name, for WPF a key the file does not
     /// reach already; null when it will.</summary>
-    public static string? StyleNameProblem(XamlFile file, StyleSource source, string name)
+    public static Words? StyleNameProblem(XamlFile file, StyleSource source, string name)
     {
         if (name.Trim().Length == 0)
         {
-            return "Style name is empty";
+            return XamlRefactoringWords.StyleNameEmpty;
         }
-        return source.ByClass ? (ClassName().IsMatch(name) ? null : $"'{name}' is not a class a selector can name") : KeyProblem(file, name);
+        return source.ByClass ? (ClassName().IsMatch(name) ? null : XamlRefactoringWords.NotSelectorClass(Words.Verbatim(name))) : KeyProblem(file, name);
     }
 
     /// <summary>Extract Style: the chosen properties' setters in a new style where chosen, taken off the element, which

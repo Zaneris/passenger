@@ -27,7 +27,7 @@ internal sealed partial class CodeActions
         {
             if (signature.Problem is { } problem)
             {
-                context.Say(problem);
+                context.Say(Words.Verbatim(problem));
                 return;
             }
             await ShowAsync(new ChangeSignatureDialog(signature, (method, returnType, parameters) =>
@@ -46,7 +46,7 @@ internal sealed partial class CodeActions
         {
             if (source.Problem is { } problem)
             {
-                context.Say(problem);
+                context.Say(Words.Verbatim(problem));
                 return;
             }
             await ShowAsync(new ExtractInterfaceDialog(source, (interfaceName, file, members) =>
@@ -65,11 +65,11 @@ internal sealed partial class CodeActions
         if (type.Problem is { } problem)
         {
             caret.Dispose();
-            context.Say(problem);
+            context.Say(Words.Verbatim(problem));
             return;
         }
-        popups.ShowModal(new ChoicePopup($"Move {type.Kind} '{type.Name}'",
-            [new Choice("Move to Another File…", string.Empty, true, Mnemonic: '1'), new Choice("Move to Namespace…", string.Empty, false, Mnemonic: '2')]),
+        popups.ShowModal(new ChoicePopup(AssistWords.MoveType(Words.Verbatim(type.Kind), Words.Verbatim(type.Name)),
+            [new Choice(AssistWords.MoveToAnotherFileAsks, string.Empty, true, Mnemonic: '1'), new Choice(AssistWords.MoveToNamespaceAsks, string.Empty, false, Mnemonic: '2')]),
             caret.Offset, name, chosen =>
             {
                 if (chosen?.Value is not bool toFile)
@@ -110,7 +110,7 @@ internal sealed partial class CodeActions
                 context.Say(problem);
                 return;
             }
-            Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<string?>> make = (target, members, made) =>
+            Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make = (target, members, made) =>
                 Shown(context.PatientlyAsync(up ? AppActions.PullMembersUp : AppActions.PushMembersDown, patience => MoveMembersAsync(document, caret.Offset, hierarchy, up, target, members, made, patience)));
             await ShowAsync(up ? MembersMoveDialog.PullUp(hierarchy, make) : MembersMoveDialog.PushDown(hierarchy, make));
         }
@@ -125,11 +125,11 @@ internal sealed partial class CodeActions
 
     /// <summary>Why Pull Members Up or Push Members Down has nothing to do for the type described, said before its
     /// dialog would open; null when it has.</summary>
-    public static string? MembersMoveProblem(Hierarchy hierarchy, bool up) => hierarchy.Problem
-        ?? (up && hierarchy.Bases.Count == 0 ? $"'{hierarchy.Type}' has no base type in this solution to pull members up to"
-        : !up && hierarchy.Derived.Count == 0 ? $"No class in this solution derives from '{hierarchy.Type}' to push members down to"
-        : hierarchy.Members.Count == 0 ? $"'{hierarchy.Type}' has no members to move"
-        : null);
+    public static Words? MembersMoveProblem(Hierarchy hierarchy, bool up) => hierarchy.Problem is { } problem ? Words.Verbatim(problem)
+        : up && hierarchy.Bases.Count == 0 ? AssistWords.NoBaseToPullUpTo(Words.Verbatim(hierarchy.Type))
+        : !up && hierarchy.Derived.Count == 0 ? AssistWords.NoClassToPushDownTo(Words.Verbatim(hierarchy.Type))
+        : hierarchy.Members.Count == 0 ? AssistWords.NoMembersToMove(Words.Verbatim(hierarchy.Type))
+        : null;
 
     /// <summary>Change Signature on the method or constructor at an offset of a file, given its new name, return type and
     /// parameters (each the one it was, or new with the value every call passes): the declaration, its family's and every
@@ -200,7 +200,7 @@ internal sealed partial class CodeActions
     /// moment until it asks or ends, so an agent's ide_action waits for what it reads first and hears what it asks.</summary>
     internal async Task AskingAsync(string id, Func<Task> refactor)
     {
-        using Working? reading = context.Work?.Begin(id, "Reading the code at the caret…", stoppable: false);
+        using Working? reading = context.Work?.Begin(id, AssistWords.ReadingCodeAtCaret, stoppable: false);
         asking = reading;
         try
         {
@@ -225,14 +225,14 @@ internal sealed partial class CodeActions
 
     /// <summary>A refactoring's outcome as its dialog takes it: what it said in the status bar once made, else why not, for
     /// the dialog to say.</summary>
-    private async Task<string?> Shown(Task<RefactorOutcome> making)
+    private async Task<Words?> Shown(Task<RefactorOutcome> making)
     {
         RefactorOutcome made = await making;
         if (made.Problem is null)
         {
             context.Say(made.Said);
         }
-        return made.Problem?.Shown;
+        return made.Problem;
     }
 
     /// <summary>A refactoring computed by Passenger's extension for a file and applied as one command, which Undo takes back
@@ -247,7 +247,7 @@ internal sealed partial class CodeActions
             int version = document.Text.Version;
             if (await context.TakenInAsync(document, () => offset) is { } unloaded)
             {
-                return RefactorOutcome.Refused(Refusals.NotApplied(name, Words.Verbatim(unloaded)));
+                return RefactorOutcome.Refused(Refusals.NotApplied(name, unloaded));
             }
             // The place it was given is in the text as it was before the wait.
             if (document.Text.Version != version)
@@ -294,7 +294,7 @@ internal sealed partial class CodeActions
         Refactored made = await ask();
         if (made.Problem is { } problem)
         {
-            return RefactorOutcome.Refused(problem);
+            return RefactorOutcome.Refused(Words.Verbatim(problem));
         }
         if (made.Changes.Count == 0)
         {
@@ -303,7 +303,7 @@ internal sealed partial class CodeActions
         System.Text.Json.JsonElement edit = RoslynExtension.WorkspaceEdit(made);
         if (await WorkspaceEdits.StaleAsync(context.Editors, lsp, edit, asked.Since, patience) is { } stale)
         {
-            return RefactorOutcome.Refused(Refusals.NotApplied(name, Words.Verbatim(stale)));
+            return RefactorOutcome.Refused(Refusals.NotApplied(name, stale));
         }
         List<string> dropped = [];
         Func<string, TextSnapshot?> texts = WorkspaceEdits.Answered(context.Editors, asked);
@@ -312,7 +312,7 @@ internal sealed partial class CodeActions
         using CommandHistory.Recording recording = context.Editors.Commands.Record(name);
         await context.ChangeFilesAsync([.. made.Changes.Select(c => c.Path), .. WorkspaceEdits.Paths(edit)], recording,
             () => WorkspaceEdits.ApplyAsCommand(context.Editors, edit, recording, asked, dropped));
-        await WorkspaceEdits.LandedAsync(recording, said => context.Say(said));
+        await WorkspaceEdits.LandedAsync(recording, context.Say);
         // Counted by file: a file made is its creation and its text, which the edit counts apart.
         Words edited = Refusals.EditedMeanwhile(done(made.Changes.Count - dropped.Count), dropped);
         Words said = unchanged.Count == 0 ? edited

@@ -41,22 +41,22 @@ internal sealed class PlacedRename(string old, string name)
 
     /// <summary>The rename made as one command of global undo: refused, saying <paramref name="none"/>, where no file takes it,
     /// or as <paramref name="behind"/> says of a file no longer as it was read; null once made, else why not.</summary>
-    public async Task<string?> LandAsync(CodeActions actions, string none, Func<IReadOnlyDictionary<string, string>, Task<string?>>? behind = null)
+    public async Task<Words?> LandAsync(CodeActions actions, Words none, Func<IReadOnlyDictionary<string, string>, Task<Words?>>? behind = null)
     {
         if (files.Count == 0)
         {
-            return Refusals.NotRenamed(old, none).Shown;
+            return Refusals.NotRenamed(Words.Verbatim(old), none);
         }
         if (behind is not null && await behind(Read) is { } stale)
         {
             return stale;
         }
-        return (await actions.ApplyFileChangesAsync($"Rename {old} to {name}", Changes))?.Shown;
+        return await actions.ApplyFileChangesAsync(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)), Changes);
     }
 
     /// <summary>What the rename came to, said as <paramref name="said"/>: each file changed, with the lines (from one) its edits
     /// start on in its text as it was read.</summary>
-    public RefactorOutcome Outcome(string said) => new(said, null, [.. files.Select(f =>
+    public RefactorOutcome Outcome(Words said) => new(said, null, [.. files.Select(f =>
     {
         TextSnapshot read = TextSnapshot.From(f.Value.Read);
         return new RefactoredFile(f.Key, RefactoredChange.Changed, [.. f.Value.Edits.Select(e => read.GetLineFromOffset(e.Start) + 1).Distinct()]);

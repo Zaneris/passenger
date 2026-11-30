@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Passenger.App.CSharp;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Xaml.Features;
 
 namespace Passenger.App.Xaml;
@@ -11,12 +12,12 @@ namespace Passenger.App.Xaml;
 public sealed class ExtractResourceDialog : RefactoringDialog
 {
     private readonly IReadOnlyList<ResourcePlace> places;
-    private readonly Func<string, string?> problem;
-    private readonly Func<string, ResourcePlace, bool, Task<string?>> make;
+    private readonly Func<string, Words?> problem;
+    private readonly Func<string, ResourcePlace, bool, Task<Words?>> make;
 
-    public ExtractResourceDialog(ExtractableValue value, IReadOnlyList<ResourcePlace> places, Func<string, string?> problem,
-        Func<string, ResourcePlace, bool, Task<string?>> make)
-        : base("Extract XAML Resource", "Extract resource", $"Extract the {value.Property} value '{value.Value}' to a resource and use it through StaticResource", DialogWidths.Form)
+    public ExtractResourceDialog(ExtractableValue value, IReadOnlyList<ResourcePlace> places, Func<string, Words?> problem,
+        Func<string, ResourcePlace, bool, Task<Words?>> make)
+        : base(XamlWords.ExtractResourceTitle, XamlWords.ExtractResourcePage, XamlWords.ExtractResourceAbout(Words.Verbatim(value.Property), Words.Verbatim(value.Value)), DialogWidths.Form)
     {
         this.places = places;
         this.problem = problem;
@@ -24,11 +25,11 @@ public sealed class ExtractResourceDialog : RefactoringDialog
         NameBox = Field(value.Suggested);
         TypedText.Hear(NameBox, Changed);
         PlaceBox = new FormDropDown { ItemsSource = places.Select(p => p.Title).ToList(), SelectedIndex = 0 };
-        EveryUse = new CheckBox { Content = $"Replace all {Numbers.Said(value.Uses.Count)} occurrences in this file", IsChecked = true, IsVisible = value.Others > 0 };
+        EveryUse = new CheckBox { [ShownWords.ContentProperty] = XamlWords.ReplaceAllInFile(value.Uses.Count), IsChecked = true, IsVisible = value.Others > 0 };
         Options = new StackPanel
         {
             Spacing = FormRows.Between,
-            Children = { Row("Resource name", NameBox), Row("Create in", PlaceBox), Row(null, EveryUse) },
+            Children = { Row(XamlWords.ResourceName, NameBox), Row(XamlWords.CreateIn, PlaceBox), Row(null, EveryUse) },
         };
         Changed();
         FocusOnOpen(NameBox);
@@ -44,9 +45,9 @@ public sealed class ExtractResourceDialog : RefactoringDialog
     /// <summary>Where the places offered go, as the list names them.</summary>
     public IReadOnlyList<string> Places => [.. places.Select(p => p.Title)];
 
-    protected override string? Check() => problem(NameBox.Text ?? string.Empty);
+    protected override Words? Check() => problem(NameBox.Text ?? string.Empty);
 
-    protected override Task<string?> MakeAsync() =>
+    protected override Task<Words?> MakeAsync() =>
         make(NameBox.Text ?? string.Empty, places[Math.Max(0, PlaceBox.SelectedIndex)], EveryUse.IsVisible && EveryUse.IsChecked == true);
 }
 
@@ -55,14 +56,14 @@ public sealed class ExtractResourceDialog : RefactoringDialog
 public sealed class ExtractStyleDialog : RefactoringDialog
 {
     private readonly IReadOnlyList<ResourcePlace> places;
-    private readonly Func<string, string?> problem;
-    private readonly Func<string, IReadOnlyList<string>, ResourcePlace, Task<string?>> make;
+    private readonly Func<string, Words?> problem;
+    private readonly Func<string, IReadOnlyList<string>, ResourcePlace, Task<Words?>> make;
 
-    public ExtractStyleDialog(StyleSource source, IReadOnlyList<ResourcePlace> places, Func<string, string?> problem,
-        Func<string, IReadOnlyList<string>, ResourcePlace, Task<string?>> make)
-        : base("Extract XAML Style", "Extract style", source.ByClass
-            ? $"Extract properties of '{source.ElementName}' to a style that selects it by a class it takes"
-            : $"Extract properties of '{source.ElementName}' to a style it names", DialogWidths.Form)
+    public ExtractStyleDialog(StyleSource source, IReadOnlyList<ResourcePlace> places, Func<string, Words?> problem,
+        Func<string, IReadOnlyList<string>, ResourcePlace, Task<Words?>> make)
+        : base(XamlWords.ExtractStyleTitle, XamlWords.ExtractStylePage, source.ByClass
+            ? XamlWords.ExtractStyleByClassAbout(Words.Verbatim(source.ElementName))
+            : XamlWords.ExtractStyleNamedAbout(Words.Verbatim(source.ElementName)), DialogWidths.Form)
     {
         this.places = places;
         this.problem = problem;
@@ -83,9 +84,9 @@ public sealed class ExtractStyleDialog : RefactoringDialog
             Spacing = FormRows.Between,
             Children =
             {
-                Row(source.ByClass ? "Style class" : "Style name", NameBox),
-                Row("Create in", PlaceBox),
-                Row("Properties to extract", list, top: true),
+                Row(source.ByClass ? XamlWords.StyleClass : XamlWords.StyleName, NameBox),
+                Row(XamlWords.CreateIn, PlaceBox),
+                Row(XamlWords.PropertiesToExtract, list, top: true),
             },
         };
         Changed();
@@ -99,9 +100,9 @@ public sealed class ExtractStyleDialog : RefactoringDialog
     /// <summary>A check box for each property, by its name and value.</summary>
     public List<CheckBox> Properties { get; } = [];
 
-    protected override string? Check() =>
-        Properties.All(p => p.IsChecked != true) ? "At least one property must be selected" : problem(NameBox.Text ?? string.Empty);
+    protected override Words? Check() =>
+        Properties.All(p => p.IsChecked != true) ? XamlWords.PropertyNotChosen : problem(NameBox.Text ?? string.Empty);
 
-    protected override Task<string?> MakeAsync() =>
+    protected override Task<Words?> MakeAsync() =>
         make(NameBox.Text ?? string.Empty, [.. Properties.Where(p => p.IsChecked == true).Select(p => (string)p.Tag!)], places[Math.Max(0, PlaceBox.SelectedIndex)]);
 }

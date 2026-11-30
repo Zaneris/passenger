@@ -313,7 +313,7 @@ public partial class MainWindow
         CSharpService? csharp = session.CSharp;
         if (csharp?.Session is not { IsLoaded: true } server)
         {
-            return csharp?.Unready("Renaming the type") ?? "Renaming the type needs the C# language server, which runs for a folder";
+            return csharp?.Unready("Renaming the type").Shown ?? "Renaming the type needs the C# language server, which runs for a folder";
         }
         OpenDocument? open = Editors.Find(type.Declaring);
         // A file not open is shown to the server for the question alone, never opened in a tab.

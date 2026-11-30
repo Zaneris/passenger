@@ -73,7 +73,7 @@ public sealed class MoveTypeToFileTests : IClassFixture<RestoredFolders>, IDispo
         window.OpenFile(garden);
         window.OpenFile(shapes);
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         OpenDocument shapesOpen = window.EditorArea.Active!;
         OpenDocument gardenOpen = window.EditorArea.Documents.Single(d => d.Path == garden);
 

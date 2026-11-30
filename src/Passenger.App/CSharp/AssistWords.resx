@@ -50,11 +50,11 @@
   </data>
   <data name="MoveToAnotherFile" xml:space="preserve">
     <value>Move to Another File</value>
-    <comment>The refactoring that moves a type into a file of its own, as its command of Undo and its refusals name it.</comment>
+    <comment>The refactoring that moves a type into a file of its own, as its dialog's title bar, its command of Undo and its refusals name it.</comment>
   </data>
   <data name="MoveToNamespace" xml:space="preserve">
     <value>Move to Namespace</value>
-    <comment>The refactoring that moves a type into another namespace, as its command of Undo and its refusals name it.</comment>
+    <comment>The refactoring that moves a type into another namespace, as its dialog's title bar, its command of Undo and its refusals name it.</comment>
   </data>
   <data name="MovedToFile" xml:space="preserve">
     <value>Moved {kind} {name} to {file}</value>
@@ -111,5 +111,837 @@
   <data name="PlaceAndNote" xml:space="preserve">
     <value>{place}. {note}</value>
     <comment>An .editorconfig key's card for a Passenger setting it says over: the setting's place in Settings, then its note.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+    <comment>The button of a refactoring's dialog that makes the refactoring with the options chosen.</comment>
+  </data>
+  <data name="MoveToFilePage" xml:space="preserve">
+    <value>Specify a name of a file</value>
+    <comment>The heading over Move to Another File's options.</comment>
+  </data>
+  <data name="MoveToNamespacePage" xml:space="preserve">
+    <value>Specify namespace</value>
+    <comment>The heading over Move to Namespace's options.</comment>
+  </data>
+  <data name="MoveToFileAbout" xml:space="preserve">
+    <value>Specify the name of a new file beside {file} to move {kind} ''{type}'' to</value>
+    <comment>Under Move to Another File's heading: {file} is the type's file (Customer.cs), {kind} its kind as C# writes it (class, record), {type} its name.</comment>
+  </data>
+  <data name="MoveToNamespaceAbout" xml:space="preserve">
+    <value>Specify the namespace to move {kind} ''{type}'' to; the code that uses it follows</value>
+    <comment>Under Move to Namespace's heading, for a type in no namespace: {kind} is its kind as C# writes it (class, record), {type} its name.</comment>
+  </data>
+  <data name="MoveToNamespaceFromAbout" xml:space="preserve">
+    <value>Specify the namespace to move {kind} ''{type}'' to from ''{space}''; the code that uses it follows</value>
+    <comment>Under Move to Namespace's heading: {kind} is the type's kind as C# writes it (class, record), {type} its name, {space} the namespace it is in.</comment>
+  </data>
+  <data name="TargetFileName" xml:space="preserve">
+    <value>Target file name</value>
+    <comment>The label of Move to Another File's field for the new file's name.</comment>
+  </data>
+  <data name="TargetNamespace" xml:space="preserve">
+    <value>Target namespace</value>
+    <comment>The label of Move to Namespace's field for the namespace the type goes to.</comment>
+  </data>
+  <data name="InFileAlready" xml:space="preserve">
+    <value>''{type}'' is in {file} already</value>
+    <comment>Why Move to Another File cannot go on: the file named is the type's own; {type} is the type's name, {file} the file's name.</comment>
+  </data>
+  <data name="SelectBaseAndMembers" xml:space="preserve">
+    <value>Select base type and members</value>
+    <comment>The heading over Extract Interface's and Pull Members Up's options.</comment>
+  </data>
+  <data name="ExtractInterfaceAbout" xml:space="preserve">
+    <value>Specify the name of the interface to extract from ''{type}'' and the members that you want to move to base type</value>
+    <comment>Under Extract Interface's heading: {type} is the type's name.</comment>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Select All</value>
+    <comment>Extract Interface's button that checks every member.</comment>
+  </data>
+  <data name="SelectNone" xml:space="preserve">
+    <value>Select None</value>
+    <comment>Extract Interface's button that unchecks every member.</comment>
+  </data>
+  <data name="Members" xml:space="preserve">
+    <value>Members</value>
+    <comment>The title of the column of a type's members in Extract Interface's, Pull Members Up's and Push Members Down's list.</comment>
+  </data>
+  <data name="InterfaceName" xml:space="preserve">
+    <value>Interface name</value>
+    <comment>The label of Extract Interface's field for the interface's name.</comment>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>File name</value>
+    <comment>The label of Extract Interface's field for the new file's name.</comment>
+  </data>
+  <data name="MembersToFormInterface" xml:space="preserve">
+    <value>Members to form interface</value>
+    <comment>The label over Extract Interface's list of the type's members.</comment>
+  </data>
+  <data name="ChooseInheritors" xml:space="preserve">
+    <value>Choose inheritors</value>
+    <comment>The heading over Push Members Down's options.</comment>
+  </data>
+  <data name="PullMembersUpAbout" xml:space="preserve">
+    <value>Choose the base type of ''{type}'' and the members that you want to move to base type</value>
+    <comment>Under Pull Members Up's heading: {type} is the type's name.</comment>
+  </data>
+  <data name="PushMembersDownAbout" xml:space="preserve">
+    <value>Choose inheritors of ''{type}'' and members that you want to push to derived classes</value>
+    <comment>Under Push Members Down's heading: {type} is the type's name.</comment>
+  </data>
+  <data name="BaseType" xml:space="preserve">
+    <value>Base type</value>
+    <comment>The label of Pull Members Up's list of the base types to pull members up to.</comment>
+  </data>
+  <data name="Inheritors" xml:space="preserve">
+    <value>Inheritors</value>
+    <comment>The label over Push Members Down's list of the classes derived from the type.</comment>
+  </data>
+  <data name="MakeAbstract" xml:space="preserve">
+    <value>Make abstract</value>
+    <comment>The title of the column of Pull Members Up's and Push Members Down's check boxes that leave a member abstract where it stays.</comment>
+  </data>
+  <data name="MakeMemberAbstract" xml:space="preserve">
+    <value>Make {member} abstract</value>
+    <comment>What a screen reader is told of a member's Make abstract check box: {member} is the member as it reads (Run(): void).</comment>
+  </data>
+  <data name="MembersToPullUp" xml:space="preserve">
+    <value>Members to pull up</value>
+    <comment>The label over Pull Members Up's table of the type's members.</comment>
+  </data>
+  <data name="MembersToPushDown" xml:space="preserve">
+    <value>Members to push down</value>
+    <comment>The label over Push Members Down's table of the type's members.</comment>
+  </data>
+  <data name="ModifierColumn" xml:space="preserve">
+    <value>Modifier</value>
+    <comment>The title of Change Signature's column of each parameter's modifier (ref, out, in, params).</comment>
+  </data>
+  <data name="TypeColumn" xml:space="preserve">
+    <value>Type</value>
+    <comment>The title of Change Signature's column of each parameter's type.</comment>
+  </data>
+  <data name="NameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>The title of Change Signature's column of each parameter's name.</comment>
+  </data>
+  <data name="DefaultValueColumn" xml:space="preserve">
+    <value>Default value</value>
+    <comment>The title of Change Signature's column of each parameter's default value, or the value every call passes for a new one.</comment>
+  </data>
+  <data name="DefineSignatureChanges" xml:space="preserve">
+    <value>Define signature changes</value>
+    <comment>The heading over Change Signature's options.</comment>
+  </data>
+  <data name="ChangeSignatureAbout" xml:space="preserve">
+    <value>Specify a new name, return type, and parameters, then ensure the signature preview shows the correct signature</value>
+    <comment>Under Change Signature's heading.</comment>
+  </data>
+  <data name="AddParameter" xml:space="preserve">
+    <value>Add</value>
+    <comment>The tip of Change Signature's button that adds a parameter after the one chosen.</comment>
+  </data>
+  <data name="RemoveParameter" xml:space="preserve">
+    <value>Remove</value>
+    <comment>The tip of Change Signature's button that removes the parameter chosen.</comment>
+  </data>
+  <data name="MoveParameterUp" xml:space="preserve">
+    <value>Move Up</value>
+    <comment>The tip of Change Signature's button that moves the parameter chosen before the one above it.</comment>
+  </data>
+  <data name="MoveParameterDown" xml:space="preserve">
+    <value>Move Down</value>
+    <comment>The tip of Change Signature's button that moves the parameter chosen after the one below it.</comment>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>Name</value>
+    <comment>The label of Change Signature's field for the method's name.</comment>
+  </data>
+  <data name="ReturnType" xml:space="preserve">
+    <value>Return type</value>
+    <comment>The label of Change Signature's field for the method's return type.</comment>
+  </data>
+  <data name="Parameters" xml:space="preserve">
+    <value>Parameters</value>
+    <comment>The label over Change Signature's table of parameters.</comment>
+  </data>
+  <data name="SignaturePreview" xml:space="preserve">
+    <value>Signature preview</value>
+    <comment>The label over the signature as Change Signature will write it.</comment>
+  </data>
+  <data name="MethodNameEmpty" xml:space="preserve">
+    <value>Method name can not be empty</value>
+    <comment>Why Change Signature cannot go on: the name field of a GDScript function is empty.</comment>
+  </data>
+  <data name="NotMethodName" xml:space="preserve">
+    <value>''{name}'' is not a valid method name</value>
+    <comment>Why Change Signature cannot go on: {name} is what was typed for a GDScript function's name.</comment>
+  </data>
+  <data name="ReturnTypeInvalid" xml:space="preserve">
+    <value>The return type is invalid</value>
+    <comment>Why Change Signature cannot go on: what was typed for a GDScript function's return type is no type.</comment>
+  </data>
+  <data name="ParameterTypeInvalid" xml:space="preserve">
+    <value>A parameter has an invalid type</value>
+    <comment>Why Change Signature cannot go on: what was typed for a GDScript parameter's type is no type.</comment>
+  </data>
+  <data name="ParameterNameEmpty" xml:space="preserve">
+    <value>Parameter name can not be empty</value>
+    <comment>Why Change Signature cannot go on: a GDScript parameter's name is empty.</comment>
+  </data>
+  <data name="ParameterNameInvalid" xml:space="preserve">
+    <value>A parameter has an invalid name</value>
+    <comment>Why Change Signature cannot go on: what was typed for a GDScript parameter's name is no name.</comment>
+  </data>
+  <data name="ParameterNamesSame" xml:space="preserve">
+    <value>Parameters should have different names</value>
+    <comment>Why Change Signature cannot go on: two GDScript parameters have one name.</comment>
+  </data>
+  <data name="ValuePassedByEveryCall" xml:space="preserve">
+    <value>Value passed by every call</value>
+    <comment>What an empty Default value cell of a new parameter says: the value every call passes for it.</comment>
+  </data>
+  <data name="ExpressionUnfollowed" xml:space="preserve">
+    <value>{file} writes {old} as {written} in an expression, which a rename cannot follow</value>
+    <comment>Why a C# symbol's rename was not made, as a clause after it: {file} is a MAUI XAML file, {old} the symbol's name, {written} how an expression there writes it.</comment>
+  </data>
+  <data name="ToolkitMakesNoPropertyRead" xml:space="preserve">
+    <value>the MVVM Toolkit would make no property of ''{name}'' for the {part} {file} reads on line {line}</value>
+    <comment>Why a C# symbol's rename was not made, as a clause after it: {name} is the new name, {part} the name a MAUI expression of {file} reads on line {line}, which the MVVM Toolkit makes from the field renamed.</comment>
+  </data>
+  <data name="NotAvailableHere" xml:space="preserve">
+    <value>{action} is not available here</value>
+    <comment>Why a refactoring does nothing at the caret: {action} is its title (Extract Resource).</comment>
+  </data>
+  <data name="ResourceExtracted" xml:space="preserve">
+    <value>Extracted resource ''{key}'' to {place}</value>
+    <comment>Said once Extract Resource is made: {key} is the resource's name, {place} where it went (MainWindow.axaml &lt;Window.Resources&gt;).</comment>
+  </data>
+  <data name="ResourceExtractedUsed" xml:space="preserve">
+    <value>Extracted resource ''{key}'' to {place}, used in {count, plural, one {# place} other {# places}}</value>
+    <comment>Said once Extract Resource is made and the value's other uses take it too: {key} is the resource's name, {place} where it went (MainWindow.axaml &lt;Window.Resources&gt;), {count} how many places now use it.</comment>
+  </data>
+  <data name="StyleExtracted" xml:space="preserve">
+    <value>Extracted {count, plural, one {# property} other {# properties}} of {element} to style ''{style}'' in {place}</value>
+    <comment>Said once Extract Style is made: {count} is how many properties became setters, {element} the element's name, {style} the style's name or class, {place} where it went.</comment>
+  </data>
+  <data name="WorksInXaml" xml:space="preserve">
+    <value>{action} works in a XAML file of an Avalonia or WPF project</value>
+    <comment>Why a XAML refactoring does nothing: the file shown is not XAML Passenger reads; {action} is its title (Extract Resource).</comment>
+  </data>
+  <data name="XamlNotRead" xml:space="preserve">
+    <value>{action} is not available: the project's XAML is not read</value>
+    <comment>Why a XAML refactoring does nothing: {action} is its title (Extract Resource).</comment>
+  </data>
+  <data name="AlreadyThere" xml:space="preserve">
+    <value>{file} is already there</value>
+    <comment>Why a refactoring was not made, as a clause: {file} is the name of a file it would make or move to, which there is already.</comment>
+  </data>
+  <data name="NoLongerAsFound" xml:space="preserve">
+    <value>{file} is no longer as {action} found it</value>
+    <comment>Why a refactoring was not made, as a clause: {file} changed since {action}, the refactoring's title, read it.</comment>
+  </data>
+  <data name="MoveType" xml:space="preserve">
+    <value>Move {kind} ''{type}''</value>
+    <comment>The title of the list Move opens on a type, of where it can go: {kind} is the type's kind as C# writes it (class, record), {type} its name.</comment>
+  </data>
+  <data name="MoveToAnotherFileAsks" xml:space="preserve">
+    <value>Move to Another File…</value>
+    <comment>A choice of Move's list on a type, which opens Move to Another File's dialog.</comment>
+  </data>
+  <data name="MoveToNamespaceAsks" xml:space="preserve">
+    <value>Move to Namespace…</value>
+    <comment>A choice of Move's list on a type, which opens Move to Namespace's dialog.</comment>
+  </data>
+  <data name="NoBaseToPullUpTo" xml:space="preserve">
+    <value>''{type}'' has no base type in this solution to pull members up to</value>
+    <comment>Why Pull Members Up does nothing: {type} is the type at the caret.</comment>
+  </data>
+  <data name="NoClassToPushDownTo" xml:space="preserve">
+    <value>No class in this solution derives from ''{type}'' to push members down to</value>
+    <comment>Why Push Members Down does nothing: {type} is the type at the caret.</comment>
+  </data>
+  <data name="NoMembersToMove" xml:space="preserve">
+    <value>''{type}'' has no members to move</value>
+    <comment>Why Pull Members Up or Push Members Down does nothing: {type} is the type at the caret.</comment>
+  </data>
+  <data name="ReadingCodeAtCaret" xml:space="preserve">
+    <value>Reading the code at the caret…</value>
+    <comment>What a refactoring that asks in a dialog says while it reads the code at the caret, before the dialog opens.</comment>
+  </data>
+  <data name="ItsServerNotRunning" xml:space="preserve">
+    <value>its language server is not running</value>
+    <comment>Why a command got no answer for the file shown, as a clause after it: the web language server that reads the file is not running.</comment>
+  </data>
+  <data name="CSharpNotReady" xml:space="preserve">
+    <value>the C# language server is not ready: {state}</value>
+    <comment>Why a command got no answer for the file shown, as a clause after it: {state} is what the server is doing (Loading Shop.sln…).</comment>
+  </data>
+  <data name="WaitingToLoadAgain" xml:space="preserve">
+    <value>Waiting for the C# language server to load {project} again…</value>
+    <comment>The status bar while a change waits for the server to load a project file it changed: {project} is the project file's name.</comment>
+  </data>
+  <data name="WaitingToLoadIntoProject" xml:space="preserve">
+    <value>Waiting for the C# language server to load {file} into its project…</value>
+    <comment>The status bar while a change waits for the server to take in a file just made: {file} is its name.</comment>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>{stage}…</value>
+    <comment>A stage of a change's wait for its language server, said in the status bar as under way: {stage} is what it waits for.</comment>
+  </data>
+  <data name="DeletedAsAsked" xml:space="preserve">
+    <value>{file} was deleted, which the language server still held as it was asked</value>
+    <comment>Why a change waits for its language server: {file} is the name of a file deleted a moment before the server was asked.</comment>
+  </data>
+  <data name="DeletedStillHeld" xml:space="preserve">
+    <value>{file} was deleted, which the language server still held after {waited}, so what it worked out may be from the files as they were: nothing was changed</value>
+    <comment>Why a change was not made: {file} is a file deleted a moment before the server was asked, {waited} how long the change waited (10 seconds).</comment>
+  </data>
+  <data name="DeletedHeld" xml:space="preserve">
+    <value>{file} was deleted, which the language server still held, so what it worked out may be from the files as they were: nothing was changed; try again in a moment</value>
+    <comment>Why a change was not made: {file} is a file deleted a moment before the server was asked.</comment>
+  </data>
+  <data name="ChangedBeforeAsked" xml:space="preserve">
+    <value>{file} changed on disk a moment before the language server was asked</value>
+    <comment>Why a change waits for its language server: {file} is the name of a file written a moment before the server was asked.</comment>
+  </data>
+  <data name="ChangedBeforeAskedUnread" xml:space="preserve">
+    <value>{file} changed on disk a moment before the language server was asked, which had not read it after {waited}, so the places it gave there may be where they were before: nothing was changed</value>
+    <comment>Why a change was not made: {file} is a file written a moment before the server was asked, {waited} how long the change waited (10 seconds).</comment>
+  </data>
+  <data name="ElsewhereBeforeAsked" xml:space="preserve">
+    <value>{file} {gone, select, true {was deleted} other {changed on disk}} a moment before the language server was asked</value>
+    <comment>Why a change waits for its language server: {file} is the name of a file of the solution deleted ({gone} true) or written a moment before the server was asked.</comment>
+  </data>
+  <data name="ElsewhereBeforeAskedUnread" xml:space="preserve">
+    <value>{file} {gone, select, true {was deleted} other {changed on disk}} a moment before the language server was asked, which {gone, select, true {still held it} other {had not read it}} after {waited}, so what it worked out may be from the files as they were: nothing was changed</value>
+    <comment>Why a change was not made: {file} is a file of the solution deleted ({gone} true) or written a moment before the server was asked, {waited} how long the change waited (10 seconds).</comment>
+  </data>
+  <data name="NotTextRead" xml:space="preserve">
+    <value>{file} on disk is not the text the language server read, {placed, select, true {so the places it gave there would be the wrong ones} other {so what it worked out from it may be from the text before}}: nothing was changed; try again once the server has read it</value>
+    <comment>Why a change was not made: {file} is a file the server holds otherwise than the disk; {placed} is true where the change edits it.</comment>
+  </data>
+  <data name="StillNotTextRead" xml:space="preserve">
+    <value>{file} on disk was still not the text the language server read after {waited}, {placed, select, true {so the places it gave there would be the wrong ones} other {so what it worked out from it may be from the text before}}: nothing was changed</value>
+    <comment>Why a change was not made: {file} is a file the server holds otherwise than the disk, {waited} how long the change waited (10 seconds); {placed} is true where the change edits it.</comment>
+  </data>
+  <data name="ChangedAsWorkedOut" xml:space="preserve">
+    <value>{file} changed on disk as the language server worked this out, so the places it gave there may be where they were before: nothing was changed; try again in a moment</value>
+    <comment>Why a change was not made: {file} is a file written while the server worked the change out.</comment>
+  </data>
+  <data name="BeingWritten" xml:space="preserve">
+    <value>{file} is being written ({command}), so the places the language server gave there may be where they were before: nothing was changed; try again once it is written</value>
+    <comment>Why a change was not made: {file} is a file another command, {command} (Undo Rename Foo to Bar), is writing.</comment>
+  </data>
+  <data name="NotThereTo" xml:space="preserve">
+    <value>{file} is not there to {kind, select, rename {rename} delete {delete} other {create}}</value>
+    <comment>Why a change was not made, as a clause: {file} is a file it would rename or delete, which is gone.</comment>
+  </data>
+  <data name="NotSavedBefore" xml:space="preserve">
+    <value>{file} could not be saved before it {went, select, moved {moved} overwritten {was written over} other {was deleted}}</value>
+    <comment>Why a change was not made, as a clause: {file} is an open file with edits that a file operation moves, writes over or deletes.</comment>
+  </data>
+  <data name="WaitingForWrites" xml:space="preserve">
+    <value>Waiting for {command} to write its files</value>
+    <comment>A stage of a change's wait: {command} is another command writing files (Undo Rename Foo to Bar).</comment>
+  </data>
+  <data name="WaitingToReadAsOnDisk" xml:space="preserve">
+    <value>Waiting for the language server to read {file} as it is on disk</value>
+    <comment>A stage of a change's wait: {file} is a file written a moment before the server was asked.</comment>
+  </data>
+  <data name="WaitingToLetGo" xml:space="preserve">
+    <value>Waiting for the language server to let go of {file}, deleted</value>
+    <comment>A stage of a change's wait: {file} is a file deleted a moment before the server was asked.</comment>
+  </data>
+  <data name="NothingChanged" xml:space="preserve">
+    <value>{why}: nothing was changed</value>
+    <comment>Why a change was not made: {why} says what stood in its way (a file another program holds).</comment>
+  </data>
+  <data name="NotRenamedTo" xml:space="preserve">
+    <value>{file} could not be renamed to {name}: {why}</value>
+    <comment>Why a change left a file where it was, the rest made: {file} is the file's name, {name} the one it was to take, {why} why not.</comment>
+  </data>
+  <data name="StartingCSharp" xml:space="preserve">
+    <value>Starting C#…</value>
+    <comment>The status bar while the C# language server starts.</comment>
+  </data>
+  <data name="LoadingSolution" xml:space="preserve">
+    <value>Loading {solution}…</value>
+    <comment>The status bar while the C# language server loads the folder's solution: {solution} is its file's name.</comment>
+  </data>
+  <data name="LoadingProjects" xml:space="preserve">
+    <value>Loading projects…</value>
+    <comment>The status bar while the C# language server loads the folder's projects, with no solution.</comment>
+  </data>
+  <data name="ProjectsCount" xml:space="preserve">
+    <value>{count, plural, one {# project} other {# projects}}</value>
+    <comment>What the C# language server loads where the folder has no solution, as the status bar's words name it: {count} is how many projects.</comment>
+  </data>
+  <data name="StillLoading" xml:space="preserve">
+    <value>Still loading {loading} after {waited}; the language server's log says where it is</value>
+    <comment>The status bar's warning once the C# language server has loaded for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long (2 minutes).</comment>
+  </data>
+  <data name="StillStarting" xml:space="preserve">
+    <value>Still starting C# for {loading} after {waited}, waiting for {awaited, select, server {the language server} other {its design-time builds}}</value>
+    <comment>The status bar's warning once C# has started for long: {loading} is the solution's name or how many projects (3 projects), {waited} how long, and it waits for the server itself or its projects' design-time builds.</comment>
+  </data>
+  <data name="CSharpReady" xml:space="preserve">
+    <value>C# ready</value>
+    <comment>The status bar once the C# language server has loaded the folder's projects.</comment>
+  </data>
+  <data name="CSharpReadyAfter" xml:space="preserve">
+    <value>C# ready: {loading} loaded after {waited}</value>
+    <comment>The status bar once a load said to run long has ended: {loading} is the solution's name or how many projects, {waited} how long it took.</comment>
+  </data>
+  <data name="CSharpUnavailable" xml:space="preserve">
+    <value>C# unavailable: {why}</value>
+    <comment>The status bar once the C# language server could not start: {why} is why.</comment>
+  </data>
+  <data name="CSharpStopped" xml:space="preserve">
+    <value>C# stopped</value>
+    <comment>The status bar once the C# language server ended too often and was left stopped.</comment>
+  </data>
+  <data name="ServerEndedAsStarted" xml:space="preserve">
+    <value>The C# language server ended as it started</value>
+    <comment>What stopped the C# language server, said with whether it was started again.</comment>
+  </data>
+  <data name="ServerEnded" xml:space="preserve">
+    <value>The C# language server ended</value>
+    <comment>What stopped the C# language server, said with whether it was started again.</comment>
+  </data>
+  <data name="ServerNotResponding" xml:space="preserve">
+    <value>C# server not responding</value>
+    <comment>What stopped the C# language server, said with whether it was started again: it stopped answering and was ended.</comment>
+  </data>
+  <data name="LoadedWithoutProblems" xml:space="preserve">
+    <value>{project} loaded without problems</value>
+    <comment>The status bar once a project named for a load problem loads cleanly: {project} is the project.</comment>
+  </data>
+  <data name="MetLoading" xml:space="preserve">
+    <value>{kind, select, error {Error} other {Warning}} while loading {project}: {message}</value>
+    <comment>The status bar's word on a project's load problem: {project} is the project, {message} what MSBuild or NuGet said, in its own words.</comment>
+  </data>
+  <data name="MetLoadingAndMore" xml:space="preserve">
+    <value>{kind, select, error {Error} other {Warning}} while loading {project}: {message}{ends, select, sentence { } other {; }}Problems lists {count, plural, one {# more} other {# more}}</value>
+    <comment>The status bar's word on a project's load problems: {project} is the project, {message} what MSBuild or NuGet said of the first, in its own words, {count} how many more Problems lists; {ends} is sentence where the message ends with a full stop.</comment>
+  </data>
+  <data name="ServerWorking" xml:space="preserve">
+    <value>Working</value>
+    <comment>The status bar's word on work of the C# language server that names none.</comment>
+  </data>
+  <data name="ServerWorkDone" xml:space="preserve">
+    <value>{work}… {percent, number}%</value>
+    <comment>The status bar's word on the C# language server's work under way: {work} is what the server calls it (Restoring Shop), {percent} how much of it is done.</comment>
+  </data>
+  <data name="SlowToAnswer" xml:space="preserve">
+    <value>The C# language server is slow to answer: {asked}; the log says where it stands</value>
+    <comment>The status bar's warning once a request of the C# language server has waited long: {asked} names the request, as the log does.</comment>
+  </data>
+  <data name="NeedsCSharp" xml:space="preserve">
+    <value>{action} needs the C# language server: {state}</value>
+    <comment>Why a command does nothing yet: {action} is what it is (Find Usages), {state} what the server is doing (Loading Shop.sln…).</comment>
+  </data>
+  <data name="CannotRun" xml:space="preserve">
+    <value>{action} cannot run: {why}</value>
+    <comment>Why a command does nothing: {action} is what it is (Find Usages), {why} why.</comment>
+  </data>
+  <data name="MadeInPart" xml:space="preserve">
+    <value>{what} was made only in part: {why}</value>
+    <comment>A language server's command that made some of its edits and was refused the rest: {what} is its name, {why} why.</comment>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>{what} done</value>
+    <comment>Said once a refactoring or command is made: {what} is its name (Extract Method).</comment>
+  </data>
+  <data name="FixesAndRefactorings" xml:space="preserve">
+    <value>Fixes and refactorings</value>
+    <comment>The title of the list of fixes and refactorings at the caret, where an action names none of its own.</comment>
+  </data>
+  <data name="NoLongerFits" xml:space="preserve">
+    <value>{what} was not applied: the file changed, so it no longer fits</value>
+    <comment>Why a fix was not made: {what} is its title; the file changed since it was offered.</comment>
+  </data>
+  <data name="NoFixesHere" xml:space="preserve">
+    <value>No fixes or refactorings here</value>
+    <comment>Show Context Actions at a place where nothing is offered.</comment>
+  </data>
+  <data name="NoRefactoringsHere" xml:space="preserve">
+    <value>No refactorings here</value>
+    <comment>Refactor This or Generate at a place where nothing is offered.</comment>
+  </data>
+  <data name="PullUpInto" xml:space="preserve">
+    <value>Pull ''{member}'' up into ''{type}''</value>
+    <comment>A fix offered on a member a class's interface lacks: {member} is the member's name, {type} the interface.</comment>
+  </data>
+  <data name="NoneOfItsKind" xml:space="preserve">
+    <value>{what} is not available here: the language server offers none of its kind</value>
+    <comment>Why a code action does nothing: {what} is its title.</comment>
+  </data>
+  <data name="CommandNotRun" xml:space="preserve">
+    <value>{what} needs {command}, which Passenger cannot run</value>
+    <comment>Why a code action was left undone: {what} is its title, {command} the language server's command it carries, by its name.</comment>
+  </data>
+  <data name="NotAvailableSelectFirst" xml:space="preserve">
+    <value>{action} is not available here: select the code first</value>
+    <comment>Why a refactoring by its own keys does nothing: {action} is its title (Extract Method); nothing is selected.</comment>
+  </data>
+  <data name="CouldNotRead" xml:space="preserve">
+    <value>{file} could not be read: {why}</value>
+    <comment>Why a change was not made, as a clause: {file} is a file it needed, {why} the system's words.</comment>
+  </data>
+  <data name="YetToRead" xml:space="preserve">
+    <value>the C# language server has yet to read {file}</value>
+    <comment>Why a rename was not made, as a clause: {file} is the file declaring what it renames.</comment>
+  </data>
+  <data name="GeneratorMakesNoName" xml:space="preserve">
+    <value>a source generator makes {written} of {own}, and no name of {own}''s is known to make ''{name}''</value>
+    <comment>Why a rename was not made, as a clause: {written} is the name a generator makes of the member {own}, {name} the new name, which no name of the member's would make.</comment>
+  </data>
+  <data name="NameAlready" xml:space="preserve">
+    <value>{name} is its name already</value>
+    <comment>Said where a rename asks for the name a symbol has: {name} is that name.</comment>
+  </data>
+  <data name="NotIdentifierKeepsName" xml:space="preserve">
+    <value>''{name}'' is not a C# identifier, so {old} keeps its name</value>
+    <comment>Why a rename was not made: {name} is the name given, {old} the symbol's.</comment>
+  </data>
+  <data name="NameAlreadyNothingRenamed" xml:space="preserve">
+    <value>{name} is its name already: nothing was renamed</value>
+    <comment>Said where a rename asks for the name a symbol has: {name} is that name.</comment>
+  </data>
+  <data name="CannotBeRenamed" xml:space="preserve">
+    <value>This can''t be renamed</value>
+    <comment>Said where the language server renames nothing at the caret.</comment>
+  </data>
+  <data name="RenameCommand" xml:space="preserve">
+    <value>Rename {old} to {name}</value>
+    <comment>A rename's command, as Undo and Local History name it: {old} is the symbol's name, {name} the new one.</comment>
+  </data>
+  <data name="Renamed" xml:space="preserve">
+    <value>Renamed</value>
+    <comment>Said once a rename is made in one file.</comment>
+  </data>
+  <data name="RenamedInFiles" xml:space="preserve">
+    <value>{count, plural, one {Renamed in # file} other {Renamed in # files}}</value>
+    <comment>Said once a rename is made in several files: {count} is how many.</comment>
+  </data>
+  <data name="MovedTo" xml:space="preserve">
+    <value>{file} to {name}</value>
+    <comment>A file a rename moved, in the list said after it: {file} is its old name, {name} its new one.</comment>
+  </data>
+  <data name="CommaThen" xml:space="preserve">
+    <value>{first}, {then}</value>
+    <comment>Two items of a list of what a change did, one after the other.</comment>
+  </data>
+  <data name="ThenAlso" xml:space="preserve">
+    <value>{done}; {more}</value>
+    <comment>What a change did, then more it did or left: {done} and {more} are each a clause.</comment>
+  </data>
+  <data name="ButAlso" xml:space="preserve">
+    <value>{done}{joined, select, and {; and} other {, but}} {why}</value>
+    <comment>What a rename did, then what it could not do: {done} says what it did, {why} why a file was left where it was; {joined} is and where some files were left as edited meanwhile.</comment>
+  </data>
+  <data name="WaitsForGodotServer" xml:space="preserve">
+    <value>Rename waits for Godot''s server to read {file}</value>
+    <comment>The status bar while a rename waits for Godot's language server: {file} is the script it waits for.</comment>
+  </data>
+  <data name="RenamingItsMembers" xml:space="preserve">
+    <value>Renaming its members</value>
+    <comment>What needs a script's language server, in the words of why a rename was not made.</comment>
+  </data>
+  <data name="NoServerReads" xml:space="preserve">
+    <value>no server reads {file}</value>
+    <comment>Why a rename was not made, as a clause: {file} is the script.</comment>
+  </data>
+  <data name="Reformatting" xml:space="preserve">
+    <value>Reformatting {file}…</value>
+    <comment>What Reformat Code says it is doing: {file} is the file's name.</comment>
+  </data>
+  <data name="AlreadyFormatted" xml:space="preserve">
+    <value>Already formatted</value>
+    <comment>Said once Reformat Code changes nothing.</comment>
+  </data>
+  <data name="CodeEditedMeanwhile" xml:space="preserve">
+    <value>the code it changes was edited meanwhile</value>
+    <comment>Why a reformat was not applied, as a clause.</comment>
+  </data>
+  <data name="Reformatted" xml:space="preserve">
+    <value>Reformatted</value>
+    <comment>Said once Reformat Code is made.</comment>
+  </data>
+  <data name="NotAppliedToFile" xml:space="preserve">
+    <value>{what} was not applied to {file}: {why}</value>
+    <comment>Why a change on save left a file as it was: {what} is the change (Reformat on save), {file} the file, {why} why.</comment>
+  </data>
+  <data name="DotnetFormatUnfinished" xml:space="preserve">
+    <value>dotnet format did not finish within {waited}</value>
+    <comment>Why Reformat on save left a file as it was, as a clause: {waited} is how long it waited.</comment>
+  </data>
+  <data name="ServerUnanswered" xml:space="preserve">
+    <value>its language server did not answer within {waited}</value>
+    <comment>Why a change on save left a file as it was, as a clause: {waited} is how long it waited.</comment>
+  </data>
+  <data name="WholeFileServer" xml:space="preserve">
+    <value>{done} the whole file: its language server formats no selection</value>
+    <comment>Said once a reformat asked of a selection laid out the whole file: {done} is what it did (Reformatted).</comment>
+  </data>
+  <data name="WholeFileTool" xml:space="preserve">
+    <value>{done} the whole file: {tool} formats no selection</value>
+    <comment>Said once a reformat asked of a selection laid out the whole file: {done} is what it did (Reformatted), {tool} the formatter (Biome).</comment>
+  </data>
+  <data name="CleanedUpReformatted" xml:space="preserve">
+    <value>Code cleanup reformatted</value>
+    <comment>Said once Code Cleanup reformatted a XAML file.</comment>
+  </data>
+  <data name="AlreadyClean" xml:space="preserve">
+    <value>Already clean</value>
+    <comment>Said once Code Cleanup changes nothing.</comment>
+  </data>
+  <data name="CleanedUpDid" xml:space="preserve">
+    <value>Code cleanup {done}</value>
+    <comment>Said once Code Cleanup is made: {done} lists what it did (removed unused usings, sorted the usings).</comment>
+  </data>
+  <data name="RemovedUnusedUsings" xml:space="preserve">
+    <value>removed unused usings</value>
+    <comment>What Code Cleanup did, in the list after Code cleanup.</comment>
+  </data>
+  <data name="SortedUsings" xml:space="preserve">
+    <value>sorted the usings</value>
+    <comment>What Code Cleanup did, in the list after Code cleanup.</comment>
+  </data>
+  <data name="ReformattedClause" xml:space="preserve">
+    <value>reformatted</value>
+    <comment>What Code Cleanup did, in the list after Code cleanup.</comment>
+  </data>
+  <data name="MadeBut" xml:space="preserve">
+    <value>{what} was made, but {why}</value>
+    <comment>Said once a change is made but something it takes along was not: {what} is the change, {why} what was left.</comment>
+  </data>
+  <data name="RawStringCannotSay" xml:space="preserve">
+    <value>a raw string of {file} can''t say {name}</value>
+    <comment>Why a Godot name was not renamed, as a clause: {file} is a C# file whose raw string names it, {name} the new name, which that string cannot hold.</comment>
+  </data>
+  <data name="NoSceneWritesIt" xml:space="preserve">
+    <value>no scene writes it</value>
+    <comment>Why a Godot name was not renamed, as a clause: no scene names it.</comment>
+  </data>
+  <data name="NoFileWritesIt" xml:space="preserve">
+    <value>no file writes it</value>
+    <comment>Why a name was not renamed, as a clause: no file names it.</comment>
+  </data>
+  <data name="RenamedInPlaced" xml:space="preserve">
+    <value>Renamed {old} to {name} in {count, plural, one {# file} other {# files}}</value>
+    <comment>Said once a name Passenger read itself is renamed: {old} and {name} are the names, {count} how many files changed.</comment>
+  </data>
+  <data name="RenamedLeavingBinary" xml:space="preserve">
+    <value>Renamed {old} to {name} in {count, plural, one {# file} other {# files}}, leaving {files}, whose animations are binary and may still name {old}</value>
+    <comment>Said once a Godot node is renamed: {old} and {name} are the names, {count} how many files changed, {files} the binary scenes left as they are.</comment>
+  </data>
+  <data name="RenamedLeavingUnsure" xml:space="preserve">
+    <value>Renamed {old} to {name} in {count, plural, one {# file} other {# files}}, leaving {places}, which may not name the {what}</value>
+    <comment>Said once a Godot name is renamed: {old} and {name} are the names, {count} how many files changed, {places} the places left, {what} what the name names (signal, group).</comment>
+  </data>
+  <data name="RenamedKindInPlaced" xml:space="preserve">
+    <value>Renamed the {kind} {old} to {name} in {count, plural, one {# file} other {# files}}</value>
+    <comment>Said once a Compose name is renamed: {kind} is what it names as Compose says it (service, network), {old} and {name} the names, {count} how many files changed.</comment>
+  </data>
+  <data name="NoPrettierPackage" xml:space="preserve">
+    <value>No prettier package formats {file}: install it in the project, or name one in {place}</value>
+    <comment>Why Reformat with Prettier is greyed: {file} is the file shown, {place} where Settings names a Prettier package.</comment>
+  </data>
+  <data name="EslintChecksNot" xml:space="preserve">
+    <value>ESLint does not check {file}: it needs the project''s eslint package and a file Settings'' Run for files covers</value>
+    <comment>Why Fix ESLint Problems is greyed: {file} is the file shown.</comment>
+  </data>
+  <data name="ToolServerNotRunning" xml:space="preserve">
+    <value>{tool}''s language server is not running for {file}</value>
+    <comment>Why a formatter did not lay a file out, as a clause: {tool} is the formatter (Biome), {file} the file.</comment>
+  </data>
+  <data name="ToolSaid" xml:space="preserve">
+    <value>{tool}: {said}</value>
+    <comment>What a formatter or linter did, by its name: {tool} is its name (Prettier), {said} what it did or said.</comment>
+  </data>
+  <data name="NoLongerChecks" xml:space="preserve">
+    <value>{tool} no longer checks {file}</value>
+    <comment>Why a linter's fix was not made, as a clause: {tool} is the linter (ESLint), {file} the file.</comment>
+  </data>
+  <data name="EslintDoesNotCheck" xml:space="preserve">
+    <value>ESLint does not check {file}</value>
+    <comment>Why Fix ESLint Problems does nothing: {file} is the file shown.</comment>
+  </data>
+  <data name="EslintFixed" xml:space="preserve">
+    <value>ESLint: fixed what it can fix</value>
+    <comment>Said once Fix ESLint Problems changed the file.</comment>
+  </data>
+  <data name="EslintNothingToFix" xml:space="preserve">
+    <value>ESLint: nothing to fix</value>
+    <comment>Said once Fix ESLint Problems found nothing to fix.</comment>
+  </data>
+  <data name="EslintNothingYet" xml:space="preserve">
+    <value>{what}: ESLint has nothing to give for {file} yet</value>
+    <comment>Why an ESLint fix did nothing: {what} is the action (Fix ESLint Problems), {file} the file.</comment>
+  </data>
+  <data name="PrettierOnSave" xml:space="preserve">
+    <value>Prettier on save</value>
+    <comment>Prettier laying a file out as it is saved, as its refusals name it.</comment>
+  </data>
+  <data name="PrettierIgnored" xml:space="preserve">
+    <value>Prettier: file {file} was ignored with .prettierignore</value>
+    <comment>What Prettier did with a file its .prettierignore names: {file} is the file.</comment>
+  </data>
+  <data name="PrettierUnsupported" xml:space="preserve">
+    <value>Prettier: file {file} has unsupported type</value>
+    <comment>What Prettier did with a file of a kind it does not lay out: {file} is the file.</comment>
+  </data>
+  <data name="GaveNothingBack" xml:space="preserve">
+    <value>it gave nothing back</value>
+    <comment>What Prettier said where it gave neither a layout nor an error.</comment>
+  </data>
+  <data name="ChangedWhilePrettier" xml:space="preserve">
+    <value>{file} changed while Prettier formatted it</value>
+    <comment>Why Prettier's layout was not applied, as a clause: {file} is the file.</comment>
+  </data>
+  <data name="PrettierUnchanged" xml:space="preserve">
+    <value>Prettier: no lines changed. Content is already properly formatted</value>
+    <comment>Said once Prettier changed nothing.</comment>
+  </data>
+  <data name="PrettierFormatted" xml:space="preserve">
+    <value>Prettier: formatted {count, plural, one {# line} other {# lines}}</value>
+    <comment>Said once Prettier laid a file out: {count} is how many lines it changed.</comment>
+  </data>
+  <data name="OptimizedRemovedAndSorted" xml:space="preserve">
+    <value>Optimize Imports removed unused usings and sorted the rest</value>
+    <comment>Said once Optimize Imports is made.</comment>
+  </data>
+  <data name="OptimizedRemoved" xml:space="preserve">
+    <value>Optimize Imports removed unused usings</value>
+    <comment>Said once Optimize Imports is made.</comment>
+  </data>
+  <data name="OptimizedSorted" xml:space="preserve">
+    <value>Optimize Imports sorted the usings</value>
+    <comment>Said once Optimize Imports is made.</comment>
+  </data>
+  <data name="AlreadyOptimized" xml:space="preserve">
+    <value>The usings are already optimized</value>
+    <comment>Said once Optimize Imports changes nothing.</comment>
+  </data>
+  <data name="TidiedChanged" xml:space="preserve">
+    <value>{title} changed {changed, number} of the {count, plural, one {# file} other {# files}} {of}</value>
+    <comment>What a run of Reformat Code, Code Cleanup or Optimize Imports over many files came to: {title} is the run, {changed} how many files it changed, {count} how many it was asked of, {of} what the Explorer chose (of src/App).</comment>
+  </data>
+  <data name="PassedReadOnly" xml:space="preserve">
+    <value>{count, number} read-only</value>
+    <comment>The files a run over many files passed over, in the list after passing over: {count} is how many.</comment>
+  </data>
+  <data name="PassedGenerated" xml:space="preserve">
+    <value>{count, number} generated</value>
+    <comment>The files a run over many files passed over, in the list after passing over: {count} is how many.</comment>
+  </data>
+  <data name="PassedNotTakenIn" xml:space="preserve">
+    <value>{count, number} the C# language server has not loaded yet</value>
+    <comment>The files a run over many files passed over, in the list after passing over: {count} is how many.</comment>
+  </data>
+  <data name="PassedUnread" xml:space="preserve">
+    <value>{count, number} no language server reads</value>
+    <comment>The files a run over many files passed over, in the list after passing over: {count} is how many.</comment>
+  </data>
+  <data name="PassedUnsaved" xml:space="preserve">
+    <value>{count, number} that could not be saved</value>
+    <comment>The files a run over many files passed over, in the list after passing over: {count} is how many.</comment>
+  </data>
+  <data name="PassingOver" xml:space="preserve">
+    <value>{said}, passing over {passed}</value>
+    <comment>What a run over many files came to, then the files it passed over: {passed} lists them by why (2 read-only and 1 generated).</comment>
+  </data>
+  <data name="StoppedSaid" xml:space="preserve">
+    <value>Stopped: {said}</value>
+    <comment>What a run over many files came to once Stop ended it partway: {said} is what it did by then.</comment>
+  </data>
+  <data name="WaitingForCSharp" xml:space="preserve">
+    <value>Waiting for the C# language server</value>
+    <comment>A run over many files waiting for the C# language server first.</comment>
+  </data>
+  <data name="TidyingFile" xml:space="preserve">
+    <value>{title}: {at, number} of {count, plural, one {# file} other {# files}}, {file}</value>
+    <comment>A run over many files under way: {title} is the run (Reformat Code), {at} the file it is at, {count} how many, {file} its name.</comment>
+  </data>
+  <data name="FileWhy" xml:space="preserve">
+    <value>{file}: {why}</value>
+    <comment>A file a run over many files passed over, and why: {file} is its path from the folder.</comment>
+  </data>
+  <data name="NotReadAsText" xml:space="preserve">
+    <value>it cannot be read as text</value>
+    <comment>Why a run over many files passed a file over, as a clause.</comment>
+  </data>
+  <data name="NotSaved" xml:space="preserve">
+    <value>it could not be saved: {why}</value>
+    <comment>Why a run over many files left a file, as a clause: {why} is the system's words.</comment>
+  </data>
+  <data name="TidyingDotnetFormat" xml:space="preserve">
+    <value>{title}: dotnet format over {count, plural, one {# C# file} other {# C# files}}</value>
+    <comment>A run over many files handing its C# files to dotnet format: {title} is the run, {count} how many.</comment>
+  </data>
+  <data name="DotnetFormatted" xml:space="preserve">
+    <value>Reformatted by dotnet format</value>
+    <comment>What dotnet format did to a file.</comment>
+  </data>
+  <data name="ServerReadsNot" xml:space="preserve">
+    <value>the language server does not read it</value>
+    <comment>Why a run over many files passed a file over, as a clause.</comment>
+  </data>
+  <data name="FindingFiles" xml:space="preserve">
+    <value>{title}: finding the files {of}…</value>
+    <comment>A run over many files finding its files first: {title} is the run, {of} what the Explorer chose (of src/App).</comment>
+  </data>
+  <data name="StoppedBeforeChange" xml:space="preserve">
+    <value>{title} was stopped before it changed a file</value>
+    <comment>Said once Stop ended a run over many files before it changed any: {title} is the run.</comment>
+  </data>
+  <data name="WholeFileDotnetFormat" xml:space="preserve">
+    <value>{said}, the whole file: dotnet format lays out no selection</value>
+    <comment>Said once dotnet format laid out a whole file asked of a selection: {said} is what it did.</comment>
+  </data>
+  <data name="OfChosen" xml:space="preserve">
+    <value>of the {count, number} chosen</value>
+    <comment>What a run over many files ran over, after its count of files: the rows chosen in the Explorer; {count} is how many.</comment>
+  </data>
+  <data name="OfSolution" xml:space="preserve">
+    <value>of the solution</value>
+    <comment>What a run over many files ran over, after its count of files: the solution chosen in the Explorer.</comment>
+  </data>
+  <data name="OfNamed" xml:space="preserve">
+    <value>of {name}</value>
+    <comment>What a run over many files ran over, after its count of files: {name} is the folder, project or file chosen in the Explorer.</comment>
+  </data>
+  <data name="StartedAgainSaying" xml:space="preserve">
+    <value>The C# language server started again: {state}</value>
+    <comment>What Restart C# Language Server came to once the server started: {state} is what it is doing (Loading Shop.sln…).</comment>
+  </data>
+  <data name="CouldNotGoWith" xml:space="preserve">
+    <value>{file} could not go with {name}: {why}</value>
+    <comment>Why a Godot file beside a moved one stayed where it was: {file} is its name, {name} what it goes with, {why} why.</comment>
+  </data>
+  <data name="CouldNotFollow" xml:space="preserve">
+    <value>{files} could not follow the files moved: {why}</value>
+    <comment>Why Godot files naming moved files were left as they were: {files} names them, {why} why.</comment>
+  </data>
+  <data name="QuickFixKind" xml:space="preserve">
+    <value>Quick-fix</value>
+    <comment>What Show Context Actions says beside a language server's fix.</comment>
+  </data>
+  <data name="ContextActionKind" xml:space="preserve">
+    <value>Context action</value>
+    <comment>What Show Context Actions says beside a language server's refactoring.</comment>
+  </data>
+  <data name="NotXamlRead" xml:space="preserve">
+    <value>{file} is not XAML Passenger reads</value>
+    <comment>Why a XAML name was not renamed: {file} is the file.</comment>
+  </data>
+  <data name="NotWritten" xml:space="preserve">
+    <value>{file} could not be written: {why}</value>
+    <comment>Why a change was not made, as a clause: {file} is a file the disk would not take, {why} the system's words.</comment>
   </data>
 </root>

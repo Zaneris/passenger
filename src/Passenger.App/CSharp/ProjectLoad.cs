@@ -8,7 +8,7 @@ namespace Passenger.App.CSharp;
 /// <summary>What the language server says to the person, or the IDE says of its load, for the status bar: its words,
 /// whether they are an error or a warning (null for neither), and the project load problem they name, which Problems'
 /// Toolset, Environment lists.</summary>
-public sealed record ServerSaid(string Text, ProblemSeverity? Severity, ProjectLoadProblem? Problem = null);
+public sealed record ServerSaid(Words Text, ProblemSeverity? Severity, ProjectLoadProblem? Problem = null);
 
 /// <summary>A warning or error the language server met loading a project (a package with a known vulnerability, an SDK
 /// that cannot be found): the project file, canonical, and what MSBuild or NuGet said, less its repeat of the

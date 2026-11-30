@@ -232,4 +232,60 @@
     <value>Tablet, turned</value>
     <comment>An Avalonia preview's size: a tablet's screen on its side.</comment>
   </data>
+  <data name="ExtractResourceTitle" xml:space="preserve">
+    <value>Extract XAML Resource</value>
+    <comment>The title bar of the dialog that extracts a XAML property's value to a resource.</comment>
+  </data>
+  <data name="ExtractResourcePage" xml:space="preserve">
+    <value>Extract resource</value>
+    <comment>The heading over Extract XAML Resource's options.</comment>
+  </data>
+  <data name="ExtractResourceAbout" xml:space="preserve">
+    <value>Extract the {property} value ''{value}'' to a resource and use it through StaticResource</value>
+    <comment>Under Extract XAML Resource's heading: {property} is the property's name (Background), {value} its value as written (Red); StaticResource is XAML's markup extension, kept as written.</comment>
+  </data>
+  <data name="ReplaceAllInFile" xml:space="preserve">
+    <value>Replace all {count, plural, one {# occurrence} other {# occurrences}} in this file</value>
+    <comment>Extract XAML Resource's check box: whether the value's other uses in the file take the resource too; {count} is how many times the value is written.</comment>
+  </data>
+  <data name="ResourceName" xml:space="preserve">
+    <value>Resource name</value>
+    <comment>The label of Extract XAML Resource's field for the new resource's key.</comment>
+  </data>
+  <data name="CreateIn" xml:space="preserve">
+    <value>Create in</value>
+    <comment>The label of the list of places Extract XAML Resource or Style puts what it makes: this file's resources, the application's, a resource dictionary.</comment>
+  </data>
+  <data name="ExtractStyleTitle" xml:space="preserve">
+    <value>Extract XAML Style</value>
+    <comment>The title bar of the dialog that extracts an element's properties to a style.</comment>
+  </data>
+  <data name="ExtractStylePage" xml:space="preserve">
+    <value>Extract style</value>
+    <comment>The heading over Extract XAML Style's options.</comment>
+  </data>
+  <data name="ExtractStyleByClassAbout" xml:space="preserve">
+    <value>Extract properties of ''{element}'' to a style that selects it by a class it takes</value>
+    <comment>Under Extract XAML Style's heading, for an Avalonia style: {element} is the element's name (Button).</comment>
+  </data>
+  <data name="ExtractStyleNamedAbout" xml:space="preserve">
+    <value>Extract properties of ''{element}'' to a style it names</value>
+    <comment>Under Extract XAML Style's heading, for a style found by its key: {element} is the element's name (Button).</comment>
+  </data>
+  <data name="StyleClass" xml:space="preserve">
+    <value>Style class</value>
+    <comment>The label of Extract XAML Style's field for the class an Avalonia style selects by.</comment>
+  </data>
+  <data name="StyleName" xml:space="preserve">
+    <value>Style name</value>
+    <comment>The label of Extract XAML Style's field for the style's key.</comment>
+  </data>
+  <data name="PropertiesToExtract" xml:space="preserve">
+    <value>Properties to extract</value>
+    <comment>The label over Extract XAML Style's check boxes, one for each of the element's properties.</comment>
+  </data>
+  <data name="PropertyNotChosen" xml:space="preserve">
+    <value>At least one property must be selected</value>
+    <comment>Why Extract XAML Style cannot go on: none of the element's properties is checked.</comment>
+  </data>
 </root>

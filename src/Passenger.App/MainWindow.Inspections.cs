@@ -26,7 +26,7 @@ public partial class MainWindow
         Words title = TitleOf(AppActions.RunInspectionByName);
         if (session.CSharp is not { } csharp || !csharp.IsReady || csharp.Session is not { } server)
         {
-            status.Text = session.CSharp is { } unready ? unready.Unready(title.Shown) : session.WhyNoCSharp;
+            status.Text = session.CSharp is { } unready ? unready.Unready(title).Shown : session.WhyNoCSharp;
             return null;
         }
         // Held, so what comes next in the window finds the rules offered.

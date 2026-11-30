@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CaretOnValue" xml:space="preserve">
+    <value>Put the caret on a property's value to extract it to a resource</value>
+    <comment>Why Extract Resource does nothing: the caret is on no attribute's value.</comment>
+  </data>
+  <data name="NoValue" xml:space="preserve">
+    <value>''{attribute}'' has no value to extract</value>
+    <comment>Why Extract Resource does nothing: {attribute} is the attribute's name, whose value is empty.</comment>
+  </data>
+  <data name="MarkupExtensionNoValue" xml:space="preserve">
+    <value>A markup extension is not a value to extract to a resource</value>
+    <comment>Why Extract Resource does nothing: the value is a markup extension ({Binding …}).</comment>
+  </data>
+  <data name="NoPropertyForResource" xml:space="preserve">
+    <value>''{attribute}'' sets no property whose value a resource can hold</value>
+    <comment>Why Extract Resource does nothing: {attribute} is the attribute's name.</comment>
+  </data>
+  <data name="NotWritableAsResource" xml:space="preserve">
+    <value>A {type} value cannot be written as a resource here</value>
+    <comment>Why Extract Resource does nothing: {type} is the property's type (Thickness).</comment>
+  </data>
+  <data name="ResourceNameEmpty" xml:space="preserve">
+    <value>Resource name is empty</value>
+    <comment>Why Extract Resource cannot go on: its name field is empty.</comment>
+  </data>
+  <data name="NotResourceName" xml:space="preserve">
+    <value>''{key}'' is not a valid resource name</value>
+    <comment>Why Extract Resource cannot go on: {key} is the name typed, which XAML cannot write as a key.</comment>
+  </data>
+  <data name="ResourceNameTaken" xml:space="preserve">
+    <value>Resource with the same name already exists</value>
+    <comment>Why Extract Resource cannot go on: a resource the file reaches has the key typed.</comment>
+  </data>
+  <data name="NamesCodeBehindClass" xml:space="preserve">
+    <value>''{name}'' names the code-behind's class itself</value>
+    <comment>Why an element cannot be renamed so: {name} is the new name, the class's own.</comment>
+  </data>
+  <data name="NamesMemberAlready" xml:space="preserve">
+    <value>''{name}'' names {kind, select, property {a property} field {a field} method {a method} event {a event} other {a constructor}} of {type} already</value>
+    <comment>Why an element cannot be renamed so: {name} is the new name, which a member of the code-behind's class {type} has; {kind} is that member's kind.</comment>
+  </data>
+  <data name="ToolkitMakesNoProperty" xml:space="preserve">
+    <value>the MVVM Toolkit would make no property of ''{name}'' for the {part} {file} uses on line {line}</value>
+    <comment>Why a C# symbol's rename was not made, as a clause after it: {name} is the new name, {part} the name a XAML file {file} uses on line {line}, which the MVVM Toolkit makes from the field renamed.</comment>
+  </data>
+  <data name="NamesAnotherMember" xml:space="preserve">
+    <value>''{name}'' names another {kind, select, property {property} field {field} method {method} event {event} other {constructor}} of {type}, which {file} would then use on line {line}</value>
+    <comment>Why a C# symbol's rename was not made, as a clause after it: {name} is what a XAML file {file} would then write on line {line}, the name of another member of {type}; {kind} is that member's kind.</comment>
+  </data>
+  <data name="TooDeepToChange" xml:space="preserve">
+    <value>{file} is nested too deeply for Passenger to read whole</value>
+    <comment>Why a XAML file's uses are not changed: {file} is its name, nested past what Passenger reads.</comment>
+  </data>
+  <data name="CaretOnElement" xml:space="preserve">
+    <value>Put the caret on an element to extract its properties to a style</value>
+    <comment>Why Extract Style does nothing: the caret is on no element below the root.</comment>
+  </data>
+  <data name="NoPropertyForStyle" xml:space="preserve">
+    <value>''{element}'' sets no property a style can set</value>
+    <comment>Why Extract Style does nothing: {element} is the element's name.</comment>
+  </data>
+  <data name="StyleNameEmpty" xml:space="preserve">
+    <value>Style name is empty</value>
+    <comment>Why Extract Style cannot go on: its name field is empty.</comment>
+  </data>
+  <data name="NotSelectorClass" xml:space="preserve">
+    <value>''{name}'' is not a class a selector can name</value>
+    <comment>Why Extract Style cannot go on: {name} is the class typed for an Avalonia style.</comment>
+  </data>
+</root>

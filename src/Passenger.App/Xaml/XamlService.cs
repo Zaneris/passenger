@@ -680,7 +680,7 @@ public sealed class XamlService : IDisposable
     /// (<see cref="XamlRefactorings.CodeRename"/>), its uses found as <see cref="UsesAsync"/> finds them, each open file's
     /// in the text <paramref name="texts"/> gives (a rename's request's), else as on disk: by file, with the text the edits
     /// are in; or why the rename cannot follow them.</summary>
-    public async Task<(IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> Files, string? Problem)> RenamesAsync(
+    public async Task<(IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> Files, Words? Problem)> RenamesAsync(
         IEnumerable<string> projectFiles, CodeSymbol symbol, string name, Func<string, TextSnapshot?> texts)
     {
         IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol);
@@ -691,13 +691,13 @@ public sealed class XamlService : IDisposable
         return await BackgroundWork.Run(() => Renames(read, symbol, name, texts));
     }
 
-    private static (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> Files, string? Problem) Renames(IReadOnlyList<XamlProject> read,
+    private static (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> Files, Words? Problem) Renames(IReadOnlyList<XamlProject> read,
         CodeSymbol symbol, string name, Func<string, TextSnapshot?> texts)
     {
         List<(string, TextSnapshot, IReadOnlyList<TextEdit>)> files = [];
         foreach ((string path, TextSnapshot text, XamlFile file, IReadOnlyList<TextRange> uses) in Uses(read, symbol, texts))
         {
-            (IReadOnlyList<TextEdit> edits, string? problem) = XamlRefactorings.CodeRename(file, symbol, uses, name);
+            (IReadOnlyList<TextEdit> edits, Words? problem) = XamlRefactorings.CodeRename(file, symbol, uses, name);
             if (problem is not null)
             {
                 return ([], problem);

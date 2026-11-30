@@ -743,12 +743,12 @@ public partial class MainWindow
                 {
                     return;
                 }
-                status.Say(said.Text, said.Severity, said.Problem is { } problem ? LoadProblemPlace(problem) : null);
+                status.Say(said.Text.Shown, said.Severity, said.Problem is { } problem ? LoadProblemPlace(problem) : null);
             };
             // A start or load running long is warned of with the log, which says where it is; its late end said plainly.
-            service.LoadRanLong += (_, said) => status.Say(said.Text, said.Severity, said.Severity is null ? null : LogPlace);
+            service.LoadRanLong += (_, said) => status.Say(said.Text.Shown, said.Severity, said.Severity is null ? null : LogPlace);
             // A request past its patience is said, never waited on in silence (#1233).
-            service.WaitedLong += (_, said) => status.Say(said.Text, said.Severity, LogPlace);
+            service.WaitedLong += (_, said) => status.Say(said.Text.Shown, said.Severity, LogPlace);
             WatchProblems(service);
             service.FollowIndent(Editors.Active);
         }

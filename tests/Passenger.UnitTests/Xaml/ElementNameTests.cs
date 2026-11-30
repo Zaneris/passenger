@@ -54,14 +54,14 @@ public sealed class ElementNameTests
 
     private void A_name_another_element_of_the_files_scope_has_is_refused_naming_its_line()
     {
-        Assert.Equal("'Title' names another element already, on line 3", XamlRefactorings.ElementNameProblem(File, "Go", "Title"));
+        Assert.Equal("'Title' names another element already, on line 3", XamlRefactorings.ElementNameProblem(File, "Go", "Title")?.English);
     }
 
     private void A_name_the_code_behinds_class_declares_or_is_is_refused_naming_what_has_it()
     {
-        Assert.Equal("'OnGo' names a method of MainWindow already", XamlRefactorings.ElementNameProblem(File, "Go", "OnGo"));
-        Assert.Equal("'Count' names a property of MainWindow already", XamlRefactorings.ElementNameProblem(File, "Go", "Count"));
-        Assert.Equal("'MainWindow' names the code-behind's class itself", XamlRefactorings.ElementNameProblem(File, "Go", "MainWindow"));
+        Assert.Equal("'OnGo' names a method of MainWindow already", XamlRefactorings.ElementNameProblem(File, "Go", "OnGo")?.English);
+        Assert.Equal("'Count' names a property of MainWindow already", XamlRefactorings.ElementNameProblem(File, "Go", "Count")?.English);
+        Assert.Equal("'MainWindow' names the code-behind's class itself", XamlRefactorings.ElementNameProblem(File, "Go", "MainWindow")?.English);
     }
 
     private void A_name_nothing_has_or_the_elements_own_is_not_refused()

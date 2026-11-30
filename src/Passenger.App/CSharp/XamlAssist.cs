@@ -209,7 +209,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Any XAML file, of a project Passenger reads or not, by Passenger's own layout.</summary>
     public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
-        XamlService.IsXaml(document.Path) ? await ReformatXamlAsync(document, within, "Reformat Code") : null;
+        XamlService.IsXaml(document.Path) ? await ReformatXamlAsync(document, within, ActionTitles.Reformat) : null;
 
     /// <summary>Whether what was just typed in a XAML file opens completion: a tag's '&lt;' (or its end tag's '/'), a
     /// name's '.' or ':', a value's opening quote or a markup extension's brace or comma.</summary>
@@ -697,7 +697,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// (<see cref="XamlService.ExpressionUsesAsync"/>), each open file's in its text as the rename's request
     /// found it (<paramref name="asked"/>), by path; or why the rename cannot follow its uses. None for a symbol XAML never
     /// names, or with no XAML Passenger reads.</summary>
-    internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, string? Problem)> CodeRenameAsync(Roslyn.Extension.NamedSymbol? named,
+    internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> CodeRenameAsync(Roslyn.Extension.NamedSymbol? named,
         string name, Asked asked)
     {
         if (named is not { Id: { } id, Path: { } declared, At: { } at } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
@@ -713,12 +713,12 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         Func<string, TextSnapshot?> open = xaml.OpenSnapshots();
         TextSnapshot? Texts(string path) => held.TryGetValue(path, out TextSnapshot? text) ? text : open(path);
-        (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> files, string? problem) = await xaml.RenamesAsync(projects, symbol, name, Texts);
+        (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> files, Words? problem) = await xaml.RenamesAsync(projects, symbol, name, Texts);
         if (problem is not null)
         {
             return ([], problem);
         }
-        (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> reads, string? unfollowed) =
+        (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> reads, Words? unfollowed) =
             ExpressionRenames(await xaml.ExpressionUsesAsync(projects, symbol, id, Texts), symbol, named.Name, name);
         if (unfollowed is not null)
         {
@@ -736,7 +736,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// <paramref name="name"/>: each use's name, a prefixed type's after its prefix, respelled as XAML's uses are
     /// (<see cref="CodeSymbol.Respells"/>: the property or command the MVVM Toolkit makes of a field or method by the new
     /// name's); or why a use written otherwise cannot follow.</summary>
-    private static (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> Files, string? Problem) ExpressionRenames(
+    private static (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> Files, Words? Problem) ExpressionRenames(
         IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)> reads, CodeSymbol symbol, string old, string name)
     {
         List<(string, TextSnapshot, IReadOnlyList<TextEdit>)> files = [];
@@ -749,11 +749,12 @@ internal sealed partial class XamlAssist : LanguageAssist
                 string part = written[(written.LastIndexOf(':') + 1)..];
                 if (!symbol.Respells(part, name, out string? renamed))
                 {
-                    return ([], $"{Path.GetFileName(path)} writes {old} as {written} in an expression, which a rename cannot follow");
+                    return ([], AssistWords.ExpressionUnfollowed(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(old), Words.Verbatim(written)));
                 }
                 if (renamed is null)
                 {
-                    return ([], $"the MVVM Toolkit would make no property of '{name}' for the {part} {Path.GetFileName(path)} reads on line {text.GetLineFromOffset(use.Start) + 1}");
+                    return ([], AssistWords.ToolkitMakesNoPropertyRead(Words.Verbatim(name), Words.Verbatim(part), Words.Verbatim(Path.GetFileName(path)),
+                        Words.Verbatim((text.GetLineFromOffset(use.Start) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))));
                 }
                 // C# reads a keyword as a name only after its @.
                 string respelled = name.StartsWith('@') && renamed == name[1..] ? name : renamed;
@@ -892,7 +893,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>Why an element of a XAML file was not renamed where the project's XAML is not read.</summary>
-    internal static string Unread(string path) => $"{Path.GetFileName(path)} is not XAML Passenger reads";
+    internal static Words Unread(string path) => AssistWords.NotXamlRead(Words.Verbatim(Path.GetFileName(path)));
 
     /// <summary>Where the folder's C# declares the type or member a XAML name leads to; null for a name of none of it.</summary>
     internal static SourcePlace? DeclarationOf(XamlSymbol symbol) =>
@@ -989,9 +990,9 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// <summary>Why the C# server's word that it knows nothing may be from files as they were (<see cref="WorkspaceEdits.StaleAsync"/>),
     /// the XAML its field comes from (<paramref name="xaml"/>) judged by what the server holds of it, however long ago it was
     /// written and whatever the folder's watcher has heard; null with no server, or none of its files behind.</summary>
-    private Task<string?> Unread(string xaml, Asked asked, Patience? patience) => context.CSharp?.Session is { } session
+    private Task<Words?> Unread(string xaml, Asked asked, Patience? patience) => context.CSharp?.Session is { } session
         ? WorkspaceEdits.StaleAsync(context.Editors, paths => session.HeldTextsAsync(paths), NoEdit, asked.Since, patience, elsewhere: after => session.WrittenSinceAsync(after), read: [xaml])
-        : Task.FromResult<string?>(null);
+        : Task.FromResult<Words?>(null);
 
     private static readonly JsonElement NoEdit = JsonSerializer.SerializeToElement(new { });
 
@@ -1202,12 +1203,12 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>A XAML file reformatted by Passenger's own layout, only <paramref name="within"/> when given, as one
     /// undoable edit: what came of it.</summary>
-    internal async Task<CodeActions.Reformatted> ReformatXamlAsync(OpenDocument document, TextRange? within, string what)
+    internal async Task<CodeActions.Reformatted> ReformatXamlAsync(OpenDocument document, TextRange? within, Words what)
     {
         using ChangeTracker asked = new(document.Text);
         XamlFormatted formatted = await FormatXamlAsync(document, XamlFormat, within);
         return formatted.Problem is { } problem
-            ? CodeActions.Reformatted.Refused(what, problem.English)
+            ? CodeActions.Reformatted.Refused(what, problem)
             : CodeActions.Reformatted.Apply(context.Editors, document, asked, formatted.Edits, what);
     }
 

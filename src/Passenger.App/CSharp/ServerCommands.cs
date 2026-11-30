@@ -22,18 +22,18 @@ internal static class ServerCommands
     /// <paramref name="run"/> sends. What it came to: the files it changed and those left as edited meanwhile, what to say
     /// (that it changed nothing, or is done after a file landed late), why not (all of it taken back), and where the server
     /// asked a name it wrote be renamed. A refusal for files the server had yet to read is told its command's <paramref name="patience"/>.</summary>
-    public static async Task<RefactorOutcome> RunAsync(EditorArea editors, string title, string what, JsonElement? edit, Func<CommandRun, Task> run,
+    public static async Task<RefactorOutcome> RunAsync(EditorArea editors, Words title, Words what, JsonElement? edit, Func<CommandRun, Task> run,
         Asked? asked, Patience? patience, Action<Words>? waiting)
     {
         UiThread.Check();
         List<RefactoredFile> files = [];
         List<string> dropped = [];
         HashSet<string> created = new(StringComparer.Ordinal);
-        string? refused = null;
+        Words? refused = null;
         using CommandHistory.Recording recording = editors.Commands.RecordWrites(title);
 
         // The first edit refused refuses those after it: the server goes on from what it believes made.
-        async Task<string?> Make(JsonElement change, Asked? answered)
+        async Task<Words?> Make(JsonElement change, Asked? answered)
         {
             if (refused is not null)
             {
@@ -59,7 +59,7 @@ internal static class ServerCommands
             catch (WorkspaceEditFailed failed)
             {
                 Unmake(made, recording);
-                return refused = failed.Message;
+                return refused = failed.Why;
             }
             // On disk before the server goes on, which may read what it asked for.
             if (await recording.WriteAsync() is (string unwritten, Exception error))
@@ -74,11 +74,12 @@ internal static class ServerCommands
 
         if (edit is { } carried && await Make(carried, asked) is { } problem)
         {
-            return RefactorOutcome.Refused($"{what} was not applied: {problem}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, problem));
         }
         // The command's edits are answered for the open files as they were as it was sent.
         using Asked sent = WorkspaceEdits.Track(editors);
-        CommandRun command = new(change => UiThread.InvokeAsync(() => Make(change, sent)));
+        // Why an edit was refused goes back to the server, in English.
+        CommandRun command = new(async change => (await UiThread.InvokeAsync(() => Make(change, sent)))?.English);
         try
         {
             await run(command);
@@ -86,7 +87,7 @@ internal static class ServerCommands
         catch (LanguageServerFailed failed)
         {
             // What it made before it failed stands, as the command's.
-            refused ??= files.Count == 0 ? failed.Reason : null;
+            refused ??= files.Count == 0 ? failed.Why : null;
         }
         bool waited;
         try
@@ -95,17 +96,17 @@ internal static class ServerCommands
         }
         catch (WorkspaceEditFailed failed)
         {
-            return RefactorOutcome.Refused($"{what} was not applied: {failed.Message}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
         }
         if (refused is not null && files.Count == 0)
         {
-            return RefactorOutcome.Refused($"{what} was not applied: {await recording.TakenBackAsync(refused)}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, await recording.TakenBackAsync(refused)));
         }
         List<RefactoredFile> shown = [.. files.Where(f => !(editors.Find(f.Path) is { } open && dropped.Contains(open.Name)))
             .Select(f => created.Contains(f.Path) ? f with { Change = RefactoredChange.Created, Lines = [] } : f).DistinctBy(f => (f.Path, f.Change))];
-        string said = refused is not null ? $"{what} was made only in part: {refused}"
-            : files.Count == 0 && dropped.Count == 0 ? $"{what} changed nothing"
-            : waited ? $"{what} done" : string.Empty;
+        Words said = refused is not null ? AssistWords.MadeInPart(what, refused)
+            : files.Count == 0 && dropped.Count == 0 ? AssistWords.ChangedNothing(what)
+            : waited ? AssistWords.Done(what) : string.Empty;
         return new RefactorOutcome(said, null, shown, dropped) { RenameAt = command.RenameAt };
     }
 

@@ -31,39 +31,39 @@ public enum PassedOver
 
 /// <summary>What the Explorer has chosen for a run over many files: what the words call it ("of src/App"), the files of
 /// it a run takes, walked off the window's thread, and why a run cannot take it (null where it can).</summary>
-public sealed record ChosenFiles(string Of, Func<Tidying, IReadOnlyList<string>> Files, Func<Tidying, string?> WhyNot);
+public sealed record ChosenFiles(Words Of, Func<Tidying, IReadOnlyList<string>> Files, Func<Tidying, Words?> WhyNot);
 
 /// <summary>A file a run over many files passed over, with why in the words an agent is told it.</summary>
-public sealed record FileLeft(string Path, PassedOver Why, string Said);
+public sealed record FileLeft(string Path, PassedOver Why, Words Said);
 
 /// <summary>A file a run over many files changed, with what it did there in the status bar's words.</summary>
-public sealed record FileTidied(string Path, string Done);
+public sealed record FileTidied(string Path, Words Done);
 
 /// <summary>What a run over many files came to: how many it was asked of, those it changed, those it passed over, and
 /// whether it was stopped partway, what it did by then kept.</summary>
 public sealed record FilesTidied(int Files, IReadOnlyList<FileTidied> Changed, IReadOnlyList<FileLeft> Left, bool Stopped)
 {
     /// <summary>What the run came to in the status bar's words, <paramref name="of"/> naming what it ran over ("of src/App").</summary>
-    public string Said(Tidying kind, string of)
+    public Words Said(Tidying kind, Words of)
     {
-        string said = $"{CodeActions.TitleOf(kind)} changed {Numbers.Said(Changed.Count)} of the {Plural.Of(Files, "file")} {of}";
-        List<string> passed = [];
+        Words said = AssistWords.TidiedChanged(CodeActions.TitleOf(kind), Changed.Count, Files, of);
+        List<Words> passed = [];
         foreach (IGrouping<PassedOver, FileLeft> why in Left.GroupBy(l => l.Why).OrderBy(g => g.Key))
         {
             passed.Add(why.Key switch
             {
-                PassedOver.ReadOnly => $"{Numbers.Said(why.Count())} read-only",
-                PassedOver.Generated => $"{Numbers.Said(why.Count())} generated",
-                PassedOver.NotTakenIn => $"{Numbers.Said(why.Count())} the C# language server has not loaded yet",
-                PassedOver.Unread => $"{Numbers.Said(why.Count())} no language server reads",
-                _ => $"{Numbers.Said(why.Count())} that could not be saved",
+                PassedOver.ReadOnly => AssistWords.PassedReadOnly(why.Count()),
+                PassedOver.Generated => AssistWords.PassedGenerated(why.Count()),
+                PassedOver.NotTakenIn => AssistWords.PassedNotTakenIn(why.Count()),
+                PassedOver.Unread => AssistWords.PassedUnread(why.Count()),
+                _ => AssistWords.PassedUnsaved(why.Count()),
             });
         }
         if (passed.Count > 0)
         {
-            said += $", passing over {Plural.Listed(passed)}";
+            said = AssistWords.PassingOver(said, Plural.Listed(passed));
         }
-        return Stopped ? $"Stopped: {said}" : said;
+        return Stopped ? AssistWords.StoppedSaid(said) : said;
     }
 }
 
@@ -74,11 +74,11 @@ public sealed record FilesTidied(int Files, IReadOnlyList<FileTidied> Changed, I
 internal sealed partial class CodeActions
 {
     /// <summary>A run's title, as its action is named.</summary>
-    public static string TitleOf(Tidying kind) => kind switch
+    public static Words TitleOf(Tidying kind) => kind switch
     {
-        Tidying.Reformat => "Reformat Code",
-        Tidying.Cleanup => "Code Cleanup",
-        _ => "Optimize Imports",
+        Tidying.Reformat => ActionTitles.Reformat,
+        Tidying.Cleanup => ActionTitles.CodeCleanup,
+        _ => ActionTitles.OptimizeUsings,
     };
 
     /// <summary>The action a run's work is held under.</summary>
@@ -109,9 +109,9 @@ internal sealed partial class CodeActions
     /// it holds in no project yet is left, null for one it holds); <paramref name="relative"/> names a file as the words
     /// say it, <paramref name="stage"/> hears each file as it begins, and <paramref name="stop"/> ends the run between files.</summary>
     internal async Task<FilesTidied> TidyFilesAsync(Tidying kind, IReadOnlyList<string> files, Func<CancellationToken, Task<Func<string, string?>>> settled,
-        Func<string, string> relative, LocalHistory? history, Action<string>? stage, CancellationToken stop)
+        Func<string, string> relative, LocalHistory? history, Action<Words>? stage, CancellationToken stop)
     {
-        string name = TitleOf(kind);
+        Words name = TitleOf(kind);
         List<FileTidied> changed = [];
         List<FileLeft> left = [];
         List<string> code = [.. files.Where(f => f.EndsWith(".cs", PathNames.Comparison))];
@@ -119,7 +119,7 @@ internal sealed partial class CodeActions
         IReadOnlySet<string> generated = new HashSet<string>();
         if (code.Count > 0)
         {
-            stage?.Invoke("Waiting for the C# language server");
+            stage?.Invoke(AssistWords.WaitingForCSharp);
             untaken = await settled(stop);
             CSharpService service = context.CSharp ?? throw new RefusedException(Refusals.NoCSharp);
             generated = await service.Generated.GeneratedAmongAsync(code, stop);
@@ -129,14 +129,14 @@ internal sealed partial class CodeActions
         // dotnet format lays the C# files out in one run once each is ready, Code Cleanup's usings tidied first.
         bool dotnet = kind != Tidying.OptimizeImports && context.CSharpFormatter == Settings.CSharpFormatter.DotnetFormat;
         List<string> formatting = [];
-        string? failed = null;
+        Words? failed = null;
         using (CommandHistory.Recording recording = editors.Commands.RecordWrites(name))
-        using (LocalHistory.Activity? named = history?.Over(name, files))
+        using (LocalHistory.Activity? named = history?.Over(name.Shown, files))
         using (named?.Own())
         {
             if (await recording.ClearAsync(files) is { } held)
             {
-                throw new InvalidOperationException($"{name} was not applied: {held}");
+                throw new RefusedException(Refusals.NotApplied(name, held));
             }
             HashSet<string> open = new(editors.Documents.Select(d => d.Path), PathNames.Comparer);
             // Those open first, each in its editor; then the rest, read without a tab and saved.
@@ -149,20 +149,20 @@ internal sealed partial class CodeActions
                     break;
                 }
                 string file = ordered[i];
-                stage?.Invoke($"{name}: {Numbers.Said(i + 1)} of {Plural.Of(ordered.Count, "file")}, {Path.GetFileName(file)}");
+                stage?.Invoke(AssistWords.TidyingFile(name, i + 1, ordered.Count, Words.Verbatim(Path.GetFileName(file))));
                 if (generated.Contains(file))
                 {
-                    left.Add(new FileLeft(file, PassedOver.Generated, Refusals.GeneratedLeft(relative(file)).Shown));
+                    left.Add(new FileLeft(file, PassedOver.Generated, Refusals.GeneratedLeft(Words.Verbatim(relative(file)))));
                     continue;
                 }
                 if (untaken(file) is { } notTaken)
                 {
-                    left.Add(new FileLeft(file, PassedOver.NotTakenIn, notTaken));
+                    left.Add(new FileLeft(file, PassedOver.NotTakenIn, Words.Verbatim(notTaken)));
                     continue;
                 }
                 if (ReadOnlyFiles.Holds(file))
                 {
-                    left.Add(new FileLeft(file, PassedOver.ReadOnly, (ReadOnlyFiles.Refused(file, relative(file)) ?? Refusals.ReadOnly(relative(file))).Shown));
+                    left.Add(new FileLeft(file, PassedOver.ReadOnly, ReadOnlyFiles.Refused(file, relative(file)) ?? Refusals.ReadOnly(Words.Verbatim(relative(file)))));
                     continue;
                 }
                 recording.Watch(file);
@@ -171,7 +171,7 @@ internal sealed partial class CodeActions
                 {
                     if (editors.Find(file)?.ReadOnlyWhy is { } readOnly)
                     {
-                        left.Add(new FileLeft(file, PassedOver.ReadOnly, $"{relative(file)}: {readOnly}"));
+                        left.Add(new FileLeft(file, PassedOver.ReadOnly, AssistWords.FileWhy(Words.Verbatim(relative(file)), readOnly)));
                         continue;
                     }
                     formatting.Add(file);
@@ -193,7 +193,7 @@ internal sealed partial class CodeActions
                 if (editors.Borrow(file) is not ({ } borrowed, { } hold))
                 {
                     formatting.Remove(file);
-                    left.Add(new FileLeft(file, PassedOver.Unread, $"{relative(file)}: it cannot be read as text"));
+                    left.Add(new FileLeft(file, PassedOver.Unread, AssistWords.FileWhy(Words.Verbatim(relative(file)), AssistWords.NotReadAsText)));
                     continue;
                 }
                 using (hold)
@@ -205,13 +205,13 @@ internal sealed partial class CodeActions
                     if (borrowed.IsModified && editors.SaveSaying(borrowed) is { } unsaved)
                     {
                         changed.RemoveAll(c => PathNames.Same(c.Path, file));
-                        left.Add(new FileLeft(file, PassedOver.Unsaved, $"{relative(file)}: it could not be saved: {unsaved}"));
+                        left.Add(new FileLeft(file, PassedOver.Unsaved, AssistWords.FileWhy(Words.Verbatim(relative(file)), AssistWords.NotSaved(unsaved))));
                     }
                 }
             }
             if (!stopped && formatting.Count > 0)
             {
-                stage?.Invoke($"{name}: dotnet format over {Plural.Of(formatting.Count, "C# file")}");
+                stage?.Invoke(AssistWords.TidyingDotnetFormat(name, formatting.Count));
                 Dictionary<string, string?> was = formatting.ToDictionary(f => f, TextOf, PathNames.Comparer);
                 (failed, IReadOnlyList<(string Path, string Break)> mixed) = await DotnetFormattedAsync(formatting, kind, stop);
                 recording.TakeOpen();
@@ -221,16 +221,16 @@ internal sealed partial class CodeActions
                 }
                 foreach (string file in formatting.Where(f => TextOf(f) != was[f] && !changed.Any(c => PathNames.Same(c.Path, f))))
                 {
-                    changed.Add(new FileTidied(file, DotnetFormatted));
+                    changed.Add(new FileTidied(file, AssistWords.DotnetFormatted));
                 }
             }
             foreach ((string unsaved, Exception refused) in await recording.LandedAsync(null))
             {
                 changed.RemoveAll(c => PathNames.Same(c.Path, unsaved));
-                left.Add(new FileLeft(unsaved, PassedOver.Unsaved, $"{relative(unsaved)}: it could not be saved: {refused.Message}"));
+                left.Add(new FileLeft(unsaved, PassedOver.Unsaved, AssistWords.FileWhy(Words.Verbatim(relative(unsaved)), AssistWords.NotSaved(Words.Verbatim(refused.Message)))));
             }
         }
-        return failed is null ? new FilesTidied(files.Count, changed, left, stopped) : throw new InvalidOperationException($"{name} was not applied: {failed}");
+        return failed is null ? new FilesTidied(files.Count, changed, left, stopped) : throw new RefusedException(Refusals.NotApplied(name, failed));
 
         string? TextOf(string file) => editors.Find(file)?.Text.Snapshot.ToString() ?? FileText.Load(file)?.Text;
 
@@ -239,15 +239,15 @@ internal sealed partial class CodeActions
         {
             if (document.ReadOnlyWhy is { } readOnly)
             {
-                left.Add(new FileLeft(document.Path, PassedOver.ReadOnly, $"{relative(document.Path)}: {readOnly}"));
+                left.Add(new FileLeft(document.Path, PassedOver.ReadOnly, AssistWords.FileWhy(Words.Verbatim(relative(document.Path)), readOnly)));
                 return false;
             }
             // Its text's version says whether the run changed it, never the text made into a string twice.
             int before = document.Text.Version;
-            string? done = await TidyOneAsync(kind, document, layOut, stop);
+            Words? done = await TidyOneAsync(kind, document, layOut, stop);
             if (done is null)
             {
-                left.Add(new FileLeft(document.Path, PassedOver.Unread, $"{relative(document.Path)}: the language server does not read it"));
+                left.Add(new FileLeft(document.Path, PassedOver.Unread, AssistWords.FileWhy(Words.Verbatim(relative(document.Path)), AssistWords.ServerReadsNot)));
                 return false;
             }
             if (document.Text.Version != before)
@@ -263,42 +263,42 @@ internal sealed partial class CodeActions
     internal async Task TidyChosenAsync(Tidying kind, ChosenFiles chosen)
     {
         using IDisposable held = BackgroundWork.Scope();
-        string name = TitleOf(kind);
+        Words name = TitleOf(kind);
         if (context.Work?.Of(ActionOf(kind)) is { } busy)
         {
             context.Say(ActionWork.Busy(busy));
             return;
         }
-        using Working? working = context.Work?.Begin(ActionOf(kind), $"{name}: finding the files {chosen.Of}…");
+        using Working? working = context.Work?.Begin(ActionOf(kind), AssistWords.FindingFiles(name, chosen.Of));
         CancellationToken stop = working?.Stopping ?? CancellationToken.None;
-        string said;
+        Words said;
         bool done = false;
         try
         {
             IReadOnlyList<string> files = await BackgroundWork.Run(() => chosen.Files(kind), stop);
             if (files.Count == 0)
             {
-                said = Refusals.NothingToTidy(name, chosen.Of).Shown;
+                said = Refusals.NothingToTidy(name, chosen.Of);
             }
             else
             {
                 FilesTidied tidied = await TidyFilesAsync(kind, files, context.WholeCode ?? (cancel => Task.FromResult<Func<string, string?>>(file => null)), Relative,
-                    context.History(), stage => working?.Say($"{stage}…"), stop);
+                    context.History(), stage => working?.Say(AssistWords.Waiting(stage)), stop);
                 said = tidied.Said(kind, chosen.Of);
                 done = !tidied.Stopped;
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
-            said = $"{name} was stopped before it changed a file";
+            said = AssistWords.StoppedBeforeChange(name);
         }
         catch (Exception refused) when (refused is InvalidOperationException or TimeoutException)
         {
-            said = refused.Message;
+            said = RefusedException.Of(refused);
         }
         catch (LanguageServerFailed failed)
         {
-            said = $"{name} failed: {failed.Reason}";
+            said = SharedWords.Failed(name, failed.Why);
         }
         context.Say(said);
         working?.Tell(done, said);
@@ -306,9 +306,6 @@ internal sealed partial class CodeActions
 
     /// <summary>A file as a run's words name it: by its path from the open folder where it is under it.</summary>
     private string Relative(string path) => context.Root is { } root && PathNames.IsUnder(path, root) ? Path.GetRelativePath(root, path) : path;
-
-    /// <summary>What a file dotnet format changed says it did.</summary>
-    private const string DotnetFormatted = "Reformatted by dotnet format";
 
     /// <summary>Whether Settings' C# formatter has dotnet format lay out a file: a C# file of the folder's, when it is chosen.</summary>
     private bool UsesDotnetFormat(OpenDocument document) => UsesDotnetFormat(document.Path);
@@ -320,12 +317,12 @@ internal sealed partial class CodeActions
     /// a selection laid out whole, saying so.</summary>
     private async Task<Reformatted> DotnetFormatOneAsync(OpenDocument document, Tidying kind, bool selection, CancellationToken cancel)
     {
-        string what = TitleOf(kind);
+        Words what = TitleOf(kind);
         if (await context.Editors.ClearAsync([document.Path]) is { } held)
         {
-            return Reformatted.Refused(what, held.Shown);
+            return Reformatted.Refused(what, held);
         }
-        using LocalHistory.Activity? named = context.History()?.Over(what, [document.Path]);
+        using LocalHistory.Activity? named = context.History()?.Over(what.Shown, [document.Path]);
         using IDisposable? own = named?.Own();
         string before = document.Text.Snapshot.ToString();
         if ((await DotnetFormattedAsync([document.Path], kind, cancel)).Why is { } failed)
@@ -333,8 +330,8 @@ internal sealed partial class CodeActions
             return Reformatted.Refused(what, failed);
         }
         bool changed = document.Text.Snapshot.ToString() != before;
-        string said = changed ? DotnetFormatted : "Already formatted";
-        return new Reformatted(true, changed, selection ? $"{said}, the whole file: dotnet format lays out no selection" : said);
+        Words said = changed ? AssistWords.DotnetFormatted : AssistWords.AlreadyFormatted;
+        return new Reformatted(true, changed, selection ? AssistWords.WholeFileDotnetFormat(said) : said);
     }
 
     /// <summary>dotnet format over C# files, as Settings' C# formatter asks: each open one holding what is not saved saved
@@ -342,30 +339,31 @@ internal sealed partial class CodeActions
     /// wrote. Each file keeps its own line breaks, where dotnet format writes the system's into the lines it changes unless
     /// an .editorconfig says: an open one taken in its own (<see cref="TakeFormatted"/>), and those not open given back for
     /// the caller's command to write in theirs. Why not, null once it ran.</summary>
-    private async Task<(string? Why, IReadOnlyList<(string Path, string Break)> Mixed)> DotnetFormattedAsync(IReadOnlyList<string> files, Tidying kind,
+    private async Task<(Words? Why, IReadOnlyList<(string Path, string Break)> Mixed)> DotnetFormattedAsync(IReadOnlyList<string> files, Tidying kind,
         CancellationToken cancel)
     {
         if (context.DotnetFormat is not { } run)
         {
-            return (Refusals.NoFolder.Shown, []);
+            return (Refusals.NoFolder, []);
         }
         foreach (OpenDocument unsaved in files.Select(context.Editors.Find).OfType<OpenDocument>().Where(d => d.IsModified))
         {
             if (context.Editors.SaveSaying(unsaved) is { } why)
             {
-                return ($"{unsaved.Name} could not be saved: {why}", []);
+                return (AssistWords.FileWhy(Words.Verbatim(unsaved.Name), AssistWords.NotSaved(why)), []);
             }
         }
         if (await EditorArea.LandedAsync(files, null) is [(string path, Exception refused), ..])
         {
-            return ($"{Path.GetFileName(path)} could not be saved: {refused.Message}", []);
+            return (AssistWords.FileWhy(Words.Verbatim(Path.GetFileName(path)), AssistWords.NotSaved(Words.Verbatim(refused.Message))), []);
         }
         Dictionary<string, string> breaks = files.ToDictionary(f => f, f => context.Editors.Find(f)?.Text.LineEnding ?? FileText.Load(f)?.Break ?? "\n", PathNames.Comparer);
         Dictionary<OpenDocument, long> places = files.Select(context.Editors.Find).OfType<OpenDocument>().ToDictionary(d => d, d => d.Text.UndoPlace);
-        string? failed;
+        Words? failed;
         try
         {
-            failed = await run(files, kind == Tidying.Reformat, cancel);
+            // dotnet format's own words, as the window's run of it says them.
+            failed = await run(files, kind == Tidying.Reformat, cancel) is { } ran ? Words.Verbatim(ran) : null;
         }
         finally
         {
@@ -408,7 +406,7 @@ internal sealed partial class CodeActions
 
     /// <summary>One file of a run, as its own command makes it, in the status bar's words; null where no language server
     /// reads a file that needs one.</summary>
-    private async Task<string?> TidyOneAsync(Tidying kind, OpenDocument document, bool layOut, CancellationToken stop)
+    private async Task<Words?> TidyOneAsync(Tidying kind, OpenDocument document, bool layOut, CancellationToken stop)
     {
         if (kind == Tidying.Reformat)
         {
@@ -417,7 +415,7 @@ internal sealed partial class CodeActions
         if (XamlService.IsXaml(document.Path))
         {
             Reformatted done = await context.Languages.Xaml.ReformatXamlAsync(document, null, TitleOf(kind));
-            return !done.Applied ? done.Said : done.Changed ? "Code cleanup reformatted" : "Already clean";
+            return !done.Applied ? done.Said : done.Changed ? AssistWords.CleanedUpReformatted : AssistWords.AlreadyClean;
         }
         if (context.CSharp?.For(document)?.Lsp is not { } lsp)
         {

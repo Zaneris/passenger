@@ -1298,7 +1298,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         using OwnMSBuild tested = new(("MSBUILDENSURESTDOUTFORTASKPROCESSES", "1"));
         // Settling waits for Roslyn to say the projects loaded, which it says once its restore's output has ended.
         MainWindow window = Open();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         List<OwnProcess> steps = [];
         try
         {

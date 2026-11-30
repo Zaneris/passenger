@@ -13,13 +13,13 @@ public sealed class MoveTypeDialog : RefactoringDialog
 
     /// <summary>The folder of the type's file, which the new file goes beside; empty for Move to Namespace.</summary>
     private readonly string folder;
-    private readonly Func<string, Task<string?>> make;
+    private readonly Func<string, Task<Words?>> make;
 
-    private MoveTypeDialog(TypeSource type, bool toFile, string folder, Func<string, Task<string?>> make)
-        : base(toFile ? "Move to Another File" : "Move to Namespace", toFile ? "Specify a name of a file" : "Specify namespace",
-            toFile
-                ? $"Specify the name of a new file beside {type.FileName} to move {type.Kind} '{type.Name}' to"
-                : $"Specify the namespace to move {type.Kind} '{type.Name}' to{(type.Namespace.Length > 0 ? $" from '{type.Namespace}'" : string.Empty)}; the code that uses it follows",
+    private MoveTypeDialog(TypeSource type, bool toFile, string folder, Func<string, Task<Words?>> make)
+        : base(toFile ? AssistWords.MoveToAnotherFile : AssistWords.MoveToNamespace, toFile ? AssistWords.MoveToFilePage : AssistWords.MoveToNamespacePage,
+            toFile ? AssistWords.MoveToFileAbout(Words.Verbatim(type.FileName), Words.Verbatim(type.Kind), Words.Verbatim(type.Name))
+                : type.Namespace.Length > 0 ? AssistWords.MoveToNamespaceFromAbout(Words.Verbatim(type.Kind), Words.Verbatim(type.Name), Words.Verbatim(type.Namespace))
+                : AssistWords.MoveToNamespaceAbout(Words.Verbatim(type.Kind), Words.Verbatim(type.Name)),
             DialogWidths.Form)
     {
         this.type = type;
@@ -28,27 +28,27 @@ public sealed class MoveTypeDialog : RefactoringDialog
         this.make = make;
         TargetBox = Field(toFile ? type.TargetFileName : type.Namespace);
         TypedText.Hear(TargetBox, Changed);
-        Options = Row(toFile ? "Target file name" : "Target namespace", TargetBox);
+        Options = Row(toFile ? AssistWords.TargetFileName : AssistWords.TargetNamespace, TargetBox);
         Changed();
         FocusOnOpen(TargetBox);
     }
 
-    public static MoveTypeDialog ToFile(TypeSource type, string folder, Func<string, Task<string?>> make) => new(type, toFile: true, folder, make);
+    public static MoveTypeDialog ToFile(TypeSource type, string folder, Func<string, Task<Words?>> make) => new(type, toFile: true, folder, make);
 
-    public static MoveTypeDialog ToNamespace(TypeSource type, Func<string, Task<string?>> make) => new(type, toFile: false, string.Empty, make);
+    public static MoveTypeDialog ToNamespace(TypeSource type, Func<string, Task<Words?>> make) => new(type, toFile: false, string.Empty, make);
 
     public TextBox TargetBox { get; }
 
-    protected override string? Check()
+    protected override Words? Check()
     {
         string target = TargetBox.Text?.Trim() ?? string.Empty;
         if (!toFile)
         {
-            return RefactoringChecks.WhyNotNamespace(target, type.Name, type.Namespace);
+            return Checked(RefactoringChecks.WhyNotNamespace(target, type.Name, type.Namespace));
         }
-        return RefactoringChecks.WhyNotFileName(target)
-            ?? (PathNames.NamesIn(folder).Equals(target, type.FileName) ? $"'{type.Name}' is in {type.FileName} already" : null);
+        return Checked(RefactoringChecks.WhyNotFileName(target))
+            ?? (PathNames.NamesIn(folder).Equals(target, type.FileName) ? AssistWords.InFileAlready(Words.Verbatim(type.Name), Words.Verbatim(type.FileName)) : null);
     }
 
-    protected override Task<string?> MakeAsync() => make(TargetBox.Text?.Trim() ?? string.Empty);
+    protected override Task<Words?> MakeAsync() => make(TargetBox.Text?.Trim() ?? string.Empty);
 }

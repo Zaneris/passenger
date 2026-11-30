@@ -73,7 +73,7 @@ public sealed class ActionWork
     /// <summary>The stages of a wait within an action's change (a refactoring waiting for its language server), told one by
     /// one and null as it ends: a work under the action's id from the first stage until then, or, while that action's
     /// work is under way already, each stage given to <paramref name="otherwise"/>.</summary>
-    public Action<string?> Waits(string id, Action<string> otherwise)
+    public Action<Words?> Waits(string id, Action<Words> otherwise)
     {
         Working? working = null;
         return stage =>

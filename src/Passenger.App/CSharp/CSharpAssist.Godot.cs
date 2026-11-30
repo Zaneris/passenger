@@ -555,18 +555,18 @@ internal sealed partial class CSharpAssist
         {
             if (paths is null)
             {
-                return RefactorOutcome.Refused(Refusals.NotRenamed(old, $"a raw string of {Path.GetFileName(file)} can't say {name}"));
+                return RefactorOutcome.Refused(Refusals.NotRenamed(old, AssistWords.RawStringCannotSay(Words.Verbatim(Path.GetFileName(file)), Words.Verbatim(name))));
             }
             if (paths.Count > 0)
             {
                 placed.Add(file, text, paths);
             }
         }
-        if (await placed.LandAsync(actions, "no scene writes it", read => GodotBehindAsync(read, old, patience)) is { } refused)
+        if (await placed.LandAsync(actions, AssistWords.NoSceneWritesIt, read => GodotBehindAsync(read, old, patience)) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
-        string leaving = binary.Count == 0 ? string.Empty : $", leaving {Plural.Listed([.. binary])}, whose animations are binary and may still name {old}";
-        return placed.Outcome($"Renamed {old} to {name} in {Plural.Of(placed.Count, "file")}{leaving}");
+        return placed.Outcome(binary.Count == 0 ? AssistWords.RenamedInPlaced(Words.Verbatim(old), Words.Verbatim(name), placed.Count)
+            : AssistWords.RenamedLeavingBinary(Words.Verbatim(old), Words.Verbatim(name), placed.Count, Plural.Listed(Words.Names(binary))));
     }
 }

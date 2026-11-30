@@ -190,7 +190,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         MainWindow window = OpenShop(languageServer: true);
         window.OpenFile(catalog);
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         string refused = $"Rename failed: Kit.cs is {KitsOwn}";
 
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -231,7 +231,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         string refused = $"Kit.cs is {KitsOwn}";
 
         Assert.NotEqual(refused, window.Status);

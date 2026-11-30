@@ -96,7 +96,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>The server's document for the file shown: null for a file no server reads, and, said in the status bar for
     /// a command (<paramref name="what"/>), while the server cannot take it.</summary>
-    public LspDocument? Ask(string? what = null)
+    public LspDocument? Ask(Words? what = null)
     {
         if (what is not null && Unready(what) is { } unready)
         {
@@ -107,22 +107,22 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>Why a command (<paramref name="what"/>) gets no server's document for the file shown, a server's file it
     /// cannot take yet, in the status bar's words; null where it has one, or no server reads the file.</summary>
-    public string? Unready(string what) => Current is not { Lsp: null } current ? null
-        : current is WebDocument && Web?.Invoke() is { } web && editors.Active is { } shown ? web.Unready(what, shown).Shown
+    public Words? Unready(Words what) => Current is not { Lsp: null } current ? null
+        : current is WebDocument && Web?.Invoke() is { } web && editors.Active is { } shown ? web.Unready(what, shown)
         : service() is { } csharp ? csharp.Unready(what, editors.Active)
         : null;
 
     /// <summary>An open file's server document as it is now, for what the person chose from an answer (a fix, a new
     /// name): the server that answered may have been started again while they chose.</summary>
     public LspDocument Now(OpenDocument document) => service()?.For(document)?.Lsp ?? WebOf(document)?.Lsp ?? throw new LanguageServerFailed(
-        (WebOf(document) is not null ? "its language server is not running"
-        : service() is { } csharp ? $"the C# language server is not ready: {csharp.State}" : Refusals.NoCSharp).Shown);
+        WebOf(document) is not null ? AssistWords.ItsServerNotRunning
+        : service() is { } csharp ? AssistWords.CSharpNotReady(csharp.State) : Refusals.NoCSharp);
 
     /// <summary>Waits, for a change at an offset of a C# file, until the server holds in their projects the C# files come
     /// under the projects it reaches (<see cref="CSharpService.ReachedAsync"/>), for up to <see cref="Patience.Limit"/>, the
     /// status bar saying which meanwhile. Why not when the time is up, else null; null at once, the caller's offsets still
     /// standing, for a file of another server's or with none come.</summary>
-    public async Task<string?> TakenInAsync(OpenDocument document, Func<int> offset) =>
+    public async Task<Words?> TakenInAsync(OpenDocument document, Func<int> offset) =>
         CSharp is { IsReady: true, Arriving: true } csharp && csharp.For(document) is not null
             ? NotTakenIn(await csharp.ReachedAsync(document, offset, Patience.Limit, SayWaiting, CancellationToken.None))
             : null;
@@ -131,7 +131,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// projects of the files the edit reaches (<see cref="CSharpService.ReachedAsync(System.Text.Json.JsonElement, TimeSpan,
     /// Action{string?}?, CancellationToken)"/>), for up to <see cref="Patience.Limit"/>, the status bar saying which
     /// meanwhile: why not when the time is up, else null; and whether any was waited for, which the edit went without.</summary>
-    public async Task<(string? Unloaded, bool Waited)> TakenInAsync(System.Text.Json.JsonElement edit)
+    public async Task<(Words? Unloaded, bool Waited)> TakenInAsync(System.Text.Json.JsonElement edit)
     {
         if (CSharp is not { IsReady: true } csharp)
         {
@@ -145,7 +145,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// until the server holds in their projects the C# files come under the projects the file sees (<see
     /// cref="CSharpService.SeenFrom"/>), for up to <see cref="Patience.Limit"/>, the status bar saying which meanwhile. Why
     /// not when the time is up, else null.</summary>
-    public async Task<string?> TakenInAsync(string path) =>
+    public async Task<Words?> TakenInAsync(string path) =>
         CSharp is { IsReady: true, Arriving: true } csharp
             ? NotTakenIn(await csharp.UnplacedAsync(Patience.Limit, looking: false, csharp.SeenFrom(path), SayWaiting, CancellationToken.None))
             : null;
@@ -196,8 +196,8 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     }
 
     private void SayWaiting(string? waiting) => Say(waiting is null ? string.Empty
-        : global::Passenger.Workspace.WorkspaceModel.IsProjectFile(waiting) ? $"Waiting for the C# language server to load {Path.GetFileName(waiting)} again…"
-        : $"Waiting for the C# language server to load {Path.GetFileName(waiting)} into its project…");
+        : global::Passenger.Workspace.WorkspaceModel.IsProjectFile(waiting) ? AssistWords.WaitingToLoadAgain(Words.Verbatim(Path.GetFileName(waiting)))
+        : AssistWords.WaitingToLoadIntoProject(Words.Verbatim(Path.GetFileName(waiting))));
 
     /// <summary>The window's actions' work, which a change says its waits through.</summary>
     public ActionWork? Work { get; set; }
@@ -230,20 +230,20 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <paramref name="refused"/> tells a refusal of.</summary>
     public Task<T> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused)
     {
-        Action<string?> waits = Work?.Waits(action, said => Say(said)) ?? (stage =>
+        Action<Words?> waits = Work?.Waits(action, Say) ?? (stage =>
         {
             if (stage is not null)
             {
                 Say(stage);
             }
         });
-        return Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : $"{stage}…"), CancellationToken.None);
+        return Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None);
     }
 
-    private static string? NotTakenIn(IReadOnlyList<(string Path, string Project)> left) =>
-        (left.Count == 0 ? null
+    private static Words? NotTakenIn(IReadOnlyList<(string Path, string Project)> left) =>
+        left.Count == 0 ? null
         : CSharpService.IsReload(left[0]) ? Refusals.NotLoadedAgain(Path.GetFileNameWithoutExtension(left[0].Project))
-        : Refusals.NotTakenIn(Path.GetFileName(left[0].Path), Path.GetFileNameWithoutExtension(left[0].Project)))?.Shown;
+        : Refusals.NotTakenIn(Path.GetFileName(left[0].Path), Path.GetFileNameWithoutExtension(left[0].Project));
 
     /// <summary>The folder the open file's places are named from: the C# server's, else the web servers'.</summary>
     public string? Root => service()?.Session?.Folder ?? Web?.Invoke()?.Folder;
@@ -252,7 +252,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public void Say(Words message) => Message?.Invoke(this, message);
 
     /// <summary>Says in the status bar why a command got nothing from the server.</summary>
-    public void Failed(string what, LanguageServerFailed failed) => Say(SharedWords.Failed(what, failed.Why));
+    public void Failed(Words what, LanguageServerFailed failed) => Say(SharedWords.Failed(what, failed.Why));
 
     /// <summary>A place to go: a file and a line and column (from zero).</summary>
     public void Navigate((string Path, TextPosition Position) place) => Navigated?.Invoke(this, place);

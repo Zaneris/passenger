@@ -37,7 +37,7 @@ public sealed class WorkspaceEditsTests
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
 
         string? refused = Ui.Await(WorkspaceEdits.StaleAsync(window.EditorArea, Held, Edit($$$"""{"changes": {"{{{UriOf(circle)}}}": [{{{Insert}}}]}}"""), since: null),
-            "the judging of an edit to a deleted file");
+            "the judging of an edit to a deleted file")?.English;
         Assert.True(refused?.StartsWith("Circle.cs was deleted, which the language server still held", StringComparison.Ordinal) == true && !File.Exists(circle),
             $"An edit to Circle.cs, deleted, was judged {(refused is null ? "fit to apply" : $"stale saying '{refused}'")}");
 
@@ -46,7 +46,7 @@ public sealed class WorkspaceEditsTests
         (string What, string Edit)[] puttingThere = [("made", created), ("moved there", moved)];
         foreach ((string what, string edit) in puttingThere)
         {
-            string? judged = Ui.Await(WorkspaceEdits.StaleAsync(window.EditorArea, Held, Edit(edit), since: null), $"the judging of an edit to a file it {what}");
+            string? judged = Ui.Await(WorkspaceEdits.StaleAsync(window.EditorArea, Held, Edit(edit), since: null), $"the judging of an edit to a file it {what}")?.English;
             Assert.True(judged is null, $"An edit to Circle.cs, which it {what}, was judged stale: {judged}");
         }
         window.Close();

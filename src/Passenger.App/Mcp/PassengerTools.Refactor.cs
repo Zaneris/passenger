@@ -109,7 +109,7 @@ public sealed partial class PassengerTools
             await SaveLandedAsync(cancel);
         }
         return answer;
-    }, AgentCall.Say, cancel));
+    }, said => AgentCall.Say(said?.English), cancel));
 
     /// <summary>What Local History names an agent's refactoring of a kind, as the window names the refactoring, with the
     /// name it works on where one is at its place.</summary>
@@ -394,7 +394,7 @@ public sealed partial class PassengerTools
         Hierarchy hierarchy = await CSharp.CodeActions.DescribeAtAsync<Hierarchy>(lsp, offset, Handlers.DescribeHierarchy);
         if (CSharp.CodeActions.MembersMoveProblem(hierarchy, up) is { } problem)
         {
-            throw new InvalidOperationException(problem);
+            throw new InvalidOperationException(problem.English);
         }
         if (describing)
         {
@@ -523,7 +523,7 @@ public sealed partial class PassengerTools
                     return new RefactorAnswer(kind, $"Code Cleanup would reformat {Relative(markup.Path)}", [], []);
                 }
                 CSharp.CodeActions.Reformatted formatted = await FormatXamlAsync(markup, name);
-                return new RefactorAnswer(kind, formatted.Said, formatted.Changed ? [new RefactorFile(Relative(markup.Path), Words(RefactoredChange.Changed), [], formatted.Said)] : [], []);
+                return new RefactorAnswer(kind, formatted.Said.English, formatted.Changed ? [new RefactorFile(Relative(markup.Path), Words(RefactoredChange.Changed), [], formatted.Said.English)] : [], []);
             }
             (OpenDocument document, LspDocument lsp) = await CSharpOnly(path, kind, cancel);
             if (document.ReadOnlyWhy is { } readOnly)
@@ -556,7 +556,7 @@ public sealed partial class PassengerTools
         cancel.ThrowIfCancellationRequested();
         await LandedAsync(cancel);
         return new RefactorAnswer(kind, $"{name} changed {Numbers.Said(tidied.Changed.Count)} of the {Plural.Of(files.Count, "C# file")} of the {scope}",
-            [.. tidied.Changed.Select(c => new RefactorFile(Relative(c.Path), Words(RefactoredChange.Changed), [], c.Done))], [.. tidied.Left.Select(l => l.Said)]);
+            [.. tidied.Changed.Select(c => new RefactorFile(Relative(c.Path), Words(RefactoredChange.Changed), [], c.Done.English))], [.. tidied.Left.Select(l => l.Said.English)]);
     }
 
     /// <summary>The wait a change of the solution's whole code takes (<see cref="SettledServer"/>), then why each C# file the
@@ -578,10 +578,10 @@ public sealed partial class PassengerTools
     {
         if (cleanup)
         {
-            return CSharp.CodeActions.CleanedUp(await window.Assist.Actions.CleanUpAsync(lsp, document));
+            return CSharp.CodeActions.CleanedUp(await window.Assist.Actions.CleanUpAsync(lsp, document)).English;
         }
         (bool removed, bool sorted) = await window.Assist.Actions.TidyUsings(lsp, document);
-        return CSharp.CodeActions.Optimized(removed, sorted);
+        return CSharp.CodeActions.Optimized(removed, sorted).English;
     }
 
     /// <summary>The C# files of a project (the one a path names or holds) or of the solution, as Find in Files' scopes

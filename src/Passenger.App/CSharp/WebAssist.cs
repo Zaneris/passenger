@@ -188,7 +188,7 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
         {
             return null;
         }
-        if (await FormatWithToolsAsync(web, document, "Reformat Code", within) is { } laid)
+        if (await FormatWithToolsAsync(web, document, ActionTitles.Reformat, within) is { } laid)
         {
             return laid;
         }
@@ -196,7 +196,7 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
         {
             return null;
         }
-        (Prettified outcome, string said) = await PrettifyAsync(web, document, "Reformat Code", within);
+        (Prettified outcome, Words said) = await PrettifyAsync(web, document, ActionTitles.Reformat, within);
         return outcome is Prettified.Ignored or Prettified.Unsupported ? null : new CodeActions.Reformatted(outcome != Prettified.Failed, outcome == Prettified.Formatted, said);
     }
 

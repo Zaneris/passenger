@@ -407,7 +407,7 @@ public sealed class CodeBehindRenameTests : McpRig
         MainWindow window = AgentsWindow(folder);
         window.OpenFile(Path.Combine(folder, file));
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         return window;
     }
 

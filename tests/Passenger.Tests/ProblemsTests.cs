@@ -355,7 +355,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         {
             lock (reading)
             {
-                noticed.Add(notice.Text);
+                noticed.Add(notice.Text.English);
             }
         }
     }
@@ -369,7 +369,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         project.Drop();
         MainWindow window = project.Open(null, w =>
         {
-            Ui.PumpUntil(() => w.CSharpService is { State: "Starting C#…" }, "the language server to start");
+            Ui.PumpUntil(() => w.CSharpService?.State.English == "Starting C#…", "the language server to start");
             AnalyseSolution(w);
         });
         Assert.True(window.Settings.SolutionWideAnalysis);

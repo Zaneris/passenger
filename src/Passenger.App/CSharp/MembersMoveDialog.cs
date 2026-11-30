@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.CSharp;
@@ -15,15 +17,13 @@ public sealed class MembersMoveDialog : RefactoringDialog
 
     private readonly bool up;
     private readonly Hierarchy hierarchy;
-    private readonly Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<string?>> make;
+    private readonly Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make;
     private readonly List<(Member Member, CheckBox Moved, CheckBox Abstract)> members = [];
     private readonly List<(Member Type, CheckBox Box)> inheritors = [];
 
-    private MembersMoveDialog(Hierarchy hierarchy, bool up, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<string?>> make)
-        : base(up ? "Pull Members Up" : "Push Members Down", up ? "Select base type and members" : "Choose inheritors",
-            up
-                ? $"Choose the base type of '{hierarchy.Type}' and the members that you want to move to base type"
-                : $"Choose inheritors of '{hierarchy.Type}' and members that you want to push to derived classes",
+    private MembersMoveDialog(Hierarchy hierarchy, bool up, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make)
+        : base((up ? ActionTitles.PullMembersUp : ActionTitles.PushMembersDown).TrimmedEnd('…'), up ? AssistWords.SelectBaseAndMembers : AssistWords.ChooseInheritors,
+            up ? AssistWords.PullMembersUpAbout(Words.Verbatim(hierarchy.Type)) : AssistWords.PushMembersDownAbout(Words.Verbatim(hierarchy.Type)),
             DialogWidths.Form)
     {
         this.up = up;
@@ -40,7 +40,7 @@ public sealed class MembersMoveDialog : RefactoringDialog
         StackPanel options = new() { Spacing = FormRows.Between };
         if (up)
         {
-            options.Children.Add(Row("Base type", BaseBox));
+            options.Children.Add(Row(AssistWords.BaseType, BaseBox));
         }
         else
         {
@@ -52,16 +52,16 @@ public sealed class MembersMoveDialog : RefactoringDialog
                 inheritors.Add((type, box));
                 list.Children.Add(box);
             }
-            options.Children.Add(Row("Inheritors", list, top: true));
+            options.Children.Add(Row(AssistWords.Inheritors, list, top: true));
         }
 
-        ColumnTitles titles = ColumnTitles.Of(Columns, ["Members", "Make abstract"]);
+        ColumnTitles titles = ColumnTitles.Of(Columns, [AssistWords.Members, AssistWords.MakeAbstract]);
         StackPanel rows = new() { Margin = new Thickness(0, Gaps.Tight), Spacing = Gaps.Hair };
         foreach (Member member in hierarchy.Members)
         {
             CheckBox moved = new() { Content = member.Text, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
             CheckBox made = new() { Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
-            AutomationProperties.SetName(made, $"Make {member.Text} abstract");
+            made[ShownWords.NameProperty] = AssistWords.MakeMemberAbstract(Words.Verbatim(member.Text));
             moved.IsCheckedChanged += (_, _) => Changed();
             made.IsCheckedChanged += (_, _) => Changed();
             Grid.SetColumn(made, 1);
@@ -77,15 +77,15 @@ public sealed class MembersMoveDialog : RefactoringDialog
             ClipToBounds = true,
             Child = new DockPanel { Children = { titles, new ScrollViewer { Content = rows, MaxHeight = 260, MinHeight = 100 } } },
         };
-        options.Children.Add(Row(up ? "Members to pull up" : "Members to push down", tableFrame, top: true));
+        options.Children.Add(Row(up ? AssistWords.MembersToPullUp : AssistWords.MembersToPushDown, tableFrame, top: true));
         Options = options;
         Changed();
         FocusOnOpen(up ? BaseBox : members.Count > 0 ? members[0].Moved : NextButton);
     }
 
-    public static MembersMoveDialog PullUp(Hierarchy hierarchy, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<string?>> make) => new(hierarchy, up: true, make);
+    public static MembersMoveDialog PullUp(Hierarchy hierarchy, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make) => new(hierarchy, up: true, make);
 
-    public static MembersMoveDialog PushDown(Hierarchy hierarchy, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<string?>> make) => new(hierarchy, up: false, make);
+    public static MembersMoveDialog PushDown(Hierarchy hierarchy, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make) => new(hierarchy, up: false, make);
 
     /// <summary>The base type pulled up to, for Pull Members Up.</summary>
     public ComboBox BaseBox { get; }
@@ -96,7 +96,7 @@ public sealed class MembersMoveDialog : RefactoringDialog
     /// <summary>The classes pushed down to, for Push Members Down.</summary>
     public IReadOnlyList<(string Text, CheckBox Box)> Inheritors => [.. inheritors.Select(i => (i.Type.Text, i.Box))];
 
-    protected override string? Check()
+    protected override Words? Check()
     {
         bool intoInterface = up && BaseBox.SelectedIndex >= 0 && hierarchy.Bases[BaseBox.SelectedIndex].Kind == "interface";
         foreach ((Member member, CheckBox moved, CheckBox made) in members)
@@ -108,11 +108,11 @@ public sealed class MembersMoveDialog : RefactoringDialog
                 made.IsChecked = false;
             }
         }
-        return (up ? null : RefactoringChecks.WhyNotInheritors(inheritors.Count(i => i.Box.IsChecked == true), hierarchy.Type))
-            ?? RefactoringChecks.WhyNotMembersMoved(members.Count(m => m.Moved.IsChecked == true), up);
+        return Checked((up ? null : RefactoringChecks.WhyNotInheritors(inheritors.Count(i => i.Box.IsChecked == true), hierarchy.Type))
+            ?? RefactoringChecks.WhyNotMembersMoved(members.Count(m => m.Moved.IsChecked == true), up));
     }
 
-    protected override Task<string?> MakeAsync()
+    protected override Task<Words?> MakeAsync()
     {
         string target = up
             ? hierarchy.Bases[Math.Max(0, BaseBox.SelectedIndex)].Id

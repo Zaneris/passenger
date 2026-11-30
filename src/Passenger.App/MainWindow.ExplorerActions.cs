@@ -571,13 +571,13 @@ public partial class MainWindow
                     break;
             }
         }
-        string of = rows.Count > 1 ? $"of the {Numbers.Said(rows.Count)} chosen" : row.Kind == NodeKind.Solution ? "of the solution" : $"of {row.Name}";
+        Words of = rows.Count > 1 ? CSharp.AssistWords.OfChosen(rows.Count) : row.Kind == NodeKind.Solution ? CSharp.AssistWords.OfSolution : CSharp.AssistWords.OfNamed(Words.Verbatim(row.Name));
         return new CSharp.ChosenFiles(of, kind => [.. files.Concat(folders.SelectMany(f => FolderWalk.Files(f, built: true)))
                 .Concat(projects.SelectMany(p => FolderWalk.ProjectFiles(p)))
                 .Select(PathNames.Canonical).Distinct(PathNames.Comparer).Where(f => CSharp.CodeActions.Takes(kind, f)).Order(StringComparer.Ordinal)],
             kind => (files.Count + folders.Count + projects.Count == 0 ? Refusals.NothingToTidy(CSharp.CodeActions.TitleOf(kind), of)
                 : folders.Count + projects.Count == 0 && !files.Any(f => CSharp.CodeActions.Takes(kind, f)) ? Refusals.NothingToTidy(CSharp.CodeActions.TitleOf(kind), of)
-                : null)?.Shown);
+                : null));
     }
 
     /// <summary>The editor's keys the Explorer takes while it has them: Cut, Copy, Paste, Delete, Backspace, Undo and

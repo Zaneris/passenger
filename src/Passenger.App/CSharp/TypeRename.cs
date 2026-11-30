@@ -313,7 +313,7 @@ public static class TypeRename
 
     /// <summary>What a rename's <see cref="Apply"/> made: the number of files it changed, the files it moved, and why the
     /// next could not be moved, the moves after it left unmade (null once each was made).</summary>
-    public sealed record Applied(int Files, IReadOnlyList<(string From, string To)> Moved, string? Unmoved);
+    public sealed record Applied(int Files, IReadOnlyList<(string From, string To)> Moved, Words? Unmoved);
 
     /// <summary>Applies a rename's edit and then moves the files it renames, within the caller's command, which writes the
     /// files not open and waits for them before it ends, a move refused or not (<see cref="WorkspaceEdits.LandedAsync(CommandHistory.Recording, Action{Words}?)"/>),
@@ -327,21 +327,21 @@ public static class TypeRename
         {
             if ((File.Exists(to) || Directory.Exists(to)) && !PathNames.Same(from, to))
             {
-                throw new WorkspaceEditFailed($"{Path.GetFileName(to)} is already there");
+                throw new WorkspaceEditFailed(AssistWords.AlreadyThere(Words.Verbatim(Path.GetFileName(to))));
             }
             if (from != to && File.Exists(from) && Unmovable.Why(from) is { } held)
             {
-                throw new WorkspaceEditFailed($"{held}: nothing was changed");
+                throw new WorkspaceEditFailed(AssistWords.NothingChanged(held));
             }
         }
         int files = WorkspaceEdits.ApplyAsCommand(editors, edit, recording, asked, dropped);
         List<(string From, string To)> made = [];
-        string? unmoved = null;
+        Words? unmoved = null;
         foreach ((string from, string to) in moves.Where(m => m.From != m.To && File.Exists(m.From)))
         {
             if (recording.Move(from, to) is { } failed)
             {
-                unmoved = $"{Path.GetFileName(from)} could not be renamed to {Path.GetFileName(to)}: {failed}";
+                unmoved = AssistWords.NotRenamedTo(Words.Verbatim(Path.GetFileName(from)), Words.Verbatim(Path.GetFileName(to)), failed);
                 break;
             }
             made.Add((from, to));

@@ -65,7 +65,7 @@ public static partial class Refusals
 
     /// <summary>A command (<paramref name="what"/>) asked of a file the C# language server is ready but has not taken in
     /// yet: one come under a project (<paramref name="project"/>) whose load of it has not ended, else one it is still to open.</summary>
-    public static Words NotInServerYet(string what, string file, string? project) =>
+    public static Words NotInServerYet(Words what, string file, string? project) =>
         project is null ? NotOpenInServerYet(what, file) : NotLoadedIntoServerYet(what, file, project);
 
     /// <summary>A project the C# language server was asked to load again (its file or an import changed) that it has not
@@ -116,8 +116,8 @@ public static partial class Refusals
         NoneWhileProjectsUnloaded(none, Plural.Listed(Words.Names(failed.Select(f => f.Project))), string.Join("; ", failed.Select(f => $"{f.Project}: {f.Error}")));
 
     /// <summary>A C# code tool asked while the language server is still loading the folder's projects after the wait.</summary>
-    public static Words StillLoading(TimeSpan waited, string state) =>
-        state.Length > 0 ? StillLoadingAfter(Durations.Words(waited), state) : StillLoadingStarting(Durations.Words(waited));
+    public static Words StillLoading(TimeSpan waited, Words state) =>
+        !state.IsEmpty ? StillLoadingAfter(Durations.Words(waited), state) : StillLoadingStarting(Durations.Words(waited));
 
     /// <summary>A code tool asked of a file whose language server (<paramref name="server"/>, "YAML") is still starting
     /// after the wait.</summary>
@@ -263,7 +263,7 @@ public static partial class Refusals
 
     /// <summary>An edit said not applied to the files it left as they were for being edited meanwhile: "Extract Method was not
     /// applied to A.cs: it was edited meanwhile".</summary>
-    public static Words NotAppliedEditedMeanwhile(string what, IReadOnlyList<string> files) => NotAppliedTo(what, Plural.Listed(Words.Names(files)), files.Count);
+    public static Words NotAppliedEditedMeanwhile(Words what, IReadOnlyList<string> files) => NotAppliedTo(what, Plural.Listed(Words.Names(files)), files.Count);
 
     /// <summary>A feature's diagnostics with no step definitions read to match its steps against: the C# language server,
     /// which reads them, runs and did not answer for them (<paramref name="serverRuns"/>), or runs for no folder.</summary>

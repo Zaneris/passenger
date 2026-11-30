@@ -485,7 +485,7 @@ public sealed class RefactoringDialogsTests
         MainWindow window = Ui.OpenFolder(folder, autosaves: false);
         window.OpenFile(PathOf(file));
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         return window;
     }
 

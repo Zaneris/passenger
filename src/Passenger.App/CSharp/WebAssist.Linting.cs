@@ -26,14 +26,14 @@ internal sealed partial class WebAssist
             WhyNot = action => action.File is null ? Refusals.NoFile
                 : action.ReadOnlyWhy is { } readOnly ? readOnly
                 : context.Web?.Invoke() is not { } web ? Refusals.NoFolder
-                : web.Prettier.PackageFor(action.File.Path) is null ? $"No prettier package formats {action.File.Name}: install it in the project, or name one in {PrettierService.Place}"
+                : web.Prettier.PackageFor(action.File.Path) is null ? AssistWords.NoPrettierPackage(Words.Verbatim(action.File.Name), PrettierService.Place)
                 : null,
         });
         registry.Add(new IdeAction(AppActions.FixEslintProblems, ActionTitles.FixEslintProblems, ActionGroups.Code, context => IdeErrors.Observe(FixEslintProblems()))
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
                 : context.ReadOnlyWhy is { } readOnly ? readOnly
-                : LintOf(context.File) is null ? $"ESLint does not check {context.File.Name}: it needs the project's eslint package and a file Settings' Run for files covers"
+                : LintOf(context.File) is null ? AssistWords.EslintChecksNot(Words.Verbatim(context.File.Name))
                 : null,
         });
     }
@@ -61,7 +61,7 @@ internal sealed partial class WebAssist
     /// <summary>A file laid out by the first of the folder's formatters that formats it (<see cref="FormattersOf"/>), as one
     /// undoable edit, its server waited for while it starts (<see cref="FormatterStart"/>), else refused; null where none lays
     /// it out, which leaves it to Prettier or its language server.</summary>
-    private async Task<CodeActions.Reformatted?> FormatWithToolsAsync(WebLanguages web, OpenDocument document, string what, TextRange? within, CancellationToken cancel = default)
+    private async Task<CodeActions.Reformatted?> FormatWithToolsAsync(WebLanguages web, OpenDocument document, Words what, TextRange? within, CancellationToken cancel = default)
     {
         foreach (ToolDocument formatter in FormattersOf(web, document))
         {
@@ -78,11 +78,11 @@ internal sealed partial class WebAssist
             }
             if (formatter.Lsp is null)
             {
-                return CodeActions.Reformatted.Refused(what, $"{formatter.Tool.Name}'s language server is not running for {document.Name}");
+                return CodeActions.Reformatted.Refused(what, AssistWords.ToolServerNotRunning(Words.Verbatim(formatter.Tool.Name), Words.Verbatim(document.Name)));
             }
             if (await actions.ToolFormatAsync(formatter, document, what, within, cancel) is { } done)
             {
-                return done with { Said = done.Changed ? $"{formatter.Tool.Name}: {done.Said}" : done.Said };
+                return done with { Said = done.Changed ? AssistWords.ToolSaid(Words.Verbatim(formatter.Tool.Name), done.Said) : done.Said };
             }
         }
         return null;
@@ -120,10 +120,10 @@ internal sealed partial class WebAssist
             return;
         }
         using IDisposable held = BackgroundWork.Scope();
-        RefactorOutcome made = await MakeLintFixAsync(context.Editors, document, fix, fix.Title.Shown, said => context.Say(said));
+        RefactorOutcome made = await MakeLintFixAsync(context.Editors, document, fix, fix.Title, context.Say);
         if (made.Left.Count > 0)
         {
-            context.Say(Refusals.NotAppliedEditedMeanwhile(fix.Title.Shown, made.Left));
+            context.Say(Refusals.NotAppliedEditedMeanwhile(fix.Title, made.Left));
         }
         else if ((made.Problem ?? made.Said) is { IsEmpty: false } said)
         {
@@ -134,11 +134,11 @@ internal sealed partial class WebAssist
     /// <summary>A linter's fix made, for the window and an agent alike: the edit its action carries (asked of the server
     /// where it left it for later), then its command, which hands the window its edit (<see cref="ServerCommands"/>); refused
     /// where the tool no longer serves the file.</summary>
-    internal static async Task<RefactorOutcome> MakeLintFixAsync(EditorArea editors, OpenDocument document, LintFix fix, string what, Action<Words>? waiting)
+    internal static async Task<RefactorOutcome> MakeLintFixAsync(EditorArea editors, OpenDocument document, LintFix fix, Words what, Action<Words>? waiting)
     {
         if (fix.From.Lsp is null || !fix.From.Web.Tools.Contains(fix.From))
         {
-            return RefactorOutcome.Refused($"{what} was not applied: {fix.From.Tool.Name} no longer checks {document.Name}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, AssistWords.NoLongerChecks(Words.Verbatim(fix.From.Tool.Name), Words.Verbatim(document.Name))));
         }
         JsonElement? edit;
         try
@@ -149,7 +149,7 @@ internal sealed partial class WebAssist
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
         }
-        return await ServerCommands.RunAsync(editors, fix.Title.Shown, what, edit, run => fix.From.RunAsync(fix, run), null, null, waiting);
+        return await ServerCommands.RunAsync(editors, fix.Title, what, edit, run => fix.From.RunAsync(fix, run), null, null, waiting);
     }
 
     private async Task FixEslintProblems()
@@ -160,21 +160,21 @@ internal sealed partial class WebAssist
         }
         if (LintOf(document) is not { } lint)
         {
-            context.Say($"ESLint does not check {document.Name}");
+            context.Say(AssistWords.EslintDoesNotCheck(Words.Verbatim(document.Name)));
             return;
         }
         using (BackgroundWork.Scope())
         {
-            if (await FixAll(document, lint, "Fix ESLint Problems") is { } changed)
+            if (await FixAll(document, lint, ActionTitles.FixEslintProblems) is { } changed)
             {
-                context.Say(changed ? "ESLint: fixed what it can fix" : "ESLint: nothing to fix");
+                context.Say(changed ? AssistWords.EslintFixed : AssistWords.EslintNothingToFix);
             }
         }
     }
 
     /// <summary>Every problem ESLint can fix in a file fixed, one undo step: whether the text changed, null when ESLint gave
     /// nothing or the edit no longer fits what was typed meanwhile (said in the status bar).</summary>
-    private async Task<bool?> FixAll(OpenDocument document, ToolDocument lint, string what)
+    private async Task<bool?> FixAll(OpenDocument document, ToolDocument lint, Words what)
     {
         string before = document.Text.Snapshot.ToString();
         try
@@ -182,7 +182,7 @@ internal sealed partial class WebAssist
             using Asked asked = WorkspaceEdits.Track(context.Editors);
             if (await lint.FixAllAsync() is not { } edit)
             {
-                context.Say($"{what}: ESLint has nothing to give for {document.Name} yet");
+                context.Say(AssistWords.EslintNothingYet(what, Words.Verbatim(document.Name)));
                 return null;
             }
             if (!await actions.ApplyWorkspaceAsync(edit, asked, what))
@@ -206,7 +206,7 @@ internal sealed partial class WebAssist
         }
         using (BackgroundWork.Scope())
         {
-            await Prettify(web, document, "Reformat with Prettier");
+            await Prettify(web, document, ActionTitles.ReformatWithPrettier);
         }
     }
 
@@ -220,14 +220,14 @@ internal sealed partial class WebAssist
         }
         if (LintOf(document) is { } lint && web.Tools.FixesOnSave)
         {
-            await FixAll(document, lint, "Run eslint --fix on save");
+            await FixAll(document, lint, Settings.SettingsWords.EslintFixOnSaveLabel);
         }
         // A file another formatter lays out is Reformat on save's, one formatter at most a file.
         if (!web.Prettier.OnSave(document.Path) || FormattersOf(web, document).Count > 0)
         {
             return false;
         }
-        await Prettify(web, document, "Prettier on save");
+        await Prettify(web, document, AssistWords.PrettierOnSave);
         return true;
     }
 
@@ -242,9 +242,9 @@ internal sealed partial class WebAssist
     }
 
     /// <summary>A file formatted by its project's Prettier (<see cref="PrettifyAsync"/>), what came of it said in the status bar.</summary>
-    private async Task<Prettified> Prettify(WebLanguages web, OpenDocument document, string what)
+    private async Task<Prettified> Prettify(WebLanguages web, OpenDocument document, Words what)
     {
-        (Prettified outcome, string said) = await PrettifyAsync(web, document, what);
+        (Prettified outcome, Words said) = await PrettifyAsync(web, document, what);
         context.Say(said);
         return outcome;
     }
@@ -252,7 +252,7 @@ internal sealed partial class WebAssist
     /// <summary>A file formatted by its project's Prettier as one undoable edit, only <paramref name="within"/> when given,
     /// only the lines that changed replaced, the caret where Prettier carried it, the file's own line breaks kept; what
     /// came of it.</summary>
-    internal async Task<(Prettified Outcome, string Said)> PrettifyAsync(WebLanguages web, OpenDocument document, string what, TextRange? within = null)
+    internal async Task<(Prettified Outcome, Words Said)> PrettifyAsync(WebLanguages web, OpenDocument document, Words what, TextRange? within = null)
     {
         if (CodeActions.Reformatted.ReadOnly(document, what) is { } refused)
         {
@@ -264,26 +264,26 @@ internal sealed partial class WebAssist
         PrettierAnswer answer = await BackgroundWork.Run(() => web.Prettier.FormatAsync(document.Path, text, caret, within));
         if (answer.Ignored)
         {
-            return (Prettified.Ignored, $"Prettier: file {document.Name} was ignored with .prettierignore");
+            return (Prettified.Ignored, AssistWords.PrettierIgnored(Words.Verbatim(document.Name)));
         }
         if (answer.Unsupported)
         {
-            return (Prettified.Unsupported, $"Prettier: file {document.Name} has unsupported type");
+            return (Prettified.Unsupported, AssistWords.PrettierUnsupported(Words.Verbatim(document.Name)));
         }
         if (answer.Formatted is not { } formatted)
         {
             // A syntax error's first line says where it is ("Unexpected token (1:9)"); the code frame after it is for a console.
-            return (Prettified.Failed, $"Prettier: {ChildResult.FirstLineOf(answer.Error?.English ?? "it gave nothing back")}");
+            return (Prettified.Failed, AssistWords.ToolSaid(Words.Verbatim("Prettier"), answer.Error is { } error ? Words.Verbatim(ChildResult.FirstLineOf(error.English)) : AssistWords.GaveNothingBack));
         }
         if (document.Text.Version != version)
         {
-            return (Prettified.Failed, $"{what} was not applied: {document.Name} changed while Prettier formatted it");
+            return (Prettified.Failed, Refusals.NotApplied(what, AssistWords.ChangedWhilePrettier(Words.Verbatim(document.Name))));
         }
         (string after, int cursor) = InLineEndings(formatted, answer.Cursor, document.Text.LineEnding);
         IReadOnlyList<TextEdit> edits = LineDiff.Edits(text, after);
         if (edits.Count == 0)
         {
-            return (Prettified.Unchanged, "Prettier: no lines changed. Content is already properly formatted");
+            return (Prettified.Unchanged, AssistWords.PrettierUnchanged);
         }
         int lines = LineDiff.Hunks(LineDiff.Lines(text), LineDiff.Lines(after)).Sum(h => Math.Max(h.OldCount, h.NewCount));
         SelectionSet carried = SelectionSet.Single(Math.Clamp(cursor, 0, after.Length));
@@ -297,7 +297,7 @@ internal sealed partial class WebAssist
             document.Text.Edit(edits, document.Selections, carried);
             document.Text.BreakUndoGroup();
         }
-        return (Prettified.Formatted, $"Prettier: formatted {Plural.Of(lines, "line")}");
+        return (Prettified.Formatted, AssistWords.PrettierFormatted(lines));
     }
 
     /// <summary>Prettier's text in the file's own line breaks (its endOfLine is LF unless a configuration says otherwise,

@@ -48,7 +48,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/{Testing/**.cs,MainWindow.Tests.cs,MainWindow.TestSessions.cs,MainWindow.Continuous.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/CSharp/WorkspaceEdits.cs]
+[src/Passenger.App/CSharp/{AssistContext,ChangeSignatureDialog,CloneSearch,CodeActionKinds,CodeActions,CodeActions.Dialogs,CodeActions.Files,CodeActions.XamlEditing,CompilationSymbols,CSharpAssist.GodotSymbols,CSharpAssist.RazorTags,CSharpDocument.Aspire,CSharpDocument.Compose,CSharpDocument.Configuration,CSharpDocument,CSharpDocument.Godot,CSharpDocument.Layers,CSharpDocument.Localization,CSharpDocument.Stylesheets,CSharpOutline,CSharpService.Arrivals,CSharpService,CSharpService.EditorConfig,CSharpService.Frameworks,CSharpService.Written,Declarations,DiagnosticMarks,EditorConfigKnown,ExtractedMethod,ExtractInterfaceDialog,GDScriptAssist.Completion,GeneratedCode,GeneratedCopies,GherkinAssist,HoverMarkdown,HoverWords,LiveTemplates,MembersMoveDialog,MoveTypeDialog,ParameterInfo,PlacedRename,PopupPlacement,ProjectLoad,RefactoringDialog,RelatedSymbols,RenameSettings,RoslynNames,ServerCommands,ServerPlaces,ServerWatches,Signposts,TypeRename,UnloadedSources,WarmServer,WebAssist.Linting,WorkspaceEdits,XamlAssist.Code}.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/History/**.cs]
@@ -114,10 +114,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.Xaml/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-# XamlRefactorings.cs's words go with RefactoringDialog's, in the App's CSharp/.
-[src/Passenger.Xaml/Features/XamlRefactorings.cs]
-dotnet_diagnostic.PSG0012.severity = none
-
 [src/Passenger.Dap/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
@@ -167,8 +163,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/{Settings/**.cs,MainWindow.Settings.cs,MainWindow.Questions.cs,TitleBars.cs,CopyButton.cs,FilterChip.cs,EditableTable.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
-# XamlRefactoringDialogs.cs's words go with RefactoringDialog's, in CSharp/.
-[src/Passenger.App/Xaml/{AvaloniaPreviewHost,ChildPreviewHost,ColourPicker,LibrarySources,MauiPreviewHost,SourceLink,WpfPreviewHost,XamlDocument,XamlOutline,XamlPreview,XamlPreviewPane,XamlService}.cs]
+[src/Passenger.App/Xaml/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{WinForms/**.cs,MainWindow.FormDesigner.cs}]

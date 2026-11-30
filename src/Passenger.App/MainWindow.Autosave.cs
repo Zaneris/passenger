@@ -175,7 +175,7 @@ public partial class MainWindow
                 {
                     if (await assist.BeforeSave(document) is { } why)
                     {
-                        unformatted.Add(why);
+                        unformatted.Add(why.Shown);
                     }
                 }
                 catch (Exception error)

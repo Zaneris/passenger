@@ -1097,11 +1097,11 @@ public sealed class CodeAssist
     /// <summary>What a save does first to a changed file, as Settings ask: <c>eslint --fix</c>, then Prettier, or a
     /// GDScript's Reformat on save, else a C# file's Optimize imports on save, then Reformat on save's Reformat Code, so
     /// one formatter at most lays it out. Each its own undoable edit. Why one left the file as it was, or null.</summary>
-    public async Task<string?> BeforeSave(OpenDocument document)
+    public async Task<Words?> BeforeSave(OpenDocument document)
     {
         bool prettier = await context.Languages.Web.BeforeSave(document);
         bool script = await context.Languages.GDScript.BeforeSave(document);
-        string? imports = OptimizesImportsOnSave && document.Language == Passenger.Languages.Language.CSharp ? await actions.OptimizeImportsOnSaveAsync(document) : null;
+        Words? imports = OptimizesImportsOnSave && document.Language == Passenger.Languages.Language.CSharp ? await actions.OptimizeImportsOnSaveAsync(document) : null;
         return ReformatsOnSave && !prettier && !script ? await actions.ReformatOnSaveAsync(document) ?? imports : imports;
     }
 

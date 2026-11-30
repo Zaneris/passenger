@@ -1,4 +1,5 @@
 using Passenger.App.Web;
+using Passenger.Core;
 using Passenger.App.Workspace;
 using Passenger.Lsp;
 using Passenger.Text;
@@ -208,11 +209,11 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
             string text = context.ReadOpenOrDisk(file);
             placed.Add(file, text, ComposeRename.Edits(file, text, renaming, name));
         }
-        if (await placed.LandAsync(actions, "no file writes it") is { } refused)
+        if (await placed.LandAsync(actions, AssistWords.NoFileWritesIt) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
-        return placed.Outcome($"Renamed the {renaming.Kind} {old} to {name} in {Passenger.Core.Plural.Of(placed.Count, "file")}");
+        return placed.Outcome(AssistWords.RenamedKindInPlaced(Words.Verbatim(renaming.Kind), Words.Verbatim(old), Words.Verbatim(name), placed.Count));
     }
 
     /// <summary>The fixes of a C# file's warnings, on an offset's line, that an open compose file's .NET service reads a connection

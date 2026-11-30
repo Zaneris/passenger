@@ -371,13 +371,13 @@ internal sealed partial class CSharpAssist
                 placed.Add(use.File, text.ToString(), [new TextEdit(at, old.Length, name)]);
             }
         }
-        if (await placed.LandAsync(actions, "no file writes it", read => GodotBehindAsync(read, old, patience)) is { } refused)
+        if (await placed.LandAsync(actions, AssistWords.NoFileWritesIt, read => GodotBehindAsync(read, old, patience)) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
         List<string> left = [.. named.Places.Where(p => p.Unsure).Select(p => p.Shown)];
-        string leaving = left.Count == 0 ? string.Empty : $", leaving {Plural.Listed(left)}, which may not name the {GodotChecks.What(named.Kind).English}";
-        return placed.Outcome($"Renamed {old} to {name} in {Plural.Of(placed.Count, "file")}{leaving}");
+        return placed.Outcome(left.Count == 0 ? AssistWords.RenamedInPlaced(Words.Verbatim(old), Words.Verbatim(name), placed.Count)
+            : AssistWords.RenamedLeavingUnsure(Words.Verbatim(old), Words.Verbatim(name), placed.Count, Plural.Listed(Words.Names(left)), GodotChecks.What(named.Kind)));
     }
 
     /// <summary>The strings and numbers of the code naming a name of a kind (Passenger's extension's), those of an animation

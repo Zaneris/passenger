@@ -487,7 +487,7 @@ public sealed class IdeErrorsTests : IDisposable
         window.OpenFolder(other);
         Ui.Settle();
 
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         int second = window.CSharpService!.Session!.Server.ProcessId;
         Assert.True(Processes.Gone(first), $"The first folder's language server (process {first}) still runs, loading a folder no longer open");
         int[] running = [.. ServerLogs().Select(ServerOf).Where(Processes.IsRunning)];
@@ -813,7 +813,7 @@ public sealed class IdeErrorsTests : IDisposable
             Assert.True(ending.Ended.Count == 4, $"The language server was started {ending.Ended.Count} times, ending each time as it started, rather than once and then 3 times again");
         }
         Passenger.App.CSharp.CSharpService csharp = window.CSharpService!;
-        Assert.Equal("C# stopped", csharp.State);
+        Assert.Equal("C# stopped", csharp.State.English);
         Assert.Equal("C# · C# stopped", window.FindControl<TextBlock>("LanguageText")!.Text);
         Assert.True(said.Contains("The C# language server ended as it started; starting it again"),
             $"The status bar never said the server that ended as it started was started again; it said: {string.Join(" | ", said)}");
@@ -1057,7 +1057,7 @@ public sealed class IdeErrorsTests : IDisposable
         MainWindow window = Ui.OpenFolder(folder);
         window.OpenFile("Program.cs");
         Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State);
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         return window;
     }
 

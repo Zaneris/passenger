@@ -81,7 +81,7 @@ internal sealed class GodotSceneMarks(GodotSceneIndex index, Func<string, string
         {
             // Behind's words are only told while time is left: once it is spent, the code is asked of as the server holds it.
             if (service.Session is { } session && session.Server.WatchedFiles.Changing().Paths.Where(scripts.Contains).ToList() is { Count: > 0 } unread
-                && patience.Behind(unread, paths => session.HeldTextsAsync(paths), Checker, string.Empty).Length > 0)
+                && !patience.Behind(unread, paths => session.HeldTextsAsync(paths), Words.Verbatim(Checker), string.Empty).IsEmpty)
             {
                 return ((GodotCodeFound?)null, Behind: true);
             }
