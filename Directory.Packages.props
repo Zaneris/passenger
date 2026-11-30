@@ -254,7 +254,7 @@
     <!-- The database tools' drivers: SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, DuckDB, ClickHouse, Snowflake, MongoDB, Cosmos DB, Redis, DynamoDB and Cassandra. -->
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
     <PackageVersion Include="DuckDB.NET.Data.Full" Version="1.5.6.1" />
     <PackageVersion Include="ClickHouse.Driver" Version="1.5.0" />
@@ -263,10 +263,10 @@
     <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.64.0" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
     <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.3" />
-    <PackageVersion Include="AWSSDK.RDS" Version="4.1.1.1" />
+    <PackageVersion Include="AWSSDK.RDS" Version="4.1.2" />
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.92.0" />
-    <PackageVersion Include="AWSSDK.Redshift" Version="4.1.0.2" />
-    <PackageVersion Include="AWSSDK.RedshiftServerless" Version="4.1.0.2" />
+    <PackageVersion Include="AWSSDK.Redshift" Version="4.1.1" />
+    <PackageVersion Include="AWSSDK.RedshiftServerless" Version="4.1.1" />
     <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.2" />
     <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.1.1" />
     <PackageVersion Include="AWSSDK.SSO" Version="4.1.0.3" />
