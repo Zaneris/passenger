@@ -1604,7 +1604,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             text.Append(row.Kind switch
             {
                 Navigation.SymbolRow.FileKind => here ? $" (no such file, named at line {row.Position.Line + 1})" : string.Empty,
-                Navigation.SymbolRow.NodeKind => $" (node{(row.Where is { } unique ? $" {unique}" : string.Empty)}, line {row.Position.Line + 1}{(here ? string.Empty : $" of {Relative(row.Path)}")})",
+                Navigation.SymbolRow.NodeKind => $" (node{(row.Where is { } unique ? $" {unique.English}" : string.Empty)}, line {row.Position.Line + 1}{(here ? string.Empty : $" of {Relative(row.Path)}")})",
                 _ => $" (connection, line {row.Position.Line + 1})",
             }).Append('\n');
         }

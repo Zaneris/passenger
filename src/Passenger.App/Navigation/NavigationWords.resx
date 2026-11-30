@@ -232,4 +232,8 @@
     <value>No bookmarks</value>
     <comment>Why Next Bookmark and Previous Bookmark are greyed: no line holds a bookmark.</comment>
   </data>
+  <data name="GeneratedPlace" xml:space="preserve">
+    <value>{file} (generated):{line}</value>
+    <comment>Where Go to Symbol's row of a symbol only a source generator declares is: the generated file's name and the line in it.</comment>
+  </data>
 </root>

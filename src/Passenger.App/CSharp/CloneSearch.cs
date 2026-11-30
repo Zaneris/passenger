@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
@@ -8,12 +9,12 @@ namespace Passenger.App.CSharp;
 
 /// <summary>What a search for code clones found: each group, the most code repeated first, in the editor's places; how many
 /// files it read, how long it took, and what it looked through, or why it could not look (a selection holding no statement).</summary>
-public sealed record FoundClones(IReadOnlyList<CloneSet> Sets, int Files, TimeSpan Took, string Searched, string? Problem = null)
+public sealed record FoundClones(IReadOnlyList<CloneSet> Sets, int Files, TimeSpan Took, Words Searched, string? Problem = null)
 {
     /// <summary>What the search came to, as the status bar and an agent are told it.</summary>
-    public string Said => Problem ?? (Sets.Count == 0
-        ? $"No code clones in {Searched} ({Plural.Of(Files, "file")} read in {Durations.Said(Took)})"
-        : $"{Plural.Of(Sets.Count, "group")} of code clones in {Searched} ({Plural.Of(Files, "file")} read in {Durations.Said(Took)})");
+    public Words Said => Problem is { } problem ? Words.Verbatim(problem) : Sets.Count == 0
+        ? ToolWindowWords.NoClonesIn(Searched, Files, Durations.Words(Took))
+        : ToolWindowWords.ClonesIn(Sets.Count, Searched, Files, Durations.Words(Took));
 }
 
 /// <summary>Runs of statements alike: the same as written (<paramref name="Exact"/>), or the same but for names and literals,
@@ -21,7 +22,7 @@ public sealed record FoundClones(IReadOnlyList<CloneSet> Sets, int Files, TimeSp
 public sealed record CloneSet(bool Exact, int Alike, int Statements, int Tokens, IReadOnlyList<ClonePlace> Clones)
 {
     /// <summary>How alike the runs are, in words ("Exact", "Renamed, 92% alike").</summary>
-    public string Kind => Exact ? "Exact" : $"Renamed, {Alike}% alike";
+    public Words Kind => Exact ? ToolWindowWords.ExactClones : ToolWindowWords.RenamedClones(Alike);
 
     /// <summary>How many lines the first run spans.</summary>
     public int Lines => Clones[0].End.Line - Clones[0].Start.Line + 1;
@@ -44,7 +45,7 @@ internal static class CloneSearch
 
     /// <summary>The clones among the files under <paramref name="within"/> (every C# file where empty), or of a selection's
     /// statements across them; <paramref name="open"/> gives an open file's text, which the server read as the editor has it.</summary>
-    public static async Task<FoundClones> FindAsync(RoslynSession roslyn, IReadOnlyList<string> within, CloneRun? selection, string searched, int least,
+    public static async Task<FoundClones> FindAsync(RoslynSession roslyn, IReadOnlyList<string> within, CloneRun? selection, Words searched, int least,
         IReadOnlyDictionary<string, TextSnapshot> open, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();

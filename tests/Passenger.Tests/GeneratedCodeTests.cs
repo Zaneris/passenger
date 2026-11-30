@@ -177,7 +177,7 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
             int own = Array.FindIndex(rows, r => r.Name.StartsWith("Letters(", StringComparison.Ordinal) || r.Name == "Letters");
             int made = Array.FindIndex(rows, r => r.Name == "Letters_0" && r.Kind == Passenger.Lsp.SymbolKind.Class);
             Assert.True(own == 0 && made > own && rows.Count(r => r.Name.StartsWith("Letters(", StringComparison.Ordinal) || r.Name == "Letters") == 1
-                && rows[own].Where == "Patterns.cs:9" && rows[made].Where?.StartsWith("RegexGenerator.g.cs (generated):", StringComparison.Ordinal) == true,
+                && rows[own].Where?.English == "Patterns.cs:9" && rows[made].Where?.English.StartsWith("RegexGenerator.g.cs (generated):", StringComparison.Ordinal) == true,
                 $"Go to Symbol listed {string.Join(", ", rows.Select(r => $"{r.Name} {r.Where}"))}: not the person's method alone first, then the generator's class");
             for (int down = 0; down < made && popup.Selected != rows[made]; down++)
             {

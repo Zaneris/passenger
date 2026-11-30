@@ -13,7 +13,7 @@ namespace Passenger.App.Navigation;
 /// <summary>A place a symbol popup offers: a type, a member, a file. <see cref="Depth"/> indents it under its
 /// container (File Structure's members under their type); its detail (": int", a scene's part) said in each reader's
 /// language.</summary>
-public sealed record SymbolRow(string Name, Words? Detail, string? Where, SymbolKind Kind, string Path, TextPosition Position, int Depth = 0, int? EndLine = null)
+public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolKind Kind, string Path, TextPosition Position, int Depth = 0, int? EndLine = null)
 {
     /// <summary>Whether a line (from zero) is inside the declaration: the caret's member is chosen when File
     /// Structure opens.</summary>
@@ -184,7 +184,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
                 letter.Text = kind;
                 badge.Background = InfoCard.Brush(brush);
             }
-            where.Text = symbol.Where ?? string.Empty;
+            ShownWords.Set(where, TextBlock.TextProperty, symbol.Where);
             where.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
             name.Text = symbol.Name;
             ShownWords.Set(detail, TextBlock.TextProperty, symbol.Detail);

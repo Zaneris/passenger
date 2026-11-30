@@ -356,4 +356,32 @@
     <value>Duration</value>
     <comment>A level of the Tests window's Group By menu: tests grouped by how long they take.</comment>
   </data>
+  <data name="Uncategorized" xml:space="preserve">
+    <value>&lt;Uncategorized&gt;</value>
+    <comment>The group of the Tests window's Categories grouping holding the tests with no category.</comment>
+  </data>
+  <data name="GradeFast" xml:space="preserve">
+    <value>Fast (&lt;100 ms)</value>
+    <comment>A group of the Tests window's Duration grouping: the tests that ran in under 100 ms.</comment>
+  </data>
+  <data name="GradeMedium" xml:space="preserve">
+    <value>Medium (&gt;100 ms)</value>
+    <comment>A group of the Tests window's Duration grouping: the tests that ran for 100 ms to a second.</comment>
+  </data>
+  <data name="GradeSlow" xml:space="preserve">
+    <value>Slow (&gt;1 sec)</value>
+    <comment>A group of the Tests window's Duration grouping: the tests that ran for a second to 15 seconds.</comment>
+  </data>
+  <data name="GradeSlower" xml:space="preserve">
+    <value>Slower (&gt;15 sec)</value>
+    <comment>A group of the Tests window's Duration grouping: the tests that ran for 15 to 30 seconds.</comment>
+  </data>
+  <data name="GradeSlowest" xml:space="preserve">
+    <value>Slowest (&gt;30 sec)</value>
+    <comment>A group of the Tests window's Duration grouping: the tests that ran for over 30 seconds.</comment>
+  </data>
+  <data name="GradeNotRun" xml:space="preserve">
+    <value>Not Run</value>
+    <comment>A group of the Tests window's Duration grouping: the tests that have not run.</comment>
+  </data>
 </root>

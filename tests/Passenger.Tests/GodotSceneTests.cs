@@ -733,7 +733,7 @@ public sealed class GodotSceneTests : IClassFixture<GodotSceneTests.Game>
                 ("Score", ": Label", 2), ("Start", ": Button", 2), ("pressed", "→ Main.OnStartPressed", 3), ("pressed", "→ Main.OnQuitPressed", 3),
                 ("toggled", "→ Main.OnStartPressed", 3), ("Player", ": CharacterBody2D", 1), ("player.tscn", "instance", 2)],
                 structure.Rows.Select(r => (r.Name, r.Detail?.English ?? string.Empty, r.Depth)));
-            Assert.Equal("%Score", structure.Rows.Single(r => r.Name == "Score").Where);
+            Assert.Equal("%Score", structure.Rows.Single(r => r.Name == "Score").Where?.English);
             ListBox list = structure.GetVisualDescendants().OfType<ListBox>().First();
             CodeEditor editor = window.EditorArea.CodeEditor;
 

@@ -2270,4 +2270,24 @@ Hold {key} to select multiple filters</value>
     <value>An anonymous function written with =&gt;.</value>
     <comment>What a syntax item of the kind SimpleLambdaExpression or ParenthesizedLambdaExpression is.</comment>
   </data>
+  <data name="NoClonesIn" xml:space="preserve">
+    <value>No code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</value>
+    <comment>What Find Code Clones came to where it found none: what it searched (the solution, a project, a file), how many files it read and how long it took.</comment>
+  </data>
+  <data name="ClonesIn" xml:space="preserve">
+    <value>{groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</value>
+    <comment>What Find Code Clones came to: how many groups of clones, what it searched (the solution, a project, a file), how many files it read and how long it took.</comment>
+  </data>
+  <data name="ClonesInSolution" xml:space="preserve">
+    <value>the solution</value>
+    <comment>What Find Code Clones searched where it searched the whole solution, as its words and the Clones window say it (Finding code clones in the solution…).</comment>
+  </data>
+  <data name="ClonesInChosen" xml:space="preserve">
+    <value>the {count, number, integer} chosen</value>
+    <comment>What Find Code Clones searched where several of the Explorer's rows were chosen (Finding code clones in the 3 chosen…).</comment>
+  </data>
+  <data name="ClonesOfSelection" xml:space="preserve">
+    <value>the solution for the selection in {file}</value>
+    <comment>What Find Clones of Selection searched: the solution, for the statements chosen in a file.</comment>
+  </data>
 </root>

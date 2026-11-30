@@ -20,8 +20,11 @@ public enum TestGroupLevel
 /// name the groups it is in.</summary>
 public static class TestGroupings
 {
-    /// <summary>What a test without a category is under.</summary>
+    /// <summary>What a test without a category is under, the group known by it; its words are <see cref="UncategorizedSaid"/>.</summary>
     public const string Uncategorized = "<Uncategorized>";
+
+    /// <summary>The words of the group of tests without a category.</summary>
+    public static Words UncategorizedSaid => TestingWords.Uncategorized;
 
     /// <summary>The default: each project's tests by namespace.</summary>
     public static readonly IReadOnlyList<TestGroupLevel> Default = [TestGroupLevel.Project, TestGroupLevel.Namespace];
@@ -38,14 +41,14 @@ public static class TestGroupings
         (TestingWords.GroupingProjectCategories, [TestGroupLevel.Project, TestGroupLevel.Category]),
     ];
 
-    /// <summary>The grades of a test's time: the most each takes, and its group's name.</summary>
-    private static readonly (TimeSpan Under, string Name)[] Grades =
+    /// <summary>The grades of a test's time: the most each takes, the name its group is known by, and its words.</summary>
+    private static readonly (TimeSpan Under, string Name, Words Said)[] Grades =
     [
-        (TimeSpan.FromMilliseconds(100), "Fast (<100 ms)"),
-        (TimeSpan.FromSeconds(1), "Medium (>100 ms)"),
-        (TimeSpan.FromSeconds(15), "Slow (>1 sec)"),
-        (TimeSpan.FromSeconds(30), "Slower (>15 sec)"),
-        (TimeSpan.MaxValue, "Slowest (>30 sec)"),
+        (TimeSpan.FromMilliseconds(100), "Fast (<100 ms)", TestingWords.GradeFast),
+        (TimeSpan.FromSeconds(1), "Medium (>100 ms)", TestingWords.GradeMedium),
+        (TimeSpan.FromSeconds(15), "Slow (>1 sec)", TestingWords.GradeSlow),
+        (TimeSpan.FromSeconds(30), "Slower (>15 sec)", TestingWords.GradeSlower),
+        (TimeSpan.MaxValue, "Slowest (>30 sec)", TestingWords.GradeSlowest),
     ];
 
     /// <summary>A level as the Group By menu names it.</summary>
@@ -76,16 +79,16 @@ public static class TestGroupings
         }
     }
 
-    /// <summary>The grade of a test that ran for this long, with its rank among them; Not Run, after them all, when it never
-    /// ran.</summary>
-    public static (string Name, int Rank) Grade(TimeSpan? took)
+    /// <summary>The grade of a test that ran for this long, the name its group is known by and its words, with its rank among
+    /// them; Not Run, after them all, when it never ran.</summary>
+    public static (string Name, Words Said, int Rank) Grade(TimeSpan? took)
     {
         if (took is not { } time)
         {
-            return ("Not Run", Grades.Length);
+            return ("Not Run", TestingWords.GradeNotRun, Grades.Length);
         }
         int rank = Array.FindIndex(Grades, g => time < g.Under);
-        return (Grades[rank].Name, rank);
+        return (Grades[rank].Name, Grades[rank].Said, rank);
     }
 }
 
