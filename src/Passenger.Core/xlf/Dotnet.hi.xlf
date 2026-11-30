@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="NotFound">
         <source>No .NET command line found: install the .NET SDK, or set DOTNET_ROOT to where it is.</source>
-        <target state="new">No .NET command line found: install the .NET SDK, or set DOTNET_ROOT to where it is.</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई .NET कमांड लाइन नहीं मिली: .NET SDK इंस्टॉल करें, या DOTNET_ROOT को उसके स्थान पर सेट करें।</target>
         <note>Why nothing that runs dotnet can start: no .NET installation was found on this machine.</note>
       </trans-unit>
     </body>
