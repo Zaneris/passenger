@@ -47,14 +47,14 @@ internal static class CloneExtraction
     {
         if (asked.Clones.Count < 2)
         {
-            return Changes.Refused("A group of clones has two or more");
+            return Changes.Refused(Wordings.ClonesTwoOrMore);
         }
         List<Region> regions = [];
         foreach (CloneRun run in asked.Clones)
         {
             if (await RegionAsync(solution, run, cancel).ConfigureAwait(false) is not { } region)
             {
-                return Changes.Refused($"{Path.GetFileName(run.Path)}:{run.Start.Line + 1} no longer holds the clone's statements: find the clones again");
+                return Changes.Refused(Wordings.CloneGone($"{Path.GetFileName(run.Path)}:{run.Start.Line + 1}"));
             }
             regions.Add(region);
         }
@@ -64,7 +64,7 @@ internal static class CloneExtraction
         }
         catch (RefusedException refused)
         {
-            return Changes.Refused(refused.Message);
+            return Changes.Refused(refused.Why);
         }
     }
 
@@ -99,15 +99,15 @@ internal static class CloneExtraction
         Region first = regions[0];
         if (regions.Any(r => r.Tokens.Length != first.Tokens.Length || r.Tokens.Where((t, i) => CodeClones.CodesOf(t).Renamed != CodeClones.CodesOf(first.Tokens[i]).Renamed).Any()))
         {
-            throw new RefusedException("The clones are no longer alike: find the clones again");
+            throw new RefusedException(Wordings.ClonesUnlike);
         }
         if (regions.FirstOrDefault(r => r.Type is null || r.Member is null) is { } loose)
         {
-            throw new RefusedException($"The clone at {loose.Where} is in no type's member, where no method can be added or called from");
+            throw new RefusedException(Wordings.CloneInNoMember(loose.Where));
         }
         if (regions.FirstOrDefault(r => !SamePath(r.Document.Project.FilePath, first.Document.Project.FilePath)) is { } other)
         {
-            throw new RefusedException($"The clones are in two projects, {first.Document.Project.Name} and {other.Document.Project.Name}: one method can't serve both");
+            throw new RefusedException(Wordings.ClonesInTwoProjects(first.Document.Project.Name, other.Document.Project.Name));
         }
         IMethodSymbol? function = CheckFlow(regions, cancel);
         Dictionary<ISymbol, ISymbol>[] maps = [.. regions.Select(_ => new Dictionary<ISymbol, ISymbol>(SymbolEqualityComparer.Default))];
@@ -118,33 +118,33 @@ internal static class CloneExtraction
         ISymbol? returned = Returned(regions, maps);
         if (function is not null && returned is not null)
         {
-            throw new RefusedException($"The clones return from their method and set {returned.Name}, which it passes out too; one method returns one");
+            throw new RefusedException(Wordings.ClonesReturnAndSet(returned.Name));
         }
         List<ISymbol> declared = [.. first.Flow.WrittenInside.Where(s => outer.Contains(s) && !flowsIn.Contains(s, SymbolEqualityComparer.Default)).OrderBy(s => FirstUse(first, s))];
         if (first.Flow.CapturedInside.FirstOrDefault(s => outer.Contains(s) && first.Flow.WrittenInside.Contains(s)) is { } captured)
         {
-            throw new RefusedException($"A lambda in the clones writes {captured.Name}, which a method would take as a copy");
+            throw new RefusedException(Wordings.LambdaWrites(captured.Name));
         }
         bool sameType = regions.All(r => SymbolEqualityComparer.Default.Equals(r.Type, first.Type));
         bool instance = UsesInstance(first, cancel) && !first.Member!.Modifiers.Any(SyntaxKind.StaticKeyword);
         if (instance && regions.FirstOrDefault(r => r.Member!.Modifiers.Any(SyntaxKind.StaticKeyword)) is { } still)
         {
-            throw new RefusedException($"The clones use {first.Type!.Name}'s own members, which the clone at {still.Where}, in a static member, can't reach");
+            throw new RefusedException(Wordings.OwnMembersInStatic(first.Type!.Name, still.Where));
         }
         if (!sameType)
         {
             Region apart = regions.First(r => !SymbolEqualityComparer.Default.Equals(r.Type, first.Type));
             if (instance)
             {
-                throw new RefusedException($"The clones use {first.Type!.Name}'s own members, which the clone in {apart.Type!.Name} can't reach through one method");
+                throw new RefusedException(Wordings.OwnMembersApart(first.Type!.Name, apart.Type!.Name));
             }
             if (first.Type!.IsGenericType || first.Type.ContainingType is { IsGenericType: true })
             {
-                throw new RefusedException($"The clones are in two types, and {first.Type.Name} is generic: a method of it can't be called from {apart.Type!.Name} without its type arguments");
+                throw new RefusedException(Wordings.GenericApart(first.Type.Name, apart.Type!.Name));
             }
             if (regions.FirstOrDefault(r => !r.Model.IsAccessible(r.Span.Start, first.Type)) is { } unreached)
             {
-                throw new RefusedException($"{first.Type.Name} can't be reached from the clone in {unreached.Type!.Name}");
+                throw new RefusedException(Wordings.TypeUnreached(first.Type.Name, unreached.Type!.Name));
             }
         }
         bool awaits = first.Statements.Any(s => Inside(s).Any(n => n is AwaitExpressionSyntax
@@ -234,34 +234,34 @@ internal static class CloneExtraction
         Region first = regions[0];
         if (first.Model.AnalyzeControlFlow(first.Statements[0], first.Statements[^1]) is not { Succeeded: true } control || !first.Flow.Succeeded)
         {
-            throw new RefusedException("The C# language server could not tell how the clones' code flows");
+            throw new RefusedException(Wordings.FlowUnknown);
         }
         IMethodSymbol? function = null;
         if (control.ReturnStatements.Length > 0)
         {
             if (regions.FirstOrDefault(r => !EndsBody(r)) is { } partway)
             {
-                throw new RefusedException($"The clone at {partway.Where} returns from its method partway, which a method of its code can't do for it");
+                throw new RefusedException(Wordings.ReturnsPartway(partway.Where));
             }
             function = first.Model.GetEnclosingSymbol(first.Span.Start, cancel) as IMethodSymbol
-                ?? throw new RefusedException("The C# language server could not tell what the clones return from");
+                ?? throw new RefusedException(Wordings.ReturnUnknown);
             if (regions.Skip(1).Select(r => r.Model.GetEnclosingSymbol(r.Span.Start, cancel) as IMethodSymbol)
                 .FirstOrDefault(f => f is null || f.IsAsync != function.IsAsync || !SymbolEqualityComparer.Default.Equals(f.ReturnType, function.ReturnType)) is { } other)
             {
-                throw new RefusedException($"The clones return from {function.Name} and {other.Name}, which return differently");
+                throw new RefusedException(Wordings.ReturnDifferently(function.Name, other.Name));
             }
         }
         if (control.ExitPoints.Any(e => e is not ReturnStatementSyntax))
         {
-            throw new RefusedException("The clones break, continue or go to a label outside them, which a method of their code can't do for them");
+            throw new RefusedException(Wordings.JumpsOut);
         }
         if (first.Statements.Any(s => Inside(s).Any(n => n is YieldStatementSyntax)))
         {
-            throw new RefusedException("The clones yield their method's values, which a method of their code can't do for them");
+            throw new RefusedException(Wordings.YieldsValues);
         }
         if (first.Statements.Any(s => s.DescendantNodesAndSelf().Any(n => n is UnsafeStatementSyntax or FixedStatementSyntax or PointerTypeSyntax)))
         {
-            throw new RefusedException("The clones hold unsafe code, which Passenger moves into no method");
+            throw new RefusedException(Wordings.HoldsUnsafe);
         }
         return function;
     }
@@ -297,11 +297,11 @@ internal static class CloneExtraction
             ISymbol? symbol = SymbolOf(first.Model, token, cancel);
             if (symbol is IMethodSymbol { MethodKind: MethodKind.LocalFunction } local && !first.Declares(local))
             {
-                throw new RefusedException($"The clones call {local.Name}, a local function only their method sees");
+                throw new RefusedException(Wordings.CallsLocalFunction(local.Name));
             }
             if (symbol is IRangeVariableSymbol)
             {
-                throw new RefusedException($"The clones use {symbol.Name}, a query's variable, which no method takes");
+                throw new RefusedException(Wordings.UsesQueryVariable(symbol.Name));
             }
             for (int k = 0; k < regions.Count; k++)
             {
@@ -313,25 +313,25 @@ internal static class CloneExtraction
                     bool own = first.Declares(symbol);
                     if (matched is null || !region.HasVariable(matched) || region.Declares(matched) != own)
                     {
-                        throw new RefusedException($"{token.ValueText} at {first.Where} is a variable {(own ? "the clone declares" : "from outside it")}, but {theirs.ValueText} at {region.Where} is not");
+                        throw new RefusedException(own ? Wordings.DeclaredOnlyHere(token.ValueText, first.Where, theirs.ValueText, region.Where) : Wordings.OutsideOnlyHere(token.ValueText, first.Where, theirs.ValueText, region.Where));
                     }
                     if (maps[k].TryGetValue(symbol, out ISymbol? was) && !SymbolEqualityComparer.Default.Equals(was, matched))
                     {
-                        throw new RefusedException($"{token.ValueText} at {first.Where} stands for both {was.Name} and {matched.Name} at {region.Where}");
+                        throw new RefusedException(Wordings.StandsForBoth(token.ValueText, first.Where, was.Name, matched.Name, region.Where));
                     }
                     if (!own && !SymbolEqualityComparer.Default.Equals(TypeOf(symbol), TypeOf(matched)))
                     {
-                        throw new RefusedException($"{token.ValueText} at {first.Where} is {TypeOf(symbol).Name} where {theirs.ValueText} at {region.Where} is {TypeOf(matched).Name}");
+                        throw new RefusedException(Wordings.TypedApart(token.ValueText, first.Where, TypeOf(symbol).Name, theirs.ValueText, region.Where, TypeOf(matched).Name));
                     }
                     if (!own && (symbol is ILocalSymbol { RefKind: not RefKind.None } || matched is ILocalSymbol { RefKind: not RefKind.None }))
                     {
-                        throw new RefusedException($"{token.ValueText} at {first.Where} is a ref local, which a method takes only as a copy");
+                        throw new RefusedException(Wordings.RefLocal(token.ValueText, first.Where));
                     }
                     maps[k][symbol] = matched;
                 }
                 else if (symbol is null ? theirs.ValueText != token.ValueText : !SymbolEqualityComparer.Default.Equals(symbol.OriginalDefinition, matched?.OriginalDefinition))
                 {
-                    throw new RefusedException($"The clones name different things: {token.ValueText} at {first.Where}, {theirs.ValueText} at {region.Where}; one method can't take both");
+                    throw new RefusedException(Wordings.NamesDiffer(token.ValueText, first.Where, theirs.ValueText, region.Where));
                 }
             }
         }
@@ -341,8 +341,7 @@ internal static class CloneExtraction
             {
                 if (shared.Skip(1).Any() && regions[k].Flow.WrittenInside.Contains(shared.Key, SymbolEqualityComparer.Default))
                 {
-                    throw new RefusedException($"{shared.Key.Name} at {regions[k].Where} stands for {Plural.Listed([.. shared.Select(s => s.Name)])} at {first.Where} and is set there, "
-                        + "which one method taking them apart can't do");
+                    throw new RefusedException(Wordings.StandsForSet(shared.Key.Name, regions[k].Where, Wordings.Listed([.. shared.Select(s => Wordings.Verbatim(s.Name))]), first.Where));
                 }
             }
         }
@@ -370,7 +369,7 @@ internal static class CloneExtraction
                 {
                     if (mine.Count > 1)
                     {
-                        throw new RefusedException($"{theirs.Name} at {regions[k].Where} stands for {Plural.Listed([.. mine.Select(s => s.Name)])} at {regions[0].Where}, and its value flows on");
+                        throw new RefusedException(Wordings.StandsForFlowing(theirs.Name, regions[k].Where, Wordings.Listed([.. mine.Select(s => Wordings.Verbatim(s.Name))]), regions[0].Where));
                     }
                     leaving.Add(mine[0]);
                 }
@@ -378,11 +377,11 @@ internal static class CloneExtraction
         }
         if (leaving.Count > 1)
         {
-            throw new RefusedException($"The clones leave {Plural.Listed([.. leaving.Select(s => s.Name)])} to the code after them, and one method returns one");
+            throw new RefusedException(Wordings.ClonesLeaveMany(Wordings.Listed([.. leaving.Select(s => Wordings.Verbatim(s.Name))])));
         }
         if (leaving.FirstOrDefault() is { } one && (TypeOf(one).IsAnonymousType || TypeOf(one).IsRefLikeType && one is ILocalSymbol))
         {
-            throw new RefusedException($"{one.Name}'s value, which flows on, is of a type a method can't return");
+            throw new RefusedException(Wordings.Unreturnable(one.Name));
         }
         return leaving.FirstOrDefault();
     }
@@ -410,12 +409,12 @@ internal static class CloneExtraction
             SyntaxToken token = first.Tokens[place];
             if (token.Parent is not LiteralExpressionSyntax literal)
             {
-                throw new RefusedException($"The clones' strings differ inside an interpolated string, at {first.Where}, which a parameter can't stand for");
+                throw new RefusedException(Wordings.InterpolationDiffers(first.Where));
             }
             if (literal.Ancestors().TakeWhile(a => a is not BlockSyntax).Any(a => a is PatternSyntax or CaseSwitchLabelSyntax or AttributeArgumentSyntax or ParameterSyntax
                 || a is LocalDeclarationStatementSyntax { IsConst: true }))
             {
-                throw new RefusedException($"{token.Text} at {first.Where} is a constant, where another clone writes {regions.First(r => r.Tokens[place].Text != token.Text).Tokens[place].Text}; a parameter can't stand for it");
+                throw new RefusedException(Wordings.ConstantDiffers(token.Text, first.Where, regions.First(r => r.Tokens[place].Text != token.Text).Tokens[place].Text));
             }
             ITypeSymbol? type = first.Model.GetTypeInfo(literal, cancel).ConvertedType;
             foreach (Region region in regions.Skip(1))
@@ -423,7 +422,7 @@ internal static class CloneExtraction
                 ITypeSymbol? theirs = region.Tokens[place].Parent is LiteralExpressionSyntax other ? region.Model.GetTypeInfo(other, cancel).ConvertedType : null;
                 if (type is null || !SymbolEqualityComparer.Default.Equals(type, theirs))
                 {
-                    throw new RefusedException($"{token.Text} at {first.Where} and {region.Tokens[place].Text} at {region.Where} are of different types, which one parameter can't take");
+                    throw new RefusedException(Wordings.TypesDiffer(token.Text, first.Where, region.Tokens[place].Text, region.Where));
                 }
             }
             string shown = TypeShown(first, type!, at);
@@ -515,7 +514,7 @@ internal static class CloneExtraction
     {
         ILocalSymbol local => local.Type,
         IParameterSymbol parameter => parameter.Type,
-        _ => throw new RefusedException($"{variable.Name} is no variable a method can take"),
+        _ => throw new RefusedException(Wordings.NoVariable(variable.Name)),
     };
 
     /// <summary>A type as the code where the method goes names it, refused where no method can take it.</summary>
@@ -523,7 +522,7 @@ internal static class CloneExtraction
     {
         if (type.IsAnonymousType || type is IPointerTypeSymbol or IFunctionPointerTypeSymbol || MentionsMethodTypeParameter(type))
         {
-            throw new RefusedException($"The clones' code uses a value of {type.ToDisplayString()}, a type the method could not name");
+            throw new RefusedException(Wordings.TypeUnnamed(type.ToDisplayString()));
         }
         return type.ToMinimalDisplayString(first.Model, at, SymbolDisplayFormat.MinimallyQualifiedFormat
             .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
@@ -550,5 +549,8 @@ internal static class CloneExtraction
     private static string Escaped(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 
     /// <summary>Why the clones can't share one method, thrown from where it is found.</summary>
-    private sealed class RefusedException(string why) : Exception(why);
+    private sealed class RefusedException(Wording why) : Exception(why.English)
+    {
+        public Wording Why { get; } = why;
+    }
 }

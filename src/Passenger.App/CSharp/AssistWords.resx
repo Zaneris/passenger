@@ -80,6 +80,10 @@
     <value>{done}, but left {count, plural, one {# use as it was} other {# uses as they were}}: {uses}</value>
     <comment>What a refactoring did ({done}), and the uses it left as they were, each its file and line and why.</comment>
   </data>
+  <data name="UseLeftAt" xml:space="preserve">
+    <value>{place}, {why}</value>
+    <comment>A use a refactoring left as it was, in its list; {place} its file and line (Shop.cs:12), {why} why it was left.</comment>
+  </data>
   <data name="FilledWithDoubles" xml:space="preserve">
     <value>Filled the call's missing arguments with {library}'s doubles</value>
     <comment>What Fill Arguments with Doubles did; {library} is the test doubles library.</comment>

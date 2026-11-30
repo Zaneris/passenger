@@ -871,8 +871,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         ToolkitFound toolkit = symbol is not null ? await context.Now(document).ToolkitRenamesAsync(at.Offset, own) : ToolkitFound.None;
         if (toolkit.Problem is { } unmade)
         {
-            // The extension's words, as it writes them.
-            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, Words.Verbatim(unmade)));
+            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unmade.Said));
         }
         // Its uses in the code by Godot's other names for it, which no rename of its own name reaches.
         if (godot is { Uses.Count: > 0 })

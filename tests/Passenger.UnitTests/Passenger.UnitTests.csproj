@@ -451,9 +451,13 @@
   </ItemGroup>
 
   <!-- What C#'s refactorings refuse in the words they are asked, compiled in as Passenger.Languages compiles it, reading
-       through the debugger's CodeBrackets. -->
+       through the debugger's CodeBrackets; and the words the extension answers, with the window's resources that say them. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/RefactoringChecks.cs" Link="Roslyn/RefactoringChecks.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/Wordings.cs" Link="Roslyn/Wordings.cs" />
+    <Compile Include="../../src/Passenger.Lsp/Wording.cs" Link="Roslyn/Wording.cs" />
+    <AdditionalFiles Include="../../src/Passenger.Lsp/ExtensionWords.resx" WordsNamespace="Passenger.Lsp" />
+    <EmbeddedResource Include="../../src/Passenger.Lsp/ExtensionWords.resx" LogicalName="Passenger.Lsp.ExtensionWords.resources" WordsNamespace="Passenger.Lsp" />
   </ItemGroup>
 
   <!-- A documentation comment's escaped tags read as tags before Roslyn's formatting, as its server reads them. -->

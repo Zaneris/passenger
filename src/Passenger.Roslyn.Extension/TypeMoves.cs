@@ -15,7 +15,7 @@ internal static class TypeMoves
 {
     public static async Task<TypeSource> DescribeAsync(Document document, Place at, CancellationToken cancel)
     {
-        (INamedTypeSymbol? type, BaseTypeDeclarationSyntax? declaration, string? problem) = await FindAsync(document, at, cancel).ConfigureAwait(false);
+        (INamedTypeSymbol? type, BaseTypeDeclarationSyntax? declaration, Wording? problem) = await FindAsync(document, at, cancel).ConfigureAwait(false);
         if (type is null || declaration is null)
         {
             return new TypeSource(problem, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, 0);
@@ -26,7 +26,7 @@ internal static class TypeMoves
 
     public static async Task<Refactored> ToFileAsync(Document document, TypeToFile move, CancellationToken cancel)
     {
-        (INamedTypeSymbol? type, BaseTypeDeclarationSyntax? declaration, string? problem) = await FindAsync(document, move.At, cancel).ConfigureAwait(false);
+        (INamedTypeSymbol? type, BaseTypeDeclarationSyntax? declaration, Wording? problem) = await FindAsync(document, move.At, cancel).ConfigureAwait(false);
         if (type is null || declaration is null)
         {
             return Changes.Refused(problem!);
@@ -34,7 +34,7 @@ internal static class TypeMoves
         CompilationUnitSyntax root = (CompilationUnitSyntax)(await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
         if (TopLevelTypes(root).Count() < 2)
         {
-            return Changes.Refused($"'{type.Name}' is the only type in {Path.GetFileName(document.FilePath)}: there is nothing to move it away from");
+            return Changes.Refused(Wordings.OnlyTypeInFile(type.Name, Path.GetFileName(document.FilePath) ?? string.Empty));
         }
         string fileName = move.FileName.Trim();
         if (Interfaces.FileProblem(document, fileName, type.Name) is { } wrongFile)
@@ -47,7 +47,7 @@ internal static class TypeMoves
 
     public static async Task<Refactored> ToNamespaceAsync(Document document, TypeToNamespace move, CancellationToken cancel)
     {
-        (INamedTypeSymbol? type, BaseTypeDeclarationSyntax? declaration, string? problem) = await FindAsync(document, move.At, cancel).ConfigureAwait(false);
+        (INamedTypeSymbol? type, BaseTypeDeclarationSyntax? declaration, Wording? problem) = await FindAsync(document, move.At, cancel).ConfigureAwait(false);
         if (type is null || declaration is null)
         {
             return Changes.Refused(problem!);
@@ -61,7 +61,7 @@ internal static class TypeMoves
         Compilation compilation = (await document.Project.GetCompilationAsync(cancel).ConfigureAwait(false))!;
         if (compilation.GetTypeByMetadataName($"{target}.{type.MetadataName}") is not null)
         {
-            return Changes.Refused($"A type named '{type.Name}' already exists in namespace '{target}'");
+            return Changes.Refused(Wordings.TypeInNamespace(type.Name, target));
         }
         Solution before = document.Project.Solution;
 
@@ -176,7 +176,7 @@ internal static class TypeMoves
     }
 
     /// <summary>The type at the caret, when it is one Move can take: declared in a namespace or at a file's top.</summary>
-    private static async Task<(INamedTypeSymbol? Type, BaseTypeDeclarationSyntax? Declaration, string? Problem)> FindAsync(Document document, Place at, CancellationToken cancel)
+    private static async Task<(INamedTypeSymbol? Type, BaseTypeDeclarationSyntax? Declaration, Wording? Problem)> FindAsync(Document document, Place at, CancellationToken cancel)
     {
         int offset = await Changes.OffsetAsync(document, at, cancel).ConfigureAwait(false);
         (_, BaseTypeDeclarationSyntax? declaration) = await Changes.TypeAtAsync(document, offset, cancel).ConfigureAwait(false);
@@ -186,7 +186,7 @@ internal static class TypeMoves
         }
         if (declaration is null || (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!.GetDeclaredSymbol(declaration, cancel) is not INamedTypeSymbol top)
         {
-            return (null, null, "Move moves a type: put the caret on one");
+            return (null, null, Wordings.NoTypeToMove);
         }
         return (top, declaration, null);
     }

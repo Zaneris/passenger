@@ -67,6 +67,6 @@ public partial class MainWindow
         }
         AspireRunResourcesResult result = await roslyn.ExtensionAsync<AspireRunResourcesResult>(Handlers.AspireRunResources,
             new AspireResourcesRequest(configuration.Project), cancel).ConfigureAwait(false);
-        return result.Problem is { } problem ? throw new InvalidOperationException(problem) : result.Resources;
+        return result.Problem is { } problem ? throw new RefusedException(problem.Said) : result.Resources;
     }
 }

@@ -27,7 +27,7 @@ internal sealed partial class CodeActions
         {
             if (signature.Problem is { } problem)
             {
-                context.Say(Words.Verbatim(problem));
+                context.Say(problem.Said);
                 return;
             }
             await ShowAsync(new ChangeSignatureDialog(signature, (method, returnType, parameters) =>
@@ -46,7 +46,7 @@ internal sealed partial class CodeActions
         {
             if (source.Problem is { } problem)
             {
-                context.Say(Words.Verbatim(problem));
+                context.Say(problem.Said);
                 return;
             }
             await ShowAsync(new ExtractInterfaceDialog(source, (interfaceName, file, members) =>
@@ -65,7 +65,7 @@ internal sealed partial class CodeActions
         if (type.Problem is { } problem)
         {
             caret.Dispose();
-            context.Say(Words.Verbatim(problem));
+            context.Say(problem.Said);
             return;
         }
         popups.ShowModal(new ChoicePopup(AssistWords.MoveType(Words.Verbatim(type.Kind), Words.Verbatim(type.Name)),
@@ -125,7 +125,7 @@ internal sealed partial class CodeActions
 
     /// <summary>Why Pull Members Up or Push Members Down has nothing to do for the type described, said before its
     /// dialog would open; null when it has.</summary>
-    public static Words? MembersMoveProblem(Hierarchy hierarchy, bool up) => hierarchy.Problem is { } problem ? Words.Verbatim(problem)
+    public static Words? MembersMoveProblem(Hierarchy hierarchy, bool up) => hierarchy.Problem is { } problem ? problem.Said
         : up && hierarchy.Bases.Count == 0 ? AssistWords.NoBaseToPullUpTo(Words.Verbatim(hierarchy.Type))
         : !up && hierarchy.Derived.Count == 0 ? AssistWords.NoClassToPushDownTo(Words.Verbatim(hierarchy.Type))
         : hierarchy.Members.Count == 0 ? AssistWords.NoMembersToMove(Words.Verbatim(hierarchy.Type))
@@ -294,7 +294,7 @@ internal sealed partial class CodeActions
         Refactored made = await ask();
         if (made.Problem is { } problem)
         {
-            return RefactorOutcome.Refused(Words.Verbatim(problem));
+            return RefactorOutcome.Refused(problem.Said);
         }
         if (made.Changes.Count == 0)
         {
@@ -316,7 +316,8 @@ internal sealed partial class CodeActions
         // Counted by file: a file made is its creation and its text, which the edit counts apart.
         Words edited = Refusals.EditedMeanwhile(done(made.Changes.Count - dropped.Count), dropped);
         Words said = unchanged.Count == 0 ? edited
-            : AssistWords.UsesLeft(edited, unchanged.Count, Words.Verbatim(string.Join("; ", unchanged.Select(use => $"{Path.GetFileName(use.Path)}:{use.Line}, {use.Why}"))));
+            : AssistWords.UsesLeft(edited, unchanged.Count, unchanged.Select(use => AssistWords.UseLeftAt(Words.Verbatim($"{Path.GetFileName(use.Path)}:{use.Line}"), use.Why))
+                .Reverse().Aggregate((rest, first) => ExtensionWords.Apart(first, rest)));
         return new RefactorOutcome(said, null, files, dropped) { Unchanged = unchanged };
     }
 
@@ -325,7 +326,7 @@ internal sealed partial class CodeActions
     {
         string path = PathNames.Canonical(use.Path);
         TextPosition at = ServerPlaces.PositionOf(texts(path), new LspPosition(use.At.Line, use.At.Character));
-        return new UnchangedUse(path, at.Line + 1, at.Column + 1, use.Why);
+        return new UnchangedUse(path, at.Line + 1, at.Column + 1, use.Why.Said);
     }
 
     /// <summary>Where the caret was as a refactoring was asked for, followed through what changes the file until its

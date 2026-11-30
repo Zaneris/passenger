@@ -51,7 +51,7 @@ internal static partial class TestDoubles
         Compilation compilation = (await document.Project.GetCompilationAsync(cancel).ConfigureAwait(false))!;
         if (!Libraries(compilation).Contains(asked.Library) || await ToFillAsync(document, offset, cancel).ConfigureAwait(false) is not { } found)
         {
-            return Changes.Refused($"Fill Arguments with Doubles fills the missing arguments of the call the caret is in with {asked.Library}'s doubles, where its project references it");
+            return Changes.Refused(Wordings.FillArgumentsWhere(asked.Library));
         }
         (ArgumentListSyntax list, IReadOnlyList<IParameterSymbol> missing) = found;
         SyntaxGenerator generator = SyntaxGenerator.GetGenerator(document);
@@ -125,18 +125,18 @@ internal static partial class TestDoubles
         int offset = await Changes.OffsetAsync(document, asked.At, cancel).ConfigureAwait(false);
         if (await TypeNamedAsync(document, offset, cancel).ConfigureAwait(false) is not { } type || !CanFake(type))
         {
-            return Changes.Refused("Create Fake makes a fake of an interface, or of a class with members a fake can override: put the caret on its name");
+            return Changes.Refused(Wordings.CreateFakeWhere);
         }
         string name = Path.GetFileNameWithoutExtension(asked.Project);
         if (TestProjects(document.Project.Solution, [asked.Project]).FirstOrDefault() is not { } test
             || await test.GetCompilationAsync(cancel).ConfigureAwait(false) is not { } compilation || SeenFrom(compilation, type) is not { } seen)
         {
-            return Changes.Refused($"{name} does not see {Shown(type)}");
+            return Changes.Refused(Wordings.ProjectDoesNotSee(name, Shown(type)));
         }
         string file = FakeFile(test, type);
         if (Exists(test.Solution, file))
         {
-            return Changes.Refused($"{Path.GetFileName(file)} is already in {name}");
+            return Changes.Refused(Wordings.FileAlreadyIn(Path.GetFileName(file), name));
         }
         Document made = await FakeAsync(test, compilation, seen, file, cancel).ConfigureAwait(false);
         return await Changes.BetweenAsync(test.Solution, made.Project.Solution, cancel).ConfigureAwait(false);

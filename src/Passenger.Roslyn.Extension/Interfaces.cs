@@ -15,7 +15,7 @@ internal static class Interfaces
 {
     public static async Task<InterfaceSource> DescribeAsync(Document document, Place at, CancellationToken cancel)
     {
-        (INamedTypeSymbol? type, string? problem) = await FindAsync(document, at, cancel).ConfigureAwait(false);
+        (INamedTypeSymbol? type, Wording? problem) = await FindAsync(document, at, cancel).ConfigureAwait(false);
         if (type is null)
         {
             return new InterfaceSource(problem, string.Empty, string.Empty, string.Empty, string.Empty, []);
@@ -26,7 +26,7 @@ internal static class Interfaces
 
     public static async Task<Refactored> ExtractAsync(Document document, InterfaceExtraction extraction, CancellationToken cancel)
     {
-        (INamedTypeSymbol? type, string? problem) = await FindAsync(document, extraction.At, cancel).ConfigureAwait(false);
+        (INamedTypeSymbol? type, Wording? problem) = await FindAsync(document, extraction.At, cancel).ConfigureAwait(false);
         if (type is null)
         {
             return Changes.Refused(problem!);
@@ -35,7 +35,7 @@ internal static class Interfaces
         (_, BaseTypeDeclarationSyntax? found) = await Changes.TypeAtAsync(document, offset, cancel).ConfigureAwait(false);
         if (found is not TypeDeclarationSyntax declaration)
         {
-            return Changes.Refused("Extract Interface extracts from a class, a struct or a record: put the caret on one");
+            return Changes.Refused(Wordings.NoTypeForInterface);
         }
         string name = extraction.Name.Trim();
         if (RefactoringChecks.WhyNotInterfaceName(name) is { } wrongName)
@@ -44,7 +44,7 @@ internal static class Interfaces
         }
         if (type.ContainingNamespace.GetTypeMembers(name).Length > 0 || type.GetTypeMembers(name).Length > 0)
         {
-            return Changes.Refused($"A type named '{name}' already exists in {(Namespace(type) is { Length: > 0 } holder ? $"namespace '{holder}'" : "the global namespace")}");
+            return Changes.Refused(Namespace(type) is { Length: > 0 } holder ? Wordings.TypeInNamespace(name, holder) : Wordings.TypeInGlobalNamespace(name));
         }
         string fileName = extraction.FileName.Trim();
         if (FileProblem(document, fileName, type.Name) is { } wrongFile)
@@ -56,7 +56,7 @@ internal static class Interfaces
         {
             if (Candidates(type).FirstOrDefault(m => DocumentationCommentId.CreateDeclarationId(m) == id) is not { } member)
             {
-                return Changes.Refused($"{id} is not a public member of '{type.Name}' an interface can have");
+                return Changes.Refused(Wordings.NotAnInterfaceMember(id, type.Name));
             }
             members.Add(member);
         }
@@ -122,7 +122,7 @@ internal static class Interfaces
     }
 
     /// <summary>Why a new file of a name cannot be made beside a document; null when it can.</summary>
-    public static string? FileProblem(Document document, string fileName, string what)
+    public static Wording? FileProblem(Document document, string fileName, string what)
     {
         if (RefactoringChecks.WhyNotFileName(fileName) is { } wrong)
         {
@@ -130,27 +130,27 @@ internal static class Interfaces
         }
         if (document.FilePath is not { } path)
         {
-            return "The file is not on disk";
+            return Wordings.FileNotOnDisk;
         }
         string target = Path.Combine(Path.GetDirectoryName(path)!, fileName);
         if (File.Exists(target) || document.Project.Solution.Projects.SelectMany(p => p.Documents).Any(d => d.FilePath is { } other && PathNames.Same(other, target)))
         {
-            return $"Unable to move {what} because a file with the name '{fileName}' already exists";
+            return Wordings.FileExists(what, fileName);
         }
         return null;
     }
 
-    private static async Task<(INamedTypeSymbol? Type, string? Problem)> FindAsync(Document document, Place at, CancellationToken cancel)
+    private static async Task<(INamedTypeSymbol? Type, Wording? Problem)> FindAsync(Document document, Place at, CancellationToken cancel)
     {
         int offset = await Changes.OffsetAsync(document, at, cancel).ConfigureAwait(false);
         (INamedTypeSymbol? type, _) = await Changes.TypeAtAsync(document, offset, cancel).ConfigureAwait(false);
         if (type is null || type.TypeKind is not (TypeKind.Class or TypeKind.Struct))
         {
-            return (null, "Extract Interface extracts from a class, a struct or a record: put the caret on one");
+            return (null, Wordings.NoTypeForInterface);
         }
         if (!Candidates(type).Any())
         {
-            return (null, $"'{type.Name}' has no public members an interface can have");
+            return (null, Wordings.NoInterfaceMembers(type.Name));
         }
         return (type, null);
     }

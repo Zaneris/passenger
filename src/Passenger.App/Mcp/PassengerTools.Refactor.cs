@@ -253,7 +253,7 @@ public sealed partial class PassengerTools
         Signature signature = await CSharp.CodeActions.DescribeAtAsync<Signature>(lsp, offset, Handlers.DescribeSignature);
         if (signature.Problem is { } problem)
         {
-            throw new InvalidOperationException(problem);
+            throw new InvalidOperationException(problem.English);
         }
         bool method = signature.Kind == "method";
         if (describing)
@@ -322,7 +322,7 @@ public sealed partial class PassengerTools
         InterfaceSource source = await CSharp.CodeActions.DescribeAtAsync<InterfaceSource>(lsp, offset, Handlers.DescribeInterface);
         if (source.Problem is { } problem)
         {
-            throw new InvalidOperationException(problem);
+            throw new InvalidOperationException(problem.English);
         }
         if (describing)
         {
@@ -347,7 +347,7 @@ public sealed partial class PassengerTools
         TypeSource type = await CSharp.CodeActions.DescribeAtAsync<TypeSource>(lsp, offset, Handlers.DescribeType);
         if (type.Problem is { } problem)
         {
-            throw new InvalidOperationException(problem);
+            throw new InvalidOperationException(problem.English);
         }
         if (describing)
         {
@@ -385,7 +385,7 @@ public sealed partial class PassengerTools
         }
         throw new ArgumentException(space is null
             ? "move takes file (a new file beside the type's) or namespace, as the window's Move to Another File and Move to Namespace do"
-            : $"{RefactoringChecks.InNamespaceAlready(type.Name, space)}: move takes the namespace it goes to, or file");
+            : $"{RefactoringChecks.InNamespaceAlready(type.Name, space).English}: move takes the namespace it goes to, or file");
     }
 
     private async Task<RefactorAnswer> MembersAsync(OpenDocument document, LspDocument lsp, int offset, JsonElement? options, bool describing, bool up, Patience patience)
@@ -618,7 +618,7 @@ public sealed partial class PassengerTools
         ? throw new RefusedException(problem)
         : new RefactorAnswer(kind, made.Said.English, [.. made.Files.Select(f => new RefactorFile(Relative(f.Path), Words(f.Change), f.Lines, To: f.To is { } to ? Relative(to) : null))],
             [.. made.Left.Select(name => $"{name}: {Refusals.EditedMeanwhile(1).English}, so it was left as it is"),
-                .. made.Unchanged.Select(use => $"{Relative(use.Path)}:{use.Line}:{use.Column}: {use.Why}, so it was left as it is")]);
+                .. made.Unchanged.Select(use => $"{Relative(use.Path)}:{use.Line}:{use.Column}: {use.Why.English}, so it was left as it is")]);
 
     /// <summary>What a refactoring did to a file, as an agent reads it ("moved").</summary>
     private static string Words(RefactoredChange change) => JsonNamingPolicy.CamelCase.ConvertName(change.ToString());

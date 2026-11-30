@@ -235,7 +235,7 @@ internal sealed partial class CSharpAssist
     internal Task<RefactorOutcome> RenameResourceAsync(OpenDocument document, int offset, string old, string name, Patience? patience) =>
         actions.MakeAsync(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)), document, offset,
             async current => (await current.ExtensionAsync<AspireRenaming>(Handlers.AspireRename, new AspireRenameRequest(current.PlaceOf(offset), name))).Made
-                ?? new Refactored(Refusals.NotRenamed(Words.Verbatim(old), AssistWords.NoResourceNamedThere).Shown, []),
+                ?? new Refactored(Wording.Of(Refusals.NotRenamed(Words.Verbatim(old), AssistWords.NoResourceNamedThere)), []),
             files => AssistWords.RenamedInPlaced(Words.Verbatim(old), Words.Verbatim(name), files), patience);
 
     /// <summary>Aspire's Go to Declaration, in an AppHost's or a service's file: the project file a service is added by (its

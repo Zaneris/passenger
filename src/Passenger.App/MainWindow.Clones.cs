@@ -294,7 +294,7 @@ public partial class MainWindow
         try
         {
             Refactored found = await BackgroundWork.Run(() => roslyn.ExtensionAsync<Refactored>(Handlers.ExtractClones, asked));
-            clonesExtracted.AddOrUpdate(set, new StrongBox<Words?>(found.Problem));
+            clonesExtracted.AddOrUpdate(set, new StrongBox<Words?>(found.Problem?.Said));
         }
         catch (LanguageServerFailed)
         {

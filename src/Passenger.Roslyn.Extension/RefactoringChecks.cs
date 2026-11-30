@@ -22,57 +22,57 @@ public static class RefactoringChecks
     public static string Namespace(string written) => string.Join(".", written.Split('.').Select(p => p.Trim()));
 
     /// <summary>What's said of a type moved to the namespace it is in.</summary>
-    public static string InNamespaceAlready(string type, string space) => $"'{type}' is already in namespace '{space}'";
+    public static Wording InNamespaceAlready(string type, string space) => Wordings.InNamespaceAlready(type, space);
 
     /// <summary>Why a type in namespace <paramref name="current"/> cannot move to the one written; null when it can.</summary>
-    public static string? WhyNotNamespace(string written, string type, string current)
+    public static Wording? WhyNotNamespace(string written, string type, string current)
     {
         string target = Namespace(written);
-        return target.Length == 0 ? "Specify namespace"
-            : target.Split('.').Any(p => !IsName(p)) ? $"'{written}' is not a valid namespace name"
+        return target.Length == 0 ? Wordings.SpecifyNamespace
+            : target.Split('.').Any(p => !IsName(p)) ? Wordings.NotANamespaceName(written)
             : target == current ? InNamespaceAlready(type, target)
             : null;
     }
 
     /// <summary>Why a new C# file beside another cannot have this name, whatever the folder holds; null when it can.</summary>
-    public static string? WhyNotFileName(string fileName) =>
-        fileName.Length == 0 ? "file name is empty"
-        : !fileName.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? "The new file name extension is not valid for source code files"
-        : fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || fileName.Contains('/') || fileName.Contains('\\') ? $"'{fileName}' is not a file name"
+    public static Wording? WhyNotFileName(string fileName) =>
+        fileName.Length == 0 ? Wordings.FileNameEmpty
+        : !fileName.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? Wordings.NotASourceFileName
+        : fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || fileName.Contains('/') || fileName.Contains('\\') ? Wordings.NotAFileName(fileName)
         : null;
 
     /// <summary>Why Extract Interface cannot name its interface so; null when it can.</summary>
-    public static string? WhyNotInterfaceName(string name) =>
-        name.Length == 0 ? "The interface needs a name" : !IsName(name) ? $"'{name}' is not a valid interface name" : null;
+    public static Wording? WhyNotInterfaceName(string name) =>
+        name.Length == 0 ? Wordings.InterfaceUnnamed : !IsName(name) ? Wordings.NotAnInterfaceName(name) : null;
 
     /// <summary>Why Extract Interface has too few members chosen; null when it has some.</summary>
-    public static string? WhyNotInterfaceMembers(int chosen) => chosen > 0 ? null : "Choose the members the interface is to have";
+    public static Wording? WhyNotInterfaceMembers(int chosen) => chosen > 0 ? null : Wordings.ChooseInterfaceMembers;
 
     /// <summary>Why Pull Members Up or Push Members Down has too few members chosen; null when it has some.</summary>
-    public static string? WhyNotMembersMoved(int chosen, bool up) =>
-        chosen > 0 ? null : up ? "Select the members to pull up" : "Select the members to push down";
+    public static Wording? WhyNotMembersMoved(int chosen, bool up) =>
+        chosen > 0 ? null : up ? Wordings.ChooseMembersToPullUp : Wordings.ChooseMembersToPushDown;
 
     /// <summary>Why Push Members Down from a type has too few of its derived classes chosen; null when it has some.</summary>
-    public static string? WhyNotInheritors(int chosen, string type) => chosen > 0 ? null : $"Choose the classes derived from '{type}' to push members down to";
+    public static Wording? WhyNotInheritors(int chosen, string type) => chosen > 0 ? null : Wordings.ChooseDerivedClasses(type);
 
     /// <summary>Why the method or constructor <paramref name="was"/> describes cannot take this name, return type and these
     /// parameters; null when it can. A parameter is read as its row is, its type, name, modifier and values, then as the
     /// declaration it makes (<see cref="Declared"/>), then by its place among the others.</summary>
-    public static string? WhyNotSignature(Signature was, string name, string returnType, IReadOnlyList<ParameterChange> parameters)
+    public static Wording? WhyNotSignature(Signature was, string name, string returnType, IReadOnlyList<ParameterChange> parameters)
     {
         bool method = was.Kind == "method";
         if (method && !IsName(name))
         {
-            return name.Trim().Length == 0 ? "Method name can not be empty" : $"'{name}' is not a valid method name";
+            return name.Trim().Length == 0 ? Wordings.MethodUnnamed : Wordings.NotAMethodName(name);
         }
         if (method)
         {
             switch (IsReturnType(returnType))
             {
                 case null:
-                    return "The return type is nested too deeply to read";
+                    return Wordings.ReturnTypeTooDeep;
                 case false:
-                    return "The return type is invalid";
+                    return Wordings.ReturnTypeInvalid;
             }
         }
         HashSet<string> names = new(StringComparer.Ordinal);
@@ -83,7 +83,7 @@ public static class RefactoringChecks
             ParameterChange parameter = parameters[i];
             if (parameter.From >= was.Parameters.Count || (parameter.From >= 0 && !kept.Add(parameter.From)))
             {
-                return "A parameter is listed twice";
+                return Wordings.ParameterListedTwice;
             }
             if (WhyNotParameter(parameter, names) is { } wrong)
             {
@@ -91,7 +91,7 @@ public static class RefactoringChecks
             }
             if (Normalized(parameter.Modifier) == "params" && i != parameters.Count - 1)
             {
-                return $"'{parameter.Name}' parameter must appear after all other parameters";
+                return Wordings.ParamsNotLast(parameter.Name);
             }
             if (parameter.DefaultValue.Trim().Length > 0)
             {
@@ -99,12 +99,12 @@ public static class RefactoringChecks
             }
             else if (optional && Normalized(parameter.Modifier) != "params")
             {
-                return "Optional parameters must appear after all regular parameters";
+                return Wordings.OptionalBeforeRegular;
             }
         }
         if (was.IsExtension && (parameters.Count == 0 || parameters[0].From != 0))
         {
-            return $"The first parameter of the extension method '{was.Name}' must stay first";
+            return Wordings.ExtensionParameterFirst(was.Name);
         }
         return null;
     }
@@ -118,42 +118,42 @@ public static class RefactoringChecks
     }
 
     /// <summary>Why a parameter's own words will not do, its name not among <paramref name="names"/>, to which it is added.</summary>
-    private static string? WhyNotParameter(ParameterChange parameter, HashSet<string> names)
+    private static Wording? WhyNotParameter(ParameterChange parameter, HashSet<string> names)
     {
         switch (IsType(parameter.Type))
         {
             case null:
-                return "A parameter's type is nested too deeply to read";
+                return Wordings.ParameterTypeTooDeep;
             case false:
-                return "A parameter has an invalid type";
+                return Wordings.ParameterTypeInvalid;
         }
         if (parameter.Name.Trim().Length == 0)
         {
-            return "Parameter name can not be empty";
+            return Wordings.ParameterUnnamed;
         }
         if (!IsName(parameter.Name))
         {
-            return "A parameter has an invalid name";
+            return Wordings.ParameterNameInvalid;
         }
         if (!names.Add(parameter.Name))
         {
-            return "Parameters should have different names";
+            return Wordings.ParameterNamesSame;
         }
         if (!Modifiers.Contains(Normalized(parameter.Modifier)))
         {
-            return $"'{parameter.Modifier}' is not a parameter modifier";
+            return Wordings.NotAModifier(parameter.Modifier);
         }
         foreach (string value in (string[])[parameter.DefaultValue, parameter.CallValue])
         {
             switch (IsExpression(value))
             {
                 case null:
-                    return "A parameter's value is nested too deeply to read";
+                    return Wordings.ParameterValueTooDeep;
                 case false:
-                    return "Error in default value expression";
+                    return Wordings.DefaultValueInvalid;
             }
         }
-        return Declared(parameter.Modifier, parameter.Type, parameter.Name, parameter.DefaultValue) is null ? "A parameter is nested too deeply to read" : null;
+        return Declared(parameter.Modifier, parameter.Type, parameter.Name, parameter.DefaultValue) is null ? Wordings.ParameterTooDeep : null;
     }
 
     /// <summary>Whether a text is a type; null for one nested too deeply for the parser to be given.</summary>
