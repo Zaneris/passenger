@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../JsonText.resx">
+    <body>
+      <trans-unit id="NotJson">
+        <source>it does not read as JSON: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">no se lee como JSON: {why}</target>
+        <note>Why a JSON file could not be changed where its values stand: it does not read as JSON; {why} the reader's own words, where and why.</note>
+      </trans-unit>
+      <trans-unit id="RootNotObject">
+        <source>its root is not an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">su raíz no es un objeto</target>
+        <note>Why a JSON file could not be changed where its values stand: its root is no object.</note>
+      </trans-unit>
+      <trans-unit id="RootNotList">
+        <source>its root is not a list</source>
+        <target state="translated" state-qualifier="leveraged-mt">su raíz no es una lista</target>
+        <note>Why a JSON file could not be changed where its values stand: its root is no list.</note>
+      </trans-unit>
+      <trans-unit id="MemberNotList">
+        <source>its {member} is not a list</source>
+        <target state="translated" state-qualifier="leveraged-mt">su {member} no es una lista</target>
+        <note>Why a JSON file could not be changed where its values stand: a member on the way is no list; {member} its name, as written.</note>
+      </trans-unit>
+      <trans-unit id="MemberNotObject">
+        <source>its {member} is not an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">su {member} no es un objeto</target>
+        <note>Why a JSON file could not be changed where its values stand: a member on the way is no object; {member} its name, as written.</note>
+      </trans-unit>
+      <trans-unit id="KeyIsValue">
+        <source>{key} is a value there, not a section</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} es un valor ahí, no una sección</target>
+        <note>Why a configuration key could not be set in a JSON file: a section on its way holds a value; {key} the key up to that section (Payments:ApiKey).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

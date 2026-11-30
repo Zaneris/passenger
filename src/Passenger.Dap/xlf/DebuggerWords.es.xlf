@@ -2050,7 +2050,7 @@
       </trans-unit>
       <trans-unit id="ExpressionNotEvaluated">
         <source>The expression could not be evaluated</source>
-        <target state="new">The expression could not be evaluated</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo evaluar la expresión</target>
         <note>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</note>
       </trans-unit>
     </body>

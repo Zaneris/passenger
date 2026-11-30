@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="VersionUnknown">
         <source>its Aspire version is not known, so its deploy steps are not read</source>
-        <target state="new">its Aspire version is not known, so its deploy steps are not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">no se conoce su versión de Aspire, así que no se leen sus pasos de implementación</target>
         <note>Why an AppHost's deploy steps are not offered: its Aspire version is not known; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="VersionListsNoSteps">
         <source>its Aspire, {version}, lists no deploy steps: Aspire {first} is the first that does</source>
-        <target state="new">its Aspire, {version}, lists no deploy steps: Aspire {first} is the first that does</target>
+        <target state="translated" state-qualifier="leveraged-mt">su Aspire, {version}, no enumera pasos de implementación: Aspire {first} es la primera versión que lo hace</target>
         <note>Why an AppHost's deploy steps are not offered: its Aspire, {version}, is older than {first}, the first to list them; a clause after the AppHost's name.</note>
       </trans-unit>
     </body>

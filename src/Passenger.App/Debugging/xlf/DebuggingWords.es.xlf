@@ -1880,27 +1880,27 @@
       </trans-unit>
       <trans-unit id="WaitsEnded">
         <source>{freed} {count, plural, one {waits for no other breakpoint now and stops as a plain breakpoint: {gone}, which it waited for, was removed} other {wait for no other breakpoint now and stop as plain breakpoints: {gone}, which they waited for, was removed}}</source>
-        <target state="new">{freed} {count, plural, one {waits for no other breakpoint now and stops as a plain breakpoint: {gone}, which it waited for, was removed} other {wait for no other breakpoint now and stop as plain breakpoints: {gone}, which they waited for, was removed}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{freed} {count, plural, one {ya no espera a ningún otro punto de interrupción y se detiene como un punto de interrupción normal: se quitó {gone}, al que esperaba} many {ya no esperan a ningún otro punto de interrupción y se detienen como puntos de interrupción normales: se quitó {gone}, al que esperaban} other {ya no esperan a ningún otro punto de interrupción y se detienen como puntos de interrupción normales: se quitó {gone}, al que esperaban}}</target>
         <note>What the window says once a breakpoint others waited for is removed: {freed} those that waited for it, listed (Program.cs:6), {count} how many, {gone} the one removed (Program.cs:5).</note>
       </trans-unit>
       <trans-unit id="DataLocationTyped">
         <source>{member} on {owner} ({type})</source>
-        <target state="new">{member} on {owner} ({type})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{member} en {owner} ({type})</target>
         <note>A data breakpoint's name: {member} the member watched, {owner} the object it is of as Variables names it, {type} its type, all as written (count on counter (Counter)).</note>
       </trans-unit>
       <trans-unit id="DataLocation">
         <source>{member} on {owner}</source>
-        <target state="new">{member} on {owner}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{member} en {owner}</target>
         <note>A data breakpoint's name where the object's type is unknown: {member} the member watched, {owner} the object it is of, as written (count on counter).</note>
       </trans-unit>
       <trans-unit id="ProcessNamed">
         <source>process {id}</source>
-        <target state="new">process {id}</target>
+        <target state="translated" state-qualifier="leveraged-mt">proceso {id}</target>
         <note>A program the debugger attached to, as its session names it where it knows no path: {id} its process id.</note>
       </trans-unit>
       <trans-unit id="ProcessIn">
         <source>process {id} in {place}</source>
-        <target state="new">process {id} in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">proceso {id} en {place}</target>
         <note>A program the debugger attached to in a container, as its session names it: {id} its process id, {place} where it runs (a container, by name).</note>
       </trans-unit>
     </body>
