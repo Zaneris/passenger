@@ -62,7 +62,8 @@ public sealed class DatabaseTests
                 Assert.DoesNotContain(window.Database.Sources, s => window.Database.IsConnected(s));
                 Assert.False(File.Exists(Path.Combine(folder, "missing.db")), "Finding the connections made a SQLite file the folder names");
                 Assert.All(Explorer(window).Rows, r => Assert.DoesNotContain("database-test-secret", r.Title + r.Detail, StringComparison.Ordinal));
-                // The window is DB Deck on its header, and Find Action finds it by its older name too.
+                // The window is DB Deck on its header, as are its actions' group and its Tools submenu, and Find Action finds them by
+                // the older name too.
                 Assert.Contains("DB Deck", window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains(StyleClasses.ToolTitle) && t.Text is not null).Select(t => Ui.WordsOf(t)));
                 Assert.True(window.Perform(AppActions.FindAction));
                 Ui.Settle();
@@ -71,7 +72,10 @@ public sealed class DatabaseTests
                 Ui.Settle();
                 Assert.True(find.Rows.Any(a => a.Id == AppActions.ShowDatabase && a.Title.English == "DB Deck"),
                     $"Find Action, asked for database, lists no DB Deck: {string.Join(", ", find.Rows.Select(a => a.Title.English))}");
+                Assert.True(find.Rows.Any(a => a.Id == AppActions.DatabaseRun && a.Group.English == "DB Deck"),
+                    $"Find Action, asked for database, lists no action of DB Deck's group: {string.Join(", ", find.Rows.Select(a => $"{a.Title.English} [{a.Group.English}]"))}");
                 Ui.Press(window, "ESCAPE");
+                Assert.Contains("DB Deck", Ui.Submenu(window.MenuBar, "Tools").Items.OfType<NativeMenuItem>().Select(i => i.Header));
             });
             Flow.Step("opening a connection reads its tables and views, and a table its columns keys and indexes", () =>
             {
