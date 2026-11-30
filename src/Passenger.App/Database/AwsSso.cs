@@ -71,6 +71,20 @@ public static class AwsSso
         }
     }
 
+    /// <summary>Forgets the sign-in Passenger kept for a profile's session, and the role credentials held for the profile, so
+    /// a connection signing in by it asks the person again: whether one was kept, and whether the AWS CLI's own sign-in
+    /// to that session stays in its cache (which <c>aws sso logout</c> ends, never Passenger).</summary>
+    public static (bool Forgot, bool CliStays) SignOut(string profile, AwsSsoProfile sso)
+    {
+        bool kept = SystemCredentials.Read(CredentialService, sso.Key) is not null;
+        if (kept)
+        {
+            SystemCredentials.Forget(CredentialService, sso.Key);
+        }
+        AwsProfiles.Forget(profile);
+        return (kept, CliCached(sso) is not null);
+    }
+
     /// <summary>Signs a profile in through OIDC's device sign-in: Passenger registered with the portal, its page opened
     /// through <paramref name="browse"/> for the person to approve there, <paramref name="told"/> given the code the page
     /// shows, and the tokens kept once they approve; canceled, or refused there, nothing is kept.</summary>

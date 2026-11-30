@@ -47,9 +47,9 @@ public sealed class AspireGraph : Canvas
     /// <summary>The resources it shows, by their names and the names they show, in the AppHost's order.</summary>
     private IReadOnlyList<(string Name, string Shown)> drawn = [];
 
-    /// <summary>The graph as it is drawn, as a Mermaid flowchart to put in a document: each resource a node by the name it
-    /// shows, those it waits for or references to its left, a solid arrow for each wait and a dashed line for each
-    /// reference; none where it shows no resource.</summary>
+    /// <summary>The graph as it is drawn, as a Mermaid flowchart to put in a document (<see cref="Passenger.App.Mermaid"/>):
+    /// each resource a node by the name it shows, those it waits for or references to its left, a solid arrow for each wait
+    /// and a dashed line for each reference; none where it shows no resource.</summary>
     public string? Mermaid()
     {
         if (drawn.Count == 0)
@@ -60,8 +60,8 @@ public sealed class AspireGraph : Canvas
         System.Text.StringBuilder flowchart = new("flowchart RL\n");
         foreach ((string name, string shown) in drawn)
         {
-            ids[name] = $"r{ids.Count}";
-            flowchart.Append(CultureInfo.InvariantCulture, $"    {ids[name]}[\"{shown.Replace("\"", "#quot;", StringComparison.Ordinal)}\"]\n");
+            ids[name] = Passenger.App.Mermaid.Id('r', ids.Count);
+            flowchart.Append(CultureInfo.InvariantCulture, $"    {ids[name]}[{Passenger.App.Mermaid.Label(shown)}]\n");
         }
         foreach (AspireEdge edge in Edges)
         {

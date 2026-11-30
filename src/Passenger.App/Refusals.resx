@@ -743,9 +743,13 @@
     <value>AWS profile {profile} signs in through IAM Identity Center and has no sign-in that holds: choose Sign In… on its connection's menu</value>
     <comment>An AWS profile that signs in through IAM Identity Center has no sign-in that holds.</comment>
   </data>
+  <data name="NoSchemaDiagram" xml:space="preserve">
+    <value>No schema's diagram is shown: Show Schema Diagram draws one</value>
+    <comment>Copy Schema Diagram as Mermaid asked where no schema's diagram is the editor shown.</comment>
+  </data>
   <data name="NoBrowserSignIn" xml:space="preserve">
     <value>The chosen connection signs in through neither Microsoft Entra ID nor an AWS profile's IAM Identity Center</value>
-    <comment>Sign In asked of a connection that signs in by none of the sign-ins the person makes in their browser.</comment>
+    <comment>Sign In or Sign Out asked of a connection that signs in by none of the sign-ins the person makes in their browser.</comment>
   </data>
   <data name="AzureAccountUnchosen" xml:space="preserve">
     <value>Several Microsoft Entra ID accounts are signed in: choose the connection's account in its settings</value>

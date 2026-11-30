@@ -451,11 +451,15 @@ public sealed class DatabaseTableTab : IDatabaseTab
     {
         CellGrid cells = new() { Name = "DatabaseTabResults" };
         grid = cells;
-        ToolDropDown columns = new() { Name = "DatabaseFilterColumn" };
+        ToolDropDown columns = new() { Name = "DatabaseFilterColumn", [ShownWords.NameProperty] = DatabaseWords.FilterColumnName, [ShownWords.TipProperty] = DatabaseWords.FilterColumnName };
         ComboBoxItem[] comparisons = [.. new[] { (DatabaseFilters.Contains, DatabaseWords.FilterContains), (DatabaseFilters.EqualTo, DatabaseWords.FilterEqualsChoice),
             (DatabaseFilters.IsNull, DatabaseWords.FilterIsNullChoice), (DatabaseFilters.IsNotNull, DatabaseWords.FilterIsNotNullChoice) }
             .Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c.Item2, Tag = c.Item1 })];
-        ToolDropDown comparison = new() { Name = "DatabaseFilterOperator", ItemsSource = comparisons };
+        ToolDropDown comparison = new()
+        {
+            Name = "DatabaseFilterOperator", ItemsSource = comparisons,
+            [ShownWords.NameProperty] = DatabaseWords.FilterComparisonName, [ShownWords.TipProperty] = DatabaseWords.FilterComparisonName,
+        };
         comparison.SelectedItem = comparisons.FirstOrDefault(c => Equals(c.Tag, filter?.Operator)) ?? comparisons[0];
         TextBox value = SearchBox.Of(DatabaseWords.FilterValue, DatabaseWords.FilterValueName);
         value.Name = "DatabaseFilterValue";
@@ -472,6 +476,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Button clear = ToolButtons.Of(IconKeys.Close, DatabaseWords.ClearFilter);
         clear.Name = "DatabaseClearFilter";
         Button refresh = ToolButtons.Of(IconKeys.Rerun, DatabaseWords.ReadAgain);
+        refresh.Name = "DatabaseReadAgain";
         Button previous = ToolButtons.Of(IconKeys.ArrowUp, DatabaseWords.PreviousPage);
         previous.Name = "DatabasePreviousPage";
         Button next = ToolButtons.Of(IconKeys.ArrowDown, DatabaseWords.NextPage);
@@ -570,20 +575,25 @@ public sealed class DatabaseTableTab : IDatabaseTab
             }
         }
 
+        // Why each part of the bar cannot act now, which greys it and its item of More alike.
+        Words? WhyNotRead() => Busy ?? WhyNotLeavePage;
+        Words? WhyNotPrevious() => WhyNotRead() ?? (rows?.Offset > 0 ? null : Refusals.NoPreviousPage);
+        Words? WhyNotNext() => WhyNotRead() ?? (rows?.More == true ? null : Refusals.NoNextPage);
+        Words? WhyNotStop() => operation is null ? Refusals.DatabaseNotReading : null;
+
         // Every part of the bar as an item, so what a narrow bar lets go of is still a click away.
         MenuFlyout MoreMenu()
         {
-            Words? idle = operation is null && Valid ? null : Refusals.DatabaseBusy;
-            Words? leaving = idle ?? WhyNotLeavePage;
+            Words? leaving = WhyNotRead();
             MenuFlyout menu = new() { Placement = Avalonia.Controls.PlacementMode.BottomEdgeAlignedRight };
             foreach (Control item in new Control[]
             {
                 ListMenus.Item(DatabaseWords.ReadAgain, () => IdeErrors.Observe(LoadAsync(rows?.Offset ?? 0, filter)), leaving, IconKeys.Rerun),
                 ListMenus.Item(DatabaseWords.PreviousPage, () => IdeErrors.Observe(LoadAsync(Math.Max(0, (rows?.Offset ?? 0) - DatabaseClient.PageSize), filter)),
-                    leaving ?? (rows?.Offset > 0 ? null : Refusals.NoPreviousPage), IconKeys.ArrowUp),
+                    WhyNotPrevious(), IconKeys.ArrowUp),
                 ListMenus.Item(DatabaseWords.NextPage, () => IdeErrors.Observe(LoadAsync((rows?.Offset ?? 0) + DatabaseClient.PageSize, filter)),
-                    leaving ?? (rows?.More == true ? null : Refusals.NoNextPage), IconKeys.ArrowDown),
-                ListMenus.Item(DatabaseWords.StopReading, () => operation?.Cancel(), operation is null ? Refusals.DatabaseNotReading : null, IconKeys.Stop),
+                    WhyNotNext(), IconKeys.ArrowDown),
+                ListMenus.Item(DatabaseWords.StopReading, () => operation?.Cancel(), WhyNotStop(), IconKeys.Stop),
                 ListMenus.Keyed(ActionTitles.DatabaseExport, AppActions.DatabaseExport, () => request(AppActions.DatabaseExport), schema is null ? Refusals.DatabaseBusy : null),
                 ListMenus.Keyed(ActionTitles.DatabaseImport, AppActions.DatabaseImport, () => request(AppActions.DatabaseImport), WhyNotImport),
                 new Separator(),
@@ -611,13 +621,16 @@ public sealed class DatabaseTableTab : IDatabaseTab
             string? chosen = columns.SelectedItem as string ?? filter?.Column;
             columns.ItemsSource = schema?.Columns.Select(c => c.Name).ToArray() ?? [];
             columns.SelectedItem = chosen is not null && schema?.Columns.Any(c => c.Name == chosen) == true ? chosen : schema?.Columns.FirstOrDefault()?.Name;
-            foreach (Control control in new Control[] { columns, comparison, value, apply, clear, refresh, cells })
+            foreach (Control control in new Control[] { columns, comparison, value, cells })
             {
                 control.IsEnabled = idle;
             }
-            previous.IsEnabled = idle && rows?.Offset > 0;
-            next.IsEnabled = idle && rows?.More == true;
-            cancel.IsEnabled = operation is not null;
+            ToolButtons.Grey(refresh, WhyNotRead());
+            ToolButtons.Grey(previous, WhyNotPrevious());
+            ToolButtons.Grey(next, WhyNotNext());
+            ToolButtons.Grey(cancel, WhyNotStop());
+            ToolButtons.Grey(apply, WhyNotRead());
+            ToolButtons.Grey(clear, WhyNotRead());
             ToolButtons.Grey(add, WhyNotAddRow, ActionTips.Of(add));
             ToolButtons.Grey(delete, Busy ?? WhyNotEdited, ActionTips.Of(delete));
             ToolButtons.Grey(submit, WhyNotSubmit, ActionTips.Of(submit));

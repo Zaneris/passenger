@@ -28,6 +28,79 @@ public static class DiagramLayout
     /// <summary>The room between two lanes running through one gap.</summary>
     public const double Lane = 6;
 
+    /// <summary>A schema's diagram as Mermaid's entity-relationship diagram (<see cref="Mermaid"/>): each table an entity
+    /// shown by its name, its columns with their types, the primary key's marked PK and a foreign key's FK, one not null
+    /// said so, a name or type Mermaid cannot read as written said in its comment as written; and each foreign key a line
+    /// from the table it refers to, exactly one (or none, where its columns take null) to any, named by the key.</summary>
+    public static string MermaidOf(SchemaShape schema)
+    {
+        System.Text.StringBuilder text = new("erDiagram\n");
+        Dictionary<string, string> ids = new(StringComparer.Ordinal);
+        foreach (TableShape table in schema.Tables)
+        {
+            string id = ids[table.Name] = Mermaid.Id('e', ids.Count);
+            text.Append($"    {id}[{Mermaid.Label(table.Name)}]");
+            if (table.Columns.Count == 0)
+            {
+                text.Append('\n');
+                continue;
+            }
+            text.Append(" {\n");
+            HashSet<string> referring = [.. table.ForeignKeys.SelectMany(k => k.Columns)];
+            foreach (ColumnShape column in table.Columns)
+            {
+                bool primary = table.PrimaryKey.Contains(column.Name);
+                string keys = string.Join(", ", new[] { primary ? "PK" : null, referring.Contains(column.Name) ? "FK" : null }.OfType<string>());
+                (string type, string name) = (Mermaid.Word(column.Type), Mermaid.Word(column.Name));
+                string said = string.Join(", ", new[] { name != column.Name ? column.Name : null, type != column.Type ? column.Type : null,
+                    !column.Nullable && !primary ? "not null" : null }.OfType<string>());
+                text.Append($"        {type} {name}{(keys.Length > 0 ? " " + keys : string.Empty)}{(said.Length > 0 ? " " + Mermaid.Label(said) : string.Empty)}\n");
+            }
+            text.Append("    }\n");
+        }
+        foreach (TableShape table in schema.Tables)
+        {
+            foreach (ForeignKeyShape key in table.ForeignKeys.Where(k => k.ToSchema.Length == 0 || k.ToSchema == schema.Schema))
+            {
+                if (ids.TryGetValue(key.Table, out string? to))
+                {
+                    bool optional = key.Columns.Any(c => table.Columns.FirstOrDefault(column => column.Name == c) is not { Nullable: false });
+                    text.Append($"    {to} {(optional ? "|o" : "||")}--o{{ {ids[table.Name]} : {Mermaid.Label(key.Name)}\n");
+                }
+            }
+        }
+        return text.ToString();
+    }
+
+    /// <summary>The box an arrow key goes to from <paramref name="from"/>: of those whose middles stand that way
+    /// (<paramref name="across"/> and <paramref name="down"/> each -1, 0 or 1), the nearest, a step aside weighing twice a
+    /// step ahead; with none chosen, the first in reading order. Null where none stands that way.</summary>
+    public static DiagramBox? Toward(IReadOnlyList<DiagramBox> boxes, DiagramBox? from, int across, int down)
+    {
+        if (from is null)
+        {
+            return boxes.OrderBy(b => b.Y).ThenBy(b => b.X).FirstOrDefault();
+        }
+        (double x, double y) = Middle(from);
+        DiagramBox? best = null;
+        double nearest = double.MaxValue;
+        foreach (DiagramBox box in boxes)
+        {
+            (double bx, double by) = Middle(box);
+            double ahead = (bx - x) * across + (by - y) * down;
+            double aside = Math.Abs(across != 0 ? by - y : bx - x);
+            if (box == from || ahead <= 0 || ahead + 2 * aside >= nearest)
+            {
+                continue;
+            }
+            best = box;
+            nearest = ahead + 2 * aside;
+        }
+        return best;
+
+        static (double X, double Y) Middle(DiagramBox box) => (box.X + box.Width / 2, box.Y + box.Height / 2);
+    }
+
     public static (IReadOnlyList<DiagramBox> Boxes, IReadOnlyList<DiagramLine> Lines) Place(SchemaShape schema, Func<TableShape, double> width,
         IReadOnlyDictionary<string, (double X, double Y)>? moved = null)
     {

@@ -19,13 +19,9 @@ public partial class MainWindow
         DatabaseController controller = database = new DatabaseController(work, said => status.Text = said);
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
-            DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened);
-            // What the window asks runs where it was asked, on its chosen row, wherever the keys are.
-            view.ActionRequested += (_, action) =>
-            {
-                ActionContext now = actions!.Context();
-                Request(action, new ActionContext(now.File, now.Editor, view, Dock[ToolWindowIds.Database], now.Debugging));
-            };
+            DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened, id => RowMenuItem(id, DatabaseContext),
+                id => actions!.WhyNot(id, DatabaseContext()));
+            view.ActionRequested += (_, action) => Request(action, DatabaseContext());
             ActionButtons.ShowMarked(view, actions!);
             return view;
         }, Docking.ToolAnchor.RightTop)
@@ -107,7 +103,15 @@ public partial class MainWindow
         Add(AppActions.DatabaseConnectionRemove, ActionTitles.DatabaseConnectionRemove, RemoveDatabaseConnectionAsync,
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn());
         Add(AppActions.DatabaseOpenTable, ActionTitles.DatabaseOpenTable, OpenDatabaseTableAsync,
-            () => databaseExplorer?.Chosen is not { Table: not null } chosen ? Refusals.NoDatabaseTable : WhyNotOpened(chosen.Source) ?? PersonsOwn());
+            () => databaseExplorer?.Chosen is not { Table: not null } chosen ? Refusals.NoDatabaseTable : WhyNotOpened(chosen.Source) ?? PersonsOwn(),
+            // What a table holds, by the kind of its database: a Redis key's value, a collection's documents.
+            titled: _ => databaseExplorer?.Chosen is { Table: not null } chosen ? chosen.Source.Kind switch
+            {
+                DatabaseKind.Redis => DatabaseWords.OpenValue,
+                DatabaseKind.DynamoDb => DatabaseWords.OpenItems,
+                var kind when DatabaseKinds.HoldsDocuments(kind) => DatabaseWords.OpenDocuments,
+                _ => ActionTitles.DatabaseOpenTable,
+            } : ActionTitles.DatabaseOpenTable);
         Add(AppActions.DatabaseRefresh, ActionTitles.DatabaseRefresh, controller.RefreshAsync, () => Folder is null ? Refusals.NoFolder : null);
         Add(AppActions.DatabaseConnect, ActionTitles.DatabaseConnect, OpenChosenConnectionAsync,
             () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn());
@@ -119,6 +123,19 @@ public partial class MainWindow
         Add(AppActions.DatabaseScriptDrop, ActionTitles.DatabaseScriptDrop, () => ScriptIntoConsoleAsync(DdlScript.Drop), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 3));
         Add(AppActions.DatabaseDiagram, ActionTitles.DatabaseDiagram, ShowDiagramAsync, WhyNotSchema, menu: new MenuPlace("Tools/Database", 6, 0));
         Add(AppActions.DatabaseCompare, ActionTitles.DatabaseCompare, CompareSchemasAsync, WhyNotSchema, menu: new MenuPlace("Tools/Database", 6, 1));
+        // The diagram as drawn, for a document: Mermaid's entity-relationship diagram, which renders where Markdown does.
+        actions!.Add(new IdeAction(AppActions.DatabaseDiagramMermaid, ActionTitles.DatabaseDiagramMermaid, ActionGroups.Database, _ =>
+        {
+            if (Editors.Active?.DatabaseTab is SchemaDiagramTab diagram)
+            {
+                IdeErrors.Observe(CopyAsync(DiagramLayout.MermaidOf(diagram.Schema), DatabaseWords.CopiedDiagram(diagram.Schema.Tables.Count)));
+            }
+        })
+        {
+            WhyNot = _ => Editors.Active?.DatabaseTab is SchemaDiagramTab ? null : Refusals.NoSchemaDiagram,
+            Menus = [new MenuPlace("Tools/Database", 6, 2)],
+            Words = ["Export Schema Diagram as Mermaid", "erDiagram", "ER diagram"],
+        });
         actions!.Add(new IdeAction(AppActions.DatabaseRun, ActionTitles.DatabaseRun, ActionGroups.Database, _ => IdeErrors.Observe(RunSqlAsync()))
         {
             WhyNot = _ => Editors.Active is not { Language: var language } || !SqlConsole.Speaks(language) ? Refusals.NoSqlFile
@@ -172,6 +189,15 @@ public partial class MainWindow
                 : actions!.Work.Of(AppActions.DatabaseSignIn) is { } under ? ActionWork.Busy(under) : PersonsOwn(),
             Menus = [new MenuPlace("Tools/Database", 3, 2)],
             Words = ["AWS", "IAM Identity Center", "SSO", "aws sso login", "Azure", "Microsoft Entra ID", "az login"],
+        });
+        actions!.Add(new IdeAction(AppActions.DatabaseSignOut, ActionTitles.DatabaseSignOut, ActionGroups.Database, _ => IdeErrors.Observe(SignOutOfCloudAsync()))
+        {
+            WhyNot = _ => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection
+                : !CloudSignIns.SignsInToEntra(chosen) && (CloudSignIns.ProfileOf(chosen) is not { } profile || !AwsProfiles.SignsInThroughIdentityCenter(profile))
+                    ? Refusals.NoBrowserSignIn
+                : actions!.Work.Of(AppActions.DatabaseSignIn) is { } under ? ActionWork.Busy(under) : PersonsOwn(),
+            Menus = [new MenuPlace("Tools/Database", 3, 3)],
+            Words = ["Log Out", "Sign Off", "AWS", "IAM Identity Center", "SSO", "aws sso logout", "Azure", "Microsoft Entra ID", "az logout"],
         });
         Mark(AppActions.DatabaseReadOnly, ActionTitles.DatabaseReadOnly, DatabaseMark.ReadOnly);
         Mark(AppActions.DatabaseProduction, ActionTitles.DatabaseProduction, DatabaseMark.Production);
@@ -254,16 +280,18 @@ public partial class MainWindow
             })
             {
                 WhyNot = _ => ChosenConnection() is null ? Refusals.NoDatabaseConnection : PersonsOwn(),
+                IsChecked = _ => ChosenConnection()?.Mark == mark,
                 Menus = [new MenuPlace("Tools/Database", 3, mark == DatabaseMark.ReadOnly ? 0 : 1)],
             });
         }
 
-        void Add(string id, Words title, Func<Task> run, Func<Words?> why, MenuPlace? menu = null)
+        void Add(string id, Words title, Func<Task> run, Func<Words?> why, MenuPlace? menu = null, Func<ActionContext, Words>? titled = null)
         {
             actions!.Add(new IdeAction(id, title, ActionGroups.Database, _ => IdeErrors.Observe(run()))
             {
                 WhyNot = _ => controller.Busy ? Refusals.DatabaseBusy : why(),
                 Menus = [menu ?? new MenuPlace("Tools/Database", 0, 0)],
+                TitleIn = titled,
             });
         }
 
@@ -321,8 +349,7 @@ public partial class MainWindow
         {
             try
             {
-                await AwsSso.SignInAsync(profile, Browse, code => UiThread.Post(() => work.Say(DatabaseWords.ApproveAwsSignIn(code))),
-                    work.Stopping);
+                await AwsSso.SignInAsync(profile, Browse, code => UiThread.Post(() => SayCode(work, DatabaseWords.ApproveAwsSignIn(code), code)), work.Stopping);
                 work.Tell(true, DatabaseWords.SignedInToAws(profile));
             }
             catch (Exception failed) when (failed is InvalidOperationException or IOException or Amazon.Runtime.AmazonServiceException or Amazon.Runtime.AmazonClientException)
@@ -335,8 +362,23 @@ public partial class MainWindow
                 work.Tell(false, DatabaseWords.StoppedAwsSignIn(profile));
                 return;
             }
+            finally
+            {
+                databaseExplorer?.SayCode(null, null);
+            }
         }
         await controller.RefreshAsync();
+    }
+
+    /// <summary>A code a sign-in's page asks of the person, said as the work's stage and over DB Deck's tree, to copy.</summary>
+    private void SayCode(Working work, Words asked, string code)
+    {
+        work.Say(asked);
+        if (!work.IsStopped)
+        {
+            ShowToolWindow(ToolWindowIds.Database);
+            DatabaseExplorer.SayCode(asked, code);
+        }
     }
 
     /// <summary>Sign In for an Entra ID connection: Entra's page opened in the browser for the person to sign in there, a
@@ -352,7 +394,7 @@ public partial class MainWindow
             try
             {
                 string account = await AzureSignIn.SignInAsync(page => UiThread.Post(() => Browse(page)),
-                    code => UiThread.Post(() => work.Say(DatabaseWords.EnterEntraCode(code))), work.Stopping);
+                    code => UiThread.Post(() => SayCode(work, DatabaseWords.EnterEntraCode(code), code)), work.Stopping);
                 work.Tell(true, DatabaseWords.SignedInToEntra(account));
             }
             catch (IOException failed)
@@ -365,8 +407,48 @@ public partial class MainWindow
                 work.Tell(false, DatabaseWords.StoppedEntraSignIn);
                 return;
             }
+            finally
+            {
+                databaseExplorer?.SayCode(null, null);
+            }
         }
         await controller.RefreshAsync();
+    }
+
+    /// <summary>Where DB Deck's buttons, row menu and keys ask for an action: on its chosen row, wherever the keys are.</summary>
+    private ActionContext DatabaseContext()
+    {
+        ActionContext now = actions!.Context();
+        return new ActionContext(now.File, now.Editor, databaseExplorer, Dock[ToolWindowIds.Database], now.Debugging);
+    }
+
+    /// <summary>Sign Out: the sign-in Passenger keeps for the chosen connection forgotten, its Entra ID account's (every
+    /// account's where it names none) or its AWS profile's IAM Identity Center session's, so it asks the person again; the
+    /// connections read again, those found through the sign-in going with it, and what came of it said.</summary>
+    private async Task SignOutOfCloudAsync()
+    {
+        if (ChosenConnection() is not { } source || database is not { } controller)
+        {
+            return;
+        }
+        Words said;
+        if (CloudSignIns.SignsInToEntra(source))
+        {
+            IReadOnlyList<string> forgot = await AzureSignIn.SignOutAsync(source.SignIn?.Account);
+            said = forgot.Count == 0 ? DatabaseWords.NoEntraSignIn : DatabaseWords.SignedOutOfEntra(Plural.Listed([.. forgot.Select(Words.Verbatim)]));
+        }
+        else if (CloudSignIns.ProfileOf(source) is { } profile && AwsProfiles.IdentityCenterOf(profile) is { } session)
+        {
+            (bool forgot, bool cliStays) = AwsSso.SignOut(profile, session);
+            Words own = forgot ? DatabaseWords.SignedOutOfAws(profile) : DatabaseWords.NoAwsSignIn(profile);
+            said = cliStays ? DatabaseWords.AwsCliSignInStays(own) : own;
+        }
+        else
+        {
+            return;
+        }
+        await controller.RefreshAsync();
+        controller.Tell(said);
     }
 
     /// <summary>The connection of the explorer's chosen row.</summary>
@@ -622,7 +704,7 @@ public partial class MainWindow
         }
         string key = DatabaseController.DiagramKey(source, within, shape.Schema);
         SchemaDiagramTab tab = new(source, within, shape, read, table => IdeErrors.Observe(OpenTableAsync(source, within, new DatabaseTable(shape.Schema, table.Name))),
-            () => controller.DiagramPlaces(key), places => controller.KeepDiagramPlaces(key, places));
+            () => controller.DiagramPlaces(key), places => controller.KeepDiagramPlaces(key, places), action => Request(action));
         Editors.Activate(tab.Document);
     }
 

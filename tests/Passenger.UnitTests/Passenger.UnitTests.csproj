@@ -47,6 +47,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
+    <Compile Include="../../src/Passenger.App/Database/SqlPlaces.cs" Link="App/SqlPlaces.cs" />
     <Compile Include="../../src/Passenger.App/Database/DocumentShell.Text.cs" Link="App/DocumentShell.Text.cs" />
     <Compile Include="../../src/Passenger.App/Database/RedisCommands.Text.cs" Link="App/RedisCommands.Text.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlParameters.cs" Link="App/SqlParameters.cs" />
@@ -60,6 +61,7 @@
     <Compile Include="../../src/Passenger.App/Database/KnownHosts.cs" Link="App/KnownHosts.cs" />
     <Compile Include="../../src/Passenger.App/Database/SchemaCompare.cs" Link="App/SchemaCompare.cs" />
     <Compile Include="../../src/Passenger.App/Database/DiagramLayout.cs" Link="App/DiagramLayout.cs" />
+    <Compile Include="../../src/Passenger.App/Mermaid.cs" Link="App/Mermaid.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseFailures.cs" Link="App/DatabaseFailures.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Database/DatabaseWords.resx" WordsNamespace="Passenger.App.Database" />
     <EmbeddedResource Include="../../src/Passenger.App/Database/DatabaseWords.resx" LogicalName="Passenger.App.Database.DatabaseWords.resources" WordsNamespace="Passenger.App.Database" />

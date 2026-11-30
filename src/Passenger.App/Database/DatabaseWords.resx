@@ -548,6 +548,34 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Signed in to Microsoft Entra ID as {account}</value>
     <comment>What Sign In came to for Microsoft Entra ID.</comment>
   </data>
+  <data name="CopiedDiagram" xml:space="preserve">
+    <value>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</value>
+    <comment>The status bar once Copy Schema Diagram as Mermaid put the diagram shown on the clipboard, and how many tables it draws.</comment>
+  </data>
+  <data name="CopyCode" xml:space="preserve">
+    <value>Copy Code</value>
+    <comment>A link beside the code a sign-in's page in the browser asks for, which puts the code on the clipboard.</comment>
+  </data>
+  <data name="SignedOutOfEntra" xml:space="preserve">
+    <value>Signed out of Microsoft Entra ID as {accounts}: a connection signing in by it asks you to sign in again</value>
+    <comment>What Sign Out came to for Microsoft Entra ID: {accounts} lists the accounts Passenger forgot.</comment>
+  </data>
+  <data name="NoEntraSignIn" xml:space="preserve">
+    <value>Passenger keeps no Microsoft Entra ID sign-in for this connection's account</value>
+    <comment>What Sign Out came to for Microsoft Entra ID where Passenger kept none.</comment>
+  </data>
+  <data name="SignedOutOfAws" xml:space="preserve">
+    <value>Signed out of AWS profile {profile}'s IAM Identity Center session: a connection signing in by it asks you to sign in again</value>
+    <comment>What Sign Out came to for an AWS profile.</comment>
+  </data>
+  <data name="NoAwsSignIn" xml:space="preserve">
+    <value>Passenger keeps no IAM Identity Center sign-in for AWS profile {profile}</value>
+    <comment>What Sign Out came to for an AWS profile where Passenger kept none.</comment>
+  </data>
+  <data name="AwsCliSignInStays" xml:space="preserve">
+    <value>{said}. The AWS CLI's own sign-in to it stays until aws sso logout</value>
+    <comment>What Sign Out came to for an AWS profile the AWS CLI is signed in to as well, which Passenger never ends: {said} is what came of Passenger's own.</comment>
+  </data>
   <data name="StoppedEntraSignIn" xml:space="preserve">
     <value>Stopped signing in to Microsoft Entra ID</value>
     <comment>Sign In for Microsoft Entra ID stopped.</comment>
@@ -750,6 +778,34 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Manual commit</value>
     <comment>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</comment>
   </data>
+  <data name="ConsoleConnectionName" xml:space="preserve">
+    <value>Connection</value>
+    <comment>A query console's connection drop-down, as a screen reader names it.</comment>
+  </data>
+  <data name="ConsoleConnectionTip" xml:space="preserve">
+    <value>The database this file's SQL runs against</value>
+    <comment>The tip of a query console's connection drop-down.</comment>
+  </data>
+  <data name="NoConsoleConnection" xml:space="preserve">
+    <value>Choose a connection</value>
+    <comment>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</comment>
+  </data>
+  <data name="ConsoleCommitName" xml:space="preserve">
+    <value>Commit</value>
+    <comment>A query console's commit drop-down (Auto-commit or Manual commit), as a screen reader names it.</comment>
+  </data>
+  <data name="ConsoleCommitTip" xml:space="preserve">
+    <value>Whether each statement commits as it runs, or statements wait in a transaction until Commit or Roll Back</value>
+    <comment>The tip of a query console's commit drop-down.</comment>
+  </data>
+  <data name="FilterColumnName" xml:space="preserve">
+    <value>Column to filter by</value>
+    <comment>A table tab's drop-down of the column its filter reads, as a screen reader names it and its tip.</comment>
+  </data>
+  <data name="FilterComparisonName" xml:space="preserve">
+    <value>How the column is compared</value>
+    <comment>A table tab's drop-down of its filter's comparison (Contains, Equals, Is NULL), as a screen reader names it and its tip.</comment>
+  </data>
   <data name="NotRun" xml:space="preserve">
     <value>Not run.</value>
     <comment>On a query console's bar where the person did not agree to run, or gave no parameters.</comment>
@@ -912,37 +968,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>SQL Scripts</value>
     <comment>DB Deck's submenu of scripts made from an object's definition.</comment>
   </data>
-  <data name="CreateScript" xml:space="preserve">
-    <value>Create</value>
-    <comment>DB Deck's SQL Scripts submenu: a CREATE script of the object.</comment>
-  </data>
-  <data name="AlterScript" xml:space="preserve">
-    <value>Alter</value>
-    <comment>DB Deck's SQL Scripts submenu: an ALTER script of the object.</comment>
-  </data>
-  <data name="DropScript" xml:space="preserve">
-    <value>Drop</value>
-    <comment>DB Deck's SQL Scripts submenu: a DROP script of the object.</comment>
-  </data>
-  <data name="ReadOnlyMark" xml:space="preserve">
-    <value>Read-Only</value>
-    <comment>DB Deck's menu on a connection: marks it read-only.</comment>
-  </data>
-  <data name="ProductionMark" xml:space="preserve">
-    <value>Production</value>
-    <comment>DB Deck's menu on a connection: marks it production, asking before a change.</comment>
-  </data>
   <data name="EditConnection" xml:space="preserve">
     <value>Edit Connection…</value>
     <comment>DB Deck's menu on a connection: its settings.</comment>
-  </data>
-  <data name="RenameConnection" xml:space="preserve">
-    <value>Rename Connection…</value>
-    <comment>DB Deck's menu on a connection: a name for it.</comment>
-  </data>
-  <data name="RemoveConnection" xml:space="preserve">
-    <value>Remove Connection</value>
-    <comment>DB Deck's menu on a connection: forgets it.</comment>
   </data>
   <data name="CopyName" xml:space="preserve">
     <value>Copy Name</value>

@@ -49,6 +49,28 @@ public sealed class SqlTextTests
                 "UPDATE accounts SET balance=10--1 WHERE id=1; -- note\n/*!40101 SET NAMES utf8 */;\nSELECT 1 /*! INTO OUTFILE 'x' */",
                 ["UPDATE accounts SET balance=10--1 WHERE id=1", "/*!40101 SET NAMES utf8 */", "SELECT 1 /*! INTO OUTFILE 'x' */"]),
         }, row => Assert.Equal(row.Runs, SqlText.Runs(row.Sql, row.Kind)), row => row.Holds);
+        // The statement at a long script's caret, read from a start standing before what changed, is the whole script's.
+        foreach (DatabaseKind kind in (DatabaseKind[])[DatabaseKind.Postgres, DatabaseKind.MySql, DatabaseKind.SqlServer])
+        {
+            Random random = new(2406 + (int)kind);
+            string[] parts = ["SELECT 1;", " -- a; b\n", "'c;d'", "/* e; */", "\n", "INSERT INTO t VALUES ('f');", " BEGIN", " END;", ";", "x", "\nGO\n", "# g;\n"];
+            Passenger.Text.TextDocument script = new(string.Concat(Enumerable.Range(0, 2000).Select(_ => parts[random.Next(parts.Length)])));
+            SqlPlaces places = SqlPlaces.Of(script);
+            for (int step = 0; step < 400; step++)
+            {
+                if (step % 2 == 0)
+                {
+                    int at = random.Next(script.Snapshot.Length + 1);
+                    script.Rewrite(at, Math.Min(random.Next(6), script.Snapshot.Length - at), parts[random.Next(parts.Length)]);
+                }
+                string whole = script.Snapshot.ToString();
+                int caret = random.Next(whole.Length + 1);
+                (int from, string read) = places.Around(caret, kind);
+                (int Start, int End)? near = SqlText.At(read, kind, caret - from) is { } found ? (found.Start + from, found.End + from) : null;
+                Assert.True(whole.AsSpan(from).StartsWith(read) && near == SqlText.At(whole, kind, caret),
+                    $"{kind}, seed {2406 + (int)kind}, step {step}: the statement at {caret} read from {from} is {near}, the whole script's {SqlText.At(whole, kind, caret)}");
+            }
+        }
         Cases.Each(new (string Holds, string Sql, int Caret, string? At)[]
         {
             ("the statement the caret stands in", "SELECT 1;\nSELECT 2;\nSELECT 3;", 12, "SELECT 2;"),
@@ -468,5 +490,26 @@ public sealed class SqlTextTests
             new Dictionary<string, (double X, double Y)> { ["orders"] = (400, 300) });
         Assert.Equal((400d, 300d), (left.Single(b => b.Table.Name == "orders").X, left.Single(b => b.Table.Name == "orders").Y));
         Assert.Equal([(400d, 361d), (128d, 361d), (128d, 37d), (100d, 37d)], Assert.Single(moved).Points);
+        // The arrows go to the nearest box that way, a step aside weighing twice one ahead; none chosen yet, to the first.
+        (IReadOnlyList<DiagramBox> three, _) = DiagramLayout.Place(new SchemaShape(DatabaseKind.Postgres, "public", [orders, products, reviews], []), _ => 100);
+        DiagramBox Box(string table) => three.Single(b => b.Table.Name == table);
+        Assert.Equal(["products", "orders", "reviews", "orders", "products", null],
+            new (DiagramBox? From, int Across, int Down)[] { (null, 1, 0), (Box("products"), 1, 0), (Box("orders"), 0, 1), (Box("reviews"), 0, -1), (Box("orders"), -1, 0), (Box("products"), -1, 0) }
+                .Select(arrow => DiagramLayout.Toward(three, arrow.From, arrow.Across, arrow.Down)?.Table.Name));
+        // Copied as Mermaid, each table an entity, each key a line from the table it refers to, what Mermaid cannot read said as written.
+        Assert.Equal("""
+            erDiagram
+                e0["orders"] {
+                    integer id PK
+                    integer product_id FK
+                }
+                e1["products"] {
+                    integer id PK
+                    varchar(40) name "not null"
+                    numeric(6_2) price "numeric(6,2)"
+                }
+                e1 |o--o{ e0 : "orders_product"
+
+            """.ReplaceLineEndings("\n"), DiagramLayout.MermaidOf(new SchemaShape(DatabaseKind.Postgres, "public", [orders, products], [])));
     }
 }

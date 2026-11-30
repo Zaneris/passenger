@@ -460,6 +460,14 @@
     <value>Sign In…</value>
     <comment>The title of the action app.database.signIn, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DatabaseDiagramMermaid" xml:space="preserve">
+    <value>Copy Schema Diagram as Mermaid</value>
+    <comment>The title of the action app.database.diagramMermaid, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseSignOut" xml:space="preserve">
+    <value>Sign Out</value>
+    <comment>The title of the action app.database.signOut, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="DatabaseReadOnly" xml:space="preserve">
     <value>Read-Only Connection</value>
     <comment>The title of the action app.database.readOnly, as the menus, Find Action and its tips show it.</comment>

@@ -18,8 +18,8 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.Database, ReadOnly = true), Description(
         "DB Deck's connections, read-only. Alone: each connection with its kind, database and where it was found. " +
-        "With connection (its name): its databases and each schema's tables, views and routines; with table too ([schema.]name), " +
-        "its columns, keys, indexes and triggers; with sql, a query's rows (at most rows; MongoDB's in its shell's words, db.orders.find({…})), a statement that changes data or schema " +
+        "With connection (its name): its databases and each schema's tables, views and routines; with table too ([schema.]name, or a routine's), " +
+        "its columns, keys, indexes and triggers, and a view's, routine's or trigger's definition; with sql, a query's rows (at most rows; MongoDB's in its shell's words, db.orders.find({…})), a statement that changes data or schema " +
         "or begins or ends a transaction refused. database reads another database of the connection's server.")]
     public Task<object> Database(string? connection = null, string? database = null, string? table = null, string? sql = null, int rows = 100,
         CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
@@ -50,7 +50,7 @@ public sealed partial class PassengerTools
         AgentCall.Say($"Reading {named.Name}");
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
         return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, cancel), cancel)
-            : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, cancel), cancel)
+            : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, mask, cancel), cancel)
             : await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel);
     });
 
@@ -65,18 +65,33 @@ public sealed partial class PassengerTools
             [.. s.Objects.Where(o => o.Kind == DatabaseObjectKind.Routine).Select(o => o.Detail.Length > 0 ? $"{o.Name} ({o.Detail})" : o.Name)]))]);
     }
 
-    /// <summary>A table's or view's columns, keys, indexes and triggers, found by its name with or without its schema.</summary>
-    private static async Task<object> DescribeAsync(DatabaseSource source, string table, CancellationToken cancel)
+    /// <summary>A table's or view's columns, keys, indexes and triggers, or a routine, found by its name with or without its
+    /// schema; a view's, routine's and trigger's definition as Show DDL reads it, where its database speaks SQL.</summary>
+    private static async Task<object> DescribeAsync(DatabaseSource source, string table, Func<string, string> mask, CancellationToken cancel)
     {
         IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)> schemas = await Reading(() => DatabaseClient.ObjectsAsync(source, cancel), source);
-        DatabaseObject[] objects = [.. schemas.SelectMany(s => s.Objects).Where(o => o.Kind is DatabaseObjectKind.Table or DatabaseObjectKind.View)];
+        DatabaseObject[] objects = [.. schemas.SelectMany(s => s.Objects).Where(o => o.Kind is DatabaseObjectKind.Table or DatabaseObjectKind.View or DatabaseObjectKind.Routine)];
         DatabaseObject found = objects.FirstOrDefault(o => o.Schema.Length > 0 && $"{o.Schema}.{o.Name}" == table) ?? objects.FirstOrDefault(o => o.Name == table)
             ?? objects.FirstOrDefault(o => $"{o.Schema}.{o.Name}".Equals(table, StringComparison.OrdinalIgnoreCase) || o.Name.Equals(table, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidOperationException($"{source.Database} has no table or view {table}");
+            ?? throw new InvalidOperationException($"{source.Database} has no table, view or routine {table}");
+        string name = found.Schema.Length > 0 ? $"{found.Schema}.{found.Name}" : found.Name;
+        bool defined = DatabaseKinds.SpeaksSql(source.Kind);
+        async Task<string?> Definition(DatabaseObjectRef of) => defined ? mask(await Reading(() => DatabaseDdl.ReadAsync(source, of, cancel), source)) : null;
+        if (found.Kind == DatabaseObjectKind.Routine)
+        {
+            return new DatabaseTableInfo(name, found.Detail.Length > 0 ? found.Detail : "routine", [], [], [], [],
+                await Definition(new DatabaseObjectRef(DatabaseObjectKind.Routine, found.Schema, found.Name, Detail: found.Detail)));
+        }
         DatabaseSchema schema = await Reading(() => DatabaseClient.SchemaAsync(source, new DatabaseTable(found.Schema, found.Name), cancel), source);
-        return new DatabaseTableInfo(found.Schema.Length > 0 ? $"{found.Schema}.{found.Name}" : found.Name, found.Kind == DatabaseObjectKind.View ? "view" : "table",
+        List<DatabaseTriggerInfo> triggers = [];
+        foreach (DatabasePart trigger in schema.Triggers)
+        {
+            triggers.Add(new DatabaseTriggerInfo(trigger.Name, trigger.Said, await Definition(new DatabaseObjectRef(DatabaseObjectKind.Trigger, found.Schema, trigger.Name, found.Name))));
+        }
+        return new DatabaseTableInfo(name, found.Kind == DatabaseObjectKind.View ? "view" : "table",
             [.. schema.Columns.Select(c => new DatabaseColumnInfo(c.Name, c.Type, c.Nullable ? null : false, c.Primary ? true : null, c.Generated ? true : null))],
-            schema.Keys, [.. schema.Indexes.Select(i => i.Said)], [.. schema.Triggers.Select(t => $"{t.Name} · {t.Said}")]);
+            schema.Keys, [.. schema.Indexes.Select(i => i.Said)], triggers,
+            found.Kind == DatabaseObjectKind.View ? await Definition(new DatabaseObjectRef(DatabaseObjectKind.View, found.Schema, found.Name)) : null);
     }
 
     /// <summary>A query's results, each statement's rows to <paramref name="most"/> within what an answer holds, a value in a
@@ -171,9 +186,12 @@ public sealed record DatabaseHolds(string Database, IReadOnlyList<string> Databa
 /// <summary>A schema's tables, views and routines by name.</summary>
 public sealed record DatabaseSchemaInfo(string Schema, IReadOnlyList<string> Tables, IReadOnlyList<string> Views, IReadOnlyList<string> Routines);
 
-/// <summary>A table or view: its name, kind, columns, keys, indexes and triggers.</summary>
+/// <summary>A table, view or routine: its name, kind, columns, keys, indexes and triggers, and a view's or routine's definition.</summary>
 public sealed record DatabaseTableInfo(string Name, string Kind, IReadOnlyList<DatabaseColumnInfo> Columns, IReadOnlyList<string> Keys, IReadOnlyList<string> Indexes,
-    IReadOnlyList<string> Triggers);
+    IReadOnlyList<DatabaseTriggerInfo> Triggers, string? Definition);
+
+/// <summary>A trigger: its name, when it fires, and its definition.</summary>
+public sealed record DatabaseTriggerInfo(string Name, string When, string? Definition);
 
 /// <summary>A column: its name and type, false where it takes no null, and whether it is in the primary key or generated.</summary>
 public sealed record DatabaseColumnInfo(string Name, string Type, bool? Nullable, bool? Primary, bool? Generated);

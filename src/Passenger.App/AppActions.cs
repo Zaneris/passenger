@@ -259,6 +259,8 @@ public static class AppActions
     public const string DatabaseExpire = "app.database.expire";
     // A connection's AWS profile signed in through IAM Identity Center: no key of Rider's.
     public const string DatabaseSignIn = "app.database.signIn";
+    // Its sign-in, or a connection's Entra ID account's, forgotten as Passenger kept it: no key of Rider's.
+    public const string DatabaseSignOut = "app.database.signOut";
     // A connection marked read-only or production: no key of Rider's.
     public const string DatabaseReadOnly = "app.database.readOnly";
     public const string DatabaseProduction = "app.database.production";
@@ -269,6 +271,8 @@ public static class AppActions
     // A schema's tables drawn as a diagram, and two schemas compared into a script: no key of Rider's for either.
     public const string DatabaseDiagram = "app.database.diagram";
     public const string DatabaseCompare = "app.database.compare";
+    // The diagram shown copied as Mermaid's text, as Aspire's graph is: no key of Rider's.
+    public const string DatabaseDiagramMermaid = "app.database.diagramMermaid";
     public const string CopyAsCsv = "app.table.copyAsCsv";
     public const string CopyAsTsv = "app.table.copyAsTsv";
     public const string CopyAsJson = "app.table.copyAsJson";

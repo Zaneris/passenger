@@ -1,9 +1,11 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Passenger.App;
@@ -62,8 +64,7 @@ public sealed class DatabaseTests
                 Assert.DoesNotContain(window.Database.Sources, s => window.Database.IsConnected(s));
                 Assert.False(File.Exists(Path.Combine(folder, "missing.db")), "Finding the connections made a SQLite file the folder names");
                 Assert.All(Explorer(window).Rows, r => Assert.DoesNotContain("database-test-secret", r.Title + r.Detail, StringComparison.Ordinal));
-                // The window is DB Deck on its header, as are its actions' group and its Tools submenu, and Find Action finds them by
-                // the older name too.
+                // DB Deck heads the window, its actions' group and its Tools submenu, and Find Action finds them by the older name too.
                 Assert.Contains("DB Deck", window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains(StyleClasses.ToolTitle) && t.Text is not null).Select(t => Ui.WordsOf(t)));
                 Assert.True(window.Perform(AppActions.FindAction));
                 Ui.Settle();
@@ -129,6 +130,10 @@ public sealed class DatabaseTests
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 100, "the first page of Products among the editors");
                 Assert.DoesNotContain(window.EditorArea.Active, window.EditorArea.Documents);
                 Assert.True(Data(window)!.Rows!.More);
+                // The bar greys what cannot act on the first page saying why, as its More menu does.
+                Button previous = Tab<Button>(window, "DatabasePreviousPage");
+                Assert.True(!previous.IsEnabled && ToolTip.GetTip(previous) is string why && why.Contains(Refusals.NoPreviousPage.Shown, StringComparison.Ordinal),
+                    $"Previous Page on the first page: enabled {previous.IsEnabled}, its tip {ToolTip.GetTip(previous)}");
                 Ui.Click(Tab<Button>(window, "DatabaseNextPage"));
                 Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 5, Offset: 100 }, "the second page of Products");
                 Assert.True(window.Perform(AppActions.DatabaseOpenTable));
@@ -231,6 +236,10 @@ public sealed class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.Active?.Path == PathNames.Canonical(console) && window.EditorArea.ActiveGroup.Console is not null, "Shop's console with its results under it");
                 Assert.True(window.EditorArea.ActiveGroup.SideUnder, "A console's results stand beside its SQL, not under it");
+                // Before anything runs, its Output tab says what fills it, and its drop-downs are named for a screen reader.
+                Passenger.App.ToolWindows.EmptyState idle = Tab<Passenger.App.ToolWindows.EmptyState>(window, "ConsoleNoOutput");
+                Assert.True(idle.IsEffectivelyVisible && idle.Text == DatabaseWords.ConsoleIdle.Shown, $"A console's Output tab before a run says {(idle.IsEffectivelyVisible ? idle.Text : "nothing")}");
+                Assert.Equal(["Connection", "Commit"], new[] { "ConsoleConnection", "ConsoleCommit" }.Select(n => AutomationProperties.GetName(Tab<ComboBox>(window, n))));
                 CodeEditor editor = window.EditorArea.CodeEditor;
                 editor.Selections = SelectionSet.Single(5);
                 string keys = window.Actions.Keymap.ShortcutsFor(AppActions.KeysIn(AppActions.DatabaseRun))[0].First.Notation();
@@ -312,6 +321,43 @@ public sealed class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseScriptAlter), "Generate Alter Script did not run");
                 Ui.WaitFor(() => !window.Database.Busy && editor.Document.Snapshot.ToString().Contains("DROP VIEW", StringComparison.Ordinal), () => window.Database.Said.English);
                 Assert.EndsWith("DROP VIEW \"Cheap\";\nCREATE VIEW Cheap AS SELECT * FROM Products WHERE Id < 3;\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+                // An agent reads a view's and a trigger's definition as Show DDL does.
+                Passenger.App.Mcp.PassengerTools tools = new(window);
+                Passenger.App.Mcp.DatabaseTableInfo cheap = Assert.IsType<Passenger.App.Mcp.DatabaseTableInfo>(Ui.Await(tools.Database(connection: "Shop", table: "Cheap"), "an agent's read of Cheap"));
+                Assert.Equal(("view", "CREATE VIEW Cheap AS SELECT * FROM Products WHERE Id < 3;\n"), (cheap.Kind, cheap.Definition));
+                Passenger.App.Mcp.DatabaseTableInfo ordered = Assert.IsType<Passenger.App.Mcp.DatabaseTableInfo>(Ui.Await(tools.Database(connection: "Shop", table: "Orders"), "an agent's read of Orders"));
+                Assert.StartsWith("CREATE TRIGGER Noted AFTER INSERT ON Orders", Assert.Single(ordered.Triggers).Definition, StringComparison.Ordinal);
+            });
+            Flow.Step("the schema diagram chooses a table by the arrows, the nearest that way, copies as Mermaid and opens a table on Enter", () =>
+            {
+                Passenger.App.Workspace.OpenDocument console = window.EditorArea.Active!;
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
+                Assert.True(window.Perform(AppActions.DatabaseDiagram), "Show Schema Diagram did not run");
+                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTab is SchemaDiagramTab { Shown.Panel.Boxes.Count: > 0 }, () => window.Database.Said.English);
+                SchemaDiagramTab diagram = (SchemaDiagramTab)window.EditorArea.Active!.DatabaseTab!;
+                DiagramCanvas canvas = diagram.Shown!;
+                canvas.Focus();
+                List<string?> chosen = [];
+                foreach (string key in (string[])["RIGHT", "RIGHT", "RIGHT", "LEFT"])
+                {
+                    Ui.Press(window, key);
+                    chosen.Add(canvas.Chosen);
+                }
+                Assert.Equal(["Products", "Orders", "Orders", "Products"], chosen);
+                // Copied as Mermaid, as Aspire's graph is: a table an entity, a foreign key a line from the table it refers to.
+                Ui.Click(window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DatabaseDiagramMermaid));
+                string mermaid = window.Copied.FirstOrDefault().Text ?? string.Empty;
+                Assert.True(mermaid.StartsWith("erDiagram\n", StringComparison.Ordinal) && mermaid.Contains("[\"Products\"] {", StringComparison.Ordinal)
+                    && System.Text.RegularExpressions.Regex.IsMatch(mermaid, "\n    e[01] \\|o--o\\{ e[01] : "), $"The diagram copied as Mermaid: {mermaid}");
+                canvas.Focus();
+                Ui.Press(window, "RIGHT");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => Data(window) is { Reading: false, Table.Name: "Orders" }, () => window.Database.Said.English);
+                window.EditorArea.Close(window.EditorArea.Active!);
+                window.EditorArea.Close(diagram.Document);
+                window.EditorArea.Activate(console);
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
             });
             Flow.Step("a statement's parameters are asked for before it runs and remembered, a file runs whole to its first failure, and the history runs one again", () =>
             {
@@ -651,9 +697,17 @@ public sealed class DatabaseTests
             {
                 ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
-                Ui.ChooseFromMenu(tree, "Production");
+                Ui.ChooseFromMenu(tree, "Production Connection");
                 Assert.Equal(DatabaseMark.Production, window.Database.Sources.Single(s => s.Name == "Shop").Mark);
                 Assert.Equal(DatabaseMark.Production, Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop").Mark);
+                // The row's menu is its actions': the mark ticked, F2 and Delete beside Edit and Remove; Stop, idle, greyed saying why.
+                Assert.True(RowMenuItem(window, "Production Connection").Ticked, "The connection's menu does not tick Production Connection on a production connection");
+                Assert.False(RowMenuItem(window, "Read-Only Connection").Ticked, "The connection's menu ticks Read-Only Connection on a production connection");
+                Assert.Equal(Key.F2, RowMenuItem(window, "Edit Database Connection…").Key);
+                Assert.Equal(ListKeys.RemoveKey, RowMenuItem(window, "Remove Database Connection…").Key);
+                Button stop = Explorer(window).GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DatabaseCancel);
+                Assert.False(stop.IsEnabled, "DB Deck's Stop is enabled with nothing running");
+                Assert.Contains(Refusals.NoDatabaseOperation.Shown, ToolTip.GetTip(stop) as string ?? string.Empty, StringComparison.Ordinal);
                 Ui.ChooseFromMenu(tree, "Open Query Console");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console is not null, "Shop's console");
                 Assert.Equal(DatabaseMark.Production, window.EditorArea.MarkOf!(window.EditorArea.Active!));
@@ -698,6 +752,11 @@ public sealed class DatabaseTests
                 Assert.False(Field<TextBox>("DatabasePassword").RevealPassword);
                 Ui.ClickButton(dialog, "Connect");
                 Assert.True(dialog.IsVisible, "The dialog closed with no host or database");
+                // Why stands where every dialog's problem does, at its footer's start, said as one.
+                TextBlock problem = Field<TextBlock>("DatabaseConnectionError");
+                Assert.True(problem.IsVisible && problem.Classes.Contains(StyleClasses.Error)
+                    && problem.GetVisualAncestors().OfType<Border>().Any(b => b.Classes.Contains(StyleClasses.FooterBar)),
+                    $"The connection dialog said why it did not connect ({problem.Text}) outside its footer's problem place");
                 Field<ComboBox>("DatabaseProvider").SelectedIndex = (int)DatabaseKind.SqlServer;
                 Assert.Equal(1433m, Field<NumericUpDown>("DatabasePort").Value);
                 Field<ComboBox>("DatabaseProvider").SelectedIndex = (int)DatabaseKind.Postgres;
@@ -809,8 +868,12 @@ public sealed class DatabaseTests
                 Assert.Equal("a", own.Results[0].Sets[0].Cell(0, 0));
                 Assert.True(window.Perform(AppActions.DatabaseCommit), "Commit did not run");
                 Ui.WaitFor(() => !own.InTransaction && !own.Running, () => own.Said.English);
+                // F2 on the connection's row edits it, as its menu says.
+                ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == made.Id));
-                Assert.True(window.Perform(AppActions.DatabaseConnectionEdit), "Edit Database Connection did not run");
+                Ui.Settle();
+                Ui.Click(tree.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext == tree.SelectedItem));
+                Ui.Press(window, "F2");
                 dialog = AskedConnection();
                 Field<TextBox>(dialog, "DatabaseConnectionString").Text = "Data Source=b.db;Foreign Keys=True";
                 Ui.ClickButton(dialog, "Save and Connect");
@@ -830,10 +893,18 @@ public sealed class DatabaseTests
                 Assert.NotNull(window.Folder);
                 Assert.Contains("FOREIGN KEY", own.Said.English, StringComparison.Ordinal);
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                // Delete on its row removes it, as its menu says, once asked.
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == made.Id));
-                Assert.True(window.Perform(AppActions.DatabaseConnectionRemove), "Remove Database Connection did not run");
+                Ui.Settle();
+                Ui.Click(tree.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext == tree.SelectedItem));
+                Ui.Press(window, OperatingSystem.IsMacOS() ? "BACK_SPACE" : "DELETE");
                 Ui.ClickButton(Confirm(window), "Remove");
                 Ui.WaitFor(() => window.Database.Find(made.Id) is null, "the Shop made by hand removed");
+                // Its console, its connection gone, says to choose one where it showed an empty box.
+                window.EditorArea.Activate(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, own.Path)));
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == own, "the console of the Shop made by hand, its connection removed");
+                ComboBox connection = Tab<ComboBox>(window, "ConsoleConnection");
+                Assert.Equal((null, DatabaseWords.NoConsoleConnection.Shown), (connection.SelectedItem, connection.PlaceholderText));
             });
             Flow.Step("a DuckDB file of the folder opens down to its table's columns, and the folder's CSV reads through it as a table and in its console", () =>
             {
@@ -862,6 +933,9 @@ public sealed class DatabaseTests
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 3, () => $"sales.csv's rows among the editors ({window.Database.Said})");
                 Assert.NotNull(Data(window)!.WhyNotEdited?.Shown);
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "stock.duckdb"));
+                // Its menu greys what DuckDB's connection refuses, saying why, where it offered it.
+                Assert.Equal((false, Refusals.NoSchemaReads(DatabaseKinds.Title(DatabaseKind.DuckDb)).Shown), RowMenuItem(window, "Show Schema Diagram") is var diagram
+                    ? (diagram.Enabled, diagram.Why) : default);
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "stock.duckdb's console");
                 Run(window, "SELECT s.item, s.sold * k.count AS worth FROM 'data/sales.csv' s JOIN stock k USING (item) ORDER BY 1;");
@@ -930,6 +1004,12 @@ public sealed class DatabaseTests
                     Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.DatabaseConnect)?.Stage.English.StartsWith($"Downloading {DatabaseWords.DuckDbEngineFor(DuckDbNative.Rid).English}", StringComparison.Ordinal) == true
                         || opening.IsCompleted, "the open's work to say it is downloading DuckDB's engine", TimeSpan.FromMinutes(1));
                     Assert.False(opening.IsCompleted, $"stock.duckdb's open ended before it downloaded its engine: {window.Database.Said}");
+                    // Meanwhile another row's chevron, Right or Enter is refused saying why, and Stop is there to end the read.
+                    DatabaseNode missing = Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Missing");
+                    Ui.Await(Explorer(window).ToggleAsync(missing), "Missing's open to be refused while stock.duckdb's runs");
+                    Assert.Equal(Refusals.DatabaseBusy.Shown, window.Database.Said.English);
+                    Assert.True(Explorer(window).GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DatabaseCancel).IsEnabled,
+                        "DB Deck's Stop is greyed while a read runs");
                     Assert.True(window.Perform(AppActions.DatabaseCancel), "Stop Database Operation did not run");
                     github.Let();
                     Ui.Await(opening, "stock.duckdb's open to end at Stop as its engine downloaded");
@@ -971,6 +1051,27 @@ public sealed class DatabaseTests
     }
 
     private static DatabaseExplorer Explorer(MainWindow window) => window.DatabaseExplorer;
+
+    /// <summary>The item headed <paramref name="header"/> of the explorer's chosen row's menu as it shows while open: whether
+    /// it runs, why not, whether it is ticked and the key beside it.</summary>
+    internal static (bool Enabled, string? Why, bool Ticked, Key? Key) RowMenuItem(MainWindow window, string header)
+    {
+        ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+        ContextMenu menu = tree.ContextMenu ?? throw new Xunit.Sdk.XunitException($"The chosen row {Explorer(window).Chosen?.Title} has no menu");
+        tree.RaiseEvent(new ContextRequestedEventArgs());
+        Ui.Settle();
+        try
+        {
+            MenuItem item = menu.Items.OfType<MenuItem>().SingleOrDefault(i => i.Header as string == header)
+                ?? throw new Xunit.Sdk.XunitException($"The menu of {Explorer(window).Chosen?.Title} has no {header}: [{string.Join(", ", menu.Items.OfType<MenuItem>().Select(i => i.Header))}]");
+            return (item.IsEnabled, item.IsEnabled ? null : ToolTip.GetTip(item) as string, item.IsChecked, item.InputGesture?.Key);
+        }
+        finally
+        {
+            menu.Close();
+            Ui.Settle();
+        }
+    }
 
     private static DatabaseTableTab? Data(MainWindow window) => window.EditorArea.Active?.DatabaseTable;
 

@@ -110,27 +110,41 @@ public sealed class DatabaseExplorer : DockPanel
     private readonly TreeRows<DatabaseNode> rows = [];
     private readonly EmptyState empty = new();
     private readonly TextBlock said = MutedText.Wrapped(string.Empty);
+    private readonly Banner signingIn = new() { Name = "DatabaseSignInCode" };
+    private readonly CopyButton copyCode;
+    private readonly Button stop;
+    private readonly Func<string, MenuItem> item;
+    private readonly Func<string, Words?> whyNot;
     private List<DatabaseNode> roots = [];
 
     /// <param name="refused">Why a connection may not be opened, or null where it may.</param>
-    public DatabaseExplorer(DatabaseController controller, Func<DatabaseSource, Words?> refused)
+    /// <param name="item">A row menu's item for one of the window's actions, as it runs on the chosen row.</param>
+    /// <param name="whyNot">Why one of the window's actions cannot run on the chosen row now, or null where it can.</param>
+    public DatabaseExplorer(DatabaseController controller, Func<DatabaseSource, Words?> refused, Func<string, MenuItem> item, Func<string, Words?> whyNot)
     {
         this.controller = controller;
         this.refused = refused;
+        this.item = item;
+        this.whyNot = whyNot;
         search.Name = "DatabaseSearch";
         said.Name = "DatabaseStatus";
         said.Margin = new Thickness(Gaps.Normal, Gaps.Small);
+        stop = ToolButtons.Of(AppActions.DatabaseCancel, IconKeys.Stop, ActionTitles.DatabaseCancel, Request);
+        // After the tip's own words are said again as it is shown, so its why stays.
+        stop.AttachedToVisualTree += (_, _) => GreyStop();
         Border side = ToolBars.Side(
             ToolButtons.Of(AppActions.DatabaseAdd, IconKeys.Add, ActionTitles.DatabaseAdd, Request),
             ToolButtons.Of(AppActions.DatabaseRefresh, IconKeys.Rerun, ActionTitles.DatabaseRefresh, Request),
             ToolButtons.Of(AppActions.DatabaseConsole, IconKeys.SqlConsole, ActionTitles.DatabaseConsole, Request),
             ToolButtons.Of(AppActions.DatabaseOpenTable, IconKeys.DatabaseTable, ActionTitles.DatabaseOpenTable, Request),
             ToolBars.Gap(),
-            ToolButtons.Of(AppActions.DatabaseCancel, IconKeys.Stop, ActionTitles.DatabaseCancel, Request));
+            stop);
         Border top = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Children = { search } });
         SetDock(said, Dock.Bottom);
+        copyCode = signingIn.Copy(DatabaseWords.CopyCode);
         Children.Add(side);
         Children.Add(top);
+        Children.Add(signingIn);
         Children.Add(said);
         Children.Add(new Panel { Children = { list, empty } });
         list.ItemsSource = rows;
@@ -148,6 +162,11 @@ public sealed class DatabaseExplorer : DockPanel
                 return true;
             }
             return false;
+        }, new ListActs
+        {
+            // A connection's own, as its menu shows them: never a table's or a column's, which F2 and Delete leave be.
+            Edit = () => OnConnection(AppActions.DatabaseConnectionEdit),
+            Remove = () => OnConnection(AppActions.DatabaseConnectionRemove),
         });
         ListMenus.Attach(list, Menu);
         list.AddHandler(TextInputEvent, (_, e) =>
@@ -190,6 +209,25 @@ public sealed class DatabaseExplorer : DockPanel
 
     private void Request(string action) => ActionRequested?.Invoke(this, action);
 
+    private void OnConnection(string action)
+    {
+        if (Chosen is { Kind: DatabaseNodeKind.Connection })
+        {
+            Request(action);
+        }
+    }
+
+    /// <summary>Stop greyed with why while no operation runs, as its action is.</summary>
+    private void GreyStop() => ToolButtons.Grey(stop, whyNot(AppActions.DatabaseCancel), ActionTips.Of(stop));
+
+    /// <summary>Shows what a sign-in in the browser asks of the person over the tree, with its code to copy, while it waits
+    /// for them; null takes it away.</summary>
+    public void SayCode(Words? asked, string? code)
+    {
+        signingIn.Say(asked);
+        copyCode.Text = code;
+    }
+
     /// <summary>Chooses a row.</summary>
     public void Choose(DatabaseNode node)
     {
@@ -200,8 +238,13 @@ public sealed class DatabaseExplorer : DockPanel
     /// <summary>Opens or closes a row, reading what is under it as it first opens; a connection opens only as the person asks.</summary>
     public async Task ToggleAsync(DatabaseNode node)
     {
-        if (!node.Expands || controller.Busy)
+        if (!node.Expands)
         {
+            return;
+        }
+        if (controller.Busy)
+        {
+            controller.Refuse(Refusals.DatabaseBusy);
             return;
         }
         list.SelectedItem = node;
@@ -430,6 +473,8 @@ public sealed class DatabaseExplorer : DockPanel
     private static List<DatabaseNode> Notes(int depth, List<DatabaseNode> members, Words none, DatabaseSource source) =>
         members.Count > 0 ? members : [new DatabaseNode(DatabaseNodeKind.Note, none.English, depth, source) { Said = none }];
 
+    /// <summary>The chosen row's menu, each item its action's (<see cref="item"/>): titled, keyed and greyed with why as the
+    /// window's menus have it, the list's own key beside what Enter, F2 and Delete do on the row.</summary>
     private IReadOnlyList<Control> Menu()
     {
         if (Chosen is not { } node)
@@ -439,53 +484,43 @@ public sealed class DatabaseExplorer : DockPanel
         List<Control> items = [];
         if (node.Table is not null)
         {
-            items.Add(ListMenus.Open(node.Source.Kind switch
-                {
-                    DatabaseKind.Redis => DatabaseWords.OpenValue,
-                    DatabaseKind.DynamoDb => DatabaseWords.OpenItems,
-                    var kind when DatabaseKinds.HoldsDocuments(kind) => DatabaseWords.OpenDocuments,
-                    _ => ActionTitles.DatabaseOpenTable,
-                },
-                () => Request(AppActions.DatabaseOpenTable)));
+            items.Add(ListMenus.OnKey(item(AppActions.DatabaseOpenTable), ListKeys.OpenKey));
             if (node.Source.Kind == DatabaseKind.Redis)
             {
-                items.Add(ListMenus.Keyed(ActionTitles.DatabaseExpire, AppActions.DatabaseExpire, () => Request(AppActions.DatabaseExpire)));
+                items.Add(item(AppActions.DatabaseExpire));
             }
-            items.Add(ListMenus.Keyed(ActionTitles.DatabaseExport, AppActions.DatabaseExport, () => Request(AppActions.DatabaseExport)));
+            items.Add(item(AppActions.DatabaseExport));
         }
         if (node.Kind is DatabaseNodeKind.Connection or DatabaseNodeKind.Database or DatabaseNodeKind.Schema or DatabaseNodeKind.Table
             || node.Kind == DatabaseNodeKind.Group && node.Said == DatabaseWords.TablesGroup)
         {
-            items.Add(ListMenus.Keyed(ActionTitles.DatabaseImport, AppActions.DatabaseImport, () => Request(AppActions.DatabaseImport),
-                controller.Find(node.Source.Id) is { Mark: DatabaseMark.ReadOnly } readOnly ? Refusals.ReadOnlyConnection(readOnly.Name) : null));
+            items.Add(item(AppActions.DatabaseImport));
         }
         if (node.Kind is DatabaseNodeKind.Connection or DatabaseNodeKind.Database or DatabaseNodeKind.Schema)
         {
-            items.Add(ListMenus.Keyed(ActionTitles.DatabaseDiagram, AppActions.DatabaseDiagram, () => Request(AppActions.DatabaseDiagram)));
-            items.Add(ListMenus.Keyed(ActionTitles.DatabaseCompare, AppActions.DatabaseCompare, () => Request(AppActions.DatabaseCompare)));
+            items.Add(item(AppActions.DatabaseDiagram));
+            items.Add(item(AppActions.DatabaseCompare));
         }
         if (node.Target is not null)
         {
-            items.Add(ListMenus.Keyed(ActionTitles.DatabaseShowDdl, AppActions.DatabaseShowDdl, () => Request(AppActions.DatabaseShowDdl)));
-            items.Add(ListMenus.Sub(DatabaseWords.SqlScripts,
-                ListMenus.Item(DatabaseWords.CreateScript, () => Request(AppActions.DatabaseScriptCreate)),
-                ListMenus.Item(DatabaseWords.AlterScript, () => Request(AppActions.DatabaseScriptAlter)),
-                ListMenus.Item(DatabaseWords.DropScript, () => Request(AppActions.DatabaseScriptDrop))));
+            items.Add(item(AppActions.DatabaseShowDdl));
+            items.Add(ListMenus.Sub(DatabaseWords.SqlScripts, item(AppActions.DatabaseScriptCreate), item(AppActions.DatabaseScriptAlter), item(AppActions.DatabaseScriptDrop)));
         }
-        items.Add(ListMenus.Item(ActionTitles.DatabaseConsole, () => Request(AppActions.DatabaseConsole), icon: IconKeys.SqlConsole));
+        items.Add(item(AppActions.DatabaseConsole));
         if (node.Kind == DatabaseNodeKind.Connection)
         {
             items.Add(new Separator());
-            items.Add(MenuChoice.Of(DatabaseWords.ReadOnlyMark, node.Mark == DatabaseMark.ReadOnly, () => Request(AppActions.DatabaseReadOnly)));
-            items.Add(MenuChoice.Of(DatabaseWords.ProductionMark, node.Mark == DatabaseMark.Production, () => Request(AppActions.DatabaseProduction)));
+            items.Add(item(AppActions.DatabaseReadOnly));
+            items.Add(item(AppActions.DatabaseProduction));
             items.Add(new Separator());
             if (CloudSignIns.ProfileOf(node.Source) is not null || CloudSignIns.SignsInToEntra(node.Source))
             {
-                items.Add(ListMenus.Keyed(ActionTitles.DatabaseSignIn, AppActions.DatabaseSignIn, () => Request(AppActions.DatabaseSignIn)));
+                items.Add(item(AppActions.DatabaseSignIn));
+                items.Add(item(AppActions.DatabaseSignOut));
             }
-            items.Add(ListMenus.Edit(DatabaseWords.EditConnection, () => Request(AppActions.DatabaseConnectionEdit)));
-            items.Add(ListMenus.Item(DatabaseWords.RenameConnection, () => Request(AppActions.DatabaseConnectionRename)));
-            items.Add(ListMenus.Remove(DatabaseWords.RemoveConnection, () => Request(AppActions.DatabaseConnectionRemove)));
+            items.Add(ListMenus.OnKey(item(AppActions.DatabaseConnectionEdit), ListKeys.EditKey));
+            items.Add(item(AppActions.DatabaseConnectionRename));
+            items.Add(ListMenus.OnKey(item(AppActions.DatabaseConnectionRemove), ListKeys.RemoveKey));
         }
         if (node.Kind is not (DatabaseNodeKind.Note or DatabaseNodeKind.Group))
         {
@@ -512,6 +547,7 @@ public sealed class DatabaseExplorer : DockPanel
             Filter();
         }
         ShownWords.Set(said, TextBlock.TextProperty, controller.Said);
+        GreyStop();
         empty.Say(controller.Discovered ? DatabaseWords.NoConnectionsYet : DatabaseWords.FindingFolderConnections);
         empty.IsVisible = roots.Count == 0;
     }
@@ -567,16 +603,19 @@ public sealed class DatabaseExplorer : DockPanel
     private Control Row()
     {
         RowGlyphs glyphs = new();
-        TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock detail = MutedText.Of(string.Empty);
         detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         detail.VerticalAlignment = VerticalAlignment.Center;
         Border production = Tags.Said(DatabaseWords.ProductionTag, TokenKeys.Error);
         Border readOnly = Tags.Said(DatabaseWords.ReadOnlyTag);
         production.Margin = readOnly.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
-        StackPanel words = new() { Orientation = Orientation.Horizontal, Children = { text, production, readOnly, detail } };
-        DockPanel line = new() { Height = ListRow.Height, Children = { glyphs, words } };
-        SetDock(glyphs, Dock.Left);
+        // Narrowed, the detail gives way first, then the name; the mark stays whole.
+        foreach (Control kept in (Control[])[glyphs, production, readOnly])
+        {
+            ShrinkingRow.SetKeepsWidth(kept, true);
+        }
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { glyphs, text, production, readOnly, detail } };
         glyphs.ChevronPressed += (_, e) =>
         {
             if (line.DataContext is DatabaseNode node)

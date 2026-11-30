@@ -557,20 +557,29 @@ public partial class MainWindow
     }
 
     /// <summary>An item of a tool window's row menu (the Containers and Aspire windows'), its action's as the window's menus
-    /// show it: its title there and keys, greyed with why while it cannot run, worked out each time the menu opens, and run
-    /// there when chosen.</summary>
-    private MenuItem RowMenuItem(string id)
+    /// show it: its title there and keys, ticked while it is on, greyed with why while it cannot run, worked out each time
+    /// the menu opens, and run there when chosen.</summary>
+    private MenuItem RowMenuItem(string id) => RowMenuItem(id, null);
+
+    /// <summary>The same for a window that asks its actions where it stands (DB Deck, on its chosen row), wherever the
+    /// keys are as its menu opens.</summary>
+    private MenuItem RowMenuItem(string id, Func<ActionContext>? where)
     {
         IdeAction action = actions![id]!;
         MenuItem item = new() { [ShownWords.HeaderProperty] = action.Title };
         actions.ShowKeys(item, action.Id);
+        if (action.IsChecked is not null)
+        {
+            item.ToggleType = MenuItemToggleType.CheckBox;
+        }
         item.AttachedToVisualTree += (_, _) =>
         {
-            ActionContext context = actions.Context();
+            ActionContext context = where?.Invoke() ?? actions.Context();
             item[ShownWords.HeaderProperty] = action.TitleWhere(context);
+            item.IsChecked = action.IsChecked?.Invoke(context) == true;
             ToolWindows.ListMenus.Grey(item, actions.WhyNot(action.Id, context));
         };
-        item.Click += (_, _) => Request(action.Id);
+        item.Click += (_, _) => Request(action.Id, where?.Invoke());
         return item;
     }
 
