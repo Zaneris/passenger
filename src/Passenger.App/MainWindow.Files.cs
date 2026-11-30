@@ -506,6 +506,7 @@ public partial class MainWindow
     private void OnFileMoved(FileMove move)
     {
         session.Moved(move);
+        KeptFoldersMoved(move);
         if (movesFollowed is { } gathered)
         {
             gathered.Add(move.From);

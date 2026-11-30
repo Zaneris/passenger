@@ -49,9 +49,9 @@ public sealed class FolderWatcher : WatchedTree
     /// <summary>How long after a save its file's events are taken for the save's own.</summary>
     private static readonly TimeSpan OwnWriteHeard = TimeSpan.FromSeconds(5);
 
-    /// <summary>How long a save taken in as it landed passes over the system's own word of it, which may come that late
-    /// behind (<see cref="WatchLag"/>).</summary>
-    private static readonly TimeSpan SaveEchoes = TimeSpan.FromMinutes(5);
+    /// <summary>How late the system's own word of a change the IDE made itself (a save landed, a folder moved) may come
+    /// behind it (<see cref="WatchLag"/>): so long a save taken in as it landed passes over it.</summary>
+    public static readonly TimeSpan OwnEchoes = TimeSpan.FromMinutes(5);
 
     /// <summary>The file a restore writes in a project's obj (or, with UseArtifactsOutput, in artifacts/obj/Project).</summary>
     private const string Assets = "project.assets.json";
@@ -125,7 +125,7 @@ public sealed class FolderWatcher : WatchedTree
                     landed.Remove(saved);
                 }
             }
-            landed[canonical] = (written, Deadline.In(SaveEchoes, now));
+            landed[canonical] = (written, Deadline.In(OwnEchoes, now));
         }
     }
 

@@ -1,5 +1,6 @@
 using Passenger.App.Editors;
 using Passenger.App.Explorer;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -9,8 +10,9 @@ namespace Passenger.App;
 /// Folder item: New Folder there writes one, and the Explorer's changes that put a file or folder into a folder so kept (a
 /// new file, class or item, a paste, a move) or that take the folder away (a delete, a move out of its project) take it out,
 /// within the command that made the change, so one Undo takes back both; a rename or move within its project takes it along
-/// with its folder (<see cref="FollowMoved"/>). What any other hand puts there or takes away (the terminal, an agent's
-/// write, a code action) lets the item go too, in a command of its own (<see cref="FollowFolderItems"/>).</summary>
+/// with its folder (<see cref="FollowMoved"/>), the files it holds coming with it, not into it (<see cref="KeptFoldersMoved"/>).
+/// What any other hand puts there or takes away (the terminal, an agent's write, a code action) lets the item go too, in a
+/// command of its own (<see cref="FollowFolderItems"/>).</summary>
 public partial class MainWindow
 {
     /// <summary>The project a folder made at a path is kept by: the one owning it but a file-based program's, the path under
@@ -108,8 +110,57 @@ public partial class MainWindow
         UiThread.Post(() => FollowCame(following), Avalonia.Threading.DispatcherPriority.Background);
     }
 
-    /// <summary>Whether a folder holds a file, at any depth, the system's own aside.</summary>
-    private static bool HoldsFile(string folder) => PathNames.FilesUnder(folder, _ => true).Any(f => f.Files.Count > 0);
+    /// <summary>Whether a folder holds a file come into it, at any depth, the system's own aside.</summary>
+    private bool HoldsFileCome(string folder) => PathNames.FilesUnder(folder, _ => true).Any(f => f.Files.Any(Came));
+
+    /// <summary>Whether a file heard come came into its folder, not with it as the IDE moved a kept folder holding it.</summary>
+    private bool Came(string file) => !(movedAlong.TryGetValue(file, out Deadline until) && !until.Passed);
+
+    /// <summary>The files kept folders held as the IDE moved them (a rename or move, its Undo or Redo), by their paths after,
+    /// each while the system's word of it may yet come (<see cref="FolderWatcher.OwnEchoes"/>).</summary>
+    private readonly Dictionary<string, Deadline> movedAlong = new(PathNames.Comparer);
+
+    /// <summary>A folder the IDE moved: each folder a project keeps in it (named at its place before the move or after it,
+    /// as an Undo puts the project's text back) holds files that came with it, which the folder watcher hears come later.</summary>
+    private void KeptFoldersMoved(FileMove move)
+    {
+        string to = PathNames.Canonical(move.To);
+        if (!Directory.Exists(to))
+        {
+            return;
+        }
+        foreach (string passed in movedAlong.Where(m => m.Value.Passed).Select(m => m.Key).ToList())
+        {
+            movedAlong.Remove(passed);
+        }
+        IEnumerable<string> keeping = [.. (session.Workspace?.Projects ?? []).Where(p => !p.IsProgram).Select(p => p.Path),
+            .. (session.Workspace?.SharedProjects ?? []).Select(SharedProjects.ItemsFileOf)];
+        foreach (string project in keeping)
+        {
+            // A project moved with the folder is read where it is now, one holding it or held by it alone.
+            string file = PathNames.Moved(project, move.From, to);
+            string folder = Path.GetDirectoryName(file)!;
+            if ((!PathNames.Within(to, folder) && !PathNames.Within(folder, to)) || Editors.TextOf(file)?.ToString() is not { } text)
+            {
+                continue;
+            }
+            foreach (string kept in ProjectEdits.FoldersKept(text, file))
+            {
+                string now = PathNames.Moved(kept, move.From, to);
+                if (!PathNames.Within(now, to) || !Directory.Exists(now))
+                {
+                    continue;
+                }
+                foreach ((string _, IReadOnlyList<string> files) in PathNames.FilesUnder(now, _ => true))
+                {
+                    foreach (string held in files)
+                    {
+                        movedAlong[held] = Deadline.In(FolderWatcher.OwnEchoes);
+                    }
+                }
+            }
+        }
+    }
 
     private void FollowCame(ProjectSession following)
     {
@@ -125,8 +176,12 @@ public partial class MainWindow
         string[] paths = [.. cameUnfollowed];
         cameUnfollowed.Clear();
         // A folder come empty puts nothing of the project's into a kept folder, as only its files do.
-        List<string> came = [.. paths.Where(p => File.Exists(p) || (Directory.Exists(p) && HoldsFile(p)))];
+        List<string> came = [.. paths.Where(p => File.Exists(p) ? Came(p) : Directory.Exists(p) && HoldsFileCome(p))];
         List<string> went = [.. paths.Where(p => !File.Exists(p) && !Directory.Exists(p))];
+        foreach (string gone in movedAlong.Keys.Where(m => went.Any(w => PathNames.Within(m, w))).ToList())
+        {
+            movedAlong.Remove(gone);
+        }
         if (!KeepsFolders([], came, went))
         {
             return;
