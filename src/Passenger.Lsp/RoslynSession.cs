@@ -576,11 +576,11 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             ? (await ExtensionAsync<Roslyn.Extension.MauiHover>(Roslyn.Extension.Handlers.XamlCodeHover, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel).ConfigureAwait(false)).Markdown
             : null;
 
-    /// <summary>The problems C# finds in a XAML page's x:Code (Passenger's extension's <see cref="Roslyn.Extension.XamlCodeChecks"/>);
+    /// <summary>The problems C# finds in a XAML page's x:Code, and its colours (Passenger's extension's <see cref="Roslyn.Extension.XamlCodeChecks"/>);
     /// null when the server has no extension to ask.</summary>
-    public async Task<IReadOnlyList<Roslyn.Extension.XamlCodeCheck>?> XamlCodeChecksAsync(string path, Roslyn.Extension.XamlCode code, CancellationToken cancel = default) =>
+    public async Task<Roslyn.Extension.XamlCodeChecksFound?> XamlCodeChecksAsync(string path, Roslyn.Extension.XamlCode code, CancellationToken cancel = default) =>
         Server.ExtensionProblem is null
-            ? (await ExtensionAsync<Roslyn.Extension.XamlCodeChecksFound>(Roslyn.Extension.Handlers.XamlCodeChecks, new Roslyn.Extension.XamlCodeChecked(path, code), cancel).ConfigureAwait(false)).Checks
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeChecksFound>(Roslyn.Extension.Handlers.XamlCodeChecks, new Roslyn.Extension.XamlCodeChecked(path, code), cancel).ConfigureAwait(false)
             : null;
 
     /// <summary>The class a Razor component's file makes, and where the server takes it (Passenger's extension's

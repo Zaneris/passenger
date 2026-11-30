@@ -271,12 +271,9 @@ public sealed class SemanticHighlighter : CarriedColours
     /// <summary>Lets go of the changes that no tokens shown, nor a request still out, have to be carried through.</summary>
     private void Forget() => Forget(Math.Min(Math.Min(whole?.Version ?? int.MaxValue, screen?.Version ?? int.MaxValue), askedFor ?? int.MaxValue));
 
-    /// <summary>The protocol's relative encoding (each token as line and column deltas, length, type, modifiers) turned
-    /// into offsets in the snapshot it was asked for, in order. Off the UI thread: a long file has hundreds of thousands
-    /// of tokens, read once to count those with a colour and once to place them, each line found once.</summary>
     /// <summary>Whether text typed inside a coloured name keeps it one C# name: every character one Roslyn reads as carrying
     /// a name on.</summary>
-    private static bool KeepsCSharpName(string typed)
+    public static bool KeepsCSharpName(string typed)
     {
         foreach (char c in typed)
         {
@@ -288,6 +285,9 @@ public sealed class SemanticHighlighter : CarriedColours
         return true;
     }
 
+    /// <summary>The protocol's relative encoding (each token as line and column deltas, length, type, modifiers) turned
+    /// into offsets in the snapshot it was asked for, in order. Off the UI thread: a long file has hundreds of thousands
+    /// of tokens, read once to count those with a colour and once to place them, each line found once.</summary>
     private static SyntaxSpan[] Decode(int[] data, TextSnapshot snapshot, TokenKind?[] kinds)
     {
         ServerLines lines = ServerLines.Of(snapshot);

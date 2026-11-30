@@ -38,6 +38,9 @@ public sealed class XamlDocument : IDisposable
     private readonly AnchoredList<(TextRange Range, ResourceGap Gap)> gaps = new(g => g.Range, (g, range) => (range, g.Gap));
     private bool disposed;
 
+    /// <summary>C#'s colours of the file's x:Code laid over the XAML's own, made as its first are given.</summary>
+    private Passenger.Languages.ColourLayer? codeColours;
+
     /// <summary>Whether a check is due that has not begun (the text, its project or a .resx it reads changed), and the one
     /// under way, which an agent's call waits for.</summary>
     private bool due = true;
@@ -227,13 +230,17 @@ public sealed class XamlDocument : IDisposable
     {
         Roslyn.Extension.XamlCode? code = CSharp.XamlAssist.Asked(file);
         AsksServer = file.Dialect.ReadsExpressions || code is not null;
+        if (code is null)
+        {
+            ShowCodeColours([], version);
+        }
         if (!AsksServer || service.Server?.Invoke() is not { IsLoaded: true } server)
         {
             return;
         }
         IReadOnlyList<XamlExpression> expressions = file.Dialect.ReadsExpressions ? await BackgroundWork.Run(() => XamlExpressions.In(file)) : [];
         IReadOnlyList<Roslyn.Extension.MauiCheck>? checks = [];
-        IReadOnlyList<Roslyn.Extension.XamlCodeCheck>? coded = [];
+        Roslyn.Extension.XamlCodeChecksFound? coded = new([], []);
         try
         {
             if (file.Dialect.ReadsExpressions)
@@ -289,7 +296,8 @@ public sealed class XamlDocument : IDisposable
                 StartGravity = AnchorGravity.After,
             }, true));
         }
-        foreach (Roslyn.Extension.XamlCodeCheck check in coded.Where(c => c.Start >= 0 && c.End <= text.Length))
+        ShowCodeColours(coded.Colours, version);
+        foreach (Roslyn.Extension.XamlCodeCheck check in coded.Checks.Where(c => c.Start >= 0 && c.End <= text.Length))
         {
             found.Add(new GeneratedMarker(Marker.Coded(TextRange.FromBounds(check.Start, Math.Max(check.End, Math.Min(check.Start + 1, text.Length))),
                 check.Error ? MarkerKind.Error : MarkerKind.Warning, check.Code, check.Message) with
@@ -299,6 +307,25 @@ public sealed class XamlDocument : IDisposable
         }
         generated.Set(Document.Text, found);
         Show();
+    }
+
+    /// <summary>C#'s colours of the file's x:Code for a version of its text, laid over the XAML's own, each name's and word's
+    /// by the kind the C# file's colours give its token type; none once the file has none.</summary>
+    private void ShowCodeColours(IReadOnlyList<Roslyn.Extension.XamlCodeColour> colours, int version)
+    {
+        if (disposed || (colours.Count == 0 && codeColours is null) || Document.Highlighter is not { } highlighter)
+        {
+            return;
+        }
+        if (codeColours is null)
+        {
+            codeColours = new Passenger.Languages.ColourLayer(highlighter, Document.Text, Passenger.Languages.CSharp.SemanticHighlighter.KeepsCSharpName);
+            Document.Highlighter = codeColours;
+        }
+        int length = Document.Text.Snapshot.Length;
+        SyntaxSpan[] spans = [.. colours.Where(c => c.Start >= 0 && c.End <= length).Select(c => (c, Kind: Passenger.Languages.CSharp.SemanticKinds.Of(c.Type)))
+            .Where(c => c.Kind is not null).Select(c => new SyntaxSpan(c.c.Start, c.c.End - c.c.Start, c.Kind!.Value))];
+        codeColours.Set(spans, version, Passenger.Languages.ColourLayer.Differing(codeColours.Shown, spans));
     }
 
     /// <summary>The XAML compiler's problems in this file from the build that just ended, placed on their lines, those of
@@ -433,6 +460,14 @@ public sealed class XamlDocument : IDisposable
         disposed = true;
         analysing.Stop();
         Document.Text.Changed -= OnChanged;
+        if (codeColours is { } layer)
+        {
+            if (Document.Highlighter == layer)
+            {
+                Document.Highlighter = layer.Syntax;
+            }
+            layer.Dispose();
+        }
         live.Clear();
         built.Clear();
         gaps.Clear();

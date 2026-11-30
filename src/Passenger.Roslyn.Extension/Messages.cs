@@ -474,8 +474,17 @@ public sealed record XamlCodeChecked(
     [property: JsonPropertyName("code")] XamlCode Code);
 
 /// <summary>The problems C# finds in a XAML file's x:Code, each from <paramref name="Start"/> to <paramref name="End"/>, offsets
-/// of the file.</summary>
-public sealed record XamlCodeChecksFound([property: JsonPropertyName("checks")] IReadOnlyList<XamlCodeCheck> Checks);
+/// of the file, and its colours as C# gives them.</summary>
+public sealed record XamlCodeChecksFound(
+    [property: JsonPropertyName("checks")] IReadOnlyList<XamlCodeCheck> Checks,
+    [property: JsonPropertyName("colours")] IReadOnlyList<XamlCodeColour> Colours);
+
+/// <summary>What C# colours a stretch of a XAML file's x:Code as, from <paramref name="Start"/> to <paramref name="End"/>
+/// (offsets of the file), by the semantic token type the server's own colours name it by.</summary>
+public sealed record XamlCodeColour(
+    [property: JsonPropertyName("start")] int Start,
+    [property: JsonPropertyName("end")] int End,
+    [property: JsonPropertyName("type")] string Type);
 
 public sealed record XamlCodeCheck(
     [property: JsonPropertyName("start")] int Start,

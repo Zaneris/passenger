@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Completion;
+using Microsoft.CodeAnalysis.Classification;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
+using Microsoft.CodeAnalysis.LanguageServer.Handler.SemanticTokens;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
@@ -69,9 +71,12 @@ public sealed class XamlCodeHover : IExtensionWorkspaceMessageHandler<XamlCodeAs
             : new MauiHover(null);
 }
 
-/// <summary>The problems C# finds in a XAML page's x:Code, at their places in the XAML.</summary>
+/// <summary>The problems C# finds in a XAML page's x:Code, at their places in the XAML, and its colours there as C# gives them.</summary>
 public sealed class XamlCodeChecks : IExtensionWorkspaceMessageHandler<XamlCodeChecked, XamlCodeChecksFound>
 {
+    /// <summary>The token type each classification is named by in the server's own colours.</summary>
+    private static readonly IReadOnlyDictionary<string, string> Types = SemanticTokensSchema.GetSchema(clientSupportsVisualStudioExtensions: false).TokenTypeMap;
+
     /// <summary>A member declared twice, which may be with the copy of the x:Code a source generator also made.</summary>
     private static readonly HashSet<string> Twice = ["CS0101", "CS0102", "CS0111"];
 
@@ -80,7 +85,7 @@ public sealed class XamlCodeChecks : IExtensionWorkspaceMessageHandler<XamlCodeC
         if (await XamlCodeDocument.MakeAsync(context.Solution, message.Path, message.Code, cancellationToken).ConfigureAwait(false) is not { } made
             || await made.Document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model)
         {
-            return new XamlCodeChecksFound([]);
+            return new XamlCodeChecksFound([], []);
         }
         List<XamlCodeCheck> checks = [];
         HashSet<string>? generated = null;
@@ -103,7 +108,28 @@ public sealed class XamlCodeChecks : IExtensionWorkspaceMessageHandler<XamlCodeC
             checks.Add(new XamlCodeCheck(start, Math.Max(end, start), diagnostic.Severity == DiagnosticSeverity.Error, diagnostic.Id,
                 diagnostic.GetMessage(CultureInfo.InvariantCulture)));
         }
-        return new XamlCodeChecksFound(checks);
+        return new XamlCodeChecksFound(checks, await ColoursAsync(made, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>The x:Code's colours as C# classifies its names and words, each at its place in the XAML, in order; a plain
+    /// identifier, a name not bound, left to the XAML's own colours.</summary>
+    private static async Task<IReadOnlyList<XamlCodeColour>> ColoursAsync(XamlCodeDocument made, CancellationToken cancel)
+    {
+        List<XamlCodeColour> colours = [];
+        foreach (TextSpan span in made.Spans)
+        {
+            foreach (ClassifiedSpan classified in await Classifier.GetClassifiedSpansAsync(made.Document, span, cancel).ConfigureAwait(false))
+            {
+                if (classified.ClassificationType == ClassificationTypeNames.Identifier || ClassificationTypeNames.AdditiveTypeNames.Contains(classified.ClassificationType)
+                    || !Types.TryGetValue(classified.ClassificationType, out string? type) || made.WrittenAt(classified.TextSpan.Start) is not int start
+                    || made.WrittenAt(classified.TextSpan.End) is not int end || end <= start)
+                {
+                    continue;
+                }
+                colours.Add(new XamlCodeColour(start, end, type));
+            }
+        }
+        return [.. colours.OrderBy(c => c.Start)];
     }
 
     /// <summary>Whether the member declared at a place is declared again only in a source generator's files (its copy of the
@@ -156,6 +182,9 @@ internal sealed class XamlCodeDocument
     }
 
     public Document Document { get; }
+
+    /// <summary>Where the blocks' code is in the document: each block's, and each block's usings at the file's top.</summary>
+    public IEnumerable<TextSpan> Spans => [.. placed.Select(p => new TextSpan(p.Start, p.Block.Code.Length)), .. hoisted.Select(h => new TextSpan(h.Start, h.Length))];
 
     /// <summary>Where in the document an offset of the XAML is; null outside every block.</summary>
     public int? DocumentAt(int written)
