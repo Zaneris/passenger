@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
@@ -103,58 +101,29 @@ public sealed class SymbolCache
         return pdb;
     }
 
-    /// <summary>An assembly version's PDB asked of each symbol server in turn, kept once one gives the PDB the assembly
-    /// names; false when none does, or the session ended first (<paramref name="cancel"/>).</summary>
+    /// <summary>An assembly version's PDB asked of each symbol server in turn (<see cref="SymbolKey.FetchAsync"/>), kept once
+    /// one gives the PDB the assembly names; false when none does, or the session ended first (<paramref name="cancel"/>).</summary>
     public async Task<bool> FetchAsync(IReadOnlyList<Uri> servers, SymbolKey key, string name, Guid mvid, CancellationToken cancel)
     {
         await pruned.ConfigureAwait(false);
-        foreach (Uri server in servers)
-        {
-            try
-            {
-                using HttpRequestMessage request = key.RequestAt(server);
-                using HttpResponseMessage response = await Served.SendAsync(request, cancel).ConfigureAwait(false);
-                if (!response.IsSuccessStatusCode)
-                {
-                    log?.Invoke($"Symbol cache: {server} has no {key.Name} of {name} ({(int)response.StatusCode})");
-                    continue;
-                }
-                byte[] bytes = await response.Content.ReadAsByteArrayAsync(cancel).ConfigureAwait(false);
-                if (!IsNamed(bytes, key))
-                {
-                    log?.Invoke($"Symbol cache: {server} gave a {key.Name} that is not the one {name} names");
-                    continue;
-                }
-                cache.Write(ServedPathOf(name, mvid), bytes);
-                log?.Invoke($"Symbol cache: {key.Name} of {name} fetched from {server}");
-                return true;
-            }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-            {
-                log?.Invoke($"Symbol cache: fetching {key.Name} of {name} was given up as the session ended");
-                return false;
-            }
-            catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
-            {
-                log?.Invoke($"Symbol cache: {key.Name} of {name} was not fetched from {server}: {error.Message}");
-            }
-        }
-        return false;
-    }
-
-    /// <summary>A symbol server's answer may be some tens of megabytes, a slow server's some seconds coming.</summary>
-    private static readonly HttpClient Served = OutboundHttp.Client(TimeSpan.FromSeconds(30), most: 256L << 20);
-
-    /// <summary>Whether bytes are the portable PDB a key names.</summary>
-    private static bool IsNamed(byte[] bytes, SymbolKey key)
-    {
         try
         {
-            using MetadataReaderProvider provider = MetadataReaderProvider.FromPortablePdbImage(ImmutableArray.Create(bytes));
-            return key.Names(provider.GetMetadataReader());
+            if (await key.FetchAsync(servers, said => log?.Invoke($"Symbol cache: {said}"), cancel).ConfigureAwait(false) is not { } pdb)
+            {
+                return false;
+            }
+            cache.Write(ServedPathOf(name, mvid), pdb);
+            log?.Invoke($"Symbol cache: {key.Name} of {name} kept");
+            return true;
         }
-        catch (BadImageFormatException)
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
+            log?.Invoke($"Symbol cache: fetching {key.Name} of {name} was given up as the session ended");
+            return false;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            log?.Invoke($"Symbol cache: {key.Name} of {name} was fetched but not kept: {error.Message}");
             return false;
         }
     }

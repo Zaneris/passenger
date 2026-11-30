@@ -5,10 +5,9 @@ using Passenger.Core;
 
 namespace Passenger.Tests;
 
-/// <summary>Passenger's own requests as a host sees them, Source Link's to a symbol server standing in for NuGet's: nothing
-/// in them but the request and a User-Agent naming Passenger, no cookie an earlier answer set and no trace header from
-/// the activity current as they are made; and an answer read whole held to the most its reader takes. Not beside the
-/// window tests: it names the symbol server in the process's environment.</summary>
+/// <summary>Passenger's own requests as a host sees them, Source Link's to a stand-in symbol server (none while none is
+/// allowed): nothing in them but the request and a User-Agent naming Passenger, no cookie an earlier answer set and no
+/// trace header from the activity current as they are made; and an answer read whole held to the most its reader takes.</summary>
 public sealed class OutboundHttpTests
 {
     /// <summary>What leaves the IDE carries no secret: values shown to a person or an agent are masked through the one
@@ -36,25 +35,27 @@ public sealed class OutboundHttpTests
             }
             await exchange.ReplyAsync(404, "text/plain", "no such PDB", "Set-Cookie: session=kept; Path=/\r\n");
         });
-        string? was = Environment.GetEnvironmentVariable(SourceLink.Variable);
-        Environment.SetEnvironmentVariable(SourceLink.Variable, symbols.Root + "/");
         Heard said = new();
         string assembly = typeof(SourceLink).Assembly.Location;
         string name = Path.GetFileNameWithoutExtension(assembly);
         try
         {
             using Activity current = new Activity("source-link-test").Start();
-            SourceLink sources = new();
+            SourceLink sources = new(() => [symbols.Root + "/"]);
             // Twice: the second request is made after an answer that set a cookie.
             for (int i = 0; i < 2; i++)
             {
                 string? file = await sources.FileAsync(assembly, name, "/Nothing.xaml", said, TestContext.Current.CancellationToken);
                 Assert.True(file is null, $"Source Link gave {file} where the symbol server has no PDB");
             }
+            // With downloading symbols off, no server is asked and the file is said to wait for it.
+            Heard off = new();
+            string? unasked = await new SourceLink(() => []).FileAsync(assembly, name, "/Nothing.xaml", off, TestContext.Current.CancellationToken);
+            Assert.True(unasked is null && off.ToString().Contains("Download symbols from symbol servers", StringComparison.Ordinal),
+                $"Source Link with no symbol server allowed gave {unasked ?? "nothing"} and said: {off}");
         }
         finally
         {
-            Environment.SetEnvironmentVariable(SourceLink.Variable, was);
             TestFolders.Delete(Path.Combine(LibrarySources.Folder, "SourceLink", name));
         }
         StandInHttp.Exchange[] requests;

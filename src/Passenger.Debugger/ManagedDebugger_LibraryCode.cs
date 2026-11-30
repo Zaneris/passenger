@@ -23,22 +23,9 @@ public partial class ManagedDebugger
     private IReadOnlyList<Uri> _symbolServers = [];
 
     /// <summary>The symbol servers a library with no symbols of its own has its PDB fetched from in this session, in turn,
-    /// before it is decompiled, given before the program starts: each by its address, one that is neither HTTPS nor http on
-    /// this machine passed over, said in the log.</summary>
-    public void AllowSymbolServers(IReadOnlyList<string> addresses)
-    {
-        List<Uri> allowed = [];
-        foreach (string address in addresses)
-        {
-            if (WebAddress.Of(address) is { } server && WebAddress.Secure(server))
-            {
-                allowed.Add(WebAddress.Folder(server));
-                continue;
-            }
-            _logger?.Invoke($"Symbol server {address} passed over: no HTTPS address, nor http on this machine");
-        }
-        _symbolServers = allowed;
-    }
+    /// before it is decompiled, given before the program starts: each by its address, one <see cref="SymbolKey.Servers"/>
+    /// refuses passed over, said in the log.</summary>
+    public void AllowSymbolServers(IReadOnlyList<string> addresses) => _symbolServers = SymbolKey.Servers(addresses, said => _logger?.Invoke(said));
 
     /// <summary>Long work of the debugger's begins, by an id of its own and in words (an assembly decompiled for a stop's
     /// source); raised on any thread.</summary>
