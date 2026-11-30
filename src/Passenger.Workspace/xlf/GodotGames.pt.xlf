@@ -4,27 +4,27 @@
     <body>
       <trans-unit id="NeedsGodot">
         <source>A Godot game needs Godot, and {none}. Godot 4 comes from {downloads}</source>
-        <target state="new">A Godot game needs Godot, and {none}. Godot 4 comes from {downloads}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Um jogo Godot precisa do Godot, e {none}. O Godot 4 está disponível em {downloads}</target>
         <note>Why New Project cannot make a Godot game: no Godot was found; {none} the words saying so ("none was found…"), {downloads} Godot's download page.</note>
       </trans-unit>
       <trans-unit id="NeedsGodotThere">
         <source>A Godot game needs Godot: {why}. Godot 4 comes from {downloads}</source>
-        <target state="new">A Godot game needs Godot: {why}. Godot 4 comes from {downloads}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Um jogo Godot precisa do Godot: {why}. O Godot 4 está disponível em {downloads}</target>
         <note>Why New Project cannot make a Godot game: the Godot named is not there; {why} why, {downloads} Godot's download page.</note>
       </trans-unit>
       <trans-unit id="NeedsGodot4">
         <source>A Godot game needs Godot 4: {why}. Godot 4 comes from {downloads}</source>
-        <target state="new">A Godot game needs Godot 4: {why}. Godot 4 comes from {downloads}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Um jogo Godot precisa do Godot 4: {why}. O Godot 4 está disponível em {downloads}</target>
         <note>Why New Project cannot make a Godot game of GDScript: the Godot found is older; {why} why, {downloads} Godot's download page.</note>
       </trans-unit>
       <trans-unit id="NeedsDotnetBuild">
         <source>A Godot game in C# needs Godot's .NET build: {why}. Godot 4 comes from {downloads}</source>
-        <target state="new">A Godot game in C# needs Godot's .NET build: {why}. Godot 4 comes from {downloads}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Um jogo Godot em C# precisa do build .NET do Godot: {why}. O Godot 4 está disponível em {downloads}</target>
         <note>Why New Project cannot make a Godot game in C#: the Godot found cannot run C#; {why} why, {downloads} Godot's download page.</note>
       </trans-unit>
       <trans-unit id="NoVersion">
         <source>{executable} says no version, which its game's Godot.NET.Sdk takes</source>
-        <target state="new">{executable} says no version, which its game's Godot.NET.Sdk takes</target>
+        <target state="translated" state-qualifier="leveraged-mt">{executable} não informa versão, que o Godot.NET.Sdk do jogo dele exige</target>
         <note>Why New Project cannot make a Godot game in C#: the Godot found says no version; {executable} its path; Godot.NET.Sdk is a name.</note>
       </trans-unit>
     </body>
