@@ -49,7 +49,10 @@ public static class AwsProfiles
     public static string? RegionOf(string profile) => Store().TryGetProfile(profile, out CredentialProfile? found) ? found.Region?.SystemName : null;
 
     /// <summary>Whether the profile signs in through IAM Identity Center, which <see cref="AwsSso.SignInAsync"/> signs in to.</summary>
-    public static bool SignsInThroughIdentityCenter(string profile) => Store().TryGetProfile(profile, out CredentialProfile? found) && AwsSso.Of(found) is not null;
+    public static bool SignsInThroughIdentityCenter(string profile) => IdentityCenterOf(profile) is not null;
+
+    /// <summary>The IAM Identity Center session the profile signs in through, null for none or no such profile.</summary>
+    public static AwsSsoProfile? IdentityCenterOf(string profile) => Store().TryGetProfile(profile, out CredentialProfile? found) ? AwsSso.Of(found) : null;
 
     /// <summary>The profile's credentials, or those the environment gives for none (see the class).</summary>
     public static async Task<AWSCredentials> CredentialsAsync(string? profile, CancellationToken cancel)

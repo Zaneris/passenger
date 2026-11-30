@@ -177,6 +177,15 @@ public partial class MainWindow
             Menus = [new MenuPlace("Tools/Database", 3, 2)],
             Words = ["AWS", "IAM Identity Center", "SSO", "aws sso login", "Azure", "Microsoft Entra ID", "az login"],
         });
+        actions!.Add(new IdeAction(AppActions.DatabaseSignOut, ActionTitles.DatabaseSignOut, ActionGroups.Database, _ => IdeErrors.Observe(SignOutOfCloudAsync()))
+        {
+            WhyNot = _ => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection
+                : !CloudSignIns.SignsInToEntra(chosen) && (CloudSignIns.ProfileOf(chosen) is not { } profile || !AwsProfiles.SignsInThroughIdentityCenter(profile))
+                    ? Refusals.NoBrowserSignIn
+                : actions!.Work.Of(AppActions.DatabaseSignIn) is { } under ? ActionWork.Busy(under) : PersonsOwn(),
+            Menus = [new MenuPlace("Tools/Database", 3, 3)],
+            Words = ["Log Out", "Sign Off", "AWS", "IAM Identity Center", "SSO", "aws sso logout", "Azure", "Microsoft Entra ID", "az logout"],
+        });
         Mark(AppActions.DatabaseReadOnly, ActionTitles.DatabaseReadOnly, DatabaseMark.ReadOnly);
         Mark(AppActions.DatabaseProduction, ActionTitles.DatabaseProduction, DatabaseMark.Production);
         actions!.Add(new IdeAction(AppActions.DatabaseExport, ActionTitles.DatabaseExport, ActionGroups.Database, context => IdeErrors.Observe(ExportDataAsync(context)))
@@ -327,8 +336,7 @@ public partial class MainWindow
         {
             try
             {
-                await AwsSso.SignInAsync(profile, Browse, code => UiThread.Post(() => work.Say(DatabaseWords.ApproveAwsSignIn(code))),
-                    work.Stopping);
+                await AwsSso.SignInAsync(profile, Browse, code => UiThread.Post(() => SayCode(work, DatabaseWords.ApproveAwsSignIn(code), code)), work.Stopping);
                 work.Tell(true, DatabaseWords.SignedInToAws(profile));
             }
             catch (Exception failed) when (failed is InvalidOperationException or IOException or Amazon.Runtime.AmazonServiceException or Amazon.Runtime.AmazonClientException)
@@ -341,8 +349,23 @@ public partial class MainWindow
                 work.Tell(false, DatabaseWords.StoppedAwsSignIn(profile));
                 return;
             }
+            finally
+            {
+                databaseExplorer?.SayCode(null, null);
+            }
         }
         await controller.RefreshAsync();
+    }
+
+    /// <summary>A code a sign-in's page asks of the person, said as the work's stage and over DB Deck's tree, to copy.</summary>
+    private void SayCode(Working work, Words asked, string code)
+    {
+        work.Say(asked);
+        if (!work.IsStopped)
+        {
+            ShowToolWindow(ToolWindowIds.Database);
+            DatabaseExplorer.SayCode(asked, code);
+        }
     }
 
     /// <summary>Sign In for an Entra ID connection: Entra's page opened in the browser for the person to sign in there, a
@@ -358,7 +381,7 @@ public partial class MainWindow
             try
             {
                 string account = await AzureSignIn.SignInAsync(page => UiThread.Post(() => Browse(page)),
-                    code => UiThread.Post(() => work.Say(DatabaseWords.EnterEntraCode(code))), work.Stopping);
+                    code => UiThread.Post(() => SayCode(work, DatabaseWords.EnterEntraCode(code), code)), work.Stopping);
                 work.Tell(true, DatabaseWords.SignedInToEntra(account));
             }
             catch (IOException failed)
@@ -371,6 +394,10 @@ public partial class MainWindow
                 work.Tell(false, DatabaseWords.StoppedEntraSignIn);
                 return;
             }
+            finally
+            {
+                databaseExplorer?.SayCode(null, null);
+            }
         }
         await controller.RefreshAsync();
     }
@@ -380,6 +407,35 @@ public partial class MainWindow
     {
         ActionContext now = actions!.Context();
         return new ActionContext(now.File, now.Editor, databaseExplorer, Dock[ToolWindowIds.Database], now.Debugging);
+    }
+
+    /// <summary>Sign Out: the sign-in Passenger keeps for the chosen connection forgotten, its Entra ID account's (every
+    /// account's where it names none) or its AWS profile's IAM Identity Center session's, so it asks the person again; the
+    /// connections read again, those found through the sign-in going with it, and what came of it said.</summary>
+    private async Task SignOutOfCloudAsync()
+    {
+        if (ChosenConnection() is not { } source || database is not { } controller)
+        {
+            return;
+        }
+        Words said;
+        if (CloudSignIns.SignsInToEntra(source))
+        {
+            IReadOnlyList<string> forgot = await AzureSignIn.SignOutAsync(source.SignIn?.Account);
+            said = forgot.Count == 0 ? DatabaseWords.NoEntraSignIn : DatabaseWords.SignedOutOfEntra(Plural.Listed([.. forgot.Select(Words.Verbatim)]));
+        }
+        else if (CloudSignIns.ProfileOf(source) is { } profile && AwsProfiles.IdentityCenterOf(profile) is { } session)
+        {
+            (bool forgot, bool cliStays) = AwsSso.SignOut(profile, session);
+            Words own = forgot ? DatabaseWords.SignedOutOfAws(profile) : DatabaseWords.NoAwsSignIn(profile);
+            said = cliStays ? DatabaseWords.AwsCliSignInStays(own) : own;
+        }
+        else
+        {
+            return;
+        }
+        await controller.RefreshAsync();
+        controller.Tell(said);
     }
 
     /// <summary>The connection of the explorer's chosen row.</summary>

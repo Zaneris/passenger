@@ -2008,6 +2008,12 @@ public sealed class DatabaseServersTests
                 Assert.True(answer.Error is null, $"An agent's read through the secret failed: {answer.Error}");
                 Assert.Equal("reader", answer.Sets[0].Rows[0][0]);
                 Assert.Equal("2", answer.Sets[0].Rows[0][1]);
+                // Sign Out forgets the session's sign-in Passenger kept, so the connection asks the person again.
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Secret"));
+                Assert.True(window.Perform(AppActions.DatabaseSignOut), "Sign Out did not run");
+                Ui.WaitFor(() => !window.Database.Busy && window.Database.Said.English.StartsWith("Signed out of AWS profile sso", StringComparison.Ordinal),
+                    () => window.Database.Said.English);
+                Assert.Null(SystemCredentials.Read(AwsSso.CredentialService, "shop"));
 
                 // Redshift on PostgreSQL's wire, its system views in catalog_history: signed in by IAM as its cluster's user.
                 aws.Clusters["shop-warehouse"] = ("IAM:reader", "from-redshift");
@@ -2167,6 +2173,13 @@ public sealed class DatabaseServersTests
                 Assert.Equal("2", answer.Sets[0].Rows[0][1]);
                 Assert.Contains((StandInEntra.AccountOf("bob"), StandInEntra.Tenant, "arm"), entra.Issued);
                 Assert.Contains((StandInEntra.AccountOf("bob"), StandInEntra.Tenant, "ossrdbms"), entra.Issued);
+
+                // Sign Out on bob's connection forgets bob's sign-in alone, ann's kept.
+                window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop on MySQL"));
+                Assert.True(window.Perform(AppActions.DatabaseSignOut), "Sign Out did not run");
+                Ui.WaitFor(() => !window.Database.Busy && window.Database.Said.English.StartsWith($"Signed out of Microsoft Entra ID as {StandInEntra.AccountOf("bob")}", StringComparison.Ordinal),
+                    () => window.Database.Said.English);
+                Assert.Equal([StandInEntra.AccountOf("ann")], Ui.Await(Waiting.Apart(() => AzureSignIn.AccountsAsync()), "the accounts still signed in"));
             }
             finally
             {

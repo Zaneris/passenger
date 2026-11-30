@@ -59,6 +59,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private readonly FormDropDown entraServer = new() { Name = "DatabaseEntraServer", ItemsSource = Choices(DatabaseWords.ServerAbove), SelectedIndex = 0 };
     private readonly TextBox entraTenant = new() { Name = "DatabaseEntraTenant", [ShownWords.PlaceholderTextProperty] = DatabaseWords.AccountsOwnTenant };
     private readonly TextBlock entraSaid = MutedText.Wrapped(string.Empty);
+    private readonly CopyButton entraCode = new(DatabaseWords.CopyCode) { Name = "DatabaseEntraCopyCode", HorizontalAlignment = HorizontalAlignment.Left };
     private readonly FormFold signInFold = new() { Said = DatabaseWords.CloudSignInFold };
     private readonly FormFold tunnelFold = new() { Said = DatabaseWords.SshTunnelFold };
     private readonly FormFold stringFold = new() { Said = DatabaseWords.ConnectionStringFold };
@@ -122,6 +123,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         TextBlock entraNote = MutedText.Wrapped(DatabaseWords.EntraSignInNote);
         signInFold.Rows.Children.Add(entraNote);
         signInFold.Rows.Children.Add(entraSaid);
+        signInFold.Rows.Children.Add(entraCode);
         entraSignIn.IsEnabled = browse is not null;
         entraSignIn.Click += (_, _) => IdeErrors.Observe(SignInToEntraAsync());
         entraAccount.SelectionChanged += (_, _) =>
@@ -446,6 +448,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             }
             entraNote.IsVisible = entra;
             entraSaid.IsVisible = entra && entraSaid.Text is { Length: > 0 };
+            entraCode.IsVisible = entraSaid.IsVisible && entraCode.Text is not null;
             bool remote = !DatabaseKinds.IsFile(kind);
             // Redshift's IAM sign-in, as a secret, gives the user it signs in as.
             userRow.IsVisible = remote && !foundOnly && !secretRow.IsVisible && !clusterRow.IsVisible && kind != DatabaseKind.CosmosDb;
@@ -512,7 +515,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             SayEntra(DatabaseWords.SignInOnPage);
             try
             {
-                string account = await AzureSignIn.SignInAsync(browse!, code => UiThread.Post(() => SayEntra(DatabaseWords.EnterEntraCode(code))),
+                string account = await AzureSignIn.SignInAsync(browse!, code => UiThread.Post(() => SayEntra(DatabaseWords.EnterEntraCode(code), code)),
                     closing.Token);
                 await ListAccountsAsync(account);
             }
@@ -543,10 +546,13 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             entraServer.SelectedIndex = 0;
         }
 
-        void SayEntra(Words? words)
+        // What the sign-in asks or came to, and the code Entra's page asks for, to copy, while it does.
+        void SayEntra(Words? words, string? code = null)
         {
             ShownWords.Set(entraSaid, TextBlock.TextProperty, words is { IsVerbatim: true } verbatim ? Words.Verbatim(ContainerSecrets.InSaid(verbatim.English)) : words);
             entraSaid.IsVisible = words is { IsEmpty: false } && signIn.SelectedIndex == (int)CloudSignInKind.AzureEntra + 1;
+            entraCode.Text = code;
+            entraCode.IsVisible = entraSaid.IsVisible && code is not null;
         }
 
         async Task ListProfilesAsync()

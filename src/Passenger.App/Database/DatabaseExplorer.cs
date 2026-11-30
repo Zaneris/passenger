@@ -110,6 +110,8 @@ public sealed class DatabaseExplorer : DockPanel
     private readonly TreeRows<DatabaseNode> rows = [];
     private readonly EmptyState empty = new();
     private readonly TextBlock said = MutedText.Wrapped(string.Empty);
+    private readonly Banner signingIn = new() { Name = "DatabaseSignInCode" };
+    private readonly CopyButton copyCode;
     private readonly Button stop;
     private readonly Func<string, MenuItem> item;
     private readonly Func<string, Words?> whyNot;
@@ -139,8 +141,10 @@ public sealed class DatabaseExplorer : DockPanel
             stop);
         Border top = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Children = { search } });
         SetDock(said, Dock.Bottom);
+        copyCode = signingIn.Copy(DatabaseWords.CopyCode);
         Children.Add(side);
         Children.Add(top);
+        Children.Add(signingIn);
         Children.Add(said);
         Children.Add(new Panel { Children = { list, empty } });
         list.ItemsSource = rows;
@@ -215,6 +219,14 @@ public sealed class DatabaseExplorer : DockPanel
 
     /// <summary>Stop greyed with why while no operation runs, as its action is.</summary>
     private void GreyStop() => ToolButtons.Grey(stop, whyNot(AppActions.DatabaseCancel), ActionTips.Of(stop));
+
+    /// <summary>Shows what a sign-in in the browser asks of the person over the tree, with its code to copy, while it waits
+    /// for them; null takes it away.</summary>
+    public void SayCode(Words? asked, string? code)
+    {
+        signingIn.Say(asked);
+        copyCode.Text = code;
+    }
 
     /// <summary>Chooses a row.</summary>
     public void Choose(DatabaseNode node)
@@ -504,6 +516,7 @@ public sealed class DatabaseExplorer : DockPanel
             if (CloudSignIns.ProfileOf(node.Source) is not null || CloudSignIns.SignsInToEntra(node.Source))
             {
                 items.Add(item(AppActions.DatabaseSignIn));
+                items.Add(item(AppActions.DatabaseSignOut));
             }
             items.Add(ListMenus.OnKey(item(AppActions.DatabaseConnectionEdit), ListKeys.EditKey));
             items.Add(item(AppActions.DatabaseConnectionRename));

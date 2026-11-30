@@ -259,6 +259,8 @@ public static class AppActions
     public const string DatabaseExpire = "app.database.expire";
     // A connection's AWS profile signed in through IAM Identity Center: no key of Rider's.
     public const string DatabaseSignIn = "app.database.signIn";
+    // Its sign-in, or a connection's Entra ID account's, forgotten as Passenger kept it: no key of Rider's.
+    public const string DatabaseSignOut = "app.database.signOut";
     // A connection marked read-only or production: no key of Rider's.
     public const string DatabaseReadOnly = "app.database.readOnly";
     public const string DatabaseProduction = "app.database.production";

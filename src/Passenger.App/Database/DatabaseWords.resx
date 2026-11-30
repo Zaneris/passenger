@@ -548,6 +548,30 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Signed in to Microsoft Entra ID as {account}</value>
     <comment>What Sign In came to for Microsoft Entra ID.</comment>
   </data>
+  <data name="CopyCode" xml:space="preserve">
+    <value>Copy Code</value>
+    <comment>A link beside the code a sign-in's page in the browser asks for, which puts the code on the clipboard.</comment>
+  </data>
+  <data name="SignedOutOfEntra" xml:space="preserve">
+    <value>Signed out of Microsoft Entra ID as {accounts}: a connection signing in by it asks you to sign in again</value>
+    <comment>What Sign Out came to for Microsoft Entra ID: {accounts} lists the accounts Passenger forgot.</comment>
+  </data>
+  <data name="NoEntraSignIn" xml:space="preserve">
+    <value>Passenger keeps no Microsoft Entra ID sign-in for this connection's account</value>
+    <comment>What Sign Out came to for Microsoft Entra ID where Passenger kept none.</comment>
+  </data>
+  <data name="SignedOutOfAws" xml:space="preserve">
+    <value>Signed out of AWS profile {profile}'s IAM Identity Center session: a connection signing in by it asks you to sign in again</value>
+    <comment>What Sign Out came to for an AWS profile.</comment>
+  </data>
+  <data name="NoAwsSignIn" xml:space="preserve">
+    <value>Passenger keeps no IAM Identity Center sign-in for AWS profile {profile}</value>
+    <comment>What Sign Out came to for an AWS profile where Passenger kept none.</comment>
+  </data>
+  <data name="AwsCliSignInStays" xml:space="preserve">
+    <value>{said}. The AWS CLI's own sign-in to it stays until aws sso logout</value>
+    <comment>What Sign Out came to for an AWS profile the AWS CLI is signed in to as well, which Passenger never ends: {said} is what came of Passenger's own.</comment>
+  </data>
   <data name="StoppedEntraSignIn" xml:space="preserve">
     <value>Stopped signing in to Microsoft Entra ID</value>
     <comment>Sign In for Microsoft Entra ID stopped.</comment>

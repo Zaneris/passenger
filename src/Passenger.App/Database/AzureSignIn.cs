@@ -52,6 +52,23 @@ public static class AzureSignIn
     public static async Task<IReadOnlyList<string>> AccountsAsync() =>
         [.. (await App.Value.GetAccountsAsync()).Select(a => a.Username).Where(n => n is { Length: > 0 }).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
+    /// <summary>Forgets the sign-in kept for <paramref name="account"/>, or for every account where it names none: its refresh
+    /// token taken out of the credential store, so a connection signing in by it asks the person again. The accounts
+    /// forgotten, by their names.</summary>
+    public static async Task<IReadOnlyList<string>> SignOutAsync(string? account)
+    {
+        List<string> forgot = [];
+        foreach (IAccount signedIn in await App.Value.GetAccountsAsync())
+        {
+            if (account is not { Length: > 0 } || string.Equals(signedIn.Username, account, StringComparison.OrdinalIgnoreCase))
+            {
+                await App.Value.RemoveAsync(signedIn);
+                forgot.Add(signedIn.Username);
+            }
+        }
+        return forgot;
+    }
+
     /// <summary>The one account signed in: refused where none is, or several are and the connection chose none.</summary>
     public static async Task<string> OnlyAccountAsync()
     {

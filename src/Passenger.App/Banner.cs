@@ -67,19 +67,27 @@ public sealed class Banner : Border
     /// <summary>A link at the banner's right, left of those before it, running <paramref name="run"/> when clicked.</summary>
     public Button Link(Words? text, Action run)
     {
-        Button link = new()
-        {
-            Classes = { StyleClasses.Link, StyleClasses.Caption },
-            [ShownWords.ContentProperty] = text,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, Gaps.Wide, 0),
-            [DockPanel.DockProperty] = Dock.Right,
-        };
+        Button link = Placed(new Button { [ShownWords.ContentProperty] = text });
         link.Click += (_, e) =>
         {
             e.Handled = true;
             run();
         };
+        return link;
+    }
+
+    /// <summary>A link at the banner's right, left of those before it, that copies what it is given (a code the person
+    /// types elsewhere), saying Copied once it has.</summary>
+    public CopyButton Copy(Words label) => Placed(new CopyButton(label));
+
+    private T Placed<T>(T link)
+        where T : Button
+    {
+        link.Classes.Add(StyleClasses.Link);
+        link.Classes.Add(StyleClasses.Caption);
+        link.VerticalAlignment = VerticalAlignment.Center;
+        link.Margin = new Thickness(0, 0, Gaps.Wide, 0);
+        DockPanel.SetDock(link, Dock.Right);
         line.Children.Insert(line.Children.Count - 1, link);
         return link;
     }
