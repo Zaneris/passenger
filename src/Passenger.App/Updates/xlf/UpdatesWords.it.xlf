@@ -4,536 +4,536 @@
     <body>
       <trans-unit id="NotHttps">
         <source>{file} would come over {scheme}, not HTTPS ({address})</source>
-        <target state="new">{file} would come over {scheme}, not HTTPS ({address})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} arriverebbe tramite {scheme}, non HTTPS ({address})</target>
         <note>Why an update was not installed: its file's address is not HTTPS; {file} is the file's name, {scheme} the address's scheme (http), {address} the address.</note>
       </trans-unit>
       <trans-unit id="SentOn">
         <source>{file} was sent on to {address}, not over HTTPS</source>
-        <target state="new">{file} was sent on to {address}, not over HTTPS</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} è stato reindirizzato a {address}, non tramite HTTPS</target>
         <note>Why an update was not installed: its download was redirected off HTTPS; {file} is the file's name, {address} where it was sent.</note>
       </trans-unit>
       <trans-unit id="Answered">
         <source>{file}: {address} answered {status} {reason}</source>
-        <target state="new">{file}: {address} answered {status} {reason}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {address} ha risposto {status} {reason}</target>
         <note>Why an update could not be downloaded: the server's answer; {file} is the file's name, {address} the address, {status} the HTTP status code, {reason} the server's words for it.</note>
       </trans-unit>
       <trans-unit id="TooLarge">
         <source>{file} is {bytes, number} bytes, far more than such a file is</source>
-        <target state="new">{file} is {bytes, number} bytes, far more than such a file is</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} occupa {bytes, number} byte, molto più di quanto occupi un file del genere</target>
         <note>Why an update was not installed: its file is far larger than one should be; {file} is the file's name, {bytes} its size.</note>
       </trans-unit>
       <trans-unit id="GoesOnPast">
         <source>{file} goes on past {bytes, number} bytes, far more than such a file is</source>
-        <target state="new">{file} goes on past {bytes, number} bytes, far more than such a file is</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} supera {bytes, number} byte, molto più di quanto occupi un file del genere</target>
         <note>Why an update was not installed: its download went on far past what one should be; {file} is the file's name, {bytes} the limit.</note>
       </trans-unit>
       <trans-unit id="FileFailed">
         <source>{file}: {why}</source>
-        <target state="new">{file}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {why}</target>
         <note>Why an update could not be downloaded: {file} is the file's name, {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="NothingCame">
         <source>nothing came for {while}</source>
-        <target state="new">nothing came for {while}</target>
+        <target state="translated" state-qualifier="leveraged-mt">non è arrivato nulla per {while}</target>
         <note>Why an update could not be downloaded: nothing came for a while; {while} is how long.</note>
       </trans-unit>
       <trans-unit id="NoMatch">
         <source>{file} does not match the SHA-256 the release's {sums} gives</source>
-        <target state="new">{file} does not match the SHA-256 the release's {sums} gives</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} non corrisponde allo SHA-256 indicato dal file {sums} della versione</target>
         <note>Why an update was not installed: its file's checksum is not the release's; {file} is its name, {sums} the release's checksums file (SHA256SUMS).</note>
       </trans-unit>
       <trans-unit id="NoSum">
         <source>the release's {sums} gives no SHA-256 for {file}</source>
-        <target state="new">the release's {sums} gives no SHA-256 for {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">il file {sums} della versione non indica alcuno SHA-256 per {file}</target>
         <note>Why an update was not installed: the release's checksums file ({sums}) gives no checksum for its file ({file}).</note>
       </trans-unit>
       <trans-unit id="NotInstalledBecause">
         <source>Passenger {version} was not installed: {why}</source>
-        <target state="new">Passenger {version} was not installed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} non è stato installato: {why}</target>
         <note>A downloaded update was refused, and the status bar and its notice say why; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="NotDownloaded">
         <source>Could not download Passenger {version}: {why}</source>
-        <target state="new">Could not download Passenger {version}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile scaricare Passenger {version}: {why}</target>
         <note>An update could not be downloaded, and the status bar and its notice say why; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="ProcessRuns">
         <source>process {id}: {command}</source>
-        <target state="new">process {id}: {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">processo {id}: {command}</target>
         <note>A program in an update's way: its process id and its command line, or its executable where the system gives no command line.</note>
       </trans-unit>
       <trans-unit id="ProcessEnded">
         <source>process {id}, which has ended since</source>
-        <target state="new">process {id}, which has ended since</target>
+        <target state="translated" state-qualifier="leveraged-mt">processo {id}, che nel frattempo è terminato</target>
         <note>A program that was in an update's way: its process id, and that it has ended.</note>
       </trans-unit>
       <trans-unit id="OtherPassengerRan">
         <source>another Passenger ran from {folder} ({programs})</source>
-        <target state="new">another Passenger ran from {folder} ({programs})</target>
+        <target state="translated" state-qualifier="leveraged-mt">un altro Passenger era in esecuzione da {folder} ({programs})</target>
         <note>Why an update was not installed as the last session ended: another Passenger ran from where it is installed ({folder}); {programs} names each, apart by semicolons.</note>
       </trans-unit>
       <trans-unit id="StagedGone">
         <source>{folder} is gone</source>
-        <target state="new">{folder} is gone</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} non esiste più</target>
         <note>Why an update was not installed as the last session ended: the folder it was unpacked into ({folder}) is gone.</note>
       </trans-unit>
       <trans-unit id="UpdateExeNotStarted">
         <source>Update.exe did not start: {why}</source>
-        <target state="new">Update.exe did not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Update.exe non si è avviato: {why}</target>
         <note>Why an update was not installed on Windows: its installer (Update.exe) did not start; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="UpdateExeFailed">
         <source>Update.exe could not apply it: {said}</source>
-        <target state="new">Update.exe could not apply it: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Update.exe non è riuscito ad applicarlo: {said}</target>
         <note>Why an update was not installed on Windows: what its installer (Update.exe) logged.</note>
       </trans-unit>
       <trans-unit id="Portable">
         <source>This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: put the release's {asset} in its place, keeping its {folder} folder.</source>
-        <target state="new">This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: put the release's {asset} in its place, keeping its {folder} folder.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa copia di Passenger è portabile e conserva il suo stato in {data}, quindi non si sostituisce mai da sola: mettere al suo posto il file {asset} della versione, mantenendo la cartella {folder}.</target>
         <note>Why this copy does not install a newer release itself: it is portable; {data} is where it keeps its state, {asset} the release's portable package, {folder} the name of its state folder.</note>
       </trans-unit>
       <trans-unit id="PortableBuild">
         <source>This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: put the release's portable build in its place, keeping its {folder} folder.</source>
-        <target state="new">This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: put the release's portable build in its place, keeping its {folder} folder.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa copia di Passenger è portabile e conserva il suo stato in {data}, quindi non si sostituisce mai da sola: mettere al suo posto la build portabile della versione, mantenendo la cartella {folder}.</target>
         <note>Why this copy does not install a newer release itself: it is portable, and this system has no portable package's name; {data} is where it keeps its state, {folder} the name of its state folder.</note>
       </trans-unit>
       <trans-unit id="PackagedCommand">
         <source>This copy of Passenger is a package {manager} installed: {command} updates it.</source>
-        <target state="new">This copy of Passenger is a package {manager} installed: {command} updates it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa copia di Passenger è un pacchetto installato da {manager}: {command} la aggiorna.</target>
         <note>Why this copy does not install a newer release itself: a package manager installed it; {manager} is the manager (pacman, WinGet), {command} the command that updates it.</note>
       </trans-unit>
       <trans-unit id="PackagedByManager">
         <source>This copy of Passenger is a package {manager} installed: {manager} updates it.</source>
-        <target state="new">This copy of Passenger is a package {manager} installed: {manager} updates it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa copia di Passenger è un pacchetto installato da {manager}: {manager} la aggiorna.</target>
         <note>Why this copy does not install a newer release itself: a package manager ({manager}: pacman, WinGet) installed it and updates it.</note>
       </trans-unit>
       <trans-unit id="PackagedCommandByNone">
         <source>This copy of Passenger is a package a package manager installed: {command} updates it.</source>
-        <target state="new">This copy of Passenger is a package a package manager installed: {command} updates it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa copia di Passenger è un pacchetto installato da un gestore di pacchetti: {command} la aggiorna.</target>
         <note>Why this copy does not install a newer release itself: a package manager it does not name installed it; {command} is the command that updates it.</note>
       </trans-unit>
       <trans-unit id="PackagedByNone">
         <source>This copy of Passenger is a package a package manager installed: the package manager updates it.</source>
-        <target state="new">This copy of Passenger is a package a package manager installed: the package manager updates it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa copia di Passenger è un pacchetto installato da un gestore di pacchetti: il gestore di pacchetti la aggiorna.</target>
         <note>Why this copy does not install a newer release itself: a package manager it does not name installed it and updates it.</note>
       </trans-unit>
       <trans-unit id="NotPutBack">
         <source>{failed}, and the Passenger installed could not be put back ({back}): it is in {aside}, and Passenger {version} in {release}</source>
-        <target state="new">{failed}, and the Passenger installed could not be put back ({back}): it is in {aside}, and Passenger {version} in {release}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{failed} e non è stato possibile ripristinare il Passenger installato ({back}): si trova in {aside}, e Passenger {version} in {release}</target>
         <note>Why an update was not installed: the release could not take the install's place ({failed}), nor could the install be put back ({back}); {aside} is where the install was left, {release} where the release was.</note>
       </trans-unit>
       <trans-unit id="NotCopiedInto">
         <source>the new app could not be copied into {folder}: {said}</source>
-        <target state="new">the new app could not be copied into {folder}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">impossibile copiare la nuova app in {folder}: {said}</target>
         <note>Why an update was not installed on macOS: the new app could not be copied beside the installed one, into {folder}; {said} is what the copy said.</note>
       </trans-unit>
       <trans-unit id="NoBundleIdentifier">
         <source>{bundle} names no bundle identifier</source>
-        <target state="new">{bundle} names no bundle identifier</target>
+        <target state="translated" state-qualifier="leveraged-mt">{bundle} non indica alcun identificatore di bundle</target>
         <note>Why an update could not be made ready on macOS: the installed app ({bundle}) names no bundle identifier.</note>
       </trans-unit>
       <trans-unit id="ImageHoldsNoApp">
         <source>{image} holds no {app}</source>
-        <target state="new">{image} holds no {app}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{image} non contiene alcun {app}</target>
         <note>Why an update was not installed on macOS: its disk image ({image}) holds no app of its name ({app}).</note>
       </trans-unit>
       <trans-unit id="NotCopiedOutOf">
         <source>{app} could not be copied out of {image}: {said}</source>
-        <target state="new">{app} could not be copied out of {image}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">impossibile copiare {app} fuori da {image}: {said}</target>
         <note>Why an update could not be made ready on macOS: the app ({app}) could not be copied out of its disk image ({image}); {said} is what the copy said.</note>
       </trans-unit>
       <trans-unit id="ImageRefusedAccess">
         <source>{image} does not open as a disk image: macOS refused access to it in {folder} ({said}); the release's page has it to install by hand</source>
-        <target state="new">{image} does not open as a disk image: macOS refused access to it in {folder} ({said}); the release's page has it to install by hand</target>
+        <target state="translated" state-qualifier="leveraged-mt">{image} non si apre come immagine disco: macOS ne ha negato l’accesso in {folder} ({said}); la pagina della versione la offre per l’installazione manuale</target>
         <note>Why an update was not installed on macOS: its disk image ({image}) did not open, macOS refusing access to it where it was downloaded ({folder}); {said} is what macOS said.</note>
       </trans-unit>
       <trans-unit id="ImageNotOpened">
         <source>{image} does not open as a disk image: {said}</source>
-        <target state="new">{image} does not open as a disk image: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{image} non si apre come immagine disco: {said}</target>
         <note>Why an update was not installed on macOS: its disk image ({image}) did not open; {said} is what macOS said.</note>
       </trans-unit>
       <trans-unit id="ImageAppIs">
         <source>the disk image's {app} is {identifier} {version}, not {expected} {expectedVersion}</source>
-        <target state="new">the disk image's {app} is {identifier} {version}, not {expected} {expectedVersion}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{app} dell’immagine disco è {identifier} {version}, non {expected} {expectedVersion}</target>
         <note>Why an update was not installed on macOS: the disk image's app ({app}) is another app or version than the release's; {identifier} and {version} are what it is, {expected} and {expectedVersion} what it should be.</note>
       </trans-unit>
       <trans-unit id="ImageAppIsNone">
         <source>the disk image's {app} is no bundle of no version, not {expected} {expectedVersion}</source>
-        <target state="new">the disk image's {app} is no bundle of no version, not {expected} {expectedVersion}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{app} dell’immagine disco non è alcun bundle di alcuna versione, non {expected} {expectedVersion}</target>
         <note>Why an update was not installed on macOS: the disk image's app ({app}) names neither a bundle identifier nor a version; {expected} and {expectedVersion} are what it should be.</note>
       </trans-unit>
       <trans-unit id="ImageAppIsNoBundle">
         <source>the disk image's {app} is no bundle {version}, not {expected} {expectedVersion}</source>
-        <target state="new">the disk image's {app} is no bundle {version}, not {expected} {expectedVersion}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{app} dell’immagine disco non è alcun bundle {version}, non {expected} {expectedVersion}</target>
         <note>Why an update was not installed on macOS: the disk image's app ({app}) names no bundle identifier; {version} is its version, {expected} and {expectedVersion} what it should be.</note>
       </trans-unit>
       <trans-unit id="ImageAppIsNoVersion">
         <source>the disk image's {app} is {identifier} of no version, not {expected} {expectedVersion}</source>
-        <target state="new">the disk image's {app} is {identifier} of no version, not {expected} {expectedVersion}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{app} dell’immagine disco è {identifier} senza versione, non {expected} {expectedVersion}</target>
         <note>Why an update was not installed on macOS: the disk image's app ({app}) names no version; {identifier} is its bundle identifier, {expected} and {expectedVersion} what it should be.</note>
       </trans-unit>
       <trans-unit id="SignatureFails">
         <source>the signature of the disk image's {app} does not hold</source>
-        <target state="new">the signature of the disk image's {app} does not hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">la firma di {app} dell’immagine disco non è valida</target>
         <note>Why an update was not installed on macOS: the disk image's app ({app}) is not signed as it should be.</note>
       </trans-unit>
       <trans-unit id="SignatureFailsFor">
         <source>the signature of the disk image's {app} does not hold for {team}</source>
-        <target state="new">the signature of the disk image's {app} does not hold for {team}</target>
+        <target state="translated" state-qualifier="leveraged-mt">la firma di {app} dell’immagine disco non è valida per {team}</target>
         <note>Why an update was not installed on macOS: the disk image's app ({app}) is not signed by the team the installed app is ({team}).</note>
       </trans-unit>
       <trans-unit id="SystemPackage">
         <source>This copy of Passenger is {manager}'s package {package}: the system's package manager updates it.</source>
-        <target state="new">This copy of Passenger is {manager}'s package {package}: the system's package manager updates it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa copia di Passenger è il pacchetto {package} di {manager}: il gestore di pacchetti del sistema la aggiorna.</target>
         <note>Why this copy does not install a newer release itself on Linux: the system's package manager installed it; {manager} is the manager (dpkg, rpm, pacman), {package} the package's name.</note>
       </trans-unit>
       <trans-unit id="UnpackedByHand">
         <source>This copy of Passenger runs from {folder}, where its archive was unpacked, so it is updated by hand: a newer archive unpacked in its place, or this one installed by its install.sh, after which it updates itself.</source>
-        <target state="new">This copy of Passenger runs from {folder}, where its archive was unpacked, so it is updated by hand: a newer archive unpacked in its place, or this one installed by its install.sh, after which it updates itself.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa copia di Passenger viene eseguita da {folder}, dove è stato estratto il suo archivio, quindi si aggiorna manualmente: con un archivio più recente estratto al suo posto, oppure con questo installato tramite il suo install.sh, dopo di che si aggiorna da sola.</target>
         <note>Why this copy does not install a newer release itself on Linux: it runs where its archive was unpacked ({folder}).</note>
       </trans-unit>
       <trans-unit id="AsksPassword">
         <source>Installing it in {folder} asks for an administrator's password</source>
-        <target state="new">Installing it in {folder} asks for an administrator's password</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’installazione in {folder} richiede la password di un amministratore</target>
         <note>What installing an update asks on Linux, in the update's tip: an administrator's password, as it is installed for everyone in {folder}.</note>
       </trans-unit>
       <trans-unit id="NotTarArchive">
         <source>{archive} does not unpack as a gzipped tar archive</source>
-        <target state="new">{archive} does not unpack as a gzipped tar archive</target>
+        <target state="translated" state-qualifier="leveraged-mt">{archive} non si estrae come archivio tar compresso con gzip</target>
         <note>Why an update was not installed on Linux: its archive ({archive}) does not unpack.</note>
       </trans-unit>
       <trans-unit id="ArchiveHoldsNothing">
         <source>{archive} holds nothing, not one passenger folder</source>
-        <target state="new">{archive} holds nothing, not one passenger folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{archive} non contiene nulla, nemmeno una cartella passenger</target>
         <note>Why an update was not installed on Linux: its archive ({archive}) is empty.</note>
       </trans-unit>
       <trans-unit id="ArchiveHolds">
         <source>{archive} holds {names}, not one passenger folder</source>
-        <target state="new">{archive} holds {names}, not one passenger folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{archive} contiene {names}, non una sola cartella passenger</target>
         <note>Why an update was not installed on Linux: its archive ({archive}) holds other things ({names}, apart by commas) than one passenger folder.</note>
       </trans-unit>
       <trans-unit id="NoExecutable">
         <source>the archive's passenger folder has no executable {part}</source>
-        <target state="new">the archive's passenger folder has no executable {part}</target>
+        <target state="translated" state-qualifier="leveraged-mt">la cartella passenger dell’archivio non ha alcun eseguibile {part}</target>
         <note>Why an update was not installed on Linux: its archive's passenger folder lacks one of its programs ({part}).</note>
       </trans-unit>
       <trans-unit id="NoDesktopEntry">
         <source>the archive's passenger folder has no desktop entry</source>
-        <target state="new">the archive's passenger folder has no desktop entry</target>
+        <target state="translated" state-qualifier="leveraged-mt">la cartella passenger dell’archivio non ha alcuna voce desktop</target>
         <note>Why an update was not installed on Linux: its archive's passenger folder has no desktop entry.</note>
       </trans-unit>
       <trans-unit id="ArchiveIs">
         <source>the archive's Passenger is {named}, not {version}</source>
-        <target state="new">the archive's Passenger is {named}, not {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">il Passenger dell’archivio è {named}, non {version}</target>
         <note>Why an update was not installed on Linux: its archive's Passenger is another version ({named}) than the release's ({version}).</note>
       </trans-unit>
       <trans-unit id="ArchiveIsNoVersion">
         <source>the archive's Passenger is of no version, not {version}</source>
-        <target state="new">the archive's Passenger is of no version, not {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">il Passenger dell’archivio non ha versione, non {version}</target>
         <note>Why an update was not installed on Linux: its archive's Passenger names no version; {version} is the release's.</note>
       </trans-unit>
       <trans-unit id="NoSumRead">
         <source>no SHA-256 of {archive} was read from the release's {sums}</source>
-        <target state="new">no SHA-256 of {archive} was read from the release's {sums}</target>
+        <target state="translated" state-qualifier="leveraged-mt">nessuno SHA-256 di {archive} letto dal file {sums} della versione</target>
         <note>Why an update was not installed for everyone on Linux: the release's checksums file ({sums}) gave none for its archive ({archive}).</note>
       </trans-unit>
       <trans-unit id="NoPasswordGiven">
         <source>no administrator's password was given to pkexec. To install it, run {command}</source>
-        <target state="new">no administrator's password was given to pkexec. To install it, run {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">nessuna password di amministratore fornita a pkexec. Per installarlo, eseguire {command}</target>
         <note>Why an update was not installed for everyone on Linux: nobody gave pkexec an administrator's password; {command} installs it by hand.</note>
       </trans-unit>
       <trans-unit id="PkexecFailed">
         <source>pkexec could not ask for an administrator's password ({said}). To install it, run {command}</source>
-        <target state="new">pkexec could not ask for an administrator's password ({said}). To install it, run {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">pkexec non è riuscito a chiedere la password di un amministratore ({said}). Per installarlo, eseguire {command}</target>
         <note>Why an update was not installed for everyone on Linux: pkexec could not ask for an administrator's password ({said}, what it said); {command} installs it by hand.</note>
       </trans-unit>
       <trans-unit id="InstallScriptFailed">
         <source>install.sh failed ({said}). To install it, run {command}</source>
-        <target state="new">install.sh failed ({said}). To install it, run {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">install.sh non è riuscito ({said}). Per installarlo, eseguire {command}</target>
         <note>Why an update was not installed for everyone on Linux: its install.sh failed ({said}, what it said); {command} installs it by hand.</note>
       </trans-unit>
       <trans-unit id="FeedOffersOther">
         <source>the release's {feed} offers {offered}, not {version} as its tag says</source>
-        <target state="new">the release's {feed} offers {offered}, not {version} as its tag says</target>
+        <target state="translated" state-qualifier="leveraged-mt">il file {feed} della versione offre {offered}, non {version} come indica il suo tag</target>
         <note>Why an update was not installed on Windows: the release's update feed ({feed}) offers another version ({offered}) than its tag's ({version}).</note>
       </trans-unit>
       <trans-unit id="FeedNoMatch">
         <source>{file} does not match the size and SHA-256 the release's {feed} gives</source>
-        <target state="new">{file} does not match the size and SHA-256 the release's {feed} gives</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} non corrisponde alla dimensione e allo SHA-256 indicati dal file {feed} della versione</target>
         <note>Why an update was not installed on Windows: its package ({file}) is not what the release's update feed ({feed}) says.</note>
       </trans-unit>
       <trans-unit id="NotUpdateFeed">
         <source>the release's {feed} is not an update feed</source>
-        <target state="new">the release's {feed} is not an update feed</target>
+        <target state="translated" state-qualifier="leveraged-mt">il file {feed} della versione non è un feed di aggiornamenti</target>
         <note>Why an update was not installed on Windows: the release's update feed ({feed}) does not read as one.</note>
       </trans-unit>
       <trans-unit id="FeedNoSum">
         <source>the release's {feed} gives no SHA-256 for {file}</source>
-        <target state="new">the release's {feed} gives no SHA-256 for {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">il file {feed} della versione non indica alcuno SHA-256 per {file}</target>
         <note>Why an update was not installed on Windows: the release's update feed ({feed}) gives no checksum for its package ({file}).</note>
       </trans-unit>
       <trans-unit id="FeedNamesMissing">
         <source>the release's {feed} names {file}, which the release does not carry</source>
-        <target state="new">the release's {feed} names {file}, which the release does not carry</target>
+        <target state="translated" state-qualifier="leveraged-mt">il file {feed} della versione indica {file}, che la versione non include</target>
         <note>Why an update was not installed on Windows: the release's update feed ({feed}) names a package ({file}) the release lacks.</note>
       </trans-unit>
       <trans-unit id="NoReleases">
         <source>{address} has no releases (404 Not Found)</source>
-        <target state="new">{address} has no releases (404 Not Found)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{address} non ha versioni (404 Not Found)</target>
         <note>The list of Passenger's releases is not there; {address} is where it was asked for.</note>
       </trans-unit>
       <trans-unit id="ListOfReleases">
         <source>The list of releases</source>
-        <target state="new">The list of releases</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’elenco delle versioni</target>
         <note>What was asked for when a check for updates could not read it: the list of Passenger's releases, as said in why (The list of releases is more than 4 MB).</note>
       </trans-unit>
       <trans-unit id="NoAnswerGiven">
         <source>it gave no answer</source>
-        <target state="new">it gave no answer</target>
+        <target state="translated" state-qualifier="leveraged-mt">non ha dato alcuna risposta</target>
         <note>Why a check for updates failed: the place asked gave no answer.</note>
       </trans-unit>
       <trans-unit id="NotReleases">
         <source>its answer is not a list of releases ({why})</source>
-        <target state="new">its answer is not a list of releases ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">la sua risposta non è un elenco di versioni ({why})</target>
         <note>Why a check for updates failed: what came back is not a list of releases; {why} is why it does not read.</note>
       </trans-unit>
       <trans-unit id="NoAnswerIn">
         <source>no answer in {while}</source>
-        <target state="new">no answer in {while}</target>
+        <target state="translated" state-qualifier="leveraged-mt">nessuna risposta in {while}</target>
         <note>Why a check for updates failed: no answer came within {while}.</note>
       </trans-unit>
       <trans-unit id="WindowClosedFirst">
         <source>the window closed before it answered</source>
-        <target state="new">the window closed before it answered</target>
+        <target state="translated" state-qualifier="leveraged-mt">la finestra si è chiusa prima della risposta</target>
         <note>Why a check for updates failed: the window closed before the answer came.</note>
       </trans-unit>
       <trans-unit id="Downloading">
         <source>Downloading {what}</source>
-        <target state="new">Downloading {what}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Download di {what}</target>
         <note>A stage while a file Passenger's release carries is downloaded; {what} names it (Passenger's 32-bit debugger, DuckDB's engine for osx-arm64).</note>
       </trans-unit>
       <trans-unit id="DownloadingPercent">
         <source>Downloading {what}: {percent, number}%</source>
-        <target state="new">Downloading {what}: {percent, number}%</target>
+        <target state="translated" state-qualifier="leveraged-mt">Download di {what}: {percent, number}%</target>
         <note>A stage while a file Passenger's release carries is downloaded; {what} names it, {percent} how much has come, in percent.</note>
       </trans-unit>
       <trans-unit id="Unpacking">
         <source>Unpacking {what}</source>
-        <target state="new">Unpacking {what}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Estrazione di {what}</target>
         <note>A stage once a file Passenger's release carries is downloaded; {what} names it.</note>
       </trans-unit>
       <trans-unit id="AssetNotListed">
         <source>{what} could not be downloaded: the {tag} release's SHA256SUMS lists no {asset}</source>
-        <target state="new">{what} could not be downloaded: the {tag} release's SHA256SUMS lists no {asset}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile scaricare {what}: il file SHA256SUMS della versione {tag} non elenca alcun {asset}</target>
         <note>Why a file Passenger's release carries ({what}) could not be had: the release's checksums name no file {asset}; {tag} is the release (v0.5.0).</note>
       </trans-unit>
       <trans-unit id="AssetNoMatch">
         <source>{what} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used</source>
-        <target state="new">{what} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what}, scaricato dalla versione {tag}, non corrispondeva al suo SHA256SUMS e non ne è stato usato nulla</target>
         <note>Why a file Passenger's release carries ({what}) was refused: its checksum is not the release's; {tag} is the release (v0.5.0).</note>
       </trans-unit>
       <trans-unit id="AssetHoldsNo">
         <source>{what} could not be unpacked: {asset} of {tag} holds no {marker}</source>
-        <target state="new">{what} could not be unpacked: {asset} of {tag} holds no {marker}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile estrarre {what}: {asset} di {tag} non contiene alcun {marker}</target>
         <note>Why a file Passenger's release carries ({what}) was refused: the archive {asset} of release {tag} lacks the file {marker} it should hold.</note>
       </trans-unit>
       <trans-unit id="AssetNotDownloaded">
         <source>{what} could not be downloaded ({why})</source>
-        <target state="new">{what} could not be downloaded ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile scaricare {what} ({why})</target>
         <note>Why a file Passenger's release carries ({what}) could not be had: the download failed; {why} says why.</note>
       </trans-unit>
       <trans-unit id="AssetNotUnpacked">
         <source>{what} could not be unpacked: {why}</source>
-        <target state="new">{what} could not be unpacked: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile estrarre {what}: {why}</target>
         <note>Why a file Passenger's release carries ({what}) could not be had: it did not unpack; {why} is the system's words.</note>
       </trans-unit>
       <trans-unit id="UpToDate">
         <source>Passenger is up to date</source>
-        <target state="new">Passenger is up to date</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger è aggiornato</target>
         <note>Check for Updates found nothing newer than the version running.</note>
       </trans-unit>
       <trans-unit id="Checking">
         <source>Checking for updates…</source>
-        <target state="new">Checking for updates…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricerca di aggiornamenti…</target>
         <note>Check for Updates' stage, and the status bar meanwhile.</note>
       </trans-unit>
       <trans-unit id="ReadyRestart">
         <source>Passenger {version} is ready: restart to update</source>
-        <target state="new">Passenger {version} is ready: restart to update</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è pronto: riavviare per aggiornare</target>
         <note>Check for Updates found a release already downloaded and checked; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="AvailableDownloading">
         <source>Passenger {version} is available, and downloading</source>
-        <target state="new">Passenger {version} is available, and downloading</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è disponibile ed è in download</target>
         <note>Check for Updates found a newer release, which it downloads; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="SecurityDownloading">
         <source>{security}, and downloading</source>
-        <target state="new">{security}, and downloading</target>
+        <target state="translated" state-qualifier="leveraged-mt">{security}, ed è in download</target>
         <note>Check for Updates found a security update, which it downloads; {security} says it is one (Passenger 1.2.3 is a security update: what it fixes).</note>
       </trans-unit>
       <trans-unit id="SecurityInstallSoon">
         <source>{security}. Install it soon</source>
-        <target state="new">{security}. Install it soon</target>
+        <target state="translated" state-qualifier="leveraged-mt">{security}. Installarlo presto</target>
         <note>The status bar on a security update out; {security} says it is one (Passenger 1.2.3 is a security update: what it fixes).</note>
       </trans-unit>
       <trans-unit id="OpenItsReleasePage">
         <source>open its release page</source>
-        <target state="new">open its release page</target>
+        <target state="translated" state-qualifier="leveraged-mt">aprire la pagina della sua versione</target>
         <note>Where a click on the status bar's words about a security update goes: the release's page.</note>
       </trans-unit>
       <trans-unit id="Available">
         <source>Passenger {version} is available</source>
-        <target state="new">Passenger {version} is available</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è disponibile</target>
         <note>Check for Updates found a newer release; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="CouldNotCheck">
         <source>Could not check for updates: {why}</source>
-        <target state="new">Could not check for updates: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile verificare gli aggiornamenti: {why}</target>
         <note>Check for Updates could not ask for the latest release; {why} says why.</note>
       </trans-unit>
       <trans-unit id="SecurityChecked">
         <source>{security}, downloaded and checked</source>
-        <target state="new">{security}, downloaded and checked</target>
+        <target state="translated" state-qualifier="leveraged-mt">{security}, scaricato e verificato</target>
         <note>The status bar once a security update is downloaded and checked; {security} says it is one.</note>
       </trans-unit>
       <trans-unit id="RestartIntoItNow">
         <source>restart into it now</source>
-        <target state="new">restart into it now</target>
+        <target state="translated" state-qualifier="leveraged-mt">riavviare ora con il nuovo</target>
         <note>Where a click on the status bar's words about a security update ready goes: Restart to Update.</note>
       </trans-unit>
       <trans-unit id="UpdatedTo">
         <source>Passenger was updated to {version}</source>
-        <target state="new">Passenger was updated to {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger è stato aggiornato a {version}</target>
         <note>The status bar at the start after an update was installed; {version} is the version now running.</note>
       </trans-unit>
       <trans-unit id="DidNotInstallSeeLog">
         <source>Passenger {version} did not install: Help, Show Log says why</source>
-        <target state="new">Passenger {version} did not install: Help, Show Log says why</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} non è stato installato: Guida, Mostra log indica il motivo</target>
         <note>The status bar at the start after an update that was to install did not; {version} is its version, and the log says why.</note>
       </trans-unit>
       <trans-unit id="DidNotInstall">
         <source>Passenger {version} did not install: {why}</source>
-        <target state="new">Passenger {version} did not install: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} non è stato installato: {why}</target>
         <note>The status bar at the start after an update that was to install did not; {version} is its version, {why} says why.</note>
       </trans-unit>
       <trans-unit id="SecurityUpdate">
         <source>Passenger {version} is a security update</source>
-        <target state="new">Passenger {version} is a security update</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è un aggiornamento di sicurezza</target>
         <note>Words on a security update: {version} is its version.</note>
       </trans-unit>
       <trans-unit id="SecurityUpdateFixes">
         <source>Passenger {version} is a security update: {fixes}</source>
-        <target state="new">Passenger {version} is a security update: {fixes}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è un aggiornamento di sicurezza: {fixes}</target>
         <note>Words on a security update: {version} is its version, {fixes} what its release notes say it fixes, as written.</note>
       </trans-unit>
       <trans-unit id="InstallAsSoonAsYouCan">
         <source>Install it as soon as you can.</source>
-        <target state="new">Install it as soon as you can.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installarlo il prima possibile.</target>
         <note>A line of a security update's tip, below what it fixes.</note>
       </trans-unit>
       <trans-unit id="DownloadAsset">
         <source>Download {asset}</source>
-        <target state="new">Download {asset}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scarica {asset}</target>
         <note>A line of an update's tip: a click downloads the release's package {asset}.</note>
       </trans-unit>
       <trans-unit id="OpenReleasePageOf">
         <source>Open the release page of {tag}</source>
-        <target state="new">Open the release page of {tag}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apri la pagina della versione {tag}</target>
         <note>A line of an update's tip: a click opens the page of release {tag} (v1.2.3).</note>
       </trans-unit>
       <trans-unit id="SecurityAvailableNotice">
         <source>Security update: Passenger {version} available</source>
-        <target state="new">Security update: Passenger {version} available</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aggiornamento di sicurezza: Passenger {version} disponibile</target>
         <note>The update notice on the toolbar: a security update is out; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="AvailableNotice">
         <source>Passenger {version} available</source>
-        <target state="new">Passenger {version} available</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} disponibile</target>
         <note>The update notice on the toolbar: a newer release is out; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="DownloadingRelease">
         <source>Downloading Passenger {version}: {percent, number}%</source>
-        <target state="new">Downloading Passenger {version}: {percent, number}%</target>
+        <target state="translated" state-qualifier="leveraged-mt">Download di Passenger {version}: {percent, number}%</target>
         <note>The update notice while a release downloads; {version} is its version, {percent} how much has come, in percent.</note>
       </trans-unit>
       <trans-unit id="DownloadingSecurity">
         <source>Downloading security update Passenger {version}: {percent, number}%</source>
-        <target state="new">Downloading security update Passenger {version}: {percent, number}%</target>
+        <target state="translated" state-qualifier="leveraged-mt">Download dell’aggiornamento di sicurezza Passenger {version}: {percent, number}%</target>
         <note>The update notice while a security update downloads; {version} is its version, {percent} how much has come, in percent.</note>
       </trans-unit>
       <trans-unit id="CheckingRelease">
         <source>Checking Passenger {version}…</source>
-        <target state="new">Checking Passenger {version}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Verifica di Passenger {version}…</target>
         <note>The update notice while a release downloaded is checked; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="CheckingSecurity">
         <source>Checking security update Passenger {version}…</source>
-        <target state="new">Checking security update Passenger {version}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Verifica dell’aggiornamento di sicurezza Passenger {version}…</target>
         <note>The update notice while a security update downloaded is checked; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="RestartOnceReady">
         <source>Restart into it once it is ready.</source>
-        <target state="new">Restart into it once it is ready.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Riavviare con il nuovo appena è pronto.</target>
         <note>A line of a security update's tip while it downloads.</note>
       </trans-unit>
       <trans-unit id="DownloadingFromGitHub">
         <source>Passenger {version} is downloading from GitHub, to be checked and installed when Passenger restarts.</source>
-        <target state="new">Passenger {version} is downloading from GitHub, to be checked and installed when Passenger restarts.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è in download da GitHub, per essere verificato e installato al riavvio di Passenger.</target>
         <note>A line of the update notice's tip while a release downloads; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="ClickToOpenPage">
         <source>Click to open its release page.</source>
-        <target state="new">Click to open its release page.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fare clic per aprire la pagina della sua versione.</target>
         <note>The last line of the update notice's tip while a release downloads.</note>
       </trans-unit>
       <trans-unit id="RestartToInstallSecurity">
         <source>Restart to install security update Passenger {version}</source>
-        <target state="new">Restart to install security update Passenger {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Riavvia per installare l’aggiornamento di sicurezza Passenger {version}</target>
         <note>The update notice once a security update is ready; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="RestartToUpdateTo">
         <source>Restart to update to Passenger {version}</source>
-        <target state="new">Restart to update to Passenger {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Riavvia per aggiornare a Passenger {version}</target>
         <note>The update notice once a release is ready; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="RestartNowRatherThanLater">
         <source>Restart into it now rather than later.</source>
-        <target state="new">Restart into it now rather than later.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Meglio riavviare con il nuovo ora che più tardi.</target>
         <note>A line of a security update's tip once it is ready.</note>
       </trans-unit>
       <trans-unit id="ReadyInstallsAsItCloses">
         <source>Passenger {version} is downloaded and checked. Click to restart into it;
 otherwise it installs when Passenger closes.</source>
-        <target state="new">Passenger {version} is downloaded and checked. Click to restart into it;
-otherwise it installs when Passenger closes.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è scaricato e verificato. Fare clic per riavviare con il nuovo;
+altrimenti viene installato alla chiusura di Passenger.</target>
         <note>The update notice's tip once a release is ready and closing Passenger installs it; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="ReadyAsks">
         <source>Passenger {version} is downloaded and checked. Click to restart into it.
 {asks}, and only Restart to Update installs it.</source>
-        <target state="new">Passenger {version} is downloaded and checked. Click to restart into it.
-{asks}, and only Restart to Update installs it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è scaricato e verificato. Fare clic per riavviare con il nuovo.
+{asks} e solo Riavvia per aggiornare lo installa.</target>
         <note>The update notice's tip once a release is ready that only Restart to Update installs; {version} is its version, {asks} what installing it asks (Installing it in /opt/passenger asks for an administrator's password).</note>
       </trans-unit>
       <trans-unit id="RelaysEndedWindows">
         <source>Installing it ends {count, plural, one {# agent's connection} other {# agents' connections}} to Passenger, on {folders}: each agent reconnects to go on (/mcp in Claude Code).</source>
-        <target state="new">Installing it ends {count, plural, one {# agent's connection} other {# agents' connections}} to Passenger, on {folders}: each agent reconnects to go on (/mcp in Claude Code).</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’installazione termina {count, plural, one {la connessione di # agente} many {le connessioni di # di agenti} other {le connessioni di # agenti}} a Passenger, su {folders}: ogni agente si riconnette per continuare (/mcp in Claude Code).</target>
         <note>A line of the update notice's tip on Windows: installing ends the agents' connections; {count} is how many, {folders} the folders they work on, apart by commas.</note>
       </trans-unit>
       <trans-unit id="RelaysGoOn">
         <source>{count, plural, one {# agent's connection} other {# agents' connections}} to Passenger, on {folders}, {count, plural, one {goes} other {go}} on into the new version.</source>
-        <target state="new">{count, plural, one {# agent's connection} other {# agents' connections}} to Passenger, on {folders}, {count, plural, one {goes} other {go}} on into the new version.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {La connessione di # agente} many {Le connessioni di # di agenti} other {Le connessioni di # agenti}} a Passenger, su {folders}, {count, plural, one {prosegue} other {proseguono}} nella nuova versione.</target>
         <note>A line of the update notice's tip: the agents' connections carry on into the new version; {count} is how many, {folders} the folders they work on, apart by commas.</note>
       </trans-unit>
       <trans-unit id="SecurityReadyToInstall">
         <source>Security update: Passenger {version} ready to install</source>
-        <target state="new">Security update: Passenger {version} ready to install</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aggiornamento di sicurezza: Passenger {version} pronto per l’installazione</target>
         <note>The update notice once a security update is downloaded that the person installs by a command; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="ReadyToInstall">
         <source>Passenger {version} ready to install</source>
-        <target state="new">Passenger {version} ready to install</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} pronto per l’installazione</target>
         <note>The update notice once a release is downloaded that the person installs by a command; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="ByHandTip">
@@ -541,50 +541,50 @@ otherwise it installs when Passenger closes.</target>
 To install it, run this in a terminal, then start Passenger again:
 {command}
 Click to copy the command.</source>
-        <target state="new">Passenger {version} is downloaded and checked, but this user cannot write {folder}, where it is installed for everyone.
-To install it, run this in a terminal, then start Passenger again:
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} è scaricato e verificato, ma questo utente non può scrivere in {folder}, dove è installato per tutti.
+Per installarlo, eseguire questo in un terminale, poi riavviare Passenger:
 {command}
-Click to copy the command.</target>
+Fare clic per copiare il comando.</target>
         <note>The update notice's tip once a release is downloaded that the person installs by a command; {version} is its version, {folder} where Passenger is installed, {command} the command.</note>
       </trans-unit>
       <trans-unit id="WaitsForPrograms">
         <source>Passenger {version} waits for {count, plural, one {# program} other {# programs}} to close</source>
-        <target state="new">Passenger {version} waits for {count, plural, one {# program} other {# programs}} to close</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} attende la chiusura di {count, plural, one {# programma} many {# di programmi} other {# programmi}}</target>
         <note>The update notice while other programs running from the install hold it back; {version} is the release's version, {count} how many programs.</note>
       </trans-unit>
       <trans-unit id="CannotInstallWhile">
         <source>Passenger {version} cannot be installed while {count, plural, one {this runs} other {these run}} from {folder}:</source>
-        <target state="new">Passenger {version} cannot be installed while {count, plural, one {this runs} other {these run}} from {folder}:</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile installare Passenger {version} mentre {count, plural, one {questo è in esecuzione} other {questi sono in esecuzione}} da {folder}:</target>
         <note>The first line of the update notice's tip while programs hold the install back; the programs are listed below it; {folder} is where Passenger is installed.</note>
       </trans-unit>
       <trans-unit id="BlockingProgram">
         <source>• {program}</source>
-        <target state="new">• {program}</target>
+        <target state="translated" state-qualifier="leveraged-mt">• {program}</target>
         <note>A line of the update notice's tip: a program holding the install back (process 123: its command line).</note>
       </trans-unit>
       <trans-unit id="QuitThenRestart">
         <source>Quit {count, plural, one {it} other {each}} (an agent's own Passenger, --mcp, ends with that agent's session), then click here to restart to update.</source>
-        <target state="new">Quit {count, plural, one {it} other {each}} (an agent's own Passenger, --mcp, ends with that agent's session), then click here to restart to update.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Chiuderlo} other {Chiuderli uno per uno}} (il Passenger di un agente, --mcp, termina con la sessione di quell’agente), poi fare clic qui per riavviare e aggiornare.</target>
         <note>The last line of the update notice's tip while programs hold the install back; {count} is how many.</note>
       </trans-unit>
       <trans-unit id="NotInstalledNotice">
         <source>Passenger {version} not installed</source>
-        <target state="new">Passenger {version} not installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} non installato</target>
         <note>The update notice once a downloaded release was refused; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="CopiedCommand">
         <source>Copied the command that installs Passenger {version}: paste it into a terminal</source>
-        <target state="new">Copied the command that installs Passenger {version}: paste it into a terminal</target>
+        <target state="translated" state-qualifier="leveraged-mt">Copiato il comando che installa Passenger {version}: incollarlo in un terminale</target>
         <note>The status bar once the update notice's click copied the command that installs a release; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="WhatsNewIn">
         <source>What's New in {version}</source>
-        <target state="new">What's New in {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Novità della {version}</target>
         <note>The tab of a version's release notes; {version} is the version (0.5.0).</note>
       </trans-unit>
       <trans-unit id="WhatsNewInPassenger">
         <source>What's New in Passenger {version}</source>
-        <target state="new">What's New in Passenger {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Novità di Passenger {version}</target>
         <note>The heading a version's release notes are shown under; {version} is the version (0.5.0).</note>
       </trans-unit>
     </body>
