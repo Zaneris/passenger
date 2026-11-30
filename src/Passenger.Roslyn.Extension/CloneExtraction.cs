@@ -97,7 +97,7 @@ internal static class CloneExtraction
     private static async Task<Refactored> ExtractAsync(Solution solution, List<Region> regions, string name, bool apply, CancellationToken cancel)
     {
         Region first = regions[0];
-        if (regions.Any(r => r.Tokens.Length != first.Tokens.Length || r.Tokens.Where((t, i) => CodeClones.CodesOf(t).Renamed != CodeClones.CodesOf(first.Tokens[i]).Renamed).Any()))
+        if (regions.Any(r => r.Tokens.Length != first.Tokens.Length || r.Tokens.Where((t, i) => CloneFinding.CodesOf(t).Renamed != CloneFinding.CodesOf(first.Tokens[i]).Renamed).Any()))
         {
             throw new RefusedException(Wordings.ClonesUnlike);
         }
@@ -270,7 +270,7 @@ internal static class CloneExtraction
         for (int p = 0; p < first.Tokens.Length; p++)
         {
             SyntaxToken token = first.Tokens[p];
-            if (!CodeClones.Renamable(token))
+            if (!CloneFinding.Renamable(token))
             {
                 continue;
             }
