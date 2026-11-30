@@ -21,13 +21,13 @@ namespace Passenger.Tests;
 /// the status bar says stands whole in front of the file's path, the Commit window sharing its column draws nothing over
 /// its form, the empty editors' words stand inside them, editor tabs down a side leave the code its room, a Markdown
 /// file's preview stands under its file, a tool window dropped on the editors is a tab there, a stripe with no icon
-/// gives its room to the editors but while a window is dragged, and in the pseudo-locale a filter chip's and New
-/// Solution's progress words too long for their room end in an ellipsis, whole in their tip.</summary>
+/// gives its room to the editors but while a window is dragged, and in the pseudo-locale a filter chip's, New Solution's
+/// progress and an empty state's words too long for their room end in an ellipsis, whole in their tip.</summary>
 public sealed class SmallestWindowTests
 {
     /// <summary>At the smallest window the Welcome tiles, Find in Files, the toolbar, the status bar, a refusal and the
-    /// Commit window's form stand inside it, uncovered and reachable, and words cut short (a chip's, a dialog's progress)
-    /// end in an ellipsis and show whole in a tip, as one flow, each step the check one test made.</summary>
+    /// Commit window's form stand inside it, uncovered and reachable, and words cut short (a chip's, a dialog's progress, an
+    /// empty state's) end in an ellipsis and show whole in a tip, as one flow, each step the check one test made.</summary>
     [AvaloniaFact]
     public void At_the_smallest_window_what_a_person_must_reach_stands_inside_it_and_takes_a_click()
     {
@@ -39,6 +39,41 @@ public sealed class SmallestWindowTests
         Flow.StepApart<SmallestWindowTests>("at the smallest window the commit windows empty state never draws over its form which scrolls to commit", t => t.At_the_smallest_window_the_commit_windows_empty_state_never_draws_over_its_form_which_scrolls_to_commit());
         Flow.StepApart<SmallestWindowTests>("a path cut short shows whole in a tip only while cut short and a control over it keeps a tip of its own", t => t.A_path_cut_short_shows_whole_in_a_tip_only_while_cut_short_and_a_control_over_it_keeps_a_tip_of_its_own());
         Flow.StepApart<SmallestWindowTests>("in the pseudo locale at the smallest width a filter chips and New Solutions progress words end in an ellipsis whole in their tips", t => t.In_the_pseudo_locale_at_the_smallest_width_a_filter_chips_and_New_Solutions_progress_words_end_in_an_ellipsis_whole_in_their_tips());
+        Flow.StepApart<SmallestWindowTests>("in the pseudo locale at the smallest width an empty states words wrap between words one wider than its pane ending in an ellipsis whole in its tip", t => t.In_the_pseudo_locale_at_the_smallest_width_an_empty_states_words_wrap_between_words_one_wider_than_its_pane_ending_in_an_ellipsis_whole_in_its_tip());
+    }
+
+    /// <summary>In the pseudo-locale's longer words, with the window at its least width, DB Deck's empty tree breaks its
+    /// words only between words, and the last, wider than its pane, ends in an ellipsis, whole in its tip, where it broke
+    /// inside the word with no hyphen at the pane's edge, as a long compound did in German.</summary>
+    private void In_the_pseudo_locale_at_the_smallest_width_an_empty_states_words_wrap_between_words_one_wider_than_its_pane_ending_in_an_ellipsis_whole_in_its_tip()
+    {
+        string folder = TestFolders.Create("smallest-empty-");
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes\n");
+        MainWindow window = Ui.OpenFolder(folder, width: MainWindow.SmallestWidth, height: MainWindow.SmallestHeight, languageServer: false, autosaves: false);
+        Passenger.Core.UiLanguage.Put(Passenger.Core.UiLanguage.Of(Passenger.Core.UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            window.Perform(AppActions.ShowDatabase);
+            string said = Passenger.App.Database.DatabaseWords.NoConnectionsYet.Shown;
+            EmptyState empty = window.DatabaseExplorer.GetVisualDescendants().OfType<EmptyState>().Single();
+            Ui.WaitFor(() => empty.Text == said && empty.IsEffectivelyVisible, () => $"DB Deck's tree to say it has no connections, where it says '{empty.Text}'");
+            TextBlock words = empty.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == said);
+            string[] inside = [.. words.TextLayout.TextLines.Select(line => (line, end: line.FirstTextSourceIndex + line.Length))
+                .Where(at => !at.line.HasCollapsed && at.end < said.Length && Passenger.Text.WordCharacters.IsWord(said[at.end - 1]) && Passenger.Text.WordCharacters.IsWord(said[at.end]))
+                .Select(at => said[at.line.FirstTextSourceIndex..at.end])];
+            Assert.True(TrimmedTip.IsCutShort(words) && inside.Length == 0,
+                $"DB Deck's empty tree, {words.Bounds.Width:0} px wide, {(TrimmedTip.IsCutShort(words) ? "ends" : "does not end")} a word wider than it in an ellipsis and breaks "
+                + $"{inside.Length} lines inside a word ({string.Join(" | ", inside)}), where its words wrap between words and one too wide ends in an ellipsis");
+            Ui.Hover(words);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(words), "the tip of DB Deck's empty words, cut short");
+            Assert.True(Ui.TipWords(words).Text == TrimmedTip.Parted(said), $"The tip of DB Deck's empty words says '{Ui.TipWords(words).Text}', not '{said}' whole");
+        }
+        finally
+        {
+            window.Close();
+            Passenger.Core.UiLanguage.Put(LanguageSetting.InForce(null));
+            TestFolders.Delete(folder);
+        }
     }
 
     /// <summary>In the pseudo-locale's longer words, with the window at its least width, the Git log's chip filtering it

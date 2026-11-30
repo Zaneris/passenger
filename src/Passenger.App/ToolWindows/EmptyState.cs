@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -11,10 +13,11 @@ namespace Passenger.App.ToolWindows;
 /// (Create Git Repository where the folder is in no repository), named with its keys in the keymap in force, which
 /// <see cref="ActionRequested"/> asks the window for. Words that name an action's keys follow the keymap too
 /// (<see cref="SayWithKeys(string, Func{string?, Words})"/>). Where its window leaves it less room than its words take,
-/// they wrap and are cut, never drawn over what is beside it. It is the one place such words are made.</summary>
+/// they wrap between words, one wider than the room ending in an ellipsis, whole in its tip, and are cut below, never
+/// drawn over what is beside it. It is the one place such words are made.</summary>
 public sealed class EmptyState : StackPanel
 {
-    private readonly TextBlock words = new() { Classes = { StyleClasses.EmptyText } };
+    private readonly TextBlock words = new Said { Classes = { StyleClasses.EmptyText } };
     private readonly Button link = new() { Classes = { StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
     private string? offered;
 
@@ -73,4 +76,19 @@ public sealed class EmptyState : StackPanel
 
     /// <summary>The link pressed, naming the action it offers.</summary>
     public event EventHandler<string>? ActionRequested;
+
+    /// <summary>Its words, laid out from their text whole: TextBlock's own layout, through its text source, breaks a last word
+    /// wider than the room inside it, where <c>emptyText</c> has a word overflow its line and end in an ellipsis.</summary>
+    private sealed class Said : TextBlock
+    {
+        protected override Type StyleKeyOverride => typeof(TextBlock);
+
+        protected override TextLayout CreateTextLayout(string? text)
+        {
+            Size room = GetMaxSizeFromConstraint();
+            return new TextLayout(text, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch, FontVariations), FontSize, Foreground,
+                IsMeasureValid ? TextAlignment : TextAlignment.Left, TextWrapping, TextTrimming, TextDecorations, FlowDirection, room.Width, room.Height,
+                LineHeight, LetterSpacing, MaxLines, FontFeatures);
+        }
+    }
 }
