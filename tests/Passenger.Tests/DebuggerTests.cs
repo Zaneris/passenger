@@ -289,7 +289,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// return (5, its arguments 2 and 3, Variables naming the moment, Set Value, View Memory and Memory refusing it), then
     /// its call, its line's a: 2 read by Read as Text, the Timeline tab listing each moment under its call and filtering
     /// them, then the exception caught and thrown; Step Forward comes back to the live stop. The Timeline tab shown reads
-    /// the next stop's moments anew, and lists none once the program has ended.</summary>
+    /// the next stop's moments anew, and, shown again after the program has ended, lists none.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
         Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1));\nint Add(int a, int b)\n{\n"
@@ -394,6 +394,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"the second stop's timeline to end with Add's second call, where it ends {string.Join(", ", debug.Moments.TakeLast(2).Select(m => m.Said.Format))}");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
+        // The stop brought the Debugger tab forward: the Timeline, hidden as the program ended, says so as it is shown again.
+        Assert.False(debug.IsTimelineShown, "The Timeline stayed in front through the stop, where a stop shows its frames");
+        Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
         EmptyState noMoments = ((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
         Ui.WaitFor(() => debug.Moments.Count == 0 && noMoments.Text == Refusals.NothingDebugged.Shown,
             () => $"the ended program's Timeline to list nothing and say nothing is debugged, where it lists {debug.Moments.Count} and says {noMoments.Text}");

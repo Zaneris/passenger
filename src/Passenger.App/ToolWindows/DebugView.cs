@@ -71,6 +71,9 @@ public sealed class DebugView : DockPanel, IOwnKeys
     private List<TimelineRow> momentsTop = [];
     private IReadOnlyList<DapMoment>? momentsRead;
     private DapMoment? momentChosen;
+
+    /// <summary>Whether the timeline or the tools changed while its tab was hidden, to be shown again as the tab is.</summary>
+    private bool timelineBehind = true;
     private readonly EmptyState noMoments;
     private readonly TextBlock timelineSaid;
     private readonly DockPanel timelinePane;
@@ -256,8 +259,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         timelineSaid = new TextBlock { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         timelineSaid.Classes.Add(StyleClasses.Muted);
         timelinePane = new DockPanel { IsVisible = false, Children = { filterBar, timelineSaid, new Panel { Children = { moments, noMoments } } } };
-        model.TimelineChanged += (_, _) => ShowTimeline();
-        model.ToolsChanged += (_, _) => ShowTimeline();
+        model.TimelineChanged += (_, _) => FollowTimeline();
+        model.ToolsChanged += (_, _) => FollowTimeline();
 
         tabs.Add(DebuggerTab, ToolWindowWords.DebuggerTab);
         tabs.Add(ConsoleTab, ToolWindowWords.ConsoleTab);
@@ -363,7 +366,6 @@ public sealed class DebugView : DockPanel, IOwnKeys
         ShowTools();
         ShowChosen();
         ShowTab();
-        ShowTimeline();
         if (model.EvaluateText is { } text)
         {
             evaluate.Text = text;
@@ -441,9 +443,21 @@ public sealed class DebugView : DockPanel, IOwnKeys
         });
     }
 
+    /// <summary>The timeline shown again where its tab shows; while it is hidden, only once the tab is (<see cref="ShowTab"/>),
+    /// as each stop and each change of the tools would read every moment again.</summary>
+    private void FollowTimeline()
+    {
+        timelineBehind = true;
+        if (model.IsTimelineShown)
+        {
+            ShowTimeline();
+        }
+    }
+
     /// <summary>The timeline as last read, as the filter leaves it, the moment shown chosen in it.</summary>
     private void ShowTimeline()
     {
+        timelineBehind = false;
         if (!ReferenceEquals(momentsRead, model.Moments))
         {
             momentsRead = model.Moments;
@@ -638,6 +652,10 @@ public sealed class DebugView : DockPanel, IOwnKeys
         Memory.IsVisible = memory;
         Memory.UpdateStop();
         timelinePane.IsVisible = recorded;
+        if (recorded && timelineBehind)
+        {
+            ShowTimeline();
+        }
         consolePane.IsVisible = console;
         telemetry.IsVisible = records;
         snapshotsPane.IsVisible = taken;
