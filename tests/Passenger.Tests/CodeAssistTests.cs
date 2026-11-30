@@ -568,8 +568,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>The Syntax Tree window, at the right's top, shows the shown C# file's syntax as the window parsed it: the
     /// node, token or trivia the editor's selection is in is chosen a moment after it moves, the editor keeping the keys; a
     /// row clicked, or moved to by the keys, selects its code; a kind's description is its tip and its Properties' row;
-    /// unsaved edits and another file shown are followed, the divider kept where it was dragged; a row deeper and longer
-    /// than the tree is wide reads whole once the tree is scrolled sideways to it; a file of no C# says so.</summary>
+    /// unsaved edits and another file shown are followed, a row opened staying open through an edit, the divider kept where
+    /// it was dragged; a row deeper and longer than the tree is wide reads whole once the tree is scrolled sideways to it; a
+    /// file of no C# says so.</summary>
     private void The_syntax_tree_window_shows_the_shown_files_syntax_at_the_selection_follows_its_unsaved_edits_and_the_file_shown_and_a_row_chosen_selects_its_code()
     {
         const string code = "class Calculator\n{\n    int Combine(int left, int right)\n    {\n        // Combine the values.\n        return left + right;\n    }\n}\n";
@@ -640,11 +641,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             editor.Selections = SelectionSet.Single(comment);
             Ui.WaitFor(() => SelectedKind(tree, "SingleLineCommentTrivia"), "the comment trivia at the caret");
 
+            // The parameters' row opened by the person, off the caret's path, stays open through an edit's new parse.
+            ListBoxItem RowOf(string kind) => tree.GetVisualDescendants().OfType<ListBoxItem>()
+                .First(item => item.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == kind));
+            bool Opened(string kind) => RowOf(kind).GetVisualDescendants().OfType<RowGlyphs>().Single().Turned;
+            Ui.Click(RowOf("ParameterList"));
+            Ui.Press(window, "right");
+            Ui.WaitFor(() => Opened("ParameterList"), "the parameters' row opened by the keys");
+
             editor.Focus();
             editor.Selections = SelectionSet.Single(new Selection(operation, operation + 1));
             window.KeyTextInput("*");
             editor.Selections = SelectionSet.Single(new Selection(start, start + "left * right".Length));
             Ui.WaitFor(() => SelectedKind(tree, "MultiplyExpression"), "multiplication before saving");
+            Assert.True(Opened("ParameterList"), "The parameters' row the person opened closed as the edit's new parse came, where it stays open");
             Assert.Contains(tool.Content.GetVisualDescendants().OfType<SelectableWords>(), text => text.Text == "A binary * expression.");
             Assert.Equal(code, File.ReadAllText(source));
 

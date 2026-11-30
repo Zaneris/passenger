@@ -16,6 +16,10 @@ using Passenger.Text;
 
 namespace Passenger.App.ToolWindows;
 
+/// <summary>The Syntax Tree window: the shown C# file's syntax as Roslyn's parser reads it, nodes, tokens and trivia, the
+/// row at the editor's selection chosen and its properties beneath; a row chosen selects its code. A new parse of the same
+/// file (an edit) keeps the rows the person had open where the tree still has them, by their kind and place under their
+/// parent.</summary>
 internal sealed class SyntaxTreeView : Panel
 {
     internal static Words NoSource => ToolWindowWords.NoSyntaxSource;
@@ -69,9 +73,16 @@ internal sealed class SyntaxTreeView : Panel
         }
         if (shown?.Tree != parsed.Tree)
         {
+            // A parse after another of the same file (another file's is told by Say first) keeps what was open.
+            List<List<(int Index, SyntaxKind Kind)>> open = shown is null ? [] : [.. rows.Where(row => row.IsExpanded).Select(row => row.Place)];
             ClearChoice();
             shown = parsed;
-            rows.Show([new Row(parsed.Root, 0)]);
+            Row root = new(parsed.Root, 0);
+            foreach (List<(int Index, SyntaxKind Kind)> place in open)
+            {
+                Reopen(root, place);
+            }
+            rows.Show([.. TreeRows<Row>.Shown([root], row => row.Children)]);
             message.IsVisible = false;
             split.IsVisible = true;
         }
@@ -206,6 +217,22 @@ internal sealed class SyntaxTreeView : Panel
             .Replace("\t", "\\t", StringComparison.Ordinal) + (span.Length > limit ? "…" : "");
     }
 
+    /// <summary>Opens the row at a place under the root, and those on the way, while each step finds a row of its kind.</summary>
+    private static void Reopen(Row root, List<(int Index, SyntaxKind Kind)> place)
+    {
+        Row at = root;
+        foreach ((int index, SyntaxKind kind) in place)
+        {
+            if (!at.Expands || index >= at.Children.Count || at.Children[index].Kind != kind)
+            {
+                return;
+            }
+            at.IsExpanded = true;
+            at = at.Children[index];
+        }
+        at.IsExpanded = at.Expands;
+    }
+
     private static List<Row>? PathTo(Row root, TextSpan selection, CancellationToken cancel)
     {
         List<Row> path = [root];
@@ -271,13 +298,31 @@ internal sealed class SyntaxTreeView : Panel
         });
     }
 
-    private sealed class Row(SyntaxNodeOrToken syntax, int depth, SyntaxTrivia trivia = default) : Observable, ITreeRow
+    private sealed class Row(SyntaxNodeOrToken syntax, int depth, Row? parent = null, int index = 0, SyntaxTrivia trivia = default) : Observable, ITreeRow
     {
         private IReadOnlyList<Row>? children;
         private bool expanded;
         private bool IsTrivia => trivia.RawKind != 0;
 
         public int Depth { get; } = depth;
+
+        /// <summary>Where it stands under the root: each row's place among its parent's rows and its kind, from the root's
+        /// child down to it.</summary>
+        public List<(int Index, SyntaxKind Kind)> Place
+        {
+            get
+            {
+                List<(int Index, SyntaxKind Kind)> place = [];
+                for (Row? at = this; at?.Parent is not null; at = at.Parent)
+                {
+                    place.Insert(0, (at.Index, at.Kind));
+                }
+                return place;
+            }
+        }
+
+        public Row? Parent { get; } = parent;
+        public int Index { get; } = index;
         public bool IsExpanded { get => expanded; set => Set(ref expanded, value); }
         public bool Expands => IsTrivia ? trivia.HasStructure : syntax.IsNode
             ? syntax.ChildNodesAndTokens().Count > 0 : syntax.HasLeadingTrivia || syntax.HasTrailingTrivia;
@@ -325,14 +370,14 @@ internal sealed class SyntaxTreeView : Panel
         {
             if (IsTrivia)
             {
-                return trivia.GetStructure() is { } structure ? [new Row(structure, Depth + 1)] : [];
+                return trivia.GetStructure() is { } structure ? [new Row(structure, Depth + 1, this)] : [];
             }
             if (syntax.IsNode)
             {
-                return [.. syntax.ChildNodesAndTokens().Select(child => new Row(child, Depth + 1))];
+                return [.. syntax.ChildNodesAndTokens().Select((child, at) => new Row(child, Depth + 1, this, at))];
             }
             SyntaxToken token = syntax.AsToken();
-            return [.. token.LeadingTrivia.Concat(token.TrailingTrivia).Select(detail => new Row(default, Depth + 1, detail))];
+            return [.. token.LeadingTrivia.Concat(token.TrailingTrivia).Select((detail, at) => new Row(default, Depth + 1, this, at, detail))];
         }
     }
 }
