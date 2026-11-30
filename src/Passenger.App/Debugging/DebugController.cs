@@ -1435,8 +1435,7 @@ public sealed partial class DebugController : IDisposable
                 if (made.XamlAtRunTime && plan is { Project: { } wpf } && plan.Workspace?.Projects.FirstOrDefault(p => PathNames.Same(p.Path, wpf)) is { Evaluated: not null } evaluated
                     && (evaluated.Property(Passenger.Host.CarriedProperties.XamlDebuggingInformation) is not { } recorded || !recorded.Equals("true", StringComparison.OrdinalIgnoreCase)))
                 {
-                    made.XamlUnplaced = $"{Path.GetFileNameWithoutExtension(plan.Project)}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release "
-                        + "build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build";
+                    made.XamlUnplaced = DebuggingWords.XamlUnplaced(Path.GetFileNameWithoutExtension(plan.Project));
                 }
                 if (disposed || ending || tab.OpeningStopped || !view.Sessions.Contains(tab))
                 {

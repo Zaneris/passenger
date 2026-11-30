@@ -1315,4 +1315,8 @@
     <value>Line {line} is not in the method the program is paused in</value>
     <comment>Why Set Next Statement did nothing: the caret's line, {line} (counted from 1), is outside the paused method.</comment>
   </data>
+  <data name="XamlUnplaced" xml:space="preserve">
+    <value>{project}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build</value>
+    <comment>Why a WPF program's XAML breakpoints cannot stop, on each of them: its build, {project}'s, records no element's place in its XAML.</comment>
+  </data>
 </root>

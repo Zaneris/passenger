@@ -1756,7 +1756,7 @@ public sealed class DebugSession
             // None could stop: each says why, and none is sent.
             foreach (IGrouping<string, LineBreakpoint> file in xaml.GroupBy(b => b.Path))
             {
-                breakpoints.Report(this, file.Key, [.. file.Select(_ => (BreakpointStatus.Invalid, (Words?)Words.Verbatim(unplaced), (int?)null))], [.. file]);
+                breakpoints.Report(this, file.Key, [.. file.Select(_ => (BreakpointStatus.Invalid, (Words?)unplaced, (int?)null))], [.. file]);
             }
             xaml = [];
         }
@@ -1941,7 +1941,7 @@ public sealed class DebugSession
 
     /// <summary>Why a WPF program's XAML breakpoints cannot stop, where its build records no element's place in its XAML
     /// (XamlDebuggingInformation off, as in a Release build); null where they can. Set as the session starts.</summary>
-    public string? XamlUnplaced { get; set; }
+    public Words? XamlUnplaced { get; set; }
 
     private string FunctionSignature()
     {
