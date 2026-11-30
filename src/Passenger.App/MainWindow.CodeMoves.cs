@@ -150,11 +150,11 @@ public partial class MainWindow
     private void Unwrap(CodeEditor editor, ParsedText csharp, Unwrapping unwrapping)
     {
         editor.ApplyPlan(TextEditing.Unwrapped(csharp.Text, editor.Selections, unwrapping.Whole, unwrapping.Kept, unwrapping.Strings));
-        status.Text = WindowWords.Unwrapped(unwrapping.Name);
+        Say(WindowWords.Unwrapped(unwrapping.Name));
     }
 
     /// <summary>Auto-Indent Lines: the lines the carets touch laid out as Vim's = lays them out (<see cref="CSharp.CodeActions.ReformatLinesAsync"/>),
-    /// its work held from its first moment.</summary>
+    /// its work held from its first moment and telling what it came to: indented, or why not.</summary>
     private async Task AutoIndentLinesAsync()
     {
         if (Editors.Active is not { } shown || actions!.Work.Begin(A.AutoIndentLines, WindowWords.IndentingLines(shown.Name), stoppable: false) is not { } work)
@@ -164,8 +164,13 @@ public partial class MainWindow
         using (work)
         {
             List<(int First, int Last)> runs = TextEditing.TouchedRuns(shown.Text.Snapshot, Editors.CodeEditor.Selections);
-            await Assist.Actions.ReformatLinesAsync(shown, runs);
-            work.Tell(true, WindowWords.IndentedLines(runs.Sum(r => r.Last - r.First + 1), shown.Name));
+            CSharp.CodeActions.Reformatted? done = await Assist.Actions.ReformatLinesAsync(shown, runs);
+            work.Tell(done is { Applied: true }, done switch
+            {
+                { Applied: true, Changed: true } => WindowWords.IndentedLines(runs.Sum(r => r.Last - r.First + 1), shown.Name),
+                { } said => said.Said,
+                null => WindowWords.LinesLeftAsTheyWere(shown.Name),
+            });
         }
     }
 }

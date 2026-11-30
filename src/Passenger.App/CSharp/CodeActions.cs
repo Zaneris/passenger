@@ -1058,14 +1058,17 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     }
 
     /// <summary>Vim's =: each stretch of the file's lines laid out as Reformat Code lays out a selection, the last first so
-    /// the lines above stay where they were, then each caret on its line's first non-blank; what it came to said.</summary>
-    internal async Task ReformatLinesAsync(OpenDocument document, IReadOnlyList<(int First, int Last)> lines)
+    /// the lines above stay where they were, then each caret on its line's first non-blank; what it came to said and given
+    /// back, not applied where the language server could not be asked (its words already said), null where nothing lays
+    /// the file out or the server failed.</summary>
+    internal async Task<Reformatted?> ReformatLinesAsync(OpenDocument document, IReadOnlyList<(int First, int Last)> lines)
     {
         using (BackgroundWork.Scope())
         {
+            Reformatted? done = null;
+            Words? unasked = null;
             try
             {
-                Reformatted? done = null;
                 // dotnet format lays out the whole file, once for every stretch.
                 if (UsesDotnetFormat(document))
                 {
@@ -1079,7 +1082,12 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                         continue;
                     }
                     TextRange range = TextRange.FromBounds(text.GetLineStart(lines[i].First), text.GetLine(lines[i].Last).End);
-                    done = await ReformatAsync(document, range, () => context.Ask(ActionTitles.Reformat));
+                    done = await ReformatAsync(document, range, () =>
+                    {
+                        LspDocument? lsp = context.Ask(ActionTitles.Reformat);
+                        unasked = lsp is null ? context.Unready(ActionTitles.Reformat) : null;
+                        return lsp;
+                    });
                     if (done is not { Applied: true })
                     {
                         break;
@@ -1095,10 +1103,12 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 {
                     context.Say(done.Said);
                 }
+                return done ?? (unasked is { } why ? new Reformatted(false, false, why) : null);
             }
             catch (LanguageServerFailed failed)
             {
                 context.Failed(ActionTitles.Reformat, failed);
+                return null;
             }
         }
     }

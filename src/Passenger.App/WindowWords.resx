@@ -624,6 +624,10 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>Indenting lines of {file}…</value>
     <comment>Auto-Indent Lines' work.</comment>
   </data>
+  <data name="LinesLeftAsTheyWere" xml:space="preserve">
+    <value>Auto-Indent Lines left the lines of {file} as they were</value>
+    <comment>What Auto-Indent Lines came to where nothing laid the file's lines out (the language server failed, or nothing lays its language out).</comment>
+  </data>
   <data name="IndentedLines" xml:space="preserve">
     <value>Indented {count, plural, one {# line} other {# lines}} of {file}</value>
     <comment>What Auto-Indent Lines came to.</comment>

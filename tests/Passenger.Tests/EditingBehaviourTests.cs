@@ -523,7 +523,8 @@ public sealed class EditingBehaviourTests
     /// syntax.</summary>
     /// <summary>Move Statement moves a statement past the one beside it, its comment with it, and into and out of an if's
     /// block; Move Element moves a C# argument, a JSON array's element and a XAML attribute; Unwrap takes out the if, or the
-    /// loop chosen around it, a verbatim string's lines kept as they are; each one step of Undo; and overwrite holds (#2308).</summary>
+    /// loop chosen around it, a verbatim string's lines kept as they are, saying so; Auto-Indent Lines lays a XAML line out
+    /// again; each one step of Undo; and overwrite holds (#2308).</summary>
     private void Statements_and_elements_move_by_the_syntax_and_unwrap_takes_a_body_out_each_one_step_of_undo()
     {
         const string Source = "class Shop\n{\n    void Sell(int a, int b)\n    {\n        // first\n        A();\n\n        B(a, b);\n        if (a > b)\n        {\n            C();\n        }\n    }\n\n" +
@@ -553,8 +554,10 @@ public sealed class EditingBehaviourTests
             editor.Selections = SelectionSet.Single(Source.IndexOf("C();", StringComparison.Ordinal));
             Ui.Run(window, Passenger.App.AppActions.Unwrap);
             Assert.Equal(Source.Replace("        if (a > b)\n        {\n            C();\n        }\n", "        C();\n", StringComparison.Ordinal), editor.Document.Snapshot.ToString());
+            Assert.True(window.Status == "Unwrapped if", $"Unwrap said \"{window.Status}\", not what it took out");
             Ui.Run(window, Passenger.Editor.EditorActions.Undo);
             Assert.Equal(Source, editor.Document.Snapshot.ToString());
+
 
             const string Above = "        B(a, b);\n        if (a > b)\n        {\n            C();\n        }\n";
             editor.Selections = SelectionSet.Single(Source.IndexOf("B(a, b)", StringComparison.Ordinal));
@@ -599,7 +602,7 @@ public sealed class EditingBehaviourTests
             json.Selections = SelectionSet.Single(Json.IndexOf("small", StringComparison.Ordinal));
             Ui.Run(window, Passenger.App.AppActions.MoveElementRight);
             Assert.Equal("{ \"sizes\": [2, \"small, round\", [3, 4]] }\n", json.Document.Snapshot.ToString());
-            const string Xaml = "<StackPanel xmlns=\"https://github.com/avaloniaui\">\n    <Button Width=\"10\" Height=\"20\" />\n</StackPanel>\n";
+            const string Xaml = "<StackPanel xmlns=\"https://github.com/avaloniaui\">\n    <Button Width=\"10\" Height=\"20\" />\n    <TextBlock Text=\"One\" />\n</StackPanel>\n";
             File.WriteAllText(Path.Combine(folder, "Panel.axaml"), Xaml);
             window.OpenFile(Path.Combine(folder, "Panel.axaml"));
             Ui.Settle();
@@ -607,7 +610,18 @@ public sealed class EditingBehaviourTests
             xaml.Focus();
             xaml.Selections = SelectionSet.Single(Xaml.IndexOf("Width", StringComparison.Ordinal) + 2);
             Ui.Run(window, Passenger.App.AppActions.MoveElementRight);
-            Assert.Equal(Xaml.Replace("Width=\"10\" Height=\"20\"", "Height=\"20\" Width=\"10\"", StringComparison.Ordinal), xaml.Document.Snapshot.ToString());
+            string swapped = Xaml.Replace("Width=\"10\" Height=\"20\"", "Height=\"20\" Width=\"10\"", StringComparison.Ordinal);
+            Assert.Equal(swapped, xaml.Document.Snapshot.ToString());
+
+            // The text block put out of its indent, Auto-Indent Lines lays its line out again as XAML's layout does, one step of Undo.
+            xaml.Selections = SelectionSet.Single(swapped.IndexOf("    <TextBlock", StringComparison.Ordinal));
+            window.KeyTextInput("    ");
+            string outOfLine = swapped.Replace("    <TextBlock", "        <TextBlock", StringComparison.Ordinal);
+            Assert.Equal(outOfLine, xaml.Document.Snapshot.ToString());
+            Ui.Run(window, Passenger.App.AppActions.AutoIndentLines);
+            Ui.WaitFor(() => xaml.Document.Snapshot.ToString() == swapped, () => $"Auto-Indent Lines to lay the text block's line out again ({window.Status}); the file reads\n{xaml.Document.Snapshot}");
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Assert.True(xaml.Document.Snapshot.ToString() == outOfLine, $"Undo after Auto-Indent Lines took more or less than its layout:\n{xaml.Document.Snapshot}");
 
             Assert.True(window.Perform(Passenger.App.AppActions.SplitRight));
             Ui.Settle();
