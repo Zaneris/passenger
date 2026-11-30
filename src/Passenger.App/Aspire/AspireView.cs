@@ -591,8 +591,8 @@ public sealed class AspireView : DockPanel, IDisposable
             Expanded = row.Expanded,
             State = row.LeftUnstarted ? RunState.Stopped : StateOf(resource),
             StateTip = row.LeftUnstarted ? $"{AspireAppRun.NotStarted}. {AspireAppRun.NotStartedWhy.Shown}"
-                : resource.State == AspireStates.ValueMissing ? $"Value missing. {AspireDetailsPane.ValueMissingWhy}"
-                : resource.IsUnsetParameter ? $"{resource.State}. {AspireDetailsPane.UnsetWhy}" : resource.State ?? "Unknown state",
+                : resource.State == AspireStates.ValueMissing ? $"Value missing. {AspireDetailsPane.ValueMissingWhy.Shown}"
+                : resource.IsUnsetParameter ? $"{resource.State}. {AspireDetailsPane.UnsetWhy.Shown}" : resource.State ?? "Unknown state",
             Health = AspireDetailsPane.Health(resource),
             Links = [.. AspireModel.Links(resource).Take(3).Select(url => new RunLink(url.Authority, url, url.AbsoluteUri))],
             Detail = resource.Source is { } source ? Path.IsPathFullyQualified(source) ? Path.GetFileName(source) : source

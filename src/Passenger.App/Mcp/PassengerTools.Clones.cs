@@ -2,6 +2,7 @@ using System.ComponentModel;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Passenger.App.CSharp;
+using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Lsp;
@@ -57,7 +58,7 @@ public sealed partial class PassengerTools
         {
             open.TryAdd(document.Path, document.Text.Snapshot);
         }
-        FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, inside is null ? [] : [inside], selection, within ?? "the solution",
+        FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, inside is null ? [] : [inside], selection, within is null ? ToolWindowWords.ClonesInSolution : Core.Words.Verbatim(within),
             Math.Max(1, tokens), open, cancel), cancel);
         if (found.Problem is { } problem)
         {

@@ -65,42 +65,42 @@ public sealed class ImageDetailsPane : DetailsTables
         }
         Show(() =>
         {
-            List<(string, Avalonia.Controls.Control)> about = [("Name", Words(shown.Name)), ("Id", Words(shown.Id, code: true))];
+            List<(Words, Avalonia.Controls.Control)> about = [(ContainerWords.DetailsName, Words(shown.Name)), (ContainerWords.DetailsId, Words(shown.Id, code: true))];
             if (shown.Detail.Length > 0)
             {
-                about.Add(("Size", Words(shown.Detail)));
+                about.Add((ContainerWords.DetailsSize, Words(shown.Detail)));
             }
-            Section("Image", about);
+            Section(ContainerWords.DetailsImage, about);
+            Words none = Core.Words.Verbatim(string.Empty);
             if (engine().Known is { IsWslc: true })
             {
-                Section("Vulnerabilities", [("Docker Scout", Words(Refusals.WslcNoScout.Shown))]);
+                Section(ContainerWords.DetailsVulnerabilities, [(ContainerWords.ScoutName, Words(Refusals.WslcNoScout))]);
             }
             else if (checking == shown.Name)
             {
-                Section("Vulnerabilities", [("Docker Scout", Words($"Checking {shown.Name}…"))]);
+                Section(ContainerWords.DetailsVulnerabilities, [(ContainerWords.ScoutName, Words(ContainerWords.ScoutCheckingImage(shown.Name)))]);
             }
             else if (reports.GetValueOrDefault(shown.Name) is not { } report)
             {
-                Section("Vulnerabilities", [("Docker Scout", Words(DockerScout.Sends)),
-                    (string.Empty, Link("Check with Docker Scout", $"Ask Docker Scout for {shown.Name}'s known vulnerabilities", () => IdeErrors.Observe(CheckAsync()), "imageScout"))]);
+                Section(ContainerWords.DetailsVulnerabilities, [(ContainerWords.ScoutName, Words(DockerScout.Sends)),
+                    (none, Link(ContainerWords.CheckWithScout, ContainerWords.ScoutAsk(shown.Name), () => IdeErrors.Observe(CheckAsync()), "imageScout"))]);
             }
             else if (report.Problem is { } problem)
             {
-                Section("Vulnerabilities", [("Docker Scout", Words(problem, brush: TokenKeys.Error)),
-                    (string.Empty, Link("Check again", $"Ask Docker Scout for {shown.Name}'s known vulnerabilities again", () => IdeErrors.Observe(Again()), "imageScout"))]);
+                Section(ContainerWords.DetailsVulnerabilities, [(ContainerWords.ScoutName, Words(problem, brush: TokenKeys.Error)),
+                    (none, Link(ContainerWords.CheckAgain, ContainerWords.ScoutAskAgain(shown.Name), () => IdeErrors.Observe(Again()), "imageScout"))]);
             }
             else
             {
-                List<(string, Avalonia.Controls.Control)> rows = [("Found", Words(report.Counts, brush: report.Grave ? TokenKeys.Error : null))];
+                List<(Words, Avalonia.Controls.Control)> rows = [(ContainerWords.DetailsFound, Words(report.Counts, brush: report.Grave ? TokenKeys.Error : null))];
                 if (report.Recommended is { } tag)
                 {
-                    rows.Add(("Base image", Words($"Scout recommends its tag {tag}")));
+                    rows.Add((ContainerWords.DetailsBaseImage, Words(ContainerWords.ScoutRecommendsTag(tag))));
                 }
-                rows.AddRange(report.Cves.Select(cve => (cve.Id, (Avalonia.Controls.Control)Words(
-                    $"{cve.Severity}: {cve.Package}{(cve.Version is { } at ? $" {at}" : string.Empty)}, {(cve.FixedIn is { } fixedIn ? $"fixed in {fixedIn}" : "no fix yet")}",
+                rows.AddRange(report.Cves.Select(cve => (Core.Words.Verbatim(cve.Id), (Avalonia.Controls.Control)Words(Cve(cve),
                     brush: cve.Severity is "critical" or "high" ? TokenKeys.Error : null))));
-                rows.Add((string.Empty, Link("Check again", $"Ask Docker Scout for {shown.Name}'s known vulnerabilities again", () => IdeErrors.Observe(Again()), "imageScout")));
-                Section("Vulnerabilities", rows);
+                rows.Add((none, Link(ContainerWords.CheckAgain, ContainerWords.ScoutAskAgain(shown.Name), () => IdeErrors.Observe(Again()), "imageScout")));
+                Section(ContainerWords.DetailsVulnerabilities, rows);
             }
         });
 
@@ -109,5 +109,12 @@ public sealed class ImageDetailsPane : DetailsTables
             reports.Remove(shown.Name);
             return CheckAsync();
         }
+    }
+
+    /// <summary>A vulnerability as Scout says it: its severity, the package at its version, and the version that fixes it.</summary>
+    private static Words Cve(ScoutCve cve)
+    {
+        string package = cve.Version is { } at ? $"{cve.Package} {at}" : cve.Package;
+        return cve.FixedIn is { } fixedIn ? ContainerWords.CveFixed(cve.Severity, package, fixedIn) : ContainerWords.CveUnfixed(cve.Severity, package);
     }
 }

@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Passenger.App.Packages;
 using Passenger.App.Welcome;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Packages;
 
 namespace Passenger.App.ToolWindows;
@@ -83,16 +84,16 @@ public sealed class NuGetSourcesView : Panel
         details.Children.Clear();
         if (sources.Problem is { } unread)
         {
-            details.Children.Add(Error($"NuGet could not read the configuration: {unread}"));
+            details.Children.Add(Error(ToolWindowWords.ConfigUnread(Words.Verbatim(unread))));
         }
         if (Chosen is { } file)
         {
             DrawFile(file);
         }
-        details.Children.Add(Title("Summary", new Thickness(0, Gaps.Wide, 0, Gaps.Hair)));
+        details.Children.Add(Title(ToolWindowWords.SummaryTitle, new Thickness(0, Gaps.Wide, 0, Gaps.Hair)));
         if (!sources.Feeds.Any())
         {
-            details.Children.Add(MutedText.Wrapped("No feeds: a restore finds no packages"));
+            details.Children.Add(MutedText.Wrapped(ToolWindowWords.NoFeedsAtAll));
         }
         foreach (FeedSource feed in sources.Feeds)
         {
@@ -100,30 +101,28 @@ public sealed class NuGetSourcesView : Panel
         }
         if (sources.Mapped)
         {
-            details.Children.Add(MutedText.Wrapped("Package source mapping:"));
+            details.Children.Add(MutedText.Wrapped(ToolWindowWords.SourceMapping));
             foreach ((string feed, IReadOnlyList<string> patterns) in sources.MappingPatterns)
             {
-                details.Children.Add(MutedText.Wrapped($"    {feed}: {string.Join(", ", patterns)}"));
+                details.Children.Add(MutedText.Wrapped(ToolWindowWords.MappingLine(Words.Verbatim(feed), Words.Verbatim(string.Join(", ", patterns)))));
             }
         }
     }
 
     /// <summary>Why a machine-wide file's feeds are shown but never changed.</summary>
-    public const string MachineWide = "A machine-wide file: NuGet reads it and never writes it";
-
-    private const string DoesNotRead = "The file does not read";
+    public static Words MachineWide => ToolWindowWords.MachineWide;
 
     private void DrawFile(ConfigFile file)
     {
-        Button add = ToolButtons.Of(IconKeys.Add, "Add Feed", () => IdeErrors.Observe(AddAsync(file)));
-        ToolButtons.Grey(add, file.ReadOnly ? MachineWide : file.Problem is null ? null : DoesNotRead);
+        Button add = ToolButtons.Of(IconKeys.Add, ToolWindowWords.AddFeed, () => IdeErrors.Observe(AddAsync(file)));
+        ToolButtons.Grey(add, file.ReadOnly ? MachineWide : file.Problem is null ? null : ToolWindowWords.FileDoesNotRead);
         add.Name = "AddFeed";
-        DockPanel header = new() { Children = { add, Title("Feeds", default) } };
+        DockPanel header = new() { Children = { add, Title(ToolWindowWords.FeedsTitle, default) } };
         DockPanel.SetDock(add, Dock.Right);
         details.Children.Add(header);
         if (file.Problem is { } broken)
         {
-            details.Children.Add(Error($"{DoesNotRead}: {broken}"));
+            details.Children.Add(Error(ToolWindowWords.FileDoesNotReadWhy(Words.Verbatim(broken))));
             return;
         }
         if (file.ReadOnly)
@@ -132,7 +131,7 @@ public sealed class NuGetSourcesView : Panel
         }
         if (file.Feeds.Count == 0)
         {
-            details.Children.Add(MutedText.Wrapped("No feeds in this file"));
+            details.Children.Add(MutedText.Wrapped(ToolWindowWords.NoFeedsInFile));
         }
         foreach (ConfigFeed feed in file.Feeds)
         {
@@ -140,11 +139,11 @@ public sealed class NuGetSourcesView : Panel
         }
         if (file.Clears)
         {
-            details.Children.Add(MutedText.Wrapped("<clear /> here: the feeds of the files after this one are not used"));
+            details.Children.Add(MutedText.Wrapped(ToolWindowWords.ClearsHere));
         }
-        details.Children.Add(Title("Properties", new Thickness(0, Gaps.Wide, 0, Gaps.Hair)));
-        details.Children.Add(Property("Global packages folder", file.GlobalPackagesFolder));
-        details.Children.Add(Property("Repository path", file.RepositoryPath));
+        details.Children.Add(Title(ToolWindowWords.PropertiesTitle, new Thickness(0, Gaps.Wide, 0, Gaps.Hair)));
+        details.Children.Add(Property(ToolWindowWords.GlobalPackagesFolder, file.GlobalPackagesFolder));
+        details.Children.Add(Property(ToolWindowWords.RepositoryPath, file.RepositoryPath));
     }
 
     /// <summary>A feed of the file: whether it is enabled, its name and URL, a lock when the file holds credentials for
@@ -157,7 +156,7 @@ public sealed class NuGetSourcesView : Panel
         toggle.IsChecked = enabled;
         toggle.Margin = new Thickness(0, 0, Gaps.Tight, 0);
         // A box with no words of its own: named, so its tip says what it is before why it is greyed.
-        ToolButtons.Grey(ToolButtons.Tip(toggle, "Enabled"), file.ReadOnly ? MachineWide : null);
+        ToolButtons.Grey(ToolButtons.Tip(toggle, ToolWindowWords.FeedEnabledBox), file.ReadOnly ? MachineWide : null);
         toggle.IsCheckedChanged += (_, _) => IdeErrors.Observe(SetEnabledAsync(file, feed.Name, toggle.IsChecked == true));
         TextBlock name = new() { Classes = { StyleClasses.Strong }, Text = feed.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock url = new() { Classes = { StyleClasses.Muted }, Text = feed.Value, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, 0) };
@@ -170,11 +169,11 @@ public sealed class NuGetSourcesView : Panel
         {
             PathIcon locked = new() { Classes = { StyleClasses.Small }, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
             locked.Bind(PathIcon.DataProperty, locked.GetResourceObservable(IconKeys.Lock));
-            ToolTip.SetTip(locked, feed.Username is { } user ? $"Credentials for {user} in this file" : "Credentials in this file");
+            ShownWords.Set(locked, ToolTip.TipProperty, feed.Username is { } user ? ToolWindowWords.CredentialsFor(Words.Verbatim(user)) : ToolWindowWords.CredentialsHere);
             Add(row, locked, 3);
         }
-        Button edit = ToolButtons.Of(IconKeys.Edit, "Edit", () => IdeErrors.Observe(EditAsync(file, feed)));
-        Button delete = ToolButtons.Of(IconKeys.Clear, "Delete Feed", () => IdeErrors.Observe(DeleteAsync(file, feed)));
+        Button edit = ToolButtons.Of(IconKeys.Edit, ToolWindowWords.EditFeed, () => IdeErrors.Observe(EditAsync(file, feed)));
+        Button delete = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.DeleteFeed, () => IdeErrors.Observe(DeleteAsync(file, feed)));
         ToolButtons.Grey(edit, file.ReadOnly ? MachineWide : null);
         ToolButtons.Grey(delete, file.ReadOnly ? MachineWide : null);
         Add(row, edit, 4);
@@ -182,21 +181,22 @@ public sealed class NuGetSourcesView : Panel
         if (effective is null)
         {
             ListRow.Dim(row, true);
-            ToolTip.SetTip(row, "Not used: a nuget.config before this one clears packageSources, or names a feed of this name itself");
+            ShownWords.Set(row, ToolTip.TipProperty, ToolWindowWords.FeedNotUsed);
         }
         return row;
     }
 
     private Control SummaryRow(FeedSource feed)
     {
-        string from = feed.DefinedIn is { } file ? RecentRow.Home(file) : "the environment";
+        Words from = feed.DefinedIn is { } file ? Words.Verbatim(RecentRow.Home(file)) : ToolWindowWords.FromEnvironment;
         Grid line = new() { ColumnDefinitions = new ColumnDefinitions("170,*,Auto") };
         ListRow.Dim(line, !feed.Enabled);
         Add(line, new TextBlock { Text = feed.Name, TextTrimming = TextTrimming.CharacterEllipsis }, 0);
         Add(line, new TextBlock { Classes = { StyleClasses.Muted }, Text = feed.Source, TextTrimming = TextTrimming.PathSegmentEllipsis }, 1);
-        Add(line, new TextBlock { Classes = { StyleClasses.Muted }, Text = feed.Enabled ? string.Empty : "disabled", Margin = new Thickness(Gaps.Wide, 0, 0, 0) }, 2);
-        ToolTip.SetTip(line, $"{(feed.Enabled ? "Enabled" : "Disabled")}, from {from}{(feed.Credentials is { } held ? $", with {held}" : string.Empty)}"
-            + (feed.Withheld is { } withheld ? $". {withheld.English}" : string.Empty));
+        Add(line, new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = feed.Enabled ? null : ToolWindowWords.FeedDisabled, Margin = new Thickness(Gaps.Wide, 0, 0, 0) }, 2);
+        string enabled = feed.Enabled ? "true" : "false";
+        Words said = feed.Credentials is { } held ? ToolWindowWords.FeedFromWith(enabled, from, Words.Verbatim(held.Username)) : ToolWindowWords.FeedFrom(enabled, from);
+        ShownWords.Set(line, ToolTip.TipProperty, feed.Withheld is { } withheld ? ToolWindowWords.FeedWithheld(said, withheld) : said);
         return line;
     }
 
@@ -241,7 +241,7 @@ public sealed class NuGetSourcesView : Panel
         {
             return;
         }
-        ConfirmDialog confirm = new("Deleting Feed", $"Are you sure you want to delete feed {feed.Name}?", "Delete Feed");
+        ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed);
         if (await confirm.ShowDialog<bool>(window))
         {
             await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name));
@@ -272,7 +272,7 @@ public sealed class NuGetSourcesView : Panel
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException)
         {
-            problem.Text = $"The change could not be written: {failed.Message}";
+            ShownWords.Set(problem, TextBlock.TextProperty, ToolWindowWords.ChangeNotWritten(RefusedException.Of(failed)));
             problem.IsVisible = true;
         }
         owner.Packages.Wrote(paths);
@@ -280,7 +280,7 @@ public sealed class NuGetSourcesView : Panel
 
         void Waiting(Words said)
         {
-            problem.Text = said.Shown;
+            ShownWords.Set(problem, TextBlock.TextProperty, said);
             problem.IsVisible = true;
         }
     }
@@ -302,7 +302,13 @@ public sealed class NuGetSourcesView : Panel
         Add(line, place, 2);
         return line.Showing<ConfigFile>(file =>
         {
-            place.Text = file.Place switch { ConfigPlace.Solution => "solution", ConfigPlace.Folder => "folder", ConfigPlace.User => "user", _ => "machine" };
+            ShownWords.Set(place, TextBlock.TextProperty, file.Place switch
+            {
+                ConfigPlace.Solution => ToolWindowWords.PlaceSolution,
+                ConfigPlace.Folder => ToolWindowWords.PlaceFolder,
+                ConfigPlace.User => ToolWindowWords.PlaceUser,
+                _ => ToolWindowWords.PlaceMachine,
+            });
             name.Text = Path.GetFileName(file.Path);
             folder.Text = RecentRow.Home(Path.GetDirectoryName(file.Path) ?? string.Empty);
             ToolTip.SetTip(line, file.Path);
@@ -315,21 +321,21 @@ public sealed class NuGetSourcesView : Panel
         grid.Children.Add(control);
     }
 
-    private static TextBlock Title(string text, Thickness margin) => new() { Classes = { StyleClasses.PaneTitle }, Text = text, Margin = margin, VerticalAlignment = VerticalAlignment.Center };
+    private static TextBlock Title(Words text, Thickness margin) => new() { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = text, Margin = margin, VerticalAlignment = VerticalAlignment.Center };
 
 
-    private static TextBlock Error(string text)
+    private static TextBlock Error(Words text)
     {
-        TextBlock error = new() { Text = text, TextWrapping = TextWrapping.Wrap };
+        TextBlock error = new() { [ShownWords.TextProperty] = text, TextWrapping = TextWrapping.Wrap };
         error.Classes.Add(StyleClasses.Error);
         return error;
     }
 
-    private static Control Property(string name, string? value)
+    private static Control Property(Words name, string? value)
     {
         Grid row = new() { ColumnDefinitions = new ColumnDefinitions("170,*") };
-        Add(row, new TextBlock { Text = name }, 0);
-        Add(row, value is null ? MutedText.Wrapped("not set") : new TextBlock { Text = value, TextTrimming = TextTrimming.CharacterEllipsis }, 1);
+        Add(row, new TextBlock { [ShownWords.TextProperty] = name }, 0);
+        Add(row, value is null ? MutedText.Wrapped(ToolWindowWords.NotSet) : new TextBlock { Text = value, TextTrimming = TextTrimming.CharacterEllipsis }, 1);
         return row;
     }
 }

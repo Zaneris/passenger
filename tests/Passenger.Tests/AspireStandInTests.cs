@@ -2416,12 +2416,12 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             backend.PushResource(valued);
             Ui.WaitFor(() => window.Aspire.Rows.Count == 5, "the parameters' rows");
             foreach ((string name, string? said) in (ReadOnlySpan<(string, string?)>)[
-                ("password", AspireDetailsPane.ValueMissingWhy), ("region", AspireDetailsPane.UnsetWhy), ("mode", null)])
+                ("password", AspireDetailsPane.ValueMissingWhy.Shown), ("region", AspireDetailsPane.UnsetWhy.Shown), ("mode", null)])
             {
                 Ui.Click(Words(Row(window, name), name));
                 Ui.WaitFor(() => details.Resource?.Name == name, $"{name}'s details");
                 string[] words = DetailsWords(details);
-                Assert.True(said is null ? !words.Contains(AspireDetailsPane.ValueMissingWhy) && !words.Contains(AspireDetailsPane.UnsetWhy) : words.Contains(said),
+                Assert.True(said is null ? !words.Contains(AspireDetailsPane.ValueMissingWhy.Shown) && !words.Contains(AspireDetailsPane.UnsetWhy.Shown) : words.Contains(said),
                     $"{name}'s details said [{string.Join(" | ", words)}], where a person must read {said ?? "nothing of a missing or unset value"}");
             }
             Assert.Empty(backend.Errors);

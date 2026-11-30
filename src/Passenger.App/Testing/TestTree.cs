@@ -52,6 +52,7 @@ public sealed class TestNode : Observable, ITreeRow
     {
         Kind = kind;
         Name = name;
+        Said = Words.Verbatim(name);
         Parent = parent;
         Depth = parent is null ? 0 : parent.Depth + 1;
         isExpanded = kind is not (TestNodeKind.Method or TestNodeKind.Row);
@@ -62,6 +63,10 @@ public sealed class TestNode : Observable, ITreeRow
 
     public TestNodeKind Kind { get; }
     public string Name { get; }
+
+    /// <summary>The words its row says: its name, or the words of a group Passenger names (a grade of time, the tests with no
+    /// category), whose name stays the one it is known by.</summary>
+    public Words Said { get; internal set; }
     public TestNode? Parent { get; private set; }
     public List<TestNode> Children { get; } = [];
     public int Depth { get; private set; }
@@ -1211,7 +1216,7 @@ public sealed class TestTree
             TestNode? parent = null;
             foreach (Segment segment in path)
             {
-                parent = Node(parent, segment.Kind, segment.Name, null, segment.Id);
+                parent = Node(parent, segment.Kind, segment.Name, null, segment.Id, said: segment.Said);
             }
             TestNode @class = Node(parent, TestNodeKind.Class, type.Label, new TestIdentity(entry.IdentityFramework, entry.Project.Project, type.Full, OfClass: true));
             bool reused = false;
@@ -1305,7 +1310,8 @@ public sealed class TestTree
         byFile = files;
 
         // The place's node: this build's, else the one before there, else the same test's elsewhere (emptied), else a new one.
-        TestNode Node(TestNode? parent, TestNodeKind kind, string name, TestIdentity? identity, string? project = null, Action<TestNode>? reusing = null)
+        TestNode Node(TestNode? parent, TestNodeKind kind, string name, TestIdentity? identity, string? project = null, Action<TestNode>? reusing = null,
+            Words? said = null)
         {
             TestPlace place = new(parent, kind, name, project, identity);
             if (made.TryGetValue(place, out TestNode? node))
@@ -1337,6 +1343,7 @@ public sealed class TestTree
             node.Items.Clear();
             node.FromCode = null;
             node.Item = null;
+            node.Said = said ?? Words.Verbatim(name);
             made[place] = node;
             if (parent is null)
             {
@@ -1444,13 +1451,13 @@ public sealed class TestTree
                 case TestGroupLevel.Category:
                     List<string> categories = [.. TestGroupings.Categories(entry.FromCode?.Traits ?? entry.Items.SelectMany(i => i.Traits)).Distinct(StringComparer.Ordinal)];
                     paths = categories.Count == 0
-                        ? [.. paths.Select(p => (List<Segment>)[.. p, new Segment(TestNodeKind.Category, TestGroupings.Uncategorized, 1)])]
+                        ? [.. paths.Select(p => (List<Segment>)[.. p, new Segment(TestNodeKind.Category, TestGroupings.Uncategorized, 1, Said: TestGroupings.UncategorizedSaid)])]
                         : [.. paths.SelectMany(p => categories.Select(c => (List<Segment>)[.. p, new Segment(TestNodeKind.Category, c, 0)]))];
                     break;
                 case TestGroupLevel.Duration:
                     TestNode? ran = earlier.GetValueOrDefault(entry.Identity);
-                    (string grade, int rank) = TestGroupings.Grade(ran is { Results.Count: > 0 } ? ran.Duration : (TimeSpan?)null);
-                    Add(new Segment(TestNodeKind.Duration, grade, rank));
+                    (string grade, Words said, int rank) = TestGroupings.Grade(ran is { Results.Count: > 0 } ? ran.Duration : (TimeSpan?)null);
+                    Add(new Segment(TestNodeKind.Duration, grade, rank, Said: said));
                     break;
             }
         }
@@ -1603,8 +1610,8 @@ public sealed class TestTree
     }
 
     /// <summary>A group a method is under: its kind, its name, its place among its kind's (a project's among the test
-    /// projects), and what tells it apart where its name does not (a project's file).</summary>
-    private readonly record struct Segment(TestNodeKind Kind, string Name, int Rank, string? Id = null);
+    /// projects), what tells it apart where its name does not (a project's file), and the words of a group Passenger names.</summary>
+    private readonly record struct Segment(TestNodeKind Kind, string Name, int Rank, string? Id = null, Words? Said = null);
 
     private sealed record Placed(Entry Entry, List<Segment> Path, (string Label, string Full) Class);
 }

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Packages;
 using Passenger.Workspace;
 
@@ -43,7 +44,7 @@ public sealed partial class NuGetView
 
     /// <summary>The buttons on the chosen package's lines, each with whether it puts the chosen version in (Install, Update,
     /// Downgrade) and its tip while it can act.</summary>
-    private readonly List<(Button Button, bool PutsIn, string? Tip)> lineActions = [];
+    private readonly List<(Button Button, bool PutsIn, Words? Tip)> lineActions = [];
 
     /// <summary>The projects pane's Sort and Filter button and its menu.</summary>
     public FilterMenu ProjectFilters => projectFilters;
@@ -72,15 +73,15 @@ public sealed partial class NuGetView
 
     private (TextBox Search, FilterMenu Filters, ToolFlow Header) MakeProjectsHeader()
     {
-        TextBox typed = SearchBox.Of("Filter projects");
+        TextBox typed = SearchBox.Of(ToolWindowWords.FilterProjects);
         typed.Margin = new Thickness(Gaps.Wide, 0, Gaps.Tight, 0);
         TypedText.Hear(typed, ShowProjectsAgain);
-        FilterMenu menu = new("Sort and Filter Projects", ProjectFilterItems);
+        FilterMenu menu = new(ToolWindowWords.SortFilterProjects, ProjectFilterItems);
         menu.Inside(typed);
         projectCount.Classes.Add(StyleClasses.Muted);
         ToolFlow header = new()
         {
-            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = "Projects", VerticalAlignment = VerticalAlignment.Center }, projectCount, typed },
+            Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = ToolWindowWords.ProjectsTitle, VerticalAlignment = VerticalAlignment.Center }, projectCount, typed },
         };
         return (typed, menu, header);
     }
@@ -103,16 +104,16 @@ public sealed partial class NuGetView
     /// <summary>The projects pane's Sort and Filter menu as it now stands.</summary>
     private IReadOnlyList<Control> ProjectFilterItems() =>
     [
-        MenuChoice.Of("Sort by Name, A to Z", projectOrder == ProjectOrder.NameAscending, () => ProjectOrder = ProjectOrder.NameAscending),
-        MenuChoice.Of("Sort by Name, Z to A", projectOrder == ProjectOrder.NameDescending, () => ProjectOrder = ProjectOrder.NameDescending),
-        MenuChoice.Of("Sort Installed First", projectOrder == ProjectOrder.InstalledFirst, () => ProjectOrder = ProjectOrder.InstalledFirst),
-        MenuChoice.Of("Sort Not Installed First", projectOrder == ProjectOrder.NotInstalledFirst, () => ProjectOrder = ProjectOrder.NotInstalledFirst),
-        MenuChoice.Of("Sort by Version, Newest First", projectOrder == ProjectOrder.NewestVersionFirst, () => ProjectOrder = ProjectOrder.NewestVersionFirst),
+        MenuChoice.Of(ToolWindowWords.SortNameAscending, projectOrder == ProjectOrder.NameAscending, () => ProjectOrder = ProjectOrder.NameAscending),
+        MenuChoice.Of(ToolWindowWords.SortNameDescending, projectOrder == ProjectOrder.NameDescending, () => ProjectOrder = ProjectOrder.NameDescending),
+        MenuChoice.Of(ToolWindowWords.SortInstalledFirst, projectOrder == ProjectOrder.InstalledFirst, () => ProjectOrder = ProjectOrder.InstalledFirst),
+        MenuChoice.Of(ToolWindowWords.SortNotInstalledFirst, projectOrder == ProjectOrder.NotInstalledFirst, () => ProjectOrder = ProjectOrder.NotInstalledFirst),
+        MenuChoice.Of(ToolWindowWords.SortNewestFirst, projectOrder == ProjectOrder.NewestVersionFirst, () => ProjectOrder = ProjectOrder.NewestVersionFirst),
         new Separator(),
-        MenuChoice.Of("All Projects", projectsShown == ProjectsShown.All, () => ProjectsShown = ProjectsShown.All),
-        MenuChoice.Of("Installed", projectsShown == ProjectsShown.Installed, () => ProjectsShown = ProjectsShown.Installed),
-        MenuChoice.Of("Not Installed", projectsShown == ProjectsShown.NotInstalled, () => ProjectsShown = ProjectsShown.NotInstalled),
-        MenuChoice.Of("With an Update", projectsShown == ProjectsShown.WithUpdate, () => ProjectsShown = ProjectsShown.WithUpdate),
+        MenuChoice.Of(ToolWindowWords.AllProjects, projectsShown == ProjectsShown.All, () => ProjectsShown = ProjectsShown.All),
+        MenuChoice.Of(ToolWindowWords.InstalledProjects, projectsShown == ProjectsShown.Installed, () => ProjectsShown = ProjectsShown.Installed),
+        MenuChoice.Of(ToolWindowWords.NotInstalledProjects, projectsShown == ProjectsShown.NotInstalled, () => ProjectsShown = ProjectsShown.NotInstalled),
+        MenuChoice.Of(ToolWindowWords.WithAnUpdate, projectsShown == ProjectsShown.WithUpdate, () => ProjectsShown = ProjectsShown.WithUpdate),
     ];
 
     /// <summary>The chosen package's projects as the pane's filters leave them, in its order, with what each has of it.</summary>
@@ -151,15 +152,24 @@ public sealed partial class NuGetView
     /// <summary>The words on a project's line for its versions of the package: each once, those it references first, and on
     /// hover each framework's (named where it has several), with the range given where it shows another version and what
     /// brings in one it gets through others; nothing on hover where the line says it all.</summary>
-    private static (string Shown, string? Told) LineVersions(IReadOnlyList<InstalledVersion> at, IReadOnlyList<TransitiveUse> uses)
+    private static (Words Shown, Words? Told) LineVersions(IReadOnlyList<InstalledVersion> at, IReadOnlyList<TransitiveUse> uses)
     {
         bool named = at.Count + uses.Count > 1;
-        string shown = string.Join(", ", at.Select(v => v.Shown ?? "installed").Concat(uses.Select(u => u.Version)).Distinct(StringComparer.OrdinalIgnoreCase));
+        // A reference whose version reads as none is "installed", which no version is written as.
+        Words[] each = [.. at.Select(v => v.Shown ?? string.Empty).Concat(uses.Select(u => u.Version)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(v => v.Length > 0 ? Words.Verbatim(v) : ToolWindowWords.VersionInstalled)];
+        Words shown = each.Length > 0 ? each.Aggregate(Clauses.Beside) : Words.Verbatim(string.Empty);
         bool ranged = at.Any(v => v.Given is { } given && given != v.Shown);
+        Words Framed(string? framework, Words said) => named ? ToolWindowWords.FrameworkVersion(Words.Verbatim(framework ?? string.Empty), said) : said;
+        static Words Had(InstalledVersion version)
+        {
+            Words had = version.Shown is { } written ? Words.Verbatim(written) : ToolWindowWords.VersionInstalled;
+            return version.Given is { } given && given != version.Shown ? ToolWindowWords.VersionGivenAs(had, Words.Verbatim(given)) : had;
+        }
         return (shown, named || ranged || uses.Count > 0
-            ? string.Join("\n", at.Select(v => (named ? $"{v.Framework}: " : string.Empty) + (v.Shown ?? "installed")
-                    + (v.Given is { } given && given != v.Shown ? $", given as {given}" : string.Empty))
-                .Concat(uses.Select(u => (named ? $"{u.Framework}: " : string.Empty) + $"{u.Version}, brought in by {string.Join(", ", u.BroughtBy)}")))
+            ? at.Select(v => Framed(v.Framework, Had(v)))
+                .Concat(uses.Select(u => Framed(u.Framework, ToolWindowWords.VersionBroughtBy(Words.Verbatim(u.Version), Words.Verbatim(string.Join(", ", u.BroughtBy))))))
+                .Aggregate(Clauses.Below)
             : null);
     }
 }

@@ -424,4 +424,116 @@
     <value>Adding Aspire orchestration was canceled</value>
     <comment>What Add Aspire Orchestration came to when its window closed meanwhile.</comment>
   </data>
+  <data name="ChooseResourceDetails" xml:space="preserve">
+    <value>Choose a resource to see its state, health, addresses and environment</value>
+    <comment>A resource's Details tab in the Aspire window while no resource is chosen.</comment>
+  </data>
+  <data name="DetailsType" xml:space="preserve">
+    <value>Type</value>
+    <comment>A row of a resource's Details tab: its type (Project, Container, Parameter).</comment>
+  </data>
+  <data name="DetailsUnknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>A resource's type or state in its Details tab where the AppHost says none.</comment>
+  </data>
+  <data name="DetailsNotStarted" xml:space="preserve">
+    <value>Not started</value>
+    <comment>A resource's state in its Details tab where its run left it unstarted.</comment>
+  </data>
+  <data name="DetailsWhy" xml:space="preserve">
+    <value>Why</value>
+    <comment>A row of a resource's Details tab: why it is not started or waits.</comment>
+  </data>
+  <data name="WaitingForResources" xml:space="preserve">
+    <value>Waiting for {resources}</value>
+    <comment>Why a resource waits, in its Details tab: the resources it waits for that are not ready yet, each with its state.</comment>
+  </data>
+  <data name="ResourceInState" xml:space="preserve">
+    <value>{resource} ({state})</value>
+    <comment>A resource a waiting one waits for, with its state as the AppHost says it (starting, waiting).</comment>
+  </data>
+  <data name="DetailsValue" xml:space="preserve">
+    <value>Value</value>
+    <comment>A row of a parameter's Details tab: its value.</comment>
+  </data>
+  <data name="DetailsSource" xml:space="preserve">
+    <value>Source</value>
+    <comment>A row of a resource's Details tab: its project, its image or its executable.</comment>
+  </data>
+  <data name="DetailsStarted" xml:space="preserve">
+    <value>Started</value>
+    <comment>A row of a resource's Details tab: when it started.</comment>
+  </data>
+  <data name="DetailsStopped" xml:space="preserve">
+    <value>Stopped</value>
+    <comment>A row of a resource's Details tab: when it stopped.</comment>
+  </data>
+  <data name="DetailsResource" xml:space="preserve">
+    <value>Resource</value>
+    <comment>A resource's Details tab's heading over its type, state and source.</comment>
+  </data>
+  <data name="DetailsUrls" xml:space="preserve">
+    <value>URLs</value>
+    <comment>A resource's Details tab's heading over its addresses.</comment>
+  </data>
+  <data name="DetailsRelationships" xml:space="preserve">
+    <value>Relationships</value>
+    <comment>A resource's Details tab's heading over what it waits for and references and what waits for and references it.</comment>
+  </data>
+  <data name="DetailsVolumes" xml:space="preserve">
+    <value>Volumes</value>
+    <comment>A resource's Details tab's heading over its volumes.</comment>
+  </data>
+  <data name="ValueMissingWhy" xml:space="preserve">
+    <value>Its value is missing, and what uses it waits for one: Set parameter gives it one for this run, and its AppHost's configuration (appsettings.json, user secrets, aspire secret set) for every run</value>
+    <comment>Why a parameter with no value its AppHost needs waits, in its Details tab and its state's tip.</comment>
+  </data>
+  <data name="UnsetWhy" xml:space="preserve">
+    <value>Not set: it is optional, so its AppHost asks for none and what uses it gets none</value>
+    <comment>What a parameter that runs with no value gives what uses it, in its Details tab and its state's tip.</comment>
+  </data>
+  <data name="WaitsFor" xml:space="preserve">
+    <value>Waits for</value>
+    <comment>A relationship in a resource's Details tab: it waits for the resource named.</comment>
+  </data>
+  <data name="References" xml:space="preserve">
+    <value>References</value>
+    <comment>A relationship in a resource's Details tab: it references the resource named.</comment>
+  </data>
+  <data name="Parent" xml:space="preserve">
+    <value>Parent</value>
+    <comment>A relationship in a resource's Details tab: the resource named is its parent.</comment>
+  </data>
+  <data name="WaitedForBy" xml:space="preserve">
+    <value>Waited for by</value>
+    <comment>A relationship in a resource's Details tab: the resource named waits for it.</comment>
+  </data>
+  <data name="ReferencedBy" xml:space="preserve">
+    <value>Referenced by</value>
+    <comment>A relationship in a resource's Details tab: the resource named references it.</comment>
+  </data>
+  <data name="Child" xml:space="preserve">
+    <value>Child</value>
+    <comment>A relationship in a resource's Details tab: the resource named is its child.</comment>
+  </data>
+  <data name="RelationOf" xml:space="preserve">
+    <value>{relation} of</value>
+    <comment>A relationship of a kind Passenger does not know, in a resource's Details tab, as the resource it names says it: the AppHost's word for the kind.</comment>
+  </data>
+  <data name="ShowResource" xml:space="preserve">
+    <value>Show {resource}</value>
+    <comment>The tip of a link to a resource in another's Details tab: a click chooses it.</comment>
+  </data>
+  <data name="NoStatus" xml:space="preserve">
+    <value>no status</value>
+    <comment>A health report's status in a resource's Details tab where the report gives none.</comment>
+  </data>
+  <data name="ReportSaid" xml:space="preserve">
+    <value>{said}: {more}</value>
+    <comment>A health report in a resource's Details tab: its status, then what it says, then the exception it carries, each after a colon.</comment>
+  </data>
+  <data name="NoValue" xml:space="preserve">
+    <value>No value</value>
+    <comment>A variable's or property's value in a resource's Details tab where it has none.</comment>
+  </data>
 </root>

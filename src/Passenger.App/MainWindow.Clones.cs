@@ -57,7 +57,7 @@ public partial class MainWindow
         });
         actions!.Add(new IdeAction(AppActions.FindClones, ActionTitles.FindClones, ActionGroups.Code, context =>
         {
-            (IReadOnlyList<string> within, string searched) = ClonesScope(context);
+            (IReadOnlyList<string> within, Words searched) = ClonesScope(context);
             IdeErrors.Observe(FindClonesAsync(AppActions.FindClones, within, searched, null));
         })
         {
@@ -98,16 +98,16 @@ public partial class MainWindow
 
     /// <summary>What Find Code Clones looks through: the rows the Explorer's menu or keys ask of (a file, a folder, a project,
     /// a solution folder's projects), with the rows chosen with it; else the whole solution.</summary>
-    private (IReadOnlyList<string> Within, string Searched) ClonesScope(ActionContext context)
+    private (IReadOnlyList<string> Within, Words Searched) ClonesScope(ActionContext context)
     {
         if (RowOf(context) is not { } row || row.Kind == NodeKind.Solution)
         {
-            return ([], "the solution");
+            return ([], ToolWindowWords.ClonesInSolution);
         }
         IReadOnlyList<ExplorerNode> rows = Explorer.SelectedNodes is { Count: > 1 } chosen && chosen.Contains(row) ? chosen : [row];
         if (rows.Any(r => r.Kind == NodeKind.Solution))
         {
-            return ([], "the solution");
+            return ([], ToolWindowWords.ClonesInSolution);
         }
         List<string> within = [];
         foreach (ExplorerNode each in rows)
@@ -122,7 +122,7 @@ public partial class MainWindow
                     break;
             }
         }
-        return (within, rows.Count > 1 ? $"the {Numbers.Said(rows.Count)} chosen" : row.Name);
+        return (within, rows.Count > 1 ? ToolWindowWords.ClonesInChosen(rows.Count) : Words.Verbatim(row.Name));
     }
 
     /// <summary>Find Clones of Selection: the statements the selection covers, or the one the caret is in, looked for across
@@ -137,11 +137,11 @@ public partial class MainWindow
         TextSnapshot text = editor.Document.Snapshot;
         Selection chosen = editor.Selections.Primary;
         CloneRun asked = CloneSearch.Selection(active.Path, text, text.GetPosition(chosen.Start), text.GetPosition(chosen.End));
-        return FindClonesAsync(AppActions.FindClonesOfSelection, [], $"the solution for the selection in {active.Name}", asked);
+        return FindClonesAsync(AppActions.FindClonesOfSelection, [], ToolWindowWords.ClonesOfSelection(active.Name), asked);
     }
 
     /// <summary>A search for code clones, the one under way ended first.</summary>
-    public async Task<FoundClones?> FindClonesAsync(string id, IReadOnlyList<string> within, string searched, CloneRun? selection)
+    public async Task<FoundClones?> FindClonesAsync(string id, IReadOnlyList<string> within, Words searched, CloneRun? selection)
     {
         if (clonesSearch is { IsCompleted: false } under)
         {
@@ -153,7 +153,7 @@ public partial class MainWindow
         return await search;
     }
 
-    private async Task<FoundClones?> SearchClonesAsync(string id, IReadOnlyList<string> within, string searched, CloneRun? selection)
+    private async Task<FoundClones?> SearchClonesAsync(string id, IReadOnlyList<string> within, Words searched, CloneRun? selection)
     {
         ProjectSession current = session;
         using CancellationTokenSource asked = new();

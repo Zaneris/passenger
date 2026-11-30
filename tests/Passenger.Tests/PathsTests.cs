@@ -241,7 +241,7 @@ public sealed class ProjectPathsTests : IDisposable
 
         Passenger.App.Navigation.SymbolPopup recent = window.ShowRecentFiles();
         Ui.WaitFor(() => recent.Rows.Count > 0, "the recent files");
-        Assert.Equal(Path.Combine(root, "app2"), Assert.Single(recent.Rows, r => r.Name == "Outside.cs").Where);
+        Assert.Equal(Path.Combine(root, "app2"), Assert.Single(recent.Rows, r => r.Name == "Outside.cs").Where?.English);
         Assert.Null(window.ExplorerView.Tree.Reveal(outside));
         window.Close();
     }

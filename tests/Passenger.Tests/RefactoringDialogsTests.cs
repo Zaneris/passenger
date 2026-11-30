@@ -126,9 +126,9 @@ public sealed class RefactoringDialogsTests
         IReadOnlyList<CloneSet> sets = window.ClonesWindow.Found!.Sets;
         Assert.Equal("Renamed, 79% alike: Ledger.cs:10–23 Ledger.Total, Tally.cs:10–23 Tally.Sum\nRenamed, 93% alike: Ledger.cs:39–43 Ledger.Stamp, Tally.cs:39–43 Tally.Mark\n"
             + "Exact: Ledger.cs:28–34 Ledger.Header, Tally.cs:28–34 Tally.Footer",
-            string.Join("\n", sets.Select(s => $"{s.Kind}: {string.Join(", ", s.Clones.Select(c => $"{c.Shown(folder)} {c.Member}"))}")));
+            string.Join("\n", sets.Select(s => $"{s.Kind.English}: {string.Join(", ", s.Clones.Select(c => $"{c.Shown(folder)} {c.Member}"))}")));
         Assert.Equal(["Renamed, 79% alike", "Ledger.cs:10–23", "Tally.cs:10–23", "Renamed, 93% alike", "Exact"],
-            window.ClonesWindow.Rows.Select(r => r.Clone?.Shown(folder) ?? r.Set.Kind));
+            window.ClonesWindow.Rows.Select(r => r.Clone?.Shown(folder) ?? r.Set.Kind.English));
 
         window.ClonesWindow.Choose(sets[0], sets[0].Clones[1]);
         Assert.True(window.Perform(AppActions.CompareClones), Ui.Said(window));
@@ -163,7 +163,7 @@ public sealed class RefactoringDialogsTests
         int sumTo = Tally.IndexOf("        return sum;\n", StringComparison.Ordinal) + "        return sum;\n".Length;
         Assert.Equal(Tally[..sumFrom] + "        return Ledger.NewMethod(amounts, 250);\n" + Tally[sumTo..], File.ReadAllText(PathOf("Tally.cs")));
         Assert.StartsWith("Extracted a method from 2 clones in 2 files", window.Status, StringComparison.Ordinal);
-        Assert.Equal(["Renamed, 93% alike", "Exact"], window.ClonesWindow.Rows.Where(r => r.Clone is null).Select(r => r.Set.Kind));
+        Assert.Equal(["Renamed, 93% alike", "Exact"], window.ClonesWindow.Rows.Where(r => r.Clone is null).Select(r => r.Set.Kind.English));
 
         editor.Focus();
         Ui.Run(window, EditorActions.Undo);
@@ -178,10 +178,10 @@ public sealed class RefactoringDialogsTests
         window.EditorArea.CodeEditor.Selections = SelectionSet.Single(new Selection(from, from + Notice.Length));
         Assert.True(window.Perform(AppActions.FindClonesOfSelection), Ui.Said(window));
         Ui.Settle();
-        Ui.WaitFor(() => window.ClonesWindow.Found?.Searched.EndsWith("Tally.cs", StringComparison.Ordinal) == true,
+        Ui.WaitFor(() => window.ClonesWindow.Found?.Searched.English.EndsWith("Tally.cs", StringComparison.Ordinal) == true,
             () => $"the selection's clones to be found, where the status bar says {window.Status}");
         Assert.Equal(["Exact: Tally.cs:28–34, Ledger.cs:28–34"],
-            window.ClonesWindow.Found!.Sets.Select(s => $"{s.Kind}: {string.Join(", ", s.Clones.Select(c => c.Shown(folder)))}"));
+            window.ClonesWindow.Found!.Sets.Select(s => $"{s.Kind.English}: {string.Join(", ", s.Clones.Select(c => c.Shown(folder)))}"));
 
         window.OpenFile(PathOf("Aliases.cs"));
         Ui.Settle();
@@ -190,7 +190,7 @@ public sealed class RefactoringDialogsTests
         window.EditorArea.CodeEditor.Selections = SelectionSet.Single(new Selection(twice, twiceEnd));
         Assert.True(window.Perform(AppActions.FindClonesOfSelection), Ui.Said(window));
         Ui.Settle();
-        Ui.WaitFor(() => window.ClonesWindow.Found?.Searched.EndsWith("Aliases.cs", StringComparison.Ordinal) == true,
+        Ui.WaitFor(() => window.ClonesWindow.Found?.Searched.English.EndsWith("Aliases.cs", StringComparison.Ordinal) == true,
             () => $"the selection's clones to be found, where the status bar says {window.Status}");
         Assert.Equal(["Aliases.cs:7–9, Aliases.cs:14–16"], window.ClonesWindow.Found!.Sets.Select(s => string.Join(", ", s.Clones.Select(c => c.Shown(folder)))));
         window.ClonesWindow.Choose(window.ClonesWindow.Found.Sets[0]);

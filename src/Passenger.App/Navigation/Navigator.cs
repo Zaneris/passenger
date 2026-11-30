@@ -418,7 +418,7 @@ public sealed class Navigator
         {
             if (Lsp.DocumentUris.GeneratedName(symbol.Location.Uri) is { } made)
             {
-                return new SymbolRow(symbol.Name, Container(symbol.ContainerName), $"{made} (generated):{symbol.Location.Range.Start.Line + 1}", symbol.Kind, made,
+                return new SymbolRow(symbol.Name, Container(symbol.ContainerName), NavigationWords.GeneratedPlace(made, $"{symbol.Location.Range.Start.Line + 1}"), symbol.Kind, made,
                     new TextPosition(symbol.Location.Range.Start.Line, symbol.Location.Range.Start.Character))
                 {
                     ServerPosition = symbol.Location.Range.Start,

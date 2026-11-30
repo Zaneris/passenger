@@ -19,13 +19,13 @@ public sealed partial class NuGetView
 
     public bool CanUpdateAll => showsUpdates && !checkingUpdates && !updatingMany && !model.IsBusy && ToUpdate.Count > 0;
 
-    public string? UpdateAllWhyNot => (CanUpdateAll ? null
-        : UpdatesWhyNot ?? (updateRows.Any(r => r.MovesTo is not null) ? "The filters leave no update" : "No updates available"))?.Shown;
+    public Words? UpdateAllWhyNot => CanUpdateAll ? null
+        : UpdatesWhyNot ?? (updateRows.Any(r => r.MovesTo is not null) ? ToolWindowWords.FiltersLeaveNoUpdate : ToolWindowWords.NoUpdatesAvailable);
 
     /// <summary>Why the Updates tab's rows can't be updated now: a package change under way, the tab not shown, or its
     /// check still running; null where they can.</summary>
     private Words? UpdatesWhyNot => model.IsBusy || updatingMany ? Refusals.PackageChangeUnderWay
-        : checkingUpdates ? "Checking for updates" : !showsUpdates ? Refusals.UpdatesNotShown : null;
+        : checkingUpdates ? ToolWindowWords.CheckingUpdatesWhy : !showsUpdates ? Refusals.UpdatesNotShown : null;
 
     /// <summary>The rows whose updates and fixes Update All makes: those the Sort and Filter leave, the search's words
     /// hiding none.</summary>
@@ -77,7 +77,7 @@ public sealed partial class NuGetView
         updateRows = [];
         List([], null);
         EnableActions();
-        Tell("Checking for updates…");
+        Tell(ToolWindowWords.CheckingForUpdates);
         try
         {
             Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed = await folder.InstalledAsync();
@@ -85,29 +85,29 @@ public sealed partial class NuGetView
             IPackageFeed feed = Feed;
             bool preview = prerelease.IsChecked == true;
             List<PackageRow> found = [];
-            List<string> problems = [];
+            List<Words> problems = [];
             int checkedCount = 0;
             foreach (KeyValuePair<string, Dictionary<string, IReadOnlyList<InstalledVersion>>>[] batch in installed.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Chunk(4))
             {
-                (PackageRow? Row, IReadOnlyList<string> Problems)[] answers = await Task.WhenAll(batch.Select(async package =>
+                (PackageRow? Row, IReadOnlyList<Words> Problems)[] answers = await Task.WhenAll(batch.Select(async package =>
                 {
                     try
                     {
                         FeedVersions answer = await feed.VersionsEachAsync(package.Key, preview, cancel.Token);
-                        List<string> failed = [.. answer.Failed.Select(f => $"{package.Key}: {f.Feed}: {f.Problem.English}")];
+                        List<Words> failed = [.. answer.Failed.Select(f => ToolWindowWords.FeedPackageProblem(Words.Verbatim(package.Key), Words.Verbatim(f.Feed), f.Problem))];
                         InstalledVersion[] at = [.. package.Value.Values.SelectMany(v => v)];
                         if (at.Any(v => v.Version is null))
                         {
-                            failed.Add($"{package.Key}: installed version unknown");
+                            failed.Add(ToolWindowWords.InstalledVersionUnknown(Words.Verbatim(package.Key)));
                         }
                         if (answer.Versions.Count == 0)
                         {
-                            failed.Add($"{package.Key}: no versions available from {feed.Name}");
+                            failed.Add(ToolWindowWords.NoVersionsFrom(Words.Verbatim(package.Key), Words.Verbatim(feed.Name)));
                         }
                         Dictionary<string, string> moves = Moves(answer.Chosen, package.Value);
-                        string? held = Held(answer, package.Value);
+                        Words? held = Held(answer, package.Value);
                         PackageRow? row = moves.Count > 0 || held is not null
-                            ? new PackageRow(package.Key, string.Join(", ", at.Select(v => v.Shown ?? "unknown").Distinct(StringComparer.OrdinalIgnoreCase)),
+                            ? new PackageRow(package.Key, string.Join(", ", at.Select(v => v.Shown ?? ToolWindowWords.UnknownVersion.Shown).Distinct(StringComparer.OrdinalIgnoreCase)),
                                 string.Empty, string.Empty, 0, package.Value)
                             {
                                 UpdateVersion = moves.Values.Max(VersionOrder.Instance),
@@ -117,18 +117,18 @@ public sealed partial class NuGetView
                                 AvailableVersions = answer.Versions,
                             }
                             : null;
-                        return (row, (IReadOnlyList<string>)failed);
+                        return (row, (IReadOnlyList<Words>)failed);
                     }
                     catch (Exception failed) when (!cancel.IsCancellationRequested && FeedSet.IsFeedFailure(failed))
                     {
-                        return ((PackageRow?)null, (IReadOnlyList<string>)[$"{package.Key}: {failed.Message}"]);
+                        return ((PackageRow?)null, (IReadOnlyList<Words>)[ToolWindowWords.PackageProblem(Words.Verbatim(package.Key), RefusedException.Of(failed))]);
                     }
                 }));
                 cancel.Token.ThrowIfCancellationRequested();
                 found.AddRange(answers.Select(a => a.Row).OfType<PackageRow>());
                 problems.AddRange(answers.SelectMany(a => a.Problems));
                 checkedCount += batch.Length;
-                Tell($"Checking for updates… {Numbers.Said(checkedCount)}/{Numbers.Said(installed.Count)}");
+                Tell(ToolWindowWords.CheckingProgress(checkedCount, installed.Count));
             }
             Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive = await folder.TransitiveAsync();
             VulnerabilityData known = await folder.VulnerabilitiesAsync();
@@ -139,12 +139,12 @@ public sealed partial class NuGetView
             cancel.Token.ThrowIfCancellationRequested();
             updateRows = Marked([.. found.OrderBy(r => r.Id, StringComparer.OrdinalIgnoreCase)], known);
             FilterUpdates(chosen);
-            string result = problems.Count == 0 && updates == 0 && fixes == 0 ? "No updates found"
-                : string.Join(", ", new[] { updates > 0 || fixes == 0 ? $"{Plural.Of(updates, "update")} available" : null,
-                    fixes > 0 ? $"{Plural.Of(fixes, "vulnerable transitive version")} to fix" : null }.OfType<string>());
+            Words? result = problems.Count == 0 && updates == 0 && fixes == 0 ? ToolWindowWords.NoUpdatesFound
+                : ((Words?[])[updates > 0 || fixes == 0 ? ToolWindowWords.UpdatesFound(updates) : null, fixes > 0 ? ToolWindowWords.FixesFound(fixes) : null])
+                    .OfType<Words>().Aggregate(Clauses.Beside);
             if (problems.Count > 0)
             {
-                result += $"; check incomplete: {string.Join("; ", problems.Distinct())}";
+                result = Clauses.Then(result, ToolWindowWords.CheckIncomplete(problems.Distinct().Aggregate(Clauses.Then)));
             }
             Tell(result);
             deprecating = DeprecatedAsync(updateRows, cancel);
@@ -182,31 +182,32 @@ public sealed partial class NuGetView
     /// <summary>Why a version newer than a project has is offered to none: the newest too new for the feeds' minimum publish
     /// age ("2.0.0 was published 2 hours ago, within nuget.org's minimum publish age of 72 hours"), and the newest of the rest
     /// a range keeps out (<see cref="HeldBack"/>); null where neither is.</summary>
-    private string? Held(FeedVersions answer, IReadOnlyDictionary<string, IReadOnlyList<InstalledVersion>> byProject)
+    private Words? Held(FeedVersions answer, IReadOnlyDictionary<string, IReadOnlyList<InstalledVersion>> byProject)
     {
         string? young = answer.Versions.FirstOrDefault(v => answer.TooNew.ContainsKey(v)
             && byProject.Values.Any(at => at.Any(r => r.Version is { } now && VersionOrder.Instance.Compare(v, now) > 0)));
-        string[] said = [.. new[] { young is null ? null : NuGetWords.HeldBackVersion(Words.Verbatim(young), answer.TooNew[young]).English, answer.Chosen.FirstOrDefault() is { } newest ? HeldBack(newest, byProject) : null }
-            .OfType<string>()];
-        return said.Length == 0 ? null : string.Join("; ", said);
+        Words[] said = [.. ((Words?[])[young is null ? null : NuGetWords.HeldBackVersion(Words.Verbatim(young), answer.TooNew[young]),
+            answer.Chosen.FirstOrDefault() is { } newest ? HeldBack(newest, byProject) : null]).OfType<Words>()];
+        return said.Length == 0 ? null : said.Aggregate(Clauses.Then);
     }
 
     /// <summary>Why the newest version is offered to no project whose range or floating version keeps it out though it is
     /// newer than what the project has ("15.0.0 is outside [14.0.0] in Api"); null where none does.</summary>
-    private string? HeldBack(string newest, IReadOnlyDictionary<string, IReadOnlyList<InstalledVersion>> byProject)
+    private Words? HeldBack(string newest, IReadOnlyDictionary<string, IReadOnlyList<InstalledVersion>> byProject)
     {
-        string[] held = [.. byProject
+        (string Range, string Project)[] held = [.. byProject
             .SelectMany(p => p.Value.Where(v => v.Version is { } now && VersionOrder.Instance.Compare(newest, now) > 0 && !v.Takes(newest))
-                .Select(v => $"{v.Given} in {model.Projects.FirstOrDefault(m => PathNames.Same(m.Path, p.Key))?.Name ?? Path.GetFileNameWithoutExtension(p.Key)}"))
-            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-        return held.Length == 0 ? null : $"{newest} is outside {Plural.Listed(held)}";
+                .Select(v => (Range: v.Given ?? string.Empty, Project: NameOf(p.Key))))
+            .Distinct().OrderBy(h => h.Range, StringComparer.Ordinal).ThenBy(h => h.Project, StringComparer.Ordinal)];
+        return held.Length == 0 ? null
+            : ToolWindowWords.OutsideRanges(Words.Verbatim(newest), Plural.Listed([.. held.Select(h => ToolWindowWords.GivenIn(Words.Verbatim(h.Range), Words.Verbatim(h.Project)))]));
     }
 
     /// <summary>The Updates tab's fixes of vulnerable versions projects get only through others, beside the updates: each
     /// package with such a use has its fix per project (<see cref="TransitiveFix.Of"/>) among the feeds' versions, on its
     /// row of updates where it has one, else on a row of its own; how many projects' uses are fixed.</summary>
     private async Task<int> FixesAsync(List<PackageRow> found, Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
-        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known, IPackageFeed feed, bool preview, List<string> problems,
+        Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known, IPackageFeed feed, bool preview, List<Words> problems,
         CancellationToken cancel)
     {
         int fixes = 0;
@@ -226,14 +227,14 @@ public sealed partial class NuGetView
                 if (offered.Count == 0)
                 {
                     FeedVersions answer = await feed.VersionsEachAsync(id, preview, cancel);
-                    problems.AddRange(answer.Failed.Select(f => $"{id}: {f.Feed}: {f.Problem.English}"));
+                    problems.AddRange(answer.Failed.Select(f => ToolWindowWords.FeedPackageProblem(Words.Verbatim(id), Words.Verbatim(f.Feed), f.Problem)));
                     offered = answer.Versions;
                     tooNew = answer.TooNew;
                 }
             }
             catch (Exception failed) when (!cancel.IsCancellationRequested && FeedSet.IsFeedFailure(failed))
             {
-                problems.Add($"{id}: {failed.Message}");
+                problems.Add(ToolWindowWords.PackageProblem(Words.Verbatim(id), RefusedException.Of(failed)));
                 continue;
             }
             Dictionary<string, TransitiveFix> each = new(PathNames.Comparer);
@@ -287,20 +288,20 @@ public sealed partial class NuGetView
     {
         if (UpdateSelectedWhyNot is { } why)
         {
-            Hold(why.Shown);
+            Hold(why);
             return;
         }
         IReadOnlyList<PackageRow> chosen = ChosenUpdates;
-        string named = ChosenNamed(chosen);
-        await UpdateAsync(Targets(chosen), new UpdateRun($"Update {named}", $"Updating {named}…", AppActions.NuGetUpdateSelected));
+        Words named = ChosenNamed(chosen);
+        await UpdateAsync(Targets(chosen), new UpdateRun(ToolWindowWords.UpdateNamed(named), ToolWindowWords.UpdatingNamed(named), AppActions.NuGetUpdateSelected));
     }
 
     /// <summary>The updates chosen, by their packages' ids where they are few, else counted.</summary>
-    private static string ChosenNamed(IReadOnlyList<PackageRow> chosen) =>
-        chosen.Count is > 0 and <= 3 ? Plural.Listed([.. chosen.Select(r => r.Id)]) : Plural.Of(chosen.Count, "NuGet package");
+    private static Words ChosenNamed(IReadOnlyList<PackageRow> chosen) =>
+        chosen.Count is > 0 and <= 3 ? Plural.Listed(Words.Names(chosen.Select(r => r.Id))) : ToolWindowWords.NuGetPackagesCount(chosen.Count);
 
     /// <summary>What Update Selected tells on hover while it can run: the packages it updates.</summary>
-    private string SelectedTip() => $"Update {ChosenNamed(ChosenUpdates)} across their projects, as one step of Undo";
+    private Words SelectedTip() => ToolWindowWords.UpdateSelectedTip(ChosenNamed(ChosenUpdates));
 
     /// <summary>The Updates tab's rows as a run's moves, in every project or the one Used By names: each row's update in the
     /// projects it moves, each to the newest version its references take, and its fixes.</summary>
@@ -328,13 +329,13 @@ public sealed partial class NuGetView
     {
         if (UpdateEverywhereWhyNot is { } why)
         {
-            Hold(why.Shown);
+            Hold(why);
             return;
         }
         PackageRow row = Selected!;
         string version = ChosenVersion!;
-        await UpdateAsync([new PackageUpdate(row.Id, version, Behind(row, version))],
-            new UpdateRun($"Update {row.Id} to {version} in All Projects", $"Updating {row.Id} to {version} in every project…", AppActions.NuGetUpdateEverywhere));
+        await UpdateAsync([new PackageUpdate(row.Id, version, Behind(row, version))], new UpdateRun(ToolWindowWords.UpdateEverywhereName(Words.Verbatim(row.Id), Words.Verbatim(version)),
+            ToolWindowWords.UpdatingEverywhere(Words.Verbatim(row.Id), Words.Verbatim(version)), AppActions.NuGetUpdateEverywhere));
     }
 
     /// <summary>The projects referencing a package that a version would move up in some framework, those it would also move
@@ -344,7 +345,7 @@ public sealed partial class NuGetView
             .Order(PathNames.Comparer)];
 
     /// <summary>What Update in All Projects tells on hover: the projects it moves, and those it leaves as they are.</summary>
-    private string? EverywhereTip(PackageRow row)
+    private Words? EverywhereTip(PackageRow row)
     {
         if (ChosenVersion is not { Length: > 0 } version)
         {
@@ -353,9 +354,12 @@ public sealed partial class NuGetView
         IReadOnlyList<string> behind = Behind(row, version);
         string[] moved = [.. behind.Select(NameOf).Order(StringComparer.OrdinalIgnoreCase)];
         string[] kept = [.. row.Installed.Keys.Where(p => !behind.Contains(p, PathNames.Comparer)).Select(NameOf).Order(StringComparer.OrdinalIgnoreCase)];
-        return moved.Length == 0 ? null
-            : $"Moves {row.Id} to {version} in {Plural.Listed(moved)}, as one step of Undo"
-                + (kept.Length > 0 ? $"; {Plural.Listed(kept)} {Plural.Agreeing(kept.Length, "has", "have")} it or a newer version" : string.Empty);
+        if (moved.Length == 0)
+        {
+            return null;
+        }
+        Words moves = ToolWindowWords.MovesPackageIn(Words.Verbatim(row.Id), Words.Verbatim(version), Plural.Listed(Words.Names(moved)));
+        return kept.Length > 0 ? Clauses.Then(moves, ToolWindowWords.KeptNewer(kept.Length, Plural.Listed(Words.Names(kept)))) : moves;
     }
 
     /// <summary>A project's name by its path, as the window lists it.</summary>
@@ -373,7 +377,7 @@ public sealed partial class NuGetView
             PackageUpdateResult result = await folder.UpdateAsync(targets, BeforeInstall, run);
             if (model == folder)
             {
-                Hold(result.Message.Shown);
+                Hold(result.Message);
             }
         }
         finally

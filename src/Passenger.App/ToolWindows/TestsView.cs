@@ -365,8 +365,8 @@ public sealed class TestsView : DockPanel
             _ => "notRun",
         };
         string details = detailsText.Snapshot.ToString();
-        string first = ToolWindowWords.TestOutcome(Words.Verbatim(node.Name), outcome).Shown;
-        return (ToolWindowWords.TestTitle(Words.Verbatim(node.Name), outcome), details.Length == 0 ? first : $"{first}\n\n{details}");
+        string first = ToolWindowWords.TestOutcome(node.Said, outcome).Shown;
+        return (ToolWindowWords.TestTitle(node.Said, outcome), details.Length == 0 ? first : $"{first}\n\n{details}");
     }
 
     /// <summary>The details' text, written only when it changed, from its top.</summary>
@@ -618,7 +618,7 @@ public sealed class TestsView : DockPanel
                 return;
             }
             Margin = node.Indent;
-            label.Text = node.Name;
+            ShownWords.Set(label, TextBlock.TextProperty, node.Said);
             chevron.Expands = node.HasChildren;
             ShowExpanded(node);
             ShowState(node);

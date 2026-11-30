@@ -250,7 +250,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => popup.Rows.Any(r => r.Name.StartsWith("Twice", StringComparison.Ordinal)), "the server's symbols for what was typed");
         SymbolRow twice = popup.Rows.First(r => r.Name.StartsWith("Twice", StringComparison.Ordinal));
         Assert.Equal("Helper", twice.Detail?.English);
-        Assert.Equal("Helper.cs:3", twice.Where);
+        Assert.Equal("Helper.cs:3", twice.Where?.English);
 
         Ui.Press(window, "Enter");
         Assert.Null(window.Popup);
@@ -550,14 +550,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Run(window, AppActions.GoToSymbol);
             SymbolPopup popup = Assert.IsType<SymbolPopup>(window.Popup);
             window.KeyTextInput("Word");
-            Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Where?.StartsWith("Words.cs:", StringComparison.Ordinal) == true),
+            Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Where?.English.StartsWith("Words.cs:", StringComparison.Ordinal) == true),
                 () => $"Word's own declaration among the server's symbols: [{string.Join(", ", popup.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
             SymbolRow[] rows = [.. popup.Rows];
             string Listed() => string.Join(", ", rows.Select(r => $"{r.Name} {r.Where}"));
             Assert.True(rows.Count(r => r.Name.StartsWith("Word(", StringComparison.Ordinal) || r.Name == "Word") == 1
-                && rows.SkipWhile(r => r.Generated is null).All(r => r.Generated is not null && r.Where?.Contains(".g.cs (generated):", StringComparison.Ordinal) == true),
+                && rows.SkipWhile(r => r.Generated is null).All(r => r.Generated is not null && r.Where?.English.Contains(".g.cs (generated):", StringComparison.Ordinal) == true),
                 $"Go to Symbol listed the method more than once, or a generator's symbol before the person's or unsaid: {Listed()}");
-            Assert.DoesNotContain(rows, r => r.Where is { } where && where.StartsWith('/'));
+            Assert.DoesNotContain(rows, r => r.Where is { } where && where.English.StartsWith('/'));
         }
         finally
         {
@@ -2441,14 +2441,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         SymbolPopup popup = Assert.IsType<SymbolPopup>(window.Popup);
         window.KeyTextInput("Separated");
         Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Name == "SecondSeparated"), "the server's symbols for what was typed");
-        Assert.Equal("Separated.cs:7", popup.Rows.First(r => r.Name == "FirstSeparated").Where);
-        Assert.Equal("Separated.cs:12", popup.Rows.First(r => r.Name == "SecondSeparated").Where);
+        Assert.Equal("Separated.cs:7", popup.Rows.First(r => r.Name == "FirstSeparated").Where?.English);
+        Assert.Equal("Separated.cs:12", popup.Rows.First(r => r.Name == "SecondSeparated").Where?.English);
         Ui.Press(window, "ESCAPE");
         Ui.Run(window, AppActions.GoToSymbol);
         popup = Assert.IsType<SymbolPopup>(window.Popup);
         window.KeyTextInput("Value");
-        Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Where?.StartsWith("Separators.cs", StringComparison.Ordinal) == true), "the closed file's Value");
-        Assert.Equal("Separators.cs:4", popup.Rows.First(r => r.Where?.StartsWith("Separators.cs", StringComparison.Ordinal) == true).Where);
+        Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Where?.English.StartsWith("Separators.cs", StringComparison.Ordinal) == true), "the closed file's Value");
+        Assert.Equal("Separators.cs:4", popup.Rows.First(r => r.Where?.English.StartsWith("Separators.cs", StringComparison.Ordinal) == true).Where?.English);
         Ui.Press(window, "ESCAPE");
 
         CodeEditor editor = window.EditorArea.CodeEditor;

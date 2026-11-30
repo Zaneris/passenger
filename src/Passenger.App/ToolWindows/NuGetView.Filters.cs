@@ -143,34 +143,34 @@ public sealed partial class NuGetView
 
     /// <summary>What the filters leave of the list, after its own words: how many rows of how many are shown, and what
     /// narrowed them; nothing while every row is shown.</summary>
-    private string NarrowedWords()
+    private Words? NarrowedWords()
     {
         if (rows.Count == all.Count)
         {
-            return string.Empty;
+            return null;
         }
-        List<string> by = [];
+        List<Words> by = [];
         if (usedBy is { } project)
         {
-            by.Add($"used by {model.Projects.FirstOrDefault(p => Passenger.Core.PathNames.Same(p.Path, project))?.Name ?? Path.GetFileNameWithoutExtension(project)}");
+            by.Add(ToolWindowWords.UsedByProject(Words.Verbatim(NameOf(project))));
         }
         if (vulnerableOnly)
         {
-            by.Add("vulnerable");
+            by.Add(ToolWindowWords.VulnerableNarrowed);
         }
         if (deprecatedOnly)
         {
-            by.Add("deprecated");
+            by.Add(ToolWindowWords.DeprecatedNarrowed);
         }
         if (kinds == PackageKinds.TransitiveOnly)
         {
-            by.Add("transitive");
+            by.Add(ToolWindowWords.TransitiveNarrowed);
         }
         else if (kinds == PackageKinds.Referenced && showsUpdates)
         {
-            by.Add("referenced");
+            by.Add(ToolWindowWords.ReferencedNarrowed);
         }
-        return $"{Numbers.Said(rows.Count)} of {Numbers.Said(all.Count)} shown{(by.Count > 0 ? $": {string.Join(", ", by)}" : string.Empty)}";
+        return by.Count > 0 ? ToolWindowWords.RowsShownBy(rows.Count, all.Count, by.Aggregate(Clauses.Beside)) : ToolWindowWords.RowsShown(rows.Count, all.Count);
     }
 
     /// <summary>The Sort and Filter menu as the list now stands: the order, the kinds, the vulnerable alone, the deprecated
@@ -179,28 +179,28 @@ public sealed partial class NuGetView
     {
         List<Control> items =
         [
-            MenuChoice.Of("Sort by Best Match", order == PackageOrder.BestMatch, () => Order = PackageOrder.BestMatch),
-            MenuChoice.Of("Sort by Name, A to Z", order == PackageOrder.NameAscending, () => Order = PackageOrder.NameAscending),
-            MenuChoice.Of("Sort by Name, Z to A", order == PackageOrder.NameDescending, () => Order = PackageOrder.NameDescending),
+            MenuChoice.Of(ToolWindowWords.SortBestMatch, order == PackageOrder.BestMatch, () => Order = PackageOrder.BestMatch),
+            MenuChoice.Of(ToolWindowWords.SortNameAscending, order == PackageOrder.NameAscending, () => Order = PackageOrder.NameAscending),
+            MenuChoice.Of(ToolWindowWords.SortNameDescending, order == PackageOrder.NameDescending, () => Order = PackageOrder.NameDescending),
             new Separator(),
         ];
-        foreach ((PackageKinds kind, string header) in (ReadOnlySpan<(PackageKinds, string)>)[(PackageKinds.Referenced, "Referenced Packages"),
-            (PackageKinds.WithTransitive, "Referenced and Transitive Packages"), (PackageKinds.TransitiveOnly, "Transitive Packages Only")])
+        foreach ((PackageKinds kind, Words header) in (ReadOnlySpan<(PackageKinds, Words)>)[(PackageKinds.Referenced, ToolWindowWords.ReferencedPackages),
+            (PackageKinds.WithTransitive, ToolWindowWords.WithTransitivePackages), (PackageKinds.TransitiveOnly, ToolWindowWords.TransitivePackagesOnly)])
         {
             items.Add(MenuChoice.Of(header, kinds == kind, () => Kinds = kind));
         }
         items.Add(new Separator());
-        items.Add(ListMenus.Toggle("Vulnerable Only", vulnerableOnly, on => VulnerableOnly = on));
-        items.Add(ListMenus.Toggle("Deprecated Only", deprecatedOnly, on => DeprecatedOnly = on));
-        List<Control> projects = [MenuChoice.Of("All Projects", usedBy is null, () => UsedBy = null), new Separator()];
+        items.Add(ListMenus.Toggle(ToolWindowWords.VulnerableOnly, vulnerableOnly, on => VulnerableOnly = on));
+        items.Add(ListMenus.Toggle(ToolWindowWords.DeprecatedOnly, deprecatedOnly, on => DeprecatedOnly = on));
+        List<Control> projects = [MenuChoice.Of(ToolWindowWords.AllProjects, usedBy is null, () => UsedBy = null), new Separator()];
         foreach (ProjectModel project in model.Projects.Where(p => p.Exists).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
         {
-            projects.Add(MenuChoice.Of(project.Name, usedBy is { } chosen && Passenger.Core.PathNames.Same(chosen, project.Path), () => UsedBy = project.Path));
+            projects.Add(MenuChoice.Of(Words.Verbatim(project.Name), usedBy is { } chosen && Passenger.Core.PathNames.Same(chosen, project.Path), () => UsedBy = project.Path));
         }
-        items.Add(ListMenus.Sub("Used By", projects));
+        items.Add(ListMenus.Sub(ToolWindowWords.UsedBy, projects));
         items.Add(new Separator());
         bool referencedOnly = kinds == PackageKinds.Referenced;
-        items.Add(ListMenus.Item("Clear Filters", () =>
+        items.Add(ListMenus.Item(ToolWindowWords.ClearFilters, () =>
         {
             Narrow(() => (order, vulnerableOnly, deprecatedOnly, usedBy) = (PackageOrder.BestMatch, false, false, null));
             if (!referencedOnly)

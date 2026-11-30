@@ -2339,7 +2339,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Ui.WaitFor(() => (toggle = window.NuGet.Sources.GetVisualDescendants().OfType<Grid>().FirstOrDefault(g => g.Tag as string == "team")?.Children.OfType<CheckBox>().FirstOrDefault()) is not null,
                 "the machine's feed team, listed with its check box");
             Assert.False(toggle!.IsEnabled, "The check box of a feed of the machine's nuget.config, which NuGet never writes, is not greyed");
-            Rest(window, toggle, $"Enabled: {Passenger.App.ToolWindows.NuGetSourcesView.MachineWide}");
+            Rest(window, toggle, $"Enabled: {Passenger.App.ToolWindows.NuGetSourcesView.MachineWide.Shown}");
             Assert.Equal("Enabled", AutomationProperties.GetName(toggle));
         }
         finally

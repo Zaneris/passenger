@@ -1430,4 +1430,868 @@ Hold {key} to select multiple filters</value>
     <value>code changed</value>
     <comment>After a test's mark, where its code changed since its result.</comment>
   </data>
+  <data name="SearchPackages" xml:space="preserve">
+    <value>Search packages</value>
+    <comment>The accessible name of the NuGet window's search.</comment>
+  </data>
+  <data name="FeedsSearched" xml:space="preserve">
+    <value>Feeds searched</value>
+    <comment>The accessible name of the NuGet window's choice of the feeds searched.</comment>
+  </data>
+  <data name="FeedsSearchedTip" xml:space="preserve">
+    <value>The feeds searched</value>
+    <comment>The tip of the NuGet window's choice of the feeds searched.</comment>
+  </data>
+  <data name="Prerelease" xml:space="preserve">
+    <value>Prerelease</value>
+    <comment>A check box of the NuGet window: prerelease versions searched and listed too.</comment>
+  </data>
+  <data name="UpdateAll" xml:space="preserve">
+    <value>Update All</value>
+    <comment>The NuGet window's Updates tab's button updating every package the filters leave.</comment>
+  </data>
+  <data name="UpdateSelectedPackages" xml:space="preserve">
+    <value>Update Selected</value>
+    <comment>The NuGet window's Updates tab's button, and a row's menu item, updating the packages chosen.</comment>
+  </data>
+  <data name="SortFilterPackages" xml:space="preserve">
+    <value>Sort and Filter Packages</value>
+    <comment>The tip and accessible name of the NuGet window's menu sorting and filtering its packages.</comment>
+  </data>
+  <data name="PackageOutput" xml:space="preserve">
+    <value>Package changes' output</value>
+    <comment>The accessible name of the NuGet window's box of what a package change printed.</comment>
+  </data>
+  <data name="PackageWorking" xml:space="preserve">
+    <value>Working…</value>
+    <comment>The NuGet window's status while a package change runs.</comment>
+  </data>
+  <data name="PackageDone" xml:space="preserve">
+    <value>Done</value>
+    <comment>The NuGet window's status once a package change ended well.</comment>
+  </data>
+  <data name="PackageChangeFailed" xml:space="preserve">
+    <value>The change failed; the log says why</value>
+    <comment>The NuGet window's status once a package change failed.</comment>
+  </data>
+  <data name="PackageChangeFailedLeft" xml:space="preserve">
+    <value>The change failed, {left}; the log says why</value>
+    <comment>The NuGet window's status once a package change failed, with what it left as it was.</comment>
+  </data>
+  <data name="UpdateAllTip" xml:space="preserve">
+    <value>Update the {count, plural, one {# package} other {# packages}} the filters leave across their projects, including results hidden by search</value>
+    <comment>The tip of the NuGet window's Update All.</comment>
+  </data>
+  <data name="UpdateInAllProjects" xml:space="preserve">
+    <value>Update in All Projects</value>
+    <comment>The NuGet window's button, and a row's menu item, moving the chosen package to the chosen version in every project that references it.</comment>
+  </data>
+  <data name="PackagesTab" xml:space="preserve">
+    <value>Packages</value>
+    <comment>The NuGet window's tab of the packages installed or found.</comment>
+  </data>
+  <data name="UpdatesTab" xml:space="preserve">
+    <value>Updates</value>
+    <comment>The NuGet window's tab of the packages with an update.</comment>
+  </data>
+  <data name="SourcesTab" xml:space="preserve">
+    <value>Sources</value>
+    <comment>The NuGet window's tab of the nuget.config files and their feeds.</comment>
+  </data>
+  <data name="SearchingFeed" xml:space="preserve">
+    <value>Searching {feed}…</value>
+    <comment>The NuGet window's status while it searches a feed, or All Feeds.</comment>
+  </data>
+  <data name="FeedNotAnswered" xml:space="preserve">
+    <value>{feed} did not answer: {why}</value>
+    <comment>The NuGet window's status where a feed did not answer a search.</comment>
+  </data>
+  <data name="NoPackagesMatchFilters" xml:space="preserve">
+    <value>No packages match the filters</value>
+    <comment>The NuGet window's words while its filters leave none of the packages listed.</comment>
+  </data>
+  <data name="CheckingForUpdates" xml:space="preserve">
+    <value>Checking for updates…</value>
+    <comment>The NuGet window's Updates tab's words while it checks the feeds.</comment>
+  </data>
+  <data name="NoUpdateMatches" xml:space="preserve">
+    <value>No update matches the search</value>
+    <comment>The NuGet window's Updates tab's words while the search leaves no update.</comment>
+  </data>
+  <data name="EveryPackageUpToDate" xml:space="preserve">
+    <value>Every package is up to date</value>
+    <comment>The NuGet window's Updates tab's words while no package has an update.</comment>
+  </data>
+  <data name="NoPackageMatches" xml:space="preserve">
+    <value>No package on the feeds matches the search</value>
+    <comment>The NuGet window's words while a search found nothing.</comment>
+  </data>
+  <data name="NoPackagesInstalled" xml:space="preserve">
+    <value>No packages installed: search the feeds to add one</value>
+    <comment>The NuGet window's words while no project references a package.</comment>
+  </data>
+  <data name="InstalledCount" xml:space="preserve">
+    <value>{count, plural, one {# package} other {# packages}} installed</value>
+    <comment>The NuGet window's status over the installed packages: how many.</comment>
+  </data>
+  <data name="TransitiveCount" xml:space="preserve">
+    <value>{count, number, integer} transitive</value>
+    <comment>Part of the NuGet window's status over the installed packages, after a comma: how many are transitive.</comment>
+  </data>
+  <data name="VulnerableCount" xml:space="preserve">
+    <value>{count, number, integer} vulnerable</value>
+    <comment>Part of the NuGet window's status over the installed packages, after a comma: how many have a known vulnerability.</comment>
+  </data>
+  <data name="DeprecatedCount" xml:space="preserve">
+    <value>{count, number, integer} deprecated</value>
+    <comment>Part of the NuGet window's status over the installed packages, after a comma: how many have a deprecated version.</comment>
+  </data>
+  <data name="VulnerabilitiesUnknown" xml:space="preserve">
+    <value>vulnerabilities unknown: {feeds} did not answer</value>
+    <comment>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are vulnerable.</comment>
+  </data>
+  <data name="DeprecationsUnknown" xml:space="preserve">
+    <value>deprecations unknown: {feeds} did not answer</value>
+    <comment>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</comment>
+  </data>
+  <data name="UnableToFetch" xml:space="preserve">
+    <value>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</value>
+    <comment>The NuGet window's status where feeds did not answer a search.</comment>
+  </data>
+  <data name="UnableToFetchWhy" xml:space="preserve">
+    <value>Unable to fetch packages: {feed} is invalid ({why})</value>
+    <comment>The NuGet window's status where one feed did not answer a search, and why.</comment>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Nothing found</value>
+    <comment>The NuGet window's status where a search of every feed found nothing.</comment>
+  </data>
+  <data name="NothingFoundIn" xml:space="preserve">
+    <value>Nothing found in {feed}</value>
+    <comment>The NuGet window's status where a search of a feed found nothing.</comment>
+  </data>
+  <data name="LeftOutByMapping" xml:space="preserve">
+    <value>{count, plural, one {# package} other {# packages}} left out by package source mapping</value>
+    <comment>Part of the NuGet window's status after a search: how many packages found nuget.config's package source mapping leaves out.</comment>
+  </data>
+  <data name="FeedProblem" xml:space="preserve">
+    <value>{feed}: {why}</value>
+    <comment>A line of the NuGet window's status's tip: a feed that did not answer, and why.</comment>
+  </data>
+  <data name="VersionOf" xml:space="preserve">
+    <value>Version of {package}</value>
+    <comment>The accessible name of the chosen package's version picker.</comment>
+  </data>
+  <data name="AuthorsDownloads" xml:space="preserve">
+    <value>{authors}, {count, number, integer} downloads</value>
+    <comment>Under a package's description: its authors and how many times it was downloaded.</comment>
+  </data>
+  <data name="InFeeds" xml:space="preserve">
+    <value>In {feeds}</value>
+    <comment>Under a package's description: the feeds it was found in.</comment>
+  </data>
+  <data name="AskingFeeds" xml:space="preserve">
+    <value>Asking {feeds} which versions have known vulnerabilities…</value>
+    <comment>The NuGet window's words while the feeds that audit are asked which versions are vulnerable.</comment>
+  </data>
+  <data name="AskingTheFeeds" xml:space="preserve">
+    <value>Asking the feeds which versions have known vulnerabilities…</value>
+    <comment>The NuGet window's words while the feeds are asked which versions are vulnerable, none named.</comment>
+  </data>
+  <data name="KnownVulnerabilityIn" xml:space="preserve">
+    <value>Known security vulnerability in {versions}. It could be exploited in certain scenarios. See the advisories below for details.</value>
+    <comment>The word on a package's vulnerable versions.</comment>
+  </data>
+  <data name="Advisory" xml:space="preserve">
+    <value>Advisory:</value>
+    <comment>Before an advisory's address in the word on a package's vulnerable versions.</comment>
+  </data>
+  <data name="AdvisorySeverity" xml:space="preserve">
+    <value>(Severity: {severity})</value>
+    <comment>After an advisory's address: how grave the feed says it is (High, Moderate).</comment>
+  </data>
+  <data name="NoFixOffered" xml:space="preserve">
+    <value>No version without a known vulnerability is offered</value>
+    <comment>The end of the word on vulnerable versions where no version fixes them.</comment>
+  </data>
+  <data name="FixedIn" xml:space="preserve">
+    <value>Fixed in {version}</value>
+    <comment>The end of the word on vulnerable versions: the least version that fixes them.</comment>
+  </data>
+  <data name="VersionsDeprecated" xml:space="preserve">
+    <value>{count, plural, one {{versions} is deprecated: {why}.} other {{versions} are deprecated: {why}.}}</value>
+    <comment>The word on a package's deprecated versions: which, and why their owner deprecated them.</comment>
+  </data>
+  <data name="SearchFor" xml:space="preserve">
+    <value>Search for {package}</value>
+    <comment>The tip of the package a deprecated one names to use instead: a click searches the feeds for it.</comment>
+  </data>
+  <data name="UseInstead" xml:space="preserve">
+    <value>Use instead:</value>
+    <comment>Before the package a deprecated one names to use instead.</comment>
+  </data>
+  <data name="ProjectsShown" xml:space="preserve">
+    <value>{shown, number, integer} of {all, number, integer}</value>
+    <comment>Beside the chosen package's Projects: how many the filters leave of all.</comment>
+  </data>
+  <data name="InstallReferencesDirectly" xml:space="preserve">
+    <value>Install references {version} directly</value>
+    <comment>The tip of a project's versions where it gets the package only through others: what Install does.</comment>
+  </data>
+  <data name="VulnerabilityAt" xml:space="preserve">
+    <value>Known security vulnerability in {version}: {severity} severity ({address})</value>
+    <comment>The tip of a project's warning: the vulnerable version it references, the gravest advisory's severity and address.</comment>
+  </data>
+  <data name="VulnerabilityAtFor" xml:space="preserve">
+    <value>Known security vulnerability in {version} for {framework}: {severity} severity ({address})</value>
+    <comment>The tip of a project's warning: the vulnerable version it references for a framework, the gravest advisory's severity and address.</comment>
+  </data>
+  <data name="VulnerabilityBrought" xml:space="preserve">
+    <value>Known security vulnerability in {version}, brought in by {by}: {severity} severity ({address})</value>
+    <comment>The tip of a project's warning: the vulnerable version others bring in, what brings it, the gravest advisory's severity and address.</comment>
+  </data>
+  <data name="VulnerabilityBroughtFor" xml:space="preserve">
+    <value>Known security vulnerability in {version} for {framework}, brought in by {by}: {severity} severity ({address})</value>
+    <comment>The tip of a project's warning: the vulnerable version others bring in for a framework, what brings it, the gravest advisory's severity and address.</comment>
+  </data>
+  <data name="FixPackage" xml:space="preserve">
+    <value>Fix</value>
+    <comment>A project's button referencing a version of the package that fixes the vulnerable one others bring in.</comment>
+  </data>
+  <data name="InstallPackage" xml:space="preserve">
+    <value>Install</value>
+    <comment>A project's button referencing the chosen version of the package.</comment>
+  </data>
+  <data name="RemovePackage" xml:space="preserve">
+    <value>Remove</value>
+    <comment>A project's button removing its reference to the package.</comment>
+  </data>
+  <data name="UpdatePackage" xml:space="preserve">
+    <value>Update</value>
+    <comment>A project's button moving its reference up to the chosen version.</comment>
+  </data>
+  <data name="DowngradePackage" xml:space="preserve">
+    <value>Downgrade</value>
+    <comment>A project's button moving its reference down to the chosen version.</comment>
+  </data>
+  <data name="DowngradeFrameworks" xml:space="preserve">
+    <value>Downgrade {frameworks}</value>
+    <comment>A project's button moving its references for some frameworks down to the chosen version, those named.</comment>
+  </data>
+  <data name="DowngradeIt" xml:space="preserve">
+    <value>it</value>
+    <comment>In a project's Downgrade, in the place of a framework, where its reference is the project's for every framework.</comment>
+  </data>
+  <data name="OutsideGiven" xml:space="preserve">
+    <value>{version} is outside {given}, as {project} gives it</value>
+    <comment>The tip of a project's Update or Downgrade where the version chosen is outside the range the project gives.</comment>
+  </data>
+  <data name="MovesEveryFramework" xml:space="preserve">
+    <value>Moves every framework to {version}: {moves}</value>
+    <comment>The tip of a project's button moving some frameworks up and some down: each framework and the version it moves from.</comment>
+  </data>
+  <data name="FrameworkFrom" xml:space="preserve">
+    <value>{framework} from {version}</value>
+    <comment>One framework of a project's move, in the tip of its button.</comment>
+  </data>
+  <data name="TransitiveTag" xml:space="preserve">
+    <value>transitive</value>
+    <comment>A tag after a package or project: it gets the package only through others.</comment>
+  </data>
+  <data name="DeprecatedTag" xml:space="preserve">
+    <value>deprecated</value>
+    <comment>A tag after a package or project: a version it has is deprecated.</comment>
+  </data>
+  <data name="HeldBackTag" xml:space="preserve">
+    <value>held back</value>
+    <comment>A tag after a package: a range a project gives keeps its newer version out.</comment>
+  </data>
+  <data name="VulnerabilityFixTag" xml:space="preserve">
+    <value>vulnerability fix</value>
+    <comment>A tag after a package in the Updates tab: a reference of its fixes a vulnerable version others bring in.</comment>
+  </data>
+  <data name="BroughtInBy" xml:space="preserve">
+    <value>Brought in by {by}</value>
+    <comment>The tip of a package only others bring in: what brings it.</comment>
+  </data>
+  <data name="VulnerabilityTip" xml:space="preserve">
+    <value>Known security vulnerability: {severity} severity ({address})</value>
+    <comment>The tip of a package's warning: the gravest advisory's severity and address.</comment>
+  </data>
+  <data name="FixReferences" xml:space="preserve">
+    <value>References {version}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix: the version it references, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixReferencesFor" xml:space="preserve">
+    <value>References {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix: the version it references for some frameworks, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixReferencesCentral" xml:space="preserve">
+    <value>References its central version, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix under central package management: the version referenced, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixReferencesCentralFor" xml:space="preserve">
+    <value>References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix under central package management, for some frameworks: the version referenced, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixLine" xml:space="preserve">
+    <value>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>A line of a package's vulnerability fix tag's tip: a project, the version it will reference, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixLineFor" xml:space="preserve">
+    <value>{project}: references {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>A line of a package's vulnerability fix tag's tip: a project, the version it will reference for some frameworks, in place of what, brought in by what.</comment>
+  </data>
+  <data name="DeprecationTip" xml:space="preserve">
+    <value>{version} is deprecated: {why}</value>
+    <comment>The tip of a deprecated tag: the version and why its owner deprecated it.</comment>
+  </data>
+  <data name="UseInsteadTip" xml:space="preserve">
+    <value>Use {instead} instead</value>
+    <comment>A line of a deprecated tag's tip: what its owner names to use in its place.</comment>
+  </data>
+  <data name="SeverityLow" xml:space="preserve">
+    <value>Low</value>
+    <comment>An advisory's severity, as a feed grades it, in the NuGet window.</comment>
+  </data>
+  <data name="SeverityModerate" xml:space="preserve">
+    <value>Moderate</value>
+    <comment>An advisory's severity, as a feed grades it, in the NuGet window.</comment>
+  </data>
+  <data name="SeverityHigh" xml:space="preserve">
+    <value>High</value>
+    <comment>An advisory's severity, as a feed grades it, in the NuGet window.</comment>
+  </data>
+  <data name="SeverityCritical" xml:space="preserve">
+    <value>Critical</value>
+    <comment>An advisory's severity, as a feed grades it, in the NuGet window.</comment>
+  </data>
+  <data name="UsedByProject" xml:space="preserve">
+    <value>used by {project}</value>
+    <comment>What narrows the NuGet window's list, after its count: the packages one project uses.</comment>
+  </data>
+  <data name="VulnerableNarrowed" xml:space="preserve">
+    <value>vulnerable</value>
+    <comment>What narrows the NuGet window's list, after its count: the vulnerable packages alone.</comment>
+  </data>
+  <data name="DeprecatedNarrowed" xml:space="preserve">
+    <value>deprecated</value>
+    <comment>What narrows the NuGet window's list, after its count: the deprecated packages alone.</comment>
+  </data>
+  <data name="TransitiveNarrowed" xml:space="preserve">
+    <value>transitive</value>
+    <comment>What narrows the NuGet window's list, after its count: the transitive packages alone.</comment>
+  </data>
+  <data name="ReferencedNarrowed" xml:space="preserve">
+    <value>referenced</value>
+    <comment>What narrows the NuGet window's Updates list, after its count: the referenced packages alone.</comment>
+  </data>
+  <data name="RowsShown" xml:space="preserve">
+    <value>{shown, number, integer} of {all, number, integer} shown</value>
+    <comment>Part of the NuGet window's status: how many packages the filters leave of all.</comment>
+  </data>
+  <data name="RowsShownBy" xml:space="preserve">
+    <value>{shown, number, integer} of {all, number, integer} shown: {by}</value>
+    <comment>Part of the NuGet window's status: how many packages the filters leave of all, and what narrows them.</comment>
+  </data>
+  <data name="SortBestMatch" xml:space="preserve">
+    <value>Sort by Best Match</value>
+    <comment>An item of the NuGet window's Sort and Filter menu.</comment>
+  </data>
+  <data name="SortNameAscending" xml:space="preserve">
+    <value>Sort by Name, A to Z</value>
+    <comment>An item of the NuGet window's Sort and Filter menus (the packages', the projects').</comment>
+  </data>
+  <data name="SortNameDescending" xml:space="preserve">
+    <value>Sort by Name, Z to A</value>
+    <comment>An item of the NuGet window's Sort and Filter menus (the packages', the projects').</comment>
+  </data>
+  <data name="ReferencedPackages" xml:space="preserve">
+    <value>Referenced Packages</value>
+    <comment>An item of the NuGet window's Sort and Filter menu: the packages projects reference.</comment>
+  </data>
+  <data name="WithTransitivePackages" xml:space="preserve">
+    <value>Referenced and Transitive Packages</value>
+    <comment>An item of the NuGet window's Sort and Filter menu: the packages projects reference and those they bring in.</comment>
+  </data>
+  <data name="TransitivePackagesOnly" xml:space="preserve">
+    <value>Transitive Packages Only</value>
+    <comment>An item of the NuGet window's Sort and Filter menu: the packages only others bring in.</comment>
+  </data>
+  <data name="VulnerableOnly" xml:space="preserve">
+    <value>Vulnerable Only</value>
+    <comment>An item of the NuGet window's Sort and Filter menu: the vulnerable packages alone.</comment>
+  </data>
+  <data name="DeprecatedOnly" xml:space="preserve">
+    <value>Deprecated Only</value>
+    <comment>An item of the NuGet window's Sort and Filter menu: the deprecated packages alone.</comment>
+  </data>
+  <data name="AllProjects" xml:space="preserve">
+    <value>All Projects</value>
+    <comment>An item of the NuGet window's Sort and Filter menus: every project's packages, or every project listed.</comment>
+  </data>
+  <data name="UsedBy" xml:space="preserve">
+    <value>Used By</value>
+    <comment>A submenu of the NuGet window's Sort and Filter menu: the packages one project uses.</comment>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Clear Filters</value>
+    <comment>An item of the NuGet window's Sort and Filter menu: the order and the filters as they were at first.</comment>
+  </data>
+  <data name="FilterProjects" xml:space="preserve">
+    <value>Filter projects</value>
+    <comment>The accessible name of the search over the chosen package's projects.</comment>
+  </data>
+  <data name="SortFilterProjects" xml:space="preserve">
+    <value>Sort and Filter Projects</value>
+    <comment>The tip and accessible name of the menu sorting and filtering the chosen package's projects.</comment>
+  </data>
+  <data name="ProjectsTitle" xml:space="preserve">
+    <value>Projects</value>
+    <comment>The title over the chosen package's projects.</comment>
+  </data>
+  <data name="SortInstalledFirst" xml:space="preserve">
+    <value>Sort Installed First</value>
+    <comment>An item of the projects' Sort and Filter menu.</comment>
+  </data>
+  <data name="SortNotInstalledFirst" xml:space="preserve">
+    <value>Sort Not Installed First</value>
+    <comment>An item of the projects' Sort and Filter menu.</comment>
+  </data>
+  <data name="SortNewestFirst" xml:space="preserve">
+    <value>Sort by Version, Newest First</value>
+    <comment>An item of the projects' Sort and Filter menu.</comment>
+  </data>
+  <data name="InstalledProjects" xml:space="preserve">
+    <value>Installed</value>
+    <comment>An item of the projects' Sort and Filter menu: the projects that reference the package.</comment>
+  </data>
+  <data name="NotInstalledProjects" xml:space="preserve">
+    <value>Not Installed</value>
+    <comment>An item of the projects' Sort and Filter menu: the projects that don't reference the package.</comment>
+  </data>
+  <data name="WithAnUpdate" xml:space="preserve">
+    <value>With an Update</value>
+    <comment>An item of the projects' Sort and Filter menu: the projects whose reference the chosen version moves up.</comment>
+  </data>
+  <data name="VersionInstalled" xml:space="preserve">
+    <value>installed</value>
+    <comment>A project's version of a package where its reference names none it can read.</comment>
+  </data>
+  <data name="VersionGivenAs" xml:space="preserve">
+    <value>{version}, given as {given}</value>
+    <comment>A line of a project's versions tip: the version and the range the project gives for it.</comment>
+  </data>
+  <data name="FrameworkVersion" xml:space="preserve">
+    <value>{framework}: {version}</value>
+    <comment>A line of a project's versions tip where it has several: the framework and what it has.</comment>
+  </data>
+  <data name="VersionBroughtBy" xml:space="preserve">
+    <value>{version}, brought in by {by}</value>
+    <comment>A line of a project's versions tip: a version others bring in, and what brings it.</comment>
+  </data>
+  <data name="FiltersLeaveNoUpdate" xml:space="preserve">
+    <value>The filters leave no update</value>
+    <comment>Why the NuGet window's Update All is greyed: the filters leave none of the updates.</comment>
+  </data>
+  <data name="NoUpdatesAvailable" xml:space="preserve">
+    <value>No updates available</value>
+    <comment>Why the NuGet window's Update All is greyed: no package has an update.</comment>
+  </data>
+  <data name="CheckingUpdatesWhy" xml:space="preserve">
+    <value>Checking for updates</value>
+    <comment>Why the NuGet window's Update All or Update Selected is greyed: the feeds are still checked.</comment>
+  </data>
+  <data name="CheckingProgress" xml:space="preserve">
+    <value>Checking for updates… {done, number, integer}/{all, number, integer}</value>
+    <comment>The NuGet window's status while it checks for updates: how many packages of all it checked.</comment>
+  </data>
+  <data name="FeedPackageProblem" xml:space="preserve">
+    <value>{package}: {feed}: {why}</value>
+    <comment>A problem of the check for updates: a package, the feed that did not answer for it, and why.</comment>
+  </data>
+  <data name="InstalledVersionUnknown" xml:space="preserve">
+    <value>{package}: installed version unknown</value>
+    <comment>A problem of the check for updates: a package whose version a project has is not known.</comment>
+  </data>
+  <data name="NoVersionsFrom" xml:space="preserve">
+    <value>{package}: no versions available from {feed}</value>
+    <comment>A problem of the check for updates: a package no feed offers a version of.</comment>
+  </data>
+  <data name="PackageProblem" xml:space="preserve">
+    <value>{package}: {why}</value>
+    <comment>A problem of the check for updates: a package and why it was not checked.</comment>
+  </data>
+  <data name="UnknownVersion" xml:space="preserve">
+    <value>unknown</value>
+    <comment>A package's version in the Updates tab where a project's version is not known.</comment>
+  </data>
+  <data name="NoUpdatesFound" xml:space="preserve">
+    <value>No updates found</value>
+    <comment>The NuGet window's status once its check found no update.</comment>
+  </data>
+  <data name="UpdatesFound" xml:space="preserve">
+    <value>{count, plural, one {# update} other {# updates}} available</value>
+    <comment>The NuGet window's status once its check is done: how many updates.</comment>
+  </data>
+  <data name="FixesFound" xml:space="preserve">
+    <value>{count, plural, one {# vulnerable transitive version} other {# vulnerable transitive versions}} to fix</value>
+    <comment>The NuGet window's status once its check is done: how many vulnerable versions others bring in a reference fixes.</comment>
+  </data>
+  <data name="CheckIncomplete" xml:space="preserve">
+    <value>check incomplete: {problems}</value>
+    <comment>Part of the NuGet window's status, after a semicolon: what the check for updates could not check.</comment>
+  </data>
+  <data name="OutsideRanges" xml:space="preserve">
+    <value>{version} is outside {ranges}</value>
+    <comment>Why a package's newest version is held back: the ranges projects give that keep it out.</comment>
+  </data>
+  <data name="GivenIn" xml:space="preserve">
+    <value>{range} in {project}</value>
+    <comment>A range a project gives a package, named in why its newest version is held back.</comment>
+  </data>
+  <data name="UpdateNamed" xml:space="preserve">
+    <value>Update {packages}</value>
+    <comment>The name of Update Selected's change, as Undo and Local History name it: the packages it updates.</comment>
+  </data>
+  <data name="UpdatingNamed" xml:space="preserve">
+    <value>Updating {packages}…</value>
+    <comment>What Update Selected is doing, said while it runs.</comment>
+  </data>
+  <data name="NuGetPackagesCount" xml:space="preserve">
+    <value>{count, plural, one {# NuGet package} other {# NuGet packages}}</value>
+    <comment>The packages Update Selected updates, counted where they are many.</comment>
+  </data>
+  <data name="UpdateSelectedTip" xml:space="preserve">
+    <value>Update {packages} across their projects, as one step of Undo</value>
+    <comment>The tip of the NuGet window's Update Selected: the packages it updates.</comment>
+  </data>
+  <data name="UpdateEverywhereName" xml:space="preserve">
+    <value>Update {package} to {version} in All Projects</value>
+    <comment>The name of Update in All Projects' change, as Undo and Local History name it.</comment>
+  </data>
+  <data name="UpdatingEverywhere" xml:space="preserve">
+    <value>Updating {package} to {version} in every project…</value>
+    <comment>What Update in All Projects is doing, said while it runs.</comment>
+  </data>
+  <data name="MovesPackageIn" xml:space="preserve">
+    <value>Moves {package} to {version} in {projects}, as one step of Undo</value>
+    <comment>The tip of the NuGet window's Update in All Projects: the projects it moves.</comment>
+  </data>
+  <data name="KeptNewer" xml:space="preserve">
+    <value>{count, plural, one {{projects} has it or a newer version} other {{projects} have it or a newer version}}</value>
+    <comment>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</comment>
+  </data>
+  <data name="ConfigUnread" xml:space="preserve">
+    <value>NuGet could not read the configuration: {why}</value>
+    <comment>The Sources tab's words where NuGet could not read the nuget.config files, and why, as NuGet says it.</comment>
+  </data>
+  <data name="SummaryTitle" xml:space="preserve">
+    <value>Summary</value>
+    <comment>The Sources tab's title over the feeds a restore uses.</comment>
+  </data>
+  <data name="NoFeedsAtAll" xml:space="preserve">
+    <value>No feeds: a restore finds no packages</value>
+    <comment>The Sources tab's summary where the nuget.config files leave no feed.</comment>
+  </data>
+  <data name="SourceMapping" xml:space="preserve">
+    <value>Package source mapping:</value>
+    <comment>The Sources tab's summary: over the package patterns each feed is mapped to.</comment>
+  </data>
+  <data name="MappingLine" xml:space="preserve">
+    <value>    {feed}: {patterns}</value>
+    <comment>A line of the Sources tab's package source mapping: a feed and its package patterns.</comment>
+  </data>
+  <data name="MachineWide" xml:space="preserve">
+    <value>A machine-wide file: NuGet reads it and never writes it</value>
+    <comment>Why a machine-wide nuget.config's feeds are shown but never changed.</comment>
+  </data>
+  <data name="FileDoesNotRead" xml:space="preserve">
+    <value>The file does not read</value>
+    <comment>Why Add Feed is greyed: the nuget.config chosen does not read.</comment>
+  </data>
+  <data name="FileDoesNotReadWhy" xml:space="preserve">
+    <value>The file does not read: {why}</value>
+    <comment>The Sources tab's words where the nuget.config chosen does not read, and why, as NuGet says it.</comment>
+  </data>
+  <data name="AddFeed" xml:space="preserve">
+    <value>Add Feed</value>
+    <comment>The tip of the Sources tab's button adding a feed to the nuget.config chosen.</comment>
+  </data>
+  <data name="FeedsTitle" xml:space="preserve">
+    <value>Feeds</value>
+    <comment>The Sources tab's title over the feeds of the nuget.config chosen.</comment>
+  </data>
+  <data name="NoFeedsInFile" xml:space="preserve">
+    <value>No feeds in this file</value>
+    <comment>The Sources tab's words where the nuget.config chosen names no feed.</comment>
+  </data>
+  <data name="ClearsHere" xml:space="preserve">
+    <value>&lt;clear /&gt; here: the feeds of the files after this one are not used</value>
+    <comment>The Sources tab's words where the nuget.config chosen clears the feeds of those read before it.</comment>
+  </data>
+  <data name="PropertiesTitle" xml:space="preserve">
+    <value>Properties</value>
+    <comment>The Sources tab's title over the nuget.config chosen's settings.</comment>
+  </data>
+  <data name="GlobalPackagesFolder" xml:space="preserve">
+    <value>Global packages folder</value>
+    <comment>A setting of a nuget.config: where restored packages are kept.</comment>
+  </data>
+  <data name="RepositoryPath" xml:space="preserve">
+    <value>Repository path</value>
+    <comment>A setting of a nuget.config: where a packages.config project's packages are kept.</comment>
+  </data>
+  <data name="NotSet" xml:space="preserve">
+    <value>not set</value>
+    <comment>A nuget.config setting's value where the file sets none.</comment>
+  </data>
+  <data name="FeedEnabledBox" xml:space="preserve">
+    <value>Enabled</value>
+    <comment>The tip and accessible name of a feed's check box in the Sources tab: whether a restore uses it.</comment>
+  </data>
+  <data name="CredentialsFor" xml:space="preserve">
+    <value>Credentials for {user} in this file</value>
+    <comment>The tip of a feed's lock: the file holds credentials for this user.</comment>
+  </data>
+  <data name="CredentialsHere" xml:space="preserve">
+    <value>Credentials in this file</value>
+    <comment>The tip of a feed's lock: the file holds credentials for it.</comment>
+  </data>
+  <data name="EditFeed" xml:space="preserve">
+    <value>Edit</value>
+    <comment>The tip of a feed's button changing its name or URL.</comment>
+  </data>
+  <data name="DeleteFeed" xml:space="preserve">
+    <value>Delete Feed</value>
+    <comment>The tip of a feed's button deleting it, and the question's answer that deletes it.</comment>
+  </data>
+  <data name="FeedNotUsed" xml:space="preserve">
+    <value>Not used: a nuget.config before this one clears packageSources, or names a feed of this name itself</value>
+    <comment>The tip of a feed a restore does not use.</comment>
+  </data>
+  <data name="FeedDisabled" xml:space="preserve">
+    <value>disabled</value>
+    <comment>After a feed in the Sources tab's summary: a restore does not use it.</comment>
+  </data>
+  <data name="FeedFrom" xml:space="preserve">
+    <value>{enabled, select, true {Enabled} other {Disabled}}, from {from}</value>
+    <comment>The tip of a feed in the Sources tab's summary: whether a restore uses it, and the file that names it.</comment>
+  </data>
+  <data name="FeedFromWith" xml:space="preserve">
+    <value>{enabled, select, true {Enabled} other {Disabled}}, from {from}, with credentials of {user}</value>
+    <comment>The tip of a feed in the Sources tab's summary: whether a restore uses it, the file that names it, and whose credentials it is given.</comment>
+  </data>
+  <data name="FeedWithheld" xml:space="preserve">
+    <value>{said}. {withheld}</value>
+    <comment>The tip of a feed in the Sources tab's summary, and why credentials found for it are not given it.</comment>
+  </data>
+  <data name="FromEnvironment" xml:space="preserve">
+    <value>the environment</value>
+    <comment>Where a feed in the Sources tab's summary comes from, where no nuget.config names it.</comment>
+  </data>
+  <data name="DeletingFeed" xml:space="preserve">
+    <value>Deleting Feed</value>
+    <comment>The title of the question asked before a feed is deleted.</comment>
+  </data>
+  <data name="DeleteFeedQuestion" xml:space="preserve">
+    <value>Are you sure you want to delete feed {feed}?</value>
+    <comment>The question asked before a feed is deleted.</comment>
+  </data>
+  <data name="ChangeNotWritten" xml:space="preserve">
+    <value>The change could not be written: {why}</value>
+    <comment>The Sources tab's words where a change to a nuget.config could not be written.</comment>
+  </data>
+  <data name="PlaceSolution" xml:space="preserve">
+    <value>solution</value>
+    <comment>Where a nuget.config applies, beside its name in the Sources tab: the solution's.</comment>
+  </data>
+  <data name="PlaceFolder" xml:space="preserve">
+    <value>folder</value>
+    <comment>Where a nuget.config applies, beside its name in the Sources tab: a folder's.</comment>
+  </data>
+  <data name="PlaceUser" xml:space="preserve">
+    <value>user</value>
+    <comment>Where a nuget.config applies, beside its name in the Sources tab: the user's own.</comment>
+  </data>
+  <data name="PlaceMachine" xml:space="preserve">
+    <value>machine</value>
+    <comment>Where a nuget.config applies, beside its name in the Sources tab: every user's of the machine.</comment>
+  </data>
+  <data name="DetailsState" xml:space="preserve">
+    <value>State</value>
+    <comment>A row of a Details tab (a container's, an Aspire resource's): its state, beside its health's tag.</comment>
+  </data>
+  <data name="DetailsHealth" xml:space="preserve">
+    <value>Health</value>
+    <comment>A Details tab's heading over a container's health check or an Aspire resource's health reports.</comment>
+  </data>
+  <data name="DetailsEnvironment" xml:space="preserve">
+    <value>Environment</value>
+    <comment>A Details tab's heading over a container's or an Aspire resource's environment variables.</comment>
+  </data>
+  <data name="DetailsProperties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>A Details tab's heading over the properties of what it shows (an Aspire resource's, a syntax item's).</comment>
+  </data>
+  <data name="SelectSyntaxItem" xml:space="preserve">
+    <value>Select a syntax item to see its details.</value>
+    <comment>The Syntax Tree window's details while no syntax item is chosen.</comment>
+  </data>
+  <data name="SyntaxKindRow" xml:space="preserve">
+    <value>Kind</value>
+    <comment>A row of a syntax item's details: its Roslyn SyntaxKind.</comment>
+  </data>
+  <data name="SyntaxDescription" xml:space="preserve">
+    <value>Description</value>
+    <comment>A row of a syntax item's details: what it is, in words.</comment>
+  </data>
+  <data name="SyntaxRoslynType" xml:space="preserve">
+    <value>Roslyn type</value>
+    <comment>A row of a syntax item's details: the Roslyn type that holds it.</comment>
+  </data>
+  <data name="SyntaxSpan" xml:space="preserve">
+    <value>Span</value>
+    <comment>A row of a syntax item's details: where it stands in the text.</comment>
+  </data>
+  <data name="SyntaxFullSpan" xml:space="preserve">
+    <value>Full span</value>
+    <comment>A row of a syntax item's details: where it stands in the text with its leading and trailing trivia.</comment>
+  </data>
+  <data name="SyntaxSource" xml:space="preserve">
+    <value>Source</value>
+    <comment>A row of a syntax item's details: its text.</comment>
+  </data>
+  <data name="SyntaxProblem" xml:space="preserve">
+    <value>Syntax</value>
+    <comment>A row of a syntax item's details: the parser's diagnostic on it, or that it is missing from the source.</comment>
+  </data>
+  <data name="SyntaxMissing" xml:space="preserve">
+    <value>Missing from source</value>
+    <comment>A syntax item's details where the parser made it up: the source lacks it.</comment>
+  </data>
+  <data name="SyntaxCompilationUnit" xml:space="preserve">
+    <value>The root of a C# source file.</value>
+    <comment>What a syntax item of the kind CompilationUnit is.</comment>
+  </data>
+  <data name="SyntaxNamespaceDeclaration" xml:space="preserve">
+    <value>Declares a namespace for the enclosed code.</value>
+    <comment>What a syntax item of the kind NamespaceDeclaration or FileScopedNamespaceDeclaration is.</comment>
+  </data>
+  <data name="SyntaxClassDeclaration" xml:space="preserve">
+    <value>Declares a class type.</value>
+    <comment>What a syntax item of the kind ClassDeclaration is.</comment>
+  </data>
+  <data name="SyntaxMethodDeclaration" xml:space="preserve">
+    <value>Declares a method, its parameters, and any body.</value>
+    <comment>What a syntax item of the kind MethodDeclaration is.</comment>
+  </data>
+  <data name="SyntaxLocalDeclarationStatement" xml:space="preserve">
+    <value>Declares one or more local variables or constants.</value>
+    <comment>What a syntax item of the kind LocalDeclarationStatement is.</comment>
+  </data>
+  <data name="SyntaxBlock" xml:space="preserve">
+    <value>A group of statements enclosed in braces.</value>
+    <comment>What a syntax item of the kind Block is.</comment>
+  </data>
+  <data name="SyntaxIfStatement" xml:space="preserve">
+    <value>Runs a statement when a condition is true, with an optional else branch.</value>
+    <comment>What a syntax item of the kind IfStatement is.</comment>
+  </data>
+  <data name="SyntaxReturnStatement" xml:space="preserve">
+    <value>Exits a function, optionally returning a value.</value>
+    <comment>What a syntax item of the kind ReturnStatement is.</comment>
+  </data>
+  <data name="SyntaxIdentifierName" xml:space="preserve">
+    <value>Refers to a name written as an identifier.</value>
+    <comment>What a syntax item of the kind IdentifierName is.</comment>
+  </data>
+  <data name="SyntaxInvocationExpression" xml:space="preserve">
+    <value>Invokes a callable expression with an argument list.</value>
+    <comment>What a syntax item of the kind InvocationExpression is.</comment>
+  </data>
+  <data name="SyntaxSimpleMemberAccessExpression" xml:space="preserve">
+    <value>Accesses a named member with a dot.</value>
+    <comment>What a syntax item of the kind SimpleMemberAccessExpression is.</comment>
+  </data>
+  <data name="SyntaxObjectCreationExpression" xml:space="preserve">
+    <value>Creates a new instance with the new keyword.</value>
+    <comment>What a syntax item of the kind ObjectCreationExpression or ImplicitObjectCreationExpression is.</comment>
+  </data>
+  <data name="SyntaxParenthesizedExpression" xml:space="preserve">
+    <value>An expression enclosed in parentheses.</value>
+    <comment>What a syntax item of the kind ParenthesizedExpression is.</comment>
+  </data>
+  <data name="SyntaxConditionalExpression" xml:space="preserve">
+    <value>Chooses a value using the conditional ? : operator.</value>
+    <comment>What a syntax item of the kind ConditionalExpression is.</comment>
+  </data>
+  <data name="SyntaxSimpleAssignmentExpression" xml:space="preserve">
+    <value>Assigns the right operand to the left operand.</value>
+    <comment>What a syntax item of the kind SimpleAssignmentExpression is.</comment>
+  </data>
+  <data name="SyntaxAddExpression" xml:space="preserve">
+    <value>A binary + expression.</value>
+    <comment>What a syntax item of the kind AddExpression is.</comment>
+  </data>
+  <data name="SyntaxSubtractExpression" xml:space="preserve">
+    <value>A binary - expression.</value>
+    <comment>What a syntax item of the kind SubtractExpression is.</comment>
+  </data>
+  <data name="SyntaxMultiplyExpression" xml:space="preserve">
+    <value>A binary * expression.</value>
+    <comment>What a syntax item of the kind MultiplyExpression is.</comment>
+  </data>
+  <data name="SyntaxDivideExpression" xml:space="preserve">
+    <value>A binary / expression.</value>
+    <comment>What a syntax item of the kind DivideExpression is.</comment>
+  </data>
+  <data name="SyntaxEqualsExpression" xml:space="preserve">
+    <value>An equality comparison using ==.</value>
+    <comment>What a syntax item of the kind EqualsExpression is.</comment>
+  </data>
+  <data name="SyntaxNotEqualsExpression" xml:space="preserve">
+    <value>An inequality comparison using !=.</value>
+    <comment>What a syntax item of the kind NotEqualsExpression is.</comment>
+  </data>
+  <data name="SyntaxLogicalAndExpression" xml:space="preserve">
+    <value>A conditional AND expression using &amp;&amp;.</value>
+    <comment>What a syntax item of the kind LogicalAndExpression is.</comment>
+  </data>
+  <data name="SyntaxLogicalOrExpression" xml:space="preserve">
+    <value>A conditional OR expression using ||.</value>
+    <comment>What a syntax item of the kind LogicalOrExpression is.</comment>
+  </data>
+  <data name="SyntaxCoalesceExpression" xml:space="preserve">
+    <value>A null-coalescing expression using ??.</value>
+    <comment>What a syntax item of the kind CoalesceExpression is.</comment>
+  </data>
+  <data name="SyntaxLambdaExpression" xml:space="preserve">
+    <value>An anonymous function written with =&gt;.</value>
+    <comment>What a syntax item of the kind SimpleLambdaExpression or ParenthesizedLambdaExpression is.</comment>
+  </data>
+  <data name="NoClonesIn" xml:space="preserve">
+    <value>No code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</value>
+    <comment>What Find Code Clones came to where it found none: what it searched (the solution, a project, a file), how many files it read and how long it took.</comment>
+  </data>
+  <data name="ClonesIn" xml:space="preserve">
+    <value>{groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</value>
+    <comment>What Find Code Clones came to: how many groups of clones, what it searched (the solution, a project, a file), how many files it read and how long it took.</comment>
+  </data>
+  <data name="ClonesInSolution" xml:space="preserve">
+    <value>the solution</value>
+    <comment>What Find Code Clones searched where it searched the whole solution, as its words and the Clones window say it (Finding code clones in the solution…).</comment>
+  </data>
+  <data name="ClonesInChosen" xml:space="preserve">
+    <value>the {count, number, integer} chosen</value>
+    <comment>What Find Code Clones searched where several of the Explorer's rows were chosen (Finding code clones in the 3 chosen…).</comment>
+  </data>
+  <data name="ClonesOfSelection" xml:space="preserve">
+    <value>the solution for the selection in {file}</value>
+    <comment>What Find Clones of Selection searched: the solution, for the statements chosen in a file.</comment>
+  </data>
+  <data name="AllFeeds" xml:space="preserve">
+    <value>All Feeds</value>
+    <comment>The NuGet window's choice of the feeds searched: every enabled feed at once; and what it searches then (Searching All Feeds…).</comment>
+  </data>
 </root>

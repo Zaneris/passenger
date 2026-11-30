@@ -137,8 +137,8 @@ public sealed class ClonesView : DockPanel
         UiThread.Check();
         Found = found;
         folder = openFolder;
-        summary.Text = found?.Said ?? string.Empty;
-        summary.IsVisible = summary.Text.Length > 0;
+        ShownWords.Set(summary, TextBlock.TextProperty, found?.Said);
+        summary.IsVisible = found is not null;
         top = [];
         foreach (CloneSet set in found?.Sets ?? [])
         {
@@ -227,7 +227,7 @@ public sealed class ClonesView : DockPanel
             else
             {
                 CloneSet set = shown.Set;
-                Words kind = set.Exact ? ToolWindowWords.ExactClones : ToolWindowWords.RenamedClones(set.Alike);
+                Words kind = set.Kind;
                 ShownWords.Set(name, TextBlock.TextProperty, kind);
                 ShownWords.Set(detail, TextBlock.TextProperty, ToolWindowWords.ClonesOfLines(set.Clones.Count, set.Lines));
                 ShownWords.Set(row, ToolTip.TipProperty, ToolWindowWords.CloneSetTip(kind, set.Clones.Count, set.Statements, set.Tokens));

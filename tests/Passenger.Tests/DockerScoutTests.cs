@@ -98,7 +98,7 @@ public sealed class DockerScoutTests
             Ui.Settle();
             ImageDetailsPane details = view.ImageDetails;
             Assert.Equal(RunWindows.DetailsTab, view.ShownTab);
-            Assert.Contains(DockerScout.Sends, Words(details));
+            Assert.Contains(DockerScout.Sends.Shown, Words(details));
             Assert.True(scout.Asked.Count == 0, $"Docker Scout was asked unasked: {string.Join("; ", scout.Asked)}");
 
             Ui.Click(details.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.Name == "imageScout"));
