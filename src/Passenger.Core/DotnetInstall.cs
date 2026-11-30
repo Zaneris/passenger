@@ -194,7 +194,7 @@ public static partial class DotnetInstall
         long began = Stopwatch.GetTimestamp();
         string? answer = null;
         string said;
-        string why;
+        Words why;
         try
         {
             string cli = Path.Combine(root, "sdk", sdk.Version, "dotnet.dll");
@@ -202,7 +202,7 @@ public static partial class DotnetInstall
                 line => string.Equals(line.Trim(), sdk.Version, StringComparison.OrdinalIgnoreCase), limit: FirstRunLimit, cancel: cancel).ConfigureAwait(false);
             answer = run.Answer?.Trim();
             said = run.Said;
-            why = run.Ended;
+            why = run.Ending;
         }
         catch (TimeoutException slow)
         {
@@ -212,7 +212,7 @@ public static partial class DotnetInstall
         catch (Exception error) when (ChildFailures.Of(error))
         {
             said = error.Message;
-            why = ChildResult.FirstLineOf(error.Message);
+            why = Words.Verbatim(ChildResult.FirstLineOf(error.Message));
         }
         PassengerLog.Write(string.Create(CultureInfo.InvariantCulture,
             $"Install .NET SDK {sdk.Version}: first run {Durations.Said(Stopwatch.GetElapsedTime(began))}, answering {answer ?? said}"));

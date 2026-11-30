@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger.Relay;
@@ -20,7 +22,7 @@ internal static class ModuleImages
 
     /// <summary>The image of an in-memory module the process holds at <paramref name="image"/>, which it says takes
     /// <paramref name="length"/> bytes (<see cref="Image"/>).</summary>
-    public static byte[]? Read(ICorDebugProcess process, ulong image, uint length, out string? why, int piece = Piece) =>
+    public static byte[]? Read(ICorDebugProcess process, ulong image, uint length, out Words? why, int piece = Piece) =>
         Image(image, length, (at, count) =>
         {
             byte[] bytes = new byte[count];
@@ -30,22 +32,22 @@ internal static class ModuleImages
     /// <summary>The image at <paramref name="image"/>, said to take <paramref name="length"/> bytes, read a piece at a time
     /// (<see cref="Pieces"/>); null, saying why, where its headers are no PE image's, the length runs past what they lay out,
     /// or a piece cannot be read.</summary>
-    public static byte[]? Image(ulong image, uint length, Func<ulong, int, byte[]?> read, out string? why, int piece = Piece)
+    public static byte[]? Image(ulong image, uint length, Func<ulong, int, byte[]?> read, out Words? why, int piece = Piece)
     {
         byte[]? headers = read(image, (int)Math.Min(length, HeadersRead));
         if (headers is null || LayoutOf(headers) is not { } layout)
         {
-            why = "its headers are not a PE image's";
+            why = DebuggerWords.ImageHeadersNotPe;
             return null;
         }
         if (length > layout.Longest)
         {
-            why = string.Create(CultureInfo.InvariantCulture, $"it is said to take {length:N0} bytes, past the {layout.Longest:N0} its headers lay out");
+            why = DebuggerWords.ImageLongerThanLaidOut(length, layout.Longest);
             return null;
         }
         if (Pieces(image, length, headers, read, piece, out long came) is not { } whole)
         {
-            why = string.Create(CultureInfo.InvariantCulture, $"its memory could not be read past {came:N0} of its {length:N0} bytes");
+            why = DebuggerWords.ImageReadCutShort(came, length);
             return null;
         }
         why = null;

@@ -237,7 +237,7 @@ public static partial class GoDotTests
 
     /// <summary>How a test ran, why it failed (an exception's type and words, or a [Setup]'s or [Cleanup]'s that ran with
     /// it), the frames it failed at, and what it printed.</summary>
-    public sealed record Result(Ending State, string? Message, string? StackTrace, string? Output);
+    public sealed record Result(Ending State, Words? Message, string? StackTrace, string? Output);
 
     /// <summary>Each test's result by its <see cref="Named.Key"/>, from Godot's output of a run: GoDotTest's line for each
     /// test's start and end, what came between as its output, and the failures its final report tells. A [Setup]'s failure
@@ -327,7 +327,7 @@ public static partial class GoDotTests
             (string? message, string? stack) = state == Ending.Failed && reports.TryGetValue(key, out (List<string> Message, List<string> Exception) told) ? Failure(told.Message, told.Exception) : (null, null);
             results[key] = state is { } ended
                 ? new Result(ended, message, stack, shown)
-                : new Result(Ending.Failed, "The test never ended: Godot ended as it ran", null, shown);
+                : new Result(Ending.Failed, TestingWords.GoDotTestNeverEnded, null, shown);
         }
         foreach ((Named method, string type, int before) in lifecycle)
         {
@@ -345,7 +345,7 @@ public static partial class GoDotTests
                 results[key] = results[key] with
                 {
                     State = Ending.Failed,
-                    Message = $"Its [{type}] method {method.Method} failed{(message is null ? string.Empty : $": {message}")}",
+                    Message = message is null ? TestingWords.GoDotTestLifecycleFailed(type, method.Method) : TestingWords.GoDotTestLifecycleFailedSaying(type, method.Method, message),
                     StackTrace = stack,
                 };
             }

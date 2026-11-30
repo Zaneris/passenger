@@ -1117,11 +1117,11 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 // A web service's pages kept up with its static files and its updates, through the SDK's own browser refresh.
                 if (reloaded)
                 {
-                    (BrowserRefresh? browser, LaunchPlan refreshed, string? unkept) = await BrowserRefresh.ForAsync(inspected);
+                    (BrowserRefresh? browser, LaunchPlan refreshed, Words? unkept) = await BrowserRefresh.ForAsync(inspected);
                     (resource.Browser, inspected) = (browser, refreshed);
                     if (unkept is not null)
                     {
-                        resource.Console.Append($"{unkept}\n");
+                        resource.Console.Append($"{unkept.Shown}\n");
                     }
                 }
             }

@@ -622,7 +622,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
 
         async Task Fill()
         {
-            string? problem = null;
+            Words? problem = null;
             IReadOnlyList<(Containers.ComposeService, string?, bool)> services = [];
             try
             {
@@ -631,7 +631,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             catch (Exception failed) when (failed is Containers.ContainerCommandException or TimeoutException or IOException or System.Text.Json.JsonException
                 or System.ComponentModel.Win32Exception)
             {
-                problem = failed.Message;
+                problem = RefusedException.Of(failed);
             }
             if (mine != reading)
             {

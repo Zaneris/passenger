@@ -691,7 +691,7 @@ public sealed class AspireModel : IDisposable
     internal static bool Expected(Exception error) => error is IOException or InvalidDataException or InvalidOperationException or TimeoutException
         or ArgumentException or NotSupportedException or System.ComponentModel.Win32Exception;
 
-    private static Words SafeError(Exception error) => error is InvalidDataException or TimeoutException or NotSupportedException
+    private static Words SafeError(Exception error) => error is InvalidDataException or AspireDataException or TimeoutException or NotSupportedException
         || error is InvalidOperationException && error.Message.StartsWith("Aspire", StringComparison.Ordinal)
         ? RefusedException.Of(error) : AspireWords.DataUnavailable;
 

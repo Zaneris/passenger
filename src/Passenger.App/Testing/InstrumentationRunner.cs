@@ -85,7 +85,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         }
         if (ready?.Android is not { } app)
         {
-            return Refused($"{name} could not start: {unready?.English}", log);
+            return Refused(TestingWords.TestAppNotStarted(name, unready ?? Words.Verbatim(string.Empty)), log);
         }
         Telling telling = new(assembly, asked, declared(assembly.Project.Path), outcomes);
         List<string> errors = [];
@@ -104,7 +104,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
             }
             catch (InvalidOperationException undebugged)
             {
-                return Refused($"{name} could not be debugged: {undebugged.Message}", log);
+                return Refused(TestingWords.TestsNotDebugged(name, undebugged.Message), log);
             }
         }
         else if (await RanAsync(plan, app, assembly, telling, errors, cancel) is { } unstarted)
@@ -160,7 +160,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         catch (Exception unstarted) when (unstarted is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
         {
             start.Dispose();
-            return new RunSummary(TimeSpan.Zero, false, true, $"{Path.GetFileNameWithoutExtension(assembly.Path)} ({assembly.Framework}) could not start: {unstarted.Message}");
+            return new RunSummary(TimeSpan.Zero, false, true, TestingWords.TestsNotStarted(Path.GetFileNameWithoutExtension(assembly.Path), assembly.Framework, unstarted.Message));
         }
         Task heard = ChildProcesses.Hear(process, telling.Heard, line =>
         {
@@ -213,9 +213,9 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         await start.TakeOutAsync();
     }
 
-    private static RunSummary Refused(string said, Action<string>? log)
+    private static RunSummary Refused(Words said, Action<string>? log)
     {
-        log?.Invoke(said);
+        log?.Invoke(said.Shown);
         return new RunSummary(TimeSpan.Zero, false, true, said);
     }
 

@@ -204,6 +204,20 @@ internal static class Rules
             + "does one only a bug reaches (UnreachableException), whose English a bug report reads. Turned on folder by folder "
             + "in .editorconfig as each area's failures take words.");
 
+    public static readonly DiagnosticDescriptor WordsThroughString = new(
+        "PSG0017",
+        "Words a person reads reach their words through a string",
+        "\"{0}\" reaches words a person reads by way of {1}: say it through a resource's Words (a .resx beside its home class), kept as Words on the way",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: false,
+        description: "PSG0012 sees words written where Words go; words kept first in a string (a record's field, a tuple's "
+            + "element, a variable, a parameter, a method's return) and made Words or given to a control further on pass it, "
+            + "and stay English. This follows such a string through the compilation to where it becomes a person's words, and "
+            + "reports the words where they are written. Text with no space in it (a name, a path, an identifier) is no "
+            + "sentence and passes. Turned on in .editorconfig as PSG0012 is.",
+        customTags: [WellKnownDiagnosticTags.CompilationEnd]);
+
     public static readonly DiagnosticDescriptor KeysUnread = new(
         "PSG9001",
         "A resource keys file is not read",

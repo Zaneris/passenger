@@ -1988,4 +1988,8 @@
     <value>its handler {method} is connected to another signal too</value>
     <comment>What is at a place a change of a signal's parameters can't follow, after the place (main.tscn:12: …); {method} the handler's name.</comment>
   </data>
+  <data name="PlayedByGodotEditor" xml:space="preserve">
+    <value>{game} is played by Godot's editor, whose Output shows what it prints; Stop here lets it go on in Godot</value>
+    <comment>The Debug console of a game Godot's editor played and the debugger attached to.</comment>
+  </data>
 </root>

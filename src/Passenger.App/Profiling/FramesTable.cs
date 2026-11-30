@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Profiling;
@@ -25,10 +26,10 @@ internal static class FramesTable
     };
 
     /// <summary>The chart's colours named, each a swatch of its token's brush; the muted one, what the rest leave, faint.</summary>
-    public static StackPanel Legend(IEnumerable<(string Label, string Brush)> parts)
+    public static StackPanel Legend(IEnumerable<(Words Label, string Brush)> parts)
     {
         StackPanel legend = new() { [DockPanel.DockProperty] = Dock.Left, Orientation = Orientation.Horizontal, Spacing = Gaps.Wide, Margin = new Thickness(Gaps.Wide, Gaps.Hair, Gaps.Wide, 0) };
-        foreach ((string label, string brush) in parts)
+        foreach ((Words label, string brush) in parts)
         {
             Border swatch = new() { Width = 9, Height = 9, VerticalAlignment = VerticalAlignment.Center, Opacity = brush == TokenKeys.TextMuted ? FramePart.Faint : 1 };
             swatch.Bind(Border.BackgroundProperty, swatch.GetResourceObservable(brush));
@@ -51,7 +52,7 @@ internal static class FramesTable
     }
 
     /// <summary>What the page says in its table's place while it shows no frames.</summary>
-    public static EmptyState Placeholder(string text) => new(text);
+    public static EmptyState Placeholder(Words text) => new(text);
 
     /// <summary>A row's chevron and name, with its other words (<paramref name="beside"/>) after the name; a press on the
     /// chevron toggles the row's <typeparamref name="T"/>, which the row holds as its data.</summary>
@@ -64,16 +65,19 @@ internal static class FramesTable
         return (named, chevron, name);
     }
 
-    /// <summary>A number in its cell, muted where it is nothing.</summary>
-    public static void Put(TextBlock cell, string text)
+    /// <summary>A time in its cell to a tenth of a millisecond, muted where it rounds to nothing; empty where there is none.</summary>
+    public static void PutMs(TextBlock cell, double? ms) =>
+        Put(cell, ms is { } time ? ProfilingWords.Milliseconds(Numbers.Fixed(time, 1)) : null, ms is { } some && Math.Round(some, 1) == 0);
+
+    /// <summary>A count in its cell, muted where it is nothing; empty where there is none.</summary>
+    public static void PutCount(TextBlock cell, long? count) => Put(cell, count is { } some ? Numbers.Words(some) : null, count == 0);
+
+    private static void Put(TextBlock cell, Words? said, bool nothing)
     {
-        cell.Text = text;
-        cell.Classes.Set(StyleClasses.Muted, text is "0" or "0.0 ms");
+        ShownWords.Set(cell, TextBlock.TextProperty, said);
+        cell.Classes.Set(StyleClasses.Muted, nothing);
     }
 
     /// <summary>The pages' small muted words.</summary>
-    public static TextBlock Muted(string text)
-    {
-        return MutedText.Caption(text);
-    }
+    public static TextBlock Muted(Words text) => MutedText.Caption(text);
 }

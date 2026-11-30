@@ -132,7 +132,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (FileNotFoundException missing)
         {
-            throw new ProjectHostFailed(missing.Message, missing) { MissingSdk = MissingSdk.NoDotnet(missing.Message) };
+            throw new ProjectHostFailed(missing is IWordedFailure worded ? worded.Why : missing.Message, missing) { MissingSdk = MissingSdk.NoDotnet(missing.Message) };
         }
         // Translated, the host is x64 code, and an Arm64 SDK's MSBuild would end it as it loads.
         if (Dotnet.Translated && !Dotnet.IsX64(dotnet))

@@ -157,7 +157,7 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
             string listening = window.Debugger.Output(web.Session).ToString().Split('\n').First(l => l.Contains("Now listening on", StringComparison.Ordinal));
             Assert.Equal([new Uri($"http://localhost:{ContainerRunsTests.Published(project, "web")}/")],
                 Ui.LinksIn(web.Console.Links, listening).Select(l => Assert.IsType<WebLink>(l.Target).Address));
-            Assert.DoesNotContain(DebugController.AttachedConsole, window.Debugger.Output(api.Session).ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(DebugController.AttachedConsole.English, window.Debugger.Output(api.Session).ToString(), StringComparison.Ordinal);
 
             foreach (string app in (string[])["Web", "Api"])
             {

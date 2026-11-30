@@ -84,9 +84,9 @@ public sealed partial class BuildRunController
             return new HttpsChoice(null, null, false, said);
         }
         work.Say(LaunchWords.ExportingCertificate);
-        (DevelopmentCertificate.Exported? exported, string? problem) = await BackgroundWork.Run(() => DevelopmentCertificate.ExportAsync(dotnet, state, thumbprint, work.Stopping));
+        (DevelopmentCertificate.Exported? exported, Words? problem) = await BackgroundWork.Run(() => DevelopmentCertificate.ExportAsync(dotnet, state, thumbprint, work.Stopping));
         work.Stopping.ThrowIfCancellationRequested();
-        return exported is not null ? new HttpsChoice(exported, null, false, said) : Unmade(LaunchWords.CertificateNotExported(problem ?? string.Empty));
+        return exported is not null ? new HttpsChoice(exported, null, false, said) : Unmade(LaunchWords.CertificateNotExported(problem ?? Words.Verbatim(string.Empty)));
 
         HttpsChoice Unmade(Words why)
         {

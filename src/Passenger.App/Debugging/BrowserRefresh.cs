@@ -63,7 +63,7 @@ public sealed class BrowserRefresh : IDisposable
     /// thread; or, where the browser cannot be kept up, null and why (the SDK with no browser refresh, a build that made no
     /// browser tools or lost their key, an app on a .NET older than the middleware's 6); null and nothing said for any other
     /// program.</summary>
-    public static async Task<(BrowserRefresh? Refresh, LaunchPlan Plan, string? Said)> ForAsync(LaunchPlan plan)
+    public static async Task<(BrowserRefresh? Refresh, LaunchPlan Plan, Words? Said)> ForAsync(LaunchPlan plan)
     {
         if (plan.Web is not { } web || plan.Project is not { } project)
         {
@@ -72,13 +72,13 @@ public sealed class BrowserRefresh : IDisposable
         string name = Path.GetFileNameWithoutExtension(project);
         if (plan.RunsOn is { } framework && FrameworkNames.Major(framework) is < 6)
         {
-            return (null, plan, $"Hot Reload: the browser is not kept up: {name} runs on {framework}, older than the SDK's browser refresh (.NET 6)");
+            return (null, plan, DebuggingWords.BrowserUnkeptOldRuntime(name, framework));
         }
         (string? middleware, bool? forwarded) = await BackgroundWork.Run(() => MiddlewareOf(web.Sdk));
         if (middleware is null || forwarded is null)
         {
-            return (null, plan, $"Hot Reload: the browser is not kept up: the SDK {Path.GetFileName(web.Sdk)} {name} builds with has "
-                + (middleware is null ? "no browser refresh" : "a browser refresh Passenger does not speak"));
+            return (null, plan, middleware is null ? DebuggingWords.BrowserUnkeptNoRefresh(Path.GetFileName(web.Sdk), name)
+                : DebuggingWords.BrowserUnkeptOtherRefresh(Path.GetFileName(web.Sdk), name));
         }
         string? keyFile = null;
         if (forwarded == true)
@@ -86,14 +86,12 @@ public sealed class BrowserRefresh : IDisposable
             (string? tools, bool keyed) = await BackgroundWork.Run(() => BrowserToolsOf(web.Intermediate));
             if (tools is null)
             {
-                return (null, plan, $"Hot Reload: the browser is not kept up: {name}'s build made no browser tools for its pages, which the SDK makes in a build "
-                    + "whose EnableHotReloadInRuntimeConfigDevFile is true, as a Debug build's is unless the project sets it to false");
+                return (null, plan, DebuggingWords.BrowserUnkeptNoTools(name));
             }
             keyFile = Path.Combine(tools, PrivateKey);
             if (!keyed)
             {
-                return (null, plan, $"Hot Reload: the browser is not kept up: the key {name}'s build made for its browser tools is gone "
-                    + $"({PathNames.Shown(keyFile, Path.GetDirectoryName(project))}): build {name} again");
+                return (null, plan, DebuggingWords.BrowserUnkeptKeyGone(name, PathNames.Shown(keyFile, Path.GetDirectoryName(project))));
             }
         }
         BrowserRefresh refresh = new(project, web, forwarded == true ? null : RSA.Create(2048), keyFile);
@@ -246,11 +244,11 @@ public sealed class BrowserRefresh : IDisposable
             bool own = PathNames.Same(bundled, project);
             if ((own ? $"{name}.styles.css" : assets?.BundleUrlOf(bundled)) is not { } url)
             {
-                Say($"Hot Reload: {name}'s scoped CSS is not in {app}'s pages, as {app}'s build took in none of it: build {app} again to have it", true);
+                Say(DebuggingWords.ScopedCssNotTaken(name, app), true);
             }
             else if (await BundleAsync(bundled, own ? null : framework, own, lostSheet.Contains(bundled) ? assets?.BundleFileOf(bundled, own) : null) is { } failed)
             {
-                Say($"Hot Reload: {name}'s scoped CSS could not be bundled again: {failed}", true);
+                Say(DebuggingWords.ScopedCssUnbundled(name, failed), true);
             }
             else
             {
@@ -261,8 +259,8 @@ public sealed class BrowserRefresh : IDisposable
         {
             int reached = await SendAsync(new { Type = "UpdateStaticFile", Path = url });
             bool css = url.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
-            Say(reached == 0 ? $"Hot Reload: {url} changed, with no page open to {(css ? "apply it in" : "reload")}"
-                : css ? $"Hot Reload: {url} applied in {Plural.Of(reached, "page")}" : $"Hot Reload: {url} changed: {Plural.Of(reached, "page")} reloaded", false);
+            Say(reached == 0 ? DebuggingWords.StaticFileNoPage(url, css ? "css" : "other")
+                : css ? DebuggingWords.StaticCssApplied(url, reached) : DebuggingWords.StaticFileReloaded(url, reached), false);
         }
     }
 
@@ -380,7 +378,7 @@ public sealed class BrowserRefresh : IDisposable
         }
     }
 
-    private void Say(string line, bool error) => UiThread.Post(() => Says?.Invoke(line, error));
+    private void Say(Words line, bool error) => UiThread.Post(() => Says?.Invoke(line.Shown, error));
 
     /// <summary>A message sent to every page connected: how many it reached.</summary>
     private async Task<int> SendAsync<T>(T message)

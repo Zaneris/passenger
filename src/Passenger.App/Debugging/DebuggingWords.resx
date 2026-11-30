@@ -1319,4 +1319,100 @@
     <value>{project}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build</value>
     <comment>Why a WPF program's XAML breakpoints cannot stop, on each of them: its build, {project}'s, records no element's place in its XAML.</comment>
   </data>
+  <data name="AttachedConsole" xml:space="preserve">
+    <value>Console output is not available when the debugger is attached to a running process</value>
+    <comment>The Debug console of a program the debugger attached to, whose output goes where it always went.</comment>
+  </data>
+  <data name="HandlersUnreached" xml:space="preserve">
+    <value>Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers are not called: a Blazor component shows an edit only as it next renders</value>
+    <comment>A Debug or Run console's line, once, where Hot Reload updated a program Passenger's hook cannot reach.</comment>
+  </data>
+  <data name="ResourceNeedsRestartLine" xml:space="preserve">
+    <value>Hot Reload: This resource needs restart; restart it through its owner</value>
+    <comment>A Debug console's line where an edit needs an AppHost resource restarted, which its AppHost does.</comment>
+  </data>
+  <data name="AttachedThroughStarter" xml:space="preserve">
+    <value>{program} runs as {by} starts it, whose output is shown here</value>
+    <comment>The Debug console of a program another program started and the debugger attached to: {by} names the starter.</comment>
+  </data>
+  <data name="InputThroughStarter" xml:space="preserve">
+    <value>from {by}, which started it</value>
+    <comment>Where a program attached to through its starter reads its standard input, said after a sentence that names the program.</comment>
+  </data>
+  <data name="ThisMac" xml:space="preserve">
+    <value>this Mac</value>
+    <comment>Where a Mac Catalyst app runs, said in a sentence that names it.</comment>
+  </data>
+  <data name="ItsDevice" xml:space="preserve">
+    <value>its device</value>
+    <comment>Where an app runs that the debugger reached through its relay, where the device has no name.</comment>
+  </data>
+  <data name="AttachedOnDevice" xml:space="preserve">
+    <value>{program} runs on {where}; what it logs there is shown here</value>
+    <comment>The Debug console of an app on a device the debugger reached through its relay: {where} is the device's name, this Mac or its device.</comment>
+  </data>
+  <data name="InputOnDevice" xml:space="preserve">
+    <value>on {where}</value>
+    <comment>Where an app on a device reads its standard input: {where} is the device's name, this Mac or its device.</comment>
+  </data>
+  <data name="ScriptsDebuggedHere" xml:space="preserve">
+    <value>{name}'s GDScript is debugged here; what the game writes is in {name}'s tab</value>
+    <comment>The Debug console of a Godot game's GDScript session: the game's output is in its other tab.</comment>
+  </data>
+  <data name="ComponentsDebuggedHere" xml:space="preserve">
+    <value>{name}'s components in the browser are debugged here, in {browser}; what the server writes is in {name}'s tab</value>
+    <comment>The Debug console of a Blazor app's session in the browser: {browser} names the browser; the server's output is in the app's other tab.</comment>
+  </data>
+  <data name="InputInContainer" xml:space="preserve">
+    <value>in its container, {container}</value>
+    <comment>Where a program in a container the debugger attached to reads its standard input.</comment>
+  </data>
+  <data name="InputFromWhatStarted" xml:space="preserve">
+    <value>from what started it</value>
+    <comment>Where a program the debugger attached to reads its standard input.</comment>
+  </data>
+  <data name="BrowserUnkeptOldRuntime" xml:space="preserve">
+    <value>Hot Reload: the browser is not kept up: {program} runs on {framework}, older than the SDK's browser refresh (.NET 6)</value>
+    <comment>A Debug console's line where a web app's pages cannot be kept up with its edits: {framework} is its target framework (net5.0).</comment>
+  </data>
+  <data name="BrowserUnkeptNoRefresh" xml:space="preserve">
+    <value>Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has no browser refresh</value>
+    <comment>A Debug console's line where a web app's pages cannot be kept up with its edits: {sdk} names the SDK's folder (10.0.100).</comment>
+  </data>
+  <data name="BrowserUnkeptOtherRefresh" xml:space="preserve">
+    <value>Hot Reload: the browser is not kept up: the SDK {sdk} {program} builds with has a browser refresh Passenger does not speak</value>
+    <comment>A Debug console's line where a web app's pages cannot be kept up with its edits: {sdk} names the SDK's folder (10.0.100).</comment>
+  </data>
+  <data name="BrowserUnkeptNoTools" xml:space="preserve">
+    <value>Hot Reload: the browser is not kept up: {program}'s build made no browser tools for its pages, which the SDK makes in a build whose EnableHotReloadInRuntimeConfigDevFile is true, as a Debug build's is unless the project sets it to false</value>
+    <comment>A Debug console's line where a web app's pages cannot be kept up with its edits. EnableHotReloadInRuntimeConfigDevFile is an MSBuild property's name.</comment>
+  </data>
+  <data name="BrowserUnkeptKeyGone" xml:space="preserve">
+    <value>Hot Reload: the browser is not kept up: the key {program}'s build made for its browser tools is gone ({key}): build {program} again</value>
+    <comment>A Debug console's line where a web app's pages cannot be kept up with its edits: {key} is the key file's path.</comment>
+  </data>
+  <data name="ScopedCssNotTaken" xml:space="preserve">
+    <value>Hot Reload: {library}'s scoped CSS is not in {app}'s pages, as {app}'s build took in none of it: build {app} again to have it</value>
+    <comment>A Debug console's line where an edited component's styles cannot reach the app's pages: {library} names the project whose styles changed.</comment>
+  </data>
+  <data name="ScopedCssUnbundled" xml:space="preserve">
+    <value>Hot Reload: {library}'s scoped CSS could not be bundled again: {why}</value>
+    <comment>A Debug console's line where an edited component's styles could not be bundled: {why} as the bundling said it.</comment>
+  </data>
+  <data name="StaticFileNoPage" xml:space="preserve">
+    <value>Hot Reload: {url} changed, with no page open to {kind, select, css {apply it in} other {reload}}</value>
+    <comment>A Debug console's line where a web app's static file changed and no page was open: {kind} is css for a stylesheet.</comment>
+  </data>
+  <data name="StaticCssApplied" xml:space="preserve">
+    <value>Hot Reload: {url} applied in {pages, plural, one {# page} other {# pages}}</value>
+    <comment>A Debug console's line where an edited stylesheet was applied in the open pages.</comment>
+  </data>
+  <data name="StaticFileReloaded" xml:space="preserve">
+    <value>Hot Reload: {url} changed: {pages, plural, one {# page} other {# pages}} reloaded</value>
+    <comment>A Debug console's line where a web app's static file changed and its open pages reloaded.</comment>
+  </data>
+  <data name="RunsInTerminalWindow" xml:space="preserve">
+    <value>{name} runs in the Terminal window, which it reads from and writes to</value>
+    <comment>The Debug console of a program debugged in the Terminal window, where its input and output are.</comment>
+  </data>
 </root>

@@ -95,7 +95,7 @@ public sealed partial class AspireInteractions : IDisposable, IAsyncDisposable
         {
             connection?.Dispose();
             channel.Dispose();
-            throw new IOException($"The AppHost resource service connection failed ({error.StatusCode}): {AspireClient.SanitizeDiagnostic(error.Status.Detail, apiKey)}");
+            throw new IOException($"The AppHost resource service connection failed ({error.StatusCode}): {AspireClient.SanitizeDiagnostic(error.Status.Detail, apiKey).English}");
         }
         catch
         {

@@ -25,7 +25,7 @@ namespace Passenger.App.Debugging;
 public sealed partial class DebugController : IDisposable
 {
     /// <summary>The words in the console of a program attached to, whose output goes where it always went.</summary>
-    public const string AttachedConsole = "Console output is not available when the debugger is attached to a running process";
+    public static Words AttachedConsole => DebuggingWords.AttachedConsole;
 
     private readonly EditorArea editors;
     private readonly DebugModel view;
@@ -794,7 +794,7 @@ public sealed partial class DebugController : IDisposable
         }
         else if (run.Session.Elsewhere && toldUnhandled.Add(run))
         {
-            run.Says(HandlersUnreached, false);
+            run.Says(HandlersUnreached.Shown, false);
         }
     }
 
@@ -809,7 +809,7 @@ public sealed partial class DebugController : IDisposable
         else if (session.Elsewhere && !tab.ToldUnhandled)
         {
             tab.ToldUnhandled = true;
-            tab.Console.Append($"{HandlersUnreached}\n");
+            tab.Console.Append($"{HandlersUnreached.Shown}\n");
         }
     }
 
@@ -824,8 +824,7 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>Why a program in a container or on another machine shows an update only as its code next runs.</summary>
-    internal const string HandlersUnreached = "Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers "
-        + "are not called: a Blazor component shows an edit only as it next renders";
+    internal static Words HandlersUnreached => DebuggingWords.HandlersUnreached;
 
     /// <summary>A tab's program that took an apply's C#, whatever its XAML came to: the files' lines as the update was made of
     /// them are its program's from now (the built lines forget the edits it took in), their breakpoints are bound again in the
@@ -910,7 +909,7 @@ public sealed partial class DebugController : IDisposable
             (hook, plan) = (made, hooked);
         }
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
-        (BrowserRefresh? browser, Run.LaunchPlan refreshed, string? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
+        (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
         return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, Own(), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
             x86Host, JustMyCode, SymbolServers()),
             plan.Name, launched: true, inTerminal: inTerminal is not null, hotReloadOn: hotReloadOn, group: copies, tab: tab, app: app, plan: refreshed, edits: edits, hook: hook,
@@ -955,7 +954,7 @@ public sealed partial class DebugController : IDisposable
     /// <paramref name="elsewhere"/> runs it on another machine, <paramref name="place"/> the adapter where it is; <paramref name="startedElsewhere"/>
     /// names another program keeping it, which Stop lets it go on in (<see cref="DebugTab.StopLetsGo"/>). Null once open, else why not.</summary>
     public async Task<Words?> AttachAsync(int processId, string name, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null, string? group = null,
-        LiveApp? app = null, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null, string? startedElsewhere = null,
+        LiveApp? app = null, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null, Words? startedElsewhere = null,
         ProgramBuild? builds = null, Working? work = null)
     {
         string? x86Host = null;
@@ -1018,7 +1017,7 @@ public sealed partial class DebugController : IDisposable
             }
         }, plan.Name, launched: false, hotReloadOn: hotReloadOn, app: app, plan: plan, edits: edits,
             starts: (() => plan.Placed(ChildProcesses.Command(plan.Program, plan.Arguments, plan.WorkingDirectory, plan.Environment)), process => starter = process),
-            attachedWords: $"{plan.Name} runs as {by} starts it, whose output is shown here", inputFrom: $"from {by}, which started it");
+            attachedWords: DebuggingWords.AttachedThroughStarter(plan.Name, by), inputFrom: DebuggingWords.InputThroughStarter(by));
 
         // What the starter started would wait for a debugger that never comes, so the starter ends with the start.
         Words Ended(Words why) => DebuggingWords.StarterEnds(why, by, plan.Name);
@@ -1046,11 +1045,11 @@ public sealed partial class DebugController : IDisposable
         UpdateHandlerHook? handlers = null)
     {
         bool hotReloadOn = HotReloadOn();
-        string where = plan.Device?.Target.Name ?? (plan.MacCatalyst is not null ? "this Mac" : "its device");
+        Words where = plan.Device?.Target.Name is { } device ? Words.Verbatim(device) : plan.MacCatalyst is not null ? DebuggingWords.ThisMac : DebuggingWords.ItsDevice;
         return OpenAsync((built, log, output, starting) => DebugSession.AttachThroughRelayAsync(plan.Name, relay, Breakpoints, Own(), built, log, output, ColumnOf, starting, hotReloadOn,
             justMyCode: JustMyCode, symbolServers: SymbolServers()),
             plan.Name, launched: false, hotReloadOn: hotReloadOn, plan: plan, edits: edits, app: app, hook: hotReloadOn ? handlers : Unheld(handlers),
-            attachedWords: $"{plan.Name} runs on {where}; what it logs there is shown here", inputFrom: $"on {where}");
+            attachedWords: DebuggingWords.AttachedOnDevice(plan.Name, where), inputFrom: DebuggingWords.InputOnDevice(where));
     }
 
     /// <summary>What no session will tell of an update (a hook, a browser refresh), let go of: null.</summary>
@@ -1095,7 +1094,7 @@ public sealed partial class DebugController : IDisposable
         Godot.GodotScriptAdapter adapter = new(game, end, () => StopAsync(name));
         adapter.Start();
         return OpenAsync((built, log, output, starting) => DebugSession.AttachInProcessAsync(end, DebugEngine.GDScript, name, Breakpoints, built, log, output, ColumnOf, starting),
-            ScriptsTab(name), launched: false, companion: companion, attachedWords: $"{name}'s GDScript is debugged here; what the game writes is in {name}'s tab");
+            ScriptsTab(name), launched: false, companion: companion, attachedWords: DebuggingWords.ScriptsDebuggedHere(name));
     }
 
     /// <summary>Debugs a Godot game of GDScript alone (<see cref="Run.LaunchPlan.ScriptsAlone"/>): its GDScript session, in a tab
@@ -1153,7 +1152,7 @@ public sealed partial class DebugController : IDisposable
         adapter.Start();
         return OpenAsync((built, log, output, starting) => DebugSession.AttachInProcessAsync(end, DebugEngine.WebAssembly, BrowserTab(name), Breakpoints, built, log, output,
             ColumnOf, starting), BrowserTab(name), launched: false, companion: companion, inBrowser: (browser.Projects, plan.Project!),
-            attachedWords: $"{name}'s components in the browser are debugged here, in {browser.Browser.Name}; what the server writes is in {name}'s tab");
+            attachedWords: DebuggingWords.ComponentsDebuggedHere(name, browser.Browser.Name));
     }
 
     /// <summary>Debugs a standalone Blazor WebAssembly app in a Chromium browser: its WebAssembly session, in a tab of the
@@ -1206,7 +1205,7 @@ public sealed partial class DebugController : IDisposable
         {
             tab.RestartFor = _ =>
             {
-                tab.Console.Append("Hot Reload: This resource needs restart; restart it through its owner\n", error: true);
+                tab.Console.Append($"{DebuggingWords.ResourceNeedsRestartLine.Shown}\n", error: true);
                 return Task.FromResult(false);
             };
             configure?.Invoke(tab);
@@ -1268,10 +1267,10 @@ public sealed partial class DebugController : IDisposable
     /// services) take Hot Reload's changes together; its tab holds an inspected <paramref name="app"/> and given edits.</summary>
     private async Task<Words?> OpenAsync(Func<BuiltLines, Action<string>, Action<OutputEvent>, Action<DebugSession>, Task<DebugSession>> open, string name, bool launched,
         bool inTerminal = false, bool hotReloadOn = false, AdapterPlace? place = null, string? group = null, DebugTab? tab = null, LiveApp? app = null,
-        Run.LaunchPlan? plan = null, BuiltEdits? edits = null, UpdateHandlerHook? hook = null, DebugTab? companion = null, string? attachedWords = null,
-        BrowserRefresh? browser = null, string? unkept = null, (IReadOnlyList<string> Projects, string Program)? inBrowser = null, bool copy = false,
+        Run.LaunchPlan? plan = null, BuiltEdits? edits = null, UpdateHandlerHook? hook = null, DebugTab? companion = null, Words? attachedWords = null,
+        BrowserRefresh? browser = null, Words? unkept = null, (IReadOnlyList<string> Projects, string Program)? inBrowser = null, bool copy = false,
         bool stopLetsGo = false, (Func<System.Diagnostics.ProcessStartInfo> Start, Action<System.Diagnostics.Process> Started)? starts = null,
-        ProgramBuild? builds = null, string? inputFrom = null)
+        ProgramBuild? builds = null, Words? inputFrom = null)
     {
         UiThread.Check();
         // A start that opens no session lets go of its update handlers' hook and its pages' refresh with it.
@@ -1315,7 +1314,7 @@ public sealed partial class DebugController : IDisposable
         tab.StopLetsGo = stopLetsGo;
         tab.App = app ?? tab.App;
         tab.Plan = plan;
-        tab.InputFrom = launched ? null : inputFrom ?? (place is { } there ? $"in its container, {there.Where}" : "from what started it");
+        tab.InputFrom = launched ? null : inputFrom ?? (place is { } there ? DebuggingWords.InputInContainer(there.Where) : DebuggingWords.InputFromWhatStarted);
         // A program in a container names its container's addresses, reached here where the container publishes them.
         tab.Console.Links.Reaching = place?.Reaching is { } reaching ? (_, address) => reaching(address) : null;
         view.TelemetryChanged();
@@ -1333,7 +1332,7 @@ public sealed partial class DebugController : IDisposable
         }
         if (unkept is not null)
         {
-            tab.Console.Append($"{unkept}\n");
+            tab.Console.Append($"{unkept.Shown}\n");
         }
         // Followed since the build read the files where it began there, else from now: an edit made since is one Apply takes.
         BuiltEdits own = edits ?? Building(hotReloadOn);
@@ -1368,11 +1367,11 @@ public sealed partial class DebugController : IDisposable
         OutputView shown = tab.Console;
         if (inTerminal)
         {
-            shown.Append($"{name} runs in the Terminal window, which it reads from and writes to\n");
+            shown.Append($"{DebuggingWords.RunsInTerminalWindow(name).Shown}\n");
         }
         else if (!launched && starts is { } starter)
         {
-            shown.Append($"{attachedWords}\n");
+            shown.Append($"{attachedWords?.Shown}\n");
             if (await FollowAsync(starter.Start, shown, tab) is { } process)
             {
                 tab.FollowedStarts = true;
@@ -1385,7 +1384,7 @@ public sealed partial class DebugController : IDisposable
         }
         else if (!launched)
         {
-            shown.Append($"{attachedWords ?? AttachedConsole}\n");
+            shown.Append($"{(attachedWords ?? AttachedConsole).Shown}\n");
         }
         if (plan?.NotDebugged is { } notDebugged)
         {
@@ -1730,7 +1729,7 @@ public sealed partial class DebugController : IDisposable
         }
         else
         {
-            tab.Console.Append($"{AttachedConsole}\n");
+            tab.Console.Append($"{AttachedConsole.Shown}\n");
         }
         await quiet.DebugAsync();
         await ChooseAsync(tab);

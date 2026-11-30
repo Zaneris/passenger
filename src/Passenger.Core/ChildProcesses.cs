@@ -1199,7 +1199,10 @@ public sealed record ChildResult(int ExitCode, string Output, string Error)
 
     /// <summary>How a failed child ended, for a sentence that names it: its exit code as <see cref="ExitCodes"/> says it, then
     /// the first line of its errors, else of its output, where one says anything ("exit code 139 (SIGSEGV): …").</summary>
-    public string Ended => FirstLineOf(Spoken) is { Length: > 0 } first ? $"{ExitCodes.Said(ExitCode)}: {first}" : ExitCodes.Said(ExitCode);
+    public string Ended => Ending.English;
+
+    /// <summary>How a failed child ended (<see cref="Ended"/>), in each reader's language.</summary>
+    public Words Ending => FirstLineOf(Spoken) is { Length: > 0 } first ? ChildProcesses.EndedSaying(ExitCodes.Words(ExitCode), first) : ExitCodes.Words(ExitCode);
 
     /// <summary><see cref="Said"/> of its output and errors as <paramref name="shown"/> gives them (its secrets masked), each
     /// passed whole before its lines are joined, so a secret of several lines (a PEM key) is found as it was written.</summary>
@@ -1227,6 +1230,9 @@ public sealed record ChildAnswer(string? Answer, ChildResult? Unanswered)
     /// <summary>How it ended in place of an answer, for a sentence that names it, as <see cref="ChildResult.Ended"/> says it:
     /// its exit code, then the first line it said; empty for an answer.</summary>
     public string Ended => Unanswered?.Ended ?? string.Empty;
+
+    /// <summary>How it ended in place of an answer (<see cref="Ended"/>) in each reader's language; nothing said for an answer.</summary>
+    public Words Ending => Unanswered?.Ending ?? Words.Verbatim(string.Empty);
 }
 
 /// <summary>A child's start: its process, the command as it ran, and the folder it runs in (the IDE's own when empty); its

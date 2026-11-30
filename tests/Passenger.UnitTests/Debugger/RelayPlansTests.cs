@@ -127,7 +127,7 @@ public class RelayPlansTests
             {
                 reads.Add(count);
                 return address >= at && address - at + (ulong)count <= (ulong)file.Length ? file.AsSpan((int)(address - at), count).ToArray() : null;
-            }, out string? why, Piece);
+            }, out Passenger.Core.Words? why, Piece);
             Assert.True(read is not null && read.SequenceEqual(file), $"An image of {file.Length:N0} bytes did not come whole: {why}");
             Assert.True(reads.Count > 2 && reads.Skip(1).Select((count, i) => count <= Piece && count <= reads.Take(i + 1).Sum()).All(held => held),
                 $"An image was read in pieces of {string.Join(", ", reads)} bytes, one longer than {Piece:N0} or than what came before it");

@@ -60,4 +60,8 @@
     <value>{lacks}: {why}</value>
     <comment>Under a memory snapshot read from the runtime's own GC heap dump: what it lacks, then why it was read so.</comment>
   </data>
+  <data name="GameFramesUnread" xml:space="preserve">
+    <value>The game's frames kept in {file} could not be read: {why}</value>
+    <comment>The Godot Frames page where the frames kept beside a run's trace cannot be read: the file's name and the system's reason, as it says it.</comment>
+  </data>
 </root>

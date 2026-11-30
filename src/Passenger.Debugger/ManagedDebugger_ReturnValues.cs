@@ -1,4 +1,5 @@
 using System.Reflection.Metadata;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
@@ -18,7 +19,7 @@ public partial class ManagedDebugger
     /// <summary>A value a call returned: the label of the method, a handle to the value (none for null, for one not kept, or
     /// for a primitive no expression has named), a primitive's bytes, which its row shows, its type's name for an
     /// expression's alias, and why one was not kept.</summary>
-    private sealed record ReturnedValue(string Method, ICorDebugHandleValue? Value, string TypeName, string AliasType, string? Lost, Unboxed? Primitive = null);
+    private sealed record ReturnedValue(string Method, ICorDebugHandleValue? Value, string TypeName, string AliasType, Words? Lost, Unboxed? Primitive = null);
 
     /// <summary>The values the last step's calls returned, in the order they returned, shown at that step's stop on the
     /// thread that stepped and forgotten when the program goes on.</summary>
@@ -42,7 +43,7 @@ public partial class ManagedDebugger
 
     /// <summary>A returned row the runtime gave no value for, on the thread that stepped, with why, shown at the step's stop
     /// with the values.</summary>
-    private (int ThreadId, StepBegan Method, string Why)? _unshown;
+    private (int ThreadId, StepBegan Method, Words Why)? _unshown;
 
     /// <summary>Watches the calls a step over of [start, end) of a frame will make for the values they return.</summary>
     private void WatchReturns(ICorDebugThread thread, ICorDebugILFrame frame, int start, int end)
@@ -161,7 +162,7 @@ public partial class ManagedDebugger
             && frame.Function.Module.Module2.TryGetJITCompilerFlags(out CorDebugJITCompilerFlags flags) is Cor.S_OK && flags == CorDebugJITCompilerFlags.CORDEBUG_JIT_DEFAULT)
         {
             // Code compiled for running, not debugging (an optimized build's): the JIT marks no place where a call's value is.
-            _unshown = (thread.Id, began, $"Not shown: {module.ModuleName} is built optimized, and the runtime keeps no value a call returns in its code");
+            _unshown = (thread.Id, began, DebuggerWords.ReturnedNotShownOptimized(module.ModuleName));
         }
     }
 
@@ -337,7 +338,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (Failures.OfRuntime(error))
         {
             _logger?.Invoke($"What {method} returned could not be kept: {error.Message}");
-            return (new ReturnedValue(method, null, typeName, aliasType, $"Not kept: {error.Message}"), null);
+            return (new ReturnedValue(method, null, typeName, aliasType, DebuggerWords.ReturnedNotKept(DebuggerException.Of(error))), null);
         }
     }
 
@@ -354,7 +355,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (error is EvalException || Failures.OfRuntime(error))
         {
             _logger?.Invoke($"What {value.Method} returned could not be kept: {error.Message}");
-            return new ReturnedValue(value.Method, null, value.TypeName, value.AliasType, $"Not kept: the program could not make the box it is kept in. {error.Message}");
+            return new ReturnedValue(value.Method, null, value.TypeName, value.AliasType, DebuggerWords.ReturnedBoxUnmade(DebuggerException.Of(error)));
         }
     }
 
@@ -417,7 +418,7 @@ public partial class ManagedDebugger
     /// <summary>The return values' rows, at the top of the frame a step stopped in.</summary>
     private async Task AddReturnedValues(List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth)
     {
-        if (stackDepth.Value == 0 && _unshown is (int unshownThread, StepBegan method, string why) && unshownThread == threadId.Value)
+        if (stackDepth.Value == 0 && _unshown is (int unshownThread, StepBegan method, Words why) && unshownThread == threadId.Value)
         {
             result.Add(FailedRow(ReturnedRow(method.Method), why, method.ReturnType));
         }
@@ -433,7 +434,7 @@ public partial class ManagedDebugger
             if (returned.Lost is { } lost)
             {
                 // Never kept, so running anything again cannot bring it back: the row offers no run with every thread let go.
-                result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = lost, Type = returned.TypeName, PresentationHint = FailedRead, VariablesReference = 0 });
+                result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = lost.English, Failure = lost, Type = returned.TypeName, PresentationHint = FailedRead, VariablesReference = 0 });
                 continue;
             }
             if (returned.Primitive is { } primitive)

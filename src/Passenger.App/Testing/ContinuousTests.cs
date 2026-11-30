@@ -486,7 +486,7 @@ public sealed class ContinuousTests : IDisposable
     /// once every run ended whole; whether it took them, a run broken off leaving the change for the next round.</summary>
     private async Task<(Words Said, bool Kept)> RunAsync(List<TestAssembly> copies, List<TestItem> chosen, Dictionary<string, uint[]> now, Working? work, CancellationToken cancel)
     {
-        string? brokeOff = null;
+        Words? brokeOff = null;
         // Each test's lines, told on the run's own threads as each test ends.
         Dictionary<string, (Dictionary<string, HashSet<int>> Lines, string? File)> ran = new(StringComparer.Ordinal);
         List<TestOutcome> outcomes = [];
@@ -541,8 +541,8 @@ public sealed class ContinuousTests : IDisposable
                 outcomes.AddRange(summary.Outcomes);
                 if (summary.Aborted)
                 {
-                    brokeOff = $"Continuous testing's run broke off: {summary.Error}";
-                    log(brokeOff);
+                    brokeOff = TestingWords.ContinuousBrokeOff(summary.Error ?? Words.Verbatim(string.Empty));
+                    log(brokeOff.Shown);
                 }
                 cancel.ThrowIfCancellationRequested();
             }

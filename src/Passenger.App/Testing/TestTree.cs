@@ -283,7 +283,7 @@ public sealed class TestNode : Observable, ITreeRow
         string? attachments = result.Attachments.Count > 0
             ? TestingWords.ResultAttachments(string.Join('\n', result.Attachments.Select(a => $"  {a.Name}: {a.Path}"))).In(language) : null;
         string? output = result.Output?.TrimEnd() is { } written ? TestingWords.ResultOutput(outputTail is { } tail ? Tail(written, tail) : written).In(language) : null;
-        return string.Join('\n', new[] { header, result.Message, result.StackTrace, output, attachments }.Where(t => !string.IsNullOrWhiteSpace(t)));
+        return string.Join('\n', new[] { header, result.Said?.In(language) ?? result.Message, result.StackTrace, output, attachments }.Where(t => !string.IsNullOrWhiteSpace(t)));
     }
 
     /// <summary>An output's last lines, at most a number of them and about 80 characters each (a longer last line's end),

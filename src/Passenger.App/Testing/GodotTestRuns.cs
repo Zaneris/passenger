@@ -19,7 +19,7 @@ public static class GodotTestRuns
     /// <summary>What a Godot project's test hosts are given: the variables, the user folders a test gives Godot among them,
     /// what a headless Godot takes where its tests run headless, and GODOT_BIN naming any Godot 4 found, which runs GUT's
     /// GDScript; why none would run C# where it would not; and how each Godot a run starts is started.</summary>
-    public sealed record Given(IReadOnlyDictionary<string, string> Variables, string? NoCSharp, GodotStart Start);
+    public sealed record Given(IReadOnlyDictionary<string, string> Variables, Words? NoCSharp, GodotStart Start);
 
     /// <summary>What a Godot project's test hosts are given (<see cref="Given"/>), the tests GUT and GoDotTest run in a game
     /// shown in its window only where <paramref name="windowed"/> says. A worker's: finding Godot reads the disk and the
@@ -37,7 +37,7 @@ public static class GodotTestRuns
         {
             variables[BinaryVariable] = found.Executable;
         }
-        return new Given(variables, found is { WhyNot: null } ? null : $"GdUnit4's tests that need Godot's engine cannot run: {found?.WhyNot?.English ?? GodotLaunch.NotFound}", start);
+        return new Given(variables, found is { WhyNot: null } ? null : TestingWords.GdUnit4NeedsGodot(found?.WhyNot ?? GodotLaunch.NoGodot), start);
     }
 
     /// <summary>What a framework asks of a run of its tests in Godot: its name, the Godot project's folder, the extension of the
@@ -55,7 +55,7 @@ public static class GodotTestRuns
 
     /// <summary>How a run's Godot ended: the file it was to write, its output where kept, whether it ran under the debugger, and
     /// what it said as it ended.</summary>
-    public sealed record Ended(string Written, string Output, bool Debugged, string Said);
+    public sealed record Ended(string Written, string Output, bool Debugged, Words Said);
 
     /// <summary>A framework's run of tests in Godot (GUT's, GoDotTest's): on the Godot GODOT_BIN names (the test host's, else
     /// the IDE's own), the project imported first where it needs it (<see cref="GodotScripts.ImportIfNeededAsync"/>), Godot
@@ -67,7 +67,7 @@ public static class GodotTestRuns
     {
         if ((environment.GetValueOrDefault(BinaryVariable) ?? Environment.GetEnvironmentVariable(BinaryVariable)) is not { Length: > 0 } godot)
         {
-            return Refused($"{asked.Framework}'s tests cannot run: {GodotLaunch.NotFound}", TimeSpan.Zero, log);
+            return Refused(TestingWords.FrameworkCannotRun(asked.Framework, GodotLaunch.NoGodot), TimeSpan.Zero, log);
         }
         string written = TemporaryFile(asked.Framework, asked.Extension);
         try
@@ -77,7 +77,7 @@ public static class GodotTestRuns
             {
                 if (await GodotScripts.ImportIfNeededAsync(godot, start.Arguments, asked.Folder, environment, cancel) is { } unimported)
                 {
-                    return Refused($"{asked.Framework}'s tests cannot run: {unimported.English}", Stopwatch.GetElapsedTime(began), log);
+                    return Refused(TestingWords.FrameworkCannotRun(asked.Framework, unimported), Stopwatch.GetElapsedTime(began), log);
                 }
                 ended = await RunGodotAsync(godot, asked, written, debugger, environment, start, cancel);
             }
@@ -103,12 +103,12 @@ public static class GodotTestRuns
         {
             Task ended = await debugger.DebugGameAsync(new TestHostStart(godot, arguments, asked.Folder, environment), asked.Folder, leading.Count, asked.CSharp, asked.Heard);
             await ended.WaitAsync(cancel);
-            return new Ended(written, string.Empty, true, "Godot ended");
+            return new Ended(written, string.Empty, true, TestingWords.GodotEnded);
         }
         ProcessStartInfo run = ChildProcesses.Command(godot, arguments, asked.Folder, environment);
         // Not held: read for as long as the game runs, which a wait for the IDE to be quiet would otherwise wait out whole.
         ChildRead<string> ran = await ChildProcesses.RunAsync(run, output => BackgroundWork.Unheld(() => HearAsync(output, asked, cancel)), cancel: cancel);
-        return new Ended(written, ran.Output, false, $"Godot ended with {new ChildResult(ran.ExitCode, ran.Output, ran.Error).Ended}");
+        return new Ended(written, ran.Output, false, TestingWords.GodotEndedWith(new ChildResult(ran.ExitCode, ran.Output, ran.Error).Ending));
     }
 
     /// <summary>Godot's output heard to its end, each line handed on, and kept whole where the framework asks.</summary>
@@ -125,9 +125,9 @@ public static class GodotTestRuns
     }
 
     /// <summary>A run that cannot go on, saying why.</summary>
-    private static RunSummary Refused(string why, TimeSpan took, Action<string>? log)
+    private static RunSummary Refused(Words why, TimeSpan took, Action<string>? log)
     {
-        log?.Invoke(why);
+        log?.Invoke(why.Shown);
         return new RunSummary(took, false, true, why);
     }
 
@@ -137,14 +137,16 @@ public static class GodotTestRuns
 
     /// <summary>What a run says of the tests it ran beside the chosen ones, each failure with its words: a framework's run of a
     /// script or suite takes what the code does not declare, which no row shows (a test a script inherits); null for none.</summary>
-    public static string? RanBeside(string framework, IReadOnlyList<TestOutcome> others)
+    public static Words? RanBeside(string framework, IReadOnlyList<TestOutcome> others)
     {
         if (others.Count == 0)
         {
             return null;
         }
-        IEnumerable<string> failed = others.Where(o => o.State == TestState.Failed).Select(o => $"\n  {o.Test.FullyQualifiedName} failed{(o.Message is { } why ? $": {why}" : string.Empty)}");
-        return $"{framework} also ran {Plural.Of(others.Count, "test")} no row shows, {Numbers.Said(others.Count(o => o.State == TestState.Failed))} failed{string.Concat(failed)}";
+        IEnumerable<Words> failed = others.Where(o => o.State == TestState.Failed)
+            .Select(o => (o.Said ?? (o.Message is { } message ? Words.Verbatim(message) : null)) is { } why
+                ? TestingWords.BesideFailedSaying(o.Test.FullyQualifiedName, why) : TestingWords.BesideFailed(o.Test.FullyQualifiedName));
+        return failed.Aggregate(TestingWords.RanBeside(framework, others.Count, others.Count(o => o.State == TestState.Failed)), Clauses.Below);
     }
 
     /// <summary>A file a run wrote let go of; one Godot still holds (Windows) is left for the system's temporary folder.</summary>

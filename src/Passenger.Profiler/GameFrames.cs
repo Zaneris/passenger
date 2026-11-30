@@ -194,7 +194,7 @@ public sealed class GameProfile
     }
 
     /// <summary>Why the frames kept beside the trace could not be read, where they could not; the profile then has none.</summary>
-    public string? Why { get; private init; }
+    public Words? Why { get; private init; }
 
     /// <summary>A list the profile writes as its count, then each item.</summary>
     private static T[] Items<T>(BinaryReader reader, Func<BinaryReader, T> item)
@@ -223,7 +223,7 @@ public sealed class GameProfile
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or FormatException)
         {
-            return new GameProfile("Godot", string.Empty, false, null, [], []) { Why = $"The game's frames kept in {Path.GetFileName(path)} could not be read: {unread.Message}" };
+            return new GameProfile("Godot", string.Empty, false, null, [], []) { Why = ProfilerWords.GameFramesUnread(Path.GetFileName(path), unread.Message) };
         }
     }
 

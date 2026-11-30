@@ -1,4 +1,5 @@
 using System.Text;
+using Passenger.Core;
 
 namespace Passenger.App.Testing;
 
@@ -39,11 +40,8 @@ public interface ITestDebugLauncher
 
 /// <summary>A built test assembly whose tests a runner could not look through (its test host never started, or broke off),
 /// and what the runner said of it, as one line.</summary>
-public sealed record UnfoundTests(TestAssembly Assembly, string Why)
+public sealed record UnfoundTests(TestAssembly Assembly, Words Why)
 {
-    /// <summary>What a runner says where it said nothing of why.</summary>
-    private const string Unsaid = "the runner gave no reason";
-
     /// <summary>An assembly's tests not found, as its runner said why: an exception's message without its type's name or its
     /// stack, its lines joined, the assembly's path named by its file's name.</summary>
     public static UnfoundTests Of(TestAssembly assembly, string said)
@@ -66,7 +64,8 @@ public sealed record UnfoundTests(TestAssembly Assembly, string Why)
                 line.Append(line.Length == 0 || text[0] is '.' or ',' ? string.Empty : " ").Append(text);
             }
         }
-        string why = line.Length == 0 ? Unsaid : line.ToString().Replace(assembly.Path, System.IO.Path.GetFileName(assembly.Path), StringComparison.Ordinal);
+        Words why = line.Length == 0 ? TestingWords.RunnerGaveNoReason
+            : Words.Verbatim(line.ToString().Replace(assembly.Path, System.IO.Path.GetFileName(assembly.Path), StringComparison.Ordinal));
         return new UnfoundTests(assembly, why);
     }
 }

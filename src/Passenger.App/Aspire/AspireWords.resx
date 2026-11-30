@@ -680,4 +680,96 @@
     <value>its backchannel failed: {problem}</value>
     <comment>Why an AppHost's deploy steps were not read: the backchannel's connection failed, {problem} the system's words; a clause after the AppHost's name.</comment>
   </data>
+  <data name="AppHostProcessIdInvalid" xml:space="preserve">
+    <value>Aspire returned an invalid AppHost process ID.</value>
+    <comment>Aspire's CLI listed a running AppHost with a process ID that is no whole number in range.</comment>
+  </data>
+  <data name="TooManyAppHosts" xml:space="preserve">
+    <value>Aspire returned more than {limit, number} running AppHosts. Nothing was silently truncated.</value>
+    <comment>Aspire's CLI listed more running AppHosts than Passenger reads.</comment>
+  </data>
+  <data name="TooManyResources" xml:space="preserve">
+    <value>Aspire returned more than {limit, number} resources. Nothing was silently truncated.</value>
+    <comment>Aspire's CLI listed more resources of an AppHost than Passenger reads.</comment>
+  </data>
+  <data name="ResourceIdentitiesRepeated" xml:space="preserve">
+    <value>Aspire returned duplicate resource identities.</value>
+    <comment>Aspire's CLI listed two resources by one name.</comment>
+  </data>
+  <data name="SortOrderNotWhole" xml:space="preserve">
+    <value>Aspire command 'sortOrder' must be an integer.</value>
+    <comment>Aspire's CLI gave a resource command's sortOrder, a field's name, that is no whole number.</comment>
+  </data>
+  <data name="DashboardNotOne" xml:space="preserve">
+    <value>Aspire {versions} must expose exactly one aspire-dashboard resource to connect to this AppHost</value>
+    <comment>An AppHost's resources had no dashboard, or more than one, to connect through. {versions} names the Aspire versions Passenger reads; aspire-dashboard is a resource's name.</comment>
+  </data>
+  <data name="DashboardConnectionHidden" xml:space="preserve">
+    <value>The Aspire {versions} dashboard did not expose its authenticated resource-service connection</value>
+    <comment>An AppHost's dashboard gave no environment to read its resource service's connection from. {versions} names the Aspire versions Passenger reads.</comment>
+  </data>
+  <data name="ResourceServiceNotApiKey" xml:space="preserve">
+    <value>The Aspire {versions} resource service must advertise API-key authentication; unsecured or other authentication modes are unsupported</value>
+    <comment>An AppHost's resource service is not secured by an API key, the one way Passenger connects to it. {versions} names the Aspire versions Passenger reads.</comment>
+  </data>
+  <data name="ResourceServiceNotLoopback" xml:space="preserve">
+    <value>The Aspire {versions} resource service must advertise an absolute loopback HTTP or HTTPS endpoint without credentials, query, or fragment</value>
+    <comment>An AppHost's resource service named an address Passenger does not connect to. {versions} names the Aspire versions Passenger reads.</comment>
+  </data>
+  <data name="ResourceServiceConnectionInvalid" xml:space="preserve">
+    <value>Aspire {versions} did not return a valid dashboard resource-service connection</value>
+    <comment>An AppHost's resource service connection could not be read. {versions} names the Aspire versions Passenger reads.</comment>
+  </data>
+  <data name="ResourceUrlInvalid" xml:space="preserve">
+    <value>Aspire returned an invalid resource URL.</value>
+    <comment>Aspire's CLI listed a resource's URL that is no object.</comment>
+  </data>
+  <data name="ResourceChangedSinceRead" xml:space="preserve">
+    <value>The resource changed. Refresh before running its command.</value>
+    <comment>A resource's command was refused: the resource changed since the Aspire window read it.</comment>
+  </data>
+  <data name="CommandNoLongerAdvertised" xml:space="preserve">
+    <value>The resource no longer advertises this command.</value>
+    <comment>A resource's command was refused: the resource no longer offers it.</comment>
+  </data>
+  <data name="CommandDisabled" xml:space="preserve">
+    <value>This resource command is disabled.</value>
+    <comment>A resource's command was refused: the resource offers it disabled.</comment>
+  </data>
+  <data name="CommandNeedsArgumentForm" xml:space="preserve">
+    <value>This command requires an argument form. Run it with the Aspire CLI; no command was sent.</value>
+    <comment>A resource's command was not run: it asks for input in a form, which the Aspire CLI shows.</comment>
+  </data>
+  <data name="SnapshotMalformed" xml:space="preserve">
+    <value>Aspire returned malformed snapshot JSON. Check CLI version {versions} and refresh.</value>
+    <comment>Aspire's CLI answered with JSON Passenger could not read. {versions} names the Aspire versions Passenger reads.</comment>
+  </data>
+  <data name="CliNotOnPath" xml:space="preserve">
+    <value>Aspire CLI was not found on PATH.</value>
+    <comment>No aspire command was found to run. PATH is the environment variable.</comment>
+  </data>
+  <data name="CommandTimedOut" xml:space="preserve">
+    <value>Aspire command timed out. Check the AppHost and refresh.</value>
+    <comment>A command of Aspire's CLI ran past its time.</comment>
+  </data>
+  <data name="ResponseTooLarge" xml:space="preserve">
+    <value>Aspire response exceeded {size}. Reduce the requested limit.</value>
+    <comment>Aspire's CLI answered with more than Passenger reads; {size} is the most it reads (8 MB).</comment>
+  </data>
+  <data name="OutputNotUtf8" xml:space="preserve">
+    <value>Aspire returned invalid UTF-8 output.</value>
+    <comment>Aspire's CLI wrote what is not UTF-8 text.</comment>
+  </data>
+  <data name="CommandFailed" xml:space="preserve">
+    <value>Aspire command failed ({exit}): {why}</value>
+    <comment>A command of Aspire's CLI failed: {exit} is its exit code as said elsewhere (exit code 1), {why} what it wrote, as written.</comment>
+  </data>
+  <data name="ResponseLineTooLong" xml:space="preserve">
+    <value>Aspire response line exceeded {size}.</value>
+    <comment>Aspire's CLI wrote a line longer than Passenger reads; {size} is the most a line holds (1 MB).</comment>
+  </data>
+  <data name="NoDiagnostic" xml:space="preserve">
+    <value>No diagnostic output was returned.</value>
+    <comment>Aspire's CLI or a resource service failed saying nothing.</comment>
+  </data>
 </root>
