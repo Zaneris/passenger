@@ -284,14 +284,14 @@ public static class Wordings
 
     /// <summary>Members a moved member uses that stay where they are, <paramref name="count"/> of them, in <paramref name="where"/>.</summary>
     public static Wording UsesStaying(string member, Wording names, int count, Wording where, Wording hint) =>
-        Of($"'{member}' uses {names.English}, which {(count == 1 ? "stays" : "stay")} in {where.English}{hint.English}", nameof(UsesStaying),
+        Of($"'{member}' uses {names.English}, which {Plural.Agreeing(count, "stays", "stay")} in {where.English}{hint.English}", nameof(UsesStaying),
             Text("member", member), Said("names", names), Number("count", count), Said("where", where), Said("hint", hint));
 
     public static Wording ClassesBelow(string type) => Of($"the classes below '{type}'", nameof(ClassesBelow), Text("type", type));
 
     /// <summary>What a refusal adds to say what would do instead: pull up what a member uses, <paramref name="count"/> of them, with it.</summary>
     public static Wording PullUpWith(int count, string member) =>
-        Of($": pull {(count == 1 ? "it" : "them")} up with '{member}'", nameof(PullUpWith), Number("count", count), Text("member", member));
+        Of($": pull {Plural.Agreeing(count, "it", "them")} up with '{member}'", nameof(PullUpWith), Number("count", count), Text("member", member));
 
     public static Wording ToolkitMakesNoProperty(string name, string member) =>
         Of($"the MVVM Toolkit would make no property of '{name}' for {member}'s uses", nameof(ToolkitMakesNoProperty), Text("name", name), Text("member", member));
