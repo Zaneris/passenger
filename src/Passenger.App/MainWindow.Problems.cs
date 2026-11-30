@@ -331,15 +331,13 @@ public partial class MainWindow
     {
         int errors = Bottom.Problems.ListsSolution ? Bottom.Problems.SolutionErrors : 0;
         bool analysing = settings.SolutionWideAnalysis && session.CSharp is { IsAnalysing: true };
-        (string brush, string text, string tip) = !settings.SolutionWideAnalysis
-            ? (TokenKeys.TextMuted, string.Empty, "Solution-wide analysis is off: click to analyse every file of the solution")
+        (string brush, string text, Words tip) = !settings.SolutionWideAnalysis
+            ? (TokenKeys.TextMuted, string.Empty, WindowWords.AnalysisOffTip)
             : analysing
-                ? (TokenKeys.Test_Passed, errors > 0 ? errors.ToString() : string.Empty, errors > 0
-                    ? $"Solution-wide analysis is under way, {Plural.Of(errors, "error")} so far: Problems lists them as it finds them. Click to turn it off"
-                    : "Solution-wide analysis is under way: Problems lists what it finds as it goes. Click to turn it off")
+                ? (TokenKeys.Test_Passed, errors > 0 ? errors.ToString() : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
             : errors == 0
-                ? (TokenKeys.Test_Passed, string.Empty, "Solution-wide analysis: no errors. Click to turn it off")
-                : (TokenKeys.Error, errors.ToString(), $"Solution-wide analysis: {Plural.Of(errors, "error")}; Problems lists them. Click to turn it off");
+                ? (TokenKeys.Test_Passed, string.Empty, WindowWords.AnalysisNoErrorsTip)
+                : (TokenKeys.Error, errors.ToString(), WindowWords.AnalysisErrorsTip(errors));
         AnalysisIcon.Bind(PathIcon.ForegroundProperty, AnalysisIcon.GetResourceObservable(brush));
         AnalysisIcon.IsVisible = !analysing;
         AnalysisWorking.IsVisible = analysing;

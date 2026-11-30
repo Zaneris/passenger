@@ -1075,7 +1075,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.Settle();
             Assert.True(window.TerminalPanel.View.IsFocused, "The terminal did not have the keys before Ctrl's double tap");
             Ui.Press(window, "control , control");
-            Assert.Contains(Assert.IsType<RunOffersPopup>(window.Popup).Rows, r => r is { Command: "echo ran-from-anything", Detail.English: RunWords.RecentInTerminal });
+            Assert.Contains(Assert.IsType<RunOffersPopup>(window.Popup).Rows, r => r is { Command: "echo ran-from-anything", Detail: var detail } && detail == RunWords.RecentInTerminal);
             Ui.Press(window, "ESCAPE");
             window.Close();
 

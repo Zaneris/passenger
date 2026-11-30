@@ -2013,4 +2013,24 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>{mode} {keys}</value>
     <comment>Vim mode's mode in the status bar with the keys of a command typed so far (NORMAL 2d).</comment>
   </data>
+  <data name="AnalysisOffTip" xml:space="preserve">
+    <value>Solution-wide analysis is off: click to analyse every file of the solution</value>
+    <comment>The tip of the status bar's solution-wide analysis button while the analysis is off.</comment>
+  </data>
+  <data name="AnalysisUnderWayErrorsTip" xml:space="preserve">
+    <value>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: Problems lists them as it finds them. Click to turn it off</value>
+    <comment>The tip of the status bar's solution-wide analysis button while it analyses, {count} errors found so far.</comment>
+  </data>
+  <data name="AnalysisUnderWayTip" xml:space="preserve">
+    <value>Solution-wide analysis is under way: Problems lists what it finds as it goes. Click to turn it off</value>
+    <comment>The tip of the status bar's solution-wide analysis button while it analyses and has found no error yet.</comment>
+  </data>
+  <data name="AnalysisNoErrorsTip" xml:space="preserve">
+    <value>Solution-wide analysis: no errors. Click to turn it off</value>
+    <comment>The tip of the status bar's solution-wide analysis button once it found no error.</comment>
+  </data>
+  <data name="AnalysisErrorsTip" xml:space="preserve">
+    <value>Solution-wide analysis: {count, plural, one {# error} other {# errors}}; Problems lists them. Click to turn it off</value>
+    <comment>The tip of the status bar's solution-wide analysis button once it found {count} errors.</comment>
+  </data>
 </root>

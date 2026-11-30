@@ -25,7 +25,7 @@ public partial class MainWindow
     /// <summary>Run Anything: a configuration chosen runs (Shift+Enter debugs it), a command line runs in a Terminal tab.</summary>
     private void ShowRunAnything(ActionContext context)
     {
-        RunOffer[] offered = [.. ConfigurationChoices("Run configuration"), .. session.Configurations.RecentCommands.Select(c => new RunOffer(Words.Verbatim(c), RunWords.RecentInTerminal, Command: c))];
+        RunOffer[] offered = [.. ConfigurationChoices(RunWords.RunConfiguration), .. session.Configurations.RecentCommands.Select(c => new RunOffer(Words.Verbatim(c), RunWords.RecentInTerminal, Command: c))];
         RunOffersPopup popup = new(TitleOf(A.RunAnything), LaunchWords.RunAnythingHint(OtherwiseKey), offered, commands: true,
             Refusals.NothingToRunYet);
         popups.Show(popup, chosen => Take(chosen, popup.Otherwise, context));
@@ -36,7 +36,7 @@ public partial class MainWindow
     private void ShowConfigurationChoice(ActionContext context, bool debug)
     {
         string id = debug ? A.ChooseDebugConfiguration : A.ChooseRunConfiguration;
-        RunOffer[] offered = [.. ConfigurationChoices(string.Empty), new RunOffer(actions![A.EditConfigurations]!.TitleWhere(context), string.Empty, Action: A.EditConfigurations)];
+        RunOffer[] offered = [.. ConfigurationChoices(Words.Verbatim(string.Empty)), new RunOffer(actions![A.EditConfigurations]!.TitleWhere(context), string.Empty, Action: A.EditConfigurations)];
         RunOffersPopup popup = new(TitleOf(id), debug ? LaunchWords.DebugChoiceHint(OtherwiseKey) : LaunchWords.RunChoiceHint(OtherwiseKey), offered,
             commands: false, Refusals.NoRunConfigurationMatches);
         popups.Show(popup, chosen => Take(chosen, popup.Otherwise != debug, context));
@@ -47,7 +47,7 @@ public partial class MainWindow
 
     /// <summary>The configurations as the toolbar's menu lists them, each saying <paramref name="detail"/> beside it, or
     /// greyed with why where it cannot launch here.</summary>
-    private IEnumerable<RunOffer> ConfigurationChoices(string detail) =>
+    private IEnumerable<RunOffer> ConfigurationChoices(Words detail) =>
         Configurations.Where(c => !c.IsScript || !c.Generated).Concat(Configurations.Where(c => c is { IsScript: true, Generated: true }))
             .Select(c => new RunOffer(Words.Verbatim(c.Name), detail, Configuration: c, Refused: WhyNotHere(c)));
 

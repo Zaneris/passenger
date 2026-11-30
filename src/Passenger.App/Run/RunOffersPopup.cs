@@ -82,11 +82,3 @@ public sealed class RunOffersPopup : SearchPopup<RunOffer>, IOwnKeys
         });
     }
 }
-
-/// <summary>What the run choices say of a command line.</summary>
-public static class RunWords
-{
-    public const string InTerminal = "Run in the Terminal";
-
-    public const string RecentInTerminal = "Run again in the Terminal";
-}
