@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="RegexStopped">
         <source>The regex took too long and stopped</source>
-        <target state="new">The regex took too long and stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">Regex ਨੂੰ ਬਹੁਤ ਸਮਾਂ ਲੱਗਿਆ ਅਤੇ ਉਹ ਰੁਕ ਗਿਆ</target>
         <note>What a regex stopped at its time limit is said as, wherever that cuts an answer short: a search's count, a check that could not finish, matches found only in part; it follows what it cut short ("4 matches in 3 files: The regex took too long and stopped").</note>
       </trans-unit>
       <trans-unit id="RegexStoppedIn">
         <source>The regex took too long and stopped in {where}</source>
-        <target state="new">The regex took too long and stopped in {where}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Regex ਨੂੰ ਬਹੁਤ ਸਮਾਂ ਲੱਗਿਆ ਅਤੇ ਉਹ {where} ਵਿੱਚ ਰੁਕ ਗਿਆ</target>
         <note>A regex stopped at its time limit, naming where: {where} is a file's name, a list of them, or what it was matching.</note>
       </trans-unit>
     </body>
