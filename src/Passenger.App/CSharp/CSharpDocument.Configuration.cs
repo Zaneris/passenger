@@ -114,15 +114,20 @@ public sealed partial class CSharpDocument
         Func<string, string?> text = service.OpenTexts().Text;
         (IReadOnlyList<GivenKey> given, IReadOnlyList<string> environments) = await BackgroundWork.Run(() =>
             ((IReadOnlyList<GivenKey>)[.. code.Given(text).Select(g => g.Given)], code.Environments(text)));
-        string sources = Plural.Either([.. AppSettingsFiles.Read(environments), "a launch profile", $"{Plural.Agreeing(code.Programs.Count, "its", "their")} user secrets",
-            "a compose file", "an AppHost"]);
-        return [.. reads.Where(r => !ConfigurationFiles.Gives(given, r.Key, r.Kind == ConfigurationKinds.Section)).Select(r => new Diagnostic
+        Words sources = Plural.Either([.. Words.Names(AppSettingsFiles.Read(environments)), AssistWords.ALaunchProfile, AssistWords.UserSecretsOf(code.Programs.Count),
+            AssistWords.AComposeFile, AssistWords.AnAppHost]);
+        return [.. reads.Where(r => !ConfigurationFiles.Gives(given, r.Key, r.Kind == ConfigurationKinds.Section)).Select(r =>
         {
-            Range = new LspRange(new LspPosition(r.At!.Line, r.At.Character), new LspPosition(r.End!.Line, r.End.Character)),
-            Severity = DiagnosticSeverity.Warning,
-            Source = ConfigurationDiagnosticSource,
-            Message = $"Nothing {code.Names.English} runs with gives the configuration key '{r.Key}': not {sources}.",
-            Data = DataOf(new ConfigurationKeyMark(r.Key, SecretKey(r.Key))),
+            Words said = AssistWords.ConfigurationKeyUngiven(code.Names, Words.Verbatim(r.Key), sources);
+            return new Diagnostic
+            {
+                Range = new LspRange(new LspPosition(r.At!.Line, r.At.Character), new LspPosition(r.End!.Line, r.End.Character)),
+                Severity = DiagnosticSeverity.Warning,
+                Source = ConfigurationDiagnosticSource,
+                Message = said.English,
+                Worded = said,
+                Data = DataOf(new ConfigurationKeyMark(r.Key, SecretKey(r.Key))),
+            };
         })];
     }
 }

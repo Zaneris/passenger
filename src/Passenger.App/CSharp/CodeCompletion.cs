@@ -199,8 +199,8 @@ internal sealed partial class CodeCompletion
         {
             return;
         }
-        string said = PopupPlacement.Chosen(row.Item.Label, KindWords(row.Item), completion.ChosenAt, completion.Rows.Count);
-        popups.Tell(opening ? $"Completion, {said}" : said, moving ? Urgency.Assertive : Urgency.Polite, completion);
+        Words said = PopupPlacement.Chosen(Words.Verbatim(row.Item.Label), KindWords(row.Item), completion.ChosenAt, completion.Rows.Count);
+        popups.Tell((opening ? AssistWords.CompletionTold(said) : said).Shown, moving ? Urgency.Assertive : Urgency.Polite, completion);
     }
 
     /// <summary>Tells a screen reader the chosen item's documentation, the words of the card beside the list, as Quick
@@ -228,44 +228,44 @@ internal sealed partial class CodeCompletion
             return;
         }
         documentationAsked = null;
-        popups.Tell(itemCard.IsVisible ? itemCard.Text : $"No documentation for {item.Label}", Urgency.Polite, itemCard);
+        popups.Tell(itemCard.IsVisible ? itemCard.Text : AssistWords.NoDocumentationFor(Words.Verbatim(item.Label)).Shown, Urgency.Polite, itemCard);
     }
 
     /// <summary>What a kind of item is called, said after its name.</summary>
-    private static string? KindWords(CompletionItem item) => item.Names switch
+    private static Words? KindWords(CompletionItem item) => item.Names switch
     {
-        Roslyn.Extension.CompletionKind.Local => "local",
-        Roslyn.Extension.CompletionKind.Parameter => "parameter",
-        Roslyn.Extension.CompletionKind.NamedArgument => "named argument",
-        Roslyn.Extension.CompletionKind.ExtensionMethod => "extension method",
+        Roslyn.Extension.CompletionKind.Local => AssistWords.CompletionKindLocal,
+        Roslyn.Extension.CompletionKind.Parameter => AssistWords.CompletionKindParameter,
+        Roslyn.Extension.CompletionKind.NamedArgument => AssistWords.CompletionKindNamedArgument,
+        Roslyn.Extension.CompletionKind.ExtensionMethod => AssistWords.CompletionKindExtensionMethod,
         _ => KindWords(item.Kind),
     };
 
-    private static string? KindWords(CompletionItemKind? kind) => kind switch
+    private static Words? KindWords(CompletionItemKind? kind) => kind switch
     {
-        CompletionItemKind.Method or CompletionItemKind.Function => "method",
-        CompletionItemKind.Constructor => "constructor",
-        CompletionItemKind.Field => "field",
-        CompletionItemKind.Variable => "variable",
-        CompletionItemKind.Class => "class",
-        CompletionItemKind.Interface => "interface",
-        CompletionItemKind.Module => "namespace",
-        CompletionItemKind.Property => "property",
-        CompletionItemKind.Unit => "unit",
-        CompletionItemKind.Value => "value",
-        CompletionItemKind.Enum => "enum",
-        CompletionItemKind.Keyword => "keyword",
-        CompletionItemKind.Snippet => "template",
-        CompletionItemKind.Color => "colour",
-        CompletionItemKind.File => "file",
-        CompletionItemKind.Reference => "reference",
-        CompletionItemKind.Folder => "folder",
-        CompletionItemKind.EnumMember => "enum member",
-        CompletionItemKind.Constant => "constant",
-        CompletionItemKind.Struct => "struct",
-        CompletionItemKind.Event => "event",
-        CompletionItemKind.Operator => "operator",
-        CompletionItemKind.TypeParameter => "type parameter",
+        CompletionItemKind.Method or CompletionItemKind.Function => AssistWords.CompletionKindMethod,
+        CompletionItemKind.Constructor => AssistWords.CompletionKindConstructor,
+        CompletionItemKind.Field => AssistWords.CompletionKindField,
+        CompletionItemKind.Variable => AssistWords.CompletionKindVariable,
+        CompletionItemKind.Class => AssistWords.CompletionKindClass,
+        CompletionItemKind.Interface => AssistWords.CompletionKindInterface,
+        CompletionItemKind.Module => AssistWords.CompletionKindNamespace,
+        CompletionItemKind.Property => AssistWords.CompletionKindProperty,
+        CompletionItemKind.Unit => AssistWords.CompletionKindUnit,
+        CompletionItemKind.Value => AssistWords.CompletionKindValue,
+        CompletionItemKind.Enum => AssistWords.CompletionKindEnum,
+        CompletionItemKind.Keyword => AssistWords.CompletionKindKeyword,
+        CompletionItemKind.Snippet => AssistWords.CompletionKindTemplate,
+        CompletionItemKind.Color => AssistWords.CompletionKindColour,
+        CompletionItemKind.File => AssistWords.CompletionKindFile,
+        CompletionItemKind.Reference => AssistWords.CompletionKindReference,
+        CompletionItemKind.Folder => AssistWords.CompletionKindFolder,
+        CompletionItemKind.EnumMember => AssistWords.CompletionKindEnumMember,
+        CompletionItemKind.Constant => AssistWords.CompletionKindConstant,
+        CompletionItemKind.Struct => AssistWords.CompletionKindStruct,
+        CompletionItemKind.Event => AssistWords.CompletionKindEvent,
+        CompletionItemKind.Operator => AssistWords.CompletionKindOperator,
+        CompletionItemKind.TypeParameter => AssistWords.CompletionKindTypeParameter,
         _ => null,
     };
 

@@ -79,14 +79,18 @@ public sealed partial class CSharpDocument
             }
             Editors.OpenTexts texts = service.OpenTexts();
             AspireParameter[] unset = await BackgroundWork.Run(() => found.Parameters.Where(p => !Aspire.AspireParameters.HasValue(host, p.Name, texts.Text)).ToArray());
-            return [.. unset.Select(p => new Diagnostic
+            return [.. unset.Select(p =>
             {
-                Range = new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character)),
-                Severity = DiagnosticSeverity.Warning,
-                Source = AspireDiagnosticSource,
-                Message = $"Parameter '{p.Name}' has no value in the AppHost's configuration, so it asks for one as it runs. "
-                    + (p.Secret ? $"Set Parameters:{p.Name} in its user secrets." : $"Set Parameters:{p.Name} in its appsettings.json."),
-                Data = DataOf(new AspireParameterMark(p.Name, p.Secret)),
+                Words said = p.Secret ? AssistWords.ParameterUnsetSecret(Words.Verbatim(p.Name)) : AssistWords.ParameterUnsetSettings(Words.Verbatim(p.Name));
+                return new Diagnostic
+                {
+                    Range = new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character)),
+                    Severity = DiagnosticSeverity.Warning,
+                    Source = AspireDiagnosticSource,
+                    Message = said.English,
+                    Worded = said,
+                    Data = DataOf(new AspireParameterMark(p.Name, p.Secret)),
+                };
             })];
         }
         catch (LanguageServerFailed)
@@ -134,13 +138,14 @@ public sealed partial class CSharpDocument
     private static Diagnostic Unknown(AspireUnknownConnection read)
     {
         IReadOnlyList<string> near = Spelling.Near(read.Name, read.Declared);
+        Words said = near.Count > 0 ? AssistWords.NoResourceNamedNear(Words.Verbatim(read.Name), Words.Verbatim(near[0])) : AssistWords.NoResourceNamed(Words.Verbatim(read.Name));
         return new Diagnostic
         {
             Range = new LspRange(new LspPosition(read.Start.Line, read.Start.Character), new LspPosition(read.End.Line, read.End.Character)),
             Severity = DiagnosticSeverity.Warning,
             Source = AspireDiagnosticSource,
-            Message = $"No resource of the AppHost is named '{read.Name}', and the service's appsettings give no connection string of that name."
-                + (near.Count > 0 ? $" Did you mean '{near[0]}'?" : string.Empty),
+            Message = said.English,
+            Worded = said,
             Data = DataOf(new AspireConnectionMark(read.Name, read.Exact ? near : [])),
         };
     }

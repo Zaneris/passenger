@@ -125,8 +125,8 @@ internal sealed class PopupPlacement
     public void Tell(string words, Urgency urgency, object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.Tell(words, urgency, about);
 
     /// <summary>A list's choice as it is said: its words, its kind where it has one, and where it stands in the list.</summary>
-    public static string Chosen(string words, string? kind, int at, int count) =>
-        string.IsNullOrEmpty(kind) ? $"{words}, item {at + 1} of {Numbers.Said(count)}" : $"{words}, {kind}, item {at + 1} of {Numbers.Said(count)}";
+    public static Words Chosen(Words words, Words? kind, int at, int count) =>
+        kind is null || kind.IsEmpty ? AssistWords.ChosenItem(words, at + 1, count) : AssistWords.ChosenItemOfKind(words, kind, at + 1, count);
 
     /// <summary>Whether the modal last asked for was refused to an agent's action, answered as dismissed without showing.</summary>
     private bool refused;
@@ -357,7 +357,7 @@ internal sealed class PopupPlacement
     }
 
     private static string ChoiceSaid(ChoicePopup popup) =>
-        Chosen(popup.Titles[popup.ChosenAt], popup.Details[popup.ChosenAt], popup.ChosenAt, popup.Titles.Count);
+        Chosen(Words.Verbatim(popup.Titles[popup.ChosenAt]), Words.Verbatim(popup.Details[popup.ChosenAt]), popup.ChosenAt, popup.Titles.Count).Shown;
 
     public void ShowModal(RenameBox box, int offset, Func<string?, Task> done)
     {

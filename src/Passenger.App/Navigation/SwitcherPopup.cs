@@ -6,6 +6,7 @@ using Passenger.App.CSharp;
 using Passenger.App.Docking;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 
@@ -108,7 +109,7 @@ public sealed class SwitcherPopup : SearchPopup<SwitcherRow>, IOwnKeys
         {
             return;
         }
-        string choice = PopupPlacement.Chosen(row.Name, row.Said, Chosen(), Rows.Count);
+        string choice = PopupPlacement.Chosen(Words.Verbatim(row.Name), Words.Verbatim(row.Said), Chosen(), Rows.Count).Shown;
         announcer.Tell(told ? choice : $"{Title.Shown}, {choice}", urgency, this);
         told = true;
     }

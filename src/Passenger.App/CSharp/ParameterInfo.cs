@@ -233,7 +233,7 @@ internal sealed class ParameterInfo
                 bool fits = each.Fits != false;
                 card.AddOverload(each.Label, each.Code, language, fits, fits ? each.ActiveParameter ?? help.ActiveParameter ?? -1 : -1, chosen: i == overload);
             }
-            card.AddText($"Overload {overload + 1} of {Numbers.Said(count)}");
+            card.AddText(AssistWords.OverloadOf(overload + 1, count).Shown);
         }
         else
         {
@@ -256,20 +256,26 @@ internal sealed class ParameterInfo
             }
         }
         card.IsVisible = true;
-        Tell(signature.Label, count > 1 ? $"overload {overload + 1} of {Numbers.Said(count)}" : null, ParameterLabel(signature, active));
+        Tell(signature.Label, count > 1 ? AssistWords.OverloadOfTold(overload + 1, count) : null, ParameterLabel(signature, active));
     }
 
     /// <summary>Tells a screen reader the card shown: the whole signature (with which of its overloads, and the parameter
     /// the caret is at) where another shows than it was told, else the parameter alone where the caret is at another.</summary>
-    private void Tell(string signature, string? overload, string? parameter)
+    private void Tell(string signature, Words? overload, string? parameter)
     {
-        string? said = told is not { } before || before.Signature != signature
-            ? string.Join(", ", new[] { "Parameter Info", signature, overload, parameter is null ? null : $"parameter {parameter}" }.OfType<string>())
-            : parameter is not null && parameter != before.Parameter ? $"parameter {parameter}" : null;
+        Words? said = told is not { } before || before.Signature != signature
+            ? (overload, parameter) switch
+            {
+                ({ } which, { } at) => AssistWords.ParameterInfoAt(Words.Verbatim(signature), which, Words.Verbatim(at)),
+                ({ } which, null) => AssistWords.ParameterInfoOf(Words.Verbatim(signature), which),
+                (null, { } at) => AssistWords.ParameterInfoWith(Words.Verbatim(signature), Words.Verbatim(at)),
+                _ => AssistWords.ParameterInfoSaid(Words.Verbatim(signature)),
+            }
+            : parameter is not null && parameter != before.Parameter ? AssistWords.ParameterNamedTold(Words.Verbatim(parameter)) : null;
         told = (signature, parameter);
         if (said is not null)
         {
-            popups.Tell(said, Urgency.Polite, card);
+            popups.Tell(said.Shown, Urgency.Polite, card);
         }
     }
 

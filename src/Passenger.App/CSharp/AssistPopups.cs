@@ -211,7 +211,7 @@ internal sealed class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         }
         if (overloads.Count > listed)
         {
-            AddText(Core.Plural.Of(overloads.Count - listed, "more overload"));
+            AddText(AssistWords.MoreOverloads(overloads.Count - listed).Shown);
         }
     }
 
