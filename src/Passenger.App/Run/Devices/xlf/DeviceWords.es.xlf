@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../DeviceWords.resx">
+    <body>
+      <trans-unit id="LookingFor">
+        <source>Looking for {target}…</source>
+        <target state="new">Looking for {target}…</target>
+        <note>A start's stage as it finds the device, emulator or simulator chosen to run on; {target} is its name (Pixel 9).</note>
+      </trans-unit>
+      <trans-unit id="Installing">
+        <source>Installing {name} on {target}…</source>
+        <target state="new">Installing {name} on {target}…</target>
+        <note>A start's stage as it installs an app's build on a device, emulator or simulator; {name} is the project (Shop), {target} where it runs.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalled">
+        <source>{name} could not be installed on {target}: {why}</source>
+        <target state="new">{name} could not be installed on {target}: {why}</target>
+        <note>A start that could not install an app's build where it runs, and why (MSBuild's, adb's or simctl's own words).</note>
+      </trans-unit>
+      <trans-unit id="AbiUnreached">
+        <source>Passenger's debugger does not reach an app on an {abi} device: it debugs arm64-v8a and x86_64 ones</source>
+        <target state="new">Passenger's debugger does not reach an app on an {abi} device: it debugs arm64-v8a and x86_64 ones</target>
+        <note>A Debug start on an Android device of an ABI the debugger has no relay for; {abi} is the device's (armeabi-v7a).</note>
+      </trans-unit>
+      <trans-unit id="UnknownAbiUnreached">
+        <source>Passenger's debugger does not reach an app on an unknown device: it debugs arm64-v8a and x86_64 ones</source>
+        <target state="new">Passenger's debugger does not reach an app on an unknown device: it debugs arm64-v8a and x86_64 ones</target>
+        <note>A Debug start on an Android device that did not say its ABI.</note>
+      </trans-unit>
+      <trans-unit id="NoRelayCarried">
+        <source>This Passenger carries no debug relay for {runtime} ({relay})</source>
+        <target state="new">This Passenger carries no debug relay for {runtime} ({relay})</target>
+        <note>A Debug start on a device whose runtime this Passenger carries no debug relay for; {runtime} is a runtime identifier (android-arm64), {relay} the file it looked for.</note>
+      </trans-unit>
+      <trans-unit id="NotDebugBuild">
+        <source>{what, select, relay {{package} is not a Debug build Passenger can debug: its build left no environment for {abi} ({built})} other {{package} is not a Debug build Passenger can inspect: its build left no environment for {abi} ({built})}}</source>
+        <target state="new">{what, select, relay {{package} is not a Debug build Passenger can debug: its build left no environment for {abi} ({built})} other {{package} is not a Debug build Passenger can inspect: its build left no environment for {abi} ({built})}}</target>
+        <note>An Android app whose build is not one Passenger can debug or inspect; {package} is the app's package, {abi} the device's ABI, {built} the file it looked for. {what} is relay for Passenger's debug relay, else its inspector.</note>
+      </trans-unit>
+      <trans-unit id="NotCopied">
+        <source>{what, select, relay {Passenger's debug relay could not be copied to the device: {why}} other {Passenger's inspector could not be copied to the device: {why}}}</source>
+        <target state="new">{what, select, relay {Passenger's debug relay could not be copied to the device: {why}} other {Passenger's inspector could not be copied to the device: {why}}}</target>
+        <note>adb could not copy what a start puts in an app to its Android device, and adb's words. {what} is relay for Passenger's debug relay, else its inspector.</note>
+      </trans-unit>
+      <trans-unit id="NotPutIn">
+        <source>{what, select, relay {Passenger's debug relay could not be put in {package}: {why}} other {Passenger's inspector could not be put in {package}: {why}}}</source>
+        <target state="new">{what, select, relay {Passenger's debug relay could not be put in {package}: {why}} other {Passenger's inspector could not be put in {package}: {why}}}</target>
+        <note>The app's shell on its Android device could not put in what a start copied there, and the step's words. {what} is relay for Passenger's debug relay, else its inspector.</note>
+      </trans-unit>
+      <trans-unit id="NoRelayForward">
+        <source>adb could not forward a port to the debug relay</source>
+        <target state="new">adb could not forward a port to the debug relay</target>
+        <note>A Debug start on an Android device whose relay adb could not forward a port to.</note>
+      </trans-unit>
+      <trans-unit id="NoInspectorForward">
+        <source>adb could not forward a port to Passenger's inspector in the app</source>
+        <target state="new">adb could not forward a port to Passenger's inspector in the app</target>
+        <note>An app on an Android device runs uninspected: adb could not forward a port to its inspector.</note>
+      </trans-unit>
+      <trans-unit id="StoppedBeforeInspector">
+        <source>The start was stopped before Passenger's inspector was reached in the app</source>
+        <target state="new">The start was stopped before Passenger's inspector was reached in the app</target>
+        <note>An app on an Android device runs uninspected: its start was stopped first.</note>
+      </trans-unit>
+      <trans-unit id="AndroidListUnread">
+        <source>The Android workload's list of devices could not be read: {said}</source>
+        <target state="new">The Android workload's list of devices could not be read: {said}</target>
+        <note>The Android workload answered no list of devices; {said} is MSBuild's first line.</note>
+      </trans-unit>
+      <trans-unit id="MSBuildEnded">
+        <source>MSBuild ended with {how}</source>
+        <target state="new">MSBuild ended with {how}</target>
+        <note>MSBuild failed saying nothing; {how} is how it ended (exit code 1).</note>
+      </trans-unit>
+      <trans-unit id="StartingEmulator">
+        <source>Starting the emulator {avd}…</source>
+        <target state="new">Starting the emulator {avd}…</target>
+        <note>A start's stage as it starts an Android emulator; {avd} is the emulator's name (Pixel_9_API_36).</note>
+      </trans-unit>
+      <trans-unit id="EmulatorEnded">
+        <source>The emulator {avd} ended as it started</source>
+        <target state="new">The emulator {avd} ended as it started</target>
+        <note>An Android emulator that ended as it started, saying nothing.</note>
+      </trans-unit>
+      <trans-unit id="EmulatorEndedSaying">
+        <source>The emulator {avd} ended as it started: {last}</source>
+        <target state="new">The emulator {avd} ended as it started: {last}</target>
+        <note>An Android emulator that ended as it started; {last} is the last line it wrote.</note>
+      </trans-unit>
+      <trans-unit id="EmulatorSlow">
+        <source>The emulator {avd} did not finish starting in {while}</source>
+        <target state="new">The emulator {avd} did not finish starting in {while}</target>
+        <note>An Android emulator whose system did not finish booting in time; {while} is how long it was waited for (5 minutes).</note>
+      </trans-unit>
+      <trans-unit id="NoStartSaid">
+        <source>MSBuild did not say how the app starts: {said}</source>
+        <target state="new">MSBuild did not say how the app starts: {said}</target>
+        <note>The Android workload installed an app but did not say how it starts; {said} is MSBuild's first line.</note>
+      </trans-unit>
+      <trans-unit id="IosListUnread">
+        <source>The iOS workload's list of simulators could not be read: {said}</source>
+        <target state="new">The iOS workload's list of simulators could not be read: {said}</target>
+        <note>The iOS workload answered no list of simulators; {said} is MSBuild's first line.</note>
+      </trans-unit>
+      <trans-unit id="StartingSimulator">
+        <source>Starting the simulator {name}…</source>
+        <target state="new">Starting the simulator {name}…</target>
+        <note>A start's stage as it boots an iOS simulator; {name} is the simulator's (iPhone 17 - iOS 27.2).</note>
+      </trans-unit>
+      <trans-unit id="SimulatorNotStarted">
+        <source>The simulator {name} did not start: {why}</source>
+        <target state="new">The simulator {name} did not start: {why}</target>
+        <note>An iOS simulator that did not boot, and simctl's words.</note>
+      </trans-unit>
+      <trans-unit id="SimulatorSlow">
+        <source>The simulator {name} did not finish starting in {while}</source>
+        <target state="new">The simulator {name} did not finish starting in {while}</target>
+        <note>An iOS simulator whose boot did not finish in time; {while} is how long it was waited for (5 minutes).</note>
+      </trans-unit>
+      <trans-unit id="NoAppBuiltSaid">
+        <source>The iOS workload did not say which app it built: {said}</source>
+        <target state="new">The iOS workload did not say which app it built: {said}</target>
+        <note>The iOS workload named no app of the project's build; {said} is MSBuild's first line.</note>
+      </trans-unit>
+      <trans-unit id="NotBuilt">
+        <source>{bundle} is not built ({path})</source>
+        <target state="new">{bundle} is not built ({path})</target>
+        <note>The app a simulator start installs has not been built; {bundle} is its name (Shop.app), {path} where it was looked for.</note>
+      </trans-unit>
+      <trans-unit id="NoDataContainer">
+        <source>simctl did not say where its data container is: {why}</source>
+        <target state="new">simctl did not say where its data container is: {why}</target>
+        <note>simctl did not say where an installed app keeps its data on the simulator, and its words.</note>
+      </trans-unit>
+      <trans-unit id="NoDataContainerIn">
+        <source>simctl did not say where its data container is in {while}</source>
+        <target state="new">simctl did not say where its data container is in {while}</target>
+        <note>simctl did not say in time where an installed app keeps its data on the simulator; {while} is how long it was waited for.</note>
+      </trans-unit>
+      <trans-unit id="WindowNotOpened">
+        <source>The window of the simulator {name} did not open: {why}</source>
+        <target state="new">The window of the simulator {name} did not open: {why}</target>
+        <note>A run's note: the simulator's window did not open, and the system's words; the app runs all the same.</note>
+      </trans-unit>
+      <trans-unit id="WindowNotOpenedIn">
+        <source>The window of the simulator {name} did not open in {while}</source>
+        <target state="new">The window of the simulator {name} did not open in {while}</target>
+        <note>A run's note: the simulator's window did not open in time; the app runs all the same.</note>
+      </trans-unit>
+      <trans-unit id="NoPackageSaid">
+        <source>The Android workload did not say which package it installed</source>
+        <target state="new">The Android workload did not say which package it installed</target>
+        <note>The Android workload installed an app but named no package.</note>
+      </trans-unit>
+      <trans-unit id="NoLauncherActivity">
+        <source>{package} has no launcher activity to start</source>
+        <target state="new">{package} has no launcher activity to start</target>
+        <note>An Android app with no activity the launcher starts; {package} is its package (com.shop).</note>
+      </trans-unit>
+      <trans-unit id="TargetGone">
+        <source>{target}, where {project} was chosen to run, is not connected now: choose another where it runs</source>
+        <target state="new">{target}, where {project} was chosen to run, is not connected now: choose another where it runs</target>
+        <note>A project's chosen device, emulator or simulator is no longer listed; {target} is its name, {project} the project.</note>
+      </trans-unit>
+      <trans-unit id="NotRunning">
+        <source>{target} (not running)</source>
+        <target state="new">{target} (not running)</target>
+        <note>An emulator or simulator in the list of where a project runs that is not running now; {target} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ThisMachine">
+        <source>{platform} (this machine)</source>
+        <target state="new">{platform} (this machine)</target>
+        <note>This machine in the list of where a project runs; {platform} is the platform its apps run as here (Windows, Mac Catalyst).</note>
+      </trans-unit>
+      <trans-unit id="DesktopHere">
+        <source>Desktop (this machine)</source>
+        <target state="new">Desktop (this machine)</target>
+        <note>This machine in the list of where a project runs, for a project's desktop head (an Avalonia app beside its MAUI heads).</note>
+      </trans-unit>
+      <trans-unit id="CatalystUnsaid">
+        <source>MSBuild did not say where {name}'s Mac Catalyst app is: {said}</source>
+        <target state="new">MSBuild did not say where {name}'s Mac Catalyst app is: {said}</target>
+        <note>MSBuild named no Mac Catalyst app of the project's build; {said} is its first line.</note>
+      </trans-unit>
+      <trans-unit id="CatalystUnbuilt">
+        <source>Could not run {name}: its Mac Catalyst app {bundle} has not been built</source>
+        <target state="new">Could not run {name}: its Mac Catalyst app {bundle} has not been built</target>
+        <note>A Mac Catalyst app not built; {bundle} is its name (Shop.app).</note>
+      </trans-unit>
+      <trans-unit id="NoBundleIdentifier">
+        <source>MSBuild did not say {name}'s bundle identifier, which names the container its sandbox keeps it in: {said}</source>
+        <target state="new">MSBuild did not say {name}'s bundle identifier, which names the container its sandbox keeps it in: {said}</target>
+        <note>A sandboxed Mac Catalyst app whose bundle identifier MSBuild did not say; {said} is its first line.</note>
+      </trans-unit>
+      <trans-unit id="NoOwnFolder">
+        <source>Could not run {name}: Passenger has no folder of its own to carry its inspector into: {why}</source>
+        <target state="new">Could not run {name}: Passenger has no folder of its own to carry its inspector into: {why}</target>
+        <note>A Mac Catalyst start that could not make the folder it carries Passenger's inspector into, and the system's words.</note>
+      </trans-unit>
+      <trans-unit id="BuildTrimmed">
+        <source>{name}'s build trims .NET's own assemblies, so Passenger's inspector and update handlers' hook, which need them whole, stay out of it: the Live Visual Tree and an agent's app tools do not reach it, and Hot Reload calls no update handler. Its Debug build keeps them whole with {property}</source>
+        <target state="new">{name}'s build trims .NET's own assemblies, so Passenger's inspector and update handlers' hook, which need them whole, stay out of it: the Live Visual Tree and an agent's app tools do not reach it, and Hot Reload calls no update handler. Its Debug build keeps them whole with {property}</target>
+        <note>A run's note for a Mac Catalyst app whose build trims .NET's assemblies; {property} is the project's property that keeps them whole (&lt;MtouchLink&gt;None&lt;/MtouchLink&gt;).</note>
+      </trans-unit>
+      <trans-unit id="DebugBuildTrimmed">
+        <source>{name}'s Debug build trims .NET's own assemblies, so Passenger's inspector and update handlers' hook, which need them whole, stay out of it: the Live Visual Tree and an agent's app tools do not reach it, and Hot Reload calls no update handler</source>
+        <target state="new">{name}'s Debug build trims .NET's own assemblies, so Passenger's inspector and update handlers' hook, which need them whole, stay out of it: the Live Visual Tree and an agent's app tools do not reach it, and Hot Reload calls no update handler</target>
+        <note>The Run window's offer, and an editor fix's detail, for a Mac Catalyst app whose Debug build trims .NET's assemblies.</note>
+      </trans-unit>
+      <trans-unit id="RelaySocketTooLong">
+        <source>The debug relay's socket in {package}'s container is too long, as {why}</source>
+        <target state="new">The debug relay's socket in {package}'s container is too long, as {why}</target>
+        <note>A Mac Catalyst app's debug relay socket path past what a Unix socket holds; {why} says its length (its path … is 110 bytes, past the 103 …).</note>
+      </trans-unit>
+      <trans-unit id="NotCarried">
+        <source>What {package} loads of Passenger's could not be put in its container ({folder}): {why}</source>
+        <target state="new">What {package} loads of Passenger's could not be put in its container ({folder}): {why}</target>
+        <note>A Mac Catalyst start could not copy Passenger's files into the app's container, and the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NotCarriedInData">
+        <source>What {package} loads of Passenger's could not be put in its data container ({folder}): {why}</source>
+        <target state="new">What {package} loads of Passenger's could not be put in its data container ({folder}): {why}</target>
+        <note>An iOS simulator start could not copy Passenger's files into the app's data container, and the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NoRelayPort">
+        <source>No port of this Mac could be had for the debug relay</source>
+        <target state="new">No port of this Mac could be had for the debug relay</target>
+        <note>A Debug start on an iOS simulator that found no free port for the debug relay.</note>
+      </trans-unit>
+      <trans-unit id="CarriedOnMacAlone">
+        <source>only a Mac runs an app whose files are carried in</source>
+        <target state="new">only a Mac runs an app whose files are carried in</target>
+        <note>Why Passenger's files could not be carried into an app, said after a colon: the system is not a Mac.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

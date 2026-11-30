@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../ProjectWords.resx">
+    <body>
+      <trans-unit id="RunsOnlyOnWindows">
+        <source>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</source>
+        <target state="new">{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</target>
+        <note>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, forms: Windows Forms, other: both), after its name and "cannot run here:".</note>
+      </trans-unit>
+      <trans-unit id="FilterCannotKeep">
+        <source>{filter} cannot keep {project}: {why}</source>
+        <target state="new">{filter} cannot keep {project}: {why}</target>
+        <note>Why a solution filter's list did not take a project: the JSON edit's own words.</note>
+      </trans-unit>
+      <trans-unit id="FilterCannotLetGo">
+        <source>{filter} cannot let go of {project}: {why}</source>
+        <target state="new">{filter} cannot let go of {project}: {why}</target>
+        <note>Why a solution filter's list did not drop a project: the JSON edit's own words.</note>
+      </trans-unit>
+      <trans-unit id="NameNeeded">
+        <source>A name is needed</source>
+        <target state="new">A name is needed</target>
+        <note>Why a solution folder was not made or renamed: no name was given.</note>
+      </trans-unit>
+      <trans-unit id="NotFolderName">
+        <source>{name} is not a solution folder name</source>
+        <target state="new">{name} is not a solution folder name</target>
+        <note>Why a solution folder was not made or renamed: the name holds a character Visual Studio refuses, or is . or ..</note>
+      </trans-unit>
+      <trans-unit id="NotAFilter">
+        <source>{file} does not read as a solution filter</source>
+        <target state="new">{file} does not read as a solution filter</target>
+        <note>Why a solution filter was not changed: it does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoSolutionFolder">
+        <source>The solution has no folder {folder}</source>
+        <target state="new">The solution has no folder {folder}</target>
+        <note>Why a solution's file was not changed: the solution folder named is not there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyThere">
+        <source>{name} is already there</source>
+        <target state="new">{name} is already there</target>
+        <note>Why a solution folder was not made or renamed: one of that name is there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyInSolution">
+        <source>{project} is already in the solution</source>
+        <target state="new">{project} is already in the solution</target>
+        <note>Why a project was not put in a solution: it is in it.</note>
+      </trans-unit>
+      <trans-unit id="NotInSolution">
+        <source>{project} is not in the solution</source>
+        <target state="new">{project} is not in the solution</target>
+        <note>Why a project was not taken out of a solution: it is not in it.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyInFolder">
+        <source>{file} is already in {folder}</source>
+        <target state="new">{file} is already in {folder}</target>
+        <note>Why a file was not put in a solution folder: it is in it.</note>
+      </trans-unit>
+      <trans-unit id="NotInFolder">
+        <source>{file} is not in {folder}</source>
+        <target state="new">{file} is not in {folder}</target>
+        <note>Why a file was not taken out of a solution folder: it is not in it.</note>
+      </trans-unit>
+      <trans-unit id="NamedAtTop">
+        <source>A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</source>
+        <target state="new">A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</target>
+        <note>Why a project was not put at a .slnx solution's top: another of its file name is there.</note>
+      </trans-unit>
+      <trans-unit id="NamedInFolder">
+        <source>A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</source>
+        <target state="new">A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</target>
+        <note>Why a project was not put in a .slnx solution's folder: another of its file name is there.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyReferences">
+        <source>{project} already references {referenced}</source>
+        <target state="new">{project} already references {referenced}</target>
+        <note>Why a project reference or package was not added: the project references it.</note>
+      </trans-unit>
+      <trans-unit id="ProjectNotXml">
+        <source>the project does not read as XML</source>
+        <target state="new">the project does not read as XML</target>
+        <note>Why a package was not added for some frameworks: the project file does not read.</note>
+      </trans-unit>
+      <trans-unit id="ReferencesForAlready">
+        <source>it references {package} for {framework} already</source>
+        <target state="new">it references {package} for {framework} already</target>
+        <note>Why a package was not added for some frameworks: a framework's group references it.</note>
+      </trans-unit>
+      <trans-unit id="FileNotXml">
+        <source>the file does not read as XML</source>
+        <target state="new">the file does not read as XML</target>
+        <note>Why a property's value was not set where an element sets it: the file does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoGroupSetsAt">
+        <source>no property group sets it at line {line}</source>
+        <target state="new">no property group sets it at line {line}</target>
+        <note>Why a property's value was not set where an element sets it: none sets it at that line.</note>
+      </trans-unit>
+      <trans-unit id="SetUnderCondition">
+        <source>it is set under a condition</source>
+        <target state="new">it is set under a condition</target>
+        <note>Why a property's value was not set where an element sets it: it is set under a condition.</note>
+      </trans-unit>
+      <trans-unit id="SetAsNotVersion">
+        <source>it is set as {value}, not a version</source>
+        <target state="new">it is set as {value}, not a version</target>
+        <note>Why a package's version was not set where an element sets it: it is written as more than a value.</note>
+      </trans-unit>
+      <trans-unit id="SetAsNothing">
+        <source>it is set as nothing, not a version</source>
+        <target state="new">it is set as nothing, not a version</target>
+        <note>Why a package's version was not set where an element sets it: it is empty.</note>
+      </trans-unit>
+      <trans-unit id="DoesNotReference">
+        <source>{project} does not reference {referenced}</source>
+        <target state="new">{project} does not reference {referenced}</target>
+        <note>Why a project reference was not removed: the project does not have it.</note>
+      </trans-unit>
+      <trans-unit id="ImportsAlready">
+        <source>{project} imports {items} already</source>
+        <target state="new">{project} imports {items} already</target>
+        <note>Why a shared project's import was not added: the project imports it.</note>
+      </trans-unit>
+      <trans-unit id="DoesNotImport">
+        <source>{project} does not import {items}</source>
+        <target state="new">{project} does not import {items}</target>
+        <note>Why a shared project's import was not removed: the project does not import it.</note>
+      </trans-unit>
+      <trans-unit id="NotXml">
+        <source>{file} does not read as XML</source>
+        <target state="new">{file} does not read as XML</target>
+        <note>Why a project file was not changed: it does not read.</note>
+      </trans-unit>
+      <trans-unit id="NotProjectFile">
+        <source>{file} is not a project file</source>
+        <target state="new">{file} is not a project file</target>
+        <note>Why a project file was not changed: its root is no Project element.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

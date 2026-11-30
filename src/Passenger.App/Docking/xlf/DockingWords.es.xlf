@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../DockingWords.resx">
+    <body>
+      <trans-unit id="LeftTop">
+        <source>Left Top</source>
+        <target state="new">Left Top</target>
+        <note>A tool window's place: the upper half of the left side, in its Move to menu and where it is dropped.</note>
+      </trans-unit>
+      <trans-unit id="LeftBottom">
+        <source>Left Bottom</source>
+        <target state="new">Left Bottom</target>
+        <note>A tool window's place: the lower half of the left side.</note>
+      </trans-unit>
+      <trans-unit id="RightTop">
+        <source>Right Top</source>
+        <target state="new">Right Top</target>
+        <note>A tool window's place: the upper half of the right side.</note>
+      </trans-unit>
+      <trans-unit id="RightBottom">
+        <source>Right Bottom</source>
+        <target state="new">Right Bottom</target>
+        <note>A tool window's place: the lower half of the right side.</note>
+      </trans-unit>
+      <trans-unit id="BottomLeft">
+        <source>Bottom Left</source>
+        <target state="new">Bottom Left</target>
+        <note>A tool window's place: the left half of the bottom.</note>
+      </trans-unit>
+      <trans-unit id="BottomRight">
+        <source>Bottom Right</source>
+        <target state="new">Bottom Right</target>
+        <note>A tool window's place: the right half of the bottom.</note>
+      </trans-unit>
+      <trans-unit id="ExpandAll">
+        <source>Expand All</source>
+        <target state="new">Expand All</target>
+        <note>The tip of a tool window's header button opening every row of its tree.</note>
+      </trans-unit>
+      <trans-unit id="CollapseAll">
+        <source>Collapse All</source>
+        <target state="new">Collapse All</target>
+        <note>The tip of a tool window's header button closing every row of its tree.</note>
+      </trans-unit>
+      <trans-unit id="Options">
+        <source>Options</source>
+        <target state="new">Options</target>
+        <note>The tip of a tool window's header button opening its menu.</note>
+      </trans-unit>
+      <trans-unit id="Hide">
+        <source>Hide</source>
+        <target state="new">Hide</target>
+        <note>A tool window's header button and menu item putting it away.</note>
+      </trans-unit>
+      <trans-unit id="AutoHide">
+        <source>Auto Hide</source>
+        <target state="new">Auto Hide</target>
+        <note>A tool window's header button, under titled tabs, sending its place's windows to the window's edge.</note>
+      </trans-unit>
+      <trans-unit id="Close">
+        <source>Close</source>
+        <target state="new">Close</target>
+        <note>A tool window's header button and menu item taking it off its stripe.</note>
+      </trans-unit>
+      <trans-unit id="Dock">
+        <source>Dock</source>
+        <target state="new">Dock</target>
+        <note>A tool window's header button and menu item docking it where it was shown over the editors.</note>
+      </trans-unit>
+      <trans-unit id="HiddenToolWindows">
+        <source>Hidden Tool Windows</source>
+        <target state="new">Hidden Tool Windows</target>
+        <note>The tip of the button listing a place's tabs that have no room.</note>
+      </trans-unit>
+      <trans-unit id="MoreToolWindows">
+        <source>More Tool Windows</source>
+        <target state="new">More Tool Windows</target>
+        <note>The tip of a stripe's button listing the windows it has no room for.</note>
+      </trans-unit>
+      <trans-unit id="MoveTo">
+        <source>Move to</source>
+        <target state="new">Move to</target>
+        <note>A tool window's menu of the places it can stand in.</note>
+      </trans-unit>
+      <trans-unit id="ViewMode">
+        <source>View Mode</source>
+        <target state="new">View Mode</target>
+        <note>A tool window's menu of how it is shown.</note>
+      </trans-unit>
+      <trans-unit id="Docked">
+        <source>Dock</source>
+        <target state="new">Dock</target>
+        <note>A tool window's view mode: docked in its place.</note>
+      </trans-unit>
+      <trans-unit id="Floating">
+        <source>Float</source>
+        <target state="new">Float</target>
+        <note>A tool window's view mode: in a window kept over the IDE's.</note>
+      </trans-unit>
+      <trans-unit id="Windowed">
+        <source>Window</source>
+        <target state="new">Window</target>
+        <note>A tool window's view mode: in a window of its own the system manages.</note>
+      </trans-unit>
+      <trans-unit id="InEditor">
+        <source>Editor Tab</source>
+        <target state="new">Editor Tab</target>
+        <note>A tool window's view mode: a tab among the editors.</note>
+      </trans-unit>
+      <trans-unit id="Maximize">
+        <source>Maximize</source>
+        <target state="new">Maximize</target>
+        <note>A tool window's menu item giving it the window's room.</note>
+      </trans-unit>
+      <trans-unit id="RestoreSize">
+        <source>Restore Size</source>
+        <target state="new">Restore Size</target>
+        <note>A maximised tool window's menu item giving it back its own room.</note>
+      </trans-unit>
+      <trans-unit id="LeftEdge">
+        <source>Hidden tool windows, left edge</source>
+        <target state="new">Hidden tool windows, left edge</target>
+        <note>What a screen reader hears entering the left edge's tabs of hidden tool windows.</note>
+      </trans-unit>
+      <trans-unit id="RightEdge">
+        <source>Hidden tool windows, right edge</source>
+        <target state="new">Hidden tool windows, right edge</target>
+        <note>What a screen reader hears entering the right edge's tabs of hidden tool windows.</note>
+      </trans-unit>
+      <trans-unit id="BottomEdge">
+        <source>Hidden tool windows, bottom edge</source>
+        <target state="new">Hidden tool windows, bottom edge</target>
+        <note>What a screen reader hears entering the bottom edge's tabs of hidden tool windows.</note>
+      </trans-unit>
+      <trans-unit id="DropInEditors">
+        <source>{window}: Editor Tab</source>
+        <target state="new">{window}: Editor Tab</target>
+        <note>Where a tool window dragged over the editors goes; {window} is its name.</note>
+      </trans-unit>
+      <trans-unit id="DropIn">
+        <source>{window}: {place}</source>
+        <target state="new">{window}: {place}</target>
+        <note>Where a dragged tool window goes; {window} is its name and {place} the place, as Left Top.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../MobileWords.resx">
+    <body>
+      <trans-unit id="LacksWorkloads">
+        <source>the .NET {count, plural, one {workload} other {workloads}} {workloads}</source>
+        <target state="new">the .NET {count, plural, one {workload} other {workloads}} {workloads}</target>
+        <note>What mobile projects lack, in the banner's sentence: .NET workloads, {workloads} listing them by id.</note>
+      </trans-unit>
+      <trans-unit id="LacksJdk">
+        <source>a JDK (Java {java})</source>
+        <target state="new">a JDK (Java {java})</target>
+        <note>What an Android project lacks, in the banner's sentence: a JDK of the Java version its workload asks.</note>
+      </trans-unit>
+      <trans-unit id="LacksJdkOrLater">
+        <source>a JDK (Java {java} or later)</source>
+        <target state="new">a JDK (Java {java} or later)</target>
+        <note>What an Android project lacks, in the banner's sentence: a JDK, its workload asking no version, so {java} or a later one.</note>
+      </trans-unit>
+      <trans-unit id="LacksAndroidSdk">
+        <source>the Android SDK</source>
+        <target state="new">the Android SDK</target>
+        <note>What an Android project lacks, in the banner's sentence.</note>
+      </trans-unit>
+      <trans-unit id="LacksAndroidPackages">
+        <source>the Android SDK's {packages}</source>
+        <target state="new">the Android SDK's {packages}</target>
+        <note>What an Android project lacks, in the banner's sentence: the SDK's packages, as sdkmanager names them.</note>
+      </trans-unit>
+      <trans-unit id="LacksXcode">
+        <source>Xcode ({why})</source>
+        <target state="new">Xcode ({why})</target>
+        <note>What an Apple project lacks, in the banner's sentence; {why} is the Apple workload's words.</note>
+      </trans-unit>
+      <trans-unit id="XcodeUnchosen">
+        <source>Xcode, which is in {found} but not chosen (sudo xcode-select -s {found})</source>
+        <target state="new">Xcode, which is in {found} but not chosen (sudo xcode-select -s {found})</target>
+        <note>What an Apple project lacks, in the banner's sentence: an Xcode in Applications that none chose; {found} is its path.</note>
+      </trans-unit>
+      <trans-unit id="XcodeIn">
+        <source>Xcode, which is in {found}</source>
+        <target state="new">Xcode, which is in {found}</target>
+        <note>What an Apple project lacks, in the banner's sentence: an Xcode found, which DEVELOPER_DIR keeps from being used.</note>
+      </trans-unit>
+      <trans-unit id="LacksSimulators">
+        <source>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode › Settings › Components, or {commands})</source>
+        <target state="new">the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode › Settings › Components, or {commands})</target>
+        <note>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), and the commands that download them.</note>
+      </trans-unit>
+      <trans-unit id="Needs">
+        <source>{projects} {count, plural, one {needs} other {need}} {lacks}</source>
+        <target state="new">{projects} {count, plural, one {needs} other {need}} {lacks}</target>
+        <note>The banner's sentence of what mobile projects lack; {count} counts the projects, {lacks} lists what they lack.</note>
+      </trans-unit>
+      <trans-unit id="JavaHomeNoJdk">
+        <source>JAVA_HOME names {folder}, where the Android workload finds no JDK</source>
+        <target state="new">JAVA_HOME names {folder}, where the Android workload finds no JDK</target>
+        <note>The banner's sentence where JAVA_HOME names a folder with no JDK the Android workload can use.</note>
+      </trans-unit>
+      <trans-unit id="DeveloperDirNoXcode">
+        <source>DEVELOPER_DIR names {folder}, where the Apple workloads find no Xcode</source>
+        <target state="new">DEVELOPER_DIR names {folder}, where the Apple workloads find no Xcode</target>
+        <note>The banner's sentence where DEVELOPER_DIR names a folder with no Xcode.</note>
+      </trans-unit>
+      <trans-unit id="OnMono">
+        <source>{project} targets {framework}, whose mobile apps run on Mono: Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR</source>
+        <target state="new">{project} targets {framework}, whose mobile apps run on Mono: Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR</target>
+        <note>The banner's sentence of a project whose mobile framework runs its apps on Mono; {version} is the first .NET whose mobile apps run on CoreCLR.</note>
+      </trans-unit>
+      <trans-unit id="AppleOnlyOnMac">
+        <source>{projects} {count, plural, one {builds} other {build}} only on a Mac, with Xcode</source>
+        <target state="new">{projects} {count, plural, one {builds} other {build}} only on a Mac, with Xcode</target>
+        <note>The banner's sentence, off a Mac, of projects whose every app is an Apple platform's.</note>
+      </trans-unit>
+      <trans-unit id="AppleAppsOnlyOnMac">
+        <source>{projects} {count, plural, one {builds} other {build}} for {platforms} only on a Mac, with Xcode</source>
+        <target state="new">{projects} {count, plural, one {builds} other {build}} for {platforms} only on a Mac, with Xcode</target>
+        <note>The banner's sentence, off a Mac, of projects with Apple apps beside others; {platforms} lists those apps' platforms.</note>
+      </trans-unit>
+      <trans-unit id="AndroidOnlyOn">
+        <source>{projects} {count, plural, one {builds} other {build}} for Android only on {builders}: {why}</source>
+        <target state="new">{projects} {count, plural, one {builds} other {build}} for Android only on {builders}: {why}</target>
+        <note>Where projects with an Android app build, off such a machine; {builders} names where Android apps are built, {why} why not here.</note>
+      </trans-unit>
+      <trans-unit id="AndroidBuilders">
+        <source>Windows, a Mac or x64 Linux</source>
+        <target state="new">Windows, a Mac or x64 Linux</target>
+        <note>Where .NET's Android apps are built.</note>
+      </trans-unit>
+      <trans-unit id="AndroidToolsX64">
+        <source>.NET's Android build tools are x64 programs, which {host} does not run</source>
+        <target state="new">.NET's Android build tools are x64 programs, which {host} does not run</target>
+        <note>Why this machine ({host}, Linux on Arm64) builds no Android app.</note>
+      </trans-unit>
+      <trans-unit id="LinuxOn">
+        <source>Linux on {processor}</source>
+        <target state="new">Linux on {processor}</target>
+        <note>This machine as a person names it where it builds no Android app; {processor} is its processor (Arm64).</note>
+      </trans-unit>
+      <trans-unit id="Arm32">
+        <source>32-bit Arm</source>
+        <target state="new">32-bit Arm</target>
+        <note>A 32-bit Arm processor, as the words naming a machine that builds no Android app say it.</note>
+      </trans-unit>
+      <trans-unit id="X86">
+        <source>32-bit x86</source>
+        <target state="new">32-bit x86</target>
+        <note>A 32-bit x86 processor, as the words naming a machine that builds no Android app say it.</note>
+      </trans-unit>
+      <trans-unit id="MovedOne">
+        <source>{moved} in place of {framework}, whose {platform} apps run on Mono (Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR)</source>
+        <target state="new">{moved} in place of {framework}, whose {platform} apps run on Mono (Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR)</target>
+        <note>A mobile head's edit: its framework moved to one whose apps run on CoreCLR; {version} is the first such .NET.</note>
+      </trans-unit>
+      <trans-unit id="MovedMany">
+        <source>{moved} in place of {frameworks}, whose mobile apps run on Mono (Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR)</source>
+        <target state="new">{moved} in place of {frameworks}, whose mobile apps run on Mono (Passenger builds, runs and debugs mobile apps from .NET {version}, on CoreCLR)</target>
+        <note>A mobile project's edit: its frameworks moved to those whose apps run on CoreCLR; {version} is the first such .NET.</note>
+      </trans-unit>
+      <trans-unit id="Raised">
+        <source>{platform} {least} at the least, the least .NET {version}'s {workload} workload builds for, in place of {was} in its project</source>
+        <target state="new">{platform} {least} at the least, the least .NET {version}'s {workload} workload builds for, in place of {was} in its project</target>
+        <note>A mobile head's edit: its least platform version raised to the least its workload builds for.</note>
+      </trans-unit>
+      <trans-unit id="RaisedWithManifest">
+        <source>{platform} {least} at the least, the least .NET {version}'s {workload} workload builds for, in place of {was} in its project and {manifest}</source>
+        <target state="new">{platform} {least} at the least, the least .NET {version}'s {workload} workload builds for, in place of {was} in its project and {manifest}</target>
+        <note>A mobile head's edit: its least platform version raised in its project and its Info.plist; {manifest} names the Info.plist.</note>
+      </trans-unit>
+      <trans-unit id="ManifestCatalyst">
+        <source>macOS {now} as {manifest}'s {key}, Mac Catalyst {building}'s, in place of {was}</source>
+        <target state="new">macOS {now} as {manifest}'s {key}, Mac Catalyst {building}'s, in place of {was}</target>
+        <note>A Mac Catalyst head's edit of its Info.plist: the macOS its Mac Catalyst version runs on.</note>
+      </trans-unit>
+      <trans-unit id="ManifestVersion">
+        <source>{platform} {now} as {manifest}'s {key}, as its project says, in place of {was}</source>
+        <target state="new">{platform} {now} as {manifest}'s {key}, as its project says, in place of {was}</target>
+        <note>An Apple head's edit of its Info.plist: the least version its project says.</note>
+      </trans-unit>
+      <trans-unit id="SceneManifest">
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app</source>
+        <target state="new">a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest its SDK asks for, its app having a delegate of its own.</note>
+      </trans-unit>
+      <trans-unit id="SceneManifestMaui">
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, naming a SceneDelegate of MAUI's MauiUISceneDelegate written beside it</source>
+        <target state="new">a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, naming a SceneDelegate of MAUI's MauiUISceneDelegate written beside it</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest, and the scene delegate written for it.</note>
+      </trans-unit>
+      <trans-unit id="SceneManifestNamed">
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, naming its SceneDelegate</source>
+        <target state="new">a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, naming its SceneDelegate</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest, naming the scene delegate the app has.</note>
+      </trans-unit>
+      <trans-unit id="SceneManifestOwn">
+        <source>a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, and a scene delegate of the app's own ({guide})</source>
+        <target state="new">a scene manifest ({key}) in {manifest}, which the {platform} {sdk} SDK asks of every app, and a scene delegate of the app's own ({guide})</target>
+        <note>An Apple head's edit of its Info.plist: the scene manifest, and a scene delegate the app is to write; {guide} is Apple's guide.</note>
+      </trans-unit>
+      <trans-unit id="EditsAnd">
+        <source>{edits}; and {last}</source>
+        <target state="new">{edits}; and {last}</target>
+        <note>A mobile project's edits listed, the last after and.</note>
+      </trans-unit>
+      <trans-unit id="HeadNeeds">
+        <source>{name} needs {count, plural, one {an edit} other {edits}} to build and run here: {edits}</source>
+        <target state="new">{name} needs {count, plural, one {an edit} other {edits}} to build and run here: {edits}</target>
+        <note>The banner's sentence of a mobile project whose heads need edits to build here.</note>
+      </trans-unit>
+      <trans-unit id="HeadNeedsByHand">
+        <source>{name} needs {count, plural, one {an edit} other {edits}} to build and run here: {edits}. {byHand}</source>
+        <target state="new">{name} needs {count, plural, one {an edit} other {edits}} to build and run here: {edits}. {byHand}</target>
+        <note>The banner's sentence of a mobile project whose heads need edits to build here, and what is left to the person.</note>
+      </trans-unit>
+      <trans-unit id="CatalystByHand">
+        <source>Its {key} {held} is to be the macOS version of Mac Catalyst {building}</source>
+        <target state="new">Its {key} {held} is to be the macOS version of Mac Catalyst {building}</target>
+        <note>What is left to the person of a Mac Catalyst head's edit: Passenger cannot map the version.</note>
+      </trans-unit>
+      <trans-unit id="FrameworksElsewhere">
+        <source>{first, select, yes {Its} other {its}} frameworks {frameworks} are set outside the project's own properties: set {moved} there</source>
+        <target state="new">{first, select, yes {Its} other {its}} frameworks {frameworks} are set outside the project's own properties: set {moved} there</target>
+        <note>What is left to the person of a mobile project's edit; {first} is yes where it begins the sentence.</note>
+      </trans-unit>
+      <trans-unit id="MinimumElsewhere">
+        <source>{first, select, yes {Its} other {its}} {platform} {property} {version} is set outside the project's own properties: set {least} there</source>
+        <target state="new">{first, select, yes {Its} other {its}} {platform} {property} {version} is set outside the project's own properties: set {least} there</target>
+        <note>What is left to the person of a mobile head's edit; {first} is yes where it begins the sentence.</note>
+      </trans-unit>
+      <trans-unit id="KeptWhole">
+        <source>{name}'s Mac Catalyst Debug build keeps .NET's own assemblies whole ({setting}): delete its obj and bin folders before its next build, which fails on what a trimmed one left there</source>
+        <target state="new">{name}'s Mac Catalyst Debug build keeps .NET's own assemblies whole ({setting}): delete its obj and bin folders before its next build, which fails on what a trimmed one left there</target>
+        <note>What Keep .NET's Assemblies Whole in Debug did, and what to do before the next build.</note>
+      </trans-unit>
+      <trans-unit id="IntoOwn">
+        <source>into {own}, for you alone, as the .NET in {root} installs workloads for each user</source>
+        <target state="new">into {own}, for you alone, as the .NET in {root} installs workloads for each user</target>
+        <note>Where a workload install puts the workloads, in an offer or a question, where the .NET installs them for each user.</note>
+      </trans-unit>
+      <trans-unit id="IntoDotnet">
+        <source>into the .NET in {root}</source>
+        <target state="new">into the .NET in {root}</target>
+        <note>Where a workload install puts the workloads, in an offer or a question.</note>
+      </trans-unit>
+      <trans-unit id="GetXcode">
+        <source>Get Xcode</source>
+        <target state="new">Get Xcode</target>
+        <note>The mobile banner's link to Xcode's page, where an Apple project needs it.</note>
+      </trans-unit>
+      <trans-unit id="HideBanner">
+        <source>Hide</source>
+        <target state="new">Hide</target>
+        <note>The mobile banner's link hiding what it says until it says something else.</note>
+      </trans-unit>
+      <trans-unit id="MakingMobileEdits">
+        <source>Making the mobile edits</source>
+        <target state="new">Making the mobile edits</target>
+        <note>What Make the Mobile Edits is doing.</note>
+      </trans-unit>
+      <trans-unit id="MakeMobileEditsCommand">
+        <source>Make the Mobile Edits of {names}</source>
+        <target state="new">Make the Mobile Edits of {names}</target>
+        <note>The name Undo gives Make the Mobile Edits: the projects' names.</note>
+      </trans-unit>
+      <trans-unit id="FileUnread">
+        <source>{file} could not be read</source>
+        <target state="new">{file} could not be read</target>
+        <note>Why a mobile edit was not made: a file it writes could not be read.</note>
+      </trans-unit>
+      <trans-unit id="MobileEditsNotMade">
+        <source>The mobile edits of {names} were not made: {why}</source>
+        <target state="new">The mobile edits of {names} were not made: {why}</target>
+        <note>What Make the Mobile Edits came to when refused.</note>
+      </trans-unit>
+      <trans-unit id="AskingNeedsAgain">
+        <source>Asking what the projects need again</source>
+        <target state="new">Asking what the projects need again</target>
+        <note>What Make the Mobile Edits does once written: asks the projects' needs again.</note>
+      </trans-unit>
+      <trans-unit id="MobileEditsMade">
+        <source>The mobile edits of {names} are made</source>
+        <target state="new">The mobile edits of {names} are made</target>
+        <note>What Make the Mobile Edits came to.</note>
+      </trans-unit>
+      <trans-unit id="MobileEditsLeft">
+        <source>The mobile edits were made, but {names} still {count, plural, one {needs} other {need}} what the banner says</source>
+        <target state="new">The mobile edits were made, but {names} still {count, plural, one {needs} other {need}} what the banner says</target>
+        <note>What Make the Mobile Edits came to where projects still lack what the banner says.</note>
+      </trans-unit>
+      <trans-unit id="KeptSinceRead">
+        <source>{names}, made since the edits were read, {count, plural, one {is kept as it was} other {are kept as they were}}</source>
+        <target state="new">{names}, made since the edits were read, {count, plural, one {is kept as it was} other {are kept as they were}}</target>
+        <note>After what Make the Mobile Edits came to: the SceneDelegate files the person made meanwhile, left as they are.</note>
+      </trans-unit>
+      <trans-unit id="KeepingWhole">
+        <source>Keeping .NET's assemblies whole in {name}'s Debug build</source>
+        <target state="new">Keeping .NET's assemblies whole in {name}'s Debug build</target>
+        <note>What Keep .NET's Assemblies Whole in Debug is doing: the project's name.</note>
+      </trans-unit>
+      <trans-unit id="KeepWholeCommand">
+        <source>Keep .NET's Assemblies Whole in {name}'s Debug Build</source>
+        <target state="new">Keep .NET's Assemblies Whole in {name}'s Debug Build</target>
+        <note>The name Undo gives Keep .NET's Assemblies Whole in Debug.</note>
+      </trans-unit>
+      <trans-unit id="SetsLinkItself">
+        <source>{name} sets {property} itself: set None there for its Mac Catalyst head's Debug build</source>
+        <target state="new">{name} sets {property} itself: set None there for its Mac Catalyst head's Debug build</target>
+        <note>Why Keep .NET's Assemblies Whole in Debug changed nothing: the project sets MtouchLink (the property) itself.</note>
+      </trans-unit>
+      <trans-unit id="DebugBuildLeft">
+        <source>{name}'s Debug build was left as it was: {why}</source>
+        <target state="new">{name}'s Debug build was left as it was: {why}</target>
+        <note>What Keep .NET's Assemblies Whole in Debug came to when refused.</note>
+      </trans-unit>
+      <trans-unit id="AskingToInstallWorkloads">
+        <source>Asking to install the .NET workloads</source>
+        <target state="new">Asking to install the .NET workloads</target>
+        <note>What Install Workloads is doing while it asks the person.</note>
+      </trans-unit>
+      <trans-unit id="InstallingWorkloads">
+        <source>Installing the .NET {count, plural, one {workload} other {workloads}} {names}</source>
+        <target state="new">Installing the .NET {count, plural, one {workload} other {workloads}} {names}</target>
+        <note>What Install Workloads is doing: the workloads' ids.</note>
+      </trans-unit>
+      <trans-unit id="InstallWorkloadsTitle">
+        <source>Install the .NET {count, plural, one {workload} other {workloads}} {names}?</source>
+        <target state="new">Install the .NET {count, plural, one {workload} other {workloads}} {names}?</target>
+        <note>The title of Install Workloads' question.</note>
+      </trans-unit>
+      <trans-unit id="InstallWorkloadsAsked">
+        <source>Passenger runs {command}, which downloads them from NuGet and installs them {into}. {projects} then {count, plural, one {loads} other {load}} again.</source>
+        <target state="new">Passenger runs {command}, which downloads them from NuGet and installs them {into}. {projects} then {count, plural, one {loads} other {load}} again.</target>
+        <note>Install Workloads' question: the command it runs, where the workloads go (into the .NET at a folder, or the person's own folder), and the projects loaded again after.</note>
+      </trans-unit>
+      <trans-unit id="InstallAnswer">
+        <source>Install</source>
+        <target state="new">Install</target>
+        <note>The button installing the .NET workloads asked about.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsNotInstalled">
+        <source>The .NET {count, plural, one {workload} other {workloads}} {names} {count, plural, one {was} other {were}} not installed</source>
+        <target state="new">The .NET {count, plural, one {workload} other {workloads}} {names} {count, plural, one {was} other {were}} not installed</target>
+        <note>What Install Workloads came to when the person declined.</note>
+      </trans-unit>
+      <trans-unit id="InstallingWorkloadSet">
+        <source>This .NET has no workload set installed: installing its newest first (dotnet workload update)</source>
+        <target state="new">This .NET has no workload set installed: installing its newest first (dotnet workload update)</target>
+        <note>What Install Workloads is doing on a .NET with no workload set.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadInstallStopped">
+        <source>The install of the .NET {count, plural, one {workload} other {workloads}} {names} was stopped</source>
+        <target state="new">The install of the .NET {count, plural, one {workload} other {workloads}} {names} was stopped</target>
+        <note>What Install Workloads came to when stopped.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsNoRoom">
+        <source>The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed: its downloads found no room left in {folder}. Make room there and install again</source>
+        <target state="new">The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed: its downloads found no room left in {folder}. Make room there and install again</target>
+        <note>What Install Workloads came to when the downloads' folder filled.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsNotInstalledWhy">
+        <source>The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed ({code}): {why}</source>
+        <target state="new">The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed ({code}): {why}</target>
+        <note>What Install Workloads came to when dotnet failed: its exit code said, and its first error or last line.</note>
+      </trans-unit>
+      <trans-unit id="LoadingProjectsAgain">
+        <source>Loading the projects again</source>
+        <target state="new">Loading the projects again</target>
+        <note>What an install does once done: loads the projects again.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsStillLacked">
+        <source>dotnet workload install ended, but the projects still lack {names}</source>
+        <target state="new">dotnet workload install ended, but the projects still lack {names}</target>
+        <note>What Install Workloads came to where the projects still lack workloads.</note>
+      </trans-unit>
+      <trans-unit id="WorkloadsInstalled">
+        <source>The .NET {count, plural, one {workload} other {workloads}} {names} {count, plural, one {is} other {are}} installed: the projects loaded again</source>
+        <target state="new">The .NET {count, plural, one {workload} other {workloads}} {names} {count, plural, one {is} other {are}} installed: the projects loaded again</target>
+        <note>What Install Workloads came to.</note>
+      </trans-unit>
+      <trans-unit id="ReadingLicences">
+        <source>Reading the Android SDK's licences</source>
+        <target state="new">Reading the Android SDK's licences</target>
+        <note>What Install Android SDK and Java is doing first.</note>
+      </trans-unit>
+      <trans-unit id="LicencesUnread">
+        <source>Nothing was installed: Google's licences of the Android SDK could not be read ({why})</source>
+        <target state="new">Nothing was installed: Google's licences of the Android SDK could not be read ({why})</target>
+        <note>What Install Android SDK and Java came to when the licences could not be fetched.</note>
+      </trans-unit>
+      <trans-unit id="OpenJdk">
+        <source>Microsoft's build of OpenJDK {version} (GPL-2.0 with the Classpath Exception)</source>
+        <target state="new">Microsoft's build of OpenJDK {version} (GPL-2.0 with the Classpath Exception)</target>
+        <note>What Install Android SDK and Java downloads: the JDK of the version the workload asks.</note>
+      </trans-unit>
+      <trans-unit id="OpenJdkOrLater">
+        <source>Microsoft's build of OpenJDK {version} or later (GPL-2.0 with the Classpath Exception)</source>
+        <target state="new">Microsoft's build of OpenJDK {version} or later (GPL-2.0 with the Classpath Exception)</target>
+        <note>What Install Android SDK and Java downloads: the JDK of the version the workload asks, or later.</note>
+      </trans-unit>
+      <trans-unit id="AndroidInstallAsked">
+        <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {licence} other {licences}} of the Android SDK, below.</source>
+        <target state="new">Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {licence} other {licences}} of the Android SDK, below.</target>
+        <note>Install Android SDK and Java's question, the licences shown under it.</note>
+      </trans-unit>
+      <trans-unit id="AndroidInstallWithJdkAsked">
+        <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {licence} other {licences}} of the Android SDK, below.</source>
+        <target state="new">Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {licence} other {licences}} of the Android SDK, below.</target>
+        <note>Install Android SDK and Java's question where it installs a JDK too, the licences shown under it.</note>
+      </trans-unit>
+      <trans-unit id="AskingToAcceptLicences">
+        <source>Asking to accept the Android SDK's licences</source>
+        <target state="new">Asking to accept the Android SDK's licences</target>
+        <note>What Install Android SDK and Java is doing while it asks the person.</note>
+      </trans-unit>
+      <trans-unit id="AcceptLicencesTitle">
+        <source>Accept the Android SDK's Licences?</source>
+        <target state="new">Accept the Android SDK's Licences?</target>
+        <note>The title of Install Android SDK and Java's question.</note>
+      </trans-unit>
+      <trans-unit id="LicencesDeclined">
+        <source>The Android SDK's licences were not accepted, so nothing was installed</source>
+        <target state="new">The Android SDK's licences were not accepted, so nothing was installed</target>
+        <note>What Install Android SDK and Java came to when declined.</note>
+      </trans-unit>
+      <trans-unit id="Installing">
+        <source>Installing {what}</source>
+        <target state="new">Installing {what}</target>
+        <note>What Install Android SDK and Java is doing.</note>
+      </trans-unit>
+      <trans-unit id="AndroidInstallStopped">
+        <source>The Android SDK's install was stopped</source>
+        <target state="new">The Android SDK's install was stopped</target>
+        <note>What Install Android SDK and Java came to when stopped.</note>
+      </trans-unit>
+      <trans-unit id="AndroidNotInstalled">
+        <source>The Android SDK could not be installed ({code}): {why}</source>
+        <target state="new">The Android SDK could not be installed ({code}): {why}</target>
+        <note>What Install Android SDK and Java came to when the installer failed.</note>
+      </trans-unit>
+      <trans-unit id="AndroidStillNeeds">
+        <source>The Android workload's installer ended, but {project} still needs what the banner says</source>
+        <target state="new">The Android workload's installer ended, but {project} still needs what the banner says</target>
+        <note>What Install Android SDK and Java came to where the project still lacks something.</note>
+      </trans-unit>
+      <trans-unit id="AndroidInstalled">
+        <source>{what} {count, plural, one {is} other {are}} installed: the projects loaded again</source>
+        <target state="new">{what} {count, plural, one {is} other {are}} installed: the projects loaded again</target>
+        <note>What Install Android SDK and Java came to.</note>
+      </trans-unit>
+      <trans-unit id="AcceptAndInstall">
+        <source>Accept and Install</source>
+        <target state="new">Accept and Install</target>
+        <note>The button accepting the Android SDK's licences and installing.</note>
+      </trans-unit>
+      <trans-unit id="Decline">
+        <source>Decline</source>
+        <target state="new">Decline</target>
+        <note>The button declining the Android SDK's licences.</note>
+      </trans-unit>
+      <trans-unit id="SaidNothing">
+        <source>it said nothing</source>
+        <target state="new">it said nothing</target>
+        <note>Why an install failed where its program wrote nothing.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

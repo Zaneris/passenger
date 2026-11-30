@@ -1,0 +1,2053 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../DebuggerWords.resx">
+    <body>
+      <trans-unit id="NothingDebugged">
+        <source>Nothing is being debugged</source>
+        <target state="new">Nothing is being debugged</target>
+        <note>Why a debugger action can't act: no program is being debugged. Said alike by the debugger's answer and the window's refusal.</note>
+      </trans-unit>
+      <trans-unit id="NotAMember">
+        <source>A data breakpoint watches a field or property of an object, or an element of an array, and this is neither</source>
+        <target state="new">A data breakpoint watches a field or property of an object, or an element of an array, and this is neither</target>
+        <note>Why a data breakpoint can't be set on a value: it is a local, a watch or a result, not a member of another.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionClosed">
+        <source>the connection is closed</source>
+        <target state="new">the connection is closed</target>
+        <note>Why a request to the debugger, or from it, failed: the conversation between the window and the debugger has ended.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionEnded">
+        <source>the connection closed</source>
+        <target state="new">the connection closed</target>
+        <note>Why the requests still waiting failed: the conversation between the window and the debugger ended as they waited.</note>
+      </trans-unit>
+      <trans-unit id="RequestNotSupported">
+        <source>Request ''{command}'' is not supported.</source>
+        <target state="new">Request ''{command}'' is not supported.</target>
+        <note>The debugger's answer to a request it does not take; {command} is the protocol's request name, as written.</note>
+      </trans-unit>
+      <trans-unit id="Failed">
+        <source>failed</source>
+        <target state="new">failed</target>
+        <note>What a failed request is said to have come to where the debugger gave no reason.</note>
+      </trans-unit>
+      <trans-unit id="HitCountUnread">
+        <source>The hit count "{written}" is not one the debugger can read: a hit count is a number from 1, alone or after == (equal to), &gt; (greater than), &gt;= (greater than or equal to), &lt; (less than), &lt;= (less than or equal to) or % (multiple of).</source>
+        <target state="new">The hit count "{written}" is not one the debugger can read: a hit count is a number from 1, alone or after == (equal to), &gt; (greater than), &gt;= (greater than or equal to), &lt; (less than), &lt;= (less than or equal to) or % (multiple of).</target>
+        <note>Why a breakpoint is refused: its hit count, {written} as the person typed it, does not read; the symbols stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ConditionUnreadStopped">
+        <source>The condition ''{condition}'' could not be evaluated, so {named} stopped: {why}</source>
+        <target state="new">The condition ''{condition}'' could not be evaluated, so {named} stopped: {why}</target>
+        <note>A breakpoint's word once a hit's condition could not be told: {condition} as written, {named} the breakpoint as ConditionUnreadStopped names it (the breakpoint, the breakpoint on …), {why} the evaluation's failure.</note>
+      </trans-unit>
+      <trans-unit id="ConditionUnreadSnapshot">
+        <source>The condition ''{condition}'' could not be evaluated, so a snapshot was taken: {why}</source>
+        <target state="new">The condition ''{condition}'' could not be evaluated, so a snapshot was taken: {why}</target>
+        <note>A snapshot point's word once a hit's condition could not be told: {condition} as written, {why} the evaluation's failure.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLimitReached">
+        <source>Took its {limit, plural, one {# snapshot} other {# snapshots}}, so its later hits pass by until debugging starts again</source>
+        <target state="new">Took its {limit, plural, one {# snapshot} other {# snapshots}}, so its later hits pass by until debugging starts again</target>
+        <note>A snapshot point once it has taken as many snapshots as it was given.</note>
+      </trans-unit>
+      <trans-unit id="LogBraceMisread">
+        <source>A brace in a log message is written \'{' or \'}', not "{doubled}": braces hold an expression read at each hit, as in count is '{count}'.</source>
+        <target state="new">A brace in a log message is written \'{' or \'}', not "{doubled}": braces hold an expression read at each hit, as in count is '{count}'.</target>
+        <note>Why a tracepoint's message is refused: {doubled} is a brace written twice; the backslashes, braces and count is {count} stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NoModuleYet">
+        <source>No module loaded yet holds this file's code: the breakpoint binds as one loads</source>
+        <target state="new">No module loaded yet holds this file's code: the breakpoint binds as one loads</target>
+        <note>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</note>
+      </trans-unit>
+      <trans-unit id="NoCode">
+        <source>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</source>
+        <target state="new">Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</target>
+        <note>Why a breakpoint will not be hit: its line has no code in the program as built.</note>
+      </trans-unit>
+      <trans-unit id="PassedOverByJustMyCode">
+        <source>Its method is marked [DebuggerStepThrough], [DebuggerNonUserCode] or [DebuggerHidden], which Just My Code passes over: turn Just My Code off to stop there</source>
+        <target state="new">Its method is marked [DebuggerStepThrough], [DebuggerNonUserCode] or [DebuggerHidden], which Just My Code passes over: turn Just My Code off to stop there</target>
+        <note>Why a breakpoint will not be hit: Just My Code passes over its method; the attribute names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="Decompiling">
+        <source>Decompiling {assembly}</source>
+        <target state="new">Decompiling {assembly}</target>
+        <note>The debugger's long work, shown while it lasts: an assembly that ships no symbols decompiled to show its code; {assembly} its name as written (System.Private.CoreLib).</note>
+      </trans-unit>
+      <trans-unit id="FetchingSymbols">
+        <source>Downloading the symbols of {assembly}</source>
+        <target state="new">Downloading the symbols of {assembly}</target>
+        <note>The debugger's long work, shown while it lasts: an assembly's symbols downloaded from a symbol server the person allows, to show its code; {assembly} its name as written (Newtonsoft.Json).</note>
+      </trans-unit>
+      <trans-unit id="NoSourceHeld">
+        <source>The debugger holds no text of this document: its module was unloaded or its symbols carry none</source>
+        <target state="new">The debugger holds no text of this document: its module was unloaded or its symbols carry none</target>
+        <note>Why a library document's text was not given: the reference the debugger gave no longer names text it holds.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBind">
+        <source>The debugger could not bind it: {why}</source>
+        <target state="new">The debugger could not bind it: {why}</target>
+        <note>Why a breakpoint will not be hit: binding it failed; {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="FunctionBindFailed">
+        <source>Error binding function breakpoint: {why}</source>
+        <target state="new">Error binding function breakpoint: {why}</target>
+        <note>Why a method breakpoint will not be hit: binding it failed; {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="NoMatchingFunction">
+        <source>The breakpoint will not currently be hit. No matching function has been loaded.</source>
+        <target state="new">The breakpoint will not currently be hit. No matching function has been loaded.</target>
+        <note>Why a breakpoint will not be hit yet: the method holding it has not loaded.</note>
+      </trans-unit>
+      <trans-unit id="NotProcessed">
+        <source>Breakpoint has not been processed by the debugger.</source>
+        <target state="new">Breakpoint has not been processed by the debugger.</target>
+        <note>A breakpoint set before the program is there: it binds once the program loads its code.</note>
+      </trans-unit>
+      <trans-unit id="NoFunctionMatches">
+        <source>No functions matching ''{name}'' were found.</source>
+        <target state="new">No functions matching ''{name}'' were found.</target>
+        <note>Why a method breakpoint will not be hit: no loaded method has the name, {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="FunctionNameEmpty">
+        <source>Function name cannot be empty.</source>
+        <target state="new">Function name cannot be empty.</target>
+        <note>Why a method breakpoint is refused: it names no method.</note>
+      </trans-unit>
+      <trans-unit id="ParametersNotClosed">
+        <source>The function parameter list is not closed.</source>
+        <target state="new">The function parameter list is not closed.</target>
+        <note>Why a method breakpoint is refused: its parameter list has no closing parenthesis.</note>
+      </trans-unit>
+      <trans-unit id="GenericNotClosed">
+        <source>Generic name ''{name}'' is not closed.</source>
+        <target state="new">Generic name ''{name}'' is not closed.</target>
+        <note>Why a method breakpoint is refused: a generic name, {name} as written, has no closing angle bracket.</note>
+      </trans-unit>
+      <trans-unit id="GenericTypeNotClosed">
+        <source>Generic type ''{name}'' is not closed.</source>
+        <target state="new">Generic type ''{name}'' is not closed.</target>
+        <note>Why a method breakpoint is refused: a generic parameter type, {name} as written, has no closing angle bracket.</note>
+      </trans-unit>
+      <trans-unit id="UnexpectedAngle">
+        <source>Unexpected ''&gt;''.</source>
+        <target state="new">Unexpected ''&gt;''.</target>
+        <note>Why a method breakpoint is refused: an angle bracket closes nothing.</note>
+      </trans-unit>
+      <trans-unit id="NameOrParameterMissing">
+        <source>A name or parameter is missing.</source>
+        <target state="new">A name or parameter is missing.</target>
+        <note>Why a method breakpoint is refused: a dot or a comma has nothing after it.</note>
+      </trans-unit>
+      <trans-unit id="NotAParameterType">
+        <source>''{written}'' is not a parameter's type.</source>
+        <target state="new">''{written}'' is not a parameter's type.</target>
+        <note>Why a method breakpoint is refused: {written}, among its parameters, names no type.</note>
+      </trans-unit>
+      <trans-unit id="NotAnArrayType">
+        <source>Array type ''{written}'' is not a type and its rank.</source>
+        <target state="new">Array type ''{written}'' is not a type and its rank.</target>
+        <note>Why a method breakpoint is refused: {written}, among its parameters, is no array type.</note>
+      </trans-unit>
+      <trans-unit id="TupleNotClosed">
+        <source>Tuple type ''{written}'' is not closed.</source>
+        <target state="new">Tuple type ''{written}'' is not closed.</target>
+        <note>Why a method breakpoint is refused: a tuple type among its parameters, {written}, has no closing parenthesis.</note>
+      </trans-unit>
+      <trans-unit id="TupleTooShort">
+        <source>Tuple type ''{written}'' has fewer than two elements.</source>
+        <target state="new">Tuple type ''{written}'' has fewer than two elements.</target>
+        <note>Why a method breakpoint is refused: a tuple type among its parameters, {written}, has one element.</note>
+      </trans-unit>
+      <trans-unit id="ConditionTooDeep">
+        <source>The condition nests deeper than the debugger reads.</source>
+        <target state="new">The condition nests deeper than the debugger reads.</target>
+        <note>Why a breakpoint is refused: its condition nests too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="LambdaInCondition">
+        <source>Lambda expressions are not supported in breakpoint conditions.</source>
+        <target state="new">Lambda expressions are not supported in breakpoint conditions.</target>
+        <note>Why a breakpoint is refused: its condition holds a lambda.</note>
+      </trans-unit>
+      <trans-unit id="ConditionNotABool">
+        <source>it is not a bool</source>
+        <target state="new">it is not a bool</target>
+        <note>Why a breakpoint's condition could not be told: its value is not true or false; bool is C#'s keyword.</note>
+      </trans-unit>
+      <trans-unit id="TheBreakpoint">
+        <source>the breakpoint</source>
+        <target state="new">the breakpoint</target>
+        <note>A line or method breakpoint, as ConditionUnreadStopped names it.</note>
+      </trans-unit>
+      <trans-unit id="TheBreakpointOn">
+        <source>the breakpoint on {thrown}</source>
+        <target state="new">the breakpoint on {thrown}</target>
+        <note>An exception breakpoint, as ConditionUnreadStopped names it; {thrown} the exception's type.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLimitOutOfRange">
+        <source>A snapshot point takes from 1 to {most, number} snapshots, not {asked, number}.</source>
+        <target state="new">A snapshot point takes from 1 to {most, number} snapshots, not {asked, number}.</target>
+        <note>Why a snapshot point is refused: its limit, {asked}, is out of range.</note>
+      </trans-unit>
+      <trans-unit id="ExpressionTooDeep">
+        <source>The expression {expression} nests deeper than the debugger reads.</source>
+        <target state="new">The expression {expression} nests deeper than the debugger reads.</target>
+        <note>Why a snapshot point is refused: one of its expressions, {expression} as written, nests too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="ExpressionNestedTooDeep">
+        <source>The expression nests deeper than the debugger reads</source>
+        <target state="new">The expression nests deeper than the debugger reads</target>
+        <note>Why an expression is not evaluated: it nests too deeply to read.</note>
+      </trans-unit>
+      <trans-unit id="AddressNotCompiled">
+        <source>The address expression could not be compiled</source>
+        <target state="new">The address expression could not be compiled</target>
+        <note>Why the memory view goes to no address: what was typed does not compile.</note>
+      </trans-unit>
+      <trans-unit id="AddressNull">
+        <source>The address expression resolved to null</source>
+        <target state="new">The address expression resolved to null</target>
+        <note>Why the memory view goes to no address: what was typed is null.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationError">
+        <source>error: {why}</source>
+        <target state="new">error: {why}</target>
+        <note>A value that could not be read, as its row shows it: {why} the compiler's errors, the debugger's refusal or what the program threw.</note>
+      </trans-unit>
+      <trans-unit id="NotEvaluated">
+        <source>Not evaluated: the program went on</source>
+        <target state="new">Not evaluated: the program went on</target>
+        <note>Why a value was not read: the program went on before its evaluation ran or ended.</note>
+      </trans-unit>
+      <trans-unit id="NeedsThreads">
+        <source>it probably needs another thread to run, which stays paused while it does</source>
+        <target state="new">it probably needs another thread to run, which stays paused while it does</target>
+        <note>Why an evaluation run with the other threads held may not end, after what came of it.</note>
+      </trans-unit>
+      <trans-unit id="HeldUnfinishedOnThread">
+        <source>An evaluation that could not be stopped is held unfinished on this thread, so no other can run on it until it returns: {needs}</source>
+        <target state="new">An evaluation that could not be stopped is held unfinished on this thread, so no other can run on it until it returns: {needs}</target>
+        <note>Why an evaluation does not run: one before it on the thread is still held; {needs} is NeedsThreads.</note>
+      </trans-unit>
+      <trans-unit id="WentOnBeforeEvaluationEnded">
+        <source>The program went on before the evaluation ended</source>
+        <target state="new">The program went on before the evaluation ended</target>
+        <note>Why a value was not read: the program went on while its evaluation ran.</note>
+      </trans-unit>
+      <trans-unit id="AnEvaluation">
+        <source>an evaluation</source>
+        <target state="new">an evaluation</target>
+        <note>An evaluation whose method is not known, as ImplicitOffStopped and ImplicitOffHeld name it.</note>
+      </trans-unit>
+      <trans-unit id="TheEvaluationOf">
+        <source>the evaluation of {method}</source>
+        <target state="new">the evaluation of {method}</target>
+        <note>An evaluation, as ImplicitOffStopped and ImplicitOffHeld name it; {method} the method it ran, as the call stack names it.</note>
+      </trans-unit>
+      <trans-unit id="ImplicitOffStopped">
+        <source>Implicit evaluation is disabled: {evaluation} took longer than {limit} and was stopped. It is enabled again once the program runs on</source>
+        <target state="new">Implicit evaluation is disabled: {evaluation} took longer than {limit} and was stopped. It is enabled again once the program runs on</target>
+        <note>Why values that run code are not read: {evaluation} (AnEvaluation, TheEvaluationOf) ran past its time, {limit}, and was stopped.</note>
+      </trans-unit>
+      <trans-unit id="ImplicitOffHeld">
+        <source>Implicit evaluation is disabled: {evaluation} took longer than {limit} and is held unfinished. It is enabled again once the program runs on</source>
+        <target state="new">Implicit evaluation is disabled: {evaluation} took longer than {limit} and is held unfinished. It is enabled again once the program runs on</target>
+        <note>Why values that run code are not read: {evaluation} (AnEvaluation, TheEvaluationOf) ran past its time, {limit}, and could not be stopped.</note>
+      </trans-unit>
+      <trans-unit id="TookLonger">
+        <source>The evaluation took longer than {limit}</source>
+        <target state="new">The evaluation took longer than {limit}</target>
+        <note>How an evaluation past its time begins to be said, {limit} its time.</note>
+      </trans-unit>
+      <trans-unit id="TookLongerWithThreads">
+        <source>The evaluation took longer than {limit} with every thread let go</source>
+        <target state="new">The evaluation took longer than {limit} with every thread let go</target>
+        <note>How an evaluation run with every thread let go, past its time, begins to be said, {limit} its time.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationStopped">
+        <source>{took} and was stopped</source>
+        <target state="new">{took} and was stopped</target>
+        <note>An evaluation past its time that was stopped; {took} is TookLonger or TookLongerWithThreads.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationNotStopped">
+        <source>{took} and could not be stopped, as {why}, so it is held unfinished until the program runs on</source>
+        <target state="new">{took} and could not be stopped, as {why}, so it is held unfinished until the program runs on</target>
+        <note>An evaluation past its time that could not be stopped; {took} is TookLonger or TookLongerWithThreads, {why} the reason (NoAbort…, AbortNotTaken, NotHeldToLook).</note>
+      </trans-unit>
+      <trans-unit id="NeedingThreads">
+        <source>{stopped}: {needs}</source>
+        <target state="new">{stopped}: {needs}</target>
+        <note>An evaluation past its time with the other threads held: {stopped} what came of it (EvaluationStopped, EvaluationNotStopped), {needs} NeedsThreads.</note>
+      </trans-unit>
+      <trans-unit id="AbortNotTaken">
+        <source>the abort asked of it has not taken</source>
+        <target state="new">the abort asked of it has not taken</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NotHeldToLook">
+        <source>the program could not be held to look at it</source>
+        <target state="new">the program could not be held to look at it</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortInHandler">
+        <source>it runs a catch or finally block</source>
+        <target state="new">it runs a catch or finally block</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortFramesUnread">
+        <source>its frames could not be read</source>
+        <target state="new">its frames could not be read</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortStateUnread">
+        <source>its state could not be read</source>
+        <target state="new">its state could not be read</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortWaits">
+        <source>it waits</source>
+        <target state="new">it waits</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="NoAbortOutsideManagedCode">
+        <source>it runs outside managed code</source>
+        <target state="new">it runs outside managed code</target>
+        <note>Why an evaluation past its time could not be stopped, after EvaluationNotStopped's as.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationMismatched">
+        <source>The evaluation's end was another evaluation's</source>
+        <target state="new">The evaluation's end was another evaluation's</target>
+        <note>Why a value was not read: the runtime ended an evaluation the debugger did not ask for.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationThrewNothing">
+        <source>The evaluation threw, but the runtime gave no exception</source>
+        <target state="new">The evaluation threw, but the runtime gave no exception</target>
+        <note>Why a value was not read: the program threw, and the runtime gave no exception to read.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationThrew">
+        <source>Evaluation threw {type}: {message}</source>
+        <target state="new">Evaluation threw {type}: {message}</target>
+        <note>Why a value was not read: the code it ran threw; {type} and {message} are the program's, as it wrote them.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationThrewType">
+        <source>Evaluation threw {type}</source>
+        <target state="new">Evaluation threw {type}</target>
+        <note>Why a value was not read: the code it ran threw; {type} is the program's, as it wrote it.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationInOptimizedCode">
+        <source>Cannot evaluate expression because the code of the current method is optimized</source>
+        <target state="new">Cannot evaluate expression because the code of the current method is optimized</target>
+        <note>Why a value was not read: the runtime runs no evaluation in optimized code.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationAtUnsafePoint">
+        <source>Cannot evaluate expression because a thread is stopped at a point where garbage collection is impossible, possibly because the code is optimized</source>
+        <target state="new">Cannot evaluate expression because a thread is stopped at a point where garbage collection is impossible, possibly because the code is optimized</target>
+        <note>Why a value was not read: the runtime runs no evaluation where a thread is stopped.</note>
+      </trans-unit>
+      <trans-unit id="EvaluationWhereStopped">
+        <source>Cannot evaluate expression where the thread is stopped: {why}</source>
+        <target state="new">Cannot evaluate expression where the thread is stopped: {why}</target>
+        <note>Why a value was not read: the runtime refused to run an evaluation; {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="ExpressionTookTooLong">
+        <source>The expression took too long to evaluate: it was stopped after {limit}</source>
+        <target state="new">The expression took too long to evaluate: it was stopped after {limit}</target>
+        <note>Why a value was not read: the expression ran past its time, {limit}.</note>
+      </trans-unit>
+      <trans-unit id="HeldUnfinishedNotReturned">
+        <source>The evaluation held unfinished on this thread has not returned {limit} after every thread was let go, so no other can run on it until it does</source>
+        <target state="new">The evaluation held unfinished on this thread has not returned {limit} after every thread was let go, so no other can run on it until it does</target>
+        <note>Why an evaluation does not run with every thread let go: the one held on its thread did not return within {limit}.</note>
+      </trans-unit>
+      <trans-unit id="NoCurrentException">
+        <source>No current exception is available</source>
+        <target state="new">No current exception is available</target>
+        <note>Why $exception has no value: the thread is not stopped at an exception; $exception stays as written.</note>
+      </trans-unit>
+      <trans-unit id="NoReturnedValue">
+        <source>No call has returned a value since the last step</source>
+        <target state="new">No call has returned a value since the last step</target>
+        <note>Why $ReturnValue has no value: no call returned since the last step; $ReturnValue stays as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedABreakpoint">
+        <source>a breakpoint</source>
+        <target state="new">a breakpoint</target>
+        <note>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning.</note>
+      </trans-unit>
+      <trans-unit id="PassedABreak">
+        <source>a Debugger.Break()</source>
+        <target state="new">a Debugger.Break()</target>
+        <note>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning; Debugger.Break() stays as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedAStop">
+        <source>a stop</source>
+        <target state="new">a stop</target>
+        <note>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning.</note>
+      </trans-unit>
+      <trans-unit id="PassedAnException">
+        <source>an exception ({thrown})</source>
+        <target state="new">an exception ({thrown})</target>
+        <note>What another thread passed over while an evaluation ran with every thread let go, listed in PassedOverWhileRunning; {thrown} the exception's type.</note>
+      </trans-unit>
+      <trans-unit id="PassedOverWhileRunning">
+        <source>While it ran with every thread let go, other threads passed over {passed}, which did not stop</source>
+        <target state="new">While it ran with every thread let go, other threads passed over {passed}, which did not stop</target>
+        <note>What an evaluation run with every thread let go says beside its value: {passed} lists what the other threads passed over.</note>
+      </trans-unit>
+      <trans-unit id="RecordingRunsNoCode">
+        <source>Not read: a recording runs none of the program's code</source>
+        <target state="new">Not read: a recording runs none of the program's code</target>
+        <note>Why a value a recording would run code to read is not read: a getter, a ToString, a debugger view.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotRunsNoCode">
+        <source>Not read: a snapshot runs none of the program's code</source>
+        <target state="new">Not read: a snapshot runs none of the program's code</target>
+        <note>Why a value a snapshot would run code to read is not read: a getter, a ToString, a debugger view.</note>
+      </trans-unit>
+      <trans-unit id="DataBreakpointsOnWindowsX64">
+        <source>Data breakpoints are only available on Windows x64, the one system whose .NET runtime supports them; this is {system} on {processor}</source>
+        <target state="new">Data breakpoints are only available on Windows x64, the one system whose .NET runtime supports them; this is {system} on {processor}</target>
+        <note>Why no data breakpoint can be set: the debugger runs elsewhere; {system} (macOS, Linux) and {processor} (Arm64) as the system names them.</note>
+      </trans-unit>
+      <trans-unit id="DataWhileRunning">
+        <source>The program is running: a data breakpoint is set on a value where it is paused</source>
+        <target state="new">The program is running: a data breakpoint is set on a value where it is paused</target>
+        <note>Why a data breakpoint can't be set now: the program runs.</note>
+      </trans-unit>
+      <trans-unit id="FromEarlierStop">
+        <source>This value is from an earlier stop, and the program has run on since</source>
+        <target state="new">This value is from an earlier stop, and the program has run on since</target>
+        <note>Why a value can't be acted on: it was read at a stop the program has gone on from.</note>
+      </trans-unit>
+      <trans-unit id="DataNotStatic">
+        <source>Static fields and properties are not supported</source>
+        <target state="new">Static fields and properties are not supported</target>
+        <note>Why a data breakpoint can't watch a value: it is static.</note>
+      </trans-unit>
+      <trans-unit id="DataInDebuggerView">
+        <source>These are the members its debugger view shows; its own are under {rawView}</source>
+        <target state="new">These are the members its debugger view shows; its own are under {rawView}</target>
+        <note>Why a data breakpoint can't watch a value: it is a debugger view's; {rawView} is the row holding the object's own members, as named.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotRead">
+        <source>The debugger could not read {name}: {why}</source>
+        <target state="new">The debugger could not read {name}: {why}</target>
+        <note>Why a value can't be acted on: reading it failed; {name} as named, {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="DataNotInStruct">
+        <source>Fields and properties of structs are not supported</source>
+        <target state="new">Fields and properties of structs are not supported</target>
+        <note>Why a data breakpoint can't watch a value: it is in a struct.</note>
+      </trans-unit>
+      <trans-unit id="DataCustomSetter">
+        <source>The breakpoint cannot be set. Data breakpoints for properties with custom setters are not supported.</source>
+        <target state="new">The breakpoint cannot be set. Data breakpoints for properties with custom setters are not supported.</target>
+        <note>Why a data breakpoint can't watch a property: its setter is written by hand.</note>
+      </trans-unit>
+      <trans-unit id="DataNoBackingField">
+        <source>The breakpoint cannot be set. The property doesn't have a backing field.</source>
+        <target state="new">The breakpoint cannot be set. The property doesn't have a backing field.</target>
+        <note>Why a data breakpoint can't watch a property: it stores nothing of its own.</note>
+      </trans-unit>
+      <trans-unit id="MemberOn">
+        <source>{member} on {owner}</source>
+        <target state="new">{member} on {owner}</target>
+        <note>What a data breakpoint watches: {member}, a field or property, on {owner}, its object's type, as named.</note>
+      </trans-unit>
+      <trans-unit id="DataNotOnHeap">
+        <source>The breakpoint cannot be set. ''{name}'' cannot be found on the managed heap and cannot be tracked.</source>
+        <target state="new">The breakpoint cannot be set. ''{name}'' cannot be found on the managed heap and cannot be tracked.</target>
+        <note>Why a data breakpoint can't watch a value: it is in no object the debugger can follow; {name} as named.</note>
+      </trans-unit>
+      <trans-unit id="DataTooLarge">
+        <source>The breakpoint cannot be set. The hardware does not support monitoring of the requested number of bytes ({size, number}). The maximum number of bytes to track is {most, number}.</source>
+        <target state="new">The breakpoint cannot be set. The hardware does not support monitoring of the requested number of bytes ({size, number}). The maximum number of bytes to track is {most, number}.</target>
+        <note>Why a data breakpoint can't watch a value: it is wider than a debug register watches.</note>
+      </trans-unit>
+      <trans-unit id="DataUnaligned">
+        <source>The breakpoint cannot be set. The hardware watches {size, number} bytes only at an address that is a multiple of {size, number}, which ''{name}'' is not at.</source>
+        <target state="new">The breakpoint cannot be set. The hardware watches {size, number} bytes only at an address that is a multiple of {size, number}, which ''{name}'' is not at.</target>
+        <note>Why a data breakpoint can't watch a value: its address is not one the processor watches it at; {name} as named.</note>
+      </trans-unit>
+      <trans-unit id="DataFromAnotherSession">
+        <source>The data it watched is from another session</source>
+        <target state="new">The data it watched is from another session</target>
+        <note>Why a data breakpoint was refused: what it watched was found in an earlier debugging session.</note>
+      </trans-unit>
+      <trans-unit id="DataTooMany">
+        <source>The breakpoint cannot be set. The maximum number of data breakpoints for the current architecture is {most, number}.</source>
+        <target state="new">The breakpoint cannot be set. The maximum number of data breakpoints for the current architecture is {most, number}.</target>
+        <note>Why a data breakpoint was refused: every debug register watches already.</note>
+      </trans-unit>
+      <trans-unit id="DataObjectCollected">
+        <source>The object {watched} was in has been collected</source>
+        <target state="new">The object {watched} was in has been collected</target>
+        <note>Why a data breakpoint stopped watching: its object is gone; {watched} is MemberOn.</note>
+      </trans-unit>
+      <trans-unit id="DataCannotPin">
+        <source>The program's runtime cannot pin the object to watch it: data breakpoints need .NET 5 or later</source>
+        <target state="new">The program's runtime cannot pin the object to watch it: data breakpoints need .NET 5 or later</target>
+        <note>Why a data breakpoint was refused: the program's runtime is too old.</note>
+      </trans-unit>
+      <trans-unit id="TheDataBreakpointOn">
+        <source>the data breakpoint on {watched}</source>
+        <target state="new">the data breakpoint on {watched}</target>
+        <note>A data breakpoint, as ConditionUnreadStopped names it; {watched} is MemberOn.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsOfDotnet">
+        <source>Snapshot points are taken by Passenger's .NET debugger alone: this debugger stops or logs at a breakpoint</source>
+        <target state="new">Snapshot points are taken by Passenger's .NET debugger alone: this debugger stops or logs at a breakpoint</target>
+        <note>A snapshot point set where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript): said alike by that debugger's answer and the window's refusal.</note>
+      </trans-unit>
+      <trans-unit id="PageStopGone">
+        <source>Those values are of a stop the page has gone on from</source>
+        <target state="new">Those values are of a stop the page has gone on from</target>
+        <note>Why a page's values are not read: the page went on from the stop they were read at.</note>
+      </trans-unit>
+      <trans-unit id="GameStopGone">
+        <source>Those values are of a stop the game has gone on from</source>
+        <target state="new">Those values are of a stop the game has gone on from</target>
+        <note>Why a Godot game's values are not read: the game went on from the stop they were read at.</note>
+      </trans-unit>
+      <trans-unit id="PageReadsNoInput">
+        <source>The page reads no input from the console</source>
+        <target state="new">The page reads no input from the console</target>
+        <note>Why what is typed in a browser session's console goes nowhere.</note>
+      </trans-unit>
+      <trans-unit id="GameReadsNoInput">
+        <source>{game} reads its input from the program that started it</source>
+        <target state="new">{game} reads its input from the program that started it</target>
+        <note>Why what is typed in a Godot game's console goes nowhere: another program started it; {game} the game's name.</note>
+      </trans-unit>
+      <trans-unit id="ServerTakesNoMoreInput">
+        <source>The development server takes no more input: {why}</source>
+        <target state="new">The development server takes no more input: {why}</target>
+        <note>Why what is typed no longer reaches a Blazor app's development server; {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="GameTakesNoMoreInput">
+        <source>{game} takes no more input: {why}</source>
+        <target state="new">{game} takes no more input: {why}</target>
+        <note>Why what is typed no longer reaches a Godot game; {game} its name, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="ProxyWatchesNoData">
+        <source>.NET's browser debug proxy watches no data</source>
+        <target state="new">.NET's browser debug proxy watches no data</target>
+        <note>Why a browser session sets no data breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="GodotWatchesNoData">
+        <source>Godot's debugger watches no data</source>
+        <target state="new">Godot's debugger watches no data</target>
+        <note>Why a GDScript session sets no data breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="NoProgramToLaunch">
+        <source>No program to launch</source>
+        <target state="new">No program to launch</target>
+        <note>Why a session launched nothing: it was given no program.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStart">
+        <source>Could not start {program}: {why}</source>
+        <target state="new">Could not start {program}: {why}</target>
+        <note>Why a session's program did not start; {program} its file's name, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="NothingListened">
+        <source>Nothing listened at {page} within {limit}, so there was no page to debug in the browser</source>
+        <target state="new">Nothing listened at {page} within {limit}, so there was no page to debug in the browser</target>
+        <note>Why a Blazor app's browser half was not debugged: its address, {page}, took no connection within {limit}.</note>
+      </trans-unit>
+      <trans-unit id="StoppedStarting">
+        <source>the session was stopped as it started</source>
+        <target state="new">the session was stopped as it started</target>
+        <note>Why a debugging session's start failed: it was stopped (Stop, Detach, the window's close) before it was done.</note>
+      </trans-unit>
+      <trans-unit id="BrowserNotDebugged">
+        <source>The browser is not debugged</source>
+        <target state="new">The browser is not debugged</target>
+        <note>Why a breakpoint in a page's code will not be hit: the session debugs no browser.</note>
+      </trans-unit>
+      <trans-unit id="BrowserGaveNoId">
+        <source>The browser gave the breakpoint no id</source>
+        <target state="new">The browser gave the breakpoint no id</target>
+        <note>Why a breakpoint in a page's code failed: the browser's answer named it by nothing.</note>
+      </trans-unit>
+      <trans-unit id="PageNotLoadedCode">
+        <source>The page has not loaded this code yet: it binds as the browser loads it</source>
+        <target state="new">The page has not loaded this code yet: it binds as the browser loads it</target>
+        <note>Why a breakpoint in a page's code is not bound yet.</note>
+      </trans-unit>
+      <trans-unit id="ProxyStopsNotByType">
+        <source>In the browser, .NET's debug proxy stops at every exception or every one left unhandled, never by type</source>
+        <target state="new">In the browser, .NET's debug proxy stops at every exception or every one left unhandled, never by type</target>
+        <note>Why a CLR exception breakpoint of a type is refused in a browser session.</note>
+      </trans-unit>
+      <trans-unit id="PageFrameGone">
+        <source>That frame is of a stop the page has gone on from</source>
+        <target state="new">That frame is of a stop the page has gone on from</target>
+        <note>Why a page's frame is not read: the page went on from the stop it was of.</note>
+      </trans-unit>
+      <trans-unit id="PageRunning">
+        <source>The page is running: its .NET code is read only while it is paused there</source>
+        <target state="new">The page is running: its .NET code is read only while it is paused there</target>
+        <note>Why an evaluation in a page was refused: the page runs.</note>
+      </trans-unit>
+      <trans-unit id="PageNotAtException">
+        <source>The page did not stop at an exception</source>
+        <target state="new">The page did not stop at an exception</target>
+        <note>Why a page's exception is not read: it stopped elsewhere.</note>
+      </trans-unit>
+      <trans-unit id="NotInGodotProject">
+        <source>Not in the Godot project the game runs ({folder}), whose scripts alone it stops in</source>
+        <target state="new">Not in the Godot project the game runs ({folder}), whose scripts alone it stops in</target>
+        <note>Why a GDScript breakpoint will not be hit: its file is outside the game's project, {folder}.</note>
+      </trans-unit>
+      <trans-unit id="NoScriptCode">
+        <source>Line {line} has no code of the script's on it, and GDScript stops only at a line with code</source>
+        <target state="new">Line {line} has no code of the script's on it, and GDScript stops only at a line with code</target>
+        <note>Why a GDScript breakpoint will not be hit: its line has no code; {line} its number, as written.</note>
+      </trans-unit>
+      <trans-unit id="TheBreakpointOnScriptErrors">
+        <source>the breakpoint on GDScript errors</source>
+        <target state="new">the breakpoint on GDScript errors</target>
+        <note>GDScript Errors' breakpoint, as ConditionUnreadStopped names it.</note>
+      </trans-unit>
+      <trans-unit id="MomentLetGo">
+        <source>Moment {index} is no longer kept: the recording let it go with the oldest</source>
+        <target state="new">Moment {index} is no longer kept: the recording let it go with the oldest</target>
+        <note>Why a recorded moment is not shown: the recording let it go; {index} its number.</note>
+      </trans-unit>
+      <trans-unit id="NoProgramPath">
+        <source>Missing program path</source>
+        <target state="new">Missing program path</target>
+        <note>Why a launch failed: the client named no program.</note>
+      </trans-unit>
+      <trans-unit id="UnknownConsole">
+        <source>Invalid console type: ''{console}''</source>
+        <target state="new">Invalid console type: ''{console}''</target>
+        <note>Why a launch failed: the client asked for a console the debugger does not know; {console} as asked.</note>
+      </trans-unit>
+      <trans-unit id="NoTerminalClient">
+        <source>the client cannot start a program in a terminal ({console}); use {internal}</source>
+        <target state="new">the client cannot start a program in a terminal ({console}); use {internal}</target>
+        <note>Why a launch failed: a terminal was asked of a client that starts none; {console} and {internal} are the protocol's console names.</note>
+      </trans-unit>
+      <trans-unit id="FailedToLaunch">
+        <source>Failed to launch: {why}</source>
+        <target state="new">Failed to launch: {why}</target>
+        <note>Why debugging did not start: the launch failed; {why} the reason.</note>
+      </trans-unit>
+      <trans-unit id="NoProcessId">
+        <source>Missing process ID</source>
+        <target state="new">Missing process ID</target>
+        <note>Why an attach failed: the client named no process.</note>
+      </trans-unit>
+      <trans-unit id="FailedToAttach">
+        <source>Failed to attach: {why}</source>
+        <target state="new">Failed to attach: {why}</target>
+        <note>Why debugging did not start: the attach failed; {why} the reason.</note>
+      </trans-unit>
+      <trans-unit id="NoSourcePath">
+        <source>Missing source path</source>
+        <target state="new">Missing source path</target>
+        <note>Why breakpoints were refused: the client named no file.</note>
+      </trans-unit>
+      <trans-unit id="UnknownExceptionFilter">
+        <source>Unknown exception breakpoint filter: ''{filter}''</source>
+        <target state="new">Unknown exception breakpoint filter: ''{filter}''</target>
+        <note>Why exception breakpoints were refused: a filter the debugger does not know; {filter} as asked.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionOptionsForClr">
+        <source>Exception options are for CLR exceptions, not {kinds}</source>
+        <target state="new">Exception options are for CLR exceptions, not {kinds}</target>
+        <note>Why exception breakpoints were refused: they named another kind of exception; {kinds} as asked.</note>
+      </trans-unit>
+      <trans-unit id="DataStopsAtWrite">
+        <source>A data breakpoint here stops at a write, not a {access}</source>
+        <target state="new">A data breakpoint here stops at a write, not a {access}</target>
+        <note>Why a data breakpoint was refused: it asked to stop at a read; {access} the protocol's access type.</note>
+      </trans-unit>
+      <trans-unit id="TerminalNotStarted">
+        <source>The client did not start {program} in its terminal within {limit}</source>
+        <target state="new">The client did not start {program} in its terminal within {limit}</target>
+        <note>Why a launch in a terminal failed: the client did not answer in time; {program} the program's file name.</note>
+      </trans-unit>
+      <trans-unit id="TerminalRefused">
+        <source>The client could not start {program} in its terminal: {why}</source>
+        <target state="new">The client could not start {program} in its terminal: {why}</target>
+        <note>Why a launch in a terminal failed; {program} the program's file name, {why} the client's reason.</note>
+      </trans-unit>
+      <trans-unit id="TerminalGaveNoProcess">
+        <source>runInTerminal returned no process ID; use internalConsole, or a client that returns one.</source>
+        <target state="new">runInTerminal returned no process ID; use internalConsole, or a client that returns one.</target>
+        <note>Why a launch in a terminal failed: the client named no process; runInTerminal and internalConsole are the protocol's names.</note>
+      </trans-unit>
+      <trans-unit id="AddressOutsideSpace">
+        <source>The memory address is outside the address space</source>
+        <target state="new">The memory address is outside the address space</target>
+        <note>Why memory was not read: its address is past what the program can hold.</note>
+      </trans-unit>
+      <trans-unit id="EventNotHandled">
+        <source>the debugger could not handle a {kind} event: {why}</source>
+        <target state="new">the debugger could not handle a {kind} event: {why}</target>
+        <note>Why the program stopped where its thread stands, or went on: handling one of the runtime's events failed; {kind} the event's name as the runtime names it (Breakpoint, CreateThread…), {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="StepEventNotHandled">
+        <source>the debugger could not handle the step's {kind} event: {why}</source>
+        <target state="new">the debugger could not handle the step's {kind} event: {why}</target>
+        <note>Why a step stopped where its thread stands: handling the step's own event failed; {kind} the event's name as the runtime names it (StepComplete, FunctionRemapComplete…), {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="ValueChanged">
+        <source>Previous Value: {before}, New Value: {after}</source>
+        <target state="new">Previous Value: {before}, New Value: {after}</target>
+        <note>What a data breakpoint's stop says of the value it watches; {before} and {after} the program's values as the debugger shows them, ? where one could not be read.</note>
+      </trans-unit>
+      <trans-unit id="DebuggingFailed">
+        <source>the runtime's debugging of the program failed ({code}), so it can be debugged no further</source>
+        <target state="new">the runtime's debugging of the program failed ({code}), so it can be debugged no further</target>
+        <note>Why debugging ended: the runtime's own debugging of the program failed; {code} its error code as written (0x80004005).</note>
+      </trans-unit>
+      <trans-unit id="ExceptionThrown">
+        <source>Exception thrown: ''{type}'': ''{message}''</source>
+        <target state="new">Exception thrown: ''{type}'': ''{message}''</target>
+        <note>An exception the program stopped at; {type} its type's full name and {message} its message, the program's, as written.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionThrownIn">
+        <source>Exception thrown: ''{type}'' in {assembly}.dll: ''{message}''</source>
+        <target state="new">Exception thrown: ''{type}'' in {assembly}.dll: ''{message}''</target>
+        <note>An exception the program stopped at; {type} its type's full name, {assembly} the assembly it was thrown in and {message} its message, the program's, as written.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionWithInner">
+        <source>{thrown}
+ Inner exceptions found, see {row} in variables window for more details.
+ Innermost exception: {innermost}</source>
+        <target state="new">{thrown}
+ Inner exceptions found, see {row} in variables window for more details.
+ Innermost exception: {innermost}</target>
+        <note>An exception the program stopped at, with inner exceptions; {thrown} the exception as ExceptionThrown says it, {row} the Variables row that shows it ($exception), {innermost} the innermost exception's type's full name.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionWithWhy">
+        <source>{described}
+ {why}</source>
+        <target state="new">{described}
+ {why}</target>
+        <note>An exception the program stopped at, with why its properties' getters were not run; {described} the exception as ExceptionThrown says it.</note>
+      </trans-unit>
+      <trans-unit id="ThrownDuringEvaluation">
+        <source>It was thrown while the debugger ran code on another thread, so its thread is held where no code can run, and its properties cannot be read.</source>
+        <target state="new">It was thrown while the debugger ran code on another thread, so its thread is held where no code can run, and its properties cannot be read.</target>
+        <note>Why an exception's getters were not run: it came on a thread held while an evaluation ran on another.</note>
+      </trans-unit>
+      <trans-unit id="PropertyNotEvaluated">
+        <source>Its {property} was not evaluated, nor what comes after it: {why}</source>
+        <target state="new">Its {property} was not evaluated, nor what comes after it: {why}</target>
+        <note>Why an exception's getter was not run; {property} the property's name (Message, Source, StackTrace), {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="OutsideDotnet">
+        <source>The page paused in the browser's own code, outside its .NET code: Continue lets it go on</source>
+        <target state="new">The page paused in the browser's own code, outside its .NET code: Continue lets it go on</target>
+        <note>Why a WebAssembly page's stop shows no frame: it paused in the browser's code, outside its .NET code.</note>
+      </trans-unit>
+      <trans-unit id="NoStepFromError">
+        <source>Godot steps on from no script error: Continue goes on past it</source>
+        <target state="new">Godot steps on from no script error: Continue goes on past it</target>
+        <note>Why no step goes on from a Godot game's stop at a script error, which only Continue leaves.</note>
+      </trans-unit>
+      <trans-unit id="AddressRunsCode">
+        <source>Use an address expression that can be read without running the program</source>
+        <target state="new">Use an address expression that can be read without running the program</target>
+        <note>Why the Memory view's address expression has no address: it would run the program's code.</note>
+      </trans-unit>
+      <trans-unit id="AddressNotReferenced">
+        <source>The expression must refer to an object or evaluate to a pointer or native integer (nint or nuint)</source>
+        <target state="new">The expression must refer to an object or evaluate to a pointer or native integer (nint or nuint)</target>
+        <note>Why the Memory view's address expression has no address: its value is no object, pointer or native integer; the type names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NoAddress">
+        <source>This value has no address in the paused program</source>
+        <target state="new">This value has no address in the paused program</target>
+        <note>Why the Memory view's address expression has no address: the value is not in the program's memory.</note>
+      </trans-unit>
+      <trans-unit id="InstructionUnsupported">
+        <source>CIL opcode ''{opcode}'' at IL_{offset} is not supported yet</source>
+        <target state="new">CIL opcode ''{opcode}'' at IL_{offset} is not supported yet</target>
+        <note>Why an expression has no value: the debugger's interpreter does not run one of its compiled instructions yet; {opcode} the instruction's name (ldftn), {offset} where it stands as four hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="InstructionFailed">
+        <source>CIL execution failed at IL_{offset} ({opcode}): {failure}: {why}</source>
+        <target state="new">CIL execution failed at IL_{offset} ({opcode}): {failure}: {why}</target>
+        <note>Why an expression has no value: running one of its compiled instructions failed; {offset} where it stands as four hexadecimal digits, {opcode} the instruction's name, {failure} the failure's type and {why} its message, as the runtime wrote them.</note>
+      </trans-unit>
+      <trans-unit id="CastRefusedTo">
+        <source>InvalidCastException: Cannot cast the debuggee value to ''{type}''</source>
+        <target state="new">InvalidCastException: Cannot cast the debuggee value to ''{type}''</target>
+        <note>Why an expression has no value: the program's value is not of the type it is cast to; {type} that type's name. InvalidCastException stays as written.</note>
+      </trans-unit>
+      <trans-unit id="CastRefused">
+        <source>InvalidCastException: Cannot cast the debuggee value to 'the requested type'</source>
+        <target state="new">InvalidCastException: Cannot cast the debuggee value to 'the requested type'</target>
+        <note>Why an expression has no value: the program's value is not of the type it is cast to, whose name could not be read. InvalidCastException stays as written.</note>
+      </trans-unit>
+      <trans-unit id="UnboxRefusedTo">
+        <source>InvalidCastException: Cannot unbox the debuggee value to ''{type}''</source>
+        <target state="new">InvalidCastException: Cannot unbox the debuggee value to ''{type}''</target>
+        <note>Why an expression has no value: the program's boxed value is not of the type it is unboxed to; {type} that type's name. InvalidCastException stays as written.</note>
+      </trans-unit>
+      <trans-unit id="UnboxRefused">
+        <source>InvalidCastException: Cannot unbox the debuggee value to 'the requested type'</source>
+        <target state="new">InvalidCastException: Cannot unbox the debuggee value to 'the requested type'</target>
+        <note>Why an expression has no value: the program's boxed value is not of the type it is unboxed to, whose name could not be read. InvalidCastException stays as written.</note>
+      </trans-unit>
+      <trans-unit id="InterpolationCallUnhandled">
+        <source>Unhandled interpolated-string call ''{call}''</source>
+        <target state="new">Unhandled interpolated-string call ''{call}''</target>
+        <note>Why an expression has no value: the debugger does not run a call an interpolated string compiles to; {call} the type and method, as written.</note>
+      </trans-unit>
+      <trans-unit id="SyntheticUnavailable">
+        <source>Synthetic variable ''{name}'' is unavailable</source>
+        <target state="new">Synthetic variable ''{name}'' is unavailable</target>
+        <note>Why an expression has no value: it names a variable of the debugger's own ($exception, $1…) that holds nothing now; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="ResultNotMade">
+        <source>Failed to create evaluation result value type</source>
+        <target state="new">Failed to create evaluation result value type</target>
+        <note>Why an expression has no value: the program made no value for its result to be written into.</note>
+      </trans-unit>
+      <trans-unit id="ValueNotMaterialized">
+        <source>Cannot materialize CIL value ''{kind}''</source>
+        <target state="new">Cannot materialize CIL value ''{kind}''</target>
+        <note>Why an expression has no value: the debugger cannot make its value in the program; {kind} the kind of value, as .NET names it.</note>
+      </trans-unit>
+      <trans-unit id="CannotMakeHere">
+        <source>Cannot make a {kind} value here</source>
+        <target state="new">Cannot make a {kind} value here</target>
+        <note>Why an expression has no value: the debugger cannot make a value of this kind in the program where it stands; {kind} the kind, as the runtime names it (I4, R8…).</note>
+      </trans-unit>
+      <trans-unit id="ProgramMadeNoValue">
+        <source>The program made no {kind} value</source>
+        <target state="new">The program made no {kind} value</target>
+        <note>Why an expression has no value: the program, asked to make a value for it, made none; {kind} the kind, as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="ValueNotWritable">
+        <source>The program's {kind} value cannot be written</source>
+        <target state="new">The program's {kind} value cannot be written</target>
+        <note>Why an expression has no value: the value the program made for it cannot be written; {kind} the kind, as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="InitializingUnsupported">
+        <source>Initializing this CIL type is not supported</source>
+        <target state="new">Initializing this CIL type is not supported</target>
+        <note>Why an expression has no value: the debugger cannot make a default value of a type it names.</note>
+      </trans-unit>
+      <trans-unit id="DefaultValueNotMade">
+        <source>Failed to create a default value type</source>
+        <target state="new">Failed to create a default value type</target>
+        <note>Why an expression has no value: the program made no default value of a type it names.</note>
+      </trans-unit>
+      <trans-unit id="SyntheticStorageNotMade">
+        <source>Failed to allocate synthetic variable storage</source>
+        <target state="new">Failed to allocate synthetic variable storage</target>
+        <note>Why an expression has no value: the program made no room for a variable of the debugger's own.</note>
+      </trans-unit>
+      <trans-unit id="ArrayElementTypeUnresolved">
+        <source>Failed to resolve the element type for array allocation</source>
+        <target state="new">Failed to resolve the element type for array allocation</target>
+        <note>Why an expression has no value: the type of an array's elements it makes could not be found in the program.</note>
+      </trans-unit>
+      <trans-unit id="ArrayConstructorUnsupported">
+        <source>An array constructor of {count, number} parameters for rank {rank, number} is not supported</source>
+        <target state="new">An array constructor of {count, number} parameters for rank {rank, number} is not supported</target>
+        <note>Why an expression has no value: the debugger cannot make an array of that many dimensions with those lengths.</note>
+      </trans-unit>
+      <trans-unit id="NoArrayForIntegers">
+        <source>The program made no array for a call's integers</source>
+        <target state="new">The program made no array for a call's integers</target>
+        <note>Why an expression has no value: the program, asked to make an array of integers to pass a call, made none.</note>
+      </trans-unit>
+      <trans-unit id="TargetTypeUnresolved">
+        <source>Failed to resolve the target System.Type</source>
+        <target state="new">Failed to resolve the target System.Type</target>
+        <note>Why an expression has no value: the type a type check names could not be found in the program; System.Type stays as written.</note>
+      </trans-unit>
+      <trans-unit id="TypeCheckNeedsValue">
+        <source>Runtime type checks require a debuggee value</source>
+        <target state="new">Runtime type checks require a debuggee value</target>
+        <note>Why an expression has no value: a type check (is, as) is asked of a value the expression made itself rather than one of the program's.</note>
+      </trans-unit>
+      <trans-unit id="FieldReceiverNotObject">
+        <source>The field's receiver is not an object of the program's</source>
+        <target state="new">The field's receiver is not an object of the program's</target>
+        <note>Why an expression has no value: a field is read of something that is not one of the program's objects.</note>
+      </trans-unit>
+      <trans-unit id="ValueNotBoxed">
+        <source>Failed to box CIL value</source>
+        <target state="new">Failed to box CIL value</target>
+        <note>Why an expression has no value: the program made no box for one of its values.</note>
+      </trans-unit>
+      <trans-unit id="DelegateNotMade">
+        <source>Delegate materializer returned no value</source>
+        <target state="new">Delegate materializer returned no value</target>
+        <note>Why an expression has no value: the program made no delegate for a lambda in it.</note>
+      </trans-unit>
+      <trans-unit id="ClosureNotMade">
+        <source>Failed to materialize generated closure object</source>
+        <target state="new">Failed to materialize generated closure object</target>
+        <note>Why an expression has no value: the program made no object to hold what a lambda in it captures.</note>
+      </trans-unit>
+      <trans-unit id="StringNotMade">
+        <source>The debuggee made no string for "{text}"</source>
+        <target state="new">The debuggee made no string for "{text}"</target>
+        <note>Why an expression has no value: the program made no string of a text in it; {text} as written.</note>
+      </trans-unit>
+      <trans-unit id="NoArrayForByRef">
+        <source>The program made no array for a by-ref argument</source>
+        <target state="new">The program made no array for a by-ref argument</target>
+        <note>Why an expression has no value: the program, asked to make room for an argument passed by reference, made none.</note>
+      </trans-unit>
+      <trans-unit id="NoArrayForSpan">
+        <source>The program made no array for a span's values</source>
+        <target state="new">The program made no array for a span's values</target>
+        <note>Why an expression has no value: the program, asked to make an array for a span's values, made none.</note>
+      </trans-unit>
+      <trans-unit id="ConstantsUnsupported">
+        <source>{call} over the expression's own constants is not supported</source>
+        <target state="new">{call} over the expression's own constants is not supported</target>
+        <note>Why an expression has no value: the debugger does not run this call over constants written in the expression; {call} the call, as written.</note>
+      </trans-unit>
+      <trans-unit id="LentCopyRefused">
+        <source>Not evaluated: {call} may keep a reference to its argument {argument, number}, which the debugger can lend it only until it returns</source>
+        <target state="new">Not evaluated: {call} may keep a reference to its argument {argument, number}, which the debugger can lend it only until it returns</target>
+        <note>Why an expression has no value: a call may keep a reference to an argument passed by reference that the debugger can lend it only for the call; {call} the type and method, as written.</note>
+      </trans-unit>
+      <trans-unit id="ConstrainedReceiverNotBoxed">
+        <source>Failed to box constrained CIL receiver</source>
+        <target state="new">Failed to box constrained CIL receiver</target>
+        <note>Why an expression has no value: the program made no box for the value a call is made on.</note>
+      </trans-unit>
+      <trans-unit id="ReceiverNotBoxed">
+        <source>Failed to box CIL receiver</source>
+        <target state="new">Failed to box CIL receiver</target>
+        <note>Why an expression has no value: the program made no box for the value a call is made on.</note>
+      </trans-unit>
+      <trans-unit id="ToStringNeedsProgram">
+        <source>Only the program's own ToString writes {type}, and it runs no code where it is stopped: {why}</source>
+        <target state="new">Only the program's own ToString writes {type}, and it runs no code where it is stopped: {why}</target>
+        <note>Why an expression has no value: an interpolated string holds a value only the program's ToString writes, and no code runs where the program is stopped; {type} the value's type, {why} the runtime's refusal.</note>
+      </trans-unit>
+      <trans-unit id="NotAnInt32">
+        <source>Value ''{kind}'' is not an int32 stack value</source>
+        <target state="new">Value ''{kind}'' is not an int32 stack value</target>
+        <note>Why an expression has no value: an instruction takes an integer and was given another kind of value; {kind} that kind, as .NET names it (null for none); int32 stays as written.</note>
+      </trans-unit>
+      <trans-unit id="NotAFloat">
+        <source>Value ''{kind}'' is not a floating-point stack value</source>
+        <target state="new">Value ''{kind}'' is not a floating-point stack value</target>
+        <note>Why an expression has no value: an instruction takes a floating-point number and was given another kind of value; {kind} that kind, as .NET names it (null for none).</note>
+      </trans-unit>
+      <trans-unit id="NotStorable">
+        <source>The CIL value cannot be stored in this debuggee location</source>
+        <target state="new">The CIL value cannot be stored in this debuggee location</target>
+        <note>Why an expression has no value: the debugger cannot write the value where the expression writes it in the program.</note>
+      </trans-unit>
+      <trans-unit id="NonReferenceNotStorable">
+        <source>Cannot store a non-reference CIL value in a reference debuggee location</source>
+        <target state="new">Cannot store a non-reference CIL value in a reference debuggee location</target>
+        <note>Why an expression has no value: a value that is no object is written where the program holds an object.</note>
+      </trans-unit>
+      <trans-unit id="OnlyAddressInPointer">
+        <source>Only an address can be stored in a pointer</source>
+        <target state="new">Only an address can be stored in a pointer</target>
+        <note>Why an expression has no value: a value that is no address is written into a pointer.</note>
+      </trans-unit>
+      <trans-unit id="NotEncodableIn">
+        <source>Cannot encode a primitive CIL value into a {size, number}-byte value type</source>
+        <target state="new">Cannot encode a primitive CIL value into a {size, number}-byte value type</target>
+        <note>Why an expression has no value: the debugger cannot write a number into a struct of that size.</note>
+      </trans-unit>
+      <trans-unit id="NotEncodableAs">
+        <source>Cannot encode a primitive CIL value as ''{kind}''</source>
+        <target state="new">Cannot encode a primitive CIL value as ''{kind}''</target>
+        <note>Why an expression has no value: the debugger cannot write a number as that kind of value; {kind} the kind, as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="UnknownOpcode">
+        <source>Unknown CIL opcode 0x{opcode} at IL_{offset}</source>
+        <target state="new">Unknown CIL opcode 0x{opcode} at IL_{offset}</target>
+        <note>Why an expression has no value: the debugger does not know one of the compiled instructions; {opcode} and {offset} as hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="OperandUnsupported">
+        <source>CIL operand type ''{kind}'' is not supported</source>
+        <target state="new">CIL operand type ''{kind}'' is not supported</target>
+        <note>Why an expression has no value: the debugger does not read an instruction's operand of this kind; {kind} as .NET names it.</note>
+      </trans-unit>
+      <trans-unit id="FrameModuleUnavailable">
+        <source>The current frame module is unavailable</source>
+        <target state="new">The current frame module is unavailable</target>
+        <note>Why an expression has no value: the module of the frame it is evaluated in could not be read.</note>
+      </trans-unit>
+      <trans-unit id="GenericParameterUnavailable">
+        <source>The generic parameter ''{name}'' is not available in the current frame</source>
+        <target state="new">The generic parameter ''{name}'' is not available in the current frame</target>
+        <note>Why an expression has no value: it uses a type parameter the frame it is evaluated in does not give; {name} as the metadata names it (!0, !!1).</note>
+      </trans-unit>
+      <trans-unit id="ElementTypeUnresolved">
+        <source>Cannot resolve a CIL type from CorElementType ''{kind}''</source>
+        <target state="new">Cannot resolve a CIL type from CorElementType ''{kind}''</target>
+        <note>Why an expression has no value: the debugger cannot find the type of a value of this kind; {kind} as the runtime names it. CorElementType stays as written.</note>
+      </trans-unit>
+      <trans-unit id="FieldTokenUnsupported">
+        <source>Evaluation field token kind ''{kind}'' is not supported</source>
+        <target state="new">Evaluation field token kind ''{kind}'' is not supported</target>
+        <note>Why an expression has no value: the debugger does not read a field its compiled code names this way; {kind} as the metadata names it.</note>
+      </trans-unit>
+      <trans-unit id="MethodTokenUnsupported">
+        <source>Evaluation method token kind ''{kind}'' is not supported</source>
+        <target state="new">Evaluation method token kind ''{kind}'' is not supported</target>
+        <note>Why an expression has no value: the debugger does not read a method its compiled code names this way; {kind} as the metadata names it.</note>
+      </trans-unit>
+      <trans-unit id="TypeTokenUnsupported">
+        <source>Evaluation type token kind ''{kind}'' is not supported</source>
+        <target state="new">Evaluation type token kind ''{kind}'' is not supported</target>
+        <note>Why an expression has no value: the debugger does not read a type its compiled code names this way; {kind} as the metadata names it.</note>
+      </trans-unit>
+      <trans-unit id="TypeNotMaterialized">
+        <source>The CIL type cannot be materialized</source>
+        <target state="new">The CIL type cannot be materialized</target>
+        <note>Why an expression has no value: the debugger cannot find in the program a type its compiled code names.</note>
+      </trans-unit>
+      <trans-unit id="PrimitiveNotMaterialized">
+        <source>Primitive CIL type ''{kind}'' cannot be materialized</source>
+        <target state="new">Primitive CIL type ''{kind}'' cannot be materialized</target>
+        <note>Why an expression has no value: the debugger cannot find in the program a primitive type its compiled code names; {kind} as .NET names it.</note>
+      </trans-unit>
+      <trans-unit id="OwnTypeNotLoaded">
+        <source>The program has not loaded the evaluation's own type ''{type}''</source>
+        <target state="new">The program has not loaded the evaluation's own type ''{type}''</target>
+        <note>Why an expression has no value: a type the expression's compilation made is not in the program yet; {type} its name.</note>
+      </trans-unit>
+      <trans-unit id="SpecNotRuntimeType">
+        <source>The type specification does not identify a runtime type</source>
+        <target state="new">The type specification does not identify a runtime type</target>
+        <note>Why an expression has no value: a type its compiled code names is none the program has.</note>
+      </trans-unit>
+      <trans-unit id="NestedTypeNotFound">
+        <source>Nested type ''{name}'' was not found in ''{containing}''</source>
+        <target state="new">Nested type ''{name}'' was not found in ''{containing}''</target>
+        <note>Why an expression has no value: a nested type it names is not in its containing type in the program; {name} and {containing} as written.</note>
+      </trans-unit>
+      <trans-unit id="TypeNotLoadedFrom">
+        <source>Type ''{type}'' from assembly ''{assembly}'' is not loaded</source>
+        <target state="new">Type ''{type}'' from assembly ''{assembly}'' is not loaded</target>
+        <note>Why an expression has no value: the program has not loaded a type it names; {type} and {assembly} as written.</note>
+      </trans-unit>
+      <trans-unit id="TypeNotLoaded">
+        <source>Type ''{type}'' is not loaded</source>
+        <target state="new">Type ''{type}'' is not loaded</target>
+        <note>Why an expression has no value: the program has not loaded a type it names; {type} as written.</note>
+      </trans-unit>
+      <trans-unit id="TypeUnresolved">
+        <source>The CIL type is unresolved</source>
+        <target state="new">The CIL type is unresolved</target>
+        <note>Why an expression has no value: a type it names could not be found in the program.</note>
+      </trans-unit>
+      <trans-unit id="InstantiationNotRuntimeType">
+        <source>A generic instantiation must identify a runtime type</source>
+        <target state="new">A generic instantiation must identify a runtime type</target>
+        <note>Why an expression has no value: a generic type it names is none the program has.</note>
+      </trans-unit>
+      <trans-unit id="FunctionPointersUnsupported">
+        <source>Function pointer types are not supported</source>
+        <target state="new">Function pointer types are not supported</target>
+        <note>Why an expression has no value: it uses a function pointer type, which the debugger does not read.</note>
+      </trans-unit>
+      <trans-unit id="LoadSessionNotMade">
+        <source>Failed to create the delegate assembly load session</source>
+        <target state="new">Failed to create the delegate assembly load session</target>
+        <note>Why an expression has no value: the program made nothing to load the code of a lambda in it with.</note>
+      </trans-unit>
+      <trans-unit id="MaterializerNotReported">
+        <source>Loaded delegate materializer module ''{module}'' was not reported by the runtime</source>
+        <target state="new">Loaded delegate materializer module ''{module}'' was not reported by the runtime</target>
+        <note>Why an expression has no value: the code the debugger loaded into the program for a lambda in it was not found loaded; {module} the code's module id.</note>
+      </trans-unit>
+      <trans-unit id="BufferNotMade">
+        <source>Failed to allocate generated assembly buffer</source>
+        <target state="new">Failed to allocate generated assembly buffer</target>
+        <note>Why an expression has no value: the program made no room for the code the debugger loads into it for a lambda in it.</note>
+      </trans-unit>
+      <trans-unit id="NotRooted">
+        <source>The referenced debuggee value cannot be rooted</source>
+        <target state="new">The referenced debuggee value cannot be rooted</target>
+        <note>Why an expression has no value: the debugger could not hold one of the program's values while it ran.</note>
+      </trans-unit>
+      <trans-unit id="MaterializerNotCompiled">
+        <source>Delegate materializer compilation failed: {errors}</source>
+        <target state="new">Delegate materializer compilation failed: {errors}</target>
+        <note>Why an expression has no value: the code the debugger makes to load a lambda in it did not compile; {errors} the compiler's messages, as written.</note>
+      </trans-unit>
+      <trans-unit id="NotAnObjectValue">
+        <source>CorDebugValue is not an CorDebugObjectValue</source>
+        <target state="new">CorDebugValue is not an CorDebugObjectValue</target>
+        <note>Why a value could not be read or written: it is not an object as the runtime gives it; the interface names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ValueWrittenShort">
+        <source>The value takes {size, number} bytes, more than the {written, number} written to it</source>
+        <target state="new">The value takes {size, number} bytes, more than the {written, number} written to it</target>
+        <note>Why a value could not be read or written: fewer bytes were given than the value takes.</note>
+      </trans-unit>
+      <trans-unit id="LiteralNotGeneric">
+        <source>Expected a CorDebugGenericValue for literal value</source>
+        <target state="new">Expected a CorDebugGenericValue for literal value</target>
+        <note>Why a value could not be read or written: the runtime made no plain value for a constant; CorDebugGenericValue stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ConstantHasNoValue">
+        <source>The constant {name} has no value</source>
+        <target state="new">The constant {name} has no value</target>
+        <note>Why a value could not be read or written: the metadata gives no value for a constant field; {name} its name.</note>
+      </trans-unit>
+      <trans-unit id="SignaturePastType">
+        <source>A local's signature goes on past its type</source>
+        <target state="new">A local's signature goes on past its type</target>
+        <note>Why a frame's locals could not be read: a local's signature in the program's metadata has more after its type.</note>
+      </trans-unit>
+      <trans-unit id="SignatureTooDeep">
+        <source>A local's signature nests its types too deeply to read</source>
+        <target state="new">A local's signature nests its types too deeply to read</target>
+        <note>Why a frame's locals could not be read: a local's type nests deeper than the debugger reads.</note>
+      </trans-unit>
+      <trans-unit id="SignatureKindUnknown">
+        <source>A local's signature has a type of kind 0x{kind}, which no signature writes</source>
+        <target state="new">A local's signature has a type of kind 0x{kind}, which no signature writes</target>
+        <note>Why a frame's locals could not be read: a local's signature names a kind of type no signature has; {kind} as hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="SignatureEndsInType">
+        <source>A local's signature ends inside its type</source>
+        <target state="new">A local's signature ends inside its type</target>
+        <note>Why a frame's locals could not be read: a local's signature in the program's metadata is cut short.</note>
+      </trans-unit>
+      <trans-unit id="AheadStackRanOut">
+        <source>The stack the code ahead was read with ran out</source>
+        <target state="new">The stack the code ahead was read with ran out</target>
+        <note>Why the values of the code ahead of a stop could not be read: its instructions took more values than were there.</note>
+      </trans-unit>
+      <trans-unit id="FrameNoNativeCode">
+        <source>The runtime gives this frame no compiled code to read its locals in</source>
+        <target state="new">The runtime gives this frame no compiled code to read its locals in</target>
+        <note>Why a frame's locals could not be read: the runtime gives the frame no native code.</note>
+      </trans-unit>
+      <trans-unit id="FrameLocalsUnplaced">
+        <source>The runtime does not say where the code this frame runs keeps its locals</source>
+        <target state="new">The runtime does not say where the code this frame runs keeps its locals</target>
+        <note>Why a frame's locals could not be read: the runtime does not say where the frame's code keeps them.</note>
+      </trans-unit>
+      <trans-unit id="FrameTypeArgumentsUnsaid">
+        <source>The runtime does not say the frame's type arguments, which the local's type names</source>
+        <target state="new">The runtime does not say the frame's type arguments, which the local's type names</target>
+        <note>Why a frame's locals could not be read: the local's type uses the frame's type arguments, which the runtime does not give.</note>
+      </trans-unit>
+      <trans-unit id="TypeArgumentUnnamed">
+        <source>The local's type argument {type} has no name in the frame's module</source>
+        <target state="new">The local's type argument {type} has no name in the frame's module</target>
+        <note>Why a frame's locals could not be read: a type argument of the local's type is named nowhere in the frame's module; {type} its name.</note>
+      </trans-unit>
+      <trans-unit id="LocalKeptUnsaid">
+        <source>The code this frame runs keeps the local where the runtime does not say</source>
+        <target state="new">The code this frame runs keeps the local where the runtime does not say</target>
+        <note>Why a frame's locals could not be read: the frame's code keeps the local where the runtime gives no way to read it.</note>
+      </trans-unit>
+      <trans-unit id="LocalKeptNowhere">
+        <source>The code this frame runs keeps the local nowhere here</source>
+        <target state="new">The code this frame runs keeps the local nowhere here</target>
+        <note>Why a frame's locals could not be read: the frame's code keeps the local nowhere at the point it stands.</note>
+      </trans-unit>
+      <trans-unit id="RegisterUnread">
+        <source>The runtime reads no register {register} of a frame by its mask</source>
+        <target state="new">The runtime reads no register {register} of a frame by its mask</target>
+        <note>Why a frame's locals could not be read: the frame's code keeps the local in a register the runtime does not read; {register} as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="FrameNotIl">
+        <source>Active frame is not an IL frame</source>
+        <target state="new">Active frame is not an IL frame</target>
+        <note>Why where a thread stands could not be read: its top frame is not .NET code; IL stays as written.</note>
+      </trans-unit>
+      <trans-unit id="PrimitivesNotCoreLib">
+        <source>Primitive types are mapped to CoreLib's classes, not {module}'s</source>
+        <target state="new">Primitive types are mapped to CoreLib's classes, not {module}'s</target>
+        <note>Why the program's primitive types could not be read: the module given is not the runtime's own library; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="CoreLibTypeMissing">
+        <source>Could not find {type} type definition</source>
+        <target state="new">Could not find {type} type definition</target>
+        <note>Why the program's values could not be read: the runtime's own library lacks a type; {type} its full name, as written.</note>
+      </trans-unit>
+      <trans-unit id="CoreLibMethodMissing">
+        <source>Could not find {method}</source>
+        <target state="new">Could not find {method}</target>
+        <note>Why a value could not be read: the runtime's own library lacks a method; {method} its full name, as written.</note>
+      </trans-unit>
+      <trans-unit id="QueryGone">
+        <source>The query is no longer there to read</source>
+        <target state="new">The query is no longer there to read</target>
+        <note>Why an EF Core query's SQL row has no value: the query has gone from the program's memory.</note>
+      </trans-unit>
+      <trans-unit id="NotAnEfQuery">
+        <source>This is not an EF Core query</source>
+        <target state="new">This is not an EF Core query</target>
+        <note>Why a value's SQL row has no value: it is not an EF Core query; EF Core stays as written.</note>
+      </trans-unit>
+      <trans-unit id="NoToQueryString">
+        <source>This EF Core has no ToQueryString(), which came with EF Core 5</source>
+        <target state="new">This EF Core has no ToQueryString(), which came with EF Core 5</target>
+        <note>Why an EF Core query's SQL row has no value: the program's EF Core is older than 5; the names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ToQueryStringNothing">
+        <source>ToQueryString() returned nothing</source>
+        <target state="new">ToQueryString() returned nothing</target>
+        <note>Why an EF Core query's SQL row has no value: its ToQueryString() returned null; the name stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedNotWhole">
+        <source>The {type} returned cannot be read whole</source>
+        <target state="new">The {type} returned cannot be read whole</target>
+        <note>Why a call's returned value could not be read: the runtime gives it in parts; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="NoBoxClass">
+        <source>No class to box a {type} in</source>
+        <target state="new">No class to box a {type} in</target>
+        <note>Why a call's returned value could not be read: the debugger finds no class to box it in; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedNotBoxed">
+        <source>No box was made for the {type} returned</source>
+        <target state="new">No box was made for the {type} returned</target>
+        <note>Why a call's returned value could not be read: the program made no box for it; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleNotLoaded">
+        <source>The program has not loaded System.Console, whose Read {what} waits in for its hold</source>
+        <target state="new">The program has not loaded System.Console, whose Read {what} waits in for its hold</target>
+        <note>Why a program waiting to read its console could not be held: it has not loaded System.Console; {what} the method's name after Read (Line, Key).</note>
+      </trans-unit>
+      <trans-unit id="ConsoleTypeMissing">
+        <source>System.Console has no Console type</source>
+        <target state="new">System.Console has no Console type</target>
+        <note>Why a program waiting to read its console could not be held: its System.Console assembly lacks the type; the names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NoReflectionName">
+        <source>No reflection name for a {kind}</source>
+        <target state="new">No reflection name for a {kind}</target>
+        <note>Why a value's type could not be named: the debugger has no name for this kind; {kind} as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="FrameTypeArgumentsMissing">
+        <source>The frame did not provide all generic type arguments.</source>
+        <target state="new">The frame did not provide all generic type arguments.</target>
+        <note>Why a frame could not be named: the runtime does not give all its type arguments.</note>
+      </trans-unit>
+      <trans-unit id="InitializationNoValue">
+        <source>Type initialization returned no value</source>
+        <target state="new">Type initialization returned no value</target>
+        <note>Why a type's static fields could not be read: running its static constructor gave no value.</note>
+      </trans-unit>
+      <trans-unit id="SetEntryNoValue">
+        <source>A set's entry holds no Value</source>
+        <target state="new">A set's entry holds no Value</target>
+        <note>Why a set's values could not be read: an entry has no Value field; Value stays as written.</note>
+      </trans-unit>
+      <trans-unit id="DictionaryEntryNoKey">
+        <source>A dictionary's entry holds no key</source>
+        <target state="new">A dictionary's entry holds no key</target>
+        <note>Why a dictionary's values could not be read: an entry has no key field.</note>
+      </trans-unit>
+      <trans-unit id="DictionaryEntryNoValue">
+        <source>A dictionary's entry holds no value</source>
+        <target state="new">A dictionary's entry holds no value</target>
+        <note>Why a dictionary's values could not be read: an entry has no value field.</note>
+      </trans-unit>
+      <trans-unit id="NoValue">
+        <source>no value</source>
+        <target state="new">no value</target>
+        <note>What a row of a value's own presentation says where its expression gave neither a value nor why.</note>
+      </trans-unit>
+      <trans-unit id="LinqNotLoaded">
+        <source>System.Linq is not loaded</source>
+        <target state="new">System.Linq is not loaded</target>
+        <note>Why an enumerable's Results View could not be read: the program has not loaded System.Linq; the name stays as written.</note>
+      </trans-unit>
+      <trans-unit id="EnumeratingThrew">
+        <source>Enumerating the value threw</source>
+        <target state="new">Enumerating the value threw</target>
+        <note>Why an enumerable's Results View could not be read: enumerating it threw.</note>
+      </trans-unit>
+      <trans-unit id="AttributePrologInvalid">
+        <source>Invalid custom attribute prolog</source>
+        <target state="new">Invalid custom attribute prolog</target>
+        <note>Why an attribute of the program's could not be read: its blob does not begin as an attribute's does.</note>
+      </trans-unit>
+      <trans-unit id="NamedArgumentUnread">
+        <source>A named argument that is neither a string nor a type</source>
+        <target state="new">A named argument that is neither a string nor a type</target>
+        <note>Why an attribute of the program's could not be read: a named argument is of a kind the debugger does not read.</note>
+      </trans-unit>
+      <trans-unit id="NotFormattable">
+        <source>Cannot format non-object value as {kind}</source>
+        <target state="new">Cannot format non-object value as {kind}</target>
+        <note>Why a value could not be read or written: it is not an object, which the kind of formatting asked for needs; {kind} as the debugger names it.</note>
+      </trans-unit>
+      <trans-unit id="NoToString">
+        <source>Could not find ToString on {type}</source>
+        <target state="new">Could not find ToString on {type}</target>
+        <note>Why a value could not be read or written: its type has no ToString; {type} its name.</note>
+      </trans-unit>
+      <trans-unit id="ToStringNoValue">
+        <source>ToString returned no value for {type}</source>
+        <target state="new">ToString returned no value for {type}</target>
+        <note>Why a value could not be read or written: its ToString returned nothing; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="ToStringNotString">
+        <source>ToString returned a non-string value for {type}</source>
+        <target state="new">ToString returned a non-string value for {type}</target>
+        <note>Why a value could not be read or written: its ToString returned something other than a string; {type} its type.</note>
+      </trans-unit>
+      <trans-unit id="FramePlaceUnmapped">
+        <source>IL Frame IP is unmapped or has no info</source>
+        <target state="new">IL Frame IP is unmapped or has no info</target>
+        <note>Why where a frame stands could not be read: the runtime does not map its place to the code; IL and IP stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NotDotnetAssembly">
+        <source>Not a .NET assembly</source>
+        <target state="new">Not a .NET assembly</target>
+        <note>Why decompiled code has no symbols: the file is not a .NET assembly.</note>
+      </trans-unit>
+      <trans-unit id="NoCodeViewEntry">
+        <source>Dll did not contain a CodeView entry, unable to determine PdbId. Are you trying to decompile a Publicized assembly?</source>
+        <target state="new">Dll did not contain a CodeView entry, unable to determine PdbId. Are you trying to decompile a Publicized assembly?</target>
+        <note>Why decompiled code has no symbols: the assembly names no symbols file; CodeView and PdbId stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ProxySetsNoValues">
+        <source>.NET's browser debug proxy sets no values</source>
+        <target state="new">.NET's browser debug proxy sets no values</target>
+        <note>Why a value cannot be set: a WebAssembly page's values are read through .NET's browser debug proxy, which sets none.</note>
+      </trans-unit>
+      <trans-unit id="GodotSetsNoLocal">
+        <source>Godot's debugger sets no local of a frame, only a member or property of an object: set self's members instead</source>
+        <target state="new">Godot's debugger sets no local of a frame, only a member or property of an object: set self's members instead</target>
+        <note>Why a value cannot be set: Godot's debugger sets no local of a GDScript frame; self stays as written.</note>
+      </trans-unit>
+      <trans-unit id="GodotSetsWhole">
+        <source>Godot sets an object's property whole: set the member or property that holds this value</source>
+        <target state="new">Godot sets an object's property whole: set the member or property that holds this value</target>
+        <note>Why a value cannot be set: it is part of another value (an element, a component), which Godot's debugger sets only whole.</note>
+      </trans-unit>
+      <trans-unit id="SelfNotSettable">
+        <source>self is the object the frame runs in: set its members and properties</source>
+        <target state="new">self is the object the frame runs in: set its members and properties</target>
+        <note>Why a value cannot be set: a GDScript frame's self is the object itself; self stays as written.</note>
+      </trans-unit>
+      <trans-unit id="AutoloadNotSettable">
+        <source>An autoload is the project's own: set its members and properties</source>
+        <target state="new">An autoload is the project's own: set its members and properties</target>
+        <note>Why a value cannot be set: a Godot project's autoload is the project's own object.</note>
+      </trans-unit>
+      <trans-unit id="NoOwnerToSet">
+        <source>Godot names no object this value is a property of</source>
+        <target state="new">Godot names no object this value is a property of</target>
+        <note>Why a value cannot be set: Godot's debugger names no object for it to be set as a property of.</note>
+      </trans-unit>
+      <trans-unit id="PropertyUnset">
+        <source>{name} is a {type}, which Godot's debugger does not set</source>
+        <target state="new">{name} is a {type}, which Godot's debugger does not set</target>
+        <note>Why a value cannot be set: Godot's debugger does not set a property of this type; {name} the property, {type} its Godot type, as written.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyPropertyUnset">
+        <source>{name} is a {type}, read-only, which Godot's debugger does not set</source>
+        <target state="new">{name} is a {type}, read-only, which Godot's debugger does not set</target>
+        <note>Why a value cannot be set: the property is read-only; {name} the property, {type} its Godot type, as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedInForcedStep">
+        <source>a forced step passes breakpoints by</source>
+        <target state="new">a forced step passes breakpoints by</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: the hit came in Force Step Over or Force Run to Cursor.</note>
+      </trans-unit>
+      <trans-unit id="PassedWaitingForHit">
+        <source>it waits for another breakpoint's hit</source>
+        <target state="new">it waits for another breakpoint's hit</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: the breakpoint waits for another to be hit first.</note>
+      </trans-unit>
+      <trans-unit id="PassedConditionFalse">
+        <source>its condition {condition} was false</source>
+        <target state="new">its condition {condition} was false</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: its condition did not hold; {condition} as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedHitCountUnmet">
+        <source>its hit count {hits} was not met at hit {count, number}</source>
+        <target state="new">its hit count {hits} was not met at hit {count, number}</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: its hit count was not met; {hits} the hit count as written.</note>
+      </trans-unit>
+      <trans-unit id="PassedTookSnapshot">
+        <source>it took a snapshot</source>
+        <target state="new">it took a snapshot</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a snapshot point took its snapshot and went on.</note>
+      </trans-unit>
+      <trans-unit id="PassedTookAllSnapshots">
+        <source>it took all the snapshots it takes</source>
+        <target state="new">it took all the snapshots it takes</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a snapshot point had taken as many snapshots as it was given.</note>
+      </trans-unit>
+      <trans-unit id="MomentCaught">
+        <source>{type} caught</source>
+        <target state="new">{type} caught</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an exception caught in the user's code; {type} its type's full name.</note>
+      </trans-unit>
+      <trans-unit id="MomentThrown">
+        <source>{type} thrown</source>
+        <target state="new">{type} thrown</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an exception thrown in the user's code; {type} its type's full name.</note>
+      </trans-unit>
+      <trans-unit id="MomentThrownWith">
+        <source>{type} thrown: {message}</source>
+        <target state="new">{type} thrown: {message}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an exception thrown in the user's code; {type} its type's full name, {message} its message, the program's, as written.</note>
+      </trans-unit>
+      <trans-unit id="MomentWentOn">
+        <source>{breakpoint} went on: {why}</source>
+        <target state="new">{breakpoint} went on: {why}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: a breakpoint's hit that went on without stopping; {breakpoint} the breakpoint as named (The breakpoint on Program.cs:12), {why} why.</note>
+      </trans-unit>
+      <trans-unit id="MomentReturned">
+        <source>{call} returned</source>
+        <target state="new">{call} returned</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: a call of the user's code returning; {call} the method, as written (Add()).</note>
+      </trans-unit>
+      <trans-unit id="MomentReturnedValue">
+        <source>{call} returned {value}</source>
+        <target state="new">{call} returned {value}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: a call of the user's code returning a value; {call} the method, as written (Add()), {value} the program's value.</note>
+      </trans-unit>
+      <trans-unit id="MomentYielded">
+        <source>{call} yielded</source>
+        <target state="new">{call} yielded</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an async iterator giving an item; {call} the method, as written.</note>
+      </trans-unit>
+      <trans-unit id="MomentYieldedValue">
+        <source>{call} yielded {value}</source>
+        <target state="new">{call} yielded {value}</target>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an async iterator giving an item; {call} the method, as written, {value} the program's value.</note>
+      </trans-unit>
+      <trans-unit id="RecordingLevels">
+        <source>Not read: a recording reads {levels, plural, one {# level} other {# levels}} of members below each value</source>
+        <target state="new">Not read: a recording reads {levels, plural, one {# level} other {# levels}} of members below each value</target>
+        <note>What a recorded moment's row says where its members past the levels a recording reads were not read.</note>
+      </trans-unit>
+      <trans-unit id="RecordingValues">
+        <source>Not read: a recording reads {values, number} values at each moment</source>
+        <target state="new">Not read: a recording reads {values, number} values at each moment</target>
+        <note>What a recorded moment's row says where values past those a recording reads at each moment were not read.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotLevels">
+        <source>Not read: a snapshot reads {levels, plural, one {# level} other {# levels}} of members below each local</source>
+        <target state="new">Not read: a snapshot reads {levels, plural, one {# level} other {# levels}} of members below each local</target>
+        <note>What a snapshot's row says where its members past the levels a snapshot reads were not read.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotValues">
+        <source>Not read: a snapshot reads its first {values, number} values</source>
+        <target state="new">Not read: a snapshot reads its first {values, number} values</target>
+        <note>What a snapshot's row says where values past those a snapshot reads were not read.</note>
+      </trans-unit>
+      <trans-unit id="CutFramesBelow">
+        <source>the values of frames of the user's code below the top {frames, number}</source>
+        <target state="new">the values of frames of the user's code below the top {frames, number}</target>
+        <note>What a snapshot left unread, said after NotReadCut: the frames of the user's code below those it reads.</note>
+      </trans-unit>
+      <trans-unit id="CutAfterFailedRead">
+        <source>what came after a read that failed ({why})</source>
+        <target state="new">what came after a read that failed ({why})</target>
+        <note>What a snapshot or recorded moment left unread, said after NotReadCut: what came after a read that failed; {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="NotReadCut">
+        <source>Not read: {what}</source>
+        <target state="new">Not read: {what}</target>
+        <note>What a snapshot or recorded moment left unread; {what} each thing, apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="PassedLogged">
+        <source>it logged {logged}</source>
+        <target state="new">it logged {logged}</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a tracepoint logged its message; {logged} the message as it was logged, the program's values in it.</note>
+      </trans-unit>
+      <trans-unit id="PassedReached">
+        <source>it was reached</source>
+        <target state="new">it was reached</target>
+        <note>Why a breakpoint's hit went on without stopping, as a recorded moment says it after the breakpoint's name: a breakpoint set not to stop was reached.</note>
+      </trans-unit>
+      <trans-unit id="CutValuesPast">
+        <source>values past its first {most, number}</source>
+        <target state="new">values past its first {most, number}</target>
+        <note>What a snapshot or recorded moment left unread, said after NotReadCut: the values past those it reads.</note>
+      </trans-unit>
+      <trans-unit id="CoreLibNotLoaded">
+        <source>The program's runtime has not loaded its CoreLib yet</source>
+        <target state="new">The program's runtime has not loaded its CoreLib yet</target>
+        <note>Why the debugger cannot do what was asked yet: the program's runtime has not loaded its own library; CoreLib stays as written.</note>
+      </trans-unit>
+      <trans-unit id="LoadedBeforeAsked">
+        <source>The module was loaded before the debugger could ask the runtime about it</source>
+        <target state="new">The module was loaded before the debugger could ask the runtime about it</target>
+        <note>Why Hot Reload cannot change a module of the program: it loaded before the debugger could ask whether it can be edited.</note>
+      </trans-unit>
+      <trans-unit id="CapabilitiesUnsaid">
+        <source>The program's runtime does not say which edits it can take (its CoreLib's MetadataUpdater.GetCapabilities is not a constant)</source>
+        <target state="new">The program's runtime does not say which edits it can take (its CoreLib's MetadataUpdater.GetCapabilities is not a constant)</target>
+        <note>Why Hot Reload cannot apply changes: the program's runtime does not say which edits it takes; the names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="EditableUnsaid">
+        <source>The runtime would not say whether {module} can be edited: {why}</source>
+        <target state="new">The runtime would not say whether {module} can be edited: {why}</target>
+        <note>Why Hot Reload cannot change a module of the program: the runtime did not answer whether it can be edited; {module} its name, {why} the runtime's refusal.</note>
+      </trans-unit>
+      <trans-unit id="OptimizedNotEditable">
+        <source>{module} is optimized code, which the runtime does not let be edited</source>
+        <target state="new">{module} is optimized code, which the runtime does not let be edited</target>
+        <note>Why Hot Reload cannot change a module of the program: it was built optimized; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="LoadedWithoutEnc">
+        <source>{module} was loaded without Edit and Continue: debug it with Hot Reload on</source>
+        <target state="new">{module} was loaded without Edit and Continue: debug it with Hot Reload on</target>
+        <note>Why Hot Reload cannot change a module of the program: it loaded without Edit and Continue; {module} its name; Hot Reload and Edit and Continue stay as Passenger names them.</note>
+      </trans-unit>
+      <trans-unit id="AppliedAsItLoads">
+        <source>{module} is not loaded yet: the change is applied as it loads</source>
+        <target state="new">{module} is not loaded yet: the change is applied as it loads</target>
+        <note>What became of a change to a module the program has not loaded yet; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="NotEditable">
+        <source>{module} cannot be edited</source>
+        <target state="new">{module} cannot be edited</target>
+        <note>Why Hot Reload cannot change a module of the program: the runtime does not let it be edited; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="MetadataNotGiven">
+        <source>The runtime would not give the debugger {module}'s metadata, which an update changes</source>
+        <target state="new">The runtime would not give the debugger {module}'s metadata, which an update changes</target>
+        <note>Why Hot Reload cannot change a module of the program: the runtime did not give its metadata; {module} its name.</note>
+      </trans-unit>
+      <trans-unit id="UpdateRefused">
+        <source>The runtime refused the update to {module} ({why}), and may hold part of it: restart to apply changes</source>
+        <target state="new">The runtime refused the update to {module} ({why}), and may hold part of it: restart to apply changes</target>
+        <note>Why Hot Reload stopped for the session: the runtime refused a change and may hold part of it; {module} the module's name, {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="EventsEnded">
+        <source>Expected to read an eval event from the runtime event queue, but Channel completed unexpectedly</source>
+        <target state="new">Expected to read an eval event from the runtime event queue, but Channel completed unexpectedly</target>
+        <note>Why an evaluation has no value: the runtime's events ended before its own came, as the debugging ended.</note>
+      </trans-unit>
+      <trans-unit id="HandlingHeld">
+        <source>Held: the handling of {kind} fails as it begins</source>
+        <target state="new">Held: the handling of {kind} fails as it begins</target>
+        <note>A test's hold of the debugger: the handling of a kind of the runtime's events fails; {kind} the event's name as the runtime names it.</note>
+      </trans-unit>
+      <trans-unit id="NoProcessToAttach">
+        <source>There is no process {process} to attach to</source>
+        <target state="new">There is no process {process} to attach to</target>
+        <note>Why Attach failed: no process has the id given; {process} the id.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotAttach">
+        <source>Could not attach to process {process}: {why}</source>
+        <target state="new">Could not attach to process {process}: {why}</target>
+        <note>Why Attach failed; {process} the process's id, {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="StepUnderWay">
+        <source>A step operation is already in progress</source>
+        <target state="new">A step operation is already in progress</target>
+        <note>Why a step is refused: another step has not ended.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyDebugging">
+        <source>A process is already being debugged, you must terminate/detach first.</source>
+        <target state="new">A process is already being debugged, you must terminate/detach first.</target>
+        <note>Why a launch or attach is refused: the session debugs a program already.</note>
+      </trans-unit>
+      <trans-unit id="RunningUnread">
+        <source>The program is running, so its threads' frames and values cannot be read until it stops</source>
+        <target state="new">The program is running, so its threads' frames and values cannot be read until it stops</target>
+        <note>Why the program's frames and values cannot be read: it runs.</note>
+      </trans-unit>
+      <trans-unit id="ImageUnread">
+        <source>Its image in the program's memory is not read: {why}</source>
+        <target state="new">Its image in the program's memory is not read: {why}</target>
+        <note>Why a module loaded in memory has no symbols: its image could not be read from the program's memory; {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="ModuleMetadataUnread">
+        <source>The module's PE metadata could not be read.</source>
+        <target state="new">The module's PE metadata could not be read.</target>
+        <note>Why a module has no symbols: its metadata could not be read; PE stays as written.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStartProgram">
+        <source>Could not start {program}: {why}</source>
+        <target state="new">Could not start {program}: {why}</target>
+        <note>Why a launch failed; {program} the program's path, {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="NotHeldAsStarted">
+        <source>Could not take hold of process {process} as it started: {why}</source>
+        <target state="new">Could not take hold of process {process} as it started: {why}</target>
+        <note>Why a launch failed: the debugger could not take hold of the program as it started; {process} its id, {why} the failure.</note>
+      </trans-unit>
+      <trans-unit id="NotHeldAsStartedEnded">
+        <source>Could not take hold of process {process} as it started: {why} (the program had ended, with {exit})</source>
+        <target state="new">Could not take hold of process {process} as it started: {why} (the program had ended, with {exit})</target>
+        <note>Why a launch failed: the debugger could not take hold of the program, which had ended; {process} its id, {why} the failure, {exit} how it ended (exit code 1…).</note>
+      </trans-unit>
+      <trans-unit id="NoThreadToStep">
+        <source>The program has no thread {thread} to step: it has ended</source>
+        <target state="new">The program has no thread {thread} to step: it has ended</target>
+        <note>Why a step is refused: the thread has ended; {thread} its id.</note>
+      </trans-unit>
+      <trans-unit id="RunningNoStep">
+        <source>The program is running, so it cannot step</source>
+        <target state="new">The program is running, so it cannot step</target>
+        <note>Why a step is refused: the program runs.</note>
+      </trans-unit>
+      <trans-unit id="FrameAwaitsGone">
+        <source>Stack frame ''{frame}'' awaits a run the program has gone on from</source>
+        <target state="new">Stack frame ''{frame}'' awaits a run the program has gone on from</target>
+        <note>Why a frame of an async call's callers cannot be read: the program has gone on; {frame} the frame's id.</note>
+      </trans-unit>
+      <trans-unit id="FrameNotIlId">
+        <source>Stack frame ''{frame}'' cannot be resolved because it is not an IL frame.</source>
+        <target state="new">Stack frame ''{frame}'' cannot be resolved because it is not an IL frame.</target>
+        <note>Why a frame cannot be read: it is not .NET code; {frame} the frame's id; IL stays as written.</note>
+      </trans-unit>
+      <trans-unit id="NoEvaluationInAsyncCaller">
+        <source>Expression evaluation is not supported for synthetic async caller frames</source>
+        <target state="new">Expression evaluation is not supported for synthetic async caller frames</target>
+        <note>Why an expression is not evaluated: the frame is an async call's caller the debugger shows, which runs no code now.</note>
+      </trans-unit>
+      <trans-unit id="FrameFromEarlierStop">
+        <source>Frame {frame} is from an earlier stop, and the program has run on since</source>
+        <target state="new">Frame {frame} is from an earlier stop, and the program has run on since</target>
+        <note>Why a frame cannot be read: it is an earlier stop's; {frame} the frame's id.</note>
+      </trans-unit>
+      <trans-unit id="FrameUnknown">
+        <source>Unknown stack frame ID ''{frame}''.</source>
+        <target state="new">Unknown stack frame ID ''{frame}''.</target>
+        <note>Why a frame cannot be read: no frame has the id; {frame} the id.</note>
+      </trans-unit>
+      <trans-unit id="NoExceptionOnThread">
+        <source>No current exception on thread</source>
+        <target state="new">No current exception on thread</target>
+        <note>Why an exception cannot be read: the thread holds none.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionOutsideManaged">
+        <source>The thread is stopped outside managed code, so its exception cannot be read</source>
+        <target state="new">The thread is stopped outside managed code, so its exception cannot be read</target>
+        <note>Why an exception cannot be read: its thread stands outside .NET code.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionUnreadable">
+        <source>The thread's exception is not an object the debugger can read</source>
+        <target state="new">The thread's exception is not an object the debugger can read</target>
+        <note>Why an exception cannot be read: it is no object the debugger reads.</note>
+      </trans-unit>
+      <trans-unit id="LineInReplacedCode">
+        <source>Line {line} is not a statement of the code the paused method runs: Hot Reload changed the method, and it runs its code from before the change until it goes on into the new code</source>
+        <target state="new">Line {line} is not a statement of the code the paused method runs: Hot Reload changed the method, and it runs its code from before the change until it goes on into the new code</target>
+        <note>Why Set Next Statement or Run to Cursor cannot go to a line: Hot Reload changed the method the program is paused in; {line} the line's number.</note>
+      </trans-unit>
+      <trans-unit id="ThreadNotInManaged">
+        <source>The thread is not stopped in managed code</source>
+        <target state="new">The thread is not stopped in managed code</target>
+        <note>Why Set Next Statement is refused: the thread stands outside .NET code.</note>
+      </trans-unit>
+      <trans-unit id="CannotGoOnThere">
+        <source>The program cannot go on from there: {why}</source>
+        <target state="new">The program cannot go on from there: {why}</target>
+        <note>Why Set Next Statement is refused; {why} why, as the entries after this say it.</note>
+      </trans-unit>
+      <trans-unit id="NoStatementThere">
+        <source>no statement of the code the paused method runs begins there</source>
+        <target state="new">no statement of the code the paused method runs begins there</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: no statement begins at the place.</note>
+      </trans-unit>
+      <trans-unit id="PartWayThrough">
+        <source>the code there is part way through a statement, which would go on without what its start computes</source>
+        <target state="new">the code there is part way through a statement, which would go on without what its start computes</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is part way through a statement.</note>
+      </trans-unit>
+      <trans-unit id="IntoFinally">
+        <source>it is inside a finally block, which runs only as its try block is left</source>
+        <target state="new">it is inside a finally block, which runs only as its try block is left</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is inside a finally block.</note>
+      </trans-unit>
+      <trans-unit id="InFinally">
+        <source>the program is in a finally block, which must end first</source>
+        <target state="new">the program is in a finally block, which must end first</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program stands in a finally block.</note>
+      </trans-unit>
+      <trans-unit id="IntoCatch">
+        <source>it is inside a catch block, which runs only for an exception it catches</source>
+        <target state="new">it is inside a catch block, which runs only for an exception it catches</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the place is inside a catch block.</note>
+      </trans-unit>
+      <trans-unit id="InCatch">
+        <source>the program is in a catch block, which this system lets it leave only by its end</source>
+        <target state="new">the program is in a catch block, which this system lets it leave only by its end</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the program stands in a catch block.</note>
+      </trans-unit>
+      <trans-unit id="AcrossFilter">
+        <source>it would enter or leave an exception filter</source>
+        <target state="new">it would enter or leave an exception filter</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the move crosses an exception filter.</note>
+      </trans-unit>
+      <trans-unit id="AtException">
+        <source>the thread is stopped at an exception being thrown</source>
+        <target state="new">the thread is stopped at an exception being thrown</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the thread stands at an exception being thrown.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeCodeAbove">
+        <source>the runtime's own code runs above the method, called from it</source>
+        <target state="new">the runtime's own code runs above the method, called from it</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime's code runs above the method.</note>
+      </trans-unit>
+      <trans-unit id="WillNotMove">
+        <source>the runtime will not move the thread there (0x{code})</source>
+        <target state="new">the runtime will not move the thread there (0x{code})</target>
+        <note>Why the program cannot go on from where Set Next Statement asks, said after CannotGoOnThere: the runtime refuses for another reason; {code} its answer as eight hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="CallNotSteppable">
+        <source>That call is not one the program can step into from where it is now</source>
+        <target state="new">That call is not one the program can step into from where it is now</target>
+        <note>Why Smart Step Into is refused: the call chosen is not one the program reaches from where it stands.</note>
+      </trans-unit>
+      <trans-unit id="FrameLeftForCall">
+        <source>The thread is no longer in the frame the call was listed for</source>
+        <target state="new">The thread is no longer in the frame the call was listed for</target>
+        <note>Why Smart Step Into is refused: the thread has left the frame whose calls were listed.</note>
+      </trans-unit>
+      <trans-unit id="MarkNull">
+        <source>{expression} is null, no object to mark</source>
+        <target state="new">{expression} is null, no object to mark</target>
+        <note>Why Mark Object is refused: the value is null; {expression} as written.</note>
+      </trans-unit>
+      <trans-unit id="MarkString">
+        <source>{expression} is a string, which is copied as it goes, no object to mark</source>
+        <target state="new">{expression} is a string, which is copied as it goes, no object to mark</target>
+        <note>Why Mark Object is refused: the value is a string; {expression} as written.</note>
+      </trans-unit>
+      <trans-unit id="MarkNotOnHeap">
+        <source>{expression} is no object on the heap to mark: a struct or a number is copied as it goes</source>
+        <target state="new">{expression} is no object on the heap to mark: a struct or a number is copied as it goes</target>
+        <note>Why Mark Object is refused: the value is no object; {expression} as written.</note>
+      </trans-unit>
+      <trans-unit id="PauseToResolve">
+        <source>Pause the program to resolve an address</source>
+        <target state="new">Pause the program to resolve an address</target>
+        <note>Why the Memory view's address is not resolved: the program runs.</note>
+      </trans-unit>
+      <trans-unit id="PauseToRead">
+        <source>Pause the program to read its memory</source>
+        <target state="new">Pause the program to read its memory</target>
+        <note>Why the Memory view reads nothing: the program runs.</note>
+      </trans-unit>
+      <trans-unit id="StartUnwatched">
+        <source>dbgshim could not watch for its runtime to start: {why}</source>
+        <target state="new">dbgshim could not watch for its runtime to start: {why}</target>
+        <note>Why a launch failed: the debugger could not watch for the program's runtime to start; {why} the failure. dbgshim stays as written.</note>
+      </trans-unit>
+      <trans-unit id="SessionEndedBeforeStart">
+        <source>the session ended before its runtime told the debugger it had started</source>
+        <target state="new">the session ended before its runtime told the debugger it had started</target>
+        <note>Why a launch failed: the debugging ended before the program's runtime started.</note>
+      </trans-unit>
+      <trans-unit id="EndedBeforeStart">
+        <source>it ended before its runtime told the debugger it had started</source>
+        <target state="new">it ended before its runtime told the debugger it had started</target>
+        <note>Why a launch failed: the program ended before its runtime started.</note>
+      </trans-unit>
+      <trans-unit id="RuntimeNotHeld">
+        <source>dbgshim could not take hold of process {process}'s runtime: {why}</source>
+        <target state="new">dbgshim could not take hold of process {process}'s runtime: {why}</target>
+        <note>Why a launch failed: the debugger could not take hold of the program's runtime; {process} its id, {why} the failure. dbgshim stays as written.</note>
+      </trans-unit>
+      <trans-unit id="AccessDenied">
+        <source>Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has</source>
+        <target state="new">Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has</target>
+        <note>Why a launch or attach failed: Windows denied access; E_ACCESSDENIED stays as written.</note>
+      </trans-unit>
+      <trans-unit id="SessionEndedBeforeHold">
+        <source>the session ended before the debugger could take hold of it</source>
+        <target state="new">the session ended before the debugger could take hold of it</target>
+        <note>Why a launch failed: the debugging ended before the debugger took hold of the program.</note>
+      </trans-unit>
+      <trans-unit id="BuilderHasNoTask">
+        <source>The builder has neither SetNotificationForWaitCompletion nor a task</source>
+        <target state="new">The builder has neither SetNotificationForWaitCompletion nor a task</target>
+        <note>Why an async step cannot go on: the async method's builder gives no task; the names stay as written.</note>
+      </trans-unit>
+      <trans-unit id="ObjectIdNotHandle">
+        <source>ObjectIdForDebugger is not a handle value</source>
+        <target state="new">ObjectIdForDebugger is not a handle value</target>
+        <note>Why an async step cannot go on: the runtime gave no handle for the async method's task; the name stays as written.</note>
+      </trans-unit>
+      <trans-unit id="DidNotStart">
+        <source>{program} did not start</source>
+        <target state="new">{program} did not start</target>
+        <note>Why a launch failed: the program did not start; {program} its path.</note>
+      </trans-unit>
+      <trans-unit id="CallFailedErrno">
+        <source>{call} failed: errno {errno, number}</source>
+        <target state="new">{call} failed: errno {errno, number}</target>
+        <note>Why a launch failed: a system call failed; {call} its name, as written.</note>
+      </trans-unit>
+      <trans-unit id="RelayClosedBeforeHello">
+        <source>The relay closed before it said hello</source>
+        <target state="new">The relay closed before it said hello</target>
+        <note>Why debugging an app on a device failed: the debugger's relay in the app closed at once.</note>
+      </trans-unit>
+      <trans-unit id="RelayNoHello">
+        <source>The relay's first word was not its hello</source>
+        <target state="new">The relay's first word was not its hello</target>
+        <note>Why debugging an app on a device failed: the debugger's relay in the app did not begin as it should.</note>
+      </trans-unit>
+      <trans-unit id="RelayBroken">
+        <source>The app's relay is broken: {why}</source>
+        <target state="new">The app's relay is broken: {why}</target>
+        <note>Why debugging an app on a device ended: the debugger's relay in the app answered as no relay of Passenger's does; {why} what it gave, as written.</note>
+      </trans-unit>
+      <trans-unit id="RelayWentAway">
+        <source>The app's relay went away before it answered {asked}</source>
+        <target state="new">The app's relay went away before it answered {asked}</target>
+        <note>Why a request to an app on a device failed: the debugger's relay went before it answered; {asked} what was asked, as written.</note>
+      </trans-unit>
+      <trans-unit id="RelayFrameSize">
+        <source>The relay sent a frame of {size} bytes, which no frame of its is</source>
+        <target state="new">The relay sent a frame of {size} bytes, which no frame of its is</target>
+        <note>Why debugging an app on a device ended: the debugger's relay sent a message of a size it never sends; {size} its size.</note>
+      </trans-unit>
+      <trans-unit id="GodotNoInstance">
+        <source>Godot evaluates GDScript only in a frame of a script's instance, and this one has none (a static function's)</source>
+        <target state="new">Godot evaluates GDScript only in a frame of a script's instance, and this one has none (a static function's)</target>
+        <note>Godot's GDScript debugger: why an expression is not evaluated in the frame chosen.</note>
+      </trans-unit>
+      <trans-unit id="GameNotConnected">
+        <source>{game} did not connect to its debugger</source>
+        <target state="new">{game} did not connect to its debugger</target>
+        <note>Godot's GDScript debugger: why debugging a game ended at its start: it never connected; {game} the game's name.</note>
+      </trans-unit>
+      <trans-unit id="GameEndedBeforeDebugger">
+        <source>{game} ended before its debugger could take its GDScript</source>
+        <target state="new">{game} ended before its debugger could take its GDScript</target>
+        <note>Godot's GDScript debugger: why debugging a game ended at its start: it ended first; {game} the game's name.</note>
+      </trans-unit>
+      <trans-unit id="GameNotStartedInTerminal">
+        <source>Could not start {game} in the terminal: {why}</source>
+        <target state="new">Could not start {game} in the terminal: {why}</target>
+        <note>Godot's GDScript debugger: why a game did not start in a Terminal tab; {game} its name, {why} the window's refusal.</note>
+      </trans-unit>
+      <trans-unit id="GameFrameGone">
+        <source>That frame is of a stop the game has gone on from</source>
+        <target state="new">That frame is of a stop the game has gone on from</target>
+        <note>Godot's GDScript debugger: why a frame's values are not read: the game went on from that stop.</note>
+      </trans-unit>
+      <trans-unit id="Autoloads">
+        <source>{count, plural, one {# autoload} other {# autoloads}}</source>
+        <target state="new">{count, plural, one {# autoload} other {# autoloads}}</target>
+        <note>Godot's GDScript debugger: what a game's Globals row shows: how many autoloads it has.</note>
+      </trans-unit>
+      <trans-unit id="Properties">
+        <source>{count, plural, one {# property} other {# properties}}</source>
+        <target state="new">{count, plural, one {# property} other {# properties}}</target>
+        <note>Godot's GDScript debugger: what a class's row of an object's properties shows: how many it has.</note>
+      </trans-unit>
+      <trans-unit id="GameRunningNoSet">
+        <source>The game is running: a value is set only while it is paused</source>
+        <target state="new">The game is running: a value is set only while it is paused</target>
+        <note>Godot's GDScript debugger: why Set Value is refused: the game runs.</note>
+      </trans-unit>
+      <trans-unit id="GameNoMember">
+        <source>{expression} is no member or property of an object the game has shown here</source>
+        <target state="new">{expression} is no member or property of an object the game has shown here</target>
+        <note>Godot's GDScript debugger: why Set Value is refused; {expression} as written.</note>
+      </trans-unit>
+      <trans-unit id="GameValueUnread">
+        <source>{value} reads as no value here: {property} takes {wanted}</source>
+        <target state="new">{value} reads as no value here: {property} takes {wanted}</target>
+        <note>Godot's GDScript debugger: why Set Value is refused: what was typed reads as no value of the property's type; {value} as typed, {property} the property, {wanted} what it takes or why the value could not be read.</note>
+      </trans-unit>
+      <trans-unit id="GodotSetsNoObject">
+        <source>Godot's debugger sets no object as a value: set it to null here, or in the script</source>
+        <target state="new">Godot's debugger sets no object as a value: set it to null here, or in the script</target>
+        <note>Godot's GDScript debugger: why Set Value is refused: the value is an object.</note>
+      </trans-unit>
+      <trans-unit id="GodotKeptValue">
+        <source>Godot kept {property} as it was, {shown}: it takes no {type} {value} there</source>
+        <target state="new">Godot kept {property} as it was, {shown}: it takes no {type} {value} there</target>
+        <note>Godot's GDScript debugger: why Set Value did not change a property; {property} the property, {shown} its value, {type} and {value} what was given.</note>
+      </trans-unit>
+      <trans-unit id="PropertyGone">
+        <source>{property} is no longer a property of the object</source>
+        <target state="new">{property} is no longer a property of the object</target>
+        <note>Godot's GDScript debugger: why Set Value is refused: the object no longer has the property; {property} its name.</note>
+      </trans-unit>
+      <trans-unit id="GameRunningNoRead">
+        <source>The game is running: GDScript is read only while it is paused</source>
+        <target state="new">The game is running: GDScript is read only while it is paused</target>
+        <note>Godot's GDScript debugger: why an expression is not evaluated: the game runs.</note>
+      </trans-unit>
+      <trans-unit id="GamePausedOutsideScripts">
+        <source>The game is paused outside every script, where Godot evaluates no GDScript</source>
+        <target state="new">The game is paused outside every script, where Godot evaluates no GDScript</target>
+        <note>Godot's GDScript debugger: why an expression is not evaluated: the game stands in no script.</note>
+      </trans-unit>
+      <trans-unit id="GameWentOn">
+        <source>The game went on</source>
+        <target state="new">The game went on</target>
+        <note>Godot's GDScript debugger: why an expression or a frame's values are not read: the game went on.</note>
+      </trans-unit>
+      <trans-unit id="GameNotAtError">
+        <source>The game did not stop at a script error</source>
+        <target state="new">The game did not stop at a script error</target>
+        <note>Godot's GDScript debugger: why a stop's exception is not read: it is no script error.</note>
+      </trans-unit>
+      <trans-unit id="WithExpressionValue">
+        <source>with the expression's value</source>
+        <target state="new">with the expression's value</target>
+        <note>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</note>
+      </trans-unit>
+      <trans-unit id="WithItsStack">
+        <source>with its stack</source>
+        <target state="new">with its stack</target>
+        <note>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</note>
+      </trans-unit>
+      <trans-unit id="WithFrameValues">
+        <source>with the frame's values</source>
+        <target state="new">with the frame's values</target>
+        <note>Godot's GDScript debugger: what the game did not answer, said in GameDidNotAnswer.</note>
+      </trans-unit>
+      <trans-unit id="GameDidNotAnswer">
+        <source>{game} did not answer {what} in {while}</source>
+        <target state="new">{game} did not answer {what} in {while}</target>
+        <note>Godot's GDScript debugger: why a question of the game's failed: it gave no answer in time; {game} its name, {what} what was asked (WithItsStack…).</note>
+      </trans-unit>
+      <trans-unit id="NeverHitInBrowser">
+        <source>{project}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: only the development server that serves them runs under the debugger, so this breakpoint is never hit</source>
+        <target state="new">{project}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: only the development server that serves them runs under the debugger, so this breakpoint is never hit</target>
+        <note>Why a breakpoint in a WebAssembly app's own code will not be hit: no browser debugs it this time; {project} the app's project name.</note>
+      </trans-unit>
+      <trans-unit id="HitOnlyOnServer">
+        <source>{client}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: this breakpoint stops only where {server} runs them itself, prerendering them or rendering them on the server</source>
+        <target state="new">{client}'s components run in the browser on .NET's WebAssembly runtime, and no browser debugs them this time: this breakpoint stops only where {server} runs them itself, prerendering them or rendering them on the server</target>
+        <note>What a breakpoint in a Blazor Web App's client says where no browser debugs it; {client} the client's project name, {server} the server's.</note>
+      </trans-unit>
+      <trans-unit id="GameEnded">
+        <source>{game} has ended</source>
+        <target state="new">{game} has ended</target>
+        <note>Godot's GDScript debugger: why a question of the game's has no answer: it ended; {game} its name.</note>
+      </trans-unit>
+      <trans-unit id="GameNamedWentOn">
+        <source>{game} went on</source>
+        <target state="new">{game} went on</target>
+        <note>Godot's GDScript debugger: why a stop's frames are not read: the game went on; {game} its name.</note>
+      </trans-unit>
+      <trans-unit id="ImageHeadersNotPe">
+        <source>its headers are not a PE image's</source>
+        <target state="new">its headers are not a PE image's</target>
+        <note>Why an in-memory module's image on a device was not read: a clause, after what was not read.</note>
+      </trans-unit>
+      <trans-unit id="ImageLongerThanLaidOut">
+        <source>it is said to take {length, number} bytes, past the {longest, number} its headers lay out</source>
+        <target state="new">it is said to take {length, number} bytes, past the {longest, number} its headers lay out</target>
+        <note>Why an in-memory module's image on a device was not read: the app said it is longer than its headers lay out. A clause.</note>
+      </trans-unit>
+      <trans-unit id="ImageReadCutShort">
+        <source>its memory could not be read past {came, number} of its {length, number} bytes</source>
+        <target state="new">its memory could not be read past {came, number} of its {length, number} bytes</target>
+        <note>Why an in-memory module's image on a device was not read whole. A clause.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedNotShownOptimized">
+        <source>Not shown: {module} is built optimized, and the runtime keeps no value a call returns in its code</source>
+        <target state="new">Not shown: {module} is built optimized, and the runtime keeps no value a call returns in its code</target>
+        <note>The value row of what a call returned, stepped over in a module built optimized.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedNotKept">
+        <source>Not kept: {why}</source>
+        <target state="new">Not kept: {why}</target>
+        <note>The value row of what a call returned that could not be kept: {why} the runtime's reason.</note>
+      </trans-unit>
+      <trans-unit id="ReturnedBoxUnmade">
+        <source>Not kept: the program could not make the box it is kept in. {why}</source>
+        <target state="new">Not kept: the program could not make the box it is kept in. {why}</target>
+        <note>The value row of a struct a call returned whose box the program could not make: {why} the reason.</note>
+      </trans-unit>
+      <trans-unit id="RelayShortOfResult">
+        <source>it answered a call with {bytes, number} bytes, short of its HRESULT</source>
+        <target state="new">it answered a call with {bytes, number} bytes, short of its HRESULT</target>
+        <note>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: a call's answer too short to hold the call's result.</note>
+      </trans-unit>
+      <trans-unit id="RelayRoomMisfit">
+        <source>it answered a room of {size, number} bytes, in {left, number} left of its answer, where {asked, number} were asked for</source>
+        <target state="new">it answered a room of {size, number} bytes, in {left, number} left of its answer, where {asked, number} were asked for</target>
+        <note>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: a room of a size other than asked, or longer than what is left of the answer.</note>
+      </trans-unit>
+      <trans-unit id="RelayObjectsMisfit">
+        <source>it answered {count, number} objects, in {left, number} bytes left of its answer, where room was made for {room, number}</source>
+        <target state="new">it answered {count, number} objects, in {left, number} bytes left of its answer, where room was made for {room, number}</target>
+        <note>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: more objects than room was made for, or than what is left of the answer holds.</note>
+      </trans-unit>
+      <trans-unit id="RelayShortOfCount">
+        <source>its answer ends at byte {at, number}, short of a count</source>
+        <target state="new">its answer ends at byte {at, number}, short of a count</target>
+        <note>Why debugging an app on a device ended, after The app's relay is broken: its relay answered as no relay of Passenger's does: an answer that ends before a count it should hold.</note>
+      </trans-unit>
+      <trans-unit id="HeldStepOutAsk">
+        <source>the step out's ask of its builder</source>
+        <target state="new">the step out's ask of its builder</target>
+        <note>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: an async step out asking the method's builder for its task.</note>
+      </trans-unit>
+      <trans-unit id="HeldWhichRunResumed">
+        <source>the question of which run resumed</source>
+        <target state="new">the question of which run resumed</target>
+        <note>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: an async step asking which run of the method resumed.</note>
+      </trans-unit>
+      <trans-unit id="HeldTheBox">
+        <source>the box</source>
+        <target state="new">the box</target>
+        <note>What a test's hold of the debugger waits before, as the debugger names it if the hold cannot be made: the box a returned value is read through.</note>
+      </trans-unit>
+      <trans-unit id="ThisValue">
+        <source>this value</source>
+        <target state="new">this value</target>
+        <note>A value whose type could not be read, in place of its type's name in why it has no text (Only the program's own ToString writes this value...).</note>
+      </trans-unit>
+      <trans-unit id="NoStringMaker">
+        <source>Not evaluated: the program's runtime makes a string only through a String.Ctor, and has none taking ({parameters})</source>
+        <target state="new">Not evaluated: the program's runtime makes a string only through a String.Ctor, and has none taking ({parameters})</target>
+        <note>Why an expression making a string was not evaluated: the program's runtime has no String.Ctor of the constructor's parameters; {parameters} their types, as written.</note>
+      </trans-unit>
+      <trans-unit id="ErrorWithCode">
+        <source>{hr}, code {code}</source>
+        <target state="new">{hr}, code {code}</target>
+        <note>The runtime's error a failure of its debugging gave, in why debugging ended: {hr} its HRESULT (0x80004005), {code} the runtime's own code, as written.</note>
+      </trans-unit>
+      <trans-unit id="LocalsNotRead">
+        <source>Not read: {why}</source>
+        <target state="new">Not read: {why}</target>
+        <note>A frame's locals the debugger could not read, as each local's value says; {why} the runtime's words.</note>
+      </trans-unit>
+      <trans-unit id="MarkCollected">
+        <source>The object marked {label} has been collected</source>
+        <target state="new">The object marked {label} has been collected</target>
+        <note>Why an object's mark reads nothing: the object it marked ({label}, the mark's name) is gone.</note>
+      </trans-unit>
+      <trans-unit id="QueryStringThrew">
+        <source>ToQueryString() threw {type}: {message}</source>
+        <target state="new">ToQueryString() threw {type}: {message}</target>
+        <note>Why an EF Core query's SQL row has no value: its ToQueryString() threw; {type} the exception's type, {message} its own words.</note>
+      </trans-unit>
+      <trans-unit id="QueryStringThrewBare">
+        <source>ToQueryString() threw {type}</source>
+        <target state="new">ToQueryString() threw {type}</target>
+        <note>Why an EF Core query's SQL row has no value: its ToQueryString() threw, saying nothing; {type} the exception's type.</note>
+      </trans-unit>
+      <trans-unit id="MoreUnlisted">
+        <source>{count, number} more, not listed while the program's code may not run</source>
+        <target state="new">{count, number} more, not listed while the program's code may not run</target>
+        <note>The value of a row standing for the members of a list kept by the program that are not listed: listing them runs the program's code, which may not run now.</note>
+      </trans-unit>
+      <trans-unit id="AMethod">
+        <source>a method</source>
+        <target state="new">a method</target>
+        <note>A recorded call whose method the debugger could not read, as a moment of step back debugging names it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

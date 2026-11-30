@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../WorkspaceWords.resx">
+    <body>
+      <trans-unit id="IndentTab">
+        <source>Tab</source>
+        <target state="new">Tab</target>
+        <note>The status bar's indent widget and its menu: a file indents with tabs.</note>
+      </trans-unit>
+      <trans-unit id="IndentSpaces">
+        <source>{count, plural, one {# space} other {# spaces}}</source>
+        <target state="new">{count, plural, one {# space} other {# spaces}}</target>
+        <note>The status bar's indent widget and its menu: a file indents with {count} spaces a level.</note>
+      </trans-unit>
+      <trans-unit id="IndentFromEditorConfig">
+        <source>{indent}, from .editorconfig</source>
+        <target state="new">{indent}, from .editorconfig</target>
+        <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), as its .editorconfig asks.</note>
+      </trans-unit>
+      <trans-unit id="IndentDetected">
+        <source>{indent}, detected</source>
+        <target state="new">{indent}, detected</target>
+        <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), found from its own lines.</note>
+      </trans-unit>
+      <trans-unit id="IndentChosen">
+        <source>{indent}, chosen</source>
+        <target state="new">{indent}, chosen</target>
+        <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), as the person chose for it.</note>
+      </trans-unit>
+      <trans-unit id="IndentDefault">
+        <source>{indent}, default</source>
+        <target state="new">{indent}, default</target>
+        <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), its language's default.</note>
+      </trans-unit>
+      <trans-unit id="IndentTipFrom">
+        <source>Indent: {indent}, from {file}</source>
+        <target state="new">Indent: {indent}, from {file}</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), {file} the .editorconfig's path that asks it.</note>
+      </trans-unit>
+      <trans-unit id="IndentTipDetected">
+        <source>Indent: {indent}, detected from the file's own lines</source>
+        <target state="new">Indent: {indent}, detected from the file's own lines</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces).</note>
+      </trans-unit>
+      <trans-unit id="IndentTipChosen">
+        <source>Indent: {indent}, chosen for this file</source>
+        <target state="new">Indent: {indent}, chosen for this file</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), as the person chose.</note>
+      </trans-unit>
+      <trans-unit id="IndentTipChosenOver">
+        <source>Indent: {indent}, chosen over {file}</source>
+        <target state="new">Indent: {indent}, chosen over {file}</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), as the person chose over what {file}, an .editorconfig's path, asks.</note>
+      </trans-unit>
+      <trans-unit id="IndentTipDefault">
+        <source>Indent: {indent}, {language}'s default</source>
+        <target state="new">Indent: {indent}, {language}'s default</target>
+        <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), {language} the file's language (C#), whose default it is.</note>
+      </trans-unit>
+      <trans-unit id="TooLargeToOpen">
+        <source>{file} is {size}: the editor opens a file of up to {largest} as text</source>
+        <target state="new">{file} is {size}: the editor opens a file of up to {largest} as text</target>
+        <note>Why a file is not opened: {file} is its name, {size} its size (12.5 MB), {largest} the largest the editor opens as text.</note>
+      </trans-unit>
+      <trans-unit id="LooksBinary">
+        <source>{file} looks like a binary file.</source>
+        <target state="new">{file} looks like a binary file.</target>
+        <note>Why a file is not opened for what would edit it: {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="PassengerFailed">
+        <source>Passenger failed: {kind}: {message}</source>
+        <target state="new">Passenger failed: {kind}: {message}</target>
+        <note>Why an image's or font's preview could not be shown, a fault of Passenger's own: {kind} is the exception's type name, {message} its message, as written.</note>
+      </trans-unit>
+      <trans-unit id="PreviewReloadFailed">
+        <source>Preview reload failed; showing the previous version: {why}</source>
+        <target state="new">Preview reload failed; showing the previous version: {why}</target>
+        <note>The banner over an image's or font's preview whose file changed and could not be read again: {why} says why.</note>
+      </trans-unit>
+      <trans-unit id="EncodingCannotHold">
+        <source>{encoding} cannot hold ''{character}'': the next save writes {file} as UTF-8</source>
+        <target state="new">{encoding} cannot hold ''{character}'': the next save writes {file} as UTF-8</target>
+        <note>The banner over a file whose encoding cannot hold a character typed in it: {encoding} is the encoding's name (windows-1252), {character} the character, {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="SeparatorTip">
+        <source>Line Separator: {separator}</source>
+        <target state="new">Line Separator: {separator}</target>
+        <note>The status bar's line separator widget's tip: {separator} is the file's line separator as written in code (\n, \r\n).</note>
+      </trans-unit>
+      <trans-unit id="EncodingTip">
+        <source>File Encoding: {encoding}</source>
+        <target state="new">File Encoding: {encoding}</target>
+        <note>The status bar's encoding widget's tip: {encoding} is the file's encoding's name (UTF-8).</note>
+      </trans-unit>
+      <trans-unit id="AsEditorConfigAsks">
+        <source>{tip}
+As the .editorconfig asks: {said}</source>
+        <target state="new">{tip}
+As the .editorconfig asks: {said}</target>
+        <note>A line separator's or encoding's tip, {tip}, over the line the .editorconfig gives it, {said} (end_of_line = lf, in [*.cs] of /src/.editorconfig), which the file follows.</note>
+      </trans-unit>
+      <trans-unit id="ChosenOverEditorConfig">
+        <source>{tip}
+Chosen over the .editorconfig's {said}</source>
+        <target state="new">{tip}
+Chosen over the .editorconfig's {said}</target>
+        <note>A line separator's or encoding's tip, {tip}, over the line the .editorconfig gives it, {said}, which the person chose otherwise for this file.</note>
+      </trans-unit>
+      <trans-unit id="NextSaveMakesIt">
+        <source>{tip}
+The next save makes it {asked}, as the .editorconfig asks: {said}</source>
+        <target state="new">{tip}
+The next save makes it {asked}, as the .editorconfig asks: {said}</target>
+        <note>A line separator's or encoding's tip, {tip}, over what the next save writes, {asked} (LF, UTF-8), as the .editorconfig's line {said} asks.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsImage">
+        <source>an image, shown as a read-only preview</source>
+        <target state="new">an image, shown as a read-only preview</target>
+        <note>What a file whose tab holds no text is shown as, said where something refuses its text (Find, Reformat Code): an image.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsFont">
+        <source>a font, shown as a read-only preview</source>
+        <target state="new">a font, shown as a read-only preview</target>
+        <note>What a file whose tab holds no text is shown as: a font.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsWorkbook">
+        <source>an Excel workbook, shown as its sheets' cells</source>
+        <target state="new">an Excel workbook, shown as its sheets' cells</target>
+        <note>What a file whose tab holds no text is shown as: an Excel workbook.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsBytes">
+        <source>a binary file, shown as its bytes' text</source>
+        <target state="new">a binary file, shown as its bytes' text</target>
+        <note>What a file whose tab holds no text is shown as: a binary file.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsReleaseNotes">
+        <source>Passenger's release notes, shown rendered</source>
+        <target state="new">Passenger's release notes, shown rendered</target>
+        <note>What a file whose tab holds no text is shown as: Passenger's own release notes.</note>
+      </trans-unit>
+      <trans-unit id="ShownAsDiff">
+        <source>shown here as a diff</source>
+        <target state="new">shown here as a diff</target>
+        <note>What a file whose tab holds no text is shown as: a diff of it.</note>
+      </trans-unit>
+      <trans-unit id="OriginImage">
+        <source>An image, shown as its pixels, read-only</source>
+        <target state="new">An image, shown as its pixels, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginFont">
+        <source>A font, shown in its own glyphs, read-only</source>
+        <target state="new">A font, shown in its own glyphs, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginWorkbook">
+        <source>An Excel workbook, shown as its sheets' cells, read-only</source>
+        <target state="new">An Excel workbook, shown as its sheets' cells, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginBytes">
+        <source>A binary file, shown as its bytes' text, read-only</source>
+        <target state="new">A binary file, shown as its bytes' text, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginReleaseNotes">
+        <source>Passenger's release notes, as the app carries them, read-only</source>
+        <target state="new">Passenger's release notes, as the app carries them, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginDiff">
+        <source>A diff of two versions of the file, side by side</source>
+        <target state="new">A diff of two versions of the file, side by side</target>
+        <note>The banner over a diff's tab: what it shows.</note>
+      </trans-unit>
+      <trans-unit id="OriginCarried">
+        <source>Passenger's own file, as the app carries it, read-only</source>
+        <target state="new">Passenger's own file, as the app carries it, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginMSBuild">
+        <source>An MSBuild file of the .NET SDK or a package, as installed, read-only</source>
+        <target state="new">An MSBuild file of the .NET SDK or a package, as installed, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginContainer">
+        <source>A copy of what a container holds, or of what the engine says of it, read-only</source>
+        <target state="new">A copy of what a container holds, or of what the engine says of it, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginSql">
+        <source>SQL a running app issued, or an EF Core query's the debugger read, copied to read, read-only</source>
+        <target state="new">SQL a running app issued, or an EF Core query's the debugger read, copied to read, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginGenerated">
+        <source>Code a source generator made, as the C# language server has it, read-only</source>
+        <target state="new">Code a source generator made, as the C# language server has it, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginStylesheet">
+        <source>A stylesheet a page links on the web, as it was downloaded, read-only</source>
+        <target state="new">A stylesheet a page links on the web, as it was downloaded, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginDatabase">
+        <source>A database object's definition, as its database gives it, read-only</source>
+        <target state="new">A database object's definition, as its database gives it, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginSourceLink">
+        <source>Source from the library's Source Link or PDB, read-only</source>
+        <target state="new">Source from the library's Source Link or PDB, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from (Source Link is a name).</note>
+      </trans-unit>
+      <trans-unit id="OriginDecompiled">
+        <source>Decompiled code, made from the assembly, read-only</source>
+        <target state="new">Decompiled code, made from the assembly, read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="OriginServerDecompiled">
+        <source>Decompiled code: the language server made this from the assembly, so it is read-only</source>
+        <target state="new">Decompiled code: the language server made this from the assembly, so it is read-only</target>
+        <note>The banner over a read-only file: what it is and where it came from.</note>
+      </trans-unit>
+      <trans-unit id="WorkbookReadOnly">
+        <source>{file} is a workbook, shown read-only.</source>
+        <target state="new">{file} is a workbook, shown read-only.</target>
+        <note>Why a file is not saved: {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="BinaryReadOnly">
+        <source>{file} is a binary file, shown read-only.</source>
+        <target state="new">{file} is a binary file, shown read-only.</target>
+        <note>Why a file is not saved: {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NeitherImageNorFont">
+        <source>{file} is neither an image nor a font.</source>
+        <target state="new">{file} is neither an image nor a font.</target>
+        <note>Why a file is not previewed: {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="FontSizeRefused">
+        <source>The font must be non-empty and no larger than {largest}.</source>
+        <target state="new">The font must be non-empty and no larger than {largest}.</target>
+        <note>Why a font is not previewed: {largest} is the largest the preview reads (32 MB).</note>
+      </trans-unit>
+      <trans-unit id="ImageSizeRefused">
+        <source>The image must be non-empty and no larger than {largest}.</source>
+        <target state="new">The image must be non-empty and no larger than {largest}.</target>
+        <note>Why an image is not previewed: {largest} is the largest the preview reads (64 MB).</note>
+      </trans-unit>
+      <trans-unit id="FontCollection">
+        <source>Font collections are not supported.</source>
+        <target state="new">Font collections are not supported.</target>
+        <note>Why a font file is not previewed: it holds several fonts.</note>
+      </trans-unit>
+      <trans-unit id="FontUndecodedBecause">
+        <source>The font could not be decoded: {why}</source>
+        <target state="new">The font could not be decoded: {why}</target>
+        <note>Why a font is not previewed: {why} is the decoder's own words.</note>
+      </trans-unit>
+      <trans-unit id="ImageUndecodedBecause">
+        <source>The image could not be decoded: {why}</source>
+        <target state="new">The image could not be decoded: {why}</target>
+        <note>Why an image is not previewed: {why} is the decoder's own words.</note>
+      </trans-unit>
+      <trans-unit id="FontUndecoded">
+        <source>The local font could not be decoded.</source>
+        <target state="new">The local font could not be decoded.</target>
+        <note>Why a font file is not previewed.</note>
+      </trans-unit>
+      <trans-unit id="ImageUndecoded">
+        <source>The image could not be decoded.</source>
+        <target state="new">The image could not be decoded.</target>
+        <note>Why an image is not previewed.</note>
+      </trans-unit>
+      <trans-unit id="TooManyPixels">
+        <source>The image must contain no more than 32 million pixels.</source>
+        <target state="new">The image must contain no more than 32 million pixels.</target>
+        <note>Why an image is not previewed: it is too large.</note>
+      </trans-unit>
+      <trans-unit id="PixelsIncomplete">
+        <source>The image pixel data is incomplete or invalid.</source>
+        <target state="new">The image pixel data is incomplete or invalid.</target>
+        <note>Why an image is not previewed: its pixels could not all be read.</note>
+      </trans-unit>
+      <trans-unit id="ConfigurationNotOffered">
+        <source>{configuration} is not one of the configurations offered</source>
+        <target state="new">{configuration} is not one of the configurations offered</target>
+        <note>Why a build configuration was not chosen: {configuration} names it as Configuration|Platform (Release|x64).</note>
+      </trans-unit>
+      <trans-unit id="ConfigurationNotInSolution">
+        <source>{configuration} is not one of the build configurations the solution declares</source>
+        <target state="new">{configuration} is not one of the build configurations the solution declares</target>
+        <note>Why a run cannot build as its own configuration: {configuration} names it as Configuration|Platform (Release|x64).</note>
+      </trans-unit>
+      <trans-unit id="ConfigurationNotInProjects">
+        <source>{configuration} is not one of the build configurations the projects declare</source>
+        <target state="new">{configuration} is not one of the build configurations the projects declare</target>
+        <note>Why a run cannot build as its own configuration: {configuration} names it as Configuration|Platform (Release|x64).</note>
+      </trans-unit>
+      <trans-unit id="SolutionUnread">
+        <source>MSBuild could not read {solution}: {why}</source>
+        <target state="new">MSBuild could not read {solution}: {why}</target>
+        <note>Why the build configurations a solution declares are not known: {solution} is the solution's file name, {why} MSBuild's or Passenger's words.</note>
+      </trans-unit>
+      <trans-unit id="SectionMatchesNoFile">
+        <source>No file matches this section: {why}</source>
+        <target state="new">No file matches this section: {why}</target>
+        <note>A mark on an .editorconfig section's glob that matches no file: {why} says what is wrong with it.</note>
+      </trans-unit>
+      <trans-unit id="TakenBackByLine">
+        <source>Ignores nothing: line {line} takes back everything it ignores</source>
+        <target state="new">Ignores nothing: line {line} takes back everything it ignores</target>
+        <note>A mark on a .gitignore line that a later line, {line} (its number), undoes whole.</note>
+      </trans-unit>
+      <trans-unit id="KeepsNothing">
+        <source>Keeps nothing in the working tree</source>
+        <target state="new">Keeps nothing in the working tree</target>
+        <note>A faded mark on a .gitignore line starting with ! (it keeps files) that matches no file in the working tree.</note>
+      </trans-unit>
+      <trans-unit id="IgnoresNothing">
+        <source>Ignores nothing in the working tree</source>
+        <target state="new">Ignores nothing in the working tree</target>
+        <note>A faded mark on a .gitignore line that matches no file in the working tree.</note>
+      </trans-unit>
+      <trans-unit id="SolutionDoesNotRead">
+        <source>The solution does not read: {why}</source>
+        <target state="new">The solution does not read: {why}</target>
+        <note>A mark on a .slnx file's text where its XML reader stopped: {why} is the reader's own words.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceTitle">
+        <source>Replace ''{text}'' with ''{replacement}''</source>
+        <target state="new">Replace ''{text}'' with ''{replacement}''</target>
+        <note>What Replace in Files is named as one command of Undo and one change set of Local History: {text} is what was searched for, {replacement} what replaced it.</note>
+      </trans-unit>
+      <trans-unit id="MatchesInFiles">
+        <source>{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}</source>
+        <target state="new">{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}</target>
+        <note>How many matches Find in Files found and in how many files, as Replace in Files says what it replaces or replaced.</note>
+      </trans-unit>
+      <trans-unit id="NotReplaced">
+        <source>not replaced: {files}</source>
+        <target state="new">not replaced: {files}</target>
+        <note>What Replace in Files left as it was, after what it did: {files} lists each file with why (Kit.cs (read-only), Shop.cs (gone)).</note>
+      </trans-unit>
+      <trans-unit id="FileWithWhy">
+        <source>{file} ({why})</source>
+        <target state="new">{file} ({why})</target>
+        <note>A file Replace in Files left as it was, in a list of such: {file} is its name, {why} why (read-only).</note>
+      </trans-unit>
+      <trans-unit id="AccessDenied">
+        <source>access denied</source>
+        <target state="new">access denied</target>
+        <note>Why Replace in Files left a file as it was: the system would not let it be read or written.</note>
+      </trans-unit>
+      <trans-unit id="FileGone">
+        <source>gone</source>
+        <target state="new">gone</target>
+        <note>Why Replace in Files left a file as it was: it was no longer there.</note>
+      </trans-unit>
+      <trans-unit id="EditedWhileSearched">
+        <source>edited while it was searched</source>
+        <target state="new">edited while it was searched</target>
+        <note>Why Replace in Files left a file as it was: it changed after it was searched.</note>
+      </trans-unit>
+      <trans-unit id="ReadOnlyWhy">
+        <source>read-only</source>
+        <target state="new">read-only</target>
+        <note>Why Replace in Files left a file as it was: it is read-only, on disk, by where it lies or in its tab.</note>
+      </trans-unit>
+      <trans-unit id="OutsideFolder">
+        <source>outside the folder, where a link in it leads</source>
+        <target state="new">outside the folder, where a link in it leads</target>
+        <note>Why Replace in Files left a file as it was: it lies outside the folder searched, reached through a link in it.</note>
+      </trans-unit>
+      <trans-unit id="NoProjectToSearch">
+        <source>No project to search</source>
+        <target state="new">No project to search</target>
+        <note>Why Find in Files cannot search its Project scope: none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="DirectoryNotFound">
+        <source>Directory is not found</source>
+        <target state="new">Directory is not found</target>
+        <note>Why Find in Files cannot search its Directory scope: the folder named is not there.</note>
+      </trans-unit>
+      <trans-unit id="NoScopeToSearch">
+        <source>No scope to search</source>
+        <target state="new">No scope to search</target>
+        <note>Why Find in Files cannot search its Scope: none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="EmptyFileMask">
+        <source>Empty file mask</source>
+        <target state="new">Empty file mask</target>
+        <note>Why Find in Files' file mask does not read: it holds nothing.</note>
+      </trans-unit>
+      <trans-unit id="FileMasksCommas">
+        <source>File masks should be comma-separated</source>
+        <target state="new">File masks should be comma-separated</target>
+        <note>Why Find in Files' file mask does not read: its masks are apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="NoSecretsIdUnread">
+        <source>{project} has no UserSecretsId, and {file} does not read to be given one</source>
+        <target state="new">{project} has no UserSecretsId, and {file} does not read to be given one</target>
+        <note>Why a secret cannot be kept: {project} is the project's name, {file} its project file's name; UserSecretsId is MSBuild's property, written as it is.</note>
+      </trans-unit>
+      <trans-unit id="NoSecretsIdUngiven">
+        <source>{project} has no UserSecretsId, and could not be given one: {why}</source>
+        <target state="new">{project} has no UserSecretsId, and could not be given one: {why}</target>
+        <note>Why a secret cannot be kept: {project} is the project's name, {why} why its project file could not be changed.</note>
+      </trans-unit>
+      <trans-unit id="SecretsIdNamesNoFolder">
+        <source>{project}'s UserSecretsId, {id}, names no folder for its secrets</source>
+        <target state="new">{project}'s UserSecretsId, {id}, names no folder for its secrets</target>
+        <note>Why a secret cannot be kept: {project} is the project's name, {id} its UserSecretsId's value.</note>
+      </trans-unit>
+      <trans-unit id="ServiceNamedAlready">
+        <source>it has a service named {service} already</source>
+        <target state="new">it has a service named {service} already</target>
+        <note>Why a compose file is not given a project's service, as a clause after its name: {service} is the service's name.</note>
+      </trans-unit>
+      <trans-unit id="NoBlockOfServices">
+        <source>it has no block of services</source>
+        <target state="new">it has no block of services</target>
+        <note>Why a compose file is not given a project's service, as a clause after its name: it has no services: block.</note>
+      </trans-unit>
+      <trans-unit id="ProgramsFile">
+        <source>{program}'s {file}</source>
+        <target state="new">{program}'s {file}</target>
+        <note>A program's configuration file as said of code another project runs: {program} is the program's project name, {file} its file (appsettings.json, user secrets).</note>
+      </trans-unit>
+      <trans-unit id="TrustTakenBack">
+        <source>the trust of {folder} was taken back</source>
+        <target state="new">the trust of {folder} was taken back</target>
+        <note>Why the project host serving a folder was ended, as a clause after what failed: {folder} is the folder's path, no longer trusted.</note>
+      </trans-unit>
+      <trans-unit id="FolderDeletedUnderBuild">
+        <source>the folder of {project} was deleted under its design-time build</source>
+        <target state="new">the folder of {project} was deleted under its design-time build</target>
+        <note>Why the project host was ended, as a clause after what failed: {project} is the project file's path.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
