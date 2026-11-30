@@ -7,14 +7,20 @@ using Passenger.Text;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>What a search for code clones found: each group, the most code repeated first, in the editor's places; how many
-/// files it read, how long it took, and what it looked through, or why it could not look (a selection holding no statement).</summary>
-public sealed record FoundClones(IReadOnlyList<CloneSet> Sets, int Files, TimeSpan Took, Words Searched, string? Problem = null)
+/// <summary>What a search for code clones found: each group listed, the most code repeated first, in the editor's places;
+/// how many groups it found in all (<paramref name="Total"/>), those past the most one answer lists too; how many files it
+/// read, how long it took, and what it looked through, or why it could not look (a selection holding no statement).</summary>
+public sealed record FoundClones(IReadOnlyList<CloneSet> Sets, int Total, int Files, TimeSpan Took, Words Searched, string? Problem = null)
 {
-    /// <summary>What the search came to, as the status bar and an agent are told it.</summary>
+    /// <summary>What the search came to, as the status bar and the window say it.</summary>
     public Words Said => Problem is { } problem ? Words.Verbatim(problem) : Sets.Count == 0
         ? ToolWindowWords.NoClonesIn(Searched, Files, Durations.Words(Took))
+        : Sets.Count < Total ? ToolWindowWords.SomeClonesIn(Sets.Count, Total, Searched, Files, Durations.Words(Took))
         : ToolWindowWords.ClonesIn(Sets.Count, Searched, Files, Durations.Words(Took));
+
+    /// <summary>Which groups the window lists where it lists fewer than were found, and how to find the rest; null where it
+    /// lists every one.</summary>
+    public Words? Cut => Problem is null && Sets.Count > 0 && Sets.Count < Total ? ToolWindowWords.ClonesListedFirst(Sets.Count, ActionTitles.FindClones) : null;
 }
 
 /// <summary>Runs of statements alike: the same as written (<paramref name="Exact"/>), or the same but for names and literals,
@@ -43,17 +49,18 @@ internal static class CloneSearch
     /// <summary>The fewest tokens a run of statements holds to be listed as a clone: a few lines of code.</summary>
     public const int LeastTokens = 50;
 
-    /// <summary>The clones among the files under <paramref name="within"/> (every C# file where empty), or of a selection's
-    /// statements across them; <paramref name="open"/> gives an open file's text, which the server read as the editor has it.</summary>
-    public static async Task<FoundClones> FindAsync(RoslynSession roslyn, IReadOnlyList<string> within, CloneRun? selection, Words searched, int least,
+    /// <summary>The clones among the files under <paramref name="within"/> (every C# file where empty), the groups listed from
+    /// <paramref name="from"/> on (counted from 0, the most code repeated first), or of a selection's statements across them;
+    /// <paramref name="open"/> gives an open file's text, which the server read as the editor has it.</summary>
+    public static async Task<FoundClones> FindAsync(RoslynSession roslyn, IReadOnlyList<string> within, CloneRun? selection, Words searched, int least, int from,
         IReadOnlyDictionary<string, TextSnapshot> open, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
-        ClonesFound found = await roslyn.ExtensionAsync<ClonesFound>(Handlers.CodeClones, new ClonesAsked(within, least, selection), cancel).ConfigureAwait(false);
+        ClonesFound found = await roslyn.ExtensionAsync<ClonesFound>(Handlers.CodeClones, new ClonesAsked(within, least, selection, from), cancel).ConfigureAwait(false);
         TimeSpan took = Stopwatch.GetElapsedTime(began);
         if (found.Problem is { } problem)
         {
-            return new FoundClones([], found.Documents, took, searched, problem);
+            return new FoundClones([], 0, found.Documents, took, searched, problem);
         }
         Dictionary<string, (string Path, ServerLines? Lines)> files = new(StringComparer.Ordinal);
         List<CloneSet> sets = [];
@@ -73,7 +80,7 @@ internal static class CloneSearch
             }
             sets.Add(new CloneSet(group.Exact, group.Alike, group.Statements, group.Tokens, places));
         }
-        return new FoundClones(sets, found.Documents, took, searched);
+        return new FoundClones(sets, found.Total, found.Documents, took, searched);
     }
 
     /// <summary>A selection as the server names its place, for Find Clones of Selection.</summary>

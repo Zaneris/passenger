@@ -180,7 +180,7 @@ public partial class MainWindow
             {
                 open.TryAdd(document.Path, document.Text.Snapshot);
             }
-            FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, within, selection, searched, CloneSearch.LeastTokens, open, stop.Token), stop.Token);
+            FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, within, selection, searched, CloneSearch.LeastTokens, 0, open, stop.Token), stop.Token);
             if (session != current)
             {
                 return null;
@@ -340,7 +340,7 @@ public partial class MainWindow
         // Those clones are one call each now; the rest stand where the search found them until it is asked again.
         if (clonesFound is { } found)
         {
-            clonesFound = found with { Sets = [.. found.Sets.Where(s => !ReferenceEquals(s, set))] };
+            clonesFound = found with { Sets = [.. found.Sets.Where(s => !ReferenceEquals(s, set))], Total = found.Total - 1 };
             clones?.Show(clonesFound, Folder);
         }
         // The call that took the first clone's place is where the new name is typed, in the file still shown.

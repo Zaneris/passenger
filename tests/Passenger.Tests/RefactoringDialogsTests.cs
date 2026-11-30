@@ -75,7 +75,21 @@ public sealed class RefactoringDialogsTests
     private const string Pets = "namespace Shop;\n\npublic interface IPet\n{\n    string Name { get; }\n}\n\npublic class Fish : IPet\n{\n    public string Name => \"Nemo\";\n\n"
         + "    public int Fins => 2;\n}\n";
 
+    /// <summary>How many groups of clones <see cref="Many"/> writes: with Ledger's and Tally's three, more than the Clones
+    /// window lists.</summary>
+    private const int ManyGroups = 1000;
+
     private string folder = string.Empty;
+
+    /// <summary>Two classes of methods written alike, each method's one statement of over 50 tokens written with operators of
+    /// its own: a group of clones each.</summary>
+    private static string Many()
+    {
+        string[] operators = ["+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>"];
+        string Method(int m) => $"    static int M{m:000}(int a) {{ return a{operators[m % 10]}a{operators[m / 10 % 10]}a{operators[m / 100]}a{string.Concat(Enumerable.Repeat("+a", 23))}; }}\n";
+        string Class(string name) => $"static class {name}\n{{\n{string.Concat(Enumerable.Range(0, ManyGroups).Select(Method))}}}\n";
+        return $"namespace Shop;\n\n{Class("ManyA")}\n{Class("ManyB")}";
+    }
 
     /// <summary>Every dialog's refactoring made in one window on one project, each through its own keys or menu item and
     /// its dialog's controls, and each taken back whole by Undo before the next: the project and its language server are
@@ -110,11 +124,11 @@ public sealed class RefactoringDialogsTests
         window.Close();
     }
 
-    /// <summary>Find Code Clones lists each group of the solution's clones with how alike they are and where each lies; two
-    /// renamed clones compare side by side; Extract Method from Clones makes them one method, the literal they differ in its
-    /// parameter, every clone called in its place as one command Undo takes back whole; a group whose clones call different
-    /// methods is refused, saying so; Find Clones of Selection finds the statements chosen elsewhere; and a group where one
-    /// clone's variable stands for two of another's and is set between their uses is refused, saying so.</summary>
+    /// <summary>Find Code Clones lists each group of the solution's clones, how alike and where; two compare side by side;
+    /// Extract Method from Clones makes them one method, the literal they differ in its parameter, as one command Undo takes
+    /// back whole; a group whose clones call different methods is refused; Find Clones of Selection finds the statements
+    /// chosen elsewhere; a group where one clone's variable stands for two of another's, set between their uses, is refused;
+    /// and a search finding more groups than the window lists says which it lists and how to find the rest, as on a file.</summary>
     private void CodeClones(MainWindow window, List<(string Title, string Text)> asked)
     {
         asked.Clear();
@@ -197,6 +211,23 @@ public sealed class RefactoringDialogsTests
         Ui.Settle();
         Assert.Equal("a at Aliases.cs:14 stands for x and y at Aliases.cs:7 and is set there, which one method taking them apart can't do",
             window.Actions.WhyNot(AppActions.ExtractClones, window.Actions.Context())?.Shown);
+
+        string many = PathOf("Many.cs");
+        File.WriteAllText(many, Many());
+        Assert.Empty(Ui.Await(window.Session.CSharp!.PlacedAsync(many, TimeSpan.FromMinutes(2).Scaled(), looking: true, null, CancellationToken.None), "the server to take in Many.cs"));
+        Assert.True(window.Perform(AppActions.FindClones), Ui.Said(window));
+        Ui.Settle();
+        Ui.WaitFor(() => window.ClonesWindow.Found?.Total > 3, () => $"Many.cs's clones to be found, where the status bar says {window.Status}");
+        Assert.StartsWith("1,000 of 1,003 groups of code clones in the solution (", window.ClonesWindow.Summary, StringComparison.Ordinal);
+        Assert.Equal("Listed here are the 1,000 groups with the most code repeated: Find Code Clones on a project, folder or file in the Explorer finds those within it",
+            window.ClonesWindow.Cut);
+        Ui.WaitFor(() => window.ExplorerView.Tree.Reveal(many) is not null, () => "Many.cs to show in the Explorer");
+        ActionContext manyRow = new(window.EditorArea.Active, window.EditorArea.CodeEditor, null, null, null) { ExplorerRow = window.ExplorerView.Tree.Reveal(many) };
+        Assert.Null(window.Actions.Run(AppActions.FindClones, manyRow));
+        Ui.Settle();
+        Ui.WaitFor(() => window.ClonesWindow.Found?.Searched.English == "Many.cs", () => $"Many.cs's clones to be found, where the status bar says {window.Status}");
+        Assert.True(window.ClonesWindow.Summary.StartsWith("1,000 groups of code clones in Many.cs (", StringComparison.Ordinal) && window.ClonesWindow.Cut is null,
+            $"Find Code Clones on Many.cs said {window.ClonesWindow.Summary}, then {window.ClonesWindow.Cut}");
     }
 
     /// <summary>Change Signature adds, removes and reorders parameters, and every call passes its arguments in the new order,

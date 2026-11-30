@@ -563,18 +563,21 @@ public sealed record SignpostCount([property: JsonPropertyName("usages")] int? U
 
 /// <summary>Code clones asked for, among the documents under <paramref name="Within"/>'s paths (files, folders or project
 /// files; every C# document where it is empty): runs of whole statements of at least <paramref name="Tokens"/> tokens that
-/// are the same, or the same but for names and literals. With a <paramref name="Selection"/>, the runs alike to the
-/// statements it covers, of any size.</summary>
+/// are the same, or the same but for names and literals, the groups listed from <paramref name="From"/> on, counted from 0
+/// the largest first. With a <paramref name="Selection"/>, the runs alike to the statements it covers, of any size.</summary>
 public sealed record ClonesAsked(
     [property: JsonPropertyName("within")] IReadOnlyList<string> Within,
     [property: JsonPropertyName("tokens")] int Tokens,
-    [property: JsonPropertyName("selection")] CloneRun? Selection = null);
+    [property: JsonPropertyName("selection")] CloneRun? Selection = null,
+    [property: JsonPropertyName("from")] int From = 0);
 
-/// <summary>The groups of clones found, the largest first, how many documents were read, and why none could be looked for
-/// (a selection covering no statement), null where they were.</summary>
+/// <summary>The groups of clones listed, the largest first, at most so many from the group asked for on; how many documents
+/// were read; how many groups were found in all (<paramref name="Total"/>), those before and after the ones listed too; and
+/// why none could be looked for (a selection covering no statement), null where they were.</summary>
 public sealed record ClonesFound(
     [property: JsonPropertyName("groups")] IReadOnlyList<CloneGroup> Groups,
     [property: JsonPropertyName("documents")] int Documents,
+    [property: JsonPropertyName("total")] int Total,
     [property: JsonPropertyName("problem")] string? Problem = null);
 
 /// <summary>Runs of statements alike: the same text (<paramref name="Exact"/>, trivia aside) or the same but for names and

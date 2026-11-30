@@ -15,7 +15,8 @@ namespace Passenger.Roslyn.Extension;
 /// and found by <see cref="CloneFinding"/>. What a document holds is kept while its text stands.</summary>
 public sealed class CodeClones : IExtensionWorkspaceMessageHandler<ClonesAsked, ClonesFound>
 {
-    /// <summary>The most groups an answer lists, the largest first.</summary>
+    /// <summary>The most groups an answer lists, the largest first: those past them are asked for from a group on
+    /// (<see cref="ClonesAsked.From"/>), and the answer counts every group found.</summary>
     private const int MostGroups = 1000;
 
     /// <summary>Each document's statement lists; null for generated code, which is passed over.</summary>
@@ -28,8 +29,10 @@ public sealed class CodeClones : IExtensionWorkspaceMessageHandler<ClonesAsked, 
         {
             return await AlikeAsync(context.Solution, documents, selection, cancellationToken).ConfigureAwait(false);
         }
-        List<Found> found = Find([.. documents.Select(d => d.Lists)], Math.Max(1, message.Tokens), MostGroups, cancellationToken);
-        return new ClonesFound(await DescribedAsync(documents, found, cancellationToken).ConfigureAwait(false), documents.Count);
+        List<Found> found = Find([.. documents.Select(d => d.Lists)], Math.Max(1, message.Tokens), cancellationToken);
+        int from = Math.Clamp(message.From, 0, found.Count);
+        List<Found> listed = found.GetRange(from, Math.Min(MostGroups, found.Count - from));
+        return new ClonesFound(await DescribedAsync(documents, listed, cancellationToken).ConfigureAwait(false), documents.Count, found.Count);
     }
 
     /// <summary>A document read: its statement lists, each a block's statements in order.</summary>
@@ -125,18 +128,18 @@ public sealed class CodeClones : IExtensionWorkspaceMessageHandler<ClonesAsked, 
         if (DocumentIdsOf(solution, selection.Path).Select(solution.GetDocument).OfType<Document>().FirstOrDefault() is not { } document
             || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root)
         {
-            return new ClonesFound([], documents.Count, "The selection is in no C# file of the solution");
+            return new ClonesFound([], documents.Count, 0, "The selection is in no C# file of the solution");
         }
         SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
         TextSpan span = TextSpan.FromBounds(WrittenPlaces.Offset(text, selection.Start), WrittenPlaces.Offset(text, selection.End));
         if (StatementRun(root, span, chosen: true) is not { Count: > 0 } statements)
         {
-            return new ClonesFound([], documents.Count, "The selection is in no statement: Find Clones of Selection compares statements");
+            return new ClonesFound([], documents.Count, 0, "The selection is in no statement: Find Clones of Selection compares statements");
         }
         Statement[] asked = Lists(root, cancel).Select(list => Within(list, statements[0].SpanStart, statements[^1].Span.End)).FirstOrDefault(s => s.Length > 0) ?? [];
         if (asked.Length == 0)
         {
-            return new ClonesFound([], documents.Count, "The selection is in no statement: Find Clones of Selection compares statements");
+            return new ClonesFound([], documents.Count, 0, "The selection is in no statement: Find Clones of Selection compares statements");
         }
         (ulong, ulong) key = new SequenceHashes(asked).Of(0, asked.Length);
         int own = documents.FindIndex(d => d.Document.FilePath is { } path && PathNames.Same(path, document.FilePath ?? string.Empty));
@@ -160,7 +163,7 @@ public sealed class CodeClones : IExtensionWorkspaceMessageHandler<ClonesAsked, 
         }
         if (runs.Count == 0)
         {
-            return new ClonesFound([], documents.Count);
+            return new ClonesFound([], documents.Count, 0);
         }
         // The selection's own run leads its group, read from its document whether or not the search's paths take it in.
         Read selected = new(document, [asked]);
@@ -169,7 +172,7 @@ public sealed class CodeClones : IExtensionWorkspaceMessageHandler<ClonesAsked, 
         int tokens = asked.Sum(s => s.Tokens);
         List<CloneGroup> described = await DescribedAsync(documents, [new Found(group, asked.Length, tokens)], cancel).ConfigureAwait(false);
         documents.RemoveAt(documents.Count - 1);
-        return new ClonesFound(described, documents.Count);
+        return new ClonesFound(described, documents.Count, described.Count);
     }
 
     /// <summary>The statements of one list from a start to an end, where it holds a run so.</summary>

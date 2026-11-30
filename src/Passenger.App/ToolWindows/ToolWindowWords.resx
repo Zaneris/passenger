@@ -2302,6 +2302,14 @@ Hold {key} to select multiple filters</value>
     <value>{groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</value>
     <comment>What Find Code Clones came to: how many groups of clones, what it searched (the solution, a project, a file), how many files it read and how long it took.</comment>
   </data>
+  <data name="SomeClonesIn" xml:space="preserve">
+    <value>{listed, number} of {groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</value>
+    <comment>What Find Code Clones came to where it found more groups of clones than the Clones window lists: how many it lists, how many it found, what it searched (the solution, a project, a file), how many files it read and how long it took.</comment>
+  </data>
+  <data name="ClonesListedFirst" xml:space="preserve">
+    <value>Listed here are the {listed, plural, one {# group} other {# groups}} with the most code repeated: {findClones} on a project, folder or file in the Explorer finds those within it</value>
+    <comment>Over the Clones window's groups where a search found more than it lists: which it lists, and how to find the rest; {findClones} is the action Find Code Clones, which the Explorer's menu of a project, folder or file runs over that alone.</comment>
+  </data>
   <data name="ClonesInSolution" xml:space="preserve">
     <value>the solution</value>
     <comment>What Find Code Clones searched where it searched the whole solution, as its words and the Clones window say it (Finding code clones in the solution…).</comment>

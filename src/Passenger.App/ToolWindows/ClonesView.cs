@@ -36,13 +36,15 @@ public sealed class CloneRow(CloneSet set, ClonePlace? clone) : Observable, ITre
 /// alike its clones are (exact, or renamed and what share of their tokens is written alike), how many there are and how
 /// many lines each spans, with each clone's file, lines and member under it. A clone is gone to by Enter, F4 or a
 /// double-click, its statements chosen; a group's clones are compared side by side, and Extract Method makes them share one
-/// method where they can. Its side bar finds them again; its summary says what the search looked through and came to.</summary>
+/// method where they can. Its side bar finds them again; its summary says what the search looked through and came to, and
+/// a banner under it which groups it lists where the search found more, and how to find the rest.</summary>
 public sealed class ClonesView : DockPanel
 {
     private readonly TreeRows<CloneRow> rows = [];
     private readonly TreeList list;
     private readonly EmptyState placeholder;
     private readonly TextBlock summary = MutedText.Caption(string.Empty);
+    private readonly Banner cut = Banner.Wrapping();
     private List<CloneRow> top = [];
     private string? folder;
 
@@ -56,6 +58,7 @@ public sealed class ClonesView : DockPanel
             ToolButtons.Of(AppActions.CompareClones, IconKeys.Diff, ActionTitles.CompareClones, Request),
             ToolButtons.Of(AppActions.ExtractClones, IconKeys.Wand, ActionTitles.ExtractClones, Request)));
         Children.Add(summary);
+        Children.Add(cut);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(list, Row);
         TreeKeys.Attach<CloneRow>(list, Toggle, row =>
@@ -109,6 +112,9 @@ public sealed class ClonesView : DockPanel
     /// <summary>What the window says over the rows: what the search looked through and came to.</summary>
     public string Summary => summary.Text ?? string.Empty;
 
+    /// <summary>What the window says of the groups it lists where the search found more; null where it lists every one.</summary>
+    public string? Cut => cut.Said;
+
     /// <summary>What the window says in place of rows; null while it lists some.</summary>
     public string? Said => placeholder.IsVisible ? placeholder.Text : null;
 
@@ -139,6 +145,7 @@ public sealed class ClonesView : DockPanel
         folder = openFolder;
         ShownWords.Set(summary, TextBlock.TextProperty, found?.Said);
         summary.IsVisible = found is not null;
+        cut.Say(found?.Cut);
         top = [];
         foreach (CloneSet set in found?.Sets ?? [])
         {

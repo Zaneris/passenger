@@ -12,9 +12,10 @@ namespace Passenger.Tests;
 /// <summary>An agent's answers that grow with the code or the folder held within what its client takes from one result
 /// (<see cref="AgentAnswers.MostCharacters"/>), each saying how many it left out and how to ask for them, and that way
 /// reaching the rest: a symbol used thousands of times, its callers, a text found thousands of times, a name thousands of
-/// methods match, code clones in more groups than an answer holds, a file of thousands of members and warnings, a build of
-/// them, a file's text before a change, a long history read on past each answer, a commit of a thousand files, a thousand
-/// tests, the IDE's actions, and a solution of hundreds of programs, their run configurations and thousands of routes.</summary>
+/// methods match, code clones in more groups than the extension lists at once, a file of thousands of members and warnings,
+/// a build of them, a file's text before a change, a long history read on past each answer, a commit of a thousand files, a
+/// thousand tests, the IDE's actions, and a solution of hundreds of programs, their run configurations and thousands of
+/// routes.</summary>
 public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
@@ -29,13 +30,17 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
 
     private const int BigMembers = 2500;
 
-    private const int TwinCopies = 12;
+    private const int TwinCopies = 2;
 
-    /// <summary>The compound assignments whose ordered pairs, one method each, are written in every copy of the twins: a group
-    /// of clones each.</summary>
-    private static readonly (string Operator, string Name)[] Assignments =
-        [("+=", "Add"), ("-=", "Subtract"), ("*=", "Multiply"), ("/=", "Divide"), ("%=", "Modulo"), ("&=", "And"), ("|=", "Or"), ("^=", "ExclusiveOr"),
-            ("<<=", "LeftShift"), (">>=", "RightShift")];
+    /// <summary>The methods each copy of the twins writes, a statement each and no two alike: a group of clones each, more
+    /// groups than the language server's extension lists at once.</summary>
+    private const int TwinMethods = 1100;
+
+    /// <summary>The compound assignment a twin method's statement begins with, by its number's last digit.</summary>
+    private static readonly string[] Assignments = ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="];
+
+    /// <summary>The binary operators a twin method's statement goes on with, by its number's other digits.</summary>
+    private static readonly string[] Operators = ["+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>"];
 
     /// <summary>Answers held to their limit as one flow, each step one test's check in an instance of its own: every
     /// answer that grows with the code saying how many it left out and how to read them, a line longer than an answer
@@ -59,11 +64,11 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
             Write($"Calls/C{file}.cs", $"static class C{file}\n{{\n{string.Concat(Enumerable.Range(0, CallsEach).Select(m => $"    public static int M{m}() => Much.Used({m});\n"))}}}\n");
         }
         Write("Big.cs", $"static class Big\n{{\n{string.Concat(Enumerable.Range(0, BigMembers).Select(i => $"    static void B{i}()\n    {{\n        int unused{i} = {i};\n    }}\n"))}}}\n");
-        (string Operator, string Name)[][] pairs = [.. Assignments.SelectMany(a => Assignments.Where(b => b != a).Select(b => new[] { a, b }))];
+        string[] methods = [.. Enumerable.Range(0, TwinMethods).Select(m => $"M{m:0000}")];
         for (int copy = 0; copy < TwinCopies; copy++)
         {
-            Write($"Twins/Copy{copy:00}.cs", $"static class Copy{copy:00}\n{{\n{string.Concat(pairs.Select(p =>
-                $"    static void {p[0].Name}Then{p[1].Name}(int x, int y)\n    {{\n        x {p[0].Operator} y;\n        x {p[1].Operator} y;\n    }}\n"))}}}\n");
+            Write($"Twins/Copy{copy:00}.cs", $"static class Copy{copy:00}\n{{\n{string.Concat(Enumerable.Range(0, TwinMethods).Select(m => $"    static void {methods[m]}(int x, int y)\n    {{\n"
+                + $"        x {Assignments[m % 10]} y {Operators[m / 10 % 10]} y {Operators[m / 100 % 10]} y {Operators[m / 1000 % 10]} y;\n    }}\n"))}}}\n");
         }
         await using McpClient client = await Start(["--mcp", Folder]);
         const int Uses = CallFiles * CallsEach;
@@ -101,7 +106,7 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         // Thousands of methods a name matches, more asked for than an answer holds.
         LeftOut(await Held(client, McpTools.FindSymbol, new() { ["query"] = "M", ["kind"] = "method", ["limit"] = 10_000 }), "symbol", null, "kind or a longer query narrows them");
 
-        // Code clones in more groups than an answer holds, every group read in turns, each turn from where the last said to.
+        // Code clones in more groups than the extension lists at once, every group read in turns from where the last said to.
         List<string> twins = [];
         int turns = 0;
         for (int group = 1; group > 0; turns++)
@@ -113,11 +118,11 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
             string cut = clones.Content.Count == 3 ? ((TextContentBlock)clones.Content[1]).Text : string.Empty;
             Match told = Regex.Match(cut, @"^[\d,]+ more groups? left out: from (\d+) reads on; tokens raised or within narrowed lists fewer$");
             group = told.Success ? int.Parse(told.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
-            Assert.True(twins.Count > earlier && (cut.Length == 0 || (group == twins.Count + 1 && twins.Count + Number(cut) == pairs.Length)),
-                $"clones from group {earlier + 1} listed {twins.Count - earlier} of the {pairs.Length} groups, saying: {cut}");
+            Assert.True(twins.Count > earlier && (cut.Length == 0 || (group == twins.Count + 1 && twins.Count + Number(cut) == methods.Length)),
+                $"clones from group {earlier + 1} listed {twins.Count - earlier} of the {methods.Length} groups, saying: {cut}");
         }
-        Assert.True(turns > 2 && twins.Order(StringComparer.Ordinal).SequenceEqual(pairs.Select(p => $"{p[0].Name}Then{p[1].Name}").Order(StringComparer.Ordinal)),
-            $"clones read in {turns} turns listed {twins.Count} groups of the {pairs.Length} methods written in each of {TwinCopies} twins: {string.Join("; ", twins)}");
+        Assert.True(turns > 2 && twins.Order(StringComparer.Ordinal).SequenceEqual(methods),
+            $"clones read in {turns} turns listed {twins.Count} groups of the {methods.Length} methods written in each of {TwinCopies} twins: {string.Join("; ", twins.Take(20))}");
 
         // A file of thousands of members and warnings: its findings, its outline and its text, each read on from where it stopped.
         CallToolResult findings = await Held(client, McpTools.Diagnostics, new() { ["path"] = "Big.cs" });

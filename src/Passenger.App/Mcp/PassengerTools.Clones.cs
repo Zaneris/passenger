@@ -68,17 +68,17 @@ public sealed partial class PassengerTools
             open.TryAdd(document.Path, document.Text.Snapshot);
         }
         FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, inside is null ? [] : [inside], selection, within is null ? ToolWindowWords.ClonesInSolution : Core.Words.Verbatim(within),
-            Math.Max(1, tokens), open, cancel), cancel);
+            Math.Max(1, tokens), skipped, open, cancel), cancel);
         if (found.Problem is { } problem)
         {
             throw new InvalidOperationException(problem);
         }
-        if (skipped > 0 && skipped >= found.Sets.Count)
+        if (skipped > 0 && skipped >= found.Total)
         {
-            throw new ArgumentException($"from {from} is past the {Plural.Of(found.Sets.Count, "group")} found", nameof(from));
+            throw new ArgumentException($"from {from} is past the {Plural.Of(found.Total, "group")} found", nameof(from));
         }
         List<ClonesAnswer> groups = [];
-        foreach (CloneSet set in found.Sets.Skip(skipped))
+        foreach (CloneSet set in found.Sets)
         {
             List<CloneAnswer> clones = [.. set.Clones.Select(c => new CloneAnswer(Relative(c.Path), c.Start.Line + 1, c.End.Line + 1, c.Member))];
             // A selection's one group takes the room a list has; a group among many its first few.
@@ -89,7 +89,10 @@ public sealed partial class PassengerTools
                     : (clones, null);
             groups.Add(new ClonesAnswer(set.Exact ? "exact" : "renamed", set.Alike, set.Statements, set.Lines, kept) { More = more });
         }
-        return Held(groups, "group", "tokens raised or within narrowed lists fewer", readOn: last => $"from {skipped + groups.FindIndex(g => ReferenceEquals(g, last)) + 2} reads on",
-            note: $"{Plural.Of(found.Files, "file")} read in {Durations.Said(found.Took)}");
+        // The extension lists so many groups at once; those past them are counted, and read on from the first.
+        const string Narrowed = "tokens raised or within narrowed lists fewer";
+        int beyond = found.Total - skipped - groups.Count;
+        return Held(groups, "group", Narrowed, beyond, $"from {skipped + groups.Count + 1} reads on; {Narrowed}",
+            readOn: last => $"from {skipped + groups.FindIndex(g => ReferenceEquals(g, last)) + 2} reads on", note: $"{Plural.Of(found.Files, "file")} read in {Durations.Said(found.Took)}");
     });
 }

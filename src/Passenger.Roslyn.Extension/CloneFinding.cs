@@ -70,7 +70,7 @@ internal static class CloneFinding
     /// <summary>Every group of runs alike of at least so many tokens, the largest first: each run's fewest statements
     /// reaching the tokens, bucketed by their fingerprints, a bucket whose runs all follow statements alike left to the
     /// run before; each bucket grown statement by statement while its runs stay alike, parting where they part.</summary>
-    internal static List<Found> Find(IReadOnlyList<Statement[][]> documents, int least, int most, CancellationToken cancel)
+    internal static List<Found> Find(IReadOnlyList<Statement[][]> documents, int least, CancellationToken cancel)
     {
         Dictionary<(ulong, ulong), List<Run>> buckets = [];
         for (int d = 0; d < documents.Count; d++)
@@ -113,7 +113,7 @@ internal static class CloneFinding
             }
             Grow(documents, bucket, bucket[0].Count, found);
         }
-        return Outermost(documents, found, most);
+        return Outermost(documents, found, cancel);
     }
 
     /// <summary>Whether every run of a bucket follows a statement alike, so a run starting a statement sooner holds them.</summary>
@@ -201,13 +201,14 @@ internal static class CloneFinding
     }
 
     /// <summary>The groups whose runs are not all inside a larger group's, the most code repeated first.</summary>
-    private static List<Found> Outermost(IReadOnlyList<Statement[][]> documents, List<Found> found, int most)
+    private static List<Found> Outermost(IReadOnlyList<Statement[][]> documents, List<Found> found, CancellationToken cancel)
     {
         Dictionary<int, List<(int Start, int End)>> kept = [];
         List<Found> outermost = [];
         foreach (Found group in found.OrderByDescending(g => (long)g.Tokens * (g.Runs.Count - 1)).ThenByDescending(g => g.Tokens)
             .ThenBy(g => g.Runs[0].Document).ThenBy(g => g.Runs[0].List).ThenBy(g => g.Runs[0].First))
         {
+            cancel.ThrowIfCancellationRequested();
             List<(int Document, int Start, int End)> spans = [.. group.Runs.Select(r => (r.Document, Span(documents, r).Start, Span(documents, r).End))];
             if (spans.All(s => kept.TryGetValue(s.Document, out List<(int Start, int End)>? spansKept) && spansKept.Any(k => k.Start <= s.Start && s.End <= k.End)))
             {
@@ -221,10 +222,6 @@ internal static class CloneFinding
                     kept[document] = spansKept = [];
                 }
                 spansKept.Add((start, end));
-            }
-            if (outermost.Count == most)
-            {
-                break;
             }
         }
         return outermost;

@@ -36,7 +36,7 @@ public sealed class CodeClonesRulesTests
         }
         IReadOnlyList<CloneFinding.Statement[][]> lists = [.. files.Select(f => CloneFinding.Lists(f.Root, cancel))];
         List<string> unsaid = [];
-        foreach (CloneFinding.Found group in CloneFinding.Find(lists, LeastTokens, int.MaxValue, cancel))
+        foreach (CloneFinding.Found group in CloneFinding.Find(lists, LeastTokens, cancel))
         {
             List<(string Path, SyntaxToken First)> runs = [.. group.Runs.Select(r => (files[r.Document].Path, files[r.Document].Root.FindToken(CloneFinding.Span(lists, r).Start)))];
             if (!runs.Any(r => SaysApart(r.First)))
