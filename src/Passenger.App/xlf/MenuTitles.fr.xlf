@@ -4,182 +4,182 @@
     <body>
       <trans-unit id="File">
         <source>File</source>
-        <target state="new">File</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fichier</target>
         <note>The main menu File.</note>
       </trans-unit>
       <trans-unit id="Edit">
         <source>Edit</source>
-        <target state="new">Edit</target>
+        <target state="translated" state-qualifier="leveraged-mt">Édition</target>
         <note>The main menu Edit.</note>
       </trans-unit>
       <trans-unit id="View">
         <source>View</source>
-        <target state="new">View</target>
+        <target state="translated" state-qualifier="leveraged-mt">Affichage</target>
         <note>The main menu View.</note>
       </trans-unit>
       <trans-unit id="Navigate">
         <source>Navigate</source>
-        <target state="new">Navigate</target>
+        <target state="translated" state-qualifier="leveraged-mt">Naviguer</target>
         <note>The main menu Navigate.</note>
       </trans-unit>
       <trans-unit id="Code">
         <source>Code</source>
-        <target state="new">Code</target>
+        <target state="translated" state-qualifier="leveraged-mt">Code</target>
         <note>The main menu Code.</note>
       </trans-unit>
       <trans-unit id="Refactor">
         <source>Refactor</source>
-        <target state="new">Refactor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Refactoriser</target>
         <note>The main menu Refactor.</note>
       </trans-unit>
       <trans-unit id="Build">
         <source>Build</source>
-        <target state="new">Build</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générer</target>
         <note>The main menu Build.</note>
       </trans-unit>
       <trans-unit id="Run">
         <source>Run</source>
-        <target state="new">Run</target>
+        <target state="translated" state-qualifier="leveraged-mt">Exécuter</target>
         <note>The main menu Run.</note>
       </trans-unit>
       <trans-unit id="Tests">
         <source>Tests</source>
-        <target state="new">Tests</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tests</target>
         <note>The main menu Tests.</note>
       </trans-unit>
       <trans-unit id="Tools">
         <source>Tools</source>
-        <target state="new">Tools</target>
+        <target state="translated" state-qualifier="leveraged-mt">Outils</target>
         <note>The main menu Tools.</note>
       </trans-unit>
       <trans-unit id="Git">
         <source>Git</source>
-        <target state="new">Git</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git</target>
         <note>The main menu Git.</note>
       </trans-unit>
       <trans-unit id="Window">
         <source>Window</source>
-        <target state="new">Window</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fenêtre</target>
         <note>The main menu Window.</note>
       </trans-unit>
       <trans-unit id="Help">
         <source>Help</source>
-        <target state="new">Help</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aide</target>
         <note>The main menu Help.</note>
       </trans-unit>
       <trans-unit id="ToolWindows">
         <source>Tool Windows</source>
-        <target state="new">Tool Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fenêtres Outil</target>
         <note>The submenu Tool Windows, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="ActiveEditor">
         <source>Active Editor</source>
-        <target state="new">Active Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Éditeur actif</target>
         <note>The submenu Active Editor, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="Appearance">
         <source>Appearance</source>
-        <target state="new">Appearance</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apparence</target>
         <note>The submenu Appearance, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="RecentSolutions">
         <source>Recent Solutions</source>
-        <target state="new">Recent Solutions</target>
+        <target state="translated" state-qualifier="leveraged-mt">Solutions récentes</target>
         <note>The submenu Recent Solutions, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="LineSeparators">
         <source>Line Separators</source>
-        <target state="new">Line Separators</target>
+        <target state="translated" state-qualifier="leveraged-mt">Séparateurs de ligne</target>
         <note>The submenu Line Separators, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="LocalHistory">
         <source>Local History</source>
-        <target state="new">Local History</target>
+        <target state="translated" state-qualifier="leveraged-mt">Historique local</target>
         <note>The submenu Local History, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="Find">
         <source>Find</source>
-        <target state="new">Find</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rechercher</target>
         <note>The submenu Find, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="Bookmarks">
         <source>Bookmarks</source>
-        <target state="new">Bookmarks</target>
+        <target state="translated" state-qualifier="leveraged-mt">Signets</target>
         <note>The submenu Bookmarks, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="AvaloniaDebugOverlays">
         <source>Avalonia Debug Overlays</source>
-        <target state="new">Avalonia Debug Overlays</target>
+        <target state="translated" state-qualifier="leveraged-mt">Superpositions de débogage Avalonia</target>
         <note>The submenu Avalonia Debug Overlays, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="Migrations">
         <source>Migrations</source>
-        <target state="new">Migrations</target>
+        <target state="translated" state-qualifier="leveraged-mt">Migrations</target>
         <note>The submenu Migrations, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="Database">
         <source>DB Deck</source>
-        <target state="new">DB Deck</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pont BDD</target>
         <note>The submenu of DB Deck's actions, in Tools of the main menu. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board; the same words as the DB Deck window's name.</note>
       </trans-unit>
       <trans-unit id="CodeCompletion">
         <source>Code Completion</source>
-        <target state="new">Code Completion</target>
+        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique</target>
         <note>The submenu Code Completion, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="Folding">
         <source>Folding</source>
-        <target state="new">Folding</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mode Plan</target>
         <note>The submenu Folding, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="ExpandToLevel">
         <source>Expand to Level</source>
-        <target state="new">Expand to Level</target>
+        <target state="translated" state-qualifier="leveraged-mt">Développer jusqu’au niveau</target>
         <note>The submenu Expand to Level, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="ExpandAllToLevel">
         <source>Expand All to Level</source>
-        <target state="new">Expand All to Level</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tout développer jusqu’au niveau</target>
         <note>The submenu Expand All to Level, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="LayoutSettings">
         <source>Layout Settings</source>
-        <target state="new">Layout Settings</target>
+        <target state="translated" state-qualifier="leveraged-mt">Paramètres de disposition</target>
         <note>The submenu Layout Settings, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="EditorTabs">
         <source>Editor Tabs</source>
-        <target state="new">Editor Tabs</target>
+        <target state="translated" state-qualifier="leveraged-mt">Onglets de l’éditeur</target>
         <note>The submenu Editor Tabs, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="OpenSolutionWindows">
         <source>Open Solution Windows</source>
-        <target state="new">Open Solution Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fenêtres des solutions ouvertes</target>
         <note>The submenu Open Solution Windows, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="New">
         <source>New</source>
-        <target state="new">New</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nouveau</target>
         <note>The submenu New, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="GoTo">
         <source>Go To</source>
-        <target state="new">Go To</target>
+        <target state="translated" state-qualifier="leveraged-mt">Atteindre</target>
         <note>The submenu Go To, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="Add">
         <source>Add</source>
-        <target state="new">Add</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ajouter</target>
         <note>The submenu Add, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="OpenIn">
         <source>Open In</source>
-        <target state="new">Open In</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir dans</target>
         <note>The submenu Open In, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="NothingYet">
         <source>Nothing yet</source>
-        <target state="new">Nothing yet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rien pour l’instant</target>
         <note>A submenu listed as it opens (Recent Solutions) that has nothing to list yet.</note>
       </trans-unit>
     </body>
