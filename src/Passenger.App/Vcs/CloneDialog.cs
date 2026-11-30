@@ -255,7 +255,7 @@ public sealed partial class CloneDialog : IdeWindow
         {
             return;
         }
-        progress.Text = line;
+        ShownWords.Set(progress, TextBlock.TextProperty, Words.Verbatim(line));
         if (Percent().Match(line) is { Success: true } percent)
         {
             bar.IsIndeterminate = false;
@@ -277,7 +277,7 @@ public sealed partial class CloneDialog : IdeWindow
     private void Busy(bool busy, Words? saying)
     {
         working.IsVisible = busy;
-        progress.Text = saying?.Shown;
+        ShownWords.Set(progress, TextBlock.TextProperty, saying);
         bar.IsIndeterminate = true;
         url.IsEnabled = !busy;
         parent.IsEnabled = !busy;

@@ -287,7 +287,7 @@ public sealed class StatusBar
         caretButton.IsVisible = editor is not null;
         if (editor is null)
         {
-            caret.Text = "";
+            ShownWords.Set(caret, TextBlock.TextProperty, Words.Verbatim(string.Empty));
             shownCaret = default;
             return;
         }
@@ -301,7 +301,7 @@ public sealed class StatusBar
         shownCaret = (at, carets, selected);
         string line = (at.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
         string column = (at.Column + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        caret.Text = carets > 1 ? WindowWords.Carets(carets).Shown : selected > 0 ? WindowWords.CaretSelected(line, column, selected).Shown : $"{line}:{column}";
+        ShownWords.Set(caret, TextBlock.TextProperty, carets > 1 ? WindowWords.Carets(carets) : selected > 0 ? WindowWords.CaretSelected(line, column, selected) : Words.Verbatim($"{line}:{column}"));
     }
 
     /// <summary>Vim's mode in the editor shown, with the keys of a command typed so far ("NORMAL 2d"); nothing with Vim mode

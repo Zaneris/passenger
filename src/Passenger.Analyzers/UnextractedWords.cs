@@ -8,8 +8,9 @@ namespace Passenger.Analyzers;
 /// a letter in it made Words (a Settings row's label, an action's title, a refusal, whatever takes Words) or given to a
 /// control's words (its Text, Content, Header, Title or PlaceholderText, its tip, its accessible name or help);
 /// and Words made a string by an interpolation, a + or ToString, which says them in one language at the moment written and
-/// breaks the sentence a translation keeps whole; and Words said in one language (Shown, English) made Words again, which
-/// an agent would read in the person's language, or a person in English. Off until a folder's .editorconfig turns it on,
+/// breaks the sentence a translation keeps whole; Words said in one language (Shown, English) made Words again, which
+/// an agent would read in the person's language, or a person in English; and Words said in the language of the moment
+/// given to a control's words, which stay in it as the language changes. Off until a folder's .editorconfig turns it on,
 /// as its area's words move into resources (src/Words.targets). A sweep asks for more there (<see cref="SweepOption"/>):
 /// an exception's message made Words, and any other string made Words as it is.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -44,6 +45,12 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
             IInvocationOperation { TargetMethod: { Name: "SetTip" or "SetName" or "SetHelpText" } method } call
                 when method.ContainingType.Name is "ToolTip" or "AutomationProperties" && call.Arguments.Length > 1 && Written(Unconverted(call.Arguments[1].Value)) =>
                 [$"\"{Text(Unconverted(call.Arguments[1].Value))}\" is a control's {method.Name.Substring(3)}", $", given through ShownWords.{method.Name.Substring(3)}Property"],
+            ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { } property }, Value: { } value }
+                when Shown.Contains(property.Name) && control is not null && Derives(property.ContainingType, control) && Backed(property) && SaidNow(Unconverted(value), words) =>
+                [$"Words said in the language of the moment (Shown) are a control's {property.Name}", $", the Words themselves given through ShownWords.{property.Name}Property, which says them again as the language changes"],
+            IInvocationOperation { TargetMethod: { Name: "SetTip" or "SetName" or "SetHelpText" } method } call
+                when method.ContainingType.Name is "ToolTip" or "AutomationProperties" && call.Arguments.Length > 1 && SaidNow(Unconverted(call.Arguments[1].Value), words) =>
+                [$"Words said in the language of the moment (Shown) are a control's {method.Name.Substring(3)}", $", the Words themselves given through ShownWords.{method.Name.Substring(3)}Property, which says them again as the language changes"],
             IInvocationOperation { TargetMethod.Name: "ToString", Instance.Type: { } of } when SymbolEqualityComparer.Default.Equals(of, words) =>
                 ["Words are made a string", ", whose arguments put other words in"],
             IInterpolationOperation { Expression.Type: { } of } when SymbolEqualityComparer.Default.Equals(of, words) =>
@@ -106,6 +113,31 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
         ISwitchExpressionOperation switched => switched.Arms.Select(a => Lettered(a.Value)).FirstOrDefault(t => t is not null),
         _ => null,
     };
+
+    /// <summary>Whether an operation is Words said in the person's language as it runs (their Shown), or a choice among
+    /// values (?:, ??, ?.) one of which is.</summary>
+    private static bool SaidNow(IOperation operation, INamedTypeSymbol words) => operation switch
+    {
+        IPropertyReferenceOperation { Property.Name: "Shown", Instance.Type: { } of } => SymbolEqualityComparer.Default.Equals(of, words),
+        IConditionalAccessOperation access => SaidNow(Unconverted(access.WhenNotNull), words),
+        IConditionalOperation chosen => SaidNow(Unconverted(chosen.WhenTrue), words) || (chosen.WhenFalse is { } otherwise && SaidNow(Unconverted(otherwise), words)),
+        ICoalesceOperation coalesced => SaidNow(Unconverted(coalesced.Value), words) || SaidNow(Unconverted(coalesced.WhenNull), words),
+        _ => false,
+    };
+
+    /// <summary>Whether a control's property is one of Avalonia's, registered as its <c>NameProperty</c> on its type or a
+    /// base, which ShownWords can give words to (a plain property of a view's own holds data, as a tab's title does).</summary>
+    private static bool Backed(IPropertySymbol property)
+    {
+        for (INamedTypeSymbol? type = property.ContainingType; type is not null; type = type.BaseType)
+        {
+            if (type.GetMembers(property.Name + "Property").Any(m => m.IsStatic))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private static string? Lettered(IOperation operation) => Text(operation) is { } text && text.Any(char.IsLetter) ? text : null;
 

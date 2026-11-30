@@ -549,7 +549,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 SignatureState.Unverified => (IconKeys.SignatureUnverified, TokenKeys.Vcs_Signature_Unverified),
                 _ => (null, null),
             };
-            ToolTip.SetTip(mark, signature?.Said.Shown);
+            ShownWords.Set(mark, ToolTip.TipProperty, signature?.Said);
         }
 
         static TextBlock Muted()

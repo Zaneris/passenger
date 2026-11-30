@@ -36,7 +36,7 @@ public sealed class FeedDialog : IdeWindow
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        name = new TextBox { Text = feed?.Name ?? PackagesWords.NewFeed.Shown };
+        name = new TextBox { [ShownWords.TextProperty] = feed?.Name is { } named ? Words.Verbatim(named) : PackagesWords.NewFeed };
         url = new TextBox { Text = feed?.Value ?? string.Empty, [ShownWords.PlaceholderTextProperty] = PackagesWords.FeedUrlHint };
         user = new TextBox { Text = feed?.Username ?? string.Empty };
         password = new TextBox { PasswordChar = '•', [ShownWords.PlaceholderTextProperty] = feed?.HasPassword == true ? PackagesWords.Unchanged : null };
@@ -92,7 +92,7 @@ public sealed class FeedDialog : IdeWindow
     public string FeedName
     {
         get => name.Text ?? string.Empty;
-        set => name.Text = value;
+        set => ShownWords.Set(name, TextBox.TextProperty, Words.Verbatim(value));
     }
 
     public string Url

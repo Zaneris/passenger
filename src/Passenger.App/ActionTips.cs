@@ -56,7 +56,10 @@ public static class ActionTips
     }
 
     /// <summary>The control's tip as the keymap in force has its action's keys now, or null for one with no such tip.</summary>
-    public static string? Of(Control control) => control.GetValue(TipProperty) is { Text: null, Action: { } action } tip ? Named(tip.Words, Keys(action)).Shown : null;
+    public static string? Of(Control control) => Said(control)?.Shown;
+
+    /// <summary>The control's tip as <see cref="Of"/> says it, as Words.</summary>
+    public static Words? Said(Control control) => control.GetValue(TipProperty) is { Text: null, Action: { } action } tip ? Named(tip.Words, Keys(action)) : null;
 
     /// <summary>An action's keys in words as the keymap in force has them now (<see cref="KeyWords"/>), those of the action
     /// whose keys it takes where it takes another's (<see cref="AppActions.KeysIn"/>), or null while nothing runs it: for
@@ -92,7 +95,7 @@ public static class ActionTips
         }
         else if (!ActionButtons.IsWorking(control))
         {
-            ToolTip.SetTip(control, Of(control));
+            ShownWords.Set(control, ToolTip.TipProperty, Said(control));
         }
     }
 

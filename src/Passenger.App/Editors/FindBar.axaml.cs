@@ -443,7 +443,7 @@ public partial class FindBar : UserControl
     private void ShowCells()
     {
         grid?.SetMatches(cells.Matches, current);
-        Count.Text = Counted(cells.Problem, cells.Matches.Count, cells.Truncated).Shown;
+        ShownWords.Set(Count, TextBlock.TextProperty, Counted(cells.Problem, cells.Matches.Count, cells.Truncated));
     }
 
     private void OnTableChanged(object? sender, EventArgs e)
@@ -535,7 +535,7 @@ public partial class FindBar : UserControl
 
     private async Task ReplaceAllApartAsync(CodeEditor shown, TextSnapshot text, SearchQuery query, string replacement)
     {
-        Count.Text = EditorWords.Searching.Shown;
+        ShownWords.Set(Count, TextBlock.TextProperty, EditorWords.Searching);
         TextRange? within = scope?.Range;
         // Each match's groups are found again where it stood, as long as the search took: off the UI thread too.
         (SearchResult found, (IReadOnlyList<TextEdit> edits, Words? why)) = await BackgroundWork.Run(() =>
@@ -579,7 +579,7 @@ public partial class FindBar : UserControl
     {
         told = said;
         toldOf = shown.Document.Snapshot;
-        Count.Text = said.Shown;
+        ShownWords.Set(Count, TextBlock.TextProperty, said);
         Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said.Shown, urgency);
     }
 
@@ -612,7 +612,7 @@ public partial class FindBar : UserControl
     /// <summary>The count, what Replace All came to while it stands, or that a regex too slow for the UI thread is being
     /// searched off it.</summary>
     private void ShowCount() =>
-        Count.Text = (Told() ?? (result.Stopped && finding ? EditorWords.Searching : Counted(result.Problem, result.Matches.Count, result.Truncated))).Shown;
+        ShownWords.Set(Count, TextBlock.TextProperty, Told() ?? (result.Stopped && finding ? EditorWords.Searching : Counted(result.Problem, result.Matches.Count, result.Truncated)));
 
     private Words Counted(Words? problem, int count, bool truncated) =>
         problem ?? (string.IsNullOrEmpty(Query.Text) ? Words.Verbatim(string.Empty)

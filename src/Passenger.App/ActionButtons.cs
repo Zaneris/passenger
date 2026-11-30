@@ -64,15 +64,15 @@ public static class ActionButtons
     private static void Show(Button button, string id, ActionRegistry actions)
     {
         button.SetValue(ActionProperty, id);
-        string? tip = ToolTip.GetTip(button) as string;
+        Words? tip = ShownWords.Of(button, ToolTip.TipProperty) ?? ToolTip.GetTip(button) as string;
         Panel? shown = null;
         void Show()
         {
             Working? under = actions.Work.Of(actions[id]?.WorkId ?? id);
             button.SetValue(WorkingProperty, under is not null);
             // A tip naming the action's keys names those of the keymap in force now.
-            string? words = ActionTips.Of(button) ?? tip;
-            ToolTip.SetTip(button, under is null ? words : WindowWords.WorkingTip(words ?? string.Empty, under.Stage).Shown);
+            Words? words = ActionTips.Said(button) ?? tip;
+            ShownWords.Set(button, ToolTip.TipProperty, under is null ? words : WindowWords.WorkingTip(words ?? Words.Verbatim(string.Empty), under.Stage));
             if (under is not null && shown is null && button.Content is Control icon)
             {
                 // Over the icon, standing out past it without growing the button, so nothing on the toolbar moves.

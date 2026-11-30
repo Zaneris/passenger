@@ -1151,7 +1151,7 @@ public sealed partial class NuGetView : DockPanel
             };
             if (deprecation.AlternativeVersions is { } range)
             {
-                instead.Children.Add(new TextBlock { Text = range.Shown, VerticalAlignment = VerticalAlignment.Center });
+                instead.Children.Add(new TextBlock { [ShownWords.TextProperty] = range, VerticalAlignment = VerticalAlignment.Center });
             }
             said.Children.Add(instead);
         }

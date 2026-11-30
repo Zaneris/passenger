@@ -548,7 +548,7 @@ public sealed class InteractiveRebaseDialog : IdeWindow
             subject.TextDecorations = gone ? TextDecorations.Strikethrough : null;
             subject.Classes.Set(StyleClasses.Muted, gone);
             into.IsVisible = row.Into is not null;
-            into.Text = row.Into is null ? null : VcsWords.IntoCommit(Words.Verbatim(row.Into)).Shown;
+            ShownWords.Set(into, TextBlock.TextProperty, row.Into is null ? null : VcsWords.IntoCommit(Words.Verbatim(row.Into)));
             Avalonia.Automation.AutomationProperties.SetName(line, string.Join(", ", ((string?[])[Word(row.Step.Command), row.Step.Commit.Short, row.Step.Commit.Subject, into.Text]).OfType<string>()));
         });
     }
