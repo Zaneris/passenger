@@ -43,11 +43,7 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
         TextBlock keys = ListRow.DetailText();
         DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset };
         row.Children.Add(keys);
-        row.Children.Add(new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Children = { title, group },
-        });
+        row.Children.Add(new ShrinkingRow { Children = { title, group } });
         return row.Showing<IdeAction>(action =>
         {
             ShownWords.Set(title, TextBlock.TextProperty, action.Title);

@@ -104,9 +104,8 @@ public sealed class RecentLocationsPopup : SearchPopup<RecentLocation>
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
         member.Classes.Add(StyleClasses.Muted);
-        StackPanel header = new()
+        ShrinkingRow header = new()
         {
-            Orientation = Orientation.Horizontal,
             Height = ListRow.Height,
             Children = { icon, name, member },
         };
