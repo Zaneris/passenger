@@ -24,7 +24,7 @@ public sealed class SlnLinesTests : IDisposable
             + "EndProject\r\nGlobal\r\nEndGlobal\r\n");
         Assert.Equal([At("A", "A.csproj"), At("B", "B.csproj")], SolutionModel.Load(solution)!.Projects.Select(p => p.Path));
 
-        string? refused = SolutionEdits.RemoveProject(solution, At("B", "B.csproj"));
+        string? refused = SolutionEdits.RemoveProject(solution, At("B", "B.csproj"))?.English;
         Assert.True(refused is null, $"Taking out a project the Solution view shows said '{refused}'");
         Assert.Equal([At("A", "A.csproj")], SolutionModel.Load(solution)!.Projects.Select(p => p.Path));
     }

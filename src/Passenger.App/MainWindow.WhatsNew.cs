@@ -39,7 +39,7 @@ public partial class MainWindow
         if (!Notes.Exists)
         {
             Words none = WindowWords.NoReleaseNotes(Notes.Version);
-            status.Text = none.Shown;
+            status.Text = none;
             return none.English;
         }
         return OpenFile(Notes.File)?.English;

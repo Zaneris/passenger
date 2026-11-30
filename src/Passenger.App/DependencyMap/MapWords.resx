@@ -220,4 +220,24 @@
     <value>The dependency map</value>
     <comment>What waits for the C# language server, as its state names it: The dependency map waits for the C# language server to load.</comment>
   </data>
+  <data name="LayersLaterFormat" xml:space="preserve">
+    <value>{file} is of a later format than this Passenger reads</value>
+    <comment>Why the folder's layer rules were not read: the file (passenger-layers.json) is of a later format.</comment>
+  </data>
+  <data name="LayerUnnamed" xml:space="preserve">
+    <value>A layer of {file} has no name</value>
+    <comment>Why the folder's layer rules were not read: one of the file's layers has no name.</comment>
+  </data>
+  <data name="LayersUnread" xml:space="preserve">
+    <value>{file} cannot be read: {why}</value>
+    <comment>Why the folder's layer rules were not read: the JSON reader's own words.</comment>
+  </data>
+  <data name="LayerUseBroken" xml:space="preserve">
+    <value>The {from} layer may not use the {to} layer, which {used} is in: {file} lets it use {may}</value>
+    <comment>A use breaking the folder's layer rules, marked where it is written: the layers, what is used, the rules' file and the layers the using one may use.</comment>
+  </data>
+  <data name="NoOtherLayer" xml:space="preserve">
+    <value>no other layer</value>
+    <comment>What a layer may use where its rules let it use none, at the end of a broken use's words.</comment>
+  </data>
 </root>

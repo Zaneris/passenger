@@ -104,7 +104,7 @@ public partial class MainWindow
     /// <summary>What Manage User Secrets came to, said in the status bar: why not, in English for its caller, or null once done.</summary>
     private string? SecretsSaid(Words? problem, Words? done = null)
     {
-        status.Text = (problem ?? done)?.Shown ?? string.Empty;
+        status.Text = (problem ?? done) ?? string.Empty;
         return problem?.English;
     }
 }

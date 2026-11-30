@@ -47,7 +47,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private string? note;
 
     /// <summary>What each side is, above it.</summary>
-    private readonly (string Left, string Right) named;
+    private readonly (Words Left, Words Right) named;
 
     /// <summary>Each side's carets and scroll as the view left its window, until it is put back in one.</summary>
     private (SelectionSet Left, Vector LeftScroll, SelectionSet Right, Vector RightScroll)? away;
@@ -57,7 +57,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <param name="editable">Whether the right side is the open file, which can be edited and have changes put back.</param>
     /// <param name="titles">What the sides are, above them: the last commit and the file by default.</param>
     /// <param name="highlighting">How differences inside changed lines are marked: words by default.</param>
-    public DiffView(string name, FileDiff diff, TextDocument mine, bool editable, (string Left, string Right)? titles = null,
+    public DiffView(string name, FileDiff diff, TextDocument mine, bool editable, (Words Left, Words Right)? titles = null,
         DiffHighlighting highlighting = DiffHighlighting.Words, MergeSide? noFile = null)
     {
         Subject = name;
@@ -72,9 +72,9 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Right.Show(mine, SelectionSet.Single(0), default);
         DiffSigns.Give(Left);
         DiffSigns.Give(Right);
-        named = (titles?.Left ?? "HEAD", titles?.Right ?? (editable ? VcsWords.YourVersion : VcsWords.YourVersionReadOnly).Shown);
+        named = (titles?.Left ?? Core.Words.Verbatim("HEAD"), titles?.Right ?? (editable ? VcsWords.YourVersion : VcsWords.YourVersionReadOnly));
         bands = new DiffStrip(Bands, MergeSide.Left, Left, () => RollsBack, ignores: false,
-            (band, stage) => (!stage ? VcsWords.RollBackChangeTo(band.Index + 1, Core.Words.Verbatim(named.Left))
+            (band, stage) => (!stage ? VcsWords.RollBackChangeTo(band.Index + 1, named.Left)
                 : HeldAt(band.Index) == true ? VcsWords.UnstageChange(band.Index + 1) : VcsWords.StageChange(band.Index + 1), null),
             (band, stage, _) =>
             {
@@ -89,10 +89,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
             }, AppActions.RollbackLines, band => HeldAt(band.Index), AppActions.Stage) { Width = 36 };
 
         Grid sides = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,*") };
-        Left.ReadOnlyWhy = Refusals.ReadOnly(Core.Words.Verbatim(named.Left));
-        Right.ReadOnlyWhy = editable ? null : Refusals.ReadOnly(Core.Words.Verbatim(named.Right));
-        sides.Children.Add(DiffLines.Title(Core.Words.Verbatim(named.Left), 0));
-        sides.Children.Add(DiffLines.Title(Core.Words.Verbatim(named.Right), 2));
+        Left.ReadOnlyWhy = Refusals.ReadOnly(named.Left);
+        Right.ReadOnlyWhy = editable ? null : Refusals.ReadOnly(named.Right);
+        sides.Children.Add(DiffLines.Title(named.Left, 0));
+        sides.Children.Add(DiffLines.Title(named.Right, 2));
         Grid.SetRow(Left, 1);
         Grid.SetRow(Right, 1);
         Grid.SetColumn(Right, 2);
@@ -380,7 +380,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     {
         if (opened || Find.IsVisible)
         {
-            Find.Attach(side, side == Left ? Right : Left, null, (side == Right && IsEditable ? null : Refusals.ReadOnly(Core.Words.Verbatim(side == Left ? named.Left : named.Right))));
+            Find.Attach(side, side == Left ? Right : Left, null, (side == Right && IsEditable ? null : Refusals.ReadOnly(side == Left ? named.Left : named.Right)));
         }
     }
 
@@ -464,7 +464,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     public bool RollsBack => IsEditable || putsBackOnDisk is not null;
 
     /// <summary>Why no change of the diff can be put back: its file's side is a version of its own.</summary>
-    public Words? WhyNotRollBack => RollsBack ? null : Refusals.ReadOnly(Core.Words.Verbatim(named.Right));
+    public Words? WhyNotRollBack => RollsBack ? null : Refusals.ReadOnly(named.Right);
 
     /// <summary>The copy of a file not open takes its text from disk (<paramref name="text"/>, null where it can't be read)
     /// where that differs, after something wrote it: a change put back, its Undo, another program.</summary>
@@ -602,7 +602,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
             return (false, NoChangeHere);
         }
         int index = Hunks.ToList().IndexOf(hunk) + 1;
-        return await RevertAsync(hunk) is { } refused ? (false, refused) : (true, VcsWords.RolledBackChange(index, Core.Words.Verbatim(named.Left)));
+        return await RevertAsync(hunk) is { } refused ? (false, refused) : (true, VcsWords.RolledBackChange(index, named.Left));
     }
 
     /// <summary>What Rollback Lines says with no change at the caret.</summary>
@@ -714,7 +714,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         for (int i = 0; i < Hunks.Count; i++)
         {
             DiffHunk hunk = Hunks[i];
-            (Words headSide, Words fileSide) = (Core.Words.Verbatim(named.Left), Core.Words.Verbatim(named.Right));
+            (Words headSide, Words fileSide) = named;
             Words where = hunk.OldCount == 0 ? VcsWords.LinesAdded(Lines(hunk.NewStart, hunk.NewCount), fileSide)
                 : hunk.NewCount == 0 ? VcsWords.LinesRemoved(Lines(hunk.OldStart, hunk.OldCount), headSide)
                 : VcsWords.LinesChanged(Lines(hunk.OldStart, hunk.OldCount), headSide, Lines(hunk.NewStart, hunk.NewCount), fileSide);

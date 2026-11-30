@@ -22,7 +22,7 @@ public static partial class Sounds
     /// <summary>A sound as the system's player is handed it: the file itself, or an Ogg Vorbis or MP3 decoded to a 16-bit
     /// WAV in <paramref name="cache"/>, named by the file's path, length and time so a sound is decoded once while it
     /// stands; why where it cannot be read. A worker's.</summary>
-    public static (string? Playable, string? WhyNot) Playable(string file, string cache)
+    public static (string? Playable, Words? WhyNot) Playable(string file, string cache)
     {
         string extension = Path.GetExtension(file).ToLowerInvariant();
         if (extension is not (".ogg" or ".mp3"))
@@ -46,7 +46,7 @@ public static partial class Sounds
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException
             or InvalidOperationException or IndexOutOfRangeException)
         {
-            return (null, $"{Path.GetFileName(file)} could not be read as {kind}: {unread.Message}");
+            return (null, WindowWords.SoundUnread(Path.GetFileName(file), kind, RefusedException.Of(unread)));
         }
     }
 
@@ -71,7 +71,7 @@ public static partial class Sounds
     {
         if (channels is < 1 or > 8 || rate <= 0)
         {
-            throw new InvalidDataException($"its stream says {Numbers.Said(channels)} channels at {Numbers.Said(rate)} Hz");
+            throw new RefusedException(WindowWords.SoundStreamOdd(channels, rate));
         }
         Span<byte> header = stackalloc byte[44];
         "RIFF"u8.CopyTo(header);
@@ -125,19 +125,19 @@ public static partial class Sounds
 
     /// <summary>The program that plays a file here and its arguments, or why none can; neither for a WAV on Windows, which
     /// plays it itself.</summary>
-    public static (ProcessStartInfo? Start, string? WhyNot) Player(string file)
+    public static (ProcessStartInfo? Start, Words? WhyNot) Player(string file)
     {
         string extension = Path.GetExtension(file).ToLowerInvariant();
         if (OperatingSystem.IsMacOS())
         {
             return extension is ".wav" or ".mp3" or ".aiff" or ".aif" or ".m4a"
                 ? (ChildProcesses.Command("/usr/bin/afplay", [file]), null)
-                : (null, $"macOS's player plays no {extension} file: open it in Godot's editor to hear it");
+                : (null, WindowWords.SoundMacPlaysNone(extension));
         }
         if (OperatingSystem.IsWindows())
         {
             // Windows plays a WAV itself (PlayOnWindows), no program started.
-            return (null, extension == ".wav" ? null : $"Windows' player plays WAV files alone, not {extension}: open it in Godot's editor to hear it");
+            return (null, extension == ".wav" ? null : WindowWords.SoundWindowsPlaysWav(extension));
         }
         foreach (string program in (string[])["pw-play", "paplay"])
         {
@@ -147,12 +147,12 @@ public static partial class Sounds
             }
         }
         return extension == ".wav" && Programs.OnPath("aplay") is { } aplay ? (ChildProcesses.Command(aplay, ["-q", file]), null)
-            : (null, "No sound player was found (pw-play, paplay or aplay): install PipeWire's or PulseAudio's tools to hear it");
+            : (null, WindowWords.SoundNoPlayer);
     }
 
     /// <summary>Plays a file, ending what played before and any sound still starting; why it cannot, where it cannot, and
     /// nothing of one a later sound overtook. On the UI thread.</summary>
-    public static async Task<string?> PlayAsync(string file)
+    public static async Task<Words?> PlayAsync(string file)
     {
         UiThread.Check();
         if (OperatingSystem.IsWindows())
@@ -160,7 +160,7 @@ public static partial class Sounds
             return Player(file).WhyNot ?? PlayOnWindows(file);
         }
         int ask = Playing.Ask();
-        (ProcessStartInfo? start, string? whyNot) = await BackgroundWork.Run(() => Player(file));
+        (ProcessStartInfo? start, Words? whyNot) = await BackgroundWork.Run(() => Player(file));
         if (Playing.Overtaken(ask))
         {
             return null;
@@ -176,7 +176,7 @@ public static partial class Sounds
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return $"The sound player could not start: {failed.Message}";
+            return WindowWords.SoundPlayerUnstarted(failed.Message);
         }
     }
 
@@ -196,8 +196,8 @@ public static partial class Sounds
     private const uint FileAtOnce = 0x1 | 0x2 | 0x20000;
 
     /// <summary>A WAV played by Windows' own player, the sound playing ended; why where it cannot be.</summary>
-    private static string? PlayOnWindows(string file) =>
-        PlaySound(file, 0, FileAtOnce) ? null : $"Windows could not play {Path.GetFileName(file)}: no sound device took it";
+    private static Words? PlayOnWindows(string file) =>
+        PlaySound(file, 0, FileAtOnce) ? null : WindowWords.SoundWindowsUnplayed(Path.GetFileName(file));
 
     [System.Runtime.InteropServices.LibraryImport("winmm.dll", EntryPoint = "PlaySoundW", StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf16)]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]

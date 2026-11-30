@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Vcs;
@@ -17,7 +18,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
     /// <summary>A file's diff: <paramref name="diff"/>'s other text on the left in <paramref name="leftPath"/>'s colours,
     /// <paramref name="mine"/> on the right in <paramref name="rightPath"/>'s, editable while it is <paramref name="open"/>'s
     /// own text; <paramref name="noFile"/> the side whose version has no such file, shown saying so.</summary>
-    public DiffView ForFile(string name, FileDiff diff, TextDocument mine, OpenDocument? open, (string Left, string Right) titles,
+    public DiffView ForFile(string name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
         string leftPath, string rightPath, MergeSide? noFile = null)
     {
         DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath };

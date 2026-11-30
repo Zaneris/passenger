@@ -639,7 +639,7 @@ public sealed class LocalHistoryTests : IDisposable
         try
         {
             Task held = window.EditorArea.Commands.HoldNextWrite(release.Task);
-            Task<string?> reverting = window.RevertLocalHistoryAsync(src, first.Set);
+            Task<Words?> reverting = window.RevertLocalHistoryAsync(src, first.Set);
             Ui.PumpUntil(() => held.IsCompleted || reverting.IsCompleted, "the revert's writes held in their turn, or the revert ended");
             Assert.True(held.IsCompleted, $"The revert wrote its closed files without waiting its turn with the other writes of closed files: {window.Status}");
             Assert.True(File.ReadAllText(a) == "sealed " + A && File.ReadAllText(b) == "sealed " + B, $"The revert wrote a closed file before its turn: A.cs '{File.ReadAllText(a)}', B.cs '{File.ReadAllText(b)}', open [{string.Join(", ", window.EditorArea.Documents.Select(d => d.Name))}]");

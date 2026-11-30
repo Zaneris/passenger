@@ -247,7 +247,7 @@ public partial class MainWindow
                     }
                     if (File.Exists(each.File))
                     {
-                        FileText.SaveOver(each.File, FileText.Load(each.File) ?? throw new IOException($"{Path.GetFileName(each.File)} is not a text file"), text);
+                        FileText.SaveOver(each.File, FileText.Load(each.File) ?? throw new Passenger.App.Workspace.FileRefusedException(WindowWords.NotTextFile(Path.GetFileName(each.File))), text);
                     }
                     else
                     {
@@ -341,7 +341,7 @@ public partial class MainWindow
             if (Configuration is { } chosen)
             {
                 (RunConfiguration? shared, Words said) = await SaveAsLaunchProfileAsync(chosen.Name);
-                status.Text = (shared is null ? said : KeptOf(said, shared)).Shown;
+                status.Text = (shared is null ? said : KeptOf(said, shared));
             }
             return;
         }
@@ -543,7 +543,7 @@ public partial class MainWindow
         Words? problem = await buildRun.DebugAnotherCopyAsync();
         if (problem is not null)
         {
-            status.Text = problem.Shown;
+            status.Text = problem;
         }
         return problem;
     }
@@ -611,12 +611,12 @@ public partial class MainWindow
         }
         if (!session.Configurations.UseConsole(need.Configuration, ConsoleKind.Terminal) || !SelectConfiguration(need.Configuration))
         {
-            status.Text = $"{need.Configuration} is no longer one of the folder's run configurations";
+            status.Text = WindowWords.NoLongerConfiguration(need.Configuration);
             return;
         }
         if (actions!.Run(start, context) is { } why)
         {
-            status.Text = why.Shown;
+            status.Text = why;
         }
     }
 
@@ -634,7 +634,7 @@ public partial class MainWindow
         {
             if (await DebugAsync() is { } problem)
             {
-                status.Text = problem.Shown;
+                status.Text = problem;
             }
         }
     }

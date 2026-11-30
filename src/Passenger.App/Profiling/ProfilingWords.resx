@@ -485,4 +485,16 @@
     <value>{ms} ms in all</value>
     <comment>A hot spot's time with what it calls, padded to line up.</comment>
   </data>
+  <data name="EventPipeTraces" xml:space="preserve">
+    <value>EventPipe traces</value>
+    <comment>The kind of file Open Snapshot's panel offers (.nettrace).</comment>
+  </data>
+  <data name="TakeIntoOutputAsked" xml:space="preserve">
+    <value>{why}. Take it anyway?</value>
+    <comment>The question before a memory snapshot only the program's runtime can write, into the program's own output: why it must be so.</comment>
+  </data>
+  <data name="TakeSnapshotAnswer" xml:space="preserve">
+    <value>Take Snapshot</value>
+    <comment>The button taking a memory snapshot that the program's runtime writes into its output.</comment>
+  </data>
 </root>

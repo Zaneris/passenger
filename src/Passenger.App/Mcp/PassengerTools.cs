@@ -145,7 +145,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (Session.CSharp is null)
         {
-            throw new InvalidOperationException($"{Session.WhyNoCSharp}, and routes are read from code through it");
+            throw new InvalidOperationException($"{Session.WhyNoCSharp.English}, and routes are read from code through it");
         }
         await SettledServer(cancel);
         IReadOnlyList<Roslyn.Extension.WebRoute> found = await window.RoutesAsync(cancel);
@@ -1771,7 +1771,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string output = AppHostOutput(200) ?? RunOutput(200);
         // A game, a XAML app or an app on a device Run attached to quietly takes hot_reload; one asked for with it and not attached says why not.
         string reloads = Session.Debug.Running.Any(r => r.Name == name) ? $" with Hot Reload: {McpTools.HotReload} applies the editors' edits"
-            : hotReload == true && window.Status is { } told && told.StartsWith($"Running {name} without Hot Reload: ", StringComparison.Ordinal) ? told[$"Running {name}".Length..]
+            : hotReload == true && window.StatusEnglish is { } told && told.StartsWith($"Running {name} without Hot Reload: ", StringComparison.Ordinal) ? told[$"Running {name}".Length..]
             : string.Empty;
         string status = app is { State: LiveTree.LiveAppState.Refused or LiveTree.LiveAppState.Ended, Problem: { } uninspected }
             ? $"{(code is int gone ? BuildRunController.RunEnded(name, gone) : $"Running {name}{reloads}")}. {uninspected.English}"
@@ -3936,7 +3936,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (Session.CSharp is null)
         {
-            throw new InvalidOperationException(Session.WhyNoCSharp);
+            throw new InvalidOperationException(Session.WhyNoCSharp.English);
         }
         // The session's server, which starts again when its projects change: each look is at the one there is then.
         if (Session.CSharp is { IsReady: false } && ServerDown() is null)
@@ -4061,7 +4061,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         OpenDocument document = await DocumentAsync(path, cancel);
         if (Session.CSharp is null)
         {
-            throw new InvalidOperationException(Session.WhyNoCSharp);
+            throw new InvalidOperationException(Session.WhyNoCSharp.English);
         }
         // The server is never given another language's file, so waiting for it to load one would wait out the limit.
         if (document.Language.Service != Languages.LanguageService.CSharp)
@@ -4207,7 +4207,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             throw new InvalidOperationException(down);
         }
         (LspDocument? lsp, Words? why) = Session.CSharp is { } service ? await service.Generated.AskableAsync(copy, cancel) : (null, null);
-        return lsp is null ? throw new InvalidOperationException(why?.English ?? Session.WhyNoCSharp) : (copy, lsp);
+        return lsp is null ? throw new InvalidOperationException(why?.English ?? Session.WhyNoCSharp.English) : (copy, lsp);
     }
 
     /// <summary>Refuses at once, in the window's words, a source generator's code copied to read (<see cref="GeneratedCode"/>),

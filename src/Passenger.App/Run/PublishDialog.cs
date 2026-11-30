@@ -35,7 +35,7 @@ public sealed class PublishDialog : IdeWindow
     private readonly string open;
     private readonly bool multi;
     private readonly Func<string?, string?, string?, string?, CancellationToken, Task<PropertiesAnswer>> read;
-    private readonly Func<PublishChoice, Task<string?>> save;
+    private readonly Func<PublishChoice, Task<Words?>> save;
 
     private readonly ComboBox profileBox = new FormDropDown();
     private readonly ComboBox targetBox = new FormDropDown { ItemsSource = new[] { FolderTarget, ImageTarget }, SelectedItem = FolderTarget };
@@ -87,7 +87,7 @@ public sealed class PublishDialog : IdeWindow
     /// <param name="save">Writes a profile, asking first where it changes a file there: null once written (or nothing to write),
     /// else why not.</param>
     public PublishDialog(ProjectModel project, string open, string? chosen, Func<string?, string?, string?, string?, CancellationToken, Task<PropertiesAnswer>> read,
-        Func<PublishChoice, Task<string?>> save)
+        Func<PublishChoice, Task<Words?>> save)
     {
         FormRows.Scope(this);
         this.project = project;

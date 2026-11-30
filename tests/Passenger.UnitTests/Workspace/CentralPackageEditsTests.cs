@@ -52,13 +52,13 @@ public class CentralPackageEditsTests
                 MSBuildNames.PackageReference, "avalonia"));
             Assert.Equal("Linq2DbVersion", ProjectEdits.PropertyNamed(" $(Linq2DbVersion) "));
             Assert.Null(ProjectEdits.PropertyNamed("[$(Linq2DbVersion)]"));
-            Assert.Equal((Shared.Replace("> 6.5.0 <", "> 6.5.1 <", StringComparison.Ordinal), null), ProjectEdits.WithPropertyAt(Shared, "Linq2DbVersion", 4, "6.5.1"));
+            Assert.Equal((Shared.Replace("> 6.5.0 <", "> 6.5.1 <", StringComparison.Ordinal), null), English(ProjectEdits.WithPropertyAt(Shared, "Linq2DbVersion", 4, "6.5.1")));
         }),
         ("a property set under a condition as another property or not at the line is refused saying why", () =>
         {
-            Assert.Equal((null, "it is set under a condition"), ProjectEdits.WithPropertyAt(Shared, "EfVersion", 8, "11.0.0"));
-            Assert.Equal((null, "it is set as $(Linq2DbVersion), not a version"), ProjectEdits.WithPropertyAt(Shared, "Derived", 11, "6.5.1"));
-            Assert.Equal((null, "no property group sets it at line 5"), ProjectEdits.WithPropertyAt(Shared, "Linq2DbVersion", 5, "6.5.1"));
+            Assert.Equal((null, "it is set under a condition"), English(ProjectEdits.WithPropertyAt(Shared, "EfVersion", 8, "11.0.0")));
+            Assert.Equal((null, "it is set as $(Linq2DbVersion), not a version"), English(ProjectEdits.WithPropertyAt(Shared, "Derived", 11, "6.5.1")));
+            Assert.Equal((null, "no property group sets it at line 5"), English(ProjectEdits.WithPropertyAt(Shared, "Linq2DbVersion", 5, "6.5.1")));
         }),
         ("of two central versions of a package the one at the line given is read and set", () =>
         {
@@ -74,4 +74,6 @@ public class CentralPackageEditsTests
         + "    <PackageVersion Include=\"Dapper\" Version=\"2.1.86\" Condition=\"'$(A)' == ''\" />\r\n"
         + "    <PackageVersion Include=\"Dapper\" Version=\"2.1.89\" Condition=\"'$(A)' != ''\" />\r\n  </ItemGroup>\r\n\r\n</Project>\r\n";
 
+    /// <summary>An edit's text and why not, the why as its English.</summary>
+    private static (string? Text, string? Why) English((string? Text, Passenger.Core.Words? Why) made) => (made.Text, made.Why?.English);
 }

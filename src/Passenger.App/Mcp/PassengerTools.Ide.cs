@@ -573,7 +573,7 @@ public sealed partial class PassengerTools
         await Until(() => !history.IsRecording, HistoryLimit, cancel);
         if (await window.RevertLocalHistoryAsync(full, set) is { } problem)
         {
-            throw new InvalidOperationException(problem);
+            throw new RefusedException(problem);
         }
         return $"{Relative(full)} is as it was before change set {set}";
     });

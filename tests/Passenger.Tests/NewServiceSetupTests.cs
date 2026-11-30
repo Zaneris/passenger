@@ -757,7 +757,7 @@ public sealed class NewServiceSetupTests : IDisposable
     internal static string? SetUp(MainWindow window)
     {
         Ui.WaitFor(() => window.ServiceSetUp is { IsCompleted: true }, $"the new service's set-up: {window.Status}", TimeSpan.FromMinutes(3));
-        return Ui.Await(window.ServiceSetUp!, "the new service's set-up");
+        return Ui.Await(window.ServiceSetUp!, "the new service's set-up")?.English;
     }
 
     /// <summary>The template of a short name chosen, its family's row clicked and its Type chosen.</summary>

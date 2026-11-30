@@ -11,8 +11,8 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     private readonly DispatcherTimer chordWait = new() { Interval = TimeSpan.FromSeconds(new Passenger.App.Settings.AppSettings().ChordWaitSeconds) };
-    private string? chordMessage;
-    private (string? Text, Run.ProblemSeverity? Severity, StatusPlace? Place) beforeChord;
+    private Words? chordMessage;
+    private (Words? Text, Run.ProblemSeverity? Severity, StatusPlace? Place) beforeChord;
 
     private void AddChords()
     {
@@ -28,7 +28,7 @@ public partial class MainWindow
         if (keys.Pending is { } first)
         {
             beforeChord = status.Said;
-            chordMessage = ChordMessage(first).Shown;
+            chordMessage = ChordMessage(first);
             status.Text = chordMessage;
             chordWait.Start();
             return;

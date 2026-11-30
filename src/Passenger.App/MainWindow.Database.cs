@@ -16,7 +16,7 @@ public partial class MainWindow
 
     private void AddDatabase()
     {
-        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said.Shown);
+        DatabaseController controller = database = new DatabaseController(work, said => status.Text = said);
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {
             DatabaseExplorer view = databaseExplorer = new DatabaseExplorer(controller, WhyNotOpened);

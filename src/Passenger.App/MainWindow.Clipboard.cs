@@ -46,7 +46,7 @@ public partial class MainWindow
         {
             await clipboard.SetTextAsync(text);
             Remember(new CopiedText(text, WholeLines: false));
-            status.Text = (said ?? WindowWords.Copied(text)).Shown;
+            status.Text = (said ?? WindowWords.Copied(text));
         }
     }
 

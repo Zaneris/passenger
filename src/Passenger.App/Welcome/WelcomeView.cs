@@ -228,9 +228,9 @@ public sealed class WelcomeView : UserControl
     }
 
     /// <summary>Says something of the one last opened (it is gone), or nothing.</summary>
-    public void Say(string? text)
+    public void Say(Words? text)
     {
-        notice.Text = text;
+        notice[ShownWords.TextProperty] = text;
         notice.IsVisible = text is not null;
     }
 

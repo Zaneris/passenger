@@ -150,7 +150,7 @@ public partial class MainWindow
     private void Unwrap(CodeEditor editor, ParsedText csharp, Unwrapping unwrapping)
     {
         editor.ApplyPlan(TextEditing.Unwrapped(csharp.Text, editor.Selections, unwrapping.Whole, unwrapping.Kept, unwrapping.Strings));
-        status.Text = WindowWords.Unwrapped(unwrapping.Name).Shown;
+        status.Text = WindowWords.Unwrapped(unwrapping.Name);
     }
 
     /// <summary>Auto-Indent Lines: the lines the carets touch laid out as Vim's = lays them out (<see cref="CSharp.CodeActions.ReformatLinesAsync"/>),

@@ -141,7 +141,7 @@ public partial class MainWindow
     /// Usages' go to its popup while the person still waits where they asked, else to the Find window.</summary>
     private async Task ShowUsagesAsync(UsagesFound found)
     {
-        (string title, IReadOnlyList<LspLocation> locations, string? note) = (found.Title.Shown, found.Usages, found.Note?.Shown);
+        (Words title, IReadOnlyList<LspLocation> locations, Words? note) = (found.Title, found.Usages, found.Note);
         int search = ++usageSearches;
         IReadOnlySet<string> generated = new HashSet<string>();
         if (session.CSharp is { } csharp)
@@ -203,9 +203,9 @@ public partial class MainWindow
 
     /// <summary>Show Usages' popup under the offset it was asked at: a usage chosen is gone to, and Open in Find Window
     /// lists them there.</summary>
-    private void ShowUsagesPopup(CodeEditor editor, int at, string title, IReadOnlyList<Usage> usages, string? note)
+    private void ShowUsagesPopup(CodeEditor editor, int at, Words title, IReadOnlyList<Usage> usages, Words? note)
     {
-        Navigation.UsagesPopup popup = new(title, usages, note);
+        Navigation.UsagesPopup popup = new(title, usages, note?.Shown);
         popup.FindWindowRequested += (_, _) =>
         {
             popups.Close();
@@ -223,9 +223,9 @@ public partial class MainWindow
     }
 
     /// <summary>Usages in a tab of the Find window, which takes the keys where the person still waits for them.</summary>
-    private void ShowInFind(string title, IReadOnlyList<Usage> usages, string? note)
+    private void ShowInFind(Words title, IReadOnlyList<Usage> usages, Words? note)
     {
-        Find.Show(title, usages, note);
+        Find.Show(title.Shown, usages, note?.Shown);
         ShowToolWindow(ToolWindowIds.Find);
         // The usages take the keys where the person still waits for them, once a window just shown has laid out rows to take them.
         if (usagesAsked?.Stands(popups) == true)
@@ -238,10 +238,10 @@ public partial class MainWindow
 
     /// <summary>What the status bar says of a search: how many usages it found, how many of them are in generated code,
     /// and what it went without.</summary>
-    private static string Found(string title, IReadOnlyList<Usage> usages, string? note)
+    private static Words Found(Words title, IReadOnlyList<Usage> usages, Words? note)
     {
         int generated = usages.Count(u => u.Generated);
-        return $"{title}: {Numbers.Said(usages.Count)} found{(generated > 0 ? $", {Numbers.Said(generated)} in generated code" : string.Empty)}"
-            + (note is null ? string.Empty : $"; {char.ToLowerInvariant(note[0])}{note[1..]}");
+        Words found = generated > 0 ? WindowWords.UsagesFoundGenerated(title, usages.Count, generated) : WindowWords.UsagesFound(title, usages.Count);
+        return note is null ? found : Clauses.Then(found, note.Uncapitalized());
     }
 }

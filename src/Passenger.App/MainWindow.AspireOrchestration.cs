@@ -18,7 +18,7 @@ public partial class MainWindow
     {
         if (Solution is not { } solution)
         {
-            status.Text = Refusals.NoSolution.Shown;
+            status.Text = Refusals.NoSolution;
             return null;
         }
         AspireOrchestrationDialog dialog = new(solution.Name, session.Workspace?.Projects ?? []);
@@ -28,7 +28,7 @@ public partial class MainWindow
             if (Solution == solution)
             {
                 ShowNewProject(null);
-                status.Text = AspireWords.ChooseAspireTemplates.Shown;
+                status.Text = AspireWords.ChooseAspireTemplates;
             }
         };
         AspireOrchestrationResult = ApplyAsync();
@@ -71,7 +71,7 @@ public partial class MainWindow
             {
                 return Said(unsaved);
             }
-            status.Text = AspireWords.PreparingOrchestration.Shown;
+            status.Text = AspireWords.PreparingOrchestration;
             Task<IReadOnlyList<AspireOrchestration.Write>> preparing = AspireOrchestration.PrepareAsync(solution.Path, filter, staging, choice, cancel.Token);
             BackgroundWork.Track(preparing);
             writes = await preparing;

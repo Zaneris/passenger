@@ -67,7 +67,7 @@ public sealed record BuildRunParts(
 
     /// <summary>Lands the files a folder holds in another, as the window writes files (one command of Undo named by the
     /// title, for those in the open folder): the files written, or why not.</summary>
-    public Func<string, string, string, Task<(IReadOnlyList<string> Written, string? Problem)>>? LandFiles { get; init; }
+    public Func<string, string, Words, Task<(IReadOnlyList<string> Written, Words? Problem)>>? LandFiles { get; init; }
 
     /// <summary>Where the folder's global.json chose an SDK that does not build one of its projects, as the window says it;
     /// null where it did not.</summary>

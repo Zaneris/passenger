@@ -500,4 +500,164 @@
     <value>ended by the kernel for want of memory</value>
     <comment>After the engine's error in a container's Details tab, a semicolon before it: the kernel also ended it for want of memory.</comment>
   </data>
+  <data name="StartToBrowse" xml:space="preserve">
+    <value>Start {container} to browse its files</value>
+    <comment>Why the Containers window's Files tab lists nothing: the container is not running.</comment>
+  </data>
+  <data name="NoLsToList" xml:space="preserve">
+    <value>{image} has no ls to list its files</value>
+    <comment>Why the Containers window's Files tab lists nothing: the container's image has no ls command.</comment>
+  </data>
+  <data name="NotCopiedOut" xml:space="preserve">
+    <value>{path} is no file of the container's that Passenger copies out</value>
+    <comment>Why a container's file was not opened: its path is none Passenger copies into its cache.</comment>
+  </data>
+  <data name="NotAFile" xml:space="preserve">
+    <value>{path} is not a file</value>
+    <comment>Why a container's file was not opened: what the path names is not a file.</comment>
+  </data>
+  <data name="CopyTookTooLong" xml:space="preserve">
+    <value>Copying {path} out of the container took too long</value>
+    <comment>Why a container's file was not opened: docker cp did not end in time.</comment>
+  </data>
+  <data name="NotCopiedBecause" xml:space="preserve">
+    <value>{path} could not be copied out of the container: {why}</value>
+    <comment>Why a container's file was not opened, with the system's words.</comment>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>docker cp failed</value>
+    <comment>Why a container's file was not opened, where docker cp failed saying nothing.</comment>
+  </data>
+  <data name="IsAFolder" xml:space="preserve">
+    <value>{path} is a folder</value>
+    <comment>Why a container's file was not opened: the path names a folder.</comment>
+  </data>
+  <data name="LargerThan16" xml:space="preserve">
+    <value>{path} is larger than 16 MB</value>
+    <comment>Why a container's file was not opened: it is larger than the most Passenger copies out (16 MB).</comment>
+  </data>
+  <data name="CopyLeadsOut" xml:space="preserve">
+    <value>{path} could not be copied: its place in Passenger's cache leads out of it</value>
+    <comment>Why a container's file was not opened: a link would lead its copy out of Passenger's cache.</comment>
+  </data>
+  <data name="FilesNoContainer" xml:space="preserve">
+    <value>No container is chosen</value>
+    <comment>Why the Containers window's Files tab opened no file: no container is chosen.</comment>
+  </data>
+  <data name="HasDockerfile" xml:space="preserve">
+    <value>{project} has a Dockerfile already: {path}</value>
+    <comment>Why Add Docker Support wrote nothing: the project has a Dockerfile.</comment>
+  </data>
+  <data name="DockerSupportNotAdded" xml:space="preserve">
+    <value>Docker Support could not be added to {project}: {why}</value>
+    <comment>Why Add Docker Support did not end as asked.</comment>
+  </data>
+  <data name="SolutionFolderPlace" xml:space="preserve">
+    <value>{solution}'s folder</value>
+    <comment>Where Add Docker Support put a .dockerignore: the solution's folder (DockerfileAdded's {at}).</comment>
+  </data>
+  <data name="NuGetConfigLine" xml:space="preserve">
+    <value>the line keeping nuget.config, which may hold a feed's password, out of the image</value>
+    <comment>What an Add gave a .dockerignore that kept nuget.config, at the end of what the status bar says it did.</comment>
+  </data>
+  <data name="DockerfileAdded" xml:space="preserve">
+    <value>Added a Dockerfile to {project}</value>
+    <comment>The status bar once Add Docker Support wrote a Dockerfile.</comment>
+  </data>
+  <data name="DockerfileAndIgnoreAdded" xml:space="preserve">
+    <value>Added a Dockerfile to {project}, and a .dockerignore at {at}</value>
+    <comment>The status bar once Add Docker Support wrote a Dockerfile and a .dockerignore where the build's context had none; {at} is the solution's folder or a path.</comment>
+  </data>
+  <data name="DockerfileAndIgnoreLine" xml:space="preserve">
+    <value>Added a Dockerfile to {project}, and to the .dockerignore at {at} {line}</value>
+    <comment>The status bar once Add Docker Support wrote a Dockerfile and gave the .dockerignore there a line; {line} is NuGetConfigLine.</comment>
+  </data>
+  <data name="BuildsWithSdk" xml:space="preserve">
+    <value>{project} builds its image with the SDK: dotnet publish /t:{target} makes {image}</value>
+    <comment>The status bar once Add Docker Support set the SDK's container properties in a project: the MSBuild target (PublishContainer) and the image's name.</comment>
+  </data>
+  <data name="ProjectNotChanged" xml:space="preserve">
+    <value>{project} could not be changed: {why}</value>
+    <comment>Why Add Docker Support with the SDK did not end as asked: the project file could not be changed.</comment>
+  </data>
+  <data name="HasComposeFile" xml:space="preserve">
+    <value>{solution} has a compose file already: {path}</value>
+    <comment>Why Add Docker Compose wrote nothing: the solution's folder has a compose file.</comment>
+  </data>
+  <data name="NoProjectRuns" xml:space="preserve">
+    <value>{solution} has no project that runs, for compose.yaml to run</value>
+    <comment>Why Add Docker Compose did not open: no project of the solution makes a program.</comment>
+  </data>
+  <data name="ComposeNeedsSolutionAlone" xml:space="preserve">
+    <value>Add Docker Compose needs a solution</value>
+    <comment>Why Add Docker Compose wrote nothing: no solution is open.</comment>
+  </data>
+  <data name="NoProjectChosenForCompose" xml:space="preserve">
+    <value>No project was chosen for compose.yaml</value>
+    <comment>Why Add Docker Compose wrote nothing: none of the projects asked is the solution's.</comment>
+  </data>
+  <data name="ComposeNotAdded" xml:space="preserve">
+    <value>compose.yaml could not be added to {solution}: {why}</value>
+    <comment>Why Add Docker Compose did not end as asked.</comment>
+  </data>
+  <data name="ComposeAdded" xml:space="preserve">
+    <value>Added compose.yaml to {solution}</value>
+    <comment>The status bar once Add Docker Compose wrote compose.yaml.</comment>
+  </data>
+  <data name="ComposeAndDockerfilesAdded" xml:space="preserve">
+    <value>Added compose.yaml to {solution}, and a Dockerfile to {projects}</value>
+    <comment>The status bar once Add Docker Compose wrote compose.yaml and Dockerfiles for the projects that had none.</comment>
+  </data>
+  <data name="AddedToItsIgnore" xml:space="preserve">
+    <value>{said}; added to its .dockerignore {line}</value>
+    <comment>What Add Docker Compose did, then that it gave the .dockerignore a line; {line} is NuGetConfigLine.</comment>
+  </data>
+  <data name="NoComposeToJoin" xml:space="preserve">
+    <value>The solution has no compose file to add a service to</value>
+    <comment>Why a project could not join the solution's compose file: it has none.</comment>
+  </data>
+  <data name="JoinedCompose" xml:space="preserve">
+    <value>{project} joined {file} as the service {service}</value>
+    <comment>The status bar once a project joined the solution's compose file as a service.</comment>
+  </data>
+  <data name="AddedToTheIgnore" xml:space="preserve">
+    <value>{said}; added to the .dockerignore {line}</value>
+    <comment>What joining a compose file did, then that it gave the .dockerignore a line; {line} is NuGetConfigLine.</comment>
+  </data>
+  <data name="NotJoinedCompose" xml:space="preserve">
+    <value>{project} could not join {file}: {why}</value>
+    <comment>Why a project could not join the solution's compose file.</comment>
+  </data>
+  <data name="NoItemsFolder" xml:space="preserve">
+    <value>{solution} has no {folder} folder after one was added</value>
+    <comment>Why compose.yaml was not listed in the solution: its Solution Items folder was not there after Passenger added it.</comment>
+  </data>
+  <data name="NotAService" xml:space="preserve">
+    <value>{project} is not a service: it makes no program to run in a container</value>
+    <comment>Why Add Docker Support is greyed on a project: it makes no program (a library, a test project).</comment>
+  </data>
+  <data name="StillBeingRead" xml:space="preserve">
+    <value>{project} is still being read: Docker's files are written once its image, aspnet or runtime, is known</value>
+    <comment>Why Docker's files are not written yet: MSBuild is still evaluating the project.</comment>
+  </data>
+  <data name="LocalConnectionReached" xml:space="preserve">
+    <value>{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to {reached}''s connection string</value>
+    <comment>A compose file's warning on a .NET service whose settings give a connection string at this machine's own host: the service of the file it reaches.</comment>
+  </data>
+  <data name="LocalConnectionUnreached" xml:space="preserve">
+    <value>{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to where it runs (a service of this file by its name, host.docker.internal for this machine)</value>
+    <comment>A compose file's warning on a .NET service whose settings give a connection string at this machine's own host, the service it reaches not known.</comment>
+  </data>
+  <data name="ConnectionNeverSet" xml:space="preserve">
+    <value>{service} runs {project}, which reads the connection string {name}: the service''s environment never sets {variable}</value>
+    <comment>A compose file's warning on a .NET service that reads a connection string its environment never sets.</comment>
+  </data>
+  <data name="ToConnectionString" xml:space="preserve">
+    <value>to {service}''s connection string</value>
+    <comment>What a compose file's fix sets a connection string's variable to: the connection string of a service of the file.</comment>
+  </data>
+  <data name="ToValueYouFill" xml:space="preserve">
+    <value>to a value you fill in</value>
+    <comment>What a compose file's fix sets a connection string's variable to: a value the person types.</comment>
+  </data>
 </root>

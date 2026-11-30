@@ -1793,4 +1793,196 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Stop</value>
     <comment>The button only stopping the running program.</comment>
   </data>
+  <data name="ColourLeftAsItWas" xml:space="preserve">
+    <value>{why}: the colour is left as it was</value>
+    <comment>The status bar as a colour picked in the editor was not written: why (the file is shown read-only).</comment>
+  </data>
+  <data name="ColourFileUnread" xml:space="preserve">
+    <value>{file} could not be read</value>
+    <comment>The status bar as a colour picked in the editor was not written: the file holding it could not be read.</comment>
+  </data>
+  <data name="SetColourCommand" xml:space="preserve">
+    <value>Set colour to {colour}</value>
+    <comment>The command of global Undo writing a colour picked in the editor into a file not open: the colour as written (#RRGGBB).</comment>
+  </data>
+  <data name="ColourSet" xml:space="preserve">
+    <value>Colour set to {colour}</value>
+    <comment>The status bar once a colour picked in the editor was written: the colour (#RRGGBB).</comment>
+  </data>
+  <data name="ColourSetIn" xml:space="preserve">
+    <value>Colour set to {colour} in {file}</value>
+    <comment>The status bar once a colour picked in the editor was written into another file (a resource the editor's file uses): the colour (#RRGGBB) and that file.</comment>
+  </data>
+  <data name="PreviewLinkNeverOpened" xml:space="preserve">
+    <value>{path} is another machine's or a device's, which is never opened</value>
+    <comment>The status bar as a link in a preview (Markdown, HTML) names a file on a share, a device or a folder mounted from another machine, which is never asked of the disk.</comment>
+  </data>
+  <data name="PreviewLinkMissing" xml:space="preserve">
+    <value>{path} is not there</value>
+    <comment>The status bar as a link in a preview (Markdown, HTML) names a file that is not there.</comment>
+  </data>
+  <data name="OpeningFolder" xml:space="preserve">
+    <value>Opening {folder}…</value>
+    <comment>The status bar while a folder opens in the window: the folder's name.</comment>
+  </data>
+  <data name="SolutionUnread" xml:space="preserve">
+    <value>{path} does not read, so the projects under its folder are open in its place: {why}</value>
+    <comment>The status bar as the folder's solution file does not read: its path and the XML reader's own words.</comment>
+  </data>
+  <data name="SolutionUnreadAt" xml:space="preserve">
+    <value>{path} does not read, so the projects under its folder are open in its place: {why} (line {line}, column {column})</value>
+    <comment>The status bar as the folder's solution file does not read: its path, the XML reader's own words, and where it stopped, counted from one.</comment>
+  </data>
+  <data name="RouteIsGrpc" xml:space="preserve">
+    <value>{route} is a gRPC method: it takes a gRPC client, not an HTTP request</value>
+    <comment>Why a route's Send did not send: the route is a gRPC service's method.</comment>
+  </data>
+  <data name="NoLongerConfiguration" xml:space="preserve">
+    <value>{configuration} is no longer one of the folder's run configurations</value>
+    <comment>Why Run or Debug in the Terminal did nothing: the run configuration has gone from the folder.</comment>
+  </data>
+  <data name="FirstAndMore" xml:space="preserve">
+    <value>{first} (and {count, plural, one {# more file} other {# more files}})</value>
+    <comment>The status bar as an explicit save left several files as they were (Reformat on save could not run): the first file's words and how many more.</comment>
+  </data>
+  <data name="NotOpenedMissing" xml:space="preserve">
+    <value>{path} was not opened: it does not exist</value>
+    <comment>The status bar and the Welcome screen as a folder, solution or file to open is not there.</comment>
+  </data>
+  <data name="RecentGone" xml:space="preserve">
+    <value>{path} no longer exists: it was moved or deleted, or its drive is not connected</value>
+    <comment>The status bar and the Welcome screen as a recent folder, solution or project chosen is no longer there.</comment>
+  </data>
+  <data name="NotReopened" xml:space="preserve">
+    <value>{name} was not reopened: {path} no longer exists</value>
+    <comment>The status bar and the Welcome screen as a folder or solution open when Passenger last ended is no longer there to reopen: its name and where it was.</comment>
+  </data>
+  <data name="NotInOpenFolder" xml:space="preserve">
+    <value>{file} is not in the open folder</value>
+    <comment>Why Local History did not open: the file or folder is outside the open folder.</comment>
+  </data>
+  <data name="NoChangeSetThere" xml:space="preserve">
+    <value>No change set {set} is in the history of {path}</value>
+    <comment>Why an agent's revert of Local History did nothing: the change set's number is not in that file's or folder's history.</comment>
+  </data>
+  <data name="RevertContentGone" xml:space="preserve">
+    <value>{file} (its content is no longer kept)</value>
+    <comment>One file Local History's revert could not write: the version it would put back is no longer kept.</comment>
+  </data>
+  <data name="FileWithWhy" xml:space="preserve">
+    <value>{file} ({why})</value>
+    <comment>One file a change could not write, with the system's own words saying why.</comment>
+  </data>
+  <data name="RevertNotWritten" xml:space="preserve">
+    <value>Cannot revert because {files} could not be written</value>
+    <comment>Why Local History's revert did not end as asked: the files it could not write, each with why where it is known.</comment>
+  </data>
+  <data name="SoundUnread" xml:space="preserve">
+    <value>{file} could not be read as {kind}: {why}</value>
+    <comment>Why a sound file did not play: it could not be decoded; {kind} is its format (Ogg Vorbis, MP3), {why} the decoder's words.</comment>
+  </data>
+  <data name="SoundStreamOdd" xml:space="preserve">
+    <value>its stream says {channels, number} channels at {rate, number} Hz</value>
+    <comment>Why a sound file could not be decoded (after SoundUnread's colon): the channels and sample rate it claims are none a WAV takes.</comment>
+  </data>
+  <data name="SoundMacPlaysNone" xml:space="preserve">
+    <value>macOS's player plays no {extension} file: open it in Godot's editor to hear it</value>
+    <comment>Why a sound file did not play on macOS: its player takes no file of that kind.</comment>
+  </data>
+  <data name="SoundWindowsPlaysWav" xml:space="preserve">
+    <value>Windows' player plays WAV files alone, not {extension}: open it in Godot's editor to hear it</value>
+    <comment>Why a sound file did not play on Windows: its player takes only WAV files.</comment>
+  </data>
+  <data name="SoundNoPlayer" xml:space="preserve">
+    <value>No sound player was found (pw-play, paplay or aplay): install PipeWire's or PulseAudio's tools to hear it</value>
+    <comment>Why a sound file did not play on Linux: none of the players Passenger hands sounds to is installed.</comment>
+  </data>
+  <data name="SoundPlayerUnstarted" xml:space="preserve">
+    <value>The sound player could not start: {why}</value>
+    <comment>Why a sound file did not play: the system's player did not start, with the system's words.</comment>
+  </data>
+  <data name="SoundWindowsUnplayed" xml:space="preserve">
+    <value>Windows could not play {file}: no sound device took it</value>
+    <comment>Why a sound file did not play on Windows: no sound device took it.</comment>
+  </data>
+  <data name="UsagesFound" xml:space="preserve">
+    <value>{title}: {count, number} found</value>
+    <comment>The status bar once Find Usages (or a search like it) showed what it found: its title and how many.</comment>
+  </data>
+  <data name="UsagesFoundGenerated" xml:space="preserve">
+    <value>{title}: {count, number} found, {generated, number} in generated code</value>
+    <comment>The status bar once Find Usages showed what it found: its title, how many, and how many of them are in generated code.</comment>
+  </data>
+  <data name="NotTextFile" xml:space="preserve">
+    <value>{file} is not a text file</value>
+    <comment>Why a change of files the window writes itself did not end as asked: a file it changes is not text.</comment>
+  </data>
+  <data name="SettingUp" xml:space="preserve">
+    <value>Setting {name} up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}…</value>
+    <comment>The status bar while a new service is set up to run in a container or under Aspire.</comment>
+  </data>
+  <data name="NotSetUpUnread" xml:space="preserve">
+    <value>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: it was not read within {while}</value>
+    <comment>Why a new service was not set up: MSBuild did not read the project in time.</comment>
+  </data>
+  <data name="NotSetUpNoProgram" xml:space="preserve">
+    <value>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: it makes no program to run</value>
+    <comment>Why a new service was not set up: the project makes no program.</comment>
+  </data>
+  <data name="NotSetUpBecause" xml:space="preserve">
+    <value>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: {why}</value>
+    <comment>Why a new service was not set up: what refused it.</comment>
+  </data>
+  <data name="SetUpUnchosen" xml:space="preserve">
+    <value>{name} was set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}, but no run configuration runs it so</value>
+    <comment>A new service set up whose run configuration was not found to choose.</comment>
+  </data>
+  <data name="SetUpRuns" xml:space="preserve">
+    <value>{name} runs with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: Run and Debug launch {configuration}</value>
+    <comment>The status bar once a new service was set up and its run configuration chosen.</comment>
+  </data>
+  <data name="FileNotChanged" xml:space="preserve">
+    <value>{file} could not be changed: {why}</value>
+    <comment>Why a file the window changes (a launchSettings.json, a solution) did not change.</comment>
+  </data>
+  <data name="AppHostNotRead" xml:space="preserve">
+    <value>its AppHost {host} was not read as one within {while}</value>
+    <comment>Why a new service was not set up under Aspire (after NotSetUpBecause's colon): the AppHost was not read in time.</comment>
+  </data>
+  <data name="CouldNotSetUp" xml:space="preserve">
+    <value>{name} could not be set up: {why}</value>
+    <comment>Why a new project's set-up did not end as asked: its files did not land.</comment>
+  </data>
+  <data name="IsGodotGame" xml:space="preserve">
+    <value>{name} is a Godot game</value>
+    <comment>The status bar once New Project made a Godot game, before the offer of Passenger as its script editor.</comment>
+  </data>
+  <data name="TemplateMade" xml:space="preserve">
+    <value>its template made {files}</value>
+    <comment>What a new project's template wrote outside its folder (a test template's global.json), after what was said of the project.</comment>
+  </data>
+  <data name="TemplateChanged" xml:space="preserve">
+    <value>its template changed {files}</value>
+    <comment>What a new project's template changed outside its folder, after what was said of the project.</comment>
+  </data>
+  <data name="TemplateMadeAndChanged" xml:space="preserve">
+    <value>its template made {made} and changed {changed}</value>
+    <comment>What a new project's template made and changed outside its folder, after what was said of the project.</comment>
+  </data>
+  <data name="NotCentralized" xml:space="preserve">
+    <value>{name} did not take central package management's form: {why}</value>
+    <comment>Why a new project's package versions were not moved into the Directory.Packages.props that manages them.</comment>
+  </data>
+  <data name="Restoring" xml:space="preserve">
+    <value>Restoring {project}…</value>
+    <comment>The status bar while a new project is restored.</comment>
+  </data>
+  <data name="NotRestored" xml:space="preserve">
+    <value>{project} did not restore: {why}</value>
+    <comment>Why a new project did not restore.</comment>
+  </data>
+  <data name="NoDockerCommand" xml:space="preserve">
+    <value>No container engine's docker command is installed here</value>
+    <comment>Why New Project offers no container set-up: no container engine's command is installed.</comment>
+  </data>
 </root>

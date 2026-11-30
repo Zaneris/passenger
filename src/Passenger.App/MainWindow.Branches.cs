@@ -125,7 +125,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null)
         {
-            status.Text = session.Vcs.NoRepository.Shown;
+            status.Text = session.Vcs.NoRepository;
             return null;
         }
         ShowToolWindow(ToolWindowIds.Git);

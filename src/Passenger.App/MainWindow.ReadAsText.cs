@@ -119,17 +119,17 @@ public partial class MainWindow
     /// <summary>The status bar's last message, with its kind where it is an error or a warning; null while it says nothing.</summary>
     private Readable? LastMessage()
     {
-        (string? text, ProblemSeverity? severity, _) = status.Said;
-        if (string.IsNullOrEmpty(text))
+        (Words? text, ProblemSeverity? severity, _) = status.Said;
+        if (text is null || text.Shown.Length == 0)
         {
             return null;
         }
-        string said = severity switch
+        string said = (severity switch
         {
-            ProblemSeverity.Error => WindowWords.ReadError(text).Shown,
-            ProblemSeverity.Warning => WindowWords.ReadWarning(text).Shown,
+            ProblemSeverity.Error => WindowWords.ReadError(text),
+            ProblemSeverity.Warning => WindowWords.ReadWarning(text),
             _ => text,
-        };
+        }).Shown;
         return new(WindowWords.ReadLastMessage, _ => Task.FromResult(said), Refusals.NothingToRead);
     }
 }

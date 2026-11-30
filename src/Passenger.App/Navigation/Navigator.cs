@@ -222,7 +222,7 @@ public sealed class Navigator
     {
         if (Places.StepEdits(step, Here(), Reachable) is not { } place)
         {
-            parts.Status.Text = (step < 0 ? Refusals.NoEditBefore : Refusals.NoEditAfter).Shown;
+            parts.Status.Text = (step < 0 ? Refusals.NoEditBefore : Refusals.NoEditAfter);
             return;
         }
         GoToPlace(place);
@@ -367,14 +367,14 @@ public sealed class Navigator
     {
         if (Session.CSharp is not { Session: { } server } csharp)
         {
-            parts.Status.Text = Refusals.NoCSharp.Shown;
+            parts.Status.Text = Refusals.NoCSharp;
             return;
         }
         Lsp.LspLocation asked = new(uri, new Lsp.LspRange(at, at));
         Lsp.LspLocation place = (await csharp.Generated.CopiedAsync(await server.WrittenAsync([asked])))[0];
         if (Lsp.DocumentUris.GeneratedName(place.Uri) is { } name)
         {
-            parts.Status.Text = NavigationWords.NotReadFromServer(name).Shown;
+            parts.Status.Text = NavigationWords.NotReadFromServer(name);
             return;
         }
         string path = Lsp.DocumentUris.ToPath(place.Uri);
@@ -494,7 +494,7 @@ public sealed class Navigator
     {
         if (Editors.Active is not { } active || Session.OutlineOf(active) is null)
         {
-            parts.Status.Text = (Editors.Active is { } file ? Refusals.NoOutline(file.Name) : Refusals.NoFile).Shown;
+            parts.Status.Text = (Editors.Active is { } file ? Refusals.NoOutline(file.Name) : Refusals.NoFile);
             return;
         }
         Outline<SymbolRow>? outline = null;

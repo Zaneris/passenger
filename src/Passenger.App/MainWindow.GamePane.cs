@@ -66,7 +66,7 @@ public partial class MainWindow
         if (holds == Godot.GamePaneHolds.Nothing)
         {
             GamePane.Refused((why ?? Refusals.GameNotEmbeddedHere).Shown);
-            status.Text = Godot.GodotWording.DrawsInOwnWindow(plan.Name, why ?? Words.Verbatim(string.Empty)).Shown;
+            status.Text = Godot.GodotWording.DrawsInOwnWindow(plan.Name, why ?? Words.Verbatim(string.Empty));
             return plan;
         }
         // The game's own placing of its window, which the pane's place stands for, is left out of its arguments, up to its own.
@@ -137,7 +137,7 @@ public partial class MainWindow
         }
         catch (LiveAppException unheard)
         {
-            status.Text = Godot.GodotWording.KeysBackByClick(game.Name, RefusedException.Of(unheard)).Shown;
+            status.Text = Godot.GodotWording.KeysBackByClick(game.Name, RefusedException.Of(unheard));
         }
     }
 
@@ -152,7 +152,7 @@ public partial class MainWindow
         }
         catch (LiveAppException unheard)
         {
-            status.Text = Godot.GodotWording.ShowsAsDrawn(game.Name, RefusedException.Of(unheard)).Shown;
+            status.Text = Godot.GodotWording.ShowsAsDrawn(game.Name, RefusedException.Of(unheard));
         }
     }
 

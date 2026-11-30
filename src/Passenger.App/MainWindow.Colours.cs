@@ -4,6 +4,7 @@ using Passenger.App.CSharp;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Xaml.Features;
@@ -33,7 +34,7 @@ public partial class MainWindow
         }
         if (use.WriteRange is null)
         {
-            status.Text = WindowWords.BrushColourFixed.Shown;
+            status.Text = WindowWords.BrushColourFixed;
             return true;
         }
         ClosePicker();
@@ -69,8 +70,7 @@ public partial class MainWindow
     }
 
     /// <summary>Why a swatch's colour cannot be written where it is: that file is shown read-only; null when it can.</summary>
-    private string? Unwritable(OpenDocument document, ColourUse use) =>
-        (Editors.Find(use.WritePath ?? document.Path)?.ReadOnlyWhy)?.Shown;
+    private Words? Unwritable(OpenDocument document, ColourUse use) => Editors.Find(use.WritePath ?? document.Path)?.ReadOnlyWhy;
 
     /// <summary>Where a swatch's colour is written as its picker opens: the file, the open file holding it then, the stretch
     /// it is written in, held there through what changes that file meanwhile, and the text it holds (null where the stretch
@@ -99,19 +99,19 @@ public partial class MainWindow
         OpenDocument? open = Editors.Find(path);
         if (Unwritable(document, use) is { } why)
         {
-            status.Text = $"{why}: the colour is left as it was";
+            status.Text = WindowWords.ColourLeftAsItWas(why);
             return;
         }
         if (Editors.TextOf(path)?.ToString() is not { } text)
         {
-            status.Text = $"{Path.GetFileName(path)} could not be read";
+            status.Text = WindowWords.ColourFileUnread(Path.GetFileName(path));
             return;
         }
         TextRange range = swatch.Range;
         string? written = range.End <= text.Length ? text[range.Start..range.End] : null;
         if (written is null || written != swatch.Was || (use.Form == ColourForm.Text && KnownColours.Parse(written) != use.Colour))
         {
-            status.Text = WindowWords.ColourEditedMeanwhile.Shown;
+            status.Text = WindowWords.ColourEditedMeanwhile;
             return;
         }
         string replacement = Colours.Written(use, colour, written);
@@ -124,23 +124,22 @@ public partial class MainWindow
             List<Lsp.LspTextEdit> edits = ServerPlaces.EditsOf(TextSnapshot.From(text), [new TextEdit(range.Start, range.Length, replacement)]);
             System.Text.Json.JsonElement change = System.Text.Json.JsonSerializer.SerializeToElement(
                 new { changes = new Dictionary<string, List<Lsp.LspTextEdit>> { [Lsp.DocumentUris.FromPath(path)] = edits } }, Lsp.Json.Options);
-            string name = $"Set colour to {colour.Hex}";
-            using CommandHistory.Recording recording = Editors.Commands.Record(name);
+            using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.SetColourCommand(colour.Hex));
             try
             {
                 TypeRename.Apply(Editors, change, [], null, [], recording);
             }
             catch (WorkspaceEditFailed failed)
             {
-                status.Text = $"The colour could not be set: {failed.Message}";
+                status.Text = WindowWords.ColourNotSet(failed.Why);
                 return;
             }
-            if (await recording.LandedAsync(waiting => status.Text = waiting.Shown) is [(string unwritten, Exception refused), ..])
+            if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unwritten, Exception refused), ..])
             {
-                status.Text = WindowWords.ColourNotSet(WorkspaceEdits.Unwritten(unwritten, refused)).Shown;
+                status.Text = WindowWords.ColourNotSet(WorkspaceEdits.Unwritten(unwritten, refused));
                 return;
             }
         }
-        status.Text = $"Colour set to {colour.Hex}{(path != document.Path ? $" in {Path.GetFileName(path)}" : string.Empty)}";
+        status.Text = path != document.Path ? WindowWords.ColourSetIn(colour.Hex, Path.GetFileName(path)) : WindowWords.ColourSet(colour.Hex);
     }
 }

@@ -68,7 +68,7 @@ public partial class MainWindow
                 peer.PlayAsked = false;
                 return LaunchWords.PlayNotTaken(name, Durations.Words(Waits.Of(PlayTaken)));
             }
-            status.Text = LaunchWords.PlaysThroughAddon(debug ? "debugged" : "run", name).Shown;
+            status.Text = LaunchWords.PlaysThroughAddon(debug ? "debugged" : "run", name);
             return null;
         }
         string older = session.GodotEditors.Editors.Any(e => PathNames.Same(e.Project, folder)) ? "older" : "none";
@@ -94,7 +94,7 @@ public partial class MainWindow
             return LaunchWords.EditorRefusedPlay(name, refused);
         }
         idePlays.Add(folder);
-        status.Text = LaunchWords.PlaysThroughMessaging(debug ? "debugged" : "run", older, name).Shown;
+        status.Text = LaunchWords.PlaysThroughMessaging(debug ? "debugged" : "run", older, name);
         return null;
     }
 

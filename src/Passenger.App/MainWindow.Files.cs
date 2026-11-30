@@ -121,7 +121,7 @@ public partial class MainWindow
         }
         if (unshared is not null)
         {
-            status.Text = unshared.Shown;
+            status.Text = unshared;
         }
         OpenFile(path);
         Explorer.Reveal(PathNames.Canonical(path));
@@ -170,7 +170,7 @@ public partial class MainWindow
         }
         if (unkept is not null)
         {
-            status.Text = unkept.Shown;
+            status.Text = unkept;
         }
         Explorer.Reveal(PathNames.Canonical(path));
         return null;
@@ -387,13 +387,13 @@ public partial class MainWindow
             List<string> left = [];
             Words? ungodot = applied is { Moved.Count: > 0 } done ? await FollowGodotAsync([.. done.Moved.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) : null;
             Explorer.Reveal(PathNames.Canonical(applied?.Moved.Any(m => PathNames.Same(m.From, path)) == true ? target : path));
-            await WorkspaceEdits.LandedAsync(recording, waiting => status.Text = waiting.Shown);
+            await WorkspaceEdits.LandedAsync(recording, waiting => status.Text = waiting);
             Words? unfollowed = ungodot ?? Joined(Words.Names(left));
             // The code renamed with a file left unmoved is said as made: the box closes, and Undo takes it back whole.
             Words said = applied?.Unmoved is { } unmoved
                 ? WindowWords.RenamedButUnmoved(Refusals.EditedMeanwhile(WindowWords.TypeRenamedIn(type.Name, renamed, files), dropped), dropped.Count > 0 ? "and" : "but", unmoved)
                 : Refusals.EditedMeanwhile(WindowWords.FileAndTypeRenamed(Path.GetFileName(path), name, type.Name, renamed, files), dropped);
-            status.Text = (unfollowed is null ? said : Clauses.Then(said, unfollowed)).Shown;
+            status.Text = (unfollowed is null ? said : Clauses.Then(said, unfollowed));
             return null;
         }
         catch (Lsp.LanguageServerFailed failed)
@@ -470,7 +470,7 @@ public partial class MainWindow
             }
             if (FollowMoved([.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording) is { } unfollowed)
             {
-                status.Text = unfollowed.Shown;
+                status.Text = unfollowed;
             }
             return null;
         });
@@ -481,16 +481,16 @@ public partial class MainWindow
         List<string> left = [];
         if (await FollowGodotAsync([.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) is { } ungodot)
         {
-            status.Text = ungodot.Shown;
+            status.Text = ungodot;
         }
         else if (left.Count > 0)
         {
-            status.Text = Joined(Words.Names(left))?.Shown;
+            status.Text = Joined(Words.Names(left));
         }
         Explorer.Reveal(PathNames.Canonical(target));
-        if (await recording.LandedAsync(waiting => status.Text = waiting.Shown) is [(string unfollowed, Exception refused), ..])
+        if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unfollowed, Exception refused), ..])
         {
-            status.Text = WindowWords.CouldNotFollowMoved(Path.GetFileName(unfollowed), refused.Message).Shown;
+            status.Text = WindowWords.CouldNotFollowMoved(Path.GetFileName(unfollowed), refused.Message);
         }
         return null;
     }
@@ -528,7 +528,7 @@ public partial class MainWindow
         string name = Path.GetFileNameWithoutExtension(project);
         if (Solution is not { } solution || Folder is null)
         {
-            status.Text = WindowWords.InNoSolution(name).Shown;
+            status.Text = WindowWords.InNoSolution(name);
             return false;
         }
         if (!await ConfirmAsync(WindowWords.RemoveProjectTitle, WindowWords.RemoveProjectAsked(name), VcsWords.RemoveAnswer, null))
@@ -539,7 +539,7 @@ public partial class MainWindow
         using CommandHistory.Recording removing = Editors.Commands.RecordWrites(WindowWords.RemoveProjectCommand(name));
         if (await EditSolutionAsync(file => SolutionEdits.RemoveProject(file, project), WindowWords.ProjectRemoved(name, solution.Name), [project], WindowWords.RemoveProjectCommand(name), removing) is { } problem)
         {
-            status.Text = WindowWords.ProjectNotRemoved(name, await removing.TakenBackAsync(problem)).Shown;
+            status.Text = WindowWords.ProjectNotRemoved(name, await removing.TakenBackAsync(problem));
             return false;
         }
         string own = PathNames.Canonical(Path.GetDirectoryName(project)!);
@@ -631,7 +631,7 @@ public partial class MainWindow
             why.Add((path, await HeldByAsync(path) is { } holders ? WindowWords.MessageHeld(message, holders) : Words.Verbatim(message)));
         }
         said.AddRange(why.GroupBy(r => r.Why).Select(g => WindowWords.NotDeleted(Plural.Listed(Words.Names(g.Select(r => Path.GetFileName(r.Path)))), g.Key)));
-        status.Text = Joined(said)?.Shown ?? string.Empty;
+        status.Text = Joined(said) ?? string.Empty;
         return why;
 
         // The open files under the paths with edits not saved, each saved; null, said, when one could not be.
@@ -646,7 +646,7 @@ public partial class MainWindow
                 }
                 if (!Editors.Save(document))
                 {
-                    status.Text = WindowWords.NotDeletedUnsaved(Path.GetFileName(under), document.Name).Shown;
+                    status.Text = WindowWords.NotDeletedUnsaved(Path.GetFileName(under), document.Name);
                     return null;
                 }
                 saved.Add(document.Path);
@@ -678,7 +678,7 @@ public partial class MainWindow
         // Only while one is under way, so a move with nothing to wait for goes on in this turn, saying nothing.
         if (!built.IsCompleted || !evaluated.IsCompleted || !unread.IsCompleted)
         {
-            status.Text = waiting.Shown;
+            status.Text = waiting;
             try
             {
                 await Task.WhenAll(built, evaluated, unread.Ended()).WaitAsync(until.Left);
@@ -808,9 +808,9 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            problem = Words.Verbatim(error.Message);
+            problem = RefusedException.Of(error);
         }
-        return problem ?? (await (into is null ? UnlandedAsync(paths) : UnlandedAsync(into)) is { } unlanded ? Words.Verbatim(unlanded.Message) : null);
+        return problem ?? (await (into is null ? UnlandedAsync(paths) : UnlandedAsync(into)) is { } unlanded ? RefusedException.Of(unlanded) : null);
     }
 
     /// <summary>As <see cref="ChangeFileAsync(IReadOnlyCollection{string}, Func{Words?}, CommandHistory.Recording?)"/>, part

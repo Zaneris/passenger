@@ -431,7 +431,7 @@ public sealed class ProjectSession : IAsyncDisposable
     }
 
     /// <summary>Why the folder has no C# language server: it is not trusted, or it has none.</summary>
-    public string WhyNoCSharp => (Trusted ? Refusals.NoCSharp : Refusals.Untrusted).Shown;
+    public Words WhyNoCSharp => Trusted ? Refusals.NoCSharp : Refusals.Untrusted;
 
     /// <summary>The folder came to be trusted: what the session held back begins as an open begins it, Git's status read
     /// with the repository's configuration, the language server, the projects' evaluations (and so their design-time

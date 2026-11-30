@@ -159,7 +159,7 @@ public partial class MainWindow
             status.Say(said, Themes.SaidProblem ? Run.ProblemSeverity.Warning : null,
                 new StatusPlace(SettingsWords.ChooseThemeIn(SettingsDialog.PlaceOf(SettingsDialog.Appearance)), () => ShowSettings().Page = SettingsDialog.Appearance));
         }
-        else if (themesSaid is not null && status.Text == themesSaid.Shown)
+        else if (themesSaid is not null && status.Text == themesSaid)
         {
             status.Text = null;
             themesSaid = null;

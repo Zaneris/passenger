@@ -417,7 +417,7 @@ public sealed class WorkspaceTrustTests
             dialog.Framework = TestProjects.Framework;
             NewServiceSetupTests.Created(dialog, "the class library");
 
-            Assert.Equal($"Lib did not restore: {Refusals.Untrusted.Shown}", NewServiceSetupTests.SetUp(window));
+            Assert.Equal($"Lib did not restore: {Refusals.Untrusted.English}", NewServiceSetupTests.SetUp(window));
             Assert.True(File.Exists(Path.Combine(folder, "Lib", "Lib.csproj")), $"No Lib.csproj was made: {window.Status}");
             Assert.Contains("Lib/Lib.csproj", File.ReadAllText(Path.Combine(folder, "Shop.slnx")), StringComparison.Ordinal);
             Assert.False(File.Exists(Path.Combine(folder, "Lib", "obj", "project.assets.json")), "The project made in the folder not trusted was restored");

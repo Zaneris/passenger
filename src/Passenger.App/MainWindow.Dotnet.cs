@@ -190,7 +190,7 @@ public partial class MainWindow
         pathLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath && shellPath is not null;
         hideLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath;
         // The status bar's word of the folder's want, said before the machine's .NET was read, in the banner's words.
-        if (sdkSaid is not null && status.Text == sdkSaid.Shown && session.Models.MissingSdk is { } missing && SdkWords(missing) != sdkSaid)
+        if (sdkSaid is not null && status.Text == sdkSaid && session.Models.MissingSdk is { } missing && SdkWords(missing) != sdkSaid)
         {
             ShowSdk();
         }

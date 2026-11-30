@@ -272,9 +272,9 @@ public sealed partial class BuildRunController
         string folder = publish.Folder!;
         string shown = PathNames.Shown(folder, session.Folder);
         buildWork?.Say(BuildWords.WritingFiles(publish.Name, shown));
-        (IReadOnlyList<string> Written, string? Problem) landed = parts.LandFiles is { } land
-            ? await land(publish.Staging!, folder, $"Publish {publish.Name}")
-            : ([], "this window writes no files");
+        (IReadOnlyList<string> Written, Words? Problem) landed = parts.LandFiles is { } land
+            ? await land(publish.Staging!, folder, BuildWords.PublishCommand(publish.Name))
+            : ([], BuildWords.WindowWritesNoFiles);
         BuildOutcome ended;
         if (landed.Problem is { } problem)
         {

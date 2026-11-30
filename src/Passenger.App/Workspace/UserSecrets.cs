@@ -56,7 +56,7 @@ public static class UserSecrets
             }
             if (ProjectEdits.WithProperty(now, project, Passenger.Host.CarriedProperties.UserSecretsId, made) is { Text: null, Problem: var problem })
             {
-                return (null, WorkspaceWords.NoSecretsIdUngiven(name, Words.Verbatim(problem ?? string.Empty)));
+                return (null, WorkspaceWords.NoSecretsIdUngiven(name, problem ?? Words.Verbatim(string.Empty)));
             }
             id = made;
             given = new XamlFileChange(project, then => ProjectEdits.WithProperty(then, project, Passenger.Host.CarriedProperties.UserSecretsId, made) is { Text: { } changed } && changed != then

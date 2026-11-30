@@ -105,22 +105,27 @@ public sealed class StatusBar
         message.Click += (_, _) => Place?.Go();
     }
 
-    /// <summary>What the status bar says now, for the person: told by whatever finished last, and heard.</summary>
-    public string? Text
+    /// <summary>What the status bar says now: told by whatever finished last, heard, and said again in the language a change
+    /// puts in force; words it shows of its own accord (a folder's name, Vim's command line) verbatim.</summary>
+    public Words? Text
     {
-        get => text.Text;
+        get => text.Text is not { } shown ? null
+            : ShownWords.Of(text, TextBlock.TextProperty) is { } said && said.Shown == shown ? said : Words.Verbatim(shown);
         set => Tell(value, Urgency.Polite);
     }
 
-    /// <summary>Says something, as verbatim words, heard the way <paramref name="urgency"/> says; the same words said again
-    /// keep their mark and place, and the words they were given, said again as the language changes.</summary>
-    public void Tell(string? said, Urgency urgency)
+    /// <summary>What the status bar shows now, as the person reads it.</summary>
+    public string? Shown => text.Text;
+
+    /// <summary>Says something, heard the way <paramref name="urgency"/> says; the same words said again keep their mark and
+    /// place, and verbatim words it shows already keep the words they were given, said again as the language changes.</summary>
+    public void Tell(Words? said, Urgency urgency)
     {
-        if (text.Text != said)
+        if (text.Text != said?.Shown || said is { IsVerbatim: false })
         {
-            ShownWords.Set(text, TextBlock.TextProperty, said is null ? null : Words.Verbatim(said));
+            ShownWords.Set(text, TextBlock.TextProperty, said);
         }
-        Heard(said, urgency);
+        Heard(said?.Shown, urgency);
     }
 
     /// <summary>Whether what it says is an error, a warning or neither, as its icon shows it.</summary>
@@ -164,17 +169,17 @@ public sealed class StatusBar
     }
 
     /// <summary>What it says now, with its mark and place, for what covers it a while and puts it back (a chord's prompt).</summary>
-    public (string? Text, ProblemSeverity? Severity, StatusPlace? Place) Said => (Text, Severity, Place);
+    public (Words? Text, ProblemSeverity? Severity, StatusPlace? Place) Said => (Text, Severity, Place);
 
     /// <summary>Puts back what <see cref="Said"/> gave.</summary>
-    public void SayAgain((string? Text, ProblemSeverity? Severity, StatusPlace? Place) said)
+    public void SayAgain((Words? Text, ProblemSeverity? Severity, StatusPlace? Place) said)
     {
         if (said.Text is not { } words)
         {
             ShownWords.Set(text, TextBlock.TextProperty, null);
             return;
         }
-        Show(Words.Verbatim(words), said.Severity, said.Place);
+        Show(words, said.Severity, said.Place);
     }
 
     /// <summary>Where what it says ends, as a caret's rectangle in <paramref name="over"/>'s coordinates: where an input
@@ -354,7 +359,7 @@ public sealed class StatusBar
     /// <summary>The command line shown, and what the status bar said before it.</summary>
     private string? shownLine;
 
-    private (string? Text, ProblemSeverity? Severity, StatusPlace? Place)? coveredBy;
+    private (Words? Text, ProblemSeverity? Severity, StatusPlace? Place)? coveredBy;
 
     /// <summary>The Vim mode and command the status bar words.</summary>
     private (VimMode? Mode, string Pending) shownMode = (null, string.Empty);

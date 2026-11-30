@@ -189,7 +189,7 @@ public partial class MainWindow
         using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.FolderItemsFollowed);
         if (KeepFolders([], came, went, recording) is { } unkept)
         {
-            status.Text = unkept.Shown;
+            status.Text = unkept;
         }
     }
 }

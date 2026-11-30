@@ -67,7 +67,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null || session.Vcs.Conflicts.Count == 0)
         {
-            status.Text = (session.Vcs.Repository is null ? session.Vcs.NoRepository : VcsWords.NoConflictsFound).Shown;
+            status.Text = (session.Vcs.Repository is null ? session.Vcs.NoRepository : VcsWords.NoConflictsFound);
             return null;
         }
         if (conflictsDialog is { } open)
@@ -117,7 +117,7 @@ public partial class MainWindow
         // What the editors show is on disk before the merge reads and writes it.
         if (await Editors.SaveAllLandedAsync(null, CancellationToken.None) is { } unsaved)
         {
-            status.Text = unsaved.Shown;
+            status.Text = unsaved;
             return false;
         }
         if (await session.Vcs.MergeTextsAsync(path) is not { } texts)
@@ -131,7 +131,7 @@ public partial class MainWindow
         }
         MergeView view = DiffPanes.ForMerge(texts, path);
         MergeWindow window = null!;
-        window = new MergeWindow(VcsWords.MergeRevisionsFor(repository.Relative(path)).Shown, view, async text => (await session.Vcs.ResolveAsync(path, text)).Succeeded,
+        window = new MergeWindow(VcsWords.MergeRevisionsFor(repository.Relative(path)), view, async text => (await session.Vcs.ResolveAsync(path, text)).Succeeded,
             (title, text, yes, no) => AskAsync(window, title, text, yes, no));
         // A dialog, yet an editor of the IDE's: its keymap runs there as in a diff's window.
         windowKeys.Attach(window);
@@ -155,7 +155,7 @@ public partial class MainWindow
         {
             dialog.Chosen = [.. dialog.Rows.Where(r => r.Conflict.Path == conflict.Path)];
         }
-        status.Text = why.Shown;
+        status.Text = why;
     }
 
     /// <summary>Asks as <see cref="Confirm"/> does, over the window asking, with its own answer for no.</summary>

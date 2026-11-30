@@ -201,7 +201,7 @@ public partial class MainWindow
     {
         // Held while it waits, so a screenshot or a test finds the folder open rather than the moment between.
         using IDisposable held = BackgroundWork.Scope();
-        status.Text = $"Opening {Path.GetFileName(folder)}…";
+        status.Text = WindowWords.OpeningFolder(Path.GetFileName(folder));
         await ending;
         await reading;
         if (open == opens && Ended is null)
@@ -396,7 +396,7 @@ public partial class MainWindow
         {
             if (session == next)
             {
-                status.Text = message.Shown;
+                status.Text = message;
             }
         };
         next.Xaml.ProjectChanged += (_, project) =>
@@ -410,7 +410,7 @@ public partial class MainWindow
         {
             if (session == next)
             {
-                status.Text = message.Shown;
+                status.Text = message;
             }
         };
         if (next.Web is { } web)
@@ -442,7 +442,7 @@ public partial class MainWindow
             {
                 if (session == next)
                 {
-                    status.Text = message.Shown;
+                    status.Text = message;
                 }
             };
             web.Tools.Browse += (_, page) =>
@@ -769,7 +769,7 @@ public partial class MainWindow
         if (session.Models.MissingSdk is not { } missing)
         {
             Explorer.Tree.ShowSdk(null);
-            if (sdkSaid is not null && status.Text == sdkSaid.Shown)
+            if (sdkSaid is not null && status.Text == sdkSaid)
             {
                 status.Text = null;
             }
@@ -791,14 +791,14 @@ public partial class MainWindow
     }
 
     /// <summary>What the status bar said of the folder's solution that does not read, while the folder is read without it.</summary>
-    private string? unreadSaid;
+    private Words? unreadSaid;
 
     /// <summary>The folder's solution that does not read, said in the status bar as an error once it is found so, a click
     /// there opening it where its reader stopped; its words taken away once it reads again.</summary>
     private void ShowUnreadSolution()
     {
         UnreadSolution? unread = session.Workspace?.Unread;
-        string? said = unread is null ? null : UnreadWords(unread);
+        Words? said = unread is null ? null : UnreadWords(unread);
         if (said == unreadSaid)
         {
             return;
@@ -816,11 +816,9 @@ public partial class MainWindow
 
     /// <summary>What a solution that does not read is said as: its name, what is open in its place, its reader's words and
     /// where it stopped, as the editor counts the file's lines.</summary>
-    private string UnreadWords(UnreadSolution unread)
-    {
-        string where = UnreadPosition(unread) is { } at ? $" (line {at.Line + 1}, column {at.Column + 1})" : string.Empty;
-        return $"{PathNames.Shown(unread.Path, Folder)} does not read, so the projects under its folder are open in its place: {unread.Why}{where}";
-    }
+    private Words UnreadWords(UnreadSolution unread) => UnreadPosition(unread) is { } at
+        ? WindowWords.SolutionUnreadAt(PathNames.Shown(unread.Path, Folder), unread.Why, Invariant(at.Line + 1), Invariant(at.Column + 1))
+        : WindowWords.SolutionUnread(PathNames.Shown(unread.Path, Folder), unread.Why);
 
     /// <summary>Where a solution's reader stopped, in the editor's lines and columns; null where it cannot tell.</summary>
     private TextPosition? UnreadPosition(UnreadSolution unread) => ServerPlaces.XmlPositionOf(Editors, unread.Path, unread.Line, unread.Column);

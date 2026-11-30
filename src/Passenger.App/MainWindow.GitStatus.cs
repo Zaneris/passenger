@@ -53,7 +53,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Branch is not { } branch || session.Vcs.Upstream is not { } upstream)
         {
-            status.Text = (session.Vcs.Branch is { } untracked ? Refusals.Untracked(untracked) : VcsWords.DetachedTracksNone).Shown;
+            status.Text = (session.Vcs.Branch is { } untracked ? Refusals.Untracked(untracked) : VcsWords.DetachedTracksNone);
             return null;
         }
         string current = $"refs/heads/{branch}";

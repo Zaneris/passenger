@@ -279,7 +279,7 @@ public partial class MainWindow
         string rightTitle = right.Shown(Folder);
         string title = WindowWords.ClonesCompared(Path.GetFileName(left.Path), Line(left), Path.GetFileName(right.Path), Line(right)).Shown;
         ShowDiff(new DiffContent(title, $"clones\n{leftTitle}\n{rightTitle}", right.Path, null,
-            () => Diffs.ForFile(title, diff, mine, null, (leftTitle, rightTitle), left.Path, right.Path)));
+            () => Diffs.ForFile(title, diff, mine, null, (Words.Verbatim(leftTitle), Words.Verbatim(rightTitle)), left.Path, right.Path)));
     }
 
     /// <summary>Whether the extension finds a group's clones can share one method, kept for the group and greying Extract

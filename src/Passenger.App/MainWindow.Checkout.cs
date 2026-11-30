@@ -44,7 +44,7 @@ public partial class MainWindow
         (IReadOnlyList<FileChange> changes, Words? unsaved) = await vcs.ChangesSavedAsync();
         if (unsaved is not null)
         {
-            status.Text = unsaved.Shown;
+            status.Text = unsaved;
             return new VcsOutcome(false, unsaved);
         }
         ChangesInTheWay? inTheWay = changes.Count == 0 ? null : await vcs.InTheWayAsync(target);
@@ -130,7 +130,7 @@ public partial class MainWindow
         VcsController vcs = session.Vcs;
         if (vcs.WhyNotRollback(changes) is { } refused)
         {
-            status.Text = refused.Shown;
+            status.Text = refused;
             return new VcsOutcome(false, refused);
         }
         if (!await ConfirmAsync(VcsWords.DiscardChangesTitle, LostWords(changes).Aggregate(VcsWords.DiscardAsked(changes.Count, changes[0].Name, to), Clauses.Apart),
@@ -173,7 +173,7 @@ public partial class MainWindow
         if (unstashed.Succeeded)
         {
             Words said = VcsWords.UnstashedOnReturn(switched.Said);
-            status.Text = said.Shown;
+            status.Text = said;
             return new VcsOutcome(true, said);
         }
         return unstashed;

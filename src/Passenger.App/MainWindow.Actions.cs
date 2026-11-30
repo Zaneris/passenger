@@ -65,7 +65,7 @@ public partial class MainWindow
     {
         if (work.Begin(id, stage, stoppable) is not { } working)
         {
-            status.Text = ActionWork.Busy(work.Of(id)!).Shown;
+            status.Text = ActionWork.Busy(work.Of(id)!);
             return;
         }
         using (working)
@@ -84,7 +84,7 @@ public partial class MainWindow
         {
             return begun;
         }
-        status.Text = ActionWork.Busy(work.Of(id)!).Shown;
+        status.Text = ActionWork.Busy(work.Of(id)!);
         return null;
     }
 
@@ -353,7 +353,7 @@ public partial class MainWindow
     {
         CSharp.CSharpService csharp = session.CSharp!;
         Working? restarting = work.Begin(A.RestartCSharpServer, WindowWords.RestartingCSharpServer);
-        status.Text = WindowWords.RestartingCSharpServerSaid.Shown;
+        status.Text = WindowWords.RestartingCSharpServerSaid;
         if (!csharp.Restart() || restarting is null)
         {
             restarting?.Dispose();

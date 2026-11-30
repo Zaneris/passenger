@@ -130,7 +130,7 @@ public partial class MainWindow
         view.DiffRequested += (_, path) => IdeErrors.Observe(ShowChosenDiffAsync(path));
         view.ChoiceMoved += (_, path) => FollowCommitChoice(path);
         view.RollbackRequested += (_, changes) => IdeErrors.Observe(RollbackAsync(changes));
-        view.RollbackRefused += (_, why) => status.Text = why.Shown;
+        view.RollbackRefused += (_, why) => status.Text = why;
         view.DeleteRequested += (_, path) => IdeErrors.Observe(DeleteAsync(path));
         view.IgnoreRequested += (_, path) => IdeErrors.Observe(IgnoreAsync(path));
         view.ResolveRequested += (_, _) => ShowConflicts();
@@ -202,7 +202,7 @@ public partial class MainWindow
         {
             if (session == next)
             {
-                status.Text = message.Shown;
+                status.Text = message;
             }
         };
         vcs.Changed += (_, _) =>
@@ -271,7 +271,7 @@ public partial class MainWindow
             {
                 if (session == next)
                 {
-                    status.Text = message.Shown;
+                    status.Text = message;
                 }
             };
             other.Changed += (_, _) =>
@@ -322,7 +322,7 @@ public partial class MainWindow
             if (session.Vcs.Refused is { } refused)
             {
                 // Git's reason names what lets it in, or installs it; a new repository in the folder would not.
-                status.Text = refused.Shown;
+                status.Text = refused;
                 menu.Items.Add(ToolWindows.ListMenus.Notice(session.Vcs.GitMissing ? VcsWords.GitNotInstalled : VcsWords.GitRefusesRepository));
             }
             else if (Folder is not null)
@@ -454,7 +454,7 @@ public partial class MainWindow
     {
         if ((session.Vcs.Repository is null ? session.Vcs.NoRepository : session.Vcs.WhyNotStash) is { } refused)
         {
-            status.Text = refused.Shown;
+            status.Text = refused;
             return null;
         }
         NamePopup? popup = null;
@@ -562,7 +562,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null)
         {
-            status.Text = session.Vcs.NoRepository.Shown;
+            status.Text = session.Vcs.NoRepository;
             return null;
         }
         using Working? reading = BeginWork(AppActions.Unstash, VcsWords.ReadingStashes);
@@ -627,17 +627,17 @@ public partial class MainWindow
         VcsController vcs = session.VcsFor(path);
         if (vcs.Repository is null)
         {
-            status.Text = vcs.NoRepository.Shown;
+            status.Text = vcs.NoRepository;
             return null;
         }
         if (vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Moved is { } moved)
         {
-            return SubmoduleDiff(path, moved, "HEAD", VcsWords.HeadAndYours(Path.GetFileName(path)).Shown, ("HEAD", VcsWords.YourVersionReadOnly.Shown));
+            return SubmoduleDiff(path, moved, "HEAD", VcsWords.HeadAndYours(Path.GetFileName(path)).Shown, (Words.Verbatim("HEAD"), VcsWords.YourVersionReadOnly));
         }
         ModeChange? mode = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Mode;
         if (await vcs.BinaryChangeAsync(path) is { } binary)
         {
-            status.Text = (mode is null ? binary.Said(Path.GetFileName(path)) : Clauses.Then(binary.Said(Path.GetFileName(path)), mode.Said)).Shown;
+            status.Text = (mode is null ? binary.Said(Path.GetFileName(path)) : Clauses.Then(binary.Said(Path.GetFileName(path)), mode.Said));
             return null;
         }
         OpenDocument? open = Editors.Find(path) is { HoldsText: true } held ? held : null;
@@ -676,7 +676,7 @@ public partial class MainWindow
         }
         Words mineTitle = other is null ? VcsWords.YourVersion : Words.Verbatim(InFolder(path));
         string title = (other is null ? VcsWords.VersionAndYours(Path.GetFileName(path), version) : VcsWords.FilesCompared(Path.GetFileName(other), Path.GetFileName(path))).Shown;
-        (string Left, string Right) titles = (version, (open is not null ? mineTitle : VcsWords.ReadOnlySide(mineTitle)).Shown);
+        (Words Left, Words Right) titles = (Words.Verbatim(version), open is not null ? mineTitle : VcsWords.ReadOnlySide(mineTitle));
         return new DiffContent(title, $"{version}\n{other ?? path}\n{path}", path, open, () =>
         {
             DiffView view = Diffs.ForFile(other is null ? Path.GetFileName(path) : title, diff, mine, open, titles, other ?? path, path, noFile);
@@ -701,7 +701,7 @@ public partial class MainWindow
 
     /// <summary>A submodule's move as its diff shows it, read-only: the commit recorded beside the one it moved to, each as
     /// git writes a submodule's line, the commits it moved past below the latter as git's submodule log lists them.</summary>
-    private DiffContent SubmoduleDiff(string path, SubmoduleMove moved, string version, string title, (string Left, string Right) titles)
+    private DiffContent SubmoduleDiff(string path, SubmoduleMove moved, string version, string title, (Words Left, Words Right) titles)
     {
         string before = moved.From is { } from ? $"Subproject commit {from}\n" : string.Empty;
         string after = moved.To is { } to ? $"Subproject commit {to}\n" + string.Concat(moved.Commits.Select(c => $"  {(c.Back ? '<' : '>')} {c.Subject}\n")) : string.Empty;
@@ -731,11 +731,11 @@ public partial class MainWindow
         if (file.Moved is { } moved)
         {
             return ShowDiff(SubmoduleDiff(file.Path, moved, commit.Hash, VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject).Shown,
-                (parent is null ? VcsWords.BeforeFirstCommit.Shown : GitHashes.Short(parent), commit.Short)));
+                (parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent), commit.Short)));
         }
         string before = parent is null || file.Kind is ChangeKind.Added ? string.Empty : (await session.Vcs.VersionAsync(parent, file.From ?? file.Path, file.Path))?.Text ?? string.Empty;
         string after = file.Kind is ChangeKind.Deleted ? string.Empty : (await session.Vcs.VersionAsync(commit.Hash, file.Path, file.Path))?.Text ?? string.Empty;
-        string leftTitle = parent is null ? VcsWords.BeforeFirstCommit.Shown : GitHashes.Short(parent);
+        Words leftTitle = parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent);
         MergeSide? noFile = parent is null || file.Kind is ChangeKind.Added ? MergeSide.Left : file.Kind is ChangeKind.Deleted ? MergeSide.Right : null;
         TextDocument mine = new(after);
         TextSnapshot text = mine.Snapshot;
@@ -888,7 +888,7 @@ public partial class MainWindow
     {
         if (WhyNotJump(diff) is { } why)
         {
-            status.Text = why.Shown;
+            status.Text = why;
             return;
         }
         TextPosition at = diff.SourcePlace;
@@ -979,7 +979,7 @@ public partial class MainWindow
         }
         if (!await session.Vcs.AnnotateAsync(document))
         {
-            status.Text = VcsWords.NotTracked(document.Name).Shown;
+            status.Text = VcsWords.NotTracked(document.Name);
         }
     }
 
@@ -1259,7 +1259,7 @@ public partial class MainWindow
             (plan, Words? why) = await session.Vcs.RebasePlanAsync(from);
             if (plan is null)
             {
-                status.Text = why?.Shown;
+                status.Text = why;
                 reading.Tell(false, why ?? VcsWords.NoCommitsToRebase);
                 return;
             }
@@ -1284,7 +1284,7 @@ public partial class MainWindow
     {
         if ((changes.Count == 0 ? VcsWords.NoFilesToRollBack : VcsOf(changes).WhyNotRollback(changes)) is { } refused)
         {
-            status.Text = refused.Shown;
+            status.Text = refused;
             return;
         }
         // The files are listed, so what goes back is seen before it does, and every file a rollback deletes is said to be.
@@ -1309,7 +1309,7 @@ public partial class MainWindow
         {
             if (await TrashAsync(left, recording) is not { } refused)
             {
-                return [status.Text is { } said ? Words.Verbatim(said) : VcsWords.NotTrashed(Plural.Listed(Words.Names(left.Select(Path.GetFileName).OfType<string>())))];
+                return [status.Text ?? VcsWords.NotTrashed(Plural.Listed(Words.Names(left.Select(Path.GetFileName).OfType<string>())))];
             }
             if (refused.Count == 0 || attempt == GitTrashAttempts)
             {
@@ -1326,7 +1326,7 @@ public partial class MainWindow
     {
         if (Editors.Active is not { } document || document.ChangeMarks.Count == 0)
         {
-            status.Text = VcsWords.NoChangesInFile.Shown;
+            status.Text = VcsWords.NoChangesInFile;
             return;
         }
         int line = Editors.CodeEditor.CaretPosition.Line;
@@ -1347,7 +1347,7 @@ public partial class MainWindow
         WorkingAsync(AppActions.RollbackLines, VcsWords.RollingBackChange, async () =>
         {
             (bool rolledBack, Words said) = await rollBack();
-            status.Text = said.Shown;
+            status.Text = said;
             return (rolledBack, said);
         });
 
@@ -1445,7 +1445,7 @@ public partial class MainWindow
         {
             if (diff.StageAtCarets(stage) is { } refused)
             {
-                status.Text = refused.Shown;
+                status.Text = refused;
             }
             return;
         }
@@ -1494,7 +1494,7 @@ public partial class MainWindow
         }
         if (VcsOf(changes).WhyNotStage(changes) is { } refused)
         {
-            status.Text = refused.Shown;
+            status.Text = refused;
             work.Tell(false, refused);
             return;
         }
@@ -1516,7 +1516,7 @@ public partial class MainWindow
         if (session.Vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path)) is not { } change)
         {
             Words none = stage ? VcsWords.FileNoChangeToStage(Path.GetFileName(path)) : VcsWords.FileNoChangeToUnstage(Path.GetFileName(path));
-            status.Text = none.Shown;
+            status.Text = none;
             work.Tell(false, none);
             return;
         }
@@ -1565,7 +1565,7 @@ public partial class MainWindow
         string name = repository.Relative(path).TrimEnd('/');
         if (repository.IgnoreLine(path, Directory.Exists(path)) is not { } line)
         {
-            status.Text = VcsWords.GitIgnoreUnchangedBreak(name).Shown;
+            status.Text = VcsWords.GitIgnoreUnchangedBreak(name);
             return;
         }
         if (await ChangeFileAsync(VcsWords.AddToGitIgnore(name), [ignore], () =>
@@ -1583,10 +1583,10 @@ public partial class MainWindow
             return null;
         }) is { } refused)
         {
-            status.Text = VcsWords.GitIgnoreUnchanged(refused).Shown;
+            status.Text = VcsWords.GitIgnoreUnchanged(refused);
             return;
         }
-        status.Text = VcsWords.AddedToGitIgnore(name).Shown;
+        status.Text = VcsWords.AddedToGitIgnore(name);
         IdeErrors.Observe(session.VcsFor(path).RefreshAsync());
     }
 }

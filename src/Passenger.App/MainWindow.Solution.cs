@@ -136,7 +136,7 @@ public partial class MainWindow
     /// added, or null with none, the status bar saying what was added (and <paramref name="besides"/>, what else was done
     /// with it) or why one was not. Projects go in the solution filter open too; the files it writes are watched first by a
     /// command's recording, for its undo.</summary>
-    private async Task<string?> AddEachAsync(IReadOnlyList<string> picked, Func<string, string, string?> add, Func<string, string> named,
+    private async Task<string?> AddEachAsync(IReadOnlyList<string> picked, Func<string, string, Words?> add, Func<string, string> named,
         CommandHistory.Recording? recording = null, bool projects = false, Words? besides = null)
     {
         if (Solution is not { } solution || picked.Count == 0)
@@ -175,7 +175,7 @@ public partial class MainWindow
             Words adding = WindowWords.AddedTo(Plural.Listed(Words.Names(added.Select(named))), solution.Name);
             refused.Insert(0, besides is null ? adding : Clauses.Then(adding, besides));
         }
-        status.Text = Joined(refused)?.Shown ?? string.Empty;
+        status.Text = Joined(refused) ?? string.Empty;
         return added.LastOrDefault();
     }
 
@@ -194,7 +194,7 @@ public partial class MainWindow
     /// was made, else why not, which the status bar says too. The projects it takes out (<paramref name="leaving"/>) leave
     /// the solution filter open too, both files changed in one command Undo takes back whole, named
     /// <paramref name="command"/>, or in the command given (<paramref name="into"/>).</summary>
-    private async Task<Words?> EditSolutionAsync(Func<string, string?> edit, Words done, IReadOnlyCollection<string>? leaving = null, Words? command = null,
+    private async Task<Words?> EditSolutionAsync(Func<string, Words?> edit, Words done, IReadOnlyCollection<string>? leaving = null, Words? command = null,
         CommandHistory.Recording? into = null)
     {
         if (Solution is not { } solution)
@@ -219,11 +219,11 @@ public partial class MainWindow
         {
             ReloadSolution();
         }
-        status.Text = (problem ?? (unfiltered is null ? done : Clauses.Then(done, unfiltered))).Shown;
+        status.Text = (problem ?? (unfiltered is null ? done : Clauses.Then(done, unfiltered)));
         return problem;
     }
 
-    private static Words? Change(Func<string?> edit, string solution)
+    private static Words? Change(Func<Words?> edit, string solution)
     {
         try
         {

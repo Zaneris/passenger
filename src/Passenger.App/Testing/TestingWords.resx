@@ -384,4 +384,8 @@
     <value>Not Run</value>
     <comment>A group of the Tests window's Duration grouping: the tests that have not run.</comment>
   </data>
+  <data name="CoberturaReports" xml:space="preserve">
+    <value>Cobertura reports</value>
+    <comment>The kind of file Export Coverage as Cobertura's save panel offers.</comment>
+  </data>
 </root>

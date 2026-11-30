@@ -32,7 +32,7 @@ public partial class MainWindow
         Editors.Opened += (_, document) => document.Text.Changed += (_, _) => RestartIdleSave();
         Editors.Opened += (_, document) =>
         {
-            document.Converted += (_, message) => status.Text = message.Shown;
+            document.Converted += (_, message) => status.Text = message;
             // The status bar's encoding follows a file's: saved as UTF-8, or a BOM added on disk.
             document.PropertyChanged += (_, e) =>
             {
@@ -162,10 +162,10 @@ public partial class MainWindow
         if (held is not null)
         {
             // The rest are saved as asked, those held left as they are.
-            status.Text = held.Shown;
+            status.Text = held;
             saving.RemoveAll(d => Editors.HeldElsewhere(d.Path) is not null);
         }
-        List<string> unformatted = [];
+        List<Words> unformatted = [];
         BackgroundWork.Begin();
         try
         {
@@ -175,7 +175,7 @@ public partial class MainWindow
                 {
                     if (await assist.BeforeSave(document) is { } why)
                     {
-                        unformatted.Add(why.Shown);
+                        unformatted.Add(why);
                     }
                 }
                 catch (Exception error)
@@ -186,7 +186,7 @@ public partial class MainWindow
             }
             if (unformatted.Count > 0)
             {
-                status.Text = unformatted.Count == 1 ? unformatted[0] : $"{unformatted[0]} (and {Plural.Of(unformatted.Count - 1, "more file")})";
+                status.Text = unformatted.Count == 1 ? unformatted[0] : WindowWords.FirstAndMore(unformatted[0], unformatted.Count - 1);
             }
             if (all && held is null)
             {

@@ -69,27 +69,27 @@ public partial class MainWindow
     /// <summary>Include in Project or Exclude from Project: files of shared projects' folders written into their items files,
     /// or taken out of them and left on disk, one command Undo takes back. Null once done, else why not, which the status
     /// bar says too.</summary>
-    public async Task<string?> SetSharedAsync(IReadOnlyList<string> paths, bool include)
+    public async Task<Words?> SetSharedAsync(IReadOnlyList<string> paths, bool include)
     {
         Words names = Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>()));
         using CommandHistory.Recording recording = Editors.Commands.RecordWrites(include ? WindowWords.IncludeCommand(names) : WindowWords.ExcludeCommand(names));
         List<string> items = [.. paths.Select(SharedItemsOf).OfType<string>().Distinct(PathNames.Comparer)];
         if (await recording.ClearAsync(items) is { } held)
         {
-            return status.Text = held.Shown;
+            return status.Text = held;
         }
         if ((include ? IntoShared(paths, recording) : ExcludedFromShared(paths, recording)) is { } refused)
         {
-            return status.Text = (await recording.TakenBackAsync(refused)).Shown;
+            return status.Text = (await recording.TakenBackAsync(refused));
         }
         if (await UnlandedAsync(recording) is { } unlanded)
         {
-            return status.Text = (await recording.TakenBackAsync(Words.Verbatim(unlanded.Message))).Shown;
+            return status.Text = (await recording.TakenBackAsync(Words.Verbatim(unlanded.Message)));
         }
         // At once, rather than once the watcher hears the items file written.
         Explorer.UpdateProjects(session.Workspace!, [.. Solution?.Projects.Where(p => items.Any(i => PathNames.Same(SharedProjects.ItemsFileOf(p.Path), i))) ?? []]);
         string shared = string.Join(", ", items.Select(Path.GetFileNameWithoutExtension));
-        status.Text = (include ? WindowWords.IncludedIn(names, shared) : WindowWords.ExcludedFrom(names, shared, paths.Count)).Shown;
+        status.Text = (include ? WindowWords.IncludedIn(names, shared) : WindowWords.ExcludedFrom(names, shared, paths.Count));
         return null;
     }
 
@@ -109,7 +109,7 @@ public partial class MainWindow
         {
             ReloadSolution();
         }
-        status.Text = (problem is null ? WindowWords.NoLongerImports(name, other) : WindowWords.ProjectNotChanged(name, problem)).Shown;
+        status.Text = (problem is null ? WindowWords.NoLongerImports(name, other) : WindowWords.ProjectNotChanged(name, problem));
         return problem is null;
     }
 

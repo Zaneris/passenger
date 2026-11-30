@@ -33,7 +33,7 @@ public partial class MainWindow
         if (File.Exists(path))
         {
             OpenFile(path);
-            status.Text = WindowWords.AlreadyInOpened(name, shown).Shown;
+            status.Text = WindowWords.AlreadyInOpened(name, shown);
             return;
         }
         using Working? work = actions!.Work.Begin(id, WindowWords.MakingIn(name, shown), stoppable: false);
@@ -41,7 +41,7 @@ public partial class MainWindow
         if (text is null)
         {
             Words unmade = WindowWords.NotMadeWhy(name, why ?? Words.Verbatim(string.Empty));
-            status.Text = unmade.Shown;
+            status.Text = unmade;
             work?.Tell(false, unmade);
             return;
         }
@@ -58,7 +58,7 @@ public partial class MainWindow
             {
                 recording.Unwritten(path);
                 Words unmade = NotMade(name, error);
-                status.Text = unmade.Shown;
+                status.Text = unmade;
                 work?.Tell(false, unmade);
                 return;
             }
@@ -75,7 +75,7 @@ public partial class MainWindow
         }
         OpenFile(path);
         Explorer.Reveal(PathNames.Canonical(path));
-        status.Text = said.Shown;
+        status.Text = said;
         work?.Tell(true, said);
     }
 }

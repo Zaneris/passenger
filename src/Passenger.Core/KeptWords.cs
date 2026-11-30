@@ -11,8 +11,8 @@ public sealed record KeptWords(string English, string? Resources = null, string?
 
 /// <summary>Words a language's own patterns say, kept as what they say: a while (<c>while</c>, its milliseconds), a size
 /// (<c>size</c>, its bytes), a number (<c>number</c>, with its places), words listed or offered as a choice (<c>list</c>,
-/// <c>either</c>, each item kept), and words with their last character taken off or their first made upper case
-/// (<c>trimmed</c>, its <see cref="Ending"/>, and <c>capitalized</c>, the words their one item).</summary>
+/// <c>either</c>, each item kept), and words with their last character taken off or their first made upper or lower case
+/// (<c>trimmed</c>, its <see cref="Ending"/>, <c>capitalized</c> and <c>uncapitalized</c>, the words their one item).</summary>
 public sealed record KeptSaid(string Kind, double? Value = null, int? Places = null, IReadOnlyList<KeptWords>? Items = null, string? Ending = null);
 
 /// <summary>An argument of <see cref="KeptWords"/>: words kept in turn, a number, a moment, or text as written.</summary>

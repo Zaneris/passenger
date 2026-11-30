@@ -23,7 +23,7 @@ public partial class MainWindow
     {
         if (SolutionProject(project) is not { } model)
         {
-            status.Text = Refusals.NotOfFolder(Path.GetFileName(project)).Shown;
+            status.Text = Refusals.NotOfFolder(Path.GetFileName(project));
             return null;
         }
         if (DockerSupportWhyNot(project) is { } refused)
@@ -49,11 +49,11 @@ public partial class MainWindow
     /// nuget.config out of the one there: <see cref="KeepNuGetConfigOut"/>), or the SDK's container properties in its
     /// project file. Null once done and landed, else why not, which the status bar says too. Given a command
     /// (<paramref name="into"/>), it is part of that one, else a command of its own.</summary>
-    public async Task<string?> AddDockerSupportAsync(string project, DockerSupportKind kind, CommandHistory.Recording? into = null)
+    public async Task<Words?> AddDockerSupportAsync(string project, DockerSupportKind kind, CommandHistory.Recording? into = null)
     {
         if (SolutionProject(project) is not { } model || DockerContext is not { } context)
         {
-            return DockerSaid(Refusals.NotOfFolder(Path.GetFileName(project)).Shown);
+            return DockerSaid(Refusals.NotOfFolder(Path.GetFileName(project)));
         }
         if (Unread([model]) is { } unread)
         {
@@ -66,7 +66,7 @@ public partial class MainWindow
         }
         if (described.ExistingDockerfile is { } had)
         {
-            return DockerSaid($"{described.Name} has a Dockerfile already: {DockerShown(had)}");
+            return DockerSaid(ContainerWords.HasDockerfile(described.Name, DockerShown(had)));
         }
         string ignore = Path.Combine(context, ".dockerignore");
         IgnoreWritten ignoring = IgnoreWritten.Nothing;
@@ -78,29 +78,29 @@ public partial class MainWindow
         }
         if (await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [described.Dockerfile, ignore], Write, into) is { } problem)
         {
-            return DockerSaid($"Docker Support could not be added to {described.Name}: {problem.English}");
+            return DockerSaid(ContainerWords.DockerSupportNotAdded(described.Name, problem));
         }
         OpenFile(described.Dockerfile);
-        string at = Solution is { } solution ? $"{solution.Name}'s folder" : DockerShown(context);
+        Words at = Solution is { } solution ? ContainerWords.SolutionFolderPlace(solution.Name) : DockerShown(context);
         return DockerSaid(null, ignoring switch
         {
-            IgnoreWritten.Made => $"Added a Dockerfile to {described.Name}, and a .dockerignore at {at}",
-            IgnoreWritten.NuGetConfigLeftOut => $"Added a Dockerfile to {described.Name}, and to the .dockerignore at {at} {NuGetConfigLine}",
-            _ => $"Added a Dockerfile to {described.Name}",
+            IgnoreWritten.Made => ContainerWords.DockerfileAndIgnoreAdded(described.Name, at),
+            IgnoreWritten.NuGetConfigLeftOut => ContainerWords.DockerfileAndIgnoreLine(described.Name, at, ContainerWords.NuGetConfigLine),
+            _ => ContainerWords.DockerfileAdded(described.Name),
         });
     }
 
     /// <summary>The SDK's container support in a project file: EnableSdkContainerSupport where the SDK does not turn it on
     /// itself (a project that is not ASP.NET Core's), and the image's repository, its service name.</summary>
-    private async Task<string?> AddContainerPropertiesAsync(DockerProject project, CommandHistory.Recording? into)
+    private async Task<Words?> AddContainerPropertiesAsync(DockerProject project, CommandHistory.Recording? into)
     {
         Words? Write() =>
             (project.Web ? null : ProjectEdits.SetProperty(project.Path, Passenger.Host.CarriedProperties.EnableSdkContainerSupport, "true"))
             ?? ProjectEdits.SetProperty(project.Path, Passenger.Host.CarriedProperties.ContainerRepository, project.Service);
         Words? problem = await ChangeFileAsync(ContainerWords.AddDockerSupportCommand, [project.Path], Write, into);
         return problem is null
-            ? DockerSaid(null, $"{project.Name} builds its image with the SDK: dotnet publish /t:{MSBuildNames.PublishContainer} makes {project.Service}")
-            : DockerSaid($"{project.Name} could not be changed: {problem.English}");
+            ? DockerSaid(null, ContainerWords.BuildsWithSdk(project.Name, MSBuildNames.PublishContainer, project.Service))
+            : DockerSaid(ContainerWords.ProjectNotChanged(project.Name, problem));
     }
 
     /// <summary>The dialog over the solution's projects that run and the backing services their packages point to; OK
@@ -109,12 +109,12 @@ public partial class MainWindow
     {
         if (Solution is not { } solution || DockerContext is not { } context)
         {
-            status.Text = Containers.ContainerWords.ComposeNeedsSolution.Shown;
+            status.Text = Containers.ContainerWords.ComposeNeedsSolution;
             return null;
         }
         if (ComposeFileIn(context) is { } had)
         {
-            status.Text = $"{solution.Name} has a compose file already: {DockerShown(had)}";
+            status.Text = ContainerWords.HasComposeFile(solution.Name, DockerShown(had));
             return null;
         }
         IReadOnlyList<ProjectModel> all = session.Workspace?.Projects ?? [];
@@ -126,7 +126,7 @@ public partial class MainWindow
         List<ProjectModel> running = [.. all.Where(p => p.IsRunnable).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
         if (running.Count == 0)
         {
-            status.Text = $"{solution.Name} has no project that runs, for compose.yaml to run";
+            status.Text = ContainerWords.NoProjectRuns(solution.Name);
             return null;
         }
         List<CheckChoice> projects = [.. running.Select(p => new CheckChoice(
@@ -176,15 +176,15 @@ public partial class MainWindow
     /// redis...) that their packages point to, listed in the solution's Solution Items; a project with no Dockerfile gets
     /// one, and the context a .dockerignore (<see cref="KeepNuGetConfigOut"/>). Null once done and landed, else why not.
     /// Given a command (<paramref name="into"/>), it is part of that one, else a command of its own.</summary>
-    public async Task<string?> AddDockerComposeAsync(IReadOnlyList<string> projects, IReadOnlyList<string> services, CommandHistory.Recording? into = null)
+    public async Task<Words?> AddDockerComposeAsync(IReadOnlyList<string> projects, IReadOnlyList<string> services, CommandHistory.Recording? into = null)
     {
         if (Solution is not { } solution || DockerContext is not { } context)
         {
-            return DockerSaid("Add Docker Compose needs a solution");
+            return DockerSaid(ContainerWords.ComposeNeedsSolutionAlone);
         }
         if (ComposeFileIn(context) is { } had)
         {
-            return DockerSaid($"{solution.Name} has a compose file already: {DockerShown(had)}");
+            return DockerSaid(ContainerWords.HasComposeFile(solution.Name, DockerShown(had)));
         }
         IReadOnlyList<ProjectModel> all = session.Workspace?.Projects ?? [];
         List<ProjectModel> chosen = [.. projects.Select(SolutionProject).OfType<ProjectModel>()];
@@ -200,7 +200,7 @@ public partial class MainWindow
         }
         if (composed.Count == 0)
         {
-            return DockerSaid("No project was chosen for compose.yaml");
+            return DockerSaid(ContainerWords.NoProjectChosenForCompose);
         }
         string compose = Path.Combine(context, "compose.yaml");
         string ignore = Path.Combine(context, ".dockerignore");
@@ -219,27 +219,27 @@ public partial class MainWindow
         ReloadSolution();
         if (problem is not null)
         {
-            return DockerSaid($"compose.yaml could not be added to {solution.Name}: {problem.English}");
+            return DockerSaid(ContainerWords.ComposeNotAdded(solution.Name, problem));
         }
         OpenFile(compose);
-        return DockerSaid(null, (unbuilt.Count == 0 ? $"Added compose.yaml to {solution.Name}"
-            : $"Added compose.yaml to {solution.Name}, and a Dockerfile to {string.Join(", ", unbuilt.Select(p => p.Name))}")
-            + (ignoring == IgnoreWritten.NuGetConfigLeftOut ? $"; added to its .dockerignore {NuGetConfigLine}" : string.Empty));
+        Words added = unbuilt.Count == 0 ? ContainerWords.ComposeAdded(solution.Name)
+            : ContainerWords.ComposeAndDockerfilesAdded(solution.Name, Words.Names(unbuilt.Select(p => p.Name)).Aggregate(Clauses.Beside));
+        return DockerSaid(null, ignoring == IgnoreWritten.NuGetConfigLeftOut ? ContainerWords.AddedToItsIgnore(added, ContainerWords.NuGetConfigLine) : added);
     }
 
     /// <summary>A project joins the compose file the solution's folder has as a service of it, after those there, built as
     /// Add Docker Compose builds one (<see cref="DockerFiles.Compose"/>), a Dockerfile made for it when it has none and the
     /// context a .dockerignore (<see cref="KeepNuGetConfigOut"/>); part of the command given. Null once done and landed,
     /// else why not.</summary>
-    public async Task<string?> AddComposeServiceAsync(string project, CommandHistory.Recording made)
+    public async Task<Words?> AddComposeServiceAsync(string project, CommandHistory.Recording made)
     {
         if (Solution is not { } solution || DockerContext is not { } context || ComposeFileIn(context) is not { } compose)
         {
-            return DockerSaid("The solution has no compose file to add a service to");
+            return DockerSaid(ContainerWords.NoComposeToJoin);
         }
         if (SolutionProject(project) is not { } model)
         {
-            return DockerSaid(Refusals.NotOfFolder(Path.GetFileName(project)).Shown);
+            return DockerSaid(Refusals.NotOfFolder(Path.GetFileName(project)));
         }
         if (Unread([model]) is { } unread)
         {
@@ -250,7 +250,7 @@ public partial class MainWindow
         IgnoreWritten ignoring = IgnoreWritten.Nothing;
         Words? problem = await ChangeFileAsync([.. described.ExistingDockerfile is null ? [described.Dockerfile] : (string[])[], ignore, compose], () =>
         {
-            FileText file = FileText.Load(compose) ?? throw new IOException($"{Path.GetFileName(compose)} is not a text file");
+            FileText file = FileText.Load(compose) ?? throw new FileRefusedException(WindowWords.NotTextFile(Path.GetFileName(compose)));
             string block = DockerFiles.Compose(context, [(described, described.ExistingDockerfile, BackingService.Needs(model, []))]);
             (string? text, Words? refused) = DockerFiles.WithService(file.Text, described.Service, block);
             if (text is null)
@@ -265,14 +265,16 @@ public partial class MainWindow
             FileText.SaveOver(compose, file, text);
             return null;
         }, made);
-        return problem is null
-            ? DockerSaid(null, $"{described.Name} joined {Path.GetFileName(compose)} as the service {described.Service}"
-                + (ignoring == IgnoreWritten.NuGetConfigLeftOut ? $"; added to the .dockerignore {NuGetConfigLine}" : string.Empty))
-            : DockerSaid($"{described.Name} could not join {Path.GetFileName(compose)}: {problem.English}");
+        if (problem is not null)
+        {
+            return DockerSaid(ContainerWords.NotJoinedCompose(described.Name, Path.GetFileName(compose), problem));
+        }
+        Words joined = ContainerWords.JoinedCompose(described.Name, Path.GetFileName(compose), described.Service);
+        return DockerSaid(null, ignoring == IgnoreWritten.NuGetConfigLeftOut ? ContainerWords.AddedToTheIgnore(joined, ContainerWords.NuGetConfigLine) : joined);
     }
 
     /// <summary>A file listed in the solution's Solution Items, the folder made when the solution has none.</summary>
-    private static string? SolutionItem(SolutionModel solution, string path)
+    private static Words? SolutionItem(SolutionModel solution, string path)
     {
         const string Items = "Solution Items";
         string? folder = solution.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == Items)?.Path;
@@ -285,7 +287,7 @@ public partial class MainWindow
             folder = SolutionModel.Load(solution.Path)?.Entries.OfType<SolutionFolder>().FirstOrDefault(f => f.Name == Items)?.Path;
             if (folder is null)
             {
-                return $"{solution.Name} has no {Items} folder after one was added";
+                return ContainerWords.NoItemsFolder(solution.Name, Items);
             }
         }
         return SolutionEdits.AddFile(solution.Path, folder, path);
@@ -298,19 +300,17 @@ public partial class MainWindow
 
     /// <summary>Why Add Docker Support is greyed on a project of the solution: it is still being read, or it is no service,
     /// making no program to run (a library, a test project); null for one that runs, or one MSBuild could not read.</summary>
-    private string? DockerSupportWhyNot(string project) => SolutionProject(project) switch
+    private Words? DockerSupportWhyNot(string project) => SolutionProject(project) switch
     {
         { } model when Unread([model]) is { } unread => unread,
-        { IsEvaluated: true, IsRunnable: false } model => $"{model.Name} is not a service: it makes no program to run in a container",
+        { IsEvaluated: true, IsRunnable: false } model => ContainerWords.NotAService(model.Name),
         _ => null,
     };
 
     /// <summary>Why the files cannot be written yet: a project MSBuild is still evaluating, which has yet to say its image
     /// (aspnet or runtime), framework and assembly; null once every one has been (or could not be).</summary>
-    private static string? Unread(IEnumerable<ProjectModel> projects) =>
-        projects.FirstOrDefault(p => p.Exists && p.Evaluated is null) is { } unread
-            ? $"{unread.Name} is still being read: Docker's files are written once its image, aspnet or runtime, is known"
-            : null;
+    private static Words? Unread(IEnumerable<ProjectModel> projects) =>
+        projects.FirstOrDefault(p => p.Exists && p.Evaluated is null) is { } unread ? ContainerWords.StillBeingRead(unread.Name) : null;
 
     /// <summary>What an Add did to the context's .dockerignore.</summary>
     private enum IgnoreWritten
@@ -319,9 +319,6 @@ public partial class MainWindow
         Made,
         NuGetConfigLeftOut,
     }
-
-    /// <summary>What the status bar says of the line an Add gives a .dockerignore that kept nuget.config.</summary>
-    private const string NuGetConfigLine = "the line keeping nuget.config, which may hold a feed's password, out of the image";
 
     /// <summary>The context's .dockerignore made where it has none, else given the line keeping nuget.config out of the
     /// image where nothing in it does (<see cref="DockerFiles.IgnoringNuGetConfig"/>), its other characters as they were.</summary>
@@ -344,7 +341,7 @@ public partial class MainWindow
     private string DockerShown(string path) => PathNames.Shown(path, Folder);
 
     /// <summary>What the status bar says of an Add: why it did not happen (returned), else what it did (null returned).</summary>
-    private string? DockerSaid(string? problem, string? done = null)
+    private Words? DockerSaid(Words? problem, Words? done = null)
     {
         status.Text = problem ?? done ?? string.Empty;
         return problem;

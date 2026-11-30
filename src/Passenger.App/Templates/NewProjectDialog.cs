@@ -159,7 +159,7 @@ public sealed class NewProjectDialog : IdeWindow
     private WorkloadFolders? workloadsInto;
 
     /// <summary>Why no container can be set up here (no container engine's command), once asked; null while it can.</summary>
-    private string? noEngine;
+    private Words? noEngine;
 
     /// <summary>The Type last chosen in each family, by its key, which choosing the family again opens on.</summary>
     private readonly Dictionary<string, string> typeOf = new(StringComparer.Ordinal);
@@ -212,7 +212,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// <param name="containers">Why no container can be set up here, asked off the window's thread; null for no question.</param>
     /// <param name="godot">The Godot Settings names for a Godot game, its command line; null for the one found.</param>
     /// <param name="recent">The templates something was made from lately, the newest first (<see cref="Recent"/>); <paramref name="repository"/> what New Solution made for Git last.</param>
-    public NewProjectDialog(string folder, ProjectTarget? target, Task<string?>? containers = null, string? godot = null, IReadOnlyList<string>? recent = null,
+    public NewProjectDialog(string folder, ProjectTarget? target, Task<Words?>? containers = null, string? godot = null, IReadOnlyList<string>? recent = null,
         RepositoryChoices? repository = null)
     {
         Recent = recent ?? [];
@@ -1771,7 +1771,7 @@ public sealed class NewProjectDialog : IdeWindow
         && !template.Classifications.Contains("Library", StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Greys the containers' set-ups once the question says no container can be set up here.</summary>
-    private async Task AskEngineAsync(Task<string?> containers)
+    private async Task AskEngineAsync(Task<Words?> containers)
     {
         noEngine = await containers;
         if (template is not null)

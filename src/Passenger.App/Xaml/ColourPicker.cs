@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Xaml.Features;
 
@@ -40,7 +41,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
     private bool shown;
 
     /// <param name="alpha">Whether the colour's alpha is chosen too: without, it stays opaque and its bar is hidden.</param>
-    public ColourPicker(Argb start, string? unchangeable = null, bool alpha = true)
+    public ColourPicker(Argb start, Words? unchangeable = null, bool alpha = true)
     {
         chooses = unchangeable is null;
         Classes.Add(StyleClasses.Popup);
@@ -58,7 +59,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
         after.Bind(Border.CornerRadiusProperty, after.GetResourceObservable(TokenKeys.ControlRadius, r => r is CornerRadius c ? new CornerRadius(0, c.TopRight, c.BottomRight, 0) : default(CornerRadius)));
         hex = new TextBox { Classes = { StyleClasses.Code }, [ShownWords.NameProperty] = XamlWords.Hex };
         Button choose = new() { [ShownWords.ContentProperty] = XamlWords.Choose, Classes = { StyleClasses.Primary }, IsDefault = chooses, IsEnabled = chooses };
-        ToolTip.SetTip(choose, unchangeable);
+        choose[ShownWords.TipProperty] = unchangeable;
         choose.Click += (_, _) => Chosen?.Invoke(this, Colour);
         StackPanel answers = DialogFooter.Popup(choose, () => Chosen?.Invoke(this, null));
         TypedText.Hear(hex, FromHex);

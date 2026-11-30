@@ -17,7 +17,7 @@ public partial class MainWindow
         VcsController vcs = session.Vcs;
         if (vcs.Repository is null)
         {
-            status.Text = vcs.NoRepository.Shown;
+            status.Text = vcs.NoRepository;
             return null;
         }
         bool untracked = file.Kind is ChangeKind.Unversioned;
@@ -25,7 +25,7 @@ public partial class MainWindow
         FileVersion? after = file.Kind is ChangeKind.Deleted ? null : await vcs.VersionAsync(untracked ? $"{stash.Commit}^3" : stash.Commit, file.Path, file.Path);
         if (before is { IsBinary: true } || after is { IsBinary: true })
         {
-            status.Text = VcsWords.StashBinary(file.Name).Shown;
+            status.Text = VcsWords.StashBinary(file.Name);
             return null;
         }
         StashSaid said = StashSaid.Of(stash.Message);
@@ -33,9 +33,9 @@ public partial class MainWindow
         TextSnapshot text = stashed.Snapshot;
         string head = before?.Text ?? string.Empty;
         FileDiff diff = await BackgroundWork.Run(() => FileDiff.Compare(head, text));
-        string left = (untracked || file.Kind is ChangeKind.Added ? VcsWords.NotThereBefore : said.Branch is { } branch ? VcsWords.BranchAsItWas(branch) : VcsWords.BeforeTheStash).Shown;
+        Words left = untracked || file.Kind is ChangeKind.Added ? VcsWords.NotThereBefore : said.Branch is { } branch ? VcsWords.BranchAsItWas(branch) : VcsWords.BeforeTheStash;
         return ShowDiff(new DiffContent(VcsWords.StashDiffTitle(file.Name, said.Message).Shown, $"{stash.Commit}\n{file.From ?? file.Path}\n{file.Path}", file.Path, null,
-            () => Diffs.ForFile(file.Name, diff, stashed, null, (left, VcsWords.Stashed.Shown), file.From ?? file.Path, file.Path)));
+            () => Diffs.ForFile(file.Name, diff, stashed, null, (left, VcsWords.Stashed), file.From ?? file.Path, file.Path)));
     }
 
     /// <summary>Drop… of a stash in the Commit window: dropped once the person agrees (<see cref="DropStashAsync"/>).</summary>

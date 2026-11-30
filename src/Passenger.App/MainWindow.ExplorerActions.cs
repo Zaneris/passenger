@@ -134,7 +134,7 @@ public partial class MainWindow
     {
         if (session.CSharp is not { } csharp)
         {
-            status.Text = Refusals.NoCSharp.Shown;
+            status.Text = Refusals.NoCSharp;
             return;
         }
         if (await csharp.Generated.CopyOfAsync(made) is { } copy)
@@ -143,7 +143,7 @@ public partial class MainWindow
         }
         else
         {
-            status.Text = Refusals.GeneratedNoLonger(Lsp.DocumentUris.GeneratedName(made) ?? made).Shown;
+            status.Text = Refusals.GeneratedNoLonger(Lsp.DocumentUris.GeneratedName(made) ?? made);
         }
     }
 
@@ -167,7 +167,7 @@ public partial class MainWindow
         if (!Explorer.Locate(path))
         {
             Words said = WindowWords.InNeitherSolutionNorFolder(Path.GetFileName(path));
-            status.Text = said.Shown;
+            status.Text = said;
             ActionWork.Tell(false, said);
             return;
         }

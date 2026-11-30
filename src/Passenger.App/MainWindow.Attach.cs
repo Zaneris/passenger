@@ -90,7 +90,7 @@ public partial class MainWindow
         {
             if (await dialog.ShowDialog<DotnetProcess?>(this) is { } chosen && await AttachAsync(chosen) is { } problem)
             {
-                status.Text = problem.Shown;
+                status.Text = problem;
             }
         }
     }
@@ -236,7 +236,7 @@ public partial class MainWindow
         {
             return;
         }
-        status.Text = DebuggingWords.LookingToAttachSaid(last.Program).Shown;
+        status.Text = DebuggingWords.LookingToAttachSaid(last.Program);
         IReadOnlyList<DotnetProcess> running = await AttachableAsync();
         List<DotnetProcess> candidates = running.FirstOrDefault(p => p.Id == last.Id && Same(p, last)) is { } same ? [same]
             : running.Where(p => Same(p, last)).ToList() is { Count: > 0 } alike ? alike
@@ -246,14 +246,14 @@ public partial class MainWindow
             Words? problem = await AttachAsync(only);
             if (problem is not null)
             {
-                status.Text = problem.Shown;
+                status.Text = problem;
             }
             looking.Tell(problem is null, problem ?? DebuggingWords.AttachedTo(only.Program));
             return;
         }
         status.Text = (candidates.Count == 0
             ? last.Container is { } container ? DebuggingWords.NoneRunningIn(last.Program, container) : DebuggingWords.NoneRunning(last.Program)
-            : DebuggingWords.SeveralNamed(candidates.Count, last.Program)).Shown;
+            : DebuggingWords.SeveralNamed(candidates.Count, last.Program));
         ShowAttachToProcess(last.Program);
     }
 

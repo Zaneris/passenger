@@ -63,7 +63,7 @@ public partial class MainWindow
         }
         catch (LanguageServerFailed failed)
         {
-            status.Text = MapWords.CaretCodeNotFound(failed.Why).Shown;
+            status.Text = MapWords.CaretCodeNotFound(failed.Why);
         }
         ShowToolWindow(ToolWindowIds.DependencyMap);
         if (!csharp.IsReady)
@@ -149,7 +149,7 @@ public partial class MainWindow
 
     private async Task ReadLayersAsync(ProjectSession of, string folder, OpenTexts texts)
     {
-        (LayerRules? rules, string? problem) = await BackgroundWork.Run(() => texts.Text(LayersFile.PathIn(folder)) is { } text ? LayersFile.Read(folder, text) : (null, null));
+        (LayerRules? rules, Words? problem) = await BackgroundWork.Run(() => texts.Text(LayersFile.PathIn(folder)) is { } text ? LayersFile.Read(folder, text) : (null, null));
         if (session != of || of.IsEnded)
         {
             return;
@@ -183,7 +183,7 @@ public partial class MainWindow
     {
         if (node.Given.Path is not { } path)
         {
-            status.Text = Refusals.MapNodeUnplaced.Shown;
+            status.Text = Refusals.MapNodeUnplaced;
             return;
         }
         NavigateTo(path, new LspPosition(node.Given.At?.Line ?? 0, node.Given.At?.Character ?? 0));

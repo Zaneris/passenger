@@ -18,7 +18,7 @@ public static class LayersFile
     public static string PathIn(string folder) => Path.Combine(folder, LayerRules.FileName);
 
     /// <summary>A folder's rules as its file's text says them; none, saying why, for a file that cannot be read as rules.</summary>
-    public static (LayerRules? Rules, string? Problem) Read(string folder, string text)
+    public static (LayerRules? Rules, Words? Problem) Read(string folder, string text)
     {
         try
         {
@@ -26,14 +26,14 @@ public static class LayersFile
             JsonElement root = read.RootElement;
             if (JsonMembers.Number(root, "passengerLayers") is > Format)
             {
-                return (null, $"{LayerRules.FileName} is of a later format than this Passenger reads");
+                return (null, MapWords.LayersLaterFormat(LayerRules.FileName));
             }
             List<Layer> layers = [];
             foreach (JsonElement layer in JsonMembers.Items(root, "layers"))
             {
                 if (JsonMembers.Text(layer, "name") is not { Length: > 0 } name)
                 {
-                    return (null, $"A layer of {LayerRules.FileName} has no name");
+                    return (null, MapWords.LayerUnnamed(LayerRules.FileName));
                 }
                 layers.Add(new Layer(name, JsonMembers.Texts(layer, "projects"), JsonMembers.Texts(layer, "namespaces"), JsonMembers.Texts(layer, "folders"),
                     JsonMembers.Texts(layer, "mayUse")));
@@ -42,16 +42,16 @@ public static class LayersFile
         }
         catch (JsonException misread)
         {
-            return (null, $"{LayerRules.FileName} cannot be read: {misread.Message}");
+            return (null, MapWords.LayersUnread(LayerRules.FileName, misread.Message));
         }
     }
 
     /// <summary>What a use breaking the rules says, wherever it is marked: the layers, what is used, and what the using layer
     /// may use.</summary>
-    public static string Said(LayerRules rules, string from, string to, string used)
+    public static Words Said(LayerRules rules, string from, string to, string used)
     {
         IReadOnlyList<string> may = rules.Layers.FirstOrDefault(l => l.Name == from)?.MayUse ?? [];
-        return $"The {from} layer may not use the {to} layer, which {used} is in: {LayerRules.FileName} lets it use {(may.Count == 0 ? "no other layer" : Plural.Listed(may))}";
+        return MapWords.LayerUseBroken(from, to, used, LayerRules.FileName, may.Count == 0 ? MapWords.NoOtherLayer : Plural.Listed(Words.Names(may)));
     }
 
     /// <summary>A file's text with one layer let use another, the name put into its mayUse where it is written (a mayUse made

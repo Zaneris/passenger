@@ -21,11 +21,11 @@ public sealed class MergeWindow : IdeWindow, IOwnKeys
 
     /// <param name="resolve">Writes a text to the file and marks it resolved, saying whether it did.</param>
     /// <param name="ask">Asks the person: a title, the question, the button that agrees and the one that does not.</param>
-    public MergeWindow(string title, MergeView view, Func<string, Task<bool>> resolve, Func<Words, Words, Words, Words, Task<bool>> ask)
+    public MergeWindow(Words title, MergeView view, Func<string, Task<bool>> resolve, Func<Words, Words, Words, Words, Task<bool>> ask)
     {
         this.resolve = resolve;
         this.ask = ask;
-        Title = title;
+        this[ShownWords.TitleProperty] = title;
         Width = 1300;
         Height = 800;
         MinWidth = 800;

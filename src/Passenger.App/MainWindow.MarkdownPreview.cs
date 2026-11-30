@@ -114,7 +114,7 @@ public partial class MainWindow
     {
         if (!FoundPaths.Askable(path))
         {
-            status.Text = $"{path} is another machine's or a device's, which is never opened";
+            status.Text = WindowWords.PreviewLinkNeverOpened(path);
         }
         else if (File.Exists(path))
         {
@@ -122,7 +122,7 @@ public partial class MainWindow
         }
         else
         {
-            status.Text = $"{PathNames.Shown(path, Folder)} is not there";
+            status.Text = WindowWords.PreviewLinkMissing(PathNames.Shown(path, Folder));
         }
     }
 }

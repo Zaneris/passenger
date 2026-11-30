@@ -22,7 +22,7 @@ public partial class MainWindow
         List<string> shared = [.. (session.Workspace?.SharedProjects ?? []).OrderBy(Path.GetFileNameWithoutExtension, StringComparer.OrdinalIgnoreCase)];
         if (others.Count + shared.Count == 0)
         {
-            status.Text = WindowWords.NoOtherProjectToReference(name).Shown;
+            status.Text = WindowWords.NoOtherProjectToReference(name);
             return null;
         }
         HashSet<string> referenced = new(all.FirstOrDefault(p => PathNames.Same(p.Path, project))?.ProjectReferences ?? [], StringComparer.Ordinal);
@@ -86,7 +86,7 @@ public partial class MainWindow
             said = [WindowWords.ProjectNotChanged(name, refused)];
         }
         ReloadSolution();
-        status.Text = Joined(said)?.Shown ?? string.Empty;
+        status.Text = Joined(said) ?? string.Empty;
         return refused;
     }
 
@@ -113,7 +113,7 @@ public partial class MainWindow
         {
             ReloadSolution();
         }
-        status.Text = (problem is null ? WindowWords.ReferenceRemoved(other, name) : WindowWords.ProjectNotChanged(name, problem)).Shown;
+        status.Text = (problem is null ? WindowWords.ReferenceRemoved(other, name) : WindowWords.ProjectNotChanged(name, problem));
         return problem is null;
     }
 }

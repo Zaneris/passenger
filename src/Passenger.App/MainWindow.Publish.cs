@@ -67,24 +67,24 @@ public partial class MainWindow
 
     /// <summary>The project Publish publishes: the one chosen in the Explorer or holding the file shown, else the solution's
     /// one project that publishes; or why there is none, or it does not publish.</summary>
-    private (string? Project, string? Why) PublishTarget(ActionContext context)
+    private (string? Project, Words? Why) PublishTarget(ActionContext context)
     {
         if (Folder is null)
         {
-            return (null, Refusals.NoFolder.Shown);
+            return (null, Refusals.NoFolder);
         }
         IReadOnlyList<string> chosen = ChosenProjects(context) ?? SelectedProjects();
         if (chosen.Count > 1)
         {
-            return (null, "Choose one project to publish");
+            return (null, LaunchWords.ChooseOnePublishes);
         }
         if (chosen.Count == 0)
         {
             List<ProjectModel> publishable = [.. Projects.Where(p => PublishProfiles.WhyNot(p) is null)];
             return publishable.Count == 1 ? (publishable[0].Path, null)
-                : (null, publishable.Count == 0 ? "No project here publishes" : "No project is chosen in the Explorer or open in the editor");
+                : (null, publishable.Count == 0 ? LaunchWords.NothingPublishes : LaunchWords.NoPublishChosen);
         }
-        return Projects.FirstOrDefault(p => PathNames.Same(p.Path, chosen[0])) is not { } project ? (null, Refusals.NotOfFolder(Path.GetFileNameWithoutExtension(chosen[0])).Shown)
+        return Projects.FirstOrDefault(p => PathNames.Same(p.Path, chosen[0])) is not { } project ? (null, Refusals.NotOfFolder(Path.GetFileNameWithoutExtension(chosen[0])))
             : PublishProfiles.WhyNot(project) is { } why ? (null, why) : (project.Path, null);
     }
 
@@ -122,7 +122,7 @@ public partial class MainWindow
     {
         if (Folder is not { } open || Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is not { } model)
         {
-            status.Text = Refusals.NotOfFolder(Path.GetFileNameWithoutExtension(project)).Shown;
+            status.Text = Refusals.NotOfFolder(Path.GetFileNameWithoutExtension(project));
             return null;
         }
         if (PublishProfiles.WhyNot(model) is { } why)
@@ -168,7 +168,7 @@ public partial class MainWindow
     {
         if (Folder is not { } open)
         {
-            status.Text = Refusals.NoFolder.Shown;
+            status.Text = Refusals.NoFolder;
             return null;
         }
         Containers.ContainerEngine engine = session.Containers.Engine;
@@ -223,7 +223,7 @@ public partial class MainWindow
     /// byte for byte, whatever it holds: those in the open folder as one command of global undo named by the title
     /// (<see cref="LandInFolderAsync"/>), a file there already written over; any other folder's with
     /// <see cref="AtomicFile.Write"/>. The files written, or why not.</summary>
-    private async Task<(IReadOnlyList<string> Written, string? Problem)> LandFilesAsync(string from, string to, string title)
+    private async Task<(IReadOnlyList<string> Written, Words? Problem)> LandFilesAsync(string from, string to, Words title)
     {
         List<(string From, string To)> files;
         try
@@ -233,7 +233,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ([], error.Message);
+            return ([], Words.Verbatim(error.Message));
         }
         List<string> written = [.. files.Select(file => file.To)];
         if (files.Count == 0)
@@ -255,7 +255,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ([], error.Message);
+            return ([], Words.Verbatim(error.Message));
         }
     }
 
@@ -263,17 +263,17 @@ public partial class MainWindow
     /// those open with unsaved edits saved first: an open file's text takes what landed as a step of its own, and every other
     /// is kept whole (<see cref="LandedFiles"/>), so Undo and Redo put back each byte. Null once landed, else why not, all of
     /// it taken back.</summary>
-    private async Task<string?> LandInFolderAsync(IReadOnlyList<(string From, string To)> files, string to, string title)
+    private async Task<Words?> LandInFolderAsync(IReadOnlyList<(string From, string To)> files, string to, Words title)
     {
         IReadOnlyList<string> paths = [.. files.Select(file => file.To)];
         using CommandHistory.Recording made = Editors.Commands.RecordWrites(title);
         if (await made.ClearAsync(paths) is { } held)
         {
-            return held.English;
+            return held;
         }
         if (SaveBeforeWriting(paths) is { } unsaved)
         {
-            return unsaved.English;
+            return unsaved;
         }
         HashSet<string> shown = new(paths.Where(path => Editors.Find(path) is { HoldsText: true }), PathNames.Comparer);
         foreach (string path in shown)
@@ -300,13 +300,13 @@ public partial class MainWindow
         {
             return null;
         }
-        string said = (await made.TakenBackAsync(refused)).English;
+        Words said = await made.TakenBackAsync(refused);
         MadeFolders.Forget(aside);
         return said;
     }
 
     /// <summary>What Undo and Redo put of files landed whole, while each is as the command left it and none open holds edits.</summary>
-    private CommandHistory.Part LandedPart(LandedFiles landed, string aside, string title) =>
+    private CommandHistory.Part LandedPart(LandedFiles landed, string aside, Words title) =>
         new(Plural.Listed(Words.Names(landed.Paths.Select(Path.GetFileName).OfType<string>())),
             _ => landed.Paths.Select(Editors.Find).FirstOrDefault(open => open is { IsModified: true }) is { } edited ? EditorWords.EditsNotSaved(edited.Name) : null,
             redo => PutLandedAsync(landed, title, redo))
@@ -319,7 +319,7 @@ public partial class MainWindow
     /// <summary>Files landed whole put as they were before their command (or after it, given true), off the window's thread
     /// in their turn, then followed: what came or went, a tab taking what it now holds, or closing with a file gone. Null
     /// once put, else why not, none of them changed.</summary>
-    private async Task<Words?> PutLandedAsync(LandedFiles landed, string title, bool redo)
+    private async Task<Words?> PutLandedAsync(LandedFiles landed, Words title, bool redo)
     {
         IReadOnlyList<string> paths = landed.Paths;
         if (await Editors.ClearAsync(paths) is { } held)
@@ -341,13 +341,13 @@ public partial class MainWindow
     /// <summary>Writes a profile as the Publish dialog asks, as one step of global undo: a new one made, one there changed in
     /// place (what else it says kept, its encoding and line breaks too) once the person agrees, nothing written when nothing
     /// changed. Null once written and landed, else why not.</summary>
-    private async Task<string?> SaveProfileAsync(PublishChoice choice, Window owner)
+    private async Task<Words?> SaveProfileAsync(PublishChoice choice, Window owner)
     {
         string file = choice.File;
         string shownName = Path.GetFileName(file);
         if (SaveBeforeWriting([file]) is { } unsaved)
         {
-            return $"{shownName} could not be saved: {unsaved.English}";
+            return LaunchWords.ProfileNotSaved(shownName, unsaved);
         }
         FileText? had = File.Exists(file) ? FileText.Load(file) : null;
         if (had is not null && !choice.Changed && !choice.Replacing)
@@ -363,27 +363,26 @@ public partial class MainWindow
         }
         catch (XmlException error)
         {
-            return $"{shownName} does not read: {error.Message}";
+            return LaunchWords.ProfileXmlUnread(shownName, error.Message);
         }
         if (had is not null && had.Text == text)
         {
             return null;
         }
-        if (had is not null && !await AskOverAsync(owner, "Publish Profile",
-            choice.Replacing ? $"{shownName} is there already. Replace it with the new profile {choice.Profile}?"
-                : $"Save the changes to {shownName}? What else it says stays as it is.",
-            choice.Replacing ? "Replace" : "Save"))
+        if (had is not null && !await AskOverAsync(owner, LaunchWords.ProfileTitle,
+            choice.Replacing ? LaunchWords.ProfileReplaceAsked(shownName, choice.Profile) : LaunchWords.ProfileSaveAsked(shownName),
+            choice.Replacing ? LaunchWords.ReplaceAnswer : LaunchWords.SaveAnswer))
         {
-            return $"{shownName} was left as it was";
+            return LaunchWords.ProfileLeft(shownName);
         }
         // What was asked about is what is written over: a change made while the question was open is never lost.
         if (had is not null && SaveBeforeWriting([file]) is { } unsavedSince)
         {
-            return $"{shownName} could not be saved: {unsavedSince.English}";
+            return LaunchWords.ProfileNotSaved(shownName, unsavedSince);
         }
         if (had is not null && (File.Exists(file) ? FileText.Load(file)?.Text : null) != had.Text)
         {
-            return $"{shownName} changed while the question was open, so it was left as it is now: save again to change it";
+            return LaunchWords.ProfileChangedMeanwhile(shownName);
         }
         if (await ChangeFileAsync(LaunchWords.SavePublishProfileCommand(choice.Profile), [file], () =>
         {
@@ -391,13 +390,13 @@ public partial class MainWindow
             return null;
         }) is { } refused)
         {
-            return $"{shownName} could not be written: {refused.English}";
+            return LaunchWords.ProfileNotWritten(shownName, refused);
         }
-        status.Text = $"Saved the publish profile {choice.Profile} of {Path.GetFileNameWithoutExtension(choice.Project)}";
+        status.Text = LaunchWords.ProfileSaved(choice.Profile, Path.GetFileNameWithoutExtension(choice.Project));
         return null;
     }
 
     /// <summary>Asks as <see cref="Confirm"/> does, over the dialog that asks.</summary>
-    private Task<bool> AskOverAsync(Window owner, string title, string text, string yes) =>
-        confirm is { } answer ? answer(title, text, yes) : new ConfirmDialog(title, text, yes).ShowDialog<bool>(owner);
+    private Task<bool> AskOverAsync(Window owner, Words title, Words text, Words yes) =>
+        confirm is { } answer ? answer(title.Shown, text.Shown, yes.Shown) : new ConfirmDialog(title, text, yes).ShowDialog<bool>(owner);
 }

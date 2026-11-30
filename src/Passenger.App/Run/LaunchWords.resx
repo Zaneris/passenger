@@ -2608,4 +2608,104 @@
     <value>The launch profile {profile} makes no run configuration</value>
     <comment>Why Redo of Save as Launch Profile could not make the run configuration again.</comment>
   </data>
+  <data name="ProfileNotSaved" xml:space="preserve">
+    <value>{file} could not be saved: {why}</value>
+    <comment>Why the publish dialog's profile was not written: the open file could not be saved first.</comment>
+  </data>
+  <data name="ProfileTitle" xml:space="preserve">
+    <value>Publish Profile</value>
+    <comment>The title of the question before the publish dialog writes over a publish profile already there.</comment>
+  </data>
+  <data name="ProfileReplaceAsked" xml:space="preserve">
+    <value>{file} is there already. Replace it with the new profile {profile}?</value>
+    <comment>The question before the publish dialog replaces a publish profile file there already with a new profile of that name.</comment>
+  </data>
+  <data name="ProfileSaveAsked" xml:space="preserve">
+    <value>Save the changes to {file}? What else it says stays as it is.</value>
+    <comment>The question before the publish dialog writes its changes into a publish profile there already.</comment>
+  </data>
+  <data name="ReplaceAnswer" xml:space="preserve">
+    <value>Replace</value>
+    <comment>The button replacing a publish profile there already.</comment>
+  </data>
+  <data name="SaveAnswer" xml:space="preserve">
+    <value>Save</value>
+    <comment>The button saving the changes into a publish profile there already.</comment>
+  </data>
+  <data name="ProfileLeft" xml:space="preserve">
+    <value>{file} was left as it was</value>
+    <comment>Why the publish dialog's profile was not written: the person answered no.</comment>
+  </data>
+  <data name="ProfileChangedMeanwhile" xml:space="preserve">
+    <value>{file} changed while the question was open, so it was left as it is now: save again to change it</value>
+    <comment>Why the publish dialog's profile was not written: its file changed while the question before writing it was open.</comment>
+  </data>
+  <data name="ProfileNotWritten" xml:space="preserve">
+    <value>{file} could not be written: {why}</value>
+    <comment>Why the publish dialog's profile was not written.</comment>
+  </data>
+  <data name="ProfileSaved" xml:space="preserve">
+    <value>Saved the publish profile {profile} of {project}</value>
+    <comment>The status bar once the publish dialog saved a publish profile: the profile's name and its project's.</comment>
+  </data>
+  <data name="ProfileXmlUnread" xml:space="preserve">
+    <value>{file} does not read: {why}</value>
+    <comment>Why the publish dialog's profile was not written: its file's XML does not read, with the reader's words.</comment>
+  </data>
+  <data name="BrowserNotResponding" xml:space="preserve">
+    <value>Unable to open {address} in the browser because the URL does not respond</value>
+    <comment>The status bar as a run's page never listened at its address, so the browser was not opened.</comment>
+  </data>
+  <data name="BrowserWaiting" xml:space="preserve">
+    <value>Waiting for {service} to answer at {address} before opening the browser…</value>
+    <comment>The status bar while a container's service is waited for before its page opens in the browser.</comment>
+  </data>
+  <data name="BrowserWaitingAfter" xml:space="preserve">
+    <value>{said}; waiting for {service} to answer at {address} before opening the browser…</value>
+    <comment>The status bar while a container's service is waited for before its page opens in the browser, after what it said before.</comment>
+  </data>
+  <data name="BrowserNotAnswered" xml:space="preserve">
+    <value>Unable to open {address} in the browser: {service} did not answer there within {limit}</value>
+    <comment>The status bar as a container's service never answered at its page's address within the while given, so the browser was not opened.</comment>
+  </data>
+  <data name="PublishNotOnDisk" xml:space="preserve">
+    <value>{project} is not on disk</value>
+    <comment>Why Publish is greyed for a project: its file is not there.</comment>
+  </data>
+  <data name="PublishDidNotLoad" xml:space="preserve">
+    <value>{project} did not load: {why}</value>
+    <comment>Why Publish is greyed for a project: MSBuild could not load it, with its words.</comment>
+  </data>
+  <data name="PublishStillRead" xml:space="preserve">
+    <value>{project} is still being read</value>
+    <comment>Why Publish is greyed for a project: MSBuild is still evaluating it.</comment>
+  </data>
+  <data name="PublishTestProject" xml:space="preserve">
+    <value>{project} is a test project, which is run rather than published</value>
+    <comment>Why Publish is greyed for a test project.</comment>
+  </data>
+  <data name="PublishNotPublishable" xml:space="preserve">
+    <value>{project} sets IsPublishable to false</value>
+    <comment>Why Publish is greyed for a project that says it does not publish.</comment>
+  </data>
+  <data name="PublishLibrary" xml:space="preserve">
+    <value>{project} is a library: set IsPublishable to true in it to publish it</value>
+    <comment>Why Publish is greyed for a library.</comment>
+  </data>
+  <data name="PublishWindowsOnly" xml:space="preserve">
+    <value>{project} is a {desktop} app, which Passenger publishes only on Windows</value>
+    <comment>Why Publish is greyed off Windows for a Windows desktop app: its kind (WPF, Windows Forms).</comment>
+  </data>
+  <data name="ChooseOnePublishes" xml:space="preserve">
+    <value>Choose one project to publish</value>
+    <comment>Why Publish is greyed: several projects are chosen in the Explorer.</comment>
+  </data>
+  <data name="NothingPublishes" xml:space="preserve">
+    <value>No project here publishes</value>
+    <comment>Why Publish is greyed: no project of the folder publishes.</comment>
+  </data>
+  <data name="NoPublishChosen" xml:space="preserve">
+    <value>No project is chosen in the Explorer or open in the editor</value>
+    <comment>Why Publish is greyed: several projects publish and none is chosen or open.</comment>
+  </data>
 </root>

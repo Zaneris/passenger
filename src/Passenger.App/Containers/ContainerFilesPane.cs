@@ -46,7 +46,7 @@ public sealed class ContainerFilesPane : DockPanel
     public event EventHandler<string>? Opened;
 
     /// <summary>Something to say of a file that could not be opened.</summary>
-    public event EventHandler<string>? Problem;
+    public event EventHandler<Words>? Problem;
 
     /// <summary>The entries listed, folders opened among them.</summary>
     public IReadOnlyList<ContainerFile> Entries => list.ItemsSource as IReadOnlyList<ContainerFile> ?? [];
@@ -109,7 +109,7 @@ public sealed class ContainerFilesPane : DockPanel
             return;
         }
         ContainerEngine docker = engine();
-        (IReadOnlyList<ContainerFile>? found, string? problem) = await BackgroundWork.Run(async () =>
+        (IReadOnlyList<ContainerFile>? found, Words? problem) = await BackgroundWork.Run(async () =>
         {
             try
             {
@@ -117,18 +117,18 @@ public sealed class ContainerFilesPane : DockPanel
                 if (!result.Succeeded)
                 {
                     string error = ContainerEngine.Said(result);
-                    return (null, ContainerEngine.SaysNotRunning(error) ? $"Start {listing.Name} to browse its files"
-                        : error.Contains("executable file not found", StringComparison.Ordinal) ? $"{listing.Image} has no ls to list its files" : error);
+                    return (null, ContainerEngine.SaysNotRunning(error) ? ContainerWords.StartToBrowse(listing.Name)
+                        : error.Contains("executable file not found", StringComparison.Ordinal) ? ContainerWords.NoLsToList(listing.Image) : Words.Verbatim(error));
                 }
                 int depth = folder == "/" ? 0 : folder.Count(c => c == '/');
                 return ((IReadOnlyList<ContainerFile>?)[.. result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Where(IsName)
                     .Select(name => new ContainerFile($"{folder.TrimEnd('/')}/{name.TrimEnd('/')}", name.TrimEnd('/'), name.EndsWith('/'), depth))
-                    .OrderBy(f => !f.IsFolder).ThenBy(f => f.Name, StringComparer.Ordinal)], (string?)null);
+                    .OrderBy(f => !f.IsFolder).ThenBy(f => f.Name, StringComparer.Ordinal)], (Words?)null);
             }
             catch (Exception failed) when (ChildFailures.Of(failed))
             {
-                return (null, failed.Message);
+                return (null, Words.Verbatim(failed.Message));
             }
         });
         if (container?.Id != listing.Id)
@@ -140,7 +140,7 @@ public sealed class ContainerFilesPane : DockPanel
             open.Remove(folder);
             if (folder == "/")
             {
-                said.Say(Words.Verbatim(problem!));
+                said.Say(problem!);
                 said.IsVisible = true;
             }
             else
@@ -178,16 +178,16 @@ public sealed class ContainerFilesPane : DockPanel
 
     /// <summary>Copies a file out of the container under the state's cache and opens it read-only: what the Files tab and a
     /// test open. Null once opened, else why not.</summary>
-    public async Task<string?> OpenAsync(string path)
+    public async Task<Words?> OpenAsync(string path)
     {
         if (container is not { } from)
         {
-            return "No container is chosen";
+            return ContainerWords.FilesNoContainer;
         }
         ContainerEngine docker = engine();
         string cache = System.IO.Path.Combine(stateFolder(), "cache", "containers");
         string? copy = CopyPlace(cache, from.Name, path);
-        string? problem = copy is null ? $"{path} is no file of the container's that Passenger copies out"
+        Words? problem = copy is null ? ContainerWords.NotCopiedOut(path)
             : await BackgroundWork.Run(() => CopyAsync(docker, from.Id, path, copy, cache));
         if (problem is not null)
         {
@@ -225,7 +225,7 @@ public sealed class ContainerFilesPane : DockPanel
     /// its place, then renamed over it, only once its folder is found under <paramref name="cache"/> with no link leading out;
     /// the folders and the copy only the person's (<see cref="OwnFiles"/>).
     /// Null once copied, else why not.</summary>
-    private static async Task<string?> CopyAsync(ContainerEngine docker, string id, string path, string copy, string cache)
+    private static async Task<Words?> CopyAsync(ContainerEngine docker, string id, string path, string copy, string cache)
     {
         Process process;
         try
@@ -238,7 +238,7 @@ public sealed class ContainerFilesPane : DockPanel
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return failed.Message;
+            return Words.Verbatim(failed.Message);
         }
         using (process)
         {
@@ -247,13 +247,13 @@ public sealed class ContainerFilesPane : DockPanel
             using CancellationTokenSource limit = new(ContainerEngine.AskLimit);
             try
             {
-                string? written = await ReadAsync(archive, path, copy, cache, limit.Token);
-                if (written is null or NotAFile)
+                Words? written = await ReadAsync(archive, path, copy, cache, limit.Token);
+                if (written is null || ReferenceEquals(written, NoEntry))
                 {
                     // The archive's end, which docker cp waits to write before it ends.
                     await archive.CopyToAsync(Stream.Null, limit.Token);
                     await process.WaitForExitAsync(limit.Token);
-                    return process.ExitCode != 0 ? Said(await errors) : written is null ? null : $"{path} is not a file";
+                    return process.ExitCode != 0 ? Said(await errors) : written is null ? null : ContainerWords.NotAFile(path);
                 }
                 // Refused at its header: nothing more of it is read.
                 ChildProcesses.Kill(process);
@@ -262,37 +262,38 @@ public sealed class ContainerFilesPane : DockPanel
             catch (OperationCanceledException)
             {
                 ChildProcesses.Kill(process);
-                return $"Copying {path} out of the container took too long";
+                return ContainerWords.CopyTookTooLong(path);
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException or FormatException
                 or ArgumentException or InvalidOperationException)
             {
                 ChildProcesses.Kill(process);
                 // A copy that ended inside the archive says why in its errors.
-                return !DotnetProcesses.Runs(process) && process.ExitCode != 0 ? Said(await errors) : $"{path} could not be copied out of the container: {failed.Message}";
+                return !DotnetProcesses.Runs(process) && process.ExitCode != 0 ? Said(await errors) : ContainerWords.NotCopiedBecause(path, failed.Message);
             }
         }
 
-        static string Said(string errors) => errors.Trim() is { Length: > 0 } said ? ContainerSecrets.InSaid(said) : "docker cp failed";
+        static Words Said(string errors) => errors.Trim() is { Length: > 0 } said ? Words.Verbatim(ContainerSecrets.InSaid(said)) : ContainerWords.CopyFailed;
     }
 
-    private const string NotAFile = "not a file";
+    /// <summary>What <see cref="ReadAsync"/> answers for an archive with no entry, told apart by reference.</summary>
+    private static readonly Words NoEntry = Words.Verbatim("no entry");
 
     /// <summary>The first entry of the archive written to the copy's place: null once written, else why not.</summary>
-    private static async Task<string?> ReadAsync(Stream archive, string path, string copy, string cache, CancellationToken cancel)
+    private static async Task<Words?> ReadAsync(Stream archive, string path, string copy, string cache, CancellationToken cancel)
     {
         using TarReader reader = new(archive, leaveOpen: true);
         if (await reader.GetNextEntryAsync(copyData: false, cancel) is not { } entry)
         {
-            return NotAFile;
+            return NoEntry;
         }
         if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile))
         {
-            return entry.EntryType == TarEntryType.Directory ? $"{path} is a folder" : $"{path} is not a file";
+            return entry.EntryType == TarEntryType.Directory ? ContainerWords.IsAFolder(path) : ContainerWords.NotAFile(path);
         }
         if (entry.Length > Largest)
         {
-            return $"{path} is larger than 16 MB";
+            return ContainerWords.LargerThan16(path);
         }
         string folder = System.IO.Path.GetDirectoryName(copy)!;
         // Only the person may enter the cache and the folders to the copy, which may be a secret's.
@@ -306,7 +307,7 @@ public sealed class ContainerFilesPane : DockPanel
         // Only Passenger writes there; a link that would lead the copy out of the cache is refused all the same.
         if (!PathNames.IsUnder(PathNames.Canonical(folder), PathNames.Canonical(cache)))
         {
-            return $"{path} could not be copied: its place in Passenger's cache leads out of it";
+            return ContainerWords.CopyLeadsOut(path);
         }
         string partial = System.IO.Path.Combine(folder, $".{System.IO.Path.GetFileName(copy)}.{Guid.NewGuid():N}");
         try

@@ -46,7 +46,7 @@ public partial class MainWindow
         {
             NavigateTo(line.File, new TextPosition(line.Line - 1, 0));
         }
-        status.Text = said.Shown;
+        status.Text = said;
         work?.Tell(line is not null, said);
     }
 }

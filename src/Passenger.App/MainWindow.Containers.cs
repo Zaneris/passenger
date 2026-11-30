@@ -59,7 +59,7 @@ public partial class MainWindow
         {
             if (Editors.Active is { } file && session.Web?.Checks.Scout(file) == true)
             {
-                status.Text = ContainerWords.ScoutChecking(Path.GetFileName(file.Path)).Shown;
+                status.Text = ContainerWords.ScoutChecking(Path.GetFileName(file.Path));
             }
         })
         {
@@ -247,11 +247,11 @@ public partial class MainWindow
             {
                 ChildProcesses.StartApart(ChildProcesses.Command(desktop, []));
             }
-            status.Text = ContainerWords.StartingDockerDesktop.Shown;
+            status.Text = ContainerWords.StartingDockerDesktop;
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            status.Text = ContainerWords.DockerDesktopDidNotStart(failed.Message).Shown;
+            status.Text = ContainerWords.DockerDesktopDidNotStart(failed.Message);
         }
     }
 
@@ -401,7 +401,7 @@ public partial class MainWindow
         });
         if (problem is not null)
         {
-            status.Text = ContainerWords.NotInspected(row.Name, problem).Shown;
+            status.Text = ContainerWords.NotInspected(row.Name, problem);
             return;
         }
         OpenCopy(copy);
@@ -422,7 +422,7 @@ public partial class MainWindow
         {
             Editors.CloseDeleted(shown);
         }
-        status.Text = (removed.Count == 1 ? ContainerWords.RemovedUnmaskedCopy(Path.GetFileName(removed[0])) : ContainerWords.RemovedUnmaskedCopies(removed.Count)).Shown;
+        status.Text = (removed.Count == 1 ? ContainerWords.RemovedUnmaskedCopy(Path.GetFileName(removed[0])) : ContainerWords.RemovedUnmaskedCopies(removed.Count));
     }
 
     /// <summary>Inspect's JSON as it reads: indented, its characters (a masked secret's dots, an image's names) as they are.</summary>
@@ -463,7 +463,7 @@ public partial class MainWindow
         });
         if (problem is not null)
         {
-            status.Text = problem.Shown;
+            status.Text = problem;
             return null;
         }
         try
@@ -474,7 +474,7 @@ public partial class MainWindow
         }
         catch (LaunchException failed)
         {
-            status.Text = failed.Why.Shown;
+            status.Text = failed.Why;
             return null;
         }
     }

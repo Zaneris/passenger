@@ -80,7 +80,7 @@ public partial class MainWindow
         {
             Dock.Show(ToolWindowIds.Find);
         }
-        status.Text = WindowWords.OccurrencesKept(text, found.Matches.Count).Shown;
+        status.Text = WindowWords.OccurrencesKept(text, found.Matches.Count);
     }
 
     /// <summary>The scope Find in Files takes on rows of the Solution view: the solution's, a project's, a folder's as
@@ -240,7 +240,7 @@ public partial class MainWindow
             (FilesFound? every, Words? why) = await FindEveryMatchAsync(asked.Query, popup.Scope, CancellationToken.None);
             if (every is null)
             {
-                status.Text = why?.Shown;
+                status.Text = why;
                 return;
             }
             found = every;
@@ -250,7 +250,7 @@ public partial class MainWindow
         List<SearchMatch> replacing = [.. found.Replaceable.Where(m => !readOnly.Any(r => r.Path == m.Path))];
         if (replacing.Count == 0)
         {
-            status.Text = WindowWords.NothingReplacedLeft(left ?? Words.Verbatim(string.Empty)).Shown;
+            status.Text = WindowWords.NothingReplacedLeft(left ?? Words.Verbatim(string.Empty));
             return;
         }
         Words what = FilesReplaced.Said(replacing);
@@ -261,7 +261,7 @@ public partial class MainWindow
             IReadOnlyList<SearchMatch> replaced = done.Replaced(found.Matches);
             Words? refused = done.NotReplaced(Path.GetFileName);
             status.Text = ((IEnumerable<Words>)[replaced.Count > 0 ? WindowWords.Replaced(FilesReplaced.Said(replaced)) : WindowWords.NothingReplaced, .. done.Converted,
-                .. refused is null ? [] : new[] { refused }]).Aggregate(Clauses.Then).Shown;
+                .. refused is null ? [] : new[] { refused }]).Aggregate(Clauses.Then);
             await popup.SearchAsync();
         }
     }
@@ -352,7 +352,7 @@ public partial class MainWindow
                     written.Add((write.Path, write.Converted));
                 }
             }
-            unlanded = await EditorArea.LandedAsync(written.Select(w => w.Path), waiting => status.Text = waiting.Shown);
+            unlanded = await EditorArea.LandedAsync(written.Select(w => w.Path), waiting => status.Text = waiting);
             foreach ((string path, _) in unlanded)
             {
                 recording.Unwritten(path);

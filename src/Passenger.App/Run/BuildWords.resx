@@ -288,4 +288,12 @@
     <value>Makes {images} in the engine on this machine</value>
     <comment>Publish's line for a container image made in this machine's engine.</comment>
   </data>
+  <data name="PublishCommand" xml:space="preserve">
+    <value>Publish {name}</value>
+    <comment>The name Undo and Local History give the files an AppHost's publish wrote into the open folder; {name} is the AppHost's.</comment>
+  </data>
+  <data name="WindowWritesNoFiles" xml:space="preserve">
+    <value>this window writes no files</value>
+    <comment>Why an AppHost's publish's files were not written: the build runs in no window that writes files (after FilesUnwritten's colon).</comment>
+  </data>
 </root>

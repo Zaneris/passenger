@@ -1295,4 +1295,12 @@
     <value>Yes</value>
     <comment>Hot Reload's answer: restart now.</comment>
   </data>
+  <data name="RestartingToApplyLine" xml:space="preserve">
+    <value>Hot Reload: Restarting application to apply changes…</value>
+    <comment>The debugged program's console as it restarts for edits Hot Reload could not apply.</comment>
+  </data>
+  <data name="EditAt" xml:space="preserve">
+    <value>{edit} ({place})</value>
+    <comment>An edit Hot Reload could not take, as the status bar names it: Roslyn's words (or Passenger's) and its file and line.</comment>
+  </data>
 </root>

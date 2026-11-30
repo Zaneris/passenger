@@ -231,8 +231,8 @@ public partial class MainWindow : IdeWindow
         Editors.ForEachEditor(editor => editor.VimCommandLineEnd = () => status.EndIn(editor));
         Editors.ForEachEditor(editor => editor.VimRegisters = vimRegisters);
         Editors.ForEachEditor(FollowVim);
-        Editors.SaveFailed += (_, problem) => status.Text = problem.Shown;
-        Editors.OpenFailed += (_, problem) => status.Text = problem.Shown;
+        Editors.SaveFailed += (_, problem) => status.Text = problem;
+        Editors.OpenFailed += (_, problem) => status.Text = problem;
         Editors.Refused += (_, problem) => Say(problem);
         Editors.Opened += (_, document) => session.Attach(document);
         Editors.Opened += (_, document) => document.EnsuresFinalLineBreak = () => settings.EnsureFinalLineBreak;
@@ -253,7 +253,7 @@ public partial class MainWindow : IdeWindow
             return editor == Editors.CodeEditor && actions.WhyNot(action, context) is null && Request(action, context);
         });
         Editors.ForEachEditor(editor => editor.CaretLimitReached += (_, _) =>
-            status.Text = WindowWords.TooManyCarets(SelectionSet.MaxCount).Shown);
+            status.Text = WindowWords.TooManyCarets(SelectionSet.MaxCount));
         Editors.ForEachGutter(gutter =>
         {
             CodeEditor editor = gutter.Editor;
@@ -320,7 +320,7 @@ public partial class MainWindow : IdeWindow
             Projects = () => session.Workspace?.Projects ?? [],
         };
         assist.Navigate += (_, target) => NavigateTo(target.Path, target.Position);
-        assist.Message += (_, message) => status.Text = message.Shown;
+        assist.Message += (_, message) => status.Text = message;
         assist.Browse += (_, page) => Browse(page);
         assist.FollowLink += (_, target) => OpenLink((ToolWindows.LinkTarget)target);
         assist.FollowKeys = () => actions?.ShortcutsShown(AppActions.GoToDeclaration);
@@ -338,7 +338,7 @@ public partial class MainWindow : IdeWindow
         // Once the window has drawn, so its first frame waits for none of it.
         Opened += (_, _) => Dispatcher.UIThread.Post(assist.LayOutAhead, DispatcherPriority.Background);
         usages =new UsageHighlighting(Editors, () => session.CSharp);
-        usages.Message += (_, message) => status.Text = message.Shown;
+        usages.Message += (_, message) => status.Text = message;
         Bottom.Problems.Chosen += (_, problem) =>
         {
             if (problem.Path is { } path)
@@ -488,7 +488,7 @@ public partial class MainWindow : IdeWindow
         string full = PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
         if (Editors.Open(full) is { } problem)
         {
-            status.Text = problem.Shown;
+            status.Text = problem;
             return problem;
         }
         session.Opened(full);
@@ -729,7 +729,10 @@ public partial class MainWindow : IdeWindow
 
     /// <summary>The status bar's text, which says what the last action came to, for the person. What an operation came to
     /// is its own answer (a build's outcome, a commit's), never this, which anything may have replaced since.</summary>
-    public string? Status => status.Text;
+    public string? Status => status.Shown;
+
+    /// <summary>The status bar's words as an agent reads them, in English.</summary>
+    public string? StatusEnglish => status.Text?.English;
 
     /// <summary>What the status bar's language widget says: the file's language, and what its language server is waiting
     /// on or runs (C# loading, no Node.js, the TypeScript in use).</summary>
@@ -1257,7 +1260,7 @@ public partial class MainWindow : IdeWindow
         Explorer.ShowProjectAgain(project);
         session.Configurations.Configure(Projects);
         Words done = unloaded ? WindowWords.ProjectUnloaded(Path.GetFileNameWithoutExtension(project)) : WindowWords.ProjectReloaded(Path.GetFileNameWithoutExtension(project));
-        status.Text = done.Shown;
+        status.Text = done;
         ActionWork.Tell(true, done);
         FindTests();
         ShowSolutionProblems();

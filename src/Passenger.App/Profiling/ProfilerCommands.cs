@@ -34,7 +34,7 @@ public sealed record ProfilerParts(
     Func<Task<DotnetProcess?>> ChooseInContainer,
     Func<DotnetProcess, ContainerPaths, Action<Words>, CancellationToken, Task<(DotnetProcess Target, ProfilePlace Place)>> InContainer,
     Action<string> ShowInFileManager,
-    Func<string, string, string, Task<bool>> Confirm,
+    Func<Words, Words, Words, Task<bool>> Confirm,
     Func<RunConfiguration, string?, Task<Words?>>? ProfileAspire = null,
     Func<string, System.Diagnostics.ProcessStartInfo, Task<TerminalRun>>? InTerminal = null);
 
@@ -1179,7 +1179,7 @@ public sealed class ProfilerCommands
             }
             catch (DumpIntoOutputException only) when (!run.HasExited)
             {
-                if (ask && !await parts.Confirm("Get Memory Snapshot", $"{only.Message}. Take it anyway?", "Take Snapshot"))
+                if (ask && !await parts.Confirm(ProfilingWords.GetMemorySnapshot, ProfilingWords.TakeIntoOutputAsked(only.Message), ProfilingWords.TakeSnapshotAnswer))
                 {
                     Words declined = ProfilingWords.HeapDeclined(name);
                     parts.Say(declined);

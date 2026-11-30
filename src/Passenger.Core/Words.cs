@@ -89,6 +89,12 @@ public sealed class Words : IEquatable<Words>
 
     private static string Upper(string text, CultureInfo culture) => text.Length == 0 ? text : string.Concat(text[..1].ToUpper(culture), text[1..]);
 
+    /// <summary>These words with their first letter in lower case as each language writes it: a sentence said as a clause
+    /// after another (a note after what a search found).</summary>
+    public Words Uncapitalized() => IsVerbatim ? new(Lower(name, CultureInfo.InvariantCulture)) : new(new SaidUncapitalized(this));
+
+    private static string Lower(string text, CultureInfo culture) => text.Length == 0 ? text : string.Concat(text[..1].ToLower(culture), text[1..]);
+
     /// <summary>The words in <paramref name="language"/>, the pseudo-locale's accented but not yet lengthened and bracketed.</summary>
     private string Unpadded(UiLanguage language)
     {
@@ -119,6 +125,13 @@ public sealed class Words : IEquatable<Words>
         public string In(UiLanguage language) => Upper(Clause.Unpadded(language), language.Formats);
 
         public KeptSaid Keep() => new("capitalized", Items: [Clause.Keep()]);
+    }
+
+    private sealed record SaidUncapitalized(Words Sentence) : ISaid
+    {
+        public string In(UiLanguage language) => Lower(Sentence.Unpadded(language), language.Formats);
+
+        public KeptSaid Keep() => new("uncapitalized", Items: [Sentence.Keep()]);
     }
 
     public override string ToString() => Shown;
@@ -183,6 +196,7 @@ public sealed class Words : IEquatable<Words>
             ("either", _) => Plural.Either(items),
             ("trimmed", _) when items.Count == 1 && said.Ending is { Length: 1 } ending => items[0].TrimmedEnd(ending[0]),
             ("capitalized", _) when items.Count == 1 => items[0].Capitalized(),
+            ("uncapitalized", _) when items.Count == 1 => items[0].Uncapitalized(),
             _ => null,
         };
     }

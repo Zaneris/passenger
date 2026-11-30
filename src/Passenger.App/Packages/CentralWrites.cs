@@ -145,8 +145,8 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
             if (props is null)
             {
                 FileText had = FileText.Load(project) ?? throw new NotTextFile(project);
-                (string? text, string? why) = ProjectEdits.WithFrameworkPackage(had.Text, id, version, overriding: false, frameworks);
-                return text is null ? Refusing(PackagesWords.CannotTake(Words.Verbatim(Path.GetFileName(project)), Words.Verbatim(id), Words.Verbatim(why ?? string.Empty)))
+                (string? text, Words? why) = ProjectEdits.WithFrameworkPackage(had.Text, id, version, overriding: false, frameworks);
+                return text is null ? Refusing(PackagesWords.CannotTake(Words.Verbatim(Path.GetFileName(project)), Words.Verbatim(id), why ?? Words.Verbatim(string.Empty)))
                     : new CentralWrites(new Dictionary<string, (FileText, string)>(PathNames.Comparer) { [project] = (had, text) }, null);
             }
             if (insight is null)
@@ -160,10 +160,10 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
             {
                 return Refusing(PackagesWords.CentralBelow(Words.Verbatim(id), Words.Verbatim(central.Version), Words.Verbatim(version)));
             }
-            (string? moved, string? refused) = ProjectEdits.WithFrameworkPackage(writer.Text(project), id, overriding ? version : null, overriding, frameworks);
+            (string? moved, Words? refused) = ProjectEdits.WithFrameworkPackage(writer.Text(project), id, overriding ? version : null, overriding, frameworks);
             if (moved is null)
             {
-                return Refusing(PackagesWords.CannotTake(Words.Verbatim(Path.GetFileName(project)), Words.Verbatim(id), Words.Verbatim(refused ?? string.Empty)));
+                return Refusing(PackagesWords.CannotTake(Words.Verbatim(Path.GetFileName(project)), Words.Verbatim(id), refused ?? Words.Verbatim(string.Empty)));
             }
             writer.Set(project, moved);
             if (!held)
@@ -220,11 +220,11 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
             {
                 return PackagesWords.PropertyUnset(Words.Verbatim(id), Words.Verbatim(name));
             }
-            (string? text, string? why) = ProjectEdits.WithPropertyAt(Text(place.Path), name, place.Line, version);
+            (string? text, Words? why) = ProjectEdits.WithPropertyAt(Text(place.Path), name, place.Line, version);
             if (text is null)
             {
                 return PackagesWords.PropertyElsewhere(Words.Verbatim(id), Words.Verbatim(name), Words.Verbatim(Path.GetFileName(place.Path)),
-                    Words.Verbatim(place.Line.ToString(CultureInfo.InvariantCulture)), Words.Verbatim(why ?? string.Empty));
+                    Words.Verbatim(place.Line.ToString(CultureInfo.InvariantCulture)), why ?? Words.Verbatim(string.Empty));
             }
             Set(place.Path, text);
             properties[name] = (id, version);

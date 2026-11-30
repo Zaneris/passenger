@@ -182,7 +182,7 @@ public partial class MainWindow
     {
         if (WhyNotOn(id, aim) is { } why)
         {
-            status.Text = why.Shown;
+            status.Text = why;
             return why;
         }
         if (aim is { Elsewhere: int program, Resource: { } elsewhere })
@@ -263,7 +263,7 @@ public partial class MainWindow
         if (buildRun.ServiceOfRun(service) is not ({ } running, null))
         {
             Words why = buildRun.ServiceOfRun(service).WhyNot!;
-            status.Text = why.Shown;
+            status.Text = why;
             return Task.FromResult<Words?>(why);
         }
         return id switch

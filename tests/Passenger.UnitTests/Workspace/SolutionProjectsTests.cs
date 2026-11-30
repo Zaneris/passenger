@@ -34,7 +34,7 @@ public sealed class SolutionProjectsTests : IDisposable
     private void A_project_of_a_name_its_solution_folder_holds_already_is_refused_and_the_file_left_as_it_was(string? folder, string project, string where)
     {
         string solution = Write("Shop.slnx", Solution);
-        string? problem = SolutionEdits.AddProject(solution, folder, At(project));
+        string? problem = SolutionEdits.AddProject(solution, folder, At(project))?.English;
         string name = Path.GetFileNameWithoutExtension(project);
         Assert.True(problem is not null && problem.Contains($"A project named {name} is in {where} already", StringComparison.Ordinal)
             && problem.Contains("another solution folder", StringComparison.Ordinal),

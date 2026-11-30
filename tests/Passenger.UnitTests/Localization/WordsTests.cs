@@ -45,6 +45,7 @@ public class WordsTests
             ("words whose key is gone, as their English", Words.Of(kept with { Key = "Gone" }, home).In(canada), said.English),
             ("words given other arguments, as their English", Words.Of(kept with { Arguments = [] }, home).In(canada), said.English),
             ("a name, as written", Words.Of(Words.Verbatim("Api").Keep(), home).In(canada), "Api"),
+            ("a sentence as a clause, in French", Words.Of(said.Uncapitalized().Keep(), home).In(canada), said.Uncapitalized().In(canada)),
             ("a list of a while and a size, in French", Words.Of(Patterned(), home).In(canada),
                 Plural.Listed([Durations.Words(TimeSpan.FromSeconds(90)), Sizes.Words(1536)]).In(canada)),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
@@ -121,6 +122,8 @@ public class WordsTests
             ("words without their dots, in French", TestWords.AsksMore.TrimmedEnd('…').In(canada), "Renommer"),
             ("a clause as a sentence, verbatim", ((Words)"it ended").Capitalized().English, "It ended"),
             ("a clause as a sentence, in French", TestWords.NotAProject("api").Capitalized().In(canada), "Api n'est pas un projet"),
+            ("a sentence as a clause, verbatim", ((Words)"Without it").Uncapitalized().English, "without it"),
+            ("a sentence as a clause, in French", TestWords.NotAProject("Api").Uncapitalized().In(canada), "api n'est pas un projet"),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
     }
 

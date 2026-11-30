@@ -41,7 +41,7 @@ public partial class MainWindow
                 IdeErrors.Observe(WorkingAsync(AppActions.ApplyHotReloadChanges, DebuggingWords.SavingGameScripts, async () =>
                 {
                     Words saved = await SaveGameScriptsAsync(unsaved);
-                    status.Text = saved.Shown;
+                    status.Text = saved;
                     return (true, saved);
                 }));
             }
@@ -248,11 +248,11 @@ public partial class MainWindow
         if (await Editors.SaveAllLandedAsync(null, CancellationToken.None) is { } unsaved)
         {
             savedForWatch = DebuggingWords.HotReloadUnsaved(unsaved);
-            status.Text = savedForWatch.Shown;
+            status.Text = savedForWatch;
             return null;
         }
         savedForWatch = DebuggingWords.SavedForWatch;
-        status.Text = savedForWatch.Shown;
+        status.Text = savedForWatch;
         ProjectSession current = session;
         ProcessRunner run = current.Runner;
         TaskCompletionSource said = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -535,8 +535,8 @@ public partial class MainWindow
                 return false;
             }
         }
-        status.Text = DebuggingWords.RestartingToApply.Shown;
-        tab.Console.Append("Hot Reload: Restarting application to apply changes…\n");
+        status.Text = DebuggingWords.RestartingToApply;
+        tab.Console.Append($"{DebuggingWords.RestartingToApplyLine.Shown}\n");
         if (tab.RestartFor is { } restart)
         {
             bool restarted = await restart(outcome);
@@ -551,7 +551,7 @@ public partial class MainWindow
         LastHotReloadRestart = took.Elapsed;
         if (refused is not null)
         {
-            status.Text = DebuggingWords.NotRestartedToApply(refused).Shown;
+            status.Text = DebuggingWords.NotRestartedToApply(refused);
             return false;
         }
         // The restart's build took Problems to its own tab; the edits that needed the restart are what to see.

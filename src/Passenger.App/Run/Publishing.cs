@@ -155,37 +155,37 @@ public static partial class PublishProfiles
     /// <summary>Why a project is not offered to publish, as Publish… greys it: a test project, a library that does not ask to
     /// be published, one that says IsPublishable false, a Windows desktop app off Windows, or one not read yet or that did
     /// not evaluate; null when it is.</summary>
-    public static string? WhyNot(ProjectModel project)
+    public static Words? WhyNot(ProjectModel project)
     {
         string name = System.IO.Path.GetFileNameWithoutExtension(project.Path);
         if (!project.Exists)
         {
-            return $"{name} is not on disk";
+            return LaunchWords.PublishNotOnDisk(name);
         }
         if (project.Problem is { } problem)
         {
-            return $"{name} did not load: {problem}";
+            return LaunchWords.PublishDidNotLoad(name, problem);
         }
         if (!project.IsEvaluated)
         {
-            return $"{name} is still being read";
+            return LaunchWords.PublishStillRead(name);
         }
         if (project.IsTestProject)
         {
-            return $"{name} is a test project, which is run rather than published";
+            return LaunchWords.PublishTestProject(name);
         }
         string? publishable = project.Property(CarriedProperties.IsPublishable);
         if (string.Equals(publishable, "false", StringComparison.OrdinalIgnoreCase))
         {
-            return $"{name} sets IsPublishable to false";
+            return LaunchWords.PublishNotPublishable(name);
         }
         if (!project.IsRunnable && !string.Equals(project.OwnProperty(CarriedProperties.IsPublishable), "true", StringComparison.OrdinalIgnoreCase))
         {
-            return $"{name} is a library: set IsPublishable to true in it to publish it";
+            return LaunchWords.PublishLibrary(name);
         }
         if (project.WindowsOnly is [(_, string desktop), ..])
         {
-            return $"{name} is a {desktop} app, which Passenger publishes only on Windows";
+            return LaunchWords.PublishWindowsOnly(name, desktop);
         }
         return null;
     }

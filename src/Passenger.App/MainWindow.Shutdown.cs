@@ -106,7 +106,7 @@ public partial class MainWindow
         if (!Autosave())
         {
             Words unsaved = WindowWords.SolutionNotClosedUnsaved;
-            status.Text = unsaved.Shown;
+            status.Text = unsaved;
             return unsaved;
         }
         Remember(AskedAt());
@@ -118,7 +118,7 @@ public partial class MainWindow
         if (!LeaveFolder())
         {
             Words open = WindowWords.SolutionNotClosed;
-            status.Text = open.Shown;
+            status.Text = open;
             return open;
         }
         EndSession();

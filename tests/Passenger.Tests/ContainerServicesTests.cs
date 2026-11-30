@@ -270,7 +270,7 @@ public sealed class ContainerServicesTests(ContainerRunDebuggingTests.Tools tool
                 $"{r.From}'s request reached {r.Route?.Project ?? "no route"}"));
 
             Passenger.Roslyn.Extension.WebRoute webRoute = window.Session.Routes.All.Single(r => r.Project.Contains("Web", StringComparison.Ordinal) && r.Template == "/");
-            Task<string?> sent = window.SendRouteAsync(webRoute);
+            Task<Words?> sent = window.SendRouteAsync(webRoute);
             Ui.WaitFor(() => sent.IsCompleted && window.Endpoints.Response.Response is not null, "web's answer to the route's request", TimeSpan.FromMinutes(1));
             Assert.Null(Ui.Await(sent, "the route's request to be sent"));
             Assert.True(window.Endpoints.Response.Passed, $"web's route did not answer from its container: {window.Endpoints.Response.Summary}");

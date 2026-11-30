@@ -168,7 +168,7 @@ public sealed class DependencyMapView : DockPanel
     public event EventHandler<MapNode>? GoToRequested;
 
     /// <summary>A level could not be read, and why, for the status bar.</summary>
-    public event EventHandler<string>? Failed;
+    public event EventHandler<Core.Words>? Failed;
 
     /// <summary>What the map knows.</summary>
     public MapGraph Graph => graph;
@@ -375,7 +375,7 @@ public sealed class DependencyMapView : DockPanel
             {
                 Say(why);
             }
-            Failed?.Invoke(this, why.Shown);
+            Failed?.Invoke(this, why);
             return false;
         }
         finally

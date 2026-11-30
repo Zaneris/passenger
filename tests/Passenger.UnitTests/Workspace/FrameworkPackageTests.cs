@@ -18,7 +18,7 @@ public class FrameworkPackageTests
     public void A_package_referenced_in_some_frameworks_alone_goes_in_each_frameworks_own_item_group() => Cases.All(
         ("a framework with no group of its own gets one after the last group of references", () =>
         {
-            (string? text, string? why) = ProjectEdits.WithFrameworkPackage(Project, "Passenger.Vulnerable", "1.0.1", overriding: false, ["net10.0"]);
+            (string? text, Passenger.Core.Words? why) = ProjectEdits.WithFrameworkPackage(Project, "Passenger.Vulnerable", "1.0.1", overriding: false, ["net10.0"]);
             Assert.Null(why);
             Assert.Equal(Project.Replace("<PackageReference Include=\"Passenger.Other\" Version=\"2.0.0\" />\r\n  </ItemGroup>\r\n",
                 "<PackageReference Include=\"Passenger.Other\" Version=\"2.0.0\" />\r\n  </ItemGroup>\r\n"
@@ -39,8 +39,8 @@ public class FrameworkPackageTests
             (string? overriding, _) = ProjectEdits.WithFrameworkPackage(Project, "Passenger.Vulnerable", "1.0.1", overriding: true, ["net9.0"]);
             Assert.Contains("<PackageReference Include=\"Passenger.Vulnerable\" VersionOverride=\"1.0.1\" />", overriding, StringComparison.Ordinal);
             Assert.Equal((null, "it references passenger.vulnerable for net11.0 already"),
-                ProjectEdits.WithFrameworkPackage(Project, "passenger.vulnerable", "1.0.1", overriding: false, ["net11.0"]));
-            Assert.Equal((null, "the project does not read as XML"), ProjectEdits.WithFrameworkPackage("<Project><ItemGroup", "Passenger.Vulnerable", "1.0.1", false, ["net10.0"]));
+                English(ProjectEdits.WithFrameworkPackage(Project, "passenger.vulnerable", "1.0.1", overriding: false, ["net11.0"])));
+            Assert.Equal((null, "the project does not read as XML"), English(ProjectEdits.WithFrameworkPackage("<Project><ItemGroup", "Passenger.Vulnerable", "1.0.1", false, ["net10.0"])));
         }),
         ("a project with no references takes each framework's group before its end", () =>
         {
@@ -50,4 +50,6 @@ public class FrameworkPackageTests
                 + "  <ItemGroup Condition=\"'$(TargetFramework)' == 'net10.0'\">\n    <PackageReference Include=\"Passenger.Vulnerable\" Version=\"1.0.1\" />\n  </ItemGroup>\n</Project>\n", text);
         }));
 
+    /// <summary>An edit's text and why not, the why as its English.</summary>
+    private static (string? Text, string? Why) English((string? Text, Passenger.Core.Words? Why) made) => (made.Text, made.Why?.English);
 }

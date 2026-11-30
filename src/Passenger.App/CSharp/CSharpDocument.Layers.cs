@@ -1,4 +1,5 @@
 using Passenger.App.DependencyMap;
+using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
@@ -31,13 +32,18 @@ public sealed partial class CSharpDocument
             // The file's other findings stand; the rules are checked again at its next pull.
             return [];
         }
-        return [.. broken.Select(b => new Diagnostic
+        return [.. broken.Select(b =>
         {
-            Range = new LspRange(new LspPosition(b.Start.Line, b.Start.Character), new LspPosition(b.End.Line, b.End.Character)),
-            Severity = DiagnosticSeverity.Warning,
-            Source = LayersDiagnosticSource,
-            Message = LayersFile.Said(rules, b.From, b.To, b.Used),
-            Data = DataOf(new LayerMark(b.From, b.To)),
+            Words said = LayersFile.Said(rules, b.From, b.To, b.Used);
+            return new Diagnostic
+            {
+                Range = new LspRange(new LspPosition(b.Start.Line, b.Start.Character), new LspPosition(b.End.Line, b.End.Character)),
+                Severity = DiagnosticSeverity.Warning,
+                Source = LayersDiagnosticSource,
+                Message = said.English,
+                Worded = said,
+                Data = DataOf(new LayerMark(b.From, b.To)),
+            };
         })];
     }
 

@@ -16,4 +16,108 @@
     <value>{desktop, select, wpf {WPF runs} forms {Windows Forms runs} other {WPF and Windows Forms run}} only on Windows</value>
     <comment>Why a project's program cannot run here: the Windows desktop UI it uses (wpf: WPF, forms: Windows Forms, other: both), after its name and "cannot run here:".</comment>
   </data>
+  <data name="FilterCannotKeep" xml:space="preserve">
+    <value>{filter} cannot keep {project}: {why}</value>
+    <comment>Why a solution filter's list did not take a project: the JSON edit's own words.</comment>
+  </data>
+  <data name="FilterCannotLetGo" xml:space="preserve">
+    <value>{filter} cannot let go of {project}: {why}</value>
+    <comment>Why a solution filter's list did not drop a project: the JSON edit's own words.</comment>
+  </data>
+  <data name="NameNeeded" xml:space="preserve">
+    <value>A name is needed</value>
+    <comment>Why a solution folder was not made or renamed: no name was given.</comment>
+  </data>
+  <data name="NotFolderName" xml:space="preserve">
+    <value>{name} is not a solution folder name</value>
+    <comment>Why a solution folder was not made or renamed: the name holds a character Visual Studio refuses, or is . or ..</comment>
+  </data>
+  <data name="NotAFilter" xml:space="preserve">
+    <value>{file} does not read as a solution filter</value>
+    <comment>Why a solution filter was not changed: it does not read.</comment>
+  </data>
+  <data name="NoSolutionFolder" xml:space="preserve">
+    <value>The solution has no folder {folder}</value>
+    <comment>Why a solution's file was not changed: the solution folder named is not there.</comment>
+  </data>
+  <data name="AlreadyThere" xml:space="preserve">
+    <value>{name} is already there</value>
+    <comment>Why a solution folder was not made or renamed: one of that name is there.</comment>
+  </data>
+  <data name="AlreadyInSolution" xml:space="preserve">
+    <value>{project} is already in the solution</value>
+    <comment>Why a project was not put in a solution: it is in it.</comment>
+  </data>
+  <data name="NotInSolution" xml:space="preserve">
+    <value>{project} is not in the solution</value>
+    <comment>Why a project was not taken out of a solution: it is not in it.</comment>
+  </data>
+  <data name="AlreadyInFolder" xml:space="preserve">
+    <value>{file} is already in {folder}</value>
+    <comment>Why a file was not put in a solution folder: it is in it.</comment>
+  </data>
+  <data name="NotInFolder" xml:space="preserve">
+    <value>{file} is not in {folder}</value>
+    <comment>Why a file was not taken out of a solution folder: it is not in it.</comment>
+  </data>
+  <data name="NamedAtTop" xml:space="preserve">
+    <value>A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</value>
+    <comment>Why a project was not put at a .slnx solution's top: another of its file name is there.</comment>
+  </data>
+  <data name="NamedInFolder" xml:space="preserve">
+    <value>A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</value>
+    <comment>Why a project was not put in a .slnx solution's folder: another of its file name is there.</comment>
+  </data>
+  <data name="AlreadyReferences" xml:space="preserve">
+    <value>{project} already references {referenced}</value>
+    <comment>Why a project reference or package was not added: the project references it.</comment>
+  </data>
+  <data name="ProjectNotXml" xml:space="preserve">
+    <value>the project does not read as XML</value>
+    <comment>Why a package was not added for some frameworks: the project file does not read.</comment>
+  </data>
+  <data name="ReferencesForAlready" xml:space="preserve">
+    <value>it references {package} for {framework} already</value>
+    <comment>Why a package was not added for some frameworks: a framework's group references it.</comment>
+  </data>
+  <data name="FileNotXml" xml:space="preserve">
+    <value>the file does not read as XML</value>
+    <comment>Why a property's value was not set where an element sets it: the file does not read.</comment>
+  </data>
+  <data name="NoGroupSetsAt" xml:space="preserve">
+    <value>no property group sets it at line {line}</value>
+    <comment>Why a property's value was not set where an element sets it: none sets it at that line.</comment>
+  </data>
+  <data name="SetUnderCondition" xml:space="preserve">
+    <value>it is set under a condition</value>
+    <comment>Why a property's value was not set where an element sets it: it is set under a condition.</comment>
+  </data>
+  <data name="SetAsNotVersion" xml:space="preserve">
+    <value>it is set as {value}, not a version</value>
+    <comment>Why a package's version was not set where an element sets it: it is written as more than a value.</comment>
+  </data>
+  <data name="SetAsNothing" xml:space="preserve">
+    <value>it is set as nothing, not a version</value>
+    <comment>Why a package's version was not set where an element sets it: it is empty.</comment>
+  </data>
+  <data name="DoesNotReference" xml:space="preserve">
+    <value>{project} does not reference {referenced}</value>
+    <comment>Why a project reference was not removed: the project does not have it.</comment>
+  </data>
+  <data name="ImportsAlready" xml:space="preserve">
+    <value>{project} imports {items} already</value>
+    <comment>Why a shared project's import was not added: the project imports it.</comment>
+  </data>
+  <data name="DoesNotImport" xml:space="preserve">
+    <value>{project} does not import {items}</value>
+    <comment>Why a shared project's import was not removed: the project does not import it.</comment>
+  </data>
+  <data name="NotXml" xml:space="preserve">
+    <value>{file} does not read as XML</value>
+    <comment>Why a project file was not changed: it does not read.</comment>
+  </data>
+  <data name="NotProjectFile" xml:space="preserve">
+    <value>{file} is not a project file</value>
+    <comment>Why a project file was not changed: its root is no Project element.</comment>
+  </data>
 </root>

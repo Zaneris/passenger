@@ -324,7 +324,7 @@ public sealed class HistoryTab : DockPanel
             return;
         }
         Words right = document is not null ? HistoryWords.Current : HistoryWords.FileGone;
-        DiffView view = host.Diffs.ForFile(System.IO.Path.GetFileName(path), diff, mine, document, ((version is null ? HistoryWords.FileGone : title).Shown, right.Shown), path, path,
+        DiffView view = host.Diffs.ForFile(System.IO.Path.GetFileName(path), diff, mine, document, (version is null ? HistoryWords.FileGone : title, right), path, path,
             version is null ? MergeSide.Left : document is null ? MergeSide.Right : null);
         diffHost.Content = view;
         shownDiff = (set, path, version);

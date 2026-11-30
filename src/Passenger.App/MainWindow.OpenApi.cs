@@ -74,7 +74,7 @@ public partial class MainWindow
             Words? Told(bool succeeded, Words said)
             {
                 working.Tell(succeeded, said);
-                status.Text = said.Shown;
+                status.Text = said;
                 return succeeded ? null : said;
             }
         }
@@ -124,7 +124,7 @@ public partial class MainWindow
             if (await dialog.ShowDialog<bool>(this) && dialog.Document is { } document && session == current && !current.IsEnded)
             {
                 current.OpenApiNames.Name(project, document);
-                status.Text = WindowWords.HeldToOpenApi(name, document).Shown;
+                status.Text = WindowWords.HeldToOpenApi(name, document);
             }
         }
         finally

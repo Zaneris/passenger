@@ -77,7 +77,7 @@ public partial class MainWindow
         }
         if (deletes.Count > 0 && await TrashAsync(deletes, made) is not [])
         {
-            return Told(false, VcsWords.DidNotTakeVersion(what, version, await made.TakenBackAsync(status.Text is { } shown ? Words.Verbatim(shown) : VcsWords.NoTrashMove)));
+            return Told(false, VcsWords.DidNotTakeVersion(what, version, await made.TakenBackAsync(status.Text ?? VcsWords.NoTrashMove)));
         }
         IReadOnlyList<Words> taken = Words.Names(writes.Select(w => Path.GetFileName(w.Path)));
         IReadOnlyList<Words> trashed = Words.Names(deletes.Select(Path.GetFileName).OfType<string>());
@@ -90,7 +90,7 @@ public partial class MainWindow
 
         VcsOutcome Told(bool succeeded, Words message)
         {
-            status.Text = message.Shown;
+            status.Text = message;
             ActionWork.Tell(succeeded, message);
             return new VcsOutcome(succeeded, message);
         }

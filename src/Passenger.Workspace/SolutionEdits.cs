@@ -14,27 +14,27 @@ namespace Passenger.Workspace;
 /// throws.</summary>
 public static class SolutionEdits
 {
-    public static string? AddFolder(string solution, string? parent, string name) =>
+    public static Words? AddFolder(string solution, string? parent, string name) =>
         InvalidFolderName(name) ?? Edit(solution, file => file.AddFolder(parent, name));
 
-    public static string? RenameFolder(string solution, string folder, string name) =>
+    public static Words? RenameFolder(string solution, string folder, string name) =>
         InvalidFolderName(name) ?? Edit(solution, file => file.RenameFolder(folder, name));
 
     /// <summary>Takes a folder out with every folder, project and file under it; their files stay on disk.</summary>
-    public static string? RemoveFolder(string solution, string folder) => Edit(solution, file => file.RemoveFolder(folder));
+    public static Words? RemoveFolder(string solution, string folder) => Edit(solution, file => file.RemoveFolder(folder));
 
     /// <summary>Puts a project (a canonical path) in a folder, or at the solution's top with none.</summary>
-    public static string? AddProject(string solution, string? folder, string project) =>
+    public static Words? AddProject(string solution, string? folder, string project) =>
         Edit(solution, file => file.AddProject(folder, project));
 
-    public static string? RemoveProject(string solution, string project) => Edit(solution, file => file.RemoveProject(project));
+    public static Words? RemoveProject(string solution, string project) => Edit(solution, file => file.RemoveProject(project));
 
     /// <summary>Puts a project of the solution (a canonical path) in a solution filter's list of those it keeps, from the
     /// solution's folder with the separator the list's first is written with (a backslash, as dotnet sln writes it, when
     /// it has none), the rest of the file as it was; a <paramref name="copy"/> given holds the filter's text in its place
     /// (a change prepared apart), its paths still taken from where the filter is. Null once the filter keeps it, else why
     /// not.</summary>
-    public static string? AddToFilter(string filter, string project, string? copy = null) =>
+    public static Words? AddToFilter(string filter, string project, string? copy = null) =>
         EditFilter(filter, copy ?? filter, filter, (text, read) =>
         {
             if (read.Projects.Contains(project))
@@ -43,12 +43,12 @@ public static class SolutionEdits
             }
             string relative = Written(Path.GetRelativePath(Path.GetDirectoryName(read.Solution)!, project), FirstListed(text));
             (string? added, string? problem) = JsonText.AddToArray(text, Listed, JsonValue.Create(relative));
-            return (added, added is null ? $"{Path.GetFileName(filter)} cannot keep {Path.GetFileNameWithoutExtension(project)}: {problem}" : null);
+            return (added, added is null ? ProjectWords.FilterCannotKeep(Path.GetFileName(filter), Path.GetFileNameWithoutExtension(project), problem ?? string.Empty) : null);
         }).Problem;
 
     /// <summary>Takes projects of the solution (canonical paths) out of a solution filter's list, each with its line, the
     /// rest of the file as it was. Null once the filter keeps none of them, else why not.</summary>
-    public static string? RemoveFromFilter(string filter, IReadOnlyCollection<string> projects)
+    public static Words? RemoveFromFilter(string filter, IReadOnlyCollection<string> projects)
     {
         HashSet<string> going = new(projects, PathNames.Comparer);
         return EditFilter(filter, filter, filter, (text, read) =>
@@ -56,7 +56,7 @@ public static class SolutionEdits
             string root = Path.GetDirectoryName(read.Solution)!;
             (string? kept, string? problem) = JsonText.ChangeItems(text, Listed, item =>
                 item is JsonValue value && value.TryGetValue(out string? written) && going.Contains(SolutionFilter.Named(written, root)) ? null : item);
-            return (kept, kept is null ? $"{Path.GetFileName(filter)} cannot let go of {Path.GetFileNameWithoutExtension(projects.First())}: {problem}" : null);
+            return (kept, kept is null ? ProjectWords.FilterCannotLetGo(Path.GetFileName(filter), Path.GetFileNameWithoutExtension(projects.First()), problem ?? string.Empty) : null);
         }).Problem;
     }
 
@@ -80,11 +80,11 @@ public static class SolutionEdits
                     JsonValue.Create(Written(Path.GetRelativePath(Path.GetDirectoryName(filter)!, solution), named)));
                 if (renamed is null)
                 {
-                    return (null, unrenamed);
+                    return (null, Words.Verbatim(unrenamed ?? string.Empty));
                 }
                 text = renamed;
             }
-            return JsonText.ChangeItems(text, Listed, item =>
+            (string? Text, string? Problem) followed = JsonText.ChangeItems(text, Listed, item =>
             {
                 if (item is not JsonValue value || !value.TryGetValue(out string? written))
                 {
@@ -96,13 +96,14 @@ public static class SolutionEdits
                     ? item
                     : JsonValue.Create(Written(Path.GetRelativePath(after, moved), written));
             });
+            return (followed.Text, followed.Problem is { } problem ? Words.Verbatim(problem) : null);
         }).Changed;
     }
 
     /// <summary>Puts a file (a canonical path) in a folder, as a Solution Item.</summary>
-    public static string? AddFile(string solution, string folder, string path) => Edit(solution, file => file.AddFile(folder, path));
+    public static Words? AddFile(string solution, string folder, string path) => Edit(solution, file => file.AddFile(folder, path));
 
-    public static string? RemoveFile(string solution, string folder, string path) => Edit(solution, file => file.RemoveFile(folder, path));
+    public static Words? RemoveFile(string solution, string folder, string path) => Edit(solution, file => file.RemoveFile(folder, path));
 
     /// <summary>The solution following files and folders that moved or were renamed: each project and file it names
     /// names where it went, and a .sln's project named after its file takes the file's new name. Whether it changed.</summary>
@@ -118,9 +119,9 @@ public static class SolutionEdits
     }
 
     /// <summary>Why a name cannot be a solution folder's (Visual Studio refuses the same characters), or null.</summary>
-    public static string? InvalidFolderName(string name) =>
-        name.Trim().Length == 0 ? "A name is needed"
-        : name.Trim() is "." or ".." || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 ? $"{name} is not a solution folder name"
+    public static Words? InvalidFolderName(string name) =>
+        name.Trim().Length == 0 ? ProjectWords.NameNeeded
+        : name.Trim() is "." or ".." || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 ? ProjectWords.NotFolderName(name)
         : null;
 
     /// <summary>Where a solution filter lists the projects it keeps.</summary>
@@ -129,16 +130,16 @@ public static class SolutionEdits
     /// <summary>One change to a solution filter's file, or to the <paramref name="file"/> holding its text in its place, read
     /// as a save reads a file and as the filter at <paramref name="at"/> names its paths; written back only when the change
     /// made another text. Whether it did, else why not.</summary>
-    private static (bool Changed, string? Problem) EditFilter(string filter, string file, string at,
-        Func<string, SolutionFilter, (string? Text, string? Problem)> change)
+    private static (bool Changed, Words? Problem) EditFilter(string filter, string file, string at,
+        Func<string, SolutionFilter, (string? Text, Words? Problem)> change)
     {
         string name = Path.GetFileName(filter);
         FileText read = FileText.Load(file) ?? throw new IOException($"{name} is not a text file");
         if (SolutionFilter.Read(at, read.Text) is not { } listed)
         {
-            return (false, $"{name} does not read as a solution filter");
+            return (false, ProjectWords.NotAFilter(name));
         }
-        (string? text, string? problem) = change(read.Text, listed);
+        (string? text, Words? problem) = change(read.Text, listed);
         if (text is null || text == read.Text)
         {
             return (false, problem);
@@ -167,7 +168,7 @@ public static class SolutionEdits
         }
     }
 
-    private static string? Edit(string solution, Func<SolutionText, string?> change)
+    private static Words? Edit(string solution, Func<SolutionText, Words?> change)
     {
         SolutionText file = Open(solution);
         if (change(file) is { } problem)
@@ -202,13 +203,13 @@ public static class SolutionEdits
 
         protected string Text { get; }
 
-        public abstract string? AddFolder(string? parent, string name);
-        public abstract string? RenameFolder(string folder, string name);
-        public abstract string? RemoveFolder(string folder);
-        public abstract string? AddProject(string? folder, string project);
-        public abstract string? RemoveProject(string project);
-        public abstract string? AddFile(string folder, string path);
-        public abstract string? RemoveFile(string folder, string path);
+        public abstract Words? AddFolder(string? parent, string name);
+        public abstract Words? RenameFolder(string folder, string name);
+        public abstract Words? RemoveFolder(string folder);
+        public abstract Words? AddProject(string? folder, string project);
+        public abstract Words? RemoveProject(string project);
+        public abstract Words? AddFile(string folder, string path);
+        public abstract Words? RemoveFile(string folder, string path);
 
         /// <summary>Each path it names as <paramref name="moved"/> gives where that is now; whether one changed.</summary>
         public abstract bool Move(Func<string, string> moved);
@@ -250,7 +251,7 @@ public static class SolutionEdits
 
         protected static string NameOf(string project) => Path.GetFileNameWithoutExtension(project);
 
-        protected static string NoFolder(string folder) => $"The solution has no folder {folder.Trim('/')}";
+        protected static Words NoFolder(string folder) => ProjectWords.NoSolutionFolder(folder.Trim('/'));
     }
 
     /// <summary>A .sln, line by line, each line kept as it was read: a CRLF file's lines keep their '\r', and the lines
@@ -298,7 +299,7 @@ public static class SolutionEdits
             return Entries().Where(e => string.Equals(parents.GetValueOrDefault(e.Id), folder, StringComparison.OrdinalIgnoreCase));
         }
 
-        public override string? AddFolder(string? parent, string name)
+        public override Words? AddFolder(string? parent, string name)
         {
             SlnProject? into = parent is null ? null : Folder(parent);
             if (parent is not null && into is null)
@@ -307,7 +308,7 @@ public static class SolutionEdits
             }
             if (Children(into?.Id).Any(e => e.IsFolder && e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             {
-                return $"{name} is already there";
+                return ProjectWords.AlreadyThere(name);
             }
             string id = NewId();
             InsertEntry(SlnLines.FolderType, name, name, id);
@@ -318,7 +319,7 @@ public static class SolutionEdits
             return null;
         }
 
-        public override string? RenameFolder(string folder, string name)
+        public override Words? RenameFolder(string folder, string name)
         {
             if (Folder(folder) is not { } renamed)
             {
@@ -327,7 +328,7 @@ public static class SolutionEdits
             Dictionary<string, string> parents = Parents();
             if (Children(parents.GetValueOrDefault(renamed.Id)).Any(e => e.IsFolder && e.Id != renamed.Id && e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             {
-                return $"{name} is already there";
+                return ProjectWords.AlreadyThere(name);
             }
             Respell(renamed, name, name);
             return null;
@@ -368,7 +369,7 @@ public static class SolutionEdits
             return changed;
         }
 
-        public override string? RemoveFolder(string folder)
+        public override Words? RemoveFolder(string folder)
         {
             if (Folder(folder) is not { } removed)
             {
@@ -388,7 +389,7 @@ public static class SolutionEdits
             return null;
         }
 
-        public override string? AddProject(string? folder, string project)
+        public override Words? AddProject(string? folder, string project)
         {
             SlnProject? into = folder is null ? null : Folder(folder);
             if (folder is not null && into is null)
@@ -397,7 +398,7 @@ public static class SolutionEdits
             }
             if (Entries().Any(e => !e.IsFolder && Resolve(e.Path) == project))
             {
-                return $"{NameOf(project)} is already in the solution";
+                return ProjectWords.AlreadyInSolution(NameOf(project));
             }
             // A shared project keeps the id its items file shares, and builds in the projects importing it, never on its own.
             if (SharedProjects.Is(project))
@@ -441,17 +442,17 @@ public static class SolutionEdits
         private static string PlatformOf(string configuration, IReadOnlyList<string>? own) =>
             own is null ? "Any CPU" : PlatformFor(configuration.Split('|') is [_, { } named] ? named : "Any CPU", own);
 
-        public override string? RemoveProject(string project)
+        public override Words? RemoveProject(string project)
         {
             if (Entries().FirstOrDefault(e => !e.IsFolder && Resolve(e.Path) == project) is not { } removed)
             {
-                return $"{NameOf(project)} is not in the solution";
+                return ProjectWords.NotInSolution(NameOf(project));
             }
             RemoveEntries(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { removed.Id });
             return null;
         }
 
-        public override string? AddFile(string folder, string path)
+        public override Words? AddFile(string folder, string path)
         {
             if (Folder(folder) is not { } into)
             {
@@ -462,7 +463,7 @@ public static class SolutionEdits
             {
                 if (Enumerable.Range(items.Start + 1, items.End - items.Start - 1).Any(i => ItemPath(i) == path))
                 {
-                    return $"{Path.GetFileName(path)} is already in {into.Name}";
+                    return ProjectWords.AlreadyInFolder(Path.GetFileName(path), into.Name);
                 }
                 lines.Insert(items.End, $"\t\t{item} = {item}{cr}");
             }
@@ -473,7 +474,7 @@ public static class SolutionEdits
             return null;
         }
 
-        public override string? RemoveFile(string folder, string path)
+        public override Words? RemoveFile(string folder, string path)
         {
             if (Folder(folder) is not { } from)
             {
@@ -482,7 +483,7 @@ public static class SolutionEdits
             int line = Items(from) is { } listed ? Enumerable.Range(listed.Start + 1, listed.End - listed.Start - 1).FirstOrDefault(i => ItemPath(i) == path, -1) : -1;
             if (line < 0 || Items(from) is not { } items)
             {
-                return $"{Path.GetFileName(path)} is not in {from.Name}";
+                return ProjectWords.NotInFolder(Path.GetFileName(path), from.Name);
             }
             lines.RemoveAt(line);
             // A folder with no files left has no section for them, as Visual Studio writes one.
@@ -618,7 +619,7 @@ public static class SolutionEdits
         private bool Taken(string path, string? except = null) =>
             Folders().Any(f => f.Path.StartsWith(path, StringComparison.OrdinalIgnoreCase) && !(except is not null && f.Path.StartsWith(except, StringComparison.Ordinal)));
 
-        public override string? AddFolder(string? parent, string name)
+        public override Words? AddFolder(string? parent, string name)
         {
             if (parent is not null && !Has(parent))
             {
@@ -627,13 +628,13 @@ public static class SolutionEdits
             string path = $"{parent ?? "/"}{name}/";
             if (Taken(path))
             {
-                return $"{name} is already there";
+                return ProjectWords.AlreadyThere(name);
             }
             Element(path);
             return null;
         }
 
-        public override string? RenameFolder(string folder, string name)
+        public override Words? RenameFolder(string folder, string name)
         {
             if (!Has(folder))
             {
@@ -642,7 +643,7 @@ public static class SolutionEdits
             string renamed = $"{ParentOf(folder)}{name}/";
             if (Taken(renamed, except: folder))
             {
-                return $"{name} is already there";
+                return ProjectWords.AlreadyThere(name);
             }
             // A .slnx names each folder by its whole path, so the folders inside it are renamed too.
             xml.Apply([.. Folders().Where(f => f.Path.StartsWith(folder, StringComparison.Ordinal))
@@ -651,7 +652,7 @@ public static class SolutionEdits
             return null;
         }
 
-        public override string? RemoveFolder(string folder)
+        public override Words? RemoveFolder(string folder)
         {
             if (!Folders().Any(f => f.Path.StartsWith(folder, StringComparison.Ordinal)))
             {
@@ -664,7 +665,7 @@ public static class SolutionEdits
             return null;
         }
 
-        public override string? AddProject(string? folder, string project)
+        public override Words? AddProject(string? folder, string project)
         {
             if (folder is not null && !Has(folder))
             {
@@ -672,15 +673,14 @@ public static class SolutionEdits
             }
             if (Projects().Any(p => p.Path == project))
             {
-                return $"{NameOf(project)} is already in the solution";
+                return ProjectWords.AlreadyInSolution(NameOf(project));
             }
             // MSBuild refuses a .slnx whose folder holds two projects of one file name, whatever their letter case.
             XElement? holder = folder is null ? Solution : Folders().FirstOrDefault(f => f.Path == folder).Element;
             if (holder?.Elements().Any(e => e.Name.LocalName == "Project" && e.Attribute("Path") is { } path
                 && string.Equals(NameOf(Resolve(path.Value)), NameOf(project), StringComparison.OrdinalIgnoreCase)) == true)
             {
-                string where = folder is null ? "the solution's top" : $"the solution folder {folder.Trim('/').Split('/')[^1]}";
-                return $"A project named {NameOf(project)} is in {where} already, which can hold only one of a name: put it in another solution folder";
+                return folder is null ? ProjectWords.NamedAtTop(NameOf(project)) : ProjectWords.NamedInFolder(NameOf(project), folder.Trim('/').Split('/')[^1]);
             }
             // A solution's first project of processors alone gives it those platforms (ProcessorsAlone).
             IReadOnlyList<string>? alone = ProcessorsAlone(project);
@@ -743,17 +743,17 @@ public static class SolutionEdits
             return true;
         }
 
-        public override string? RemoveProject(string project)
+        public override Words? RemoveProject(string project)
         {
             if (Projects().FirstOrDefault(p => p.Path == project).Element is not { } removed)
             {
-                return $"{NameOf(project)} is not in the solution";
+                return ProjectWords.NotInSolution(NameOf(project));
             }
             Remove(removed);
             return null;
         }
 
-        public override string? AddFile(string folder, string path)
+        public override Words? AddFile(string folder, string path)
         {
             if (!Has(folder))
             {
@@ -762,7 +762,7 @@ public static class SolutionEdits
             XElement into = Element(folder);
             if (Files(into).Any(f => f.Path == path))
             {
-                return $"{Path.GetFileName(path)} is already in {folder.Split('/', StringSplitOptions.RemoveEmptyEntries)[^1]}";
+                return ProjectWords.AlreadyInFolder(Path.GetFileName(path), folder.Split('/', StringSplitOptions.RemoveEmptyEntries)[^1]);
             }
             // Files come before projects in a folder, as Visual Studio writes them.
             string added = $"<File Path=\"{XmlEntities.Encode(Relative(path).Replace('\\', '/'), '"')}\" />";
@@ -781,12 +781,12 @@ public static class SolutionEdits
             return null;
         }
 
-        public override string? RemoveFile(string folder, string path)
+        public override Words? RemoveFile(string folder, string path)
         {
             XElement? removed = Folders().Where(f => f.Path == folder).SelectMany(f => Files(f.Element)).FirstOrDefault(f => f.Path == path).Element;
             if (removed is null)
             {
-                return $"{Path.GetFileName(path)} is not in {folder.Trim('/')}";
+                return ProjectWords.NotInFolder(Path.GetFileName(path), folder.Trim('/'));
             }
             Remove(removed);
             return null;

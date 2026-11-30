@@ -22,18 +22,18 @@ public static class BrowserLaunch
         url is not null && Uri.TryCreate(WebAddress.Callable(url), UriKind.Absolute, out Uri? address) && address.Scheme is "http" or "https" ? address : null;
 
     /// <summary>What is said when the program never listened at the address.</summary>
-    public static string NotResponding(Uri address) => $"Unable to open {address} in the browser because the URL does not respond";
+    public static Words NotResponding(Uri address) => LaunchWords.BrowserNotResponding(address.ToString());
 
     /// <summary>How long a service is given to answer before its page is given up, on a developer's machine.</summary>
     public static readonly TimeSpan AnswerLimit = TimeSpan.FromMinutes(5);
 
     /// <summary>What is said while the browser waits for a service to answer, after what was said before where something was.</summary>
-    public static string Waiting(string? said, string service, Uri address) =>
-        $"{(said is { Length: > 0 } ? $"{said}; waiting" : "Waiting")} for {service} to answer at {address} before opening the browser…";
+    public static Words Waiting(Words? said, string service, Uri address) => said is { IsEmpty: false }
+        ? LaunchWords.BrowserWaitingAfter(said, service, address.ToString()) : LaunchWords.BrowserWaiting(service, address.ToString());
 
     /// <summary>What is said when a service never answered within the limit.</summary>
-    public static string NotAnswered(string service, Uri address, TimeSpan limit) =>
-        $"Unable to open {address} in the browser: {service} did not answer there within {Durations.Said(limit)}";
+    public static Words NotAnswered(string service, Uri address, TimeSpan limit) =>
+        LaunchWords.BrowserNotAnswered(address.ToString(), service, Durations.Words(limit));
 
     /// <summary>The client a wait for an answer asks through, which takes a service's development certificate unchecked
     /// (nothing is sent but the request, and nothing read but that an answer came) and takes a redirect as an answer.</summary>

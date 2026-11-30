@@ -37,7 +37,7 @@ public partial class MainWindow
         }
         if (actions!.Run(launch, context) is { } why)
         {
-            status.Text = why.Shown;
+            status.Text = why;
         }
     }
 

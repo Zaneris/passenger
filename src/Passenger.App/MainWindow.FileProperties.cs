@@ -56,7 +56,7 @@ public partial class MainWindow
         }
         Editors.Opened += (_, document) =>
         {
-            document.WriteFailed += (_, problem) => status.Text = problem.Shown;
+            document.WriteFailed += (_, problem) => status.Text = problem;
             // The widgets' tips say what the .editorconfig asks, read again on a change to it or a save.
             document.PropertyChanged += (_, e) =>
             {
@@ -132,14 +132,14 @@ public partial class MainWindow
         Words said = lines == 0 ? WindowWords.IndentationAlready(document.Name, kind)
             : tabs ? WindowWords.IndentationToTabs(lines, document.Name) : WindowWords.IndentationToSpaces(lines, document.Name, document.Indentation.Options.Size);
         said = inStrings == 0 ? said : Clauses.Then(said, WindowWords.LinesInStringsLeft(inStrings));
-        status.Text = said.Shown;
+        status.Text = said;
         ActionWork.Tell(true, said);
     }
 
     private void ChooseIndent(OpenDocument document, IndentOptions? options)
     {
         document.ChosenIndent = options;
-        status.Text = WindowWords.IndentsWithNow(document.Name, document.Indentation.Name).Shown;
+        status.Text = WindowWords.IndentsWithNow(document.Name, document.Indentation.Name);
     }
 
     /// <summary>The encoding popup over the status bar's widget: the encodings it lists first, then More, the file's
@@ -165,7 +165,7 @@ public partial class MainWindow
     {
         if (document.ReadOnlyWhy is { } readOnly)
         {
-            status.Text = readOnly.Shown;
+            status.Text = readOnly;
             return;
         }
         string from = document.EncodingName;
@@ -175,13 +175,13 @@ public partial class MainWindow
             if (EncodingChange.OnlyBom(document.Encoding, to))
             {
                 document.ConvertTo(to);
-                status.Text = WindowWords.ConvertedTo(document.Name, to.Name).Shown;
+                status.Text = WindowWords.ConvertedTo(document.Name, to.Name);
                 return;
             }
             if (change is { Reload: Safety.Same, Convert: Safety.Same })
             {
                 document.TakeEncoding(to);
-                status.Text = WindowWords.EncodingTaken(document.Name, to.Name).Shown;
+                status.Text = WindowWords.EncodingTaken(document.Name, to.Name);
                 return;
             }
             Words? answer = await new ChoiceDialog(WindowWords.ReloadOrConvertTitle(document.Name, to.Name), WindowWords.ReloadOrConvertAsked(to.Name, document.Name),
@@ -190,7 +190,7 @@ public partial class MainWindow
             {
                 if (change.OtherBom)
                 {
-                    status.Text = WindowWords.NotReloadedOtherBom(document.Name, to.Name).Shown;
+                    status.Text = WindowWords.NotReloadedOtherBom(document.Name, to.Name);
                     return;
                 }
                 if (change.Reload == Safety.Unsafe && !await ConfirmAsync(WindowWords.IncompatibleEncoding(to.Name), WindowWords.NotStoredIn(document.Name, to.Name, from),
@@ -199,7 +199,7 @@ public partial class MainWindow
                     return;
                 }
                 document.ReloadIn(to);
-                status.Text = WindowWords.ReloadedIn(document.Name, to.Name).Shown;
+                status.Text = WindowWords.ReloadedIn(document.Name, to.Name);
             }
             else if (answer == WindowWords.ConvertAnswer)
             {
@@ -209,13 +209,13 @@ public partial class MainWindow
                     return;
                 }
                 document.ConvertTo(to);
-                status.Text = WindowWords.ConvertedTo(document.Name, to.Name).Shown;
+                status.Text = WindowWords.ConvertedTo(document.Name, to.Name);
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             // Nothing changed: the file could not be read again, or written.
-            status.Text = WindowWords.StillEncoding(document.Name, from, error.Message).Shown;
+            status.Text = WindowWords.StillEncoding(document.Name, from, error.Message);
         }
     }
 
@@ -234,9 +234,9 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            status.Text = WindowWords.NotSaved(document.Name, error.Message).Shown;
+            status.Text = WindowWords.NotSaved(document.Name, error.Message);
             return;
         }
-        status.Text = WindowWords.LineSeparatorsChanged(from.ToString(), to.ToString()).Shown;
+        status.Text = WindowWords.LineSeparatorsChanged(from.ToString(), to.ToString());
     }
 }

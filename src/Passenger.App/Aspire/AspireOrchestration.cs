@@ -327,11 +327,11 @@ public static class AspireOrchestration
         FileText.SaveOver(path, file, text);
     }
 
-    private static void Check(string? problem)
+    private static void Check(Words? problem)
     {
         if (problem is not null)
         {
-            throw new InvalidOperationException(problem);
+            throw new RefusedException(problem);
         }
     }
 

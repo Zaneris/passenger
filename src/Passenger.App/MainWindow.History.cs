@@ -114,7 +114,7 @@ public partial class MainWindow
         }
         catch (InvalidOperationException none)
         {
-            status.Text = RefusedException.Of(none).Shown;
+            status.Text = RefusedException.Of(none);
             return null;
         }
     }
@@ -166,7 +166,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is not { } repository)
         {
-            status.Text = session.Vcs.NoRepository.Shown;
+            status.Text = session.Vcs.NoRepository;
             return null;
         }
         using Working? reading = BeginWork(AppActions.CompareWithBranch, VcsWords.ReadingBranchesAndTags);
@@ -201,7 +201,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is not { } repository)
         {
-            status.Text = session.Vcs.NoRepository.Shown;
+            status.Text = session.Vcs.NoRepository;
             return null;
         }
         using Working? reading = BeginWork(AppActions.GetFromBranch, VcsWords.ReadingBranchesAndTags);
@@ -260,7 +260,7 @@ public partial class MainWindow
     {
         if (session.Vcs.Repository is null)
         {
-            status.Text = session.Vcs.NoRepository.Shown;
+            status.Text = session.Vcs.NoRepository;
             return null;
         }
         FileVersion? was = await session.Vcs.VersionAsync(revision, then, path);
@@ -271,7 +271,7 @@ public partial class MainWindow
         }
         if ((was is null && added ? string.Empty : was?.Text) is not { } theirs)
         {
-            status.Text = (was is null ? VcsWords.NotInVersion(Path.GetFileName(then), version) : VcsWords.BinaryInVersion(Path.GetFileName(then), version)).Shown;
+            status.Text = (was is null ? VcsWords.NotInVersion(Path.GetFileName(then), version) : VcsWords.BinaryInVersion(Path.GetFileName(then), version));
             return null;
         }
         // A file not open is borrowed for the diff, so what is taken from the version or typed there is the file's own edit.

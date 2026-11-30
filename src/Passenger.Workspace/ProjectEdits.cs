@@ -19,11 +19,11 @@ public static class ProjectEdits
     /// <summary>A condition's Exists('path'), which an Import's condition checks its own path with.</summary>
     private static readonly Regex ExistsIn = new(@"Exists\(\s*'(?<path>[^']*)'\s*\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    public static string? AddReference(string project, string referenced) => Change(project, xml =>
+    public static Words? AddReference(string project, string referenced) => Change(project, xml =>
     {
         if (References(xml, project).Any(r => r.Path is { } path && PathNames.Same(path, referenced)))
         {
-            return $"{Path.GetFileNameWithoutExtension(project)} already references {Path.GetFileNameWithoutExtension(referenced)}";
+            return ProjectWords.AlreadyReferences(Path.GetFileNameWithoutExtension(project), Path.GetFileNameWithoutExtension(referenced));
         }
         string include = ItemPaths.Named(Path.GetRelativePath(Path.GetDirectoryName(project)!, referenced).Replace('/', '\\'));
         string element = $"<ProjectReference Include=\"{XmlEntities.Encode(include, '"')}\" />";
@@ -39,7 +39,7 @@ public static class ProjectEdits
     /// <summary>What lies under a folder (from the project's own, with forward slashes) left out of the project's C#
     /// (<c>&lt;Compile Remove="…/**" /&gt;</c>), in an item group of its own before &lt;/Project&gt;, where nothing every
     /// build sees removes it already. Null once done, else why not.</summary>
-    public static string? RemoveCompiled(string project, string folder) => Change(project, xml =>
+    public static Words? RemoveCompiled(string project, string folder) => Change(project, xml =>
     {
         if (!Removes(xml, folder))
         {
@@ -59,12 +59,12 @@ public static class ProjectEdits
     /// management, whose Directory.Packages.props holds it): after the project's last package reference that every build
     /// sees (no condition on it or its item group), else in an item group of its own before &lt;/Project&gt;. Null once
     /// done, else why not.</summary>
-    public static string? AddPackage(string project, string id, string? version) => Change(project, xml =>
+    public static Words? AddPackage(string project, string id, string? version) => Change(project, xml =>
     {
         List<XElement> references = PackageReferences(xml);
         if (references.Any(r => string.Equals((string?)r.Attribute("Include"), id, StringComparison.OrdinalIgnoreCase)))
         {
-            return $"{Path.GetFileNameWithoutExtension(project)} already references {id}";
+            return ProjectWords.AlreadyReferences(Path.GetFileNameWithoutExtension(project), id);
         }
         string include = XmlEntities.Encode(id, '"');
         Referenced(xml, references, version is null ? $"<PackageReference Include=\"{include}\" />" : $"<PackageReference Include=\"{include}\" Version=\"{XmlEntities.Encode(version, '"')}\" />");
@@ -105,11 +105,11 @@ public static class ProjectEdits
     /// its last group of package references (else before &lt;/Project&gt;), with <paramref name="version"/> (none under central
     /// package management), a VersionOverride where <paramref name="overriding"/>. Else why not: the text does not read as
     /// XML, or a framework's group references the package already.</summary>
-    public static (string? Text, string? Why) WithFrameworkPackage(string text, string id, string? version, bool overriding, IReadOnlyList<string> frameworks)
+    public static (string? Text, Words? Why) WithFrameworkPackage(string text, string id, string? version, bool overriding, IReadOnlyList<string> frameworks)
     {
         if (Read(text) is not { } xml)
         {
-            return (null, "the project does not read as XML");
+            return (null, ProjectWords.ProjectNotXml);
         }
         string versioned = version is null ? string.Empty : $" {(overriding ? MSBuildNames.VersionOverride : MSBuildNames.Version)}=\"{XmlEntities.Encode(version, '"')}\"";
         string element = $"<PackageReference Include=\"{XmlEntities.Encode(id, '"')}\"{versioned} />";
@@ -118,7 +118,7 @@ public static class ProjectEdits
             XElement? group = xml.Root.Elements().FirstOrDefault(g => ProjectItems.IsItemGroup(g) && ForFramework(g, framework));
             if (group?.Elements().Any(e => e.Name.LocalName == MSBuildNames.PackageReference && Names(e, id)) == true)
             {
-                return (null, $"it references {id} for {framework} already");
+                return (null, ProjectWords.ReferencesForAlready(id, framework));
             }
             if (group?.Elements().LastOrDefault(e => e.Name.LocalName == MSBuildNames.PackageReference) is { } last)
             {
@@ -197,26 +197,26 @@ public static class ProjectEdits
     /// <summary>A file's text with a property's value set where its element at <paramref name="line"/> (MSBuild's, from 1)
     /// sets it, every other character as it was; else why not: no element there sets it, it is set under a condition, or
     /// its value is written as more than a value (another property, an item, a function).</summary>
-    public static (string? Text, string? Why) WithPropertyAt(string text, string name, int line, string value)
+    public static (string? Text, Words? Why) WithPropertyAt(string text, string name, int line, string value)
     {
         if (Read(text) is not { } xml)
         {
-            return (null, "the file does not read as XML");
+            return (null, ProjectWords.FileNotXml);
         }
         if (xml.Root.Descendants().FirstOrDefault(e => e.Name.LocalName == name && ((IXmlLineInfo)e).LineNumber == line && e.Parent?.Name.LocalName == "PropertyGroup")
             is not { HasElements: false, Parent: { } group } set || xml.InnerOf(set) is not { } inner)
         {
-            return (null, $"no property group sets it at line {line}");
+            return (null, ProjectWords.NoGroupSetsAt(line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         if (ProjectItems.Conditioned(set) || ProjectItems.Conditioned(group) || group.Parent != xml.Root)
         {
-            return (null, "it is set under a condition");
+            return (null, ProjectWords.SetUnderCondition);
         }
         string written = xml.Written(inner);
         string held = XmlEntities.DecodeText(written).Trim();
         if (held.Length == 0 || held.Contains("$(", StringComparison.Ordinal) || held.Contains("@(", StringComparison.Ordinal) || held.Contains("%(", StringComparison.Ordinal))
         {
-            return (null, $"it is set as {(held.Length == 0 ? "nothing" : held)}, not a version");
+            return (null, held.Length == 0 ? ProjectWords.SetAsNothing : ProjectWords.SetAsNotVersion(held));
         }
         int start = inner.Start + (written.Length - written.TrimStart().Length);
         xml.Apply([(start, written.Trim().Length, XmlEntities.Encode(value))]);
@@ -289,11 +289,11 @@ public static class ProjectEdits
         return (xml.Text, pinned);
     }
 
-    public static string? RemoveReference(string project, string referenced) => Change(project, xml =>
+    public static Words? RemoveReference(string project, string referenced) => Change(project, xml =>
     {
         if (References(xml, project).FirstOrDefault(r => r.Path is { } path && PathNames.Same(path, referenced)).Element is not { } reference)
         {
-            return $"{Path.GetFileNameWithoutExtension(project)} does not reference {Path.GetFileNameWithoutExtension(referenced)}";
+            return ProjectWords.DoesNotReference(Path.GetFileNameWithoutExtension(project), Path.GetFileNameWithoutExtension(referenced));
         }
         if (reference.Parent is { } group && ProjectItems.IsItemGroup(group) && group.Nodes().All(n => n == reference || n is XText { Value: var space } && string.IsNullOrWhiteSpace(space)))
         {
@@ -310,12 +310,12 @@ public static class ProjectEdits
     /// <summary>A shared project's items imported into a project as Visual Studio imports them (<c>&lt;Import Project="…"
     /// Label="Shared" /&gt;</c>, relative with backslashes): after its last import of shared items, else on a line of its own
     /// before &lt;/Project&gt;. Null once done, else why not.</summary>
-    public static string? AddSharedImport(string project, string items) => Change(project, xml =>
+    public static Words? AddSharedImport(string project, string items) => Change(project, xml =>
     {
         List<(XElement Element, string Path)> imported = SharedImports(xml, project);
         if (imported.Any(i => PathNames.Same(i.Path, items)))
         {
-            return $"{Path.GetFileNameWithoutExtension(project)} imports {Path.GetFileName(items)} already";
+            return ProjectWords.ImportsAlready(Path.GetFileNameWithoutExtension(project), Path.GetFileName(items));
         }
         string written = ItemPaths.Named(Path.GetRelativePath(Path.GetDirectoryName(project)!, items).Replace('/', '\\'));
         string element = $"<Import Project=\"{XmlEntities.Encode(written, '"')}\" Label=\"Shared\" />";
@@ -332,11 +332,11 @@ public static class ProjectEdits
 
     /// <summary>A shared project's items no longer imported into a project: its Import taken out, an ImportGroup it leaves
     /// empty with it. Null once done, else why not.</summary>
-    public static string? RemoveSharedImport(string project, string items) => Change(project, xml =>
+    public static Words? RemoveSharedImport(string project, string items) => Change(project, xml =>
     {
         if (SharedImports(xml, project).FirstOrDefault(i => PathNames.Same(i.Path, items)).Element is not { } import)
         {
-            return $"{Path.GetFileNameWithoutExtension(project)} does not import {Path.GetFileName(items)}";
+            return ProjectWords.DoesNotImport(Path.GetFileNameWithoutExtension(project), Path.GetFileName(items));
         }
         if (import.Parent is { Name.LocalName: "ImportGroup" } group && group.Elements().All(e => e == import))
         {
@@ -433,10 +433,10 @@ public static class ProjectEdits
 
     /// <summary>Sets a property in the project file, as Add > Docker Support sets the SDK's container properties and Manage User
     /// Secrets a UserSecretsId (<see cref="WithProperty"/>). Null once done, else why not.</summary>
-    public static string? SetProperty(string project, string name, string value)
+    public static Words? SetProperty(string project, string name, string value)
     {
         ProjectText file = new(project);
-        (string? text, string? problem) = WithProperty(file.Text, project, name, value);
+        (string? text, Words? problem) = WithProperty(file.Text, project, name, value);
         if (text is not null && text != file.Text)
         {
             file.Write(text);
@@ -447,15 +447,15 @@ public static class ProjectEdits
     /// <summary>A project file's text with a property set: where an unconditioned property group sets it already, its value
     /// there; else at the end of the first unconditioned property group, indented as that group's last property; else in a
     /// property group of its own before &lt;/Project&gt;. The text, else why not.</summary>
-    public static (string? Text, string? Problem) WithProperty(string text, string project, string name, string value)
+    public static (string? Text, Words? Problem) WithProperty(string text, string project, string name, string value)
     {
         if (Read(text) is not { } xml)
         {
-            return (null, $"{Path.GetFileName(project)} does not read as XML");
+            return (null, ProjectWords.NotXml(Path.GetFileName(project)));
         }
         if (xml.Root.Name.LocalName != "Project")
         {
-            return (null, $"{Path.GetFileName(project)} is not a project file");
+            return (null, ProjectWords.NotProjectFile(Path.GetFileName(project)));
         }
         string written = XmlEntities.Encode(value);
         List<XElement> groups = PropertyGroups(xml);
@@ -797,16 +797,16 @@ public static class ProjectEdits
     }
 
     /// <summary>Reads the project, makes a change on its text, and writes it back unless the change says why not.</summary>
-    private static string? Change(string project, Func<XmlText, string?> change)
+    private static Words? Change(string project, Func<XmlText, Words?> change)
     {
         ProjectText file = new(project);
         if (Read(file.Text) is not { } xml)
         {
-            return $"{Path.GetFileName(project)} does not read as XML";
+            return ProjectWords.NotXml(Path.GetFileName(project));
         }
         if (xml.Root.Name.LocalName != "Project")
         {
-            return $"{Path.GetFileName(project)} is not a project file";
+            return ProjectWords.NotProjectFile(Path.GetFileName(project));
         }
         if (change(xml) is { } problem)
         {

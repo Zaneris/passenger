@@ -120,13 +120,13 @@ public partial class MainWindow
     {
         if (session.LocalHistory is not { } history || Folder is not { } folder)
         {
-            status.Text = Refusals.NoFolder.Shown;
+            status.Text = Refusals.NoFolder;
             return null;
         }
         string full = PathNames.Canonical(path);
         if (!PathNames.Within(full, folder))
         {
-            status.Text = $"{Path.GetFileName(full)} is not in the open folder";
+            status.Text = WindowWords.NotInOpenFolder(Path.GetFileName(full));
             return null;
         }
         bool isFolder = Directory.Exists(full);
@@ -141,7 +141,7 @@ public partial class MainWindow
     {
         if (session.LocalHistory is not { } history || Folder is not { } open)
         {
-            status.Text = Refusals.NoFolder.Shown;
+            status.Text = Refusals.NoFolder;
             return null;
         }
         using Working? reading = BeginWork(AppActions.RecentChanges, History.HistoryWords.ReadingRecentChanges);
@@ -168,7 +168,7 @@ public partial class MainWindow
     {
         if (session.LocalHistory is not { } history)
         {
-            status.Text = Refusals.NoFolder.Shown;
+            status.Text = Refusals.NoFolder;
             return null;
         }
         NamePopup popup = new(History.HistoryWords.PutLabelTitle, string.Empty, name =>
@@ -179,7 +179,7 @@ public partial class MainWindow
                 return Task.FromResult<Words?>(History.HistoryWords.LabelNeedsName);
             }
             history.Label(label);
-            status.Text = History.HistoryWords.LabelCreated(label).Shown;
+            status.Text = History.HistoryWords.LabelCreated(label);
             return Task.FromResult<Words?>(null);
         });
         popups.Show(popup, _ => { });
@@ -188,11 +188,11 @@ public partial class MainWindow
 
     /// <summary>Revert Selected and Later Changes on a file or folder of the open folder, as its history's tab does with the
     /// row of a change set chosen: what it was before that set put back. Null once written, else why not.</summary>
-    public async Task<string?> RevertLocalHistoryAsync(string path, long set)
+    public async Task<Words?> RevertLocalHistoryAsync(string path, long set)
     {
         if (session.LocalHistory is not { } history || Folder is not { } folder)
         {
-            return Refusals.NoFolder.Shown;
+            return Refusals.NoFolder;
         }
         string full = PathNames.Canonical(path);
         bool isFolder = Directory.Exists(full);
@@ -200,7 +200,7 @@ public partial class MainWindow
         IReadOnlyList<HistoryRow> rows = await BackgroundWork.Run(() => isFolder ? HistoryRows.OfFolder(events, full) : HistoryRows.OfFile(events, known, full));
         if (rows.FirstOrDefault(r => r.Set == set) is not { } row)
         {
-            return $"No change set {set} is in the history of {PathNames.Shown(full, folder)}";
+            return WindowWords.NoChangeSetThere(set.ToString(System.Globalization.CultureInfo.InvariantCulture), PathNames.Shown(full, folder));
         }
         IReadOnlyList<(string Path, string? Version)> files = isFolder
             ? [.. (await BackgroundWork.Run(() => HistoryRows.Since(events, known, set, full))).Select(f => (f.Path, f.Then))]
@@ -213,13 +213,13 @@ public partial class MainWindow
     /// (<see cref="OpenDocument.Revert"/>), saved; a closed one's bytes written as they were, off the window's thread in
     /// turn with every other write of closed files (one made anew taken away by its Undo); one that did not exist then
     /// moved to the Trash, which its Undo brings it back from, and kept in the history. Null once all are written, else why not.</summary>
-    private async Task<string?> RevertAsync(IReadOnlyList<(string Path, string? Version)> files, string activity)
+    private async Task<Words?> RevertAsync(IReadOnlyList<(string Path, string? Version)> files, string activity)
     {
         if (session.LocalHistory is not { } history)
         {
-            return Refusals.NoFolder.Shown;
+            return Refusals.NoFolder;
         }
-        List<string> refused = [];
+        List<Words> refused = [];
         // A file deleted then is followed as its delete goes; one written may come back, with the folders it was in.
         List<string> written = [.. files.Where(f => f.Version is not null).Select(f => f.Path)];
         Dictionary<string, bool> stood = Standing(written);
@@ -228,8 +228,8 @@ public partial class MainWindow
         {
             if (await recording.ClearAsync([.. files.Select(f => f.Path)]) is { } held)
             {
-                status.Text = held.Shown;
-                return held.English;
+                status.Text = held;
+                return held;
             }
             List<(string Path, string Version, OpenDocument? Tab)> closed = [];
             foreach ((string path, string? version) in files)
@@ -238,7 +238,7 @@ public partial class MainWindow
                 {
                     if ((File.Exists(path) || Directory.Exists(path)) && !await DeleteAsync(path, asked: true, within: recording))
                     {
-                        refused.Add(Path.GetFileName(path));
+                        refused.Add(Words.Verbatim(Path.GetFileName(path)));
                     }
                     continue;
                 }
@@ -251,7 +251,7 @@ public partial class MainWindow
                 byte[]? bytes = await BackgroundWork.Run(() => history.Content(version));
                 if (bytes is null)
                 {
-                    refused.Add($"{Path.GetFileName(path)} (its content is no longer kept)");
+                    refused.Add(WindowWords.RevertContentGone(Path.GetFileName(path)));
                     continue;
                 }
                 recording.Watch(path);
@@ -261,12 +261,12 @@ public partial class MainWindow
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    refused.Add($"{Path.GetFileName(path)} ({error.Message})");
+                    refused.Add(WindowWords.FileWithWhy(Path.GetFileName(path), error.Message));
                     continue;
                 }
                 if (open.IsModified && !Editors.Save(open))
                 {
-                    refused.Add(open.Name);
+                    refused.Add(Words.Verbatim(open.Name));
                 }
             }
             recording.TakeOpen();
@@ -297,10 +297,10 @@ public partial class MainWindow
                     FollowDisk(tab);
                 }
             }
-            refused.AddRange((await recording.LandedAsync(waiting => status.Text = waiting.Shown)).Select(u => $"{Path.GetFileName(u.Path)} ({u.Refused.Message})"));
+            refused.AddRange((await recording.LandedAsync(waiting => status.Text = waiting)).Select(u => WindowWords.FileWithWhy(Path.GetFileName(u.Path), u.Refused.Message)));
         }
         Followed(stood, [], written);
-        string? problem = refused.Count == 0 ? null : $"Cannot revert because {string.Join(", ", refused)} could not be written";
+        Words? problem = refused.Count == 0 ? null : WindowWords.RevertNotWritten(refused.Aggregate(Clauses.Beside));
         status.Text = problem ?? activity;
         return problem;
     }
@@ -312,7 +312,7 @@ public partial class MainWindow
         string name = Path.GetFileName(path);
         if (history.Content(version) is not { } bytes)
         {
-            return new Restored(path, null, null, false, $"{name} (its content is no longer kept)");
+            return new Restored(path, null, null, false, WindowWords.RevertContentGone(name));
         }
         try
         {
@@ -325,12 +325,12 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new Restored(path, null, null, false, $"{name} ({error.Message})");
+            return new Restored(path, null, null, false, WindowWords.FileWithWhy(name, error.Message));
         }
     }
 
     /// <summary>A closed file a revert wrote: its texts before and after, whether it made it, or why it could not.</summary>
-    private sealed record Restored(string Path, TextSnapshot? Before, TextSnapshot? After, bool Made, string? Refused);
+    private sealed record Restored(string Path, TextSnapshot? Before, TextSnapshot? After, bool Made, Words? Refused);
 }
 
 /// <summary>The change set of an agent's call (<see cref="MainWindow.NameAgentsChange"/>): begun by the first change the call

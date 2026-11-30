@@ -21,8 +21,8 @@ public partial class MainWindow
     public string SnapshotFolder => profiler!.SnapshotFolder;
 
     private void AddProfiler() => profiler = new ProfilerCommands(new ProfilerParts(() => session, () => buildRun, Dock, actions!, Bottom.Run,
-        text => status.Text = text.Shown, () => StateFolder, PickSnapshotAsync, NavigateTo, NavigateTo, (process, control) => liveTree?.Reveal(process, control) == true, Editors,
-        ChooseProfiledAsync, ProfiledInContainerAsync, ShowInFileManager, (title, text, yes) => Confirm(title, text, yes), ProfileAspireAsync, ShowInTerminal));
+        text => status.Text = text, () => StateFolder, PickSnapshotAsync, NavigateTo, NavigateTo, (process, control) => liveTree?.Reveal(process, control) == true, Editors,
+        ChooseProfiledAsync, ProfiledInContainerAsync, ShowInFileManager, (title, text, yes) => ConfirmAsync(title, text, yes, null), ProfileAspireAsync, ShowInTerminal));
 
     /// <summary>Profiles the chosen configuration as Profile does: null once it runs, else what stopped it.</summary>
     public Task<Passenger.Core.Words?> ProfileAsync(string? arguments = null) => profiler!.ProfileAsync(arguments);
@@ -59,8 +59,8 @@ public partial class MainWindow
     {
         IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Open Snapshot",
-            FileTypeFilter = [new FilePickerFileType("EventPipe traces") { Patterns = ["*.nettrace"] }],
+            Title = Passenger.App.Profiling.ProfilingWords.OpenSnapshot.Shown,
+            FileTypeFilter = [new FilePickerFileType(Passenger.App.Profiling.ProfilingWords.EventPipeTraces.Shown) { Patterns = ["*.nettrace"] }],
         });
         return picked.Count == 1 ? picked[0].TryGetLocalPath() : null;
     }

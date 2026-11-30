@@ -25,9 +25,9 @@ public partial class MainWindow
 
     private void SayAs(Words said, StatusPlace? more, Urgency urgency)
     {
-        if (more is null || (status.Text == said.Shown && status.Place is not null))
+        if (more is null || (status.Text == said && status.Place is not null))
         {
-            status.Tell(said.Shown, urgency);
+            status.Tell(said, urgency);
             return;
         }
         status.Say(said, null, more, urgency);

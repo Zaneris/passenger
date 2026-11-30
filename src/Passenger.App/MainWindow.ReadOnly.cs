@@ -54,7 +54,7 @@ public partial class MainWindow
                 : WindowWords.MakeWritableManyAsked(files.Select(f => Words.Verbatim(f.Name)).Aggregate(Clauses.Below));
             if (!await ConfirmAsync(WindowWords.ClearReadOnlyTitle, text, WindowWords.MakeWritable, null))
             {
-                status.Text = (files.Count == 1 ? WindowWords.ReadOnlyNotSaved(files[0].Name) : WindowWords.ReadOnlyFilesNotSaved).Shown;
+                status.Text = (files.Count == 1 ? WindowWords.ReadOnlyNotSaved(files[0].Name) : WindowWords.ReadOnlyFilesNotSaved);
                 return false;
             }
             return MakeWritable(files);
@@ -75,7 +75,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                status.Text = WindowWords.NotMadeWritable(document.Name, error.Message).Shown;
+                status.Text = WindowWords.NotMadeWritable(document.Name, error.Message);
                 return false;
             }
         }

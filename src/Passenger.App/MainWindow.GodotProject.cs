@@ -171,12 +171,12 @@ public partial class MainWindow
             return Told(refused);
         }
         Editors.GodotPages?.Refresh();
-        status.Text = edit.Done.Shown;
+        status.Text = edit.Done;
         return null;
 
         Words Told(Words why)
         {
-            status.Text = why.Shown;
+            status.Text = why;
             return why;
         }
     }
@@ -213,12 +213,12 @@ public partial class MainWindow
             return Told(refused);
         }
         Editors.GodotPages?.Refresh();
-        status.Text = GodotWording.PluginSet(plugin.Name, doing, GodotProject.FileName).Shown;
+        status.Text = GodotWording.PluginSet(plugin.Name, doing, GodotProject.FileName);
         return null;
 
         Words Told(Words why)
         {
-            status.Text = why.Shown;
+            status.Text = why;
             return why;
         }
 

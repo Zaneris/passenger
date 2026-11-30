@@ -84,7 +84,7 @@ public partial class MainWindow
         }
         else
         {
-            status.Text = VcsWords.NoRemoteNow(name).Shown;
+            status.Text = VcsWords.NoRemoteNow(name);
         }
     }
 
@@ -120,7 +120,7 @@ public partial class MainWindow
             BranchInfo? pushed = branch ?? (await vcs.LocalBranchesAsync()).FirstOrDefault(b => b.IsCurrent);
             if (pushed is null)
             {
-                status.Text = Refusals.Detached.Shown;
+                status.Text = Refusals.Detached;
                 reading.Tell(false, Refusals.Detached);
                 return;
             }

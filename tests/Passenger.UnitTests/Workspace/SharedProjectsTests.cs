@@ -215,7 +215,7 @@ public sealed class SharedProjectsTests : IDisposable
         Assert.Null(ProjectEdits.AddSharedImport(api, ItemsFile));
         string imported = Project.Replace("</Project>", "  <Import Project=\"..\\Shop.Shared\\Shop.Shared.projitems\" Label=\"Shared\" />\n</Project>", StringComparison.Ordinal);
         Assert.Equal(imported, File.ReadAllText(api));
-        Assert.Equal("Shop.Api imports Shop.Shared.projitems already", ProjectEdits.AddSharedImport(api, ItemsFile));
+        Assert.Equal("Shop.Api imports Shop.Shared.projitems already", ProjectEdits.AddSharedImport(api, ItemsFile)?.English);
         Assert.Null(ProjectEdits.AddSharedImport(api, other));
         Assert.Equal(imported.Replace("Label=\"Shared\" />\n", "Label=\"Shared\" />\n  <Import Project=\"..\\Other\\Other.projitems\" Label=\"Shared\" />\n", StringComparison.Ordinal),
             File.ReadAllText(api));
@@ -224,7 +224,7 @@ public sealed class SharedProjectsTests : IDisposable
         Assert.Equal(imported, File.ReadAllText(api));
         Assert.Null(ProjectEdits.RemoveSharedImport(api, ItemsFile));
         Assert.Equal(Project, File.ReadAllText(api));
-        Assert.Equal("Shop.Api does not import Shop.Shared.projitems", ProjectEdits.RemoveSharedImport(api, ItemsFile));
+        Assert.Equal("Shop.Api does not import Shop.Shared.projitems", ProjectEdits.RemoveSharedImport(api, ItemsFile)?.English);
 
         const string Grouped = "<Project>\n  <ImportGroup Label=\"Shared\">\n    <Import Project=\"$(MSBuildThisFileDirectory)..\\Shop.Shared\\Shop.Shared.projitems\" Label=\"Shared\" />\n  </ImportGroup>\n</Project>\n";
         File.WriteAllText(api, Grouped);

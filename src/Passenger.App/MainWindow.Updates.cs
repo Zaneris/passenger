@@ -290,11 +290,11 @@ public partial class MainWindow
         bool asked = asker is not null;
         if (asker is not null)
         {
-            asker.status.Text = UpdatesWords.Checking.Shown;
+            asker.status.Text = UpdatesWords.Checking;
         }
         void Found(bool succeeded, Words said)
         {
-            asker!.status.Text = said.Shown;
+            asker!.status.Text = said;
             checking?.Tell(succeeded, said);
         }
         ReleaseFeed feed = Releases;
@@ -452,11 +452,11 @@ public partial class MainWindow
                 break;
             case UpdateOutcome.Refused { Reason: var reason }:
                 ShowRefused(release, UpdatesWords.NotInstalledBecause(release.Version, reason));
-                status.Text = UpdatesWords.NotInstalledBecause(release.Version, reason).Shown;
+                status.Text = UpdatesWords.NotInstalledBecause(release.Version, reason);
                 break;
             case UpdateOutcome.Failed { Reason: var reason }:
                 ShowUpdate(release, release.Link, UpdatesWords.NotDownloaded(release.Version, reason));
-                status.Text = UpdatesWords.NotDownloaded(release.Version, reason).Shown;
+                status.Text = UpdatesWords.NotDownloaded(release.Version, reason);
                 break;
             default:
                 ShowUpdate(release, release.Link);
@@ -543,7 +543,7 @@ public partial class MainWindow
         state.Updates.Set(state.Updates.Value with { Installing = null, NotInstalled = null });
         if (installing == Product.Version)
         {
-            status.Text = UpdatesWords.UpdatedTo(installing).Shown;
+            status.Text = UpdatesWords.UpdatedTo(installing);
             IdeErrors.Write($"Updates: Passenger {installing} was installed as the last session ended");
         }
         else if (why is null && selfUpdate is { } updater)
@@ -724,7 +724,7 @@ public partial class MainWindow
         {
             await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, command);
         }
-        status.Text = UpdatesWords.CopiedCommand(version).Shown;
+        status.Text = UpdatesWords.CopiedCommand(version);
     }
 
     /// <summary>What a notice shows: its icon and colour by their keys, its words and its tip.</summary>

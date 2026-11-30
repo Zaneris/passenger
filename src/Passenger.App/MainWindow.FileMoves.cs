@@ -46,7 +46,7 @@ public partial class MainWindow
             await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, text);
         }
         Words names = Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>()));
-        status.Text = (cut ? WindowWords.FilesCut(names) : WindowWords.FilesCopied(names)).Shown;
+        status.Text = (cut ? WindowWords.FilesCut(names) : WindowWords.FilesCopied(names));
     }
 
     /// <summary>Paste on a row: what was cut or copied goes into the folder the row stands for (<see cref="ExplorerNode.Into"/>).</summary>
@@ -60,7 +60,7 @@ public partial class MainWindow
         if (held is not { } what || text != what.Text)
         {
             Forget();
-            status.Text = NothingHeld.Shown;
+            status.Text = NothingHeld;
             return;
         }
         if (what.Cut)
@@ -122,7 +122,7 @@ public partial class MainWindow
             paths = [.. paths.Where(p => !staying.Contains(p))];
             if (paths.All(dependents.Contains))
             {
-                status.Text = Joined(unput)?.Shown;
+                status.Text = Joined(unput);
                 return [];
             }
         }
@@ -133,7 +133,7 @@ public partial class MainWindow
         if (claims.GroupBy(c => c.Name, names).FirstOrDefault(g => g.Count() > 1) is { } clash)
         {
             Words clashing = Plural.Listed([.. clash.Select(c => WindowWords.NameFrom(c.Name, Path.GetFileName(Path.GetDirectoryName(c.Source)) ?? string.Empty))]);
-            status.Text = WindowWords.NothingPutClash(copy ? "copy" : "move", clashing, clash.Key, Path.GetFileName(into)).Shown;
+            status.Text = WindowWords.NothingPutClash(copy ? "copy" : "move", clashing, clash.Key, Path.GetFileName(into));
             return [];
         }
         HashSet<string> claimed = new(claims.Select(c => c.Name), names);
@@ -206,7 +206,7 @@ public partial class MainWindow
         {
             refused.Add(unfollowed);
         }
-        else if (await recording.LandedAsync(waiting => status.Text = waiting.Shown) is [(string unwritten, Exception notLanded), ..])
+        else if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unwritten, Exception notLanded), ..])
         {
             refused.Add(copy ? WindowWords.CouldNotFollowCopied(Path.GetFileName(unwritten), notLanded.Message) : WindowWords.CouldNotFollowMoved(Path.GetFileName(unwritten), notLanded.Message));
         }
@@ -222,7 +222,7 @@ public partial class MainWindow
             Words went = Plural.Listed(Words.Names(put.Select(Path.GetFileName).OfType<string>()));
             refused.Insert(0, copy ? WindowWords.CopiedTo(went, Path.GetFileName(into)) : WindowWords.MovedTo(went, Path.GetFileName(into)));
         }
-        status.Text = Joined([.. refused, .. Words.Names(kept)])?.Shown ?? string.Empty;
+        status.Text = Joined([.. refused, .. Words.Names(kept)]) ?? string.Empty;
         return put;
     }
 
@@ -563,12 +563,12 @@ public partial class MainWindow
     {
         if (!before.IsCompleted)
         {
-            status.Text = (redo ? EditorWords.RedoWaits : EditorWords.UndoWaits).Shown;
+            status.Text = (redo ? EditorWords.RedoWaits : EditorWords.UndoWaits);
             await Task.WhenAny(before);
         }
         while (Editors.Commands.Making(document) is { } making)
         {
-            status.Text = (redo ? EditorWords.RedoWaitsFor(making.Name) : EditorWords.UndoWaitsFor(making.Name)).Shown;
+            status.Text = (redo ? EditorWords.RedoWaitsFor(making.Name) : EditorWords.UndoWaitsFor(making.Name));
             await making.Ended;
         }
         if (document is not null && !Editors.Documents.Contains(document))
@@ -590,7 +590,7 @@ public partial class MainWindow
         Words verb = redo ? EditorWords.Redo : EditorWords.Undo;
         if (await Editors.Commands.BlockedAsync(command, redo) is { } changed)
         {
-            status.Text = Cannot(command, redo, changed).Shown;
+            status.Text = Cannot(command, redo, changed);
             return;
         }
         // Named as they are now: after the command's moves for an undo, before them for a redo.
@@ -612,7 +612,7 @@ public partial class MainWindow
             || command.Moves.Any(m => (session.Workspace?.Projects ?? []).Any(p => PathNames.Within(p.Path, m.From) || PathNames.Within(p.Path, m.To)));
         // Asked again, as a file may have changed while the question was open; its moves followed with the rest once it is done.
         (Words? failed, bool began) = await Editors.Commands.PutAsync(command, redo, change => Gathering(moved, change));
-        if (failed is null && await EditorArea.LandedAsync(written, waiting => status.Text = waiting.Shown) is [(string path, Exception why), ..])
+        if (failed is null && await EditorArea.LandedAsync(written, waiting => status.Text = waiting) is [(string path, Exception why), ..])
         {
             failed = EditorWords.CouldNotBeWritten(Path.GetFileName(path), RefusedException.Of(why));
         }
@@ -621,7 +621,7 @@ public partial class MainWindow
             // Once its moves and writes have both landed: a solution it changed, or that holds a project it moved, is read as they left it.
             Followed(stood, moved, [.. command.Texts.Select(t => t.Document?.Path ?? (redo ? command.Moved(t.Path) : t.Path))], readAgain: rereads);
         }
-        status.Text = (failed is null ? redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name) : Cannot(command, redo, failed)).Shown;
+        status.Text = (failed is null ? redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name) : Cannot(command, redo, failed));
     }
 
     /// <summary>Why Undo or Redo of a command did not take it back or make it again.</summary>

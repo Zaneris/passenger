@@ -176,7 +176,7 @@ public partial class MainWindow
                 }
                 status.Text = (link.Editors.Count > 0
                     ? GodotWording.EditorConnected(Plural.Listed(Words.Names(link.Editors.Select(e => Path.GetFileName(e.Project)).Distinct(PathNames.Comparer))))
-                    : GodotWording.EditorLetGo).Shown;
+                    : GodotWording.EditorLetGo);
             }
         };
         link.Handle("build", (peer, _) => session == next ? GodotPlayBuildAsync(peer) : throw new GodotEditorRefused(Refusals.SolutionClosed));
@@ -290,7 +290,7 @@ public partial class MainWindow
         if (!built.Succeeded)
         {
             edits?.Dispose();
-            status.Text = GodotWording.PlayStopped(built.Message).Shown;
+            status.Text = GodotWording.PlayStopped(built.Message);
             return new JsonObject { ["built"] = false, ["said"] = built.Message.Shown };
         }
         JsonObject variables = [];
@@ -370,7 +370,7 @@ public partial class MainWindow
                 await HeldStart.LetGoAsync(process);
                 if (session == into)
                 {
-                    status.Text = GodotWording.RunsUndebugged(game.Name, undebugged).Shown;
+                    status.Text = GodotWording.RunsUndebugged(game.Name, undebugged);
                 }
             }
         }

@@ -515,7 +515,8 @@ public sealed class MSBuildDocument : IDisposable
             string name = Path.GetFileNameWithoutExtension(referenced);
             if (rules.Of(name, string.Empty, referenced) is { } used && Roslyn.Extension.LayerRules.Breaks(user, used))
             {
-                found.Add((new Marker(include.ValueRange, MarkerKind.Warning, DependencyMap.LayersFile.Said(rules, user.Name, used.Name, name)), user.Name, used.Name));
+                Words broken = DependencyMap.LayersFile.Said(rules, user.Name, used.Name, name);
+                found.Add((new Marker(include.ValueRange, MarkerKind.Warning, broken.English) { Worded = broken }, user.Name, used.Name));
             }
         }
         return found;

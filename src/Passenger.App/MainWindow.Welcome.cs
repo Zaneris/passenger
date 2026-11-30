@@ -17,7 +17,7 @@ public partial class MainWindow
     private WelcomeView? welcome;
 
     /// <summary>What the Welcome screen says (a recent one gone, a file that would not open), kept while it is not made.</summary>
-    private string? welcomeSays;
+    private Words? welcomeSays;
 
     /// <summary>Why the Welcome screen's New Solution greys, as the action does; null where it runs. Kept while it is not made.</summary>
     private string? newSolutionWhyNot;
@@ -88,7 +88,7 @@ public partial class MainWindow
     }
 
     /// <summary>What the Welcome screen says, now where it is made and as it is made next.</summary>
-    private void SayOnWelcome(string? text)
+    private void SayOnWelcome(Words? text)
     {
         welcomeSays = text;
         welcome?.Say(text);
@@ -122,15 +122,15 @@ public partial class MainWindow
         if (File.Exists(full) && !WorkspaceModel.Opens(full))
         {
             Words? problem = OpenFile(full);
-            SayOnWelcome(problem?.Shown);
+            SayOnWelcome(problem);
             return problem?.English;
         }
-        string? why = Directory.Exists(full) || File.Exists(full) ? null : $"{RecentRow.Home(full)} was not opened: it does not exist";
+        Words? why = Directory.Exists(full) || File.Exists(full) ? null : WindowWords.NotOpenedMissing(RecentRow.Home(full));
         SayOnWelcome(why);
         if (why is not null)
         {
             status.Text = why;
-            return why;
+            return why.English;
         }
         OpenChosen(full, then);
         return null;
@@ -182,12 +182,12 @@ public partial class MainWindow
         string full = PathNames.Canonical(path);
         if (!File.Exists(full))
         {
-            string gone = $"{RecentRow.Home(full)} was not opened: it does not exist";
+            Words gone = WindowWords.NotOpenedMissing(RecentRow.Home(full));
             status.Text = gone;
             SayOnWelcome(gone);
             return;
         }
-        SayOnWelcome(OpenFile(full)?.Shown);
+        SayOnWelcome(OpenFile(full));
     }
 
     /// <summary>The project widget: New Solution, Open Solution, Open Folder, Open File and Clone Repository, then with
@@ -230,11 +230,11 @@ public partial class MainWindow
     {
         if (!Directory.Exists(path) && !File.Exists(path))
         {
-            string gone = $"{RecentRow.Home(path)} no longer exists: it was moved or deleted, or its drive is not connected";
+            Words gone = WindowWords.RecentGone(RecentRow.Home(path));
             status.Text = gone;
             SayOnWelcome(gone);
             ShowRecent();
-            return gone;
+            return gone.English;
         }
         return Open(path);
     }
@@ -320,7 +320,7 @@ public partial class MainWindow
             RecentRow row = RecentRow.Of(path, entry);
             if (row.Missing)
             {
-                string gone = $"{row.Name} was not reopened: {row.Shown} no longer exists";
+                Words gone = WindowWords.NotReopened(row.Name, row.Shown);
                 status.Text = gone;
                 SayOnWelcome(gone);
                 continue;

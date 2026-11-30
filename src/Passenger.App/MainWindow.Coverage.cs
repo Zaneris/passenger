@@ -127,10 +127,10 @@ public partial class MainWindow
     {
         IStorageFile? picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export Coverage as Cobertura",
+            Title = ActionTitles.ExportCoverage.TrimmedEnd('…').Shown,
             SuggestedFileName = "coverage.cobertura.xml",
             DefaultExtension = "xml",
-            FileTypeChoices = [new FilePickerFileType("Cobertura reports") { Patterns = ["*.xml"] }],
+            FileTypeChoices = [new FilePickerFileType(Testing.TestingWords.CoberturaReports.Shown) { Patterns = ["*.xml"] }],
             SuggestedStartLocation = Folder is { } folder ? await StorageProvider.TryGetFolderFromPathAsync(folder) : null,
         });
         return picked?.TryGetLocalPath();

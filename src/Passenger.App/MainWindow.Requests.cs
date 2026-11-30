@@ -402,7 +402,7 @@ public partial class MainWindow
             NavigateTo(route.HandlerPath ?? route.Path, route.HandlerAt is { } handler ? new Lsp.LspPosition(handler.Line, handler.Character) : new Lsp.LspPosition(route.At.Line, route.At.Character));
             return;
         }
-        status.Text = WindowWords.ReachedNoRoute(request.Method, request.Path).Shown;
+        status.Text = WindowWords.ReachedNoRoute(request.Method, request.Path);
     }
 
     /// <summary>The first frame of an exception's stack in a file of the open folder.</summary>
@@ -492,7 +492,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            status.Text = WindowWords.NotOpened(what, error.Message).Shown;
+            status.Text = WindowWords.NotOpened(what, error.Message);
             return;
         }
         OpenFile(path);

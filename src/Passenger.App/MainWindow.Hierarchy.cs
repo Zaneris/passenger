@@ -21,7 +21,7 @@ public partial class MainWindow
         {
             hierarchy = new HierarchyView();
             hierarchy.GoToRequested += (_, node) => NavigateTo(node.Path, node.Where);
-            hierarchy.Failed += (_, why) => status.Text = why.Shown;
+            hierarchy.Failed += (_, why) => status.Text = why;
             return hierarchy;
         }, Docking.ToolAnchor.RightTop)
         {
@@ -230,7 +230,7 @@ public partial class MainWindow
 
     private Words Said(Words why)
     {
-        status.Text = why.Shown;
+        status.Text = why;
         return why;
     }
 

@@ -169,7 +169,7 @@ public partial class MainWindow
             }
             if ((IntoShared(files, recording) ?? KeepFolders([], [.. files, .. made.Folders.Select(PathNames.Canonical)], [], recording)) is { } unshared)
             {
-                status.Text = unshared.Shown;
+                status.Text = unshared;
             }
         }
         // Opened last first, so the first is in front.
@@ -181,7 +181,7 @@ public partial class MainWindow
         {
             Explorer.Reveal(files[0]);
         }
-        status.Text = WindowWords.ItemMade(made.Template, Plural.Listed(Words.Names(files.Select(f => PathNames.Shown(f, Folder))))).Shown;
+        status.Text = WindowWords.ItemMade(made.Template, Plural.Listed(Words.Names(files.Select(f => PathNames.Shown(f, Folder)))));
         return null;
     }
 }
