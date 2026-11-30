@@ -9,16 +9,15 @@ using Analyzers::Passenger.Analyzers;
 
 namespace Passenger.UnitTests.Analyzers;
 
-/// <summary>PSG0012 (<see cref="UnextractedWords"/>) over code compiled in memory, turned on as a folder's .editorconfig turns
-/// it on: words written in the code and made Words or given to a control's words are flagged, and so are Words made a
-/// string or said in one language and made Words again; a name, words with no letter and Words given whole pass, but where a
-/// sweep asks for an exception's message or any string made Words. PSG0014 (<see cref="AgentsWords"/>), turned on in its
-/// place where agents read the words: Words made a string, given as an object or read as Shown are flagged, their English and
-/// words written in the code passing. PSG0013 (<see cref="WordsComparisons"/>), on everywhere: Words compared with a string
-/// are flagged, their English passing. PSG0015 (<see cref="WordsGivenAsObjects"/>), on everywhere: Words given to a control
-/// as an object are flagged, ShownWords' properties and what the code keeps passing. PSG0016 (<see cref="UnwordedFailures"/>):
-/// a failure made from a message written in the code is flagged, a worded one's too; words, a message as given, an
-/// argument's exception and one only a bug reaches pass.</summary>
+/// <summary>The words rules over code compiled in memory, turned on as a folder's .editorconfig turns them on. PSG0012
+/// (<see cref="UnextractedWords"/>): words written in the code made Words or a control's words, Words made a string or said in
+/// one language and made Words again, are flagged; a name, words with no letter and Words given whole pass, but where a sweep
+/// asks. PSG0014 (<see cref="AgentsWords"/>), in its place where agents read: Words made a string, given as an object or read
+/// as Shown, their English passing. PSG0013 (<see cref="WordsComparisons"/>): Words compared with a string. PSG0015
+/// (<see cref="WordsGivenAsObjects"/>): Words given to a control as an object, ShownWords' properties and what the code keeps
+/// passing. PSG0016 (<see cref="UnwordedFailures"/>): a failure made from a message written in the code, a worded one's too;
+/// a message as given, an argument's exception and one only a bug reaches pass. PSG0017 (<see cref="WordsThroughStrings"/>):
+/// words kept first in a string, made Words or a control's words further on, flagged where written; a name passes.</summary>
 public class UnextractedWordsTests
 {
     [Fact]
@@ -71,11 +70,19 @@ public class UnextractedWordsTests
         ("throw new System.Diagnostics.UnreachableException($\"The method {name} ended without ret\");", null, null),
         ("throw new Refused(Words.Verbatim(name));", null, null),
         ("throw new Told($\"{name} has ended\");", "This Told is made with \"{} has ended\"", null),
+        ("string said = \"Saved every file\"; Words w = said;", "\"Saved every file\" reaches words a person reads by way of said", null),
+        ("(int, string) Read() => (1, \"the file is gone\"); (int n, string why) = Read(); Words w = why;",
+            "\"the file is gone\" reaches words a person reads by way of Shows.Read's element 2 → why", null),
+        ("Words w = new Row(name, \"from the file\").Place!;", "\"from the file\" reaches words a person reads by way of Place → Row.Place", null),
+        ("string? said = name.Length > 0 ? \"Saved every file\" : null; if (said is { } shown) { TextBlock t = new() { Text = shown }; }",
+            "\"Saved every file\" reaches words a person reads by way of said → shown", null),
+        ("string named = \"Program.cs\"; Words w = named;", null, null),
+        ("string said = \"Saved every file\"; System.Console.WriteLine(said);", null, null),
     ], async row =>
     {
         string[] found = await FlaggedAsync(row.Code, row.Sweep);
         string[] expected = row.Flagged is null ? [] : [row.Flagged];
-        Assert.True(found.SequenceEqual(expected), $"PSG0012, PSG0013, PSG0014, PSG0015 and PSG0016 said [{string.Join("; ", found)}] of {row.Code}{(row.Sweep is null ? string.Empty : $" swept for {row.Sweep}")}, not [{string.Join("; ", expected)}]");
+        Assert.True(found.SequenceEqual(expected), $"PSG0012, PSG0013, PSG0014, PSG0015, PSG0016 and PSG0017 said [{string.Join("; ", found)}] of {row.Code}{(row.Sweep is null ? string.Empty : $" swept for {row.Sweep}")}, not [{string.Join("; ", expected)}]");
     }, row => row.Sweep is null ? row.Code : $"{row.Code} swept for {row.Sweep}");
 
     /// <summary>What a row's sweep says where PSG0014 is on in PSG0012's place, as for the code answering agents.</summary>
@@ -110,6 +117,10 @@ public class UnextractedWordsTests
             public class Button : Avalonia.AvaloniaObject { public static readonly Avalonia.AvaloniaProperty ContentProperty = new(); public object? Content { get; set; } }
             public static class ToolTip { public static void SetTip(Avalonia.AvaloniaObject control, object? tip) { } }
         }
+        namespace Area
+        {
+            public sealed record Row(string Name, string? Place);
+        }
         namespace Passenger.Editor
         {
             public static class ShownWords
@@ -137,12 +148,13 @@ public class UnextractedWordsTests
                 ["PSG0014"] = sweep == AgentsReading ? ReportDiagnostic.Warn : ReportDiagnostic.Suppress,
                 ["PSG0015"] = ReportDiagnostic.Warn,
                 ["PSG0016"] = ReportDiagnostic.Warn,
+                ["PSG0017"] = ReportDiagnostic.Warn,
             }, nullableContextOptions: NullableContextOptions.Enable));
         Diagnostic[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)];
         Assert.True(errors.Length == 0, $"The case does not compile:\n{code}\n{string.Join('\n', errors.Select(e => e.ToString()))}");
-        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([new UnextractedWords(), new WordsComparisons(), new AgentsWords(), new WordsGivenAsObjects(), new UnwordedFailures()],
+        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([new UnextractedWords(), new WordsComparisons(), new AgentsWords(), new WordsGivenAsObjects(), new UnwordedFailures(), new WordsThroughStrings()],
             new AnalyzerOptions([], new Swept(sweep == AgentsReading ? null : sweep))).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
-        return [.. found.Where(d => d.Id is "PSG0012" or "PSG0013" or "PSG0014" or "PSG0015" or "PSG0016").Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split(':')[0])];
+        return [.. found.Where(d => d.Id is "PSG0012" or "PSG0013" or "PSG0014" or "PSG0015" or "PSG0016" or "PSG0017").Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split(':')[0])];
     }
 
     /// <summary>A folder's .editorconfig as the analyzers read it, its only option the sweep it asks for.</summary>
