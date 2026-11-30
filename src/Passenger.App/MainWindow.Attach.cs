@@ -38,9 +38,9 @@ public partial class MainWindow
     /// <summary>Attach to Process and Reattach to Process, in the Run menu before Edit Configurations.</summary>
     private void AddAttaching()
     {
-        Add(A.AttachToProcess, ActionTitles.AttachToProcess, ActionGroups.Debug, _ => ShowAttachToProcess(), menu: ("Run", 0, 3));
+        Add(A.AttachToProcess, ActionTitles.AttachToProcess, ActionGroups.Debug, _ => ShowAttachToProcess(), menu: ("Run", 0, 10));
         Add(A.ReattachToProcess, ActionTitles.ReattachToProcess, ActionGroups.Debug, context => IdeErrors.Observe(Reattach()),
-            _ => attachedTo.Count == 0 ? DebuggingWords.NothingAttached : null, ("Run", 0, 4));
+            _ => attachedTo.Count == 0 ? DebuggingWords.NothingAttached : null, ("Run", 0, 11));
     }
 
     /// <summary>Every .NET program a debugger can be attached to: this machine's, then those in running containers.</summary>

@@ -1040,10 +1040,10 @@ public partial class MainWindow
             }
         }, new("Git", 0, 1), remote: true);
         // An agent's Push pushes as it stands, the dialog and a remote's choice being the person's to answer.
-        Add(AppActions.Push, ActionTitles.Push, context => IdeErrors.Observe(AskedByAgent(context) ? session.Vcs.PushAsync(ask: false) : ShowPushAsync(null, elsewhere: false)), new("Git", 0, 1), remote: true);
-        Add(AppActions.UpdateProject, ActionTitles.UpdateProject, context => IdeErrors.Observe(session.Vcs.UpdateAsync()), new("Git", 0, 2), remote: true);
-        Add(AppActions.Fetch, ActionTitles.Fetch, context => IdeErrors.Observe(session.Vcs.FetchAsync()), new("Git", 0, 3), remote: true);
-        Add(AppActions.UpdateSubmodules, ActionTitles.UpdateSubmodules, context => IdeErrors.Observe(session.Vcs.UpdateSubmodulesAsync()), new("Git", 0, 3),
+        Add(AppActions.Push, ActionTitles.Push, context => IdeErrors.Observe(AskedByAgent(context) ? session.Vcs.PushAsync(ask: false) : ShowPushAsync(null, elsewhere: false)), new("Git", 0, 2), remote: true);
+        Add(AppActions.UpdateProject, ActionTitles.UpdateProject, context => IdeErrors.Observe(session.Vcs.UpdateAsync()), new("Git", 0, 4), remote: true);
+        Add(AppActions.Fetch, ActionTitles.Fetch, context => IdeErrors.Observe(session.Vcs.FetchAsync()), new("Git", 0, 5), remote: true);
+        Add(AppActions.UpdateSubmodules, ActionTitles.UpdateSubmodules, context => IdeErrors.Observe(session.Vcs.UpdateSubmodulesAsync()), new("Git", 0, 6),
             whyNot: () => session.Vcs.WhyNotUpdateSubmodules);
         // From the branch chosen in the branches panel where it has the keys, else from the head.
         Add(AppActions.NewBranch, ActionTitles.NewBranch, context =>
@@ -1056,8 +1056,8 @@ public partial class MainWindow
             {
                 ShowNewBranch();
             }
-        }, new("Git", 0, 4));
-        Add(AppActions.Branches, ActionTitles.Branches, _ => ShowBranches(BranchButton), new("Git", 0, 4));
+        }, new("Git", 0, 8));
+        Add(AppActions.Branches, ActionTitles.Branches, _ => ShowBranches(BranchButton), new("Git", 0, 9));
         actions!.Add(new IdeAction(AppActions.VcsOperations, ActionTitles.VcsOperations, ActionGroups.Git, context => ShowVcsOperations(context))
         {
             WhyNot = NeedsFolder,
@@ -1065,8 +1065,8 @@ public partial class MainWindow
         });
         // At the commit chosen in the Git log where the log has the keys, else at HEAD; the dialog takes any other.
         Add(AppActions.NewTag, ActionTitles.NewTag, context => IdeErrors.Observe(ShowNewTagAsync(
-            (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true)?.Selected?.Hash ?? "HEAD")), new("Git", 0, 5));
-        Add(AppActions.NewWorktree, ActionTitles.NewWorktree, _ => IdeErrors.Observe(ShowNewWorktreeAsync(null)), new("Git", 0, 6), whyNot: () => session.Vcs.WhyNotNewWorktree);
+            (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true)?.Selected?.Hash ?? "HEAD")), new("Git", 0, 10));
+        Add(AppActions.NewWorktree, ActionTitles.NewWorktree, _ => IdeErrors.Observe(ShowNewWorktreeAsync(null)), new("Git", 0, 11), whyNot: () => session.Vcs.WhyNotNewWorktree);
         AddRemoteActions();
         Add(AppActions.Stash, ActionTitles.Stash, _ => ShowStash(), new("Git", 1, 0), whyNot: () => session.Vcs.WhyNotStash);
         Add(AppActions.Unstash, ActionTitles.Unstash, context => IdeErrors.Observe(ShowUnstashAsync()), new("Git", 1, 1));

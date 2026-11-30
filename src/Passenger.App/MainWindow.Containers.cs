@@ -117,7 +117,7 @@ public partial class MainWindow
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowContainers,
-            Menus = [new MenuPlace("Tools", 0, 4)],
+            Menus = [new MenuPlace("Tools", 0, 5)],
             Chosen = () => containersView?.Chosen,
             ExpandAll = () => ContainersWindow.ExpandAll(),
             CollapseAll = () => ContainersWindow.CollapseAll(),

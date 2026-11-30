@@ -153,6 +153,9 @@ public sealed class MenuTests : IDisposable
         NativeMenu bar = window.MenuBar;
         Assert.Equal(["File", "Edit", "View", "Navigate", "Code", "Refactor", "Build", "Run", "Tests", "Tools", "Git", "Window", "Help"],
             bar.Items.OfType<NativeMenuItem>().Select(i => i.Header));
+        // Each entry has a place of its own, so a menu reads in its places' order, never the order its actions were added in.
+        string[] shared = [.. MainMenu.SharedPlaces(window.Actions.All).Select(s => $"{s.Place.Path} ({s.Place.Group}, {s.Place.Order}): {string.Join(", ", s.Named)}")];
+        Assert.True(shared.Length == 0, $"Menu entries share a place, so their order is their registration's: {string.Join("; ", shared)}");
 
         NativeMenuItem saveAll = Item(Open(bar, "File"), "Save All");
         Shortcut keys = AppActions.Keymap().ShortcutsFor(AppActions.SaveAll)[0];

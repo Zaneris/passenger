@@ -32,7 +32,7 @@ public partial class MainWindow
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : Untrusted() is { } untrusted ? untrusted : GodotAtHand() is null ? Refusals.NoGodotProject
                 : Editors.Active?.Path is { } path && GodotOfFile(path) is not null && (GodotFileKinds.IsScene(path) || IsGodotScript(path)) ? null : Refusals.NoGodotScene,
-            Menus = [new MenuPlace("Tools", 0, 8)],
+            Menus = [new MenuPlace("Tools", 0, 13)],
             Words = ["Godot", "scene", "node", "editor", "select"],
             Works = AppActions.GodotOpenInEditor,
         });

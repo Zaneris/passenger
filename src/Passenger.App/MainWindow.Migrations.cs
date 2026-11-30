@@ -54,7 +54,7 @@ public partial class MainWindow
         {
             Serves = ToolWindowServes.EfCore,
             Action = A.ShowMigrations,
-            Menus = [new MenuPlace("Tools", 0, 5)],
+            Menus = [new MenuPlace("Tools", 0, 8)],
             Chosen = () => migrationsView?.Chosen,
         };
         Dock.Add(shown);

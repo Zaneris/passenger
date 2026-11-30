@@ -95,15 +95,18 @@ public partial class MainWindow
         {
             WhyNot = _ => controller.Busy ? null : Refusals.NoDatabaseOperation,
         });
-        Add(AppActions.DatabaseAdd, ActionTitles.DatabaseAdd, () => EditDatabaseConnectionAsync(null), () => Folder is null ? Refusals.NoFolder : PersonsOwn());
+        Add(AppActions.DatabaseAdd, ActionTitles.DatabaseAdd, () => EditDatabaseConnectionAsync(null), () => Folder is null ? Refusals.NoFolder : PersonsOwn(), menu: new MenuPlace("Tools/Database", 0, 0));
         Add(AppActions.DatabaseConnectionEdit, ActionTitles.DatabaseConnectionEdit, () => EditDatabaseConnectionAsync(ChosenConnection()),
-            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn());
+            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn(),
+            menu: new MenuPlace("Tools/Database", 0, 5));
         Add(AppActions.DatabaseConnectionRename, ActionTitles.DatabaseConnectionRename, RenameDatabaseConnectionAsync,
-            () => ChosenConnection() is null ? Refusals.NoDatabaseConnection : PersonsOwn());
+            () => ChosenConnection() is null ? Refusals.NoDatabaseConnection : PersonsOwn(), menu: new MenuPlace("Tools/Database", 0, 6));
         Add(AppActions.DatabaseConnectionRemove, ActionTitles.DatabaseConnectionRemove, RemoveDatabaseConnectionAsync,
-            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn());
+            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : controller.InTransaction(chosen) ? Refusals.TransactionOpen : PersonsOwn(),
+            menu: new MenuPlace("Tools/Database", 0, 7));
         Add(AppActions.DatabaseOpenTable, ActionTitles.DatabaseOpenTable, OpenDatabaseTableAsync,
             () => databaseExplorer?.Chosen is not { Table: not null } chosen ? Refusals.NoDatabaseTable : WhyNotOpened(chosen.Source) ?? PersonsOwn(),
+            new MenuPlace("Tools/Database", 0, 4),
             // What a table holds, by the kind of its database: a Redis key's value, a collection's documents.
             titled: _ => databaseExplorer?.Chosen is { Table: not null } chosen ? chosen.Source.Kind switch
             {
@@ -112,11 +115,11 @@ public partial class MainWindow
                 var kind when DatabaseKinds.HoldsDocuments(kind) => DatabaseWords.OpenDocuments,
                 _ => ActionTitles.DatabaseOpenTable,
             } : ActionTitles.DatabaseOpenTable);
-        Add(AppActions.DatabaseRefresh, ActionTitles.DatabaseRefresh, controller.RefreshAsync, () => Folder is null ? Refusals.NoFolder : null);
+        Add(AppActions.DatabaseRefresh, ActionTitles.DatabaseRefresh, controller.RefreshAsync, () => Folder is null ? Refusals.NoFolder : null, new MenuPlace("Tools/Database", 0, 1));
         Add(AppActions.DatabaseConnect, ActionTitles.DatabaseConnect, OpenChosenConnectionAsync,
-            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn());
+            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn(), new MenuPlace("Tools/Database", 0, 2));
         Add(AppActions.DatabaseConsole, ActionTitles.DatabaseConsole, () => OpenSqlConsoleAsync(),
-            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn());
+            () => ChosenConnection() is not { } chosen ? Refusals.NoDatabaseConnection : WhyNotOpened(chosen) ?? PersonsOwn(), new MenuPlace("Tools/Database", 0, 3));
         Add(AppActions.DatabaseShowDdl, ActionTitles.DatabaseShowDdl, ShowDdlAsync, WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 0));
         Add(AppActions.DatabaseScriptCreate, ActionTitles.DatabaseScriptCreate, () => ScriptIntoConsoleAsync(DdlScript.Create), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 1));
         Add(AppActions.DatabaseScriptAlter, ActionTitles.DatabaseScriptAlter, () => ScriptIntoConsoleAsync(DdlScript.Alter), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 2));
@@ -285,12 +288,12 @@ public partial class MainWindow
             });
         }
 
-        void Add(string id, Words title, Func<Task> run, Func<Words?> why, MenuPlace? menu = null, Func<ActionContext, Words>? titled = null)
+        void Add(string id, Words title, Func<Task> run, Func<Words?> why, MenuPlace menu, Func<ActionContext, Words>? titled = null)
         {
             actions!.Add(new IdeAction(id, title, ActionGroups.Database, _ => IdeErrors.Observe(run()))
             {
                 WhyNot = _ => controller.Busy ? Refusals.DatabaseBusy : why(),
-                Menus = [menu ?? new MenuPlace("Tools/Database", 0, 0)],
+                Menus = [menu],
                 TitleIn = titled,
             });
         }

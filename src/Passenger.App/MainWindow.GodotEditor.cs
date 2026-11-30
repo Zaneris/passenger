@@ -25,7 +25,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.GodotScriptEditor, ActionTitles.GodotScriptEditor, ActionGroups.Godot, _ => IdeErrors.Observe(MakeGodotScriptEditorAsync()))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : GodotAtHand() is null ? Refusals.NoGodotProject : null,
-            Menus = [new MenuPlace("Tools", 0, 6)],
+            Menus = [new MenuPlace("Tools", 0, 11)],
             Words = ["Godot", "External Editor", "Exec Path"],
             Works = AppActions.GodotScriptEditor,
         });

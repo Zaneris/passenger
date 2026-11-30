@@ -27,7 +27,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.CalculateCodeMetrics, ActionTitles.CalculateCodeMetrics, ActionGroups.Code,
             context => IdeErrors.Observe(CalculateCodeMetricsAsync(context.ExplorerRow)))
         {
-            Menus = [new MenuPlace("Code", 3, 2)],
+            Menus = [new MenuPlace("Code", 5, 2)],
             WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
             Words = ["source lines", "line count", "maintainability", "cyclomatic complexity"],
         });

@@ -15,12 +15,12 @@ public partial class MainWindow
         {
             WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNoTarget(context, fileOnly: false))
                 ?? (Unversioned(Target(context, fileOnly: false)!) ? null : Refusals.NotUnversioned),
-            Menus = [new MenuPlace("Git", 2, 7)],
+            Menus = [new MenuPlace("Git", 2, 10)],
         });
         actions!.Add(new IdeAction(AppActions.GoToIgnoringLine, ActionTitles.GoToIgnoringLine, ActionGroups.Git, context => IdeErrors.Observe(GoToIgnoringLineAsync(Target(context, fileOnly: false)!)))
         {
             WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNoTarget(context, fileOnly: false)),
-            Menus = [new MenuPlace("Git", 2, 8)],
+            Menus = [new MenuPlace("Git", 2, 11)],
             Words = ["Why ignored", "check-ignore", ".gitignore"],
         });
 

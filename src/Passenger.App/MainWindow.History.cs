@@ -17,10 +17,10 @@ public partial class MainWindow
 {
     private void AddHistoryActions()
     {
-        Add(AppActions.CompareWithRevision, ActionTitles.CompareWithRevision, context => IdeErrors.Observe(ShowCompareWithRevisionAsync(Target(context, fileOnly: true)!)), 3, fileOnly: true);
-        Add(AppActions.CompareWithBranch, ActionTitles.CompareWithBranch, context => IdeErrors.Observe(ShowCompareWithBranchAsync(Target(context, fileOnly: true)!)), 4, fileOnly: true);
-        Add(AppActions.GetFromBranch, ActionTitles.GetFromBranch, context => IdeErrors.Observe(ShowGetFromBranchAsync(Target(context, fileOnly: true)!)), 4, fileOnly: true);
-        Add(AppActions.ShowHistory, ActionTitles.ShowHistory, context => IdeErrors.Observe(ShowHistoryAsync(Target(context, fileOnly: false)!)), 5, fileOnly: false);
+        Add(AppActions.CompareWithRevision, ActionTitles.CompareWithRevision, context => IdeErrors.Observe(ShowCompareWithRevisionAsync(Target(context, fileOnly: true)!)), 5, fileOnly: true);
+        Add(AppActions.CompareWithBranch, ActionTitles.CompareWithBranch, context => IdeErrors.Observe(ShowCompareWithBranchAsync(Target(context, fileOnly: true)!)), 6, fileOnly: true);
+        Add(AppActions.GetFromBranch, ActionTitles.GetFromBranch, context => IdeErrors.Observe(ShowGetFromBranchAsync(Target(context, fileOnly: true)!)), 7, fileOnly: true);
+        Add(AppActions.ShowHistory, ActionTitles.ShowHistory, context => IdeErrors.Observe(ShowHistoryAsync(Target(context, fileOnly: false)!)), 8, fileOnly: false);
         AddGitIgnoreActions();
         actions!.Add(new IdeAction(AppActions.ShowHistoryForSelection, ActionTitles.ShowHistoryForSelection, ActionGroups.Git, context =>
         {
@@ -29,7 +29,7 @@ public partial class MainWindow
         })
         {
             WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : Refusals.NeedsFile(context)),
-            Menus = [new MenuPlace("Git", 2, 6)],
+            Menus = [new MenuPlace("Git", 2, 9)],
         });
 
         void Add(string id, Words title, Action<ActionContext> run, int order, bool fileOnly) =>

@@ -66,7 +66,7 @@ public partial class MainWindow
             : buildRun.IsRunning && session.RunPlan is { GodotEditor: true } editor ? GodotEditorRunsWithout(editor.Name)
             : ScriptsReloadAsSaved() is { } saved ? saved
             : buildRun.IsRunning ? DebuggingWords.RunsWithoutHotReload(SettingsDialog.PlaceOf(SettingsDialog.HotReloadPage))
-            : DebuggingWords.NothingRunsForHotReload(SettingsDialog.PlaceOf(SettingsDialog.HotReloadPage)), ("Run", 0, 9));
+            : DebuggingWords.NothingRunsForHotReload(SettingsDialog.PlaceOf(SettingsDialog.HotReloadPage)), ("Run", 0, 16));
         // What dotnet watch says from now is of the save, not of the one followed.
         Editors.Opened += (_, document) => document.Saved += (_, _) => UnfollowWatch();
         // A GDScript file saved reaches the Godot game that runs it with Hot Reload.

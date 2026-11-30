@@ -18,13 +18,13 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.CreateFake, ActionTitles.CreateFake, ActionGroups.Code, _ => IdeErrors.Observe(DoublesAtCaretAsync(fakes: true)))
         {
             WhyNot = context => WhyNoDoubles(context) ?? (TestProjects().Count == 0 ? Refusals.NoTestProject : null),
-            Menus = [new MenuPlace("Code", 4, 0)],
+            Menus = [new MenuPlace("Code", 6, 0)],
             Words = ["stub", "test double", "mock", "isolate"],
         });
         actions.Add(new IdeAction(AppActions.FillArgumentsWithDoubles, ActionTitles.FillArgumentsWithDoubles, ActionGroups.Code, _ => IdeErrors.Observe(DoublesAtCaretAsync(fakes: false)))
         {
             WhyNot = context => WhyNoDoubles(context) ?? context.ReadOnlyWhy,
-            Menus = [new MenuPlace("Code", 4, 1)],
+            Menus = [new MenuPlace("Code", 6, 1)],
             Words = ["mock", "substitute", "fake", "NSubstitute", "Moq", "FakeItEasy"],
         });
     }

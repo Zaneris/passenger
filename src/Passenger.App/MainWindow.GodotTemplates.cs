@@ -24,7 +24,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.GodotScriptTemplates, ActionTitles.GodotScriptTemplates, ActionGroups.Godot, _ => IdeErrors.Observe(WriteGodotTemplatesAsync()))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : GodotCSharpProject() is null ? Refusals.NoGodotProject : null,
-            Menus = [new MenuPlace("Tools", 0, 9)],
+            Menus = [new MenuPlace("Tools", 0, 14)],
             Words = ["Godot", "script", "template", "attach", "C#", "namespace", "style"],
             Works = AppActions.GodotScriptTemplates,
         });

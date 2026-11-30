@@ -29,12 +29,12 @@ public partial class MainWindow
         {
             WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository
                 : session.Vcs.WhyNotRemote ?? (session.Vcs.Branch is null ? Refusals.Detached : null)),
-            Menus = [new MenuPlace("Git", 0, 1)],
+            Menus = [new MenuPlace("Git", 0, 3)],
         });
         actions.Add(new IdeAction(AppActions.ManageRemotes, ActionTitles.ManageRemotes, ActionGroups.Git, _ => ShowRemotes())
         {
             WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : null),
-            Menus = [new MenuPlace("Git", 0, 3)],
+            Menus = [new MenuPlace("Git", 0, 7)],
         });
     }
 

@@ -52,7 +52,7 @@ public partial class MainWindow
         {
             Serves = ToolWindowServes.StepDefinitions,
             Action = AppActions.ShowStepLibrary,
-            Menus = [new MenuPlace("Tools", 0, 5)],
+            Menus = [new MenuPlace("Tools", 0, 10)],
             Chosen = () => stepLibrary?.Chosen,
         });
         actions!.Add(new IdeAction(AppActions.InsertStep, ActionTitles.InsertStep, ActionGroups.StepLibrary,

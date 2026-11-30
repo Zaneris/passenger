@@ -48,15 +48,16 @@ public static class MainMenu
     private static readonly MenuPlace[] Submenus =
     [
         new("View/" + ToolWindows, 0, 0),
-        new("View/Active Editor", 3, 0),
-        new("View/Appearance", 5, 0),
+        new("View/Active Editor", 5, 0),
+        new("View/Appearance", 5, 1),
         new("File/" + RecentSolutions, 0, 3),
         new("File/Line Separators", 2, 1),
         new("File/Local History", 2, 3),
         new("Edit/Find", 3, 0),
         new("Navigate/Bookmarks", 4, 0),
         new("Run/" + AvaloniaOverlays, 3, 1),
-        new("Tools/Migrations", 1, 0),
+        new("Tools/Database", 0, 7),
+        new("Tools/Migrations", 0, 9),
         new("Code/Code Completion", 0, 0),
         new("Code/Folding", 3, 0),
         new("Code/Folding/Expand to Level", 0, 3),
@@ -83,6 +84,14 @@ public static class MainMenu
 
     /// <summary>The actions a menu holds, its submenus' among them, in its order.</summary>
     public static IEnumerable<string> ActionsIn(MenuEntry menu) => menu.Action is { } id ? [id] : (menu.Items ?? []).SelectMany(ActionsIn);
+
+    /// <summary>Each place in a menu two entries name, actions or submenus, with what names it: none where every entry has
+    /// a place of its own, so a menu's order is its places' and never the order its actions were registered in.</summary>
+    public static IReadOnlyList<(MenuPlace Place, IReadOnlyList<string> Named)> SharedPlaces(IEnumerable<IdeAction> actions) =>
+        [.. Placed(actions).Concat(Submenus.Select(s => (Place: s with { Path = s.Path[..Math.Max(0, s.Path.LastIndexOf('/'))] }, Id: s.Path)))
+            .GroupBy(p => (p.Place.Path, p.Place.Group, p.Place.Order))
+            .Where(g => g.Count() > 1)
+            .Select(g => (g.First().Place, (IReadOnlyList<string>)[.. g.Select(p => p.Id)]))];
 
     private static List<(MenuPlace Place, string Id)> Placed(IEnumerable<IdeAction> actions) => [.. actions.SelectMany(a => a.Menus.Select(place => (place, a.Id)))];
 

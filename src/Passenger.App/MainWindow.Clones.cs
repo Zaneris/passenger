@@ -62,14 +62,14 @@ public partial class MainWindow
         })
         {
             WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
-            Menus = [new MenuPlace("Code", 3, 0)],
+            Menus = [new MenuPlace("Code", 5, 0)],
             Words = ["duplicates", "duplicated code", "copy and paste"],
         });
         actions.Add(new IdeAction(AppActions.FindClonesOfSelection, ActionTitles.FindClonesOfSelection, ActionGroups.Code, context => IdeErrors.Observe(FindSelectionClonesAsync()))
         {
             WhyNot = context => Refusals.NeedsFile(context) ?? (context.File!.Language != Languages.Language.CSharp ? Refusals.NotCSharpStatements
                 : session.CSharp is null ? session.WhyNoCSharp : null),
-            Menus = [new MenuPlace("Code", 3, 1)],
+            Menus = [new MenuPlace("Code", 5, 1)],
             Words = ["duplicates"],
         });
         actions.Add(new IdeAction(AppActions.CompareClones, ActionTitles.CompareClones, ActionGroups.Code, _ => IdeErrors.Observe(CompareClonesAsync()))

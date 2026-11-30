@@ -30,7 +30,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.GodotAddon, ActionTitles.GodotAddon, ActionGroups.Godot, _ => IdeErrors.Observe(InstallGodotAddonAsync()))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : GodotAtHand() is null ? Refusals.NoGodotProject : null,
-            Menus = [new MenuPlace("Tools", 0, 7)],
+            Menus = [new MenuPlace("Tools", 0, 12)],
             Words = ["Godot", "Addon", "Plugin", "Play", "Debug", "Editor"],
             Works = AppActions.GodotAddon,
         });

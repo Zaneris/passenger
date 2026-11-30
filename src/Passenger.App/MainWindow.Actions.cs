@@ -512,11 +512,11 @@ public partial class MainWindow
         Add(A.RunProgram, ActionTitles.RunProgram, ActionGroups.Run, _ => RunSelected(), _ => Unconfigured("run"), ("Run", 0, 0));
         Add(A.Debug, ActionTitles.Debug, ActionGroups.Run, _ => DebugSelected(), _ => Untrusted() ?? (Configuration is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name) : Unconfigured("debug")),
             ("Run", 0, 1));
-        Add(A.RunCurrentScene, ActionTitles.RunCurrentScene, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunCurrentSceneAsync()), _ => Untrusted() ?? buildRun.WhyNotRunScene(), ("Run", 0, 2));
+        Add(A.RunCurrentScene, ActionTitles.RunCurrentScene, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunCurrentSceneAsync()), _ => Untrusted() ?? buildRun.WhyNotRunScene(), ("Run", 0, 3));
         Add(A.RunAnotherCopy, ActionTitles.RunAnotherCopy, ActionGroups.Run, _ => IdeErrors.Observe(buildRun.RunAnotherCopyAsync()),
-            _ => Untrusted() ?? (session.Configurations.Chosen is { } chosen ? buildRun.WhyNotRunAnotherCopy(chosen) : Unconfigured("run")), ("Run", 0, 2), works: A.RunProgram);
+            _ => Untrusted() ?? (session.Configurations.Chosen is { } chosen ? buildRun.WhyNotRunAnotherCopy(chosen) : Unconfigured("run")), ("Run", 0, 4), works: A.RunProgram);
         Add(A.DebugAnotherCopy, ActionTitles.DebugAnotherCopy, ActionGroups.Run, _ => IdeErrors.Observe(DebugAnotherCopyAsync()),
-            _ => Untrusted() ?? (session.Configurations.Chosen is { } chosen ? buildRun.WhyNotAnotherCopy(chosen) : Unconfigured("debug")), ("Run", 0, 2), works: A.Debug);
+            _ => Untrusted() ?? (session.Configurations.Chosen is { } chosen ? buildRun.WhyNotAnotherCopy(chosen) : Unconfigured("debug")), ("Run", 0, 5), works: A.Debug);
         Add(A.RunInTerminal, ActionTitles.RunInTerminal, ActionGroups.Run, c => StartInTerminal(c, A.RunProgram), _ => Untrusted() ?? (buildRun.RunNeed is null ? Refusals.NoTerminalNeed("run") : null),
             words: ["Use external console", "Console.ReadKey"], works: A.RunProgram);
         Add(A.DebugInTerminal, ActionTitles.DebugInTerminal, ActionGroups.Run, c => StartInTerminal(c, A.Debug), _ => Untrusted() ?? (buildRun.DebugNeed is null ? Refusals.NoTerminalNeed("debug") : null),
@@ -525,7 +525,7 @@ public partial class MainWindow
             _ => Untrusted() ?? (buildRun.RunNeed is not { Profiled: true } ? Refusals.NoTerminalNeed("profiler") : null),
             words: ["Use external console", "Console.ReadKey"], works: A.Profile);
         // No key in Rider's Visual Studio keymaps.
-        Add(A.EditConfigurations, ActionTitles.EditConfigurations, ActionGroups.Run, _ => ShowRunConfigurations(), NeedsFolder, ("Run", 0, 5));
+        Add(A.EditConfigurations, ActionTitles.EditConfigurations, ActionGroups.Run, _ => ShowRunConfigurations(), NeedsFolder, ("Run", 0, 9));
         // Edit Configurations' button, on the configuration chosen there; elsewhere, on the toolbar's.
         Add(A.SaveAsLaunchProfile, ActionTitles.SaveAsLaunchProfile, ActionGroups.Run, _ => IdeErrors.Observe(ShareChosenAsync()), _ => WhyNotShare());
         // Rerun runs the last session again, as it ran; one still running is stopped first.
@@ -543,10 +543,10 @@ public partial class MainWindow
             {
                 IdeErrors.Observe(RerunAsync());
             }
-        }, _ => session.Debug.Session is { } debugged && debugged == attachSession ? null : Unconfigured("run"), ("Run", 0, 6));
-        Add(A.Stop, ActionTitles.Stop, ActionGroups.Run, _ => buildRun.Stop(), _ => buildRun.WhyNotStop(), ("Run", 0, 7));
+        }, _ => session.Debug.Session is { } debugged && debugged == attachSession ? null : Unconfigured("run"), ("Run", 0, 12));
+        Add(A.Stop, ActionTitles.Stop, ActionGroups.Run, _ => buildRun.Stop(), _ => buildRun.WhyNotStop(), ("Run", 0, 13));
         // Every program debugged, where Stop ends the one chosen in the Debug window.
-        Add(A.StopAll, ActionTitles.StopAll, ActionGroups.Run, context => IdeErrors.Observe(buildRun.StopAllAsync()), _ => buildRun.WhyNotStop(), ("Run", 0, 7));
+        Add(A.StopAll, ActionTitles.StopAll, ActionGroups.Run, context => IdeErrors.Observe(buildRun.StopAllAsync()), _ => buildRun.WhyNotStop(), ("Run", 0, 14));
         Add(A.EditBreakpoint, ActionTitles.EditBreakpoint, ActionGroups.Debug, c =>
         {
             (string Name, Passenger.Text.TextPosition At)? attribute = Debugging.DebugController.AttributeAtCaret(c);
