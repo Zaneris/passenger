@@ -712,6 +712,18 @@
     <value>Memory bytes</value>
     <comment>The name of the Memory tab's grid of bytes, for a screen reader.</comment>
   </data>
+  <data name="CopyAddress" xml:space="preserve">
+    <value>Copy Address</value>
+    <comment>The Memory tab's menu: copies the chosen byte's address.</comment>
+  </data>
+  <data name="ByteChosen" xml:space="preserve">
+    <value>{address}: {hex}</value>
+    <comment>What a screen reader hears as a byte is chosen in the Memory tab: its address and its value in hexadecimal.</comment>
+  </data>
+  <data name="ByteShowing" xml:space="preserve">
+    <value>{address}: {hex}, {character}</value>
+    <comment>What a screen reader hears as a byte is chosen in the Memory tab: its address, its value in hexadecimal and the character it shows as.</comment>
+  </data>
   <data name="MemoryHeading" xml:space="preserve">
     <value>Address             Offset  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII</value>
     <comment>The heading over the Memory tab's bytes, in the code's font: the address's column 20 characters wide and the offset's 8, so the hexadecimal digits stand over their bytes; translate Address, Offset and ASCII alone, padded to those widths.</comment>

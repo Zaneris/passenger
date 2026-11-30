@@ -10,7 +10,7 @@ using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>Several typed readings of the bytes at the memory grid's selection.</summary>
+/// <summary>Several typed readings of the bytes at the memory grid's selection, each one's value copied from its menu.</summary>
 internal sealed class MemoryDataInspector : DockPanel
 {
     private readonly ToolDropDown endian = new() { ItemsSource = new[] { ToolWindowWords.LittleEndian, ToolWindowWords.BigEndian }, SelectedIndex = 0 };
@@ -41,6 +41,8 @@ internal sealed class MemoryDataInspector : DockPanel
             }
         };
         interpretations.SelectionChanged += (_, _) => WidthSelected?.Invoke(this, (interpretations.SelectedItem as Meaning)?.Size ?? 1);
+        ListMenus.Attach(interpretations, () => interpretations.SelectedItem is not Meaning chosen ? [] :
+            [ListMenus.Item(Debugging.DebuggingWords.CopyValue, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Value.Shown)), chosen.Size > bytes.Length ? chosen.Value : null)]);
     }
 
     public event EventHandler<int>? WidthSelected;

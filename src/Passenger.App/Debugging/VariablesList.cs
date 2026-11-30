@@ -135,7 +135,8 @@ public sealed class VariablesList : TreeList
     /// <summary>Opens a live pointer's or reference's address in Memory, where the list offers it.</summary>
     public event EventHandler<(string Address, string? Expression)>? MemoryRequested;
 
-    internal Func<bool> CanReadMemory { get; set; } = () => false;
+    /// <summary>Why the debugger whose values the rows are reads no memory now; View Memory greys saying so.</summary>
+    internal Func<Words?> MemoryWhyNot { get; set; } = () => Refusals.MemoryOfDotnet;
 
     /// <summary>Whether a row's expression is pinned already to the line Pin to Line pins it to, the item then Unpin from Line.</summary>
     public Func<VariableNode, bool> Pinned { get; set; } = _ => false;
@@ -225,9 +226,10 @@ public sealed class VariablesList : TreeList
         {
             items.Add(ListMenus.Item(Pinned(node) ? ActionTitles.UnpinFromLine : ActionTitles.PinToLine, () => PinRequested?.Invoke(this, node), node.NoExpression));
         }
-        if (MemoryRequested is not null && node is { Captured: false, MemoryReference: { } address } && CanReadMemory())
+        if (MemoryRequested is not null)
         {
-            items.Add(ListMenus.Item(ViewMemory, () => MemoryRequested?.Invoke(this, (address, node.Expression))));
+            items.Add(ListMenus.Item(ViewMemory, () => MemoryRequested?.Invoke(this, (node.MemoryReference!, node.Expression)),
+                MemoryWhyNot() ?? (node.Captured ? Refusals.PastMemory : node.MemoryReference is null ? Refusals.NoMemoryReferred : null)));
         }
         if (MarkRequested is not null)
         {

@@ -310,7 +310,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Matches(@"^Recorded moment \d+: Add\(\) returned 5, at \d\d:\d\d:\d\d\.\d{3} on Main Thread\. Its arguments are as they were at its call\.$",
             view.GetVisualDescendants().OfType<Banner>().Select(b => b.Said).Single(said => said?.StartsWith("Recorded", StringComparison.Ordinal) == true)!);
         Assert.Equal(Refusals.SnapshotValue.Shown, Row(window, "a")!.NoSetting);
-        // Memory reads the program at its live stop: a recorded moment kept none of its bytes.
+        // Memory reads the program at its live stop: a recorded moment kept none of its bytes, as View Memory greyed says.
+        VariablesList rows = view.VariablesList;
+        rows.SelectedItem = Row(window, "a");
+        rows.RaiseEvent(new ContextRequestedEventArgs());
+        Ui.Settle();
+        MenuItem viewMemory = rows.ContextMenu!.Items.OfType<MenuItem>().Single(item => Equals(item.Header, VariablesList.ViewMemory.Shown));
+        rows.ContextMenu.Close();
+        Ui.Settle();
+        Assert.True(!viewMemory.IsEnabled && Equals(ToolTip.GetTip(viewMemory), Refusals.PastMemory.Shown),
+            $"View Memory on a recorded argument is {(viewMemory.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(viewMemory) ?? "nothing"}, where it greys saying the moment kept no memory");
         Assert.True(window.Perform(AppActions.ShowDebugMemory), $"Memory did not show: {Ui.Said(window)}");
         EmptyState memorySaid = view.GetVisualDescendants().OfType<DebugMemoryView>().Single().GetVisualDescendants().OfType<EmptyState>().Single();
         Ui.WaitFor(() => memorySaid.IsEffectivelyVisible && memorySaid.Text == Refusals.PastMemory.Shown,
@@ -2771,8 +2780,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         return named[index];
     }
 
-    /// <summary>A pointer opens its memory as bytes, and its target takes a value set in the expanded row; Memory says why it
-    /// reads nothing in Refusals' words: an address unread or none, the program running, nothing debugged.</summary>
+    /// <summary>A pointer opens its memory as bytes, chosen by a click and by keys (paging past the page's edges, each choice
+    /// heard, Copy taking it), and its target takes a value set in the expanded row; Memory says why it reads nothing in
+    /// Refusals' words: an address unread or none, the program running, nothing debugged.</summary>
     private void A_value_set_on_what_a_pointer_points_at_is_the_one_the_program_goes_on_with()
     {
         Write("Sum.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<AllowUnsafeBlocks>true</AllowUnsafeBlocks>"));
@@ -2835,6 +2845,24 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => TextAt(following).StartsWith($"{following}  +00000  88 77 66 55", StringComparison.Ordinal), "the next page of the buffer");
         Ui.Click(memory.GetVisualDescendants().OfType<Button>().Single(b => Equals(ToolTip.GetTip(b), "Previous 256 bytes")));
         Ui.WaitFor(() => TextAt(beginning).StartsWith($"{beginning}  2A 00 00 00", StringComparison.Ordinal), "the first page again");
+        // Home, End, Copy and the pages by key, each choice heard; Left past the first byte reads the row before.
+        List<(string Words, Avalonia.Automation.AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
+        Rect firstByte = first.TextLayout.HitTestTextPosition(29);
+        Ui.Click(first, firstByte.Center);
+        Ui.WaitFor(() => Shows(memoryAddress), "the page's first byte clicked");
+        Ui.Press(window, "end");
+        Ui.WaitFor(() => Shows(MemoryAddresses.Show(pointerAddress + 15)), "the row's last byte chosen by End");
+        Ui.Press(window, "home");
+        Ui.WaitFor(() => Shows(memoryAddress) && heard.Any(h => h.Words == $"{memoryAddress}: 2A, *"),
+            () => $"the row's first byte chosen by Home and heard, where a screen reader heard {AccessibilityTests.Said(heard)}");
+        Ui.Press(window, Ui.Command("C"));
+        Assert.Equal("2A", Ui.Clipboard(window));
+        Ui.Press(window, "page_down");
+        Ui.WaitFor(() => TextAt(following).StartsWith($"{following}  +00000  88 77 66 55", StringComparison.Ordinal) && Shows(following), "the next page by Page Down");
+        Ui.Press(window, "page_up");
+        Ui.WaitFor(() => TextAt(beginning).StartsWith($"{beginning}  2A 00 00 00", StringComparison.Ordinal) && Shows(memoryAddress), "the first page by Page Up");
+        Ui.Press(window, "left");
+        Ui.WaitFor(() => Shows(MemoryAddresses.Show(pointerAddress - 1)), "the byte before the page's first by Left");
 
         address.Text = "0x0";
         Ui.Click(read);

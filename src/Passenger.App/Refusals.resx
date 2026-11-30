@@ -1399,6 +1399,10 @@
     <value>A program's memory is read by Passenger's .NET debugger alone</value>
     <comment>Memory asked of a program whose debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</comment>
   </data>
+  <data name="NoMemoryReferred" xml:space="preserve">
+    <value>The value refers to no memory: View Memory opens at the address a reference or a pointer holds</value>
+    <comment>View Memory on a Variables row whose value is neither a reference nor a pointer (a number, a struct, null).</comment>
+  </data>
   <data name="PastMemory" xml:space="preserve">
     <value>A past moment is shown, a snapshot's or a recording's, and its memory was not kept: Memory reads the program at its live stop</value>
     <comment>Memory asked while a snapshot or a recorded moment is shown as a past stop, of which no byte was kept.</comment>

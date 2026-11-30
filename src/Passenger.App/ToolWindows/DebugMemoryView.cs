@@ -60,8 +60,9 @@ public sealed class DebugMemoryView : DockPanel
                 current.Follow = follow.IsChecked == true;
             }
         };
-        previous.Click += (_, _) => IdeErrors.Observe(MoveAsync(-PageSize));
-        next.Click += (_, _) => IdeErrors.Observe(MoveAsync(PageSize));
+        previous.Click += (_, _) => IdeErrors.Observe(MoveAsync(-PageSize, 0));
+        next.Click += (_, _) => IdeErrors.Observe(MoveAsync(PageSize, 0));
+        grid.PageAsked += (_, asked) => IdeErrors.Observe(MoveAsync(asked.Distance, asked.Selected));
         ToolFlow fields = new() { Margin = new Thickness(Gaps.Small, Gaps.Tight), Spacing = Gaps.Small };
         fields.Children.AddRange([new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.AddressLabel, VerticalAlignment = VerticalAlignment.Center }, address,
             go, follow, ToolBars.Rule(), previous, next]);
@@ -199,7 +200,8 @@ public sealed class DebugMemoryView : DockPanel
         await ReadAsync(ShouldResolve());
     }
 
-    private Task MoveAsync(int distance)
+    /// <summary>The page moved by <paramref name="distance"/> bytes, the byte at <paramref name="chosen"/> in it chosen.</summary>
+    private Task MoveAsync(int distance, int chosen)
     {
         if (location is not { Page: ulong page } current || Unavailable is not null)
         {
@@ -210,11 +212,13 @@ public sealed class DebugMemoryView : DockPanel
             return Task.CompletedTask;
         }
         current.Page = moved;
-        current.Selected = 0;
-        return ReadAsync(resolve: false);
+        current.Selected = chosen;
+        return ReadAsync(resolve: false, paging: true);
     }
 
-    private async Task ReadAsync(bool resolve)
+    /// <summary>Reads the page the location stands at; one <paramref name="paging"/> keeps the bytes shown until the next
+    /// come, so the grid keeps the keys it was paged by.</summary>
+    private async Task ReadAsync(bool resolve, bool paging = false)
     {
         if (Unavailable is not null || session is not { } paused || location is not { } current)
         {
@@ -222,7 +226,10 @@ public sealed class DebugMemoryView : DockPanel
         }
         int asked = ++version;
         int stop = paused.Stops;
-        Say(ToolWindowWords.ReadingMemory);
+        if (!paging)
+        {
+            Say(ToolWindowWords.ReadingMemory);
+        }
         try
         {
             string? input = current.Input;

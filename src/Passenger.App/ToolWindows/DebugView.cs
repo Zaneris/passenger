@@ -167,7 +167,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
             model.ShowMemory();
             IdeErrors.Observe(Memory.OpenAsync(request.Address, request.Expression));
         };
-        variables.CanReadMemory = () => model.Sessions.Any(tab => tab.IsChosen && tab.Session is { ReadsMemory: true, State: DebugState.Paused });
+        variables.MemoryWhyNot = () => model.NotLive() ?? (model.Sessions.First(tab => tab.IsChosen).Session is { ReadsMemory: false } ? Refusals.MemoryOfDotnet : model.NotPaused());
         ListMenus.Attach(frames, FramesMenu);
         ListMenus.Attach(threads, ThreadsMenu);
         // Over the values, once every thread ran in an evaluation: those read before it may have moved.
