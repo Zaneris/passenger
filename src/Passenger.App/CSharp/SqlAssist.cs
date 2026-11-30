@@ -35,19 +35,24 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         {
             return false;
         }
-        string written = context.Editor.Document.Snapshot.ToString();
+        TextSnapshot written = context.Editor.Document.Snapshot;
         int caret = context.Caret;
         bool shell = IsShell(typed);
         bool redis = IsRedis(typed);
         bool startsName = text.Length == 1 && (char.IsLetter(text[0]) || text[0] == '_' || shell && text[0] == '$')
             && (caret < 2 || (redis ? char.IsWhiteSpace(written[caret - 2]) : !NamePart(written[caret - 2])));
         bool afterDot = text == "." && caret >= 2 && (NamePart(written[caret - 2]) || written[caret - 2] is '"' or ']' or '`' || shell && written[caret - 2] == ')');
-        if ((startsName || afterDot && !redis) && !InLiteral(written, caret, typed))
+        if ((startsName || afterDot && !redis) && !InLiteral(typed, caret, Around(typed, caret, null)))
         {
             IdeErrors.Observe(completion.Start(null));
         }
         return true;
     }
+
+    /// <summary>The statement the caret stands in, with what comes before it from a statement's start, read as the file's
+    /// database reads it (<see cref="SqlPlaces"/>): what a key reads, never the whole file.</summary>
+    private static (int From, string Text) Around(OpenDocument document, int caret, DatabaseKind? kind) =>
+        SqlPlaces.Of(document.Text).Around(caret, IsShell(document) ? DatabaseKind.MongoDb : IsRedis(document) ? DatabaseKind.Redis : kind);
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
@@ -63,15 +68,18 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         {
             return true;
         }
-        string text = asked.ToString();
-        if (InLiteral(text, context.Caret, shown))
+        (int from, string text) around = Around(shown, context.Caret, live?.Kind ?? DatabaseKind.Sqlite);
+        if (InLiteral(shown, context.Caret, around))
         {
             completion.Close();
             return true;
         }
-        (int start, IReadOnlyList<SqlCompletions.Candidate> candidates) = IsShell(shown) ? ShellCompletions.At(text, context.Caret, catalog)
-            : IsRedis(shown) ? RedisCompletions.At(text, context.Caret, catalog)
-            : SqlCompletions.At(text, context.Caret, live?.Kind ?? DatabaseKind.Sqlite, catalog);
+        (int from, string text) = around;
+        int caret = context.Caret - from;
+        (int start, IReadOnlyList<SqlCompletions.Candidate> candidates) = IsShell(shown) ? ShellCompletions.At(text, caret, catalog)
+            : IsRedis(shown) ? RedisCompletions.At(text, caret, catalog)
+            : SqlCompletions.At(text, caret, live?.Kind ?? DatabaseKind.Sqlite, catalog);
+        start += from;
         if (candidates.Count == 0)
         {
             completion.Close();
@@ -104,11 +112,12 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
 
     public override void Commit(CompletionItem item, int start)
     {
-        string text = context.Editor.Document.Snapshot.ToString();
+        TextSnapshot text = context.Editor.Document.Snapshot;
         int end = context.Caret;
         if (context.Editors.Active is { } shown && IsRedis(shown))
         {
-            end = RedisCommands.WordAt(text, end).End;
+            (int from, string read) = Around(shown, end, null);
+            end = from + RedisCommands.WordAt(read, end - from).End;
         }
         while (end < text.Length && NamePart(text[end]))
         {
@@ -156,9 +165,12 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
 
     private static bool NamePart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
 
-    /// <summary>Whether the caret stands in a string or a comment, where nothing is offered.</summary>
-    private static bool InLiteral(string text, int caret, OpenDocument document)
+    /// <summary>Whether the caret stands in a string or a comment, where nothing is offered, read from where
+    /// <paramref name="around"/> begins, a statement's start.</summary>
+    private static bool InLiteral(OpenDocument document, int caret, (int From, string Text) around)
     {
+        (int from, string text) = around;
+        caret -= from;
         bool shell = IsShell(document);
         bool redis = IsRedis(document);
         int i = 0;

@@ -49,6 +49,28 @@ public sealed class SqlTextTests
                 "UPDATE accounts SET balance=10--1 WHERE id=1; -- note\n/*!40101 SET NAMES utf8 */;\nSELECT 1 /*! INTO OUTFILE 'x' */",
                 ["UPDATE accounts SET balance=10--1 WHERE id=1", "/*!40101 SET NAMES utf8 */", "SELECT 1 /*! INTO OUTFILE 'x' */"]),
         }, row => Assert.Equal(row.Runs, SqlText.Runs(row.Sql, row.Kind)), row => row.Holds);
+        // The statement at a long script's caret, read from a start standing before what changed, is the whole script's.
+        foreach (DatabaseKind kind in (DatabaseKind[])[DatabaseKind.Postgres, DatabaseKind.MySql, DatabaseKind.SqlServer])
+        {
+            Random random = new(2406 + (int)kind);
+            string[] parts = ["SELECT 1;", " -- a; b\n", "'c;d'", "/* e; */", "\n", "INSERT INTO t VALUES ('f');", " BEGIN", " END;", ";", "x", "\nGO\n", "# g;\n"];
+            Passenger.Text.TextDocument script = new(string.Concat(Enumerable.Range(0, 2000).Select(_ => parts[random.Next(parts.Length)])));
+            SqlPlaces places = SqlPlaces.Of(script);
+            for (int step = 0; step < 400; step++)
+            {
+                if (step % 2 == 0)
+                {
+                    int at = random.Next(script.Snapshot.Length + 1);
+                    script.Rewrite(at, Math.Min(random.Next(6), script.Snapshot.Length - at), parts[random.Next(parts.Length)]);
+                }
+                string whole = script.Snapshot.ToString();
+                int caret = random.Next(whole.Length + 1);
+                (int from, string read) = places.Around(caret, kind);
+                (int Start, int End)? near = SqlText.At(read, kind, caret - from) is { } found ? (found.Start + from, found.End + from) : null;
+                Assert.True(whole.AsSpan(from).StartsWith(read) && near == SqlText.At(whole, kind, caret),
+                    $"{kind}, seed {2406 + (int)kind}, step {step}: the statement at {caret} read from {from} is {near}, the whole script's {SqlText.At(whole, kind, caret)}");
+            }
+        }
         Cases.Each(new (string Holds, string Sql, int Caret, string? At)[]
         {
             ("the statement the caret stands in", "SELECT 1;\nSELECT 2;\nSELECT 3;", 12, "SELECT 2;"),

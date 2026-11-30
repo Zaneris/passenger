@@ -47,6 +47,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
+    <Compile Include="../../src/Passenger.App/Database/SqlPlaces.cs" Link="App/SqlPlaces.cs" />
     <Compile Include="../../src/Passenger.App/Database/DocumentShell.Text.cs" Link="App/DocumentShell.Text.cs" />
     <Compile Include="../../src/Passenger.App/Database/RedisCommands.Text.cs" Link="App/RedisCommands.Text.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlParameters.cs" Link="App/SqlParameters.cs" />
