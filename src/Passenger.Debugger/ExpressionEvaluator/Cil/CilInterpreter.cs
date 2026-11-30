@@ -1195,6 +1195,19 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         return await debugger.GetStaticFieldValueAsync(type, field.Token, context.ThreadId, context.StackDepth);
     }
 
+    /// <summary>An object of a class with its type arguments made in the program with no constructor run, held for the
+    /// evaluation; the words why where the program makes none.</summary>
+    private async Task<ICorDebugValue> UnconstructedAsync(ICorDebugThread thread, EvaluationHandleScope handles, ICorDebugClass type, ICorDebugType[] typeArguments,
+        Words notMade) =>
+        handles.Track(await thread.CreateEval().NewParameterizedObjectNoConstructorAsync(
+            debugger.ProcessRuntimeEventsUntilEvalEvent,
+            debugger.EvalStatus,
+            type,
+            typeArguments.Length,
+            typeArguments.Length == 0 ? null : typeArguments,
+            throwOnException: true))
+            ?? throw new DebuggerException(notMade);
+
     private async Task<CilValue> CreateDefaultValueAsync(ResolvedCilType type, EvaluationMetadataResolver resolver, CompiledExpressionEvaluationContext context, EvaluationHandleScope handles)
     {
         if (GetPrimitiveElementType(type.Primitive) is { } primitiveType)
@@ -1222,15 +1235,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         ICorDebugType[] typeArguments = runtimeType.TypeArguments.IsDefaultOrEmpty
             ? []
             : runtimeType.TypeArguments.Select(resolver.GetCorDebugType).ToArray();
-        ICorDebugEval eval = context.Thread.CreateEval();
-        ICorDebugValue value = handles.Track(await eval.NewParameterizedObjectNoConstructorAsync(
-            debugger.ProcessRuntimeEventsUntilEvalEvent,
-            debugger.EvalStatus,
-            runtimeType.Class,
-            typeArguments.Length,
-            typeArguments.Length == 0 ? null : typeArguments,
-            throwOnException: true))
-            ?? throw new DebuggerException(DebuggerWords.DefaultValueNotMade);
+        ICorDebugValue value = await UnconstructedAsync(context.Thread, handles, runtimeType.Class, typeArguments, DebuggerWords.DefaultValueNotMade);
         return CilValue.InBox(value);
     }
 
@@ -1534,15 +1539,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
                 ? CilValueEncoding.GetBytes(primitive, GetPrimitiveElementType(primitive))
                 : throw new UnreachableException("Cannot box a null value");
         ICorDebugType[] typeArguments = targetType.TypeParameters;
-        ICorDebugEval eval = context.Thread.CreateEval();
-        ICorDebugValue boxed = handles.Track(await eval.NewParameterizedObjectNoConstructorAsync(
-            debugger.ProcessRuntimeEventsUntilEvalEvent,
-            debugger.EvalStatus,
-            targetType.Class,
-            typeArguments.Length,
-            typeArguments.Length == 0 ? null : typeArguments,
-            throwOnException: true))
-            ?? throw new DebuggerException(DebuggerWords.ValueNotBoxed);
+        ICorDebugValue boxed = await UnconstructedAsync(context.Thread, handles, targetType.Class, typeArguments, DebuggerWords.ValueNotBoxed);
         ((ICorDebugGenericValue)boxed.UnwrapDebugValue()).SetValue(sourceBytes);
         return CilValue.FromCorValue(boxed);
     }
@@ -1928,15 +1925,7 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
         {
             ICorDebugType exactType = value.CorValue.ExactType;
             ICorDebugType[] typeArguments = exactType.TypeParameters;
-            ICorDebugEval constrainedEval = thread.CreateEval();
-            ICorDebugValue constrainedBox = handles.Track(await constrainedEval.NewParameterizedObjectNoConstructorAsync(
-                debugger.ProcessRuntimeEventsUntilEvalEvent,
-                debugger.EvalStatus,
-                exactType.Class,
-                typeArguments.Length,
-                typeArguments.Length == 0 ? null : typeArguments,
-                throwOnException: true))
-                ?? throw new DebuggerException(DebuggerWords.ConstrainedReceiverNotBoxed);
+            ICorDebugValue constrainedBox = await UnconstructedAsync(thread, handles, exactType.Class, typeArguments, DebuggerWords.ConstrainedReceiverNotBoxed);
             ((ICorDebugGenericValue)constrainedBox.UnwrapDebugValue()).SetValue(sourceGeneric.GetValueAsBytes());
             return constrainedBox;
         }

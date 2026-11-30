@@ -32,22 +32,14 @@ public static class Extensions
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsPublic(this mdProperty mdProperty, IMetaDataImport metadataImport)
-    {
-        (string szProperty, mdTypeDef pClass, CorPropertyAttr pdwPropFlags, nint ppvSig, int pbSig, CorElementType pdwCPlusTypeFlag, nint ppDefaultValue, int pcchDefaultValue, mdMethodDef pmdSetter, mdMethodDef pmdGetter, mdMethodDef rmdOtherMethod, int pcOtherMethod) propertyProps = metadataImport.GetPropertyProps(mdProperty);
-        (string szMethod, mdTypeDef pClass, CorMethodAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, int pulCodeRVA, int pdwImplFlags) getterMethodProps = metadataImport.GetMethodProps(propertyProps.pmdGetter);
-        bool isPublic = getterMethodProps.pdwAttr.IsMdPublic();
-        return isPublic;
-    }
+    public static bool IsPublic(this mdProperty mdProperty, IMetaDataImport metadataImport) => GetterOf(mdProperty, metadataImport).IsMdPublic();
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsStatic(this mdProperty mdProperty, IMetaDataImport metadataImport)
-    {
-        (string szProperty, mdTypeDef pClass, CorPropertyAttr pdwPropFlags, nint ppvSig, int pbSig, CorElementType pdwCPlusTypeFlag, nint ppDefaultValue, int pcchDefaultValue, mdMethodDef pmdSetter, mdMethodDef pmdGetter, mdMethodDef rmdOtherMethod, int pcOtherMethod) propertyProps = metadataImport.GetPropertyProps(mdProperty);
-        (string szMethod, mdTypeDef pClass, CorMethodAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, int pulCodeRVA, int pdwImplFlags) getterMethodProps = metadataImport.GetMethodProps(propertyProps.pmdGetter);
-        bool isStatic = getterMethodProps.pdwAttr.IsMdStatic();
-        return isStatic;
-    }
+    public static bool IsStatic(this mdProperty mdProperty, IMetaDataImport metadataImport) => GetterOf(mdProperty, metadataImport).IsMdStatic();
+
+    /// <summary>The attributes of a property's getter, which say whether the property is public or static.</summary>
+    private static CorMethodAttr GetterOf(mdProperty mdProperty, IMetaDataImport metadataImport) =>
+        metadataImport.GetMethodProps(metadataImport.GetPropertyProps(mdProperty).pmdGetter).pdwAttr;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsStatic(this mdMethodDef methodToken, IMetaDataImport metaDataImport)

@@ -288,13 +288,7 @@ public partial class ManagedDebugger
         {
             return $"new {CSharpTypeNames.WithoutTypeArguments(called.DeclaringType)}({parameters})";
         }
-        string name = called.Name;
-        int local = name.IndexOf(">g__", StringComparison.Ordinal);
-        if (local >= 0 && name.IndexOf('|', local) is int bar and > 0)
-        {
-            name = name[(local + 4)..bar];
-        }
-        return $"{name}({parameters})";
+        return $"{FrameNames.WrittenName(called.Name)}({parameters})";
     }
 
     /// <summary>A lambda's source on one line, cut short when long.</summary>

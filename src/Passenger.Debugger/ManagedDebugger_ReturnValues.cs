@@ -411,13 +411,7 @@ public partial class ManagedDebugger
         {
             return name[4..];
         }
-        // A local function: <Containing>g__Name|0_0.
-        int local = name.IndexOf(">g__", StringComparison.Ordinal);
-        if (local >= 0 && name.IndexOf('|', local) is int end and > 0)
-        {
-            name = name[(local + 4)..end];
-        }
-        return $"{name}()";
+        return $"{FrameNames.WrittenName(name)}()";
     }
 
     /// <summary>The return values' rows, at the top of the frame a step stopped in.</summary>

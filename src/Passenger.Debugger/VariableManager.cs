@@ -125,17 +125,7 @@ public class VariableManager
     /// <summary>
     /// Clear all references
     /// </summary>
-    public void ClearAndDisposeHandleValues()
-    {
-        lock (_lock)
-        {
-            // Distinct: a handle with static members is stored again as their 'Static Members' row: disposed once.
-            List<ICorDebugHandleValue> handleReferences = _references.Values.SelectMany(GetHandleValues).Distinct().ToList();
-            handleReferences.ForEach(h => h.Dispose());
-            _references.Clear();
-            _firstOfStop = _nextReference;
-        }
-    }
+    public void ClearAndDisposeHandleValues() => ClearReleasing(h => h.Dispose());
 
     /// <summary>Forgets every reference without releasing its handles, for a process that has exited and
     /// took its handles with it.</summary>
@@ -148,13 +138,15 @@ public class VariableManager
         }
     }
 
-    public void ClearAndTryDisposeHandleValues()
+    public void ClearAndTryDisposeHandleValues() => ClearReleasing(h => h.TryDispose());
+
+    /// <summary>Forgets every reference, each handle they hold released once.</summary>
+    private void ClearReleasing(Action<ICorDebugHandleValue> release)
     {
         lock (_lock)
         {
             // Distinct: a handle with static members is stored again as their 'Static Members' row: disposed once.
-            List<ICorDebugHandleValue> handleReferences = _references.Values.SelectMany(GetHandleValues).Distinct().ToList();
-            handleReferences.ForEach(h => h.TryDispose());
+            _references.Values.SelectMany(GetHandleValues).Distinct().ToList().ForEach(release);
             _references.Clear();
             _firstOfStop = _nextReference;
         }

@@ -27,6 +27,11 @@ internal static class FrameNames
         return $"{TypeName(reader, declaring, typeArguments)}.{name}{Arguments(methodArguments)}({parameters})";
     }
 
+    /// <summary>A method's own name as its code writes it: a local function's (<c>&lt;Containing&gt;g__Name|0_0</c>) its own,
+    /// any other's as it stands.</summary>
+    public static string WrittenName(string name) =>
+        GeneratedNameParser.GetKind(name) is GeneratedNameKind.LocalFunction && GeneratedNameParser.TryParseLocalFunctionName(name, out string? local) && local is not null ? local : name;
+
     /// <summary>A lambda's or a local function's name as its code writes it, by the type and method it is written in; null
     /// for a method of any other name.</summary>
     private static string? Written(MetadataReader reader, TypeDefinitionHandle declaring, string name, string[] typeArguments, string[] methodArguments)
