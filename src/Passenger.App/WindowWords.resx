@@ -40,6 +40,18 @@
     <value>Search rules by name or id</value>
     <comment>Run Inspection by Name's search field.</comment>
   </data>
+  <data name="InspectionFoundNone" xml:space="preserve">
+    <value>{rule} {title}: no place in {projects, plural, one {# project} other {# projects}} running it</value>
+    <comment>What Run Inspection by Name came to where the rule reported nothing: {rule} its id (CA1822), {title} its title, {projects} how many projects ran it.</comment>
+  </data>
+  <data name="InspectionFound" xml:space="preserve">
+    <value>{rule} {title}: {places, plural, one {# place} other {# places}} in {files, plural, one {# file} other {# files}}</value>
+    <comment>What Run Inspection by Name came to: {rule} the rule's id (CA1822), {title} its title, {places} how many places it reported, in how many {files}.</comment>
+  </data>
+  <data name="InspectionStopped" xml:space="preserve">
+    <value>Run Inspection by Name stopped</value>
+    <comment>The status bar as a run of one rule over the solution is stopped.</comment>
+  </data>
   <data name="ReadingRules" xml:space="preserve">
     <value>Reading the analyzers' rules…</value>
     <comment>Run Inspection by Name while it reads the rules the C# language server's analyzers have.</comment>

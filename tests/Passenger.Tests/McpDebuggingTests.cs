@@ -55,6 +55,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             d => d.GetProperty("code").GetString() == "CS0219");
         Assert.Equal("warning", warning.GetProperty("severity").GetString());
         Assert.Equal(5, warning.GetProperty("line").GetInt32());
+        // One rule run over the solution whatever its severity, as Run Inspection by Name runs it; one no analyzer reports refused.
+        string[] unnecessary = [.. (await Call(client, McpTools.Diagnostics, new() { ["rule"] = "IDE0059" })).EnumerateArray()
+            .Select(d => $"{d.GetProperty("code").GetString()} {d.GetProperty("path").GetString()}:{d.GetProperty("line").GetInt32()}:{d.GetProperty("column").GetInt32()}")];
+        Assert.True(unnecessary is ["IDE0059 Helper.cs:5:13"], $"diagnostics of the rule IDE0059 listed [{string.Join("; ", unnecessary)}], not Helper.cs's unused value alone");
+        CallToolResult unknown = await Result(client, McpTools.Diagnostics, new() { ["rule"] = "PSG9999" });
+        Assert.True(unknown.IsError == true && Text(unknown).Contains("No analyzer of the solution reports PSG9999", StringComparison.Ordinal),
+            $"diagnostics of a rule no analyzer reports answered {Text(unknown)}");
 
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
         JsonElement stop = await Call(client, McpTools.DebugStart);

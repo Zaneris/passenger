@@ -20,32 +20,48 @@ public partial class MainWindow
             _ => session.CSharp is null ? session.WhyNoCSharp : null, ("Code", 4, 2), words: ["Analyzer Rule", "Diagnostic", "Run Rule"]);
 
     /// <summary>Every rule the solution's analyzers report, in a popup narrowed as words of its title or id are typed; the one
-    /// chosen runs over the solution. Null where the C# server cannot list them yet, the status bar saying why.</summary>
+    /// chosen runs over the solution. The C# server's load is waited for, its work held and stoppable meanwhile; null where it
+    /// cannot list them, refused saying why.</summary>
     public async Task<ChoicePopup?> ShowInspectionsAsync()
     {
         Words title = TitleOf(AppActions.RunInspectionByName);
-        if (session.CSharp is not { } csharp || !csharp.IsReady || csharp.Session is not { } server)
-        {
-            status.Text = session.CSharp is { } unready ? unready.Unready(title) : session.WhyNoCSharp;
-            return null;
-        }
+        ProjectSession current = session;
         // Held, so what comes next in the window finds the rules offered.
         using IDisposable held = BackgroundWork.Scope();
         InspectionsFound found;
-        using (Working? reading = BeginWork(AppActions.RunInspectionByName, WindowWords.ReadingRules))
+        using (Working? reading = actions!.Work.Begin(AppActions.RunInspectionByName, WindowWords.WaitingToLoadSolution))
         {
             if (reading is null)
             {
+                status.Text = ActionWork.Busy(actions.Work.Of(AppActions.RunInspectionByName)!);
                 return null;
             }
             try
             {
-                found = await server.ExtensionAsync<InspectionsFound>(Handlers.Inspections, new InspectionsAsked());
+                if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, reading.Stopping) || csharp.Session is not { } server)
+                {
+                    Words why = current.CSharp is null ? current.WhyNoCSharp : current.CSharp.IsStopped ? Refusals.CSharpStopped
+                        : current.CSharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : current.CSharp.Unready(title);
+                    Refuse(why);
+                    reading.Tell(false, why);
+                    return null;
+                }
+                reading.Say(WindowWords.ReadingRules);
+                found = await server.ExtensionAsync<InspectionsFound>(Handlers.Inspections, new InspectionsAsked(), reading.Stopping);
+            }
+            catch (OperationCanceledException) when (reading.IsStopped)
+            {
+                Say(WindowWords.InspectionStopped);
+                return null;
             }
             catch (LanguageServerFailed failed)
             {
                 Refuse(SharedWords.Failed(title, failed.Why));
                 reading.Tell(false, SharedWords.Failed(title, failed.Why));
+                return null;
+            }
+            if (session != current)
+            {
                 return null;
             }
         }
@@ -61,14 +77,15 @@ public partial class MainWindow
     }
 
     /// <summary>One rule run over the solution, the places it reports listed in Problems' Inspection tab, which shows, and what
-    /// the run came to said.</summary>
+    /// the run came to said; Stop ends it.</summary>
     public async Task RunInspectionAsync(EditorConfigDiagnostic rule)
     {
         // Held, so what comes next in the window finds the rule's places listed.
         using IDisposable held = BackgroundWork.Scope();
-        using Working? running = BeginWork(AppActions.RunInspectionByName, CSharp.AssistWords.RunningRuleOver(rule.Id));
+        using Working? running = actions!.Work.Begin(AppActions.RunInspectionByName, CSharp.AssistWords.RunningRuleOver(rule.Id));
         if (running is null)
         {
+            status.Text = ActionWork.Busy(actions.Work.Of(AppActions.RunInspectionByName)!);
             return;
         }
         if (session.CSharp?.Session is not { } server)
@@ -77,10 +94,16 @@ public partial class MainWindow
             running.Tell(false, Refusals.CSharpNotRunningSentence);
             return;
         }
+        ProjectSession current = session;
         InspectionFound found;
         try
         {
-            found = await server.ExtensionAsync<InspectionFound>(Handlers.RunInspection, new InspectionAsked(rule.Id));
+            found = await server.ExtensionAsync<InspectionFound>(Handlers.RunInspection, new InspectionAsked(rule.Id), running.Stopping);
+        }
+        catch (OperationCanceledException) when (running.IsStopped)
+        {
+            Say(WindowWords.InspectionStopped);
+            return;
         }
         catch (LanguageServerFailed failed)
         {
@@ -88,13 +111,17 @@ public partial class MainWindow
             running.Tell(false, Refusals.InspectionNotRun(rule.Id, failed.Why));
             return;
         }
+        if (session != current)
+        {
+            return;
+        }
         Func<string, TextSnapshot?> texts = ServerPlaces.Texts(Editors);
         Problem[] problems = [.. found.Places.Select(p => new Problem(SeverityOf(p.Severity), p.Message, rule.Id, p.Path,
             ServerPlaces.PositionOf(texts(p.Path), new LspPosition(p.At.Line, p.At.Character)), p.Project))];
         int files = problems.Select(p => p.Path).Distinct(PathNames.Comparer).Count();
-        string said = problems.Length == 0
-            ? $"{rule.Id} {rule.Title}: no place in {Plural.Of(found.Projects, "project")} running it"
-            : $"{rule.Id} {rule.Title}: {Plural.Of(problems.Length, "place")} in {Plural.Of(files, "file")}";
+        Words said = problems.Length == 0
+            ? WindowWords.InspectionFoundNone(rule.Id, rule.Title, found.Projects)
+            : WindowWords.InspectionFound(rule.Id, rule.Title, problems.Length, files);
         Bottom.Problems.ShowInspection(said, problems);
         ShowToolWindow(ToolWindowIds.Problems);
         Say(said);

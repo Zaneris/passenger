@@ -340,14 +340,22 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "and the folder's linters). With no path, or a folder's, what the Problems window lists beyond a file's (within it): toolset (each " +
         "project's load warnings and errors), build (the last build's, whoever started it) and solution (every file's, while " +
         "settings' solutionWideAnalysis is on), errors first, by file, at most 200 in all; project (a name) narrows these. " +
-        "severity (error, warning, info, hint) narrows either.")]
-    public async Task<object> Diagnostics(string? path = null, string? severity = null, string? project = null, int? from = null, CancellationToken cancel = default)
+        "severity (error, warning, info, hint) narrows either. rule (an analyzer's id, CA1822) runs that rule alone over the " +
+        "solution whatever its severity is set to, as Run Inspection by Name, listing each place it reports.")]
+    public async Task<object> Diagnostics(string? path = null, string? severity = null, string? project = null, int? from = null, string? rule = null,
+        CancellationToken cancel = default)
     {
         if (severity is not null && Rank(severity) is null)
         {
             throw new ArgumentException($"severity takes error, warning, info or hint, not '{severity}'");
         }
         string? full = path is null ? null : await OnUi(cancel, () => Task.FromResult(Resolve(path)));
+        if (rule is not null)
+        {
+            return path is not null && !Directory.Exists(full) ? throw new ArgumentException("rule runs over the solution, within a folder's path where one is given, not a file's")
+                : from is not null ? throw new ArgumentException("from reads on a file's findings, which a rule's run over the solution has none of", nameof(from))
+                : await Inspection(rule, full, severity, project, cancel);
+        }
         if (path is not null && !Directory.Exists(full))
         {
             if (project is not null)
@@ -360,6 +368,32 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return from is null ? await Problems(full, severity, project, cancel)
             : throw new ArgumentException("from reads on a file's findings: the Problems window's lists, with no path or a folder's, take severity, project or a path within", nameof(from));
     }
+
+    /// <summary>One analyzer rule run over the solution as Run Inspection by Name runs it (<see cref="Handlers.RunInspection"/>),
+    /// once the language server answers for the whole solution: each place it reports within the folder and project asked, of
+    /// the severity asked, held as a file's findings are; refused where no analyzer of the solution reports it.</summary>
+    private Task<object> Inspection(string rule, string? within, string? severity, string? project, CancellationToken cancel) => OnUi(cancel, async () =>
+    {
+        global::Passenger.Workspace.ProjectModel? named = project is null ? null : Project(project);
+        RoslynSession server = await SettledServer(cancel);
+        Passenger.Roslyn.Extension.InspectionFound found = await server.ExtensionAsync<Passenger.Roslyn.Extension.InspectionFound>(
+            Passenger.Roslyn.Extension.Handlers.RunInspection, new Passenger.Roslyn.Extension.InspectionAsked(rule), cancel);
+        if (found.Projects == 0)
+        {
+            throw new RefusedException(Refusals.NoAnalyzerReports(rule));
+        }
+        Func<string, TextSnapshot?> texts = ServerPlaces.Texts(window.EditorArea);
+        Finding[] places = [.. found.Places
+            .Where(p => (within is null || PathNames.Within(p.Path, within))
+                && (named is null || (Session.ProjectOf(p.Path) is { } owning && PathNames.Same(owning.Path, named.Path))))
+            .Select(p =>
+            {
+                TextPosition at = ServerPlaces.PositionOf(texts(p.Path), new LspPosition(p.At.Line, p.At.Character));
+                return new Finding(p.Severity switch { "error" => "error", "warning" => "warning", _ => "info" }, rule, p.Message, Relative(p.Path), at.Line + 1, at.Column + 1);
+            })
+            .Where(f => severity is null || f.Severity == severity)];
+        return HeldFindings(places);
+    });
 
     /// <summary>A file's findings as an answer holds them (<see cref="AgentAnswers.Severest"/>): all of them in their order
     /// where they fit within <see cref="AgentAnswers.MostCharacters"/>, else the severest first, each severity's by place,

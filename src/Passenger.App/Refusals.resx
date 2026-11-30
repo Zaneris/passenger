@@ -255,6 +255,10 @@
     <value>Solution-wide analysis is off: Toggle Solution-Wide Analysis lists every file's errors to step through</value>
     <comment>Next or Previous Error in Solution with solution-wide analysis off, whose errors they step through.</comment>
   </data>
+  <data name="NoAnalyzerReports" xml:space="preserve">
+    <value>No analyzer of the solution reports {rule}</value>
+    <comment>A rule an agent asked to run over the solution that none of its analyzers reports; {rule} the id asked (CA1822).</comment>
+  </data>
   <data name="NoInspections" xml:space="preserve">
     <value>No analyzer of the solution reports a rule to run</value>
     <comment>Run Inspection by Name's list where no analyzer of the solution's reports a rule whose severity can be set.</comment>
