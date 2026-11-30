@@ -1379,7 +1379,7 @@
       </trans-unit>
       <trans-unit id="NoConfigurations">
         <source>No configurations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nenhuma configuração</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sem configurações</target>
         <note>The toolbar's run configuration widget with none to choose.</note>
       </trans-unit>
       <trans-unit id="RunConfigurationTip">
