@@ -263,17 +263,22 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// from its symbols or Source Link or decompiled. On at first; a program debugged takes a change as it runs.</summary>
     public bool JustMyCode { get; init; } = true;
 
-    /// <summary>Whether a library with no symbols of its own has its PDB fetched from <see cref="SymbolServerAddresses"/>
-    /// before it is decompiled, its Source Link then giving its own source. Off at first; each session starts with it.</summary>
-    public bool SymbolServers { get; init; }
+    /// <summary>Whether a library with no symbols of its own has its PDB fetched from <see cref="SymbolServerAddresses"/>,
+    /// its Source Link then giving its own source: a debugged library's before it is decompiled, a theme's for its XAML. On
+    /// at first; each debugging session starts with it.</summary>
+    public bool SymbolServers { get; init; } = true;
 
     /// <summary>The symbol servers asked in turn while <see cref="SymbolServers"/> is on, by their addresses, apart by ';':
     /// Microsoft's, for .NET's own, and NuGet.org's at first.</summary>
     public string SymbolServerAddresses { get; init; } = "https://msdl.microsoft.com/download/symbols; https://symbols.nuget.org/download/symbols";
 
-    /// <summary>The symbol servers in force: those listed while the person allows them, else none.</summary>
+    /// <summary>The symbol servers every request for a library's symbols asks, in turn: none unless the person allows them,
+    /// else the one <see cref="Passenger.Core.SymbolKey.Variable"/> names in place of those listed (a stand-in's), else
+    /// those listed.</summary>
     public IReadOnlyList<string> SymbolServersInForce() =>
-        SymbolServers ? SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : [];
+        !SymbolServers ? []
+        : Passenger.Core.SymbolKey.StandIn is { } standIn ? [standIn.AbsoluteUri]
+        : SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>Whether Run, Debug or Profile of a configuration that runs asks first, rather than stopping what runs of it
     /// and starting it again at once: Stop and Rerun, Stop alone, or Cancel. On at first; an agent's start, and one in a
@@ -607,6 +612,25 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     {
         nameof(TerminalShell), nameof(NodeInterpreter), nameof(Browser), nameof(GodotExecutable), nameof(EslintPackage), nameof(PrettierPackage),
     };
+
+    /// <summary>The settings deciding which servers this machine sends requests to of its own accord (the symbol servers a
+    /// library's symbols are downloaded from, and whether they are asked): the person's alone to change, which settings_set
+    /// refuses an agent.</summary>
+    public static IReadOnlySet<string> NamingServers { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        nameof(SymbolServers), nameof(SymbolServerAddresses),
+    };
+
+    /// <summary>Why a setting (a property's name) is the person's alone to change, in Refusals' words naming it as
+    /// settings.json does (<paramref name="name"/>), which settings_set refuses an agent: whether agents are let in and
+    /// where, a program Passenger runs (<see cref="NamingPrograms"/>), a server it asks (<see cref="NamingServers"/>); null
+    /// for one an agent may change.</summary>
+    public static Passenger.Core.Words? PersonsAlone(string property, string name) =>
+        property == nameof(McpServer) ? Refusals.McpServerIsThePersons
+        : property == nameof(AgentFolders) ? Refusals.AgentFoldersAreThePersons
+        : NamingPrograms.Contains(property) ? Refusals.SettingNamesProgram(name)
+        : NamingServers.Contains(property) ? Refusals.SettingNamesServers(name)
+        : null;
 
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>
     private const string FormerBrowser = "debugBrowser";

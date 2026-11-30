@@ -1615,6 +1615,22 @@
     <value>An agent never adds or removes the person's {command} command: ask the person, who does it with Tools, Add the {command} Command… or Remove the {command} Command…</value>
     <comment>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change.</comment>
   </data>
+  <data name="McpServerIsThePersons" xml:space="preserve">
+    <value>Enable MCP Server is the person's to change in Settings, never an agent's</value>
+    <comment>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</comment>
+  </data>
+  <data name="AgentFoldersAreThePersons" xml:space="preserve">
+    <value>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</value>
+    <comment>An agent's settings_set of the folders agents join without asking the person.</comment>
+  </data>
+  <data name="SettingNamesProgram" xml:space="preserve">
+    <value>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</value>
+    <comment>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</comment>
+  </data>
+  <data name="SettingNamesServers" xml:space="preserve">
+    <value>{setting} decides which servers this machine sends requests to: the person sets it in Settings, never an agent</value>
+    <comment>An agent's settings_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</comment>
+  </data>
   <data name="CommandMadeByInstaller" xml:space="preserve">
     <value>On Windows, Passenger's installer puts the {command} command on your Path, and uninstalling takes it off</value>
     <comment>Add or Remove of Passenger's shell command ({command}) on Windows, where the installer makes it.</comment>

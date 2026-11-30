@@ -75,9 +75,9 @@ public sealed class XamlService : IDisposable
     /// <summary>Something to say in the status bar (a project's XAML still loading).</summary>
     public event EventHandler<Words>? Message;
 
-    /// <summary>Where a library's own files come from (a theme's XAML for go to declaration): its Source Link unless
-    /// set.</summary>
-    public ILibraryFiles LibraryFiles { get; set; } = new SourceLink();
+    /// <summary>Where a library's own files come from (a theme's XAML for go to declaration): its Source Link, through the
+    /// symbol servers the window's settings allow, as its session sets it; asking none until set.</summary>
+    public ILibraryFiles LibraryFiles { get; set; } = new SourceLink(() => []);
 
     /// <summary>The C# project the window lists that holds a file (<see cref="ProjectSession.ProjectOf"/>), the project of a
     /// file the walk up from it finds none for: one the person opened, in a folder the walk passes over as another account's.

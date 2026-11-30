@@ -79,7 +79,7 @@ internal static class Program
             _ = OpenVsx.Registry;
             _ = Mobile.AndroidLicences.Repository;
             _ = DotnetReleases.Feed;
-            _ = Xaml.SourceLink.Server;
+            _ = SymbolKey.StandIn;
             _ = Discord.DiscordIpc.Default;
             _ = ThemeSource.Repository.Reached;
             _ = Containers.BuildKitChecks.ByDefault;

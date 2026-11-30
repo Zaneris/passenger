@@ -67,7 +67,7 @@ public sealed partial class PassengerTools
         "Changes settings as the Settings dialog's OK does: changes maps each name settings lists to a JSON value of its kind " +
         "({\"editorFontSize\": 15, \"theme\": \"Dark\"}): a number brought into its range, text (null for none), a choice by " +
         "name, an object's members to change. Anything Settings lacks or refuses is refused, changing nothing. On a person's window the " +
-        "change is theirs, kept; Enable MCP Server, agentFolders and each setting naming a program Passenger runs are theirs alone. Returns each as it was and is now.")]
+        "change is theirs, kept; Enable MCP Server, agentFolders and each setting naming a program Passenger runs or a server it asks are theirs alone. Returns each as it was and is now.")]
     public Task<IReadOnlyList<SettingChange>> SetSettings(
         Dictionary<string, JsonElement> changes,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -108,7 +108,7 @@ public sealed partial class PassengerTools
     });
 
     /// <summary>The settings an agent's changes make of <paramref name="before"/>, each setting changed added to
-    /// <paramref name="named"/>; one Settings lacks, or the person's alone, refused.</summary>
+    /// <paramref name="named"/>; one Settings lacks, or the person's alone (<see cref="AppSettings.PersonsAlone"/>), refused.</summary>
     private static AppSettings Asked(AppSettings before, Dictionary<string, JsonElement> changes, List<string> named)
     {
         JsonObject next = SettingsNode(before);
@@ -117,17 +117,9 @@ public sealed partial class PassengerTools
             string name = SettingProperties.Keys.FirstOrDefault(k => k == given) ?? SettingProperties.Keys.FirstOrDefault(k => k.Equals(given, StringComparison.OrdinalIgnoreCase))
                 ?? throw new ArgumentException($"Settings has no setting {given}; the settings tool lists those it has");
             PropertyInfo property = SettingProperties[name];
-            if (property.Name == nameof(AppSettings.McpServer))
+            if (AppSettings.PersonsAlone(property.Name, name) is { } persons)
             {
-                throw new InvalidOperationException("Enable MCP Server is the person's to change in Settings, never an agent's");
-            }
-            if (property.Name == nameof(AppSettings.AgentFolders))
-            {
-                throw new InvalidOperationException("The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's");
-            }
-            if (AppSettings.NamingPrograms.Contains(property.Name))
-            {
-                throw new InvalidOperationException($"{name} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent; nothing changed");
+                throw new InvalidOperationException($"{persons.English}; nothing changed");
             }
             next[name] = SettingValue(name, property, next[name], value);
             named.Add(name);

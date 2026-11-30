@@ -23,22 +23,9 @@ public partial class ManagedDebugger
     private IReadOnlyList<Uri> _symbolServers = [];
 
     /// <summary>The symbol servers a library with no symbols of its own has its PDB fetched from in this session, in turn,
-    /// before it is decompiled, given before the program starts: each by its address, one that is neither HTTPS nor http on
-    /// this machine passed over, said in the log.</summary>
-    public void AllowSymbolServers(IReadOnlyList<string> addresses)
-    {
-        List<Uri> allowed = [];
-        foreach (string address in addresses)
-        {
-            if (WebAddress.Of(address) is { } server && WebAddress.Secure(server))
-            {
-                allowed.Add(WebAddress.Folder(server));
-                continue;
-            }
-            _logger?.Invoke($"Symbol server {address} passed over: no HTTPS address, nor http on this machine");
-        }
-        _symbolServers = allowed;
-    }
+    /// before it is decompiled, given before the program starts: each by its address, one <see cref="SymbolKey.Servers"/>
+    /// refuses passed over, said in the log.</summary>
+    public void AllowSymbolServers(IReadOnlyList<string> addresses) => _symbolServers = SymbolKey.Servers(addresses, said => _logger?.Invoke(said));
 
     /// <summary>Long work of the debugger's begins, by an id of its own and in words (an assembly decompiled for a stop's
     /// source); raised on any thread.</summary>
@@ -83,9 +70,10 @@ public partial class ManagedDebugger
         return source;
     }
 
-    /// <summary>What a breakpoint in a decompiled document needs: its assembly's version, where loaded, takes the symbols the
-    /// cache has of it, else has them decompiled off the engine's lock, its breakpoints bound once they are. Under the
-    /// engine's lock.</summary>
+    /// <summary>What a breakpoint in a decompiled document needs: its assembly's version, where loaded, given symbols as a
+    /// stop in it would be (those the cache has, else a symbol server's where allowed, else decompiled), and where those are
+    /// others, its decompiled ones read beside them, from the cache or decompiled off the engine's lock; its breakpoints
+    /// bound once each is had. Under the engine's lock.</summary>
     private void DecompiledFor(string assembly, Guid mvid, ModuleInfo? loaded)
     {
         IEnumerable<ModuleInfo> candidates = loaded is null ? _modules.Values : [loaded];
@@ -94,13 +82,28 @@ public partial class ManagedDebugger
         {
             if (WantedFor(module) is { } wanted)
             {
-                Core.UnawaitedWork.Observe(BindOnceDecompiledAsync(wanted, module));
+                // What it is given decides whether its decompiled symbols are read beside, as this is asked again once it is.
+                Core.UnawaitedWork.Observe(BindOnceMadeAsync(wanted, module));
+            }
+            else if (module.MetadataReader.HasSymbols && !module.SymbolsFromDecompiled && !ReadDecompiledBeside(module)
+                && DecompileWantedFor(module) is { } decompile)
+            {
+                Core.UnawaitedWork.Observe(BindOnceDecompiledBesideAsync(decompile, module));
             }
         }
     }
 
-    /// <summary>A module's line breakpoints bound once its symbols are decompiled, as they would be had it loaded with them.</summary>
-    private async Task BindOnceDecompiledAsync(SymbolsWanted wanted, ModuleInfo module)
+    /// <summary>Whether a line breakpoint is set in a decompiled document of a module, which loaded without symbols is then
+    /// given those the cache has, binding it at once, or has them made (<see cref="DecompiledFor"/>).</summary>
+    private bool DecompiledBreakpointIn(ModuleInfo module)
+    {
+        string name = Path.GetFileNameWithoutExtension(module.ModuleName);
+        return _breakpointManager.GetAllBreakpoints().Any(bp => !bp.IsFunctionBreakpoint && !bp.Refused && DecompiledDocuments.Of(bp.FilePath) is { } decompiled
+            && decompiled.Mvid == module.MetadataReader.Mvid && string.Equals(decompiled.Assembly, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>A module's line breakpoints bound once its symbols are made, as they would be had it loaded with them.</summary>
+    private async Task BindOnceMadeAsync(SymbolsWanted wanted, ModuleInfo module)
     {
         if (!await MakeSymbolsAsync(wanted).ConfigureAwait(false))
         {
@@ -114,6 +117,53 @@ public partial class ManagedDebugger
             }
         }
     }
+
+    /// <summary>A module's line breakpoints in its decompiled documents bound once they are decompiled, read beside the
+    /// symbols it has.</summary>
+    private async Task BindOnceDecompiledBesideAsync(SymbolsWanted wanted, ModuleInfo module)
+    {
+        if (!await DecompileAsync(wanted).ConfigureAwait(false))
+        {
+            return;
+        }
+        using (await DapRequestAndRuntimeEventLock.LockAsync().ConfigureAwait(false))
+        {
+            if (!_exited.IsSet && _modules.ContainsValue(module) && ReadDecompiledBeside(module))
+            {
+                BindLineBreakpoints(module);
+            }
+        }
+    }
+
+    /// <summary>A module's decompiled symbols the cache has, read beside its own (<see cref="ModuleInfo.DecompiledBeside"/>),
+    /// once; false where the cache has none, or one that does not load, which is deleted to be made again. Under the
+    /// engine's lock.</summary>
+    private bool ReadDecompiledBeside(ModuleInfo module)
+    {
+        if (module.DecompiledBeside is not null)
+        {
+            return true;
+        }
+        if (_symbols?.Find(Path.GetFileNameWithoutExtension(module.ModuleName), module.MetadataReader.Mvid) is not { } pdb
+            || ModuleMetadataReader.TryLoad(module.ModulePath) is not { } beside)
+        {
+            return false;
+        }
+        if (beside.TryLoadSymbols(pdb))
+        {
+            module.DecompiledBeside = beside;
+            return true;
+        }
+        beside.Dispose();
+        _logger?.Invoke($"Decompiled symbols {pdb} did not load beside {module.ModuleName}'s own: deleted, to be made again");
+        _symbols.Discard(pdb);
+        return false;
+    }
+
+    /// <summary>The symbols a line breakpoint binds by in a module: one in a decompiled document by the module's decompiled
+    /// symbols, read beside its own where those are others; any other by the module's own.</summary>
+    private static ModuleMetadataReader SymbolsOf(BreakpointManager.BreakpointInfo bp, ModuleInfo module) =>
+        module is { SymbolsFromDecompiled: false, DecompiledBeside: { } beside } && DecompiledDocuments.Of(bp.FilePath) is not null ? beside : module.MetadataReader;
 
     /// <summary>A document's text by the reference a frame's source gave. Under the engine's lock.</summary>
     public string DocumentText(int reference)

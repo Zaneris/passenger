@@ -137,8 +137,16 @@
     <comment>The status bar while the types a project's XAML can use are read.</comment>
   </data>
   <data name="NoPdb" xml:space="preserve">
-    <value>{assembly} names no PDB on the symbol server</value>
-    <comment>Why a library's XAML could not be had: the symbol server has no PDB for it.</comment>
+    <value>{assembly} names no PDB</value>
+    <comment>Why a library's XAML could not be had: its assembly names no portable PDB to download.</comment>
+  </data>
+  <data name="PdbNotServed" xml:space="preserve">
+    <value>No symbol server asked has the PDB of {assembly}</value>
+    <comment>Why a library's XAML could not be had: none of the symbol servers Settings lists gave its PDB.</comment>
+  </data>
+  <data name="SymbolServersOff" xml:space="preserve">
+    <value>The sources of {assembly} come through its symbols, which are downloaded only while {setting} is on</value>
+    <comment>Why a library's XAML could not be had: downloading symbols is off; {setting} is the Settings row that turns it on, by its place (Settings › Debugger › Download symbols from symbol servers).</comment>
   </data>
   <data name="NoSourceLink" xml:space="preserve">
     <value>{assembly}'s PDB has no Source Link for {path}</value>

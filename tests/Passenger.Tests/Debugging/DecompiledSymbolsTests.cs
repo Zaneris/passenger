@@ -22,6 +22,7 @@ public sealed class DecompiledSymbolsTests(ITestOutputHelper testOutputHelper) :
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a frame whose decompile the killed adapter cut short is resolved by the next session", () => new DecompiledSymbolsTests(Output), t => t.A_frame_whose_decompile_the_killed_adapter_cut_short_is_resolved_by_the_next_session());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a cached PDB that does not load is decompiled again and a step into its code stops on its line, its text given and the decompile told", () => new DecompiledSymbolsTests(Output), t => t.A_cached_PDB_that_does_not_load_is_decompiled_again_and_a_step_into_its_code_stops_on_its_line_its_text_given_and_the_decompile_told());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a library without its PDB has it fetched from an allowed symbol server and a step into it shows its source and the next session binds there from the cache", () => new DecompiledSymbolsTests(Output), t => t.A_library_without_its_PDB_has_it_fetched_from_an_allowed_symbol_server_and_a_step_into_it_shows_its_source_and_the_next_session_binds_there_from_the_cache());
+        await Flow.StepApartAsync<DecompiledSymbolsTests>("a breakpoint in a decompiled copy whose decompiled symbols are gone binds beside the symbols a symbol server gives and stops where they place it", () => new DecompiledSymbolsTests(Output), t => t.A_breakpoint_in_a_decompiled_copy_whose_decompiled_symbols_are_gone_binds_beside_the_symbols_a_symbol_server_gives_and_stops_where_they_place_it());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("an adapter starting deletes symbols unused for a month and writes never finished and keeps those in use", () => new DecompiledSymbolsTests(Output), t => t.An_adapter_starting_deletes_symbols_unused_for_a_month_and_writes_never_finished_and_keeps_those_in_use());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a disconnect while CoreLib is decompiled is answered before it ends and leaves no symbols half written", () => new DecompiledSymbolsTests(Output), t => t.A_disconnect_while_CoreLib_is_decompiled_is_answered_before_it_ends_and_leaves_no_symbols_half_written());
         await Flow.StepApartAsync<DecompiledSymbolsTests>("a request and a disconnect are answered while a decompile takes every processor and the thread pool cannot grow", () => new DecompiledSymbolsTests(Output), t => t.A_request_and_a_disconnect_are_answered_while_a_decompile_takes_every_processor_and_the_thread_pool_cannot_grow());
@@ -88,71 +89,84 @@ public sealed class DecompiledSymbolsTests(ITestOutputHelper testOutputHelper) :
     private async Task A_library_without_its_PDB_has_it_fetched_from_an_allowed_symbol_server_and_a_step_into_it_shows_its_source_and_the_next_session_binds_there_from_the_cache()
     {
         string cache = TestFolders.Create("symbols");
-        string program = TestFolders.Create("served");
-        string built = Path.GetDirectoryName(Debuggees.Program("PassengerCases"))!;
-        foreach (string file in Directory.EnumerateFiles(built, "*", SearchOption.AllDirectories))
-        {
-            string copy = Path.Combine(program, Path.GetRelativePath(built, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(file, copy);
-        }
-        string library = Path.Combine(program, "LinkedLibrary.pdb");
-        byte[] pdb = File.ReadAllBytes(library);
-        File.Delete(library);
-        Guid id;
-        using (System.Reflection.PortableExecutable.PEReader pe = new(File.OpenRead(Path.Combine(program, "LinkedLibrary.dll"))))
-        {
-            id = pe.ReadCodeViewDebugDirectoryData(pe.ReadDebugDirectory().First(e => e.Type == System.Reflection.PortableExecutable.DebugDirectoryEntryType.CodeView)).Guid;
-        }
-        string key = $"/LinkedLibrary.pdb/{id:N}FFFFFFFF/LinkedLibrary.pdb";
-        List<string> asked = [];
-        await using StandInHttp server = new(async exchange =>
-        {
-            lock (asked)
-            {
-                asked.Add($"{exchange.Path} {exchange.Header("SymbolChecksum")}");
-            }
-            await (exchange.Path == key && exchange.Header("SymbolChecksum") is { Length: > 0 }
-                ? exchange.ReplyAsync(200, "application/octet-stream", pdb) : exchange.ReplyAsync(404, "text/plain", "no such PDB"));
-        });
+        await using ServedLibrary served = ServedLibrary.Make();
         string entry = Debuggees.Source("LinkedLibrary", "Entry.cs");
         int twice = Debuggees.Line("LinkedLibrary", "Entry.cs", "public static int Twice(int value)");
 
         await using (DebugSession first = DebugSession.ForLaunch(Output, cache))
         {
             await first.InitializeAsync()
-                .LaunchAsync(Path.Combine(program, "PassengerCases.dll"), stopAtEntry: false, justMyCode: false, arguments: ["linked"], symbolServers: [server.Root + "/"])
+                .LaunchAsync(served.Program, stopAtEntry: false, justMyCode: false, arguments: ["linked"], symbolServers: [served.Server.Root + "/"])
                 .WaitForInitializedEvent();
             await first.BreakpointsAsync(Debuggees.Line("PassengerCases", "int library = LinkedLibrary.Entry.Twice(3);"), Debuggees.Source("PassengerCases", "Program.cs"))
                 .ConfigurationDoneAsync();
             thread = (await first.WaitForStoppedEvent()).ThreadId!.Value;
             (string path, int line, _) = (await first.StepInAsync(thread).WaitForStoppedEvent()).ReadStopInfo();
             Assert.True(Path.GetFullPath(path) == Path.GetFullPath(entry) && line == twice,
-                $"A step into LinkedLibrary.Entry.Twice, its PDB on the symbol server alone, stopped at {path}:{line}, not in its own source at {entry}:{twice}; the server was asked [{string.Join(", ", asked)}]");
+                $"A step into LinkedLibrary.Entry.Twice, its PDB on the symbol server alone, stopped at {path}:{line}, not in its own source at {entry}:{twice}; the server was asked [{string.Join(", ", served.Asked)}]");
             Assert.True(first.Progress is ["Downloading the symbols of LinkedLibrary", DebugSession.ProgressEnded],
                 $"The step waited for LinkedLibrary's symbols, of which the client heard: {string.Join(", ", first.Progress)}");
         }
-        string[] heard;
-        lock (asked)
-        {
-            heard = [.. asked];
-        }
-        Assert.True(heard is [var request] && request.StartsWith(key + " SHA256:", StringComparison.Ordinal),
-            $"The symbol server was asked [{string.Join(", ", heard)}], not once for {key} naming the PDB's checksum");
+        string[] heard = served.Asked;
+        Assert.True(heard is [var request] && request.StartsWith(served.Key + " SHA256:", StringComparison.Ordinal),
+            $"The symbol server was asked [{string.Join(", ", heard)}], not once for {served.Key} naming the PDB's checksum");
         Assert.True(Pdbs(cache) is [var kept] && Path.GetFileName(kept) == "LinkedLibrary.pdb", $"The cache keeps [{string.Join(", ", Pdbs(cache))}], not the PDB fetched");
 
         await using DebugSession next = DebugSession.ForLaunch(Output, cache);
         await next.InitializeAsync()
-            .LaunchAsync(Path.Combine(program, "PassengerCases.dll"), stopAtEntry: false, justMyCode: true, arguments: ["linked"], symbolServers: [server.Root + "/"])
+            .LaunchAsync(served.Program, stopAtEntry: false, justMyCode: true, arguments: ["linked"], symbolServers: [served.Server.Root + "/"])
             .WaitForInitializedEvent();
         await next.BreakpointsAsync(twice, entry).ConfigurationDoneAsync();
         (string stopped, int at, _) = (await next.WaitForStoppedEvent()).ReadStopInfo();
         Assert.True(Path.GetFullPath(stopped) == Path.GetFullPath(entry) && at == twice,
             $"The next session's breakpoint in LinkedLibrary's source stopped at {stopped}:{at}, not at {entry}:{twice}, where the PDB the cache keeps binds it");
-        lock (asked)
+        Assert.True(served.Asked.Length == 1, $"The next session asked the symbol server again, for the PDB the cache keeps: [{string.Join(", ", served.Asked)}]");
+    }
+
+    /// <summary>A breakpoint set in a library's decompiled document, in a later session whose cache no longer has the
+    /// decompiled symbols and whose symbol server gives the library's own, binds by the decompiled symbols, made again and
+    /// read beside the library's own, at the method and IL offset they place it, and the program stops there, shown in the
+    /// library's own source where its symbols place that code.</summary>
+    private async Task A_breakpoint_in_a_decompiled_copy_whose_decompiled_symbols_are_gone_binds_beside_the_symbols_a_symbol_server_gives_and_stops_where_they_place_it()
+    {
+        await using ServedLibrary served = ServedLibrary.Make();
+        string entry = Debuggees.Source("LinkedLibrary", "Entry.cs");
+        int twice = Debuggees.Line("LinkedLibrary", "Entry.cs", "public static int Twice(int value)");
+        int call = Debuggees.Line("PassengerCases", "int library = LinkedLibrary.Entry.Twice(3);");
+        string program = Debuggees.Source("PassengerCases", "Program.cs");
+        (string Path, int Line) decompiled;
+        await using (DebugSession first = DebugSession.ForLaunch(Output, TestFolders.Create("symbols")))
         {
-            Assert.True(asked.Count == 1, $"The next session asked the symbol server again, for the PDB the cache keeps: [{string.Join(", ", asked)}]");
+            await first.InitializeAsync()
+                .LaunchAsync(served.Program, stopAtEntry: false, justMyCode: false, arguments: ["linked"])
+                .WaitForInitializedEvent();
+            await first.BreakpointsAsync(call, program).ConfigurationDoneAsync();
+            thread = (await first.WaitForStoppedEvent()).ThreadId!.Value;
+            (string path, int line, _) = (await first.StepInAsync(thread).WaitForStoppedEvent()).ReadStopInfo();
+            decompiled = (path, line);
         }
+        Assert.True(DecompiledDocuments.Of(decompiled.Path) is { Assembly: "LinkedLibrary" },
+            $"A step into LinkedLibrary, no symbol server allowed, stopped at {decompiled.Path}:{decompiled.Line}, not in its decompiled code");
+
+        await using DebugSession next = DebugSession.ForLaunch(Output, TestFolders.Create("symbols"));
+        await next.InitializeAsync()
+            .LaunchAsync(served.Program, stopAtEntry: false, justMyCode: false, arguments: ["linked"], symbolServers: [served.Server.Root + "/"])
+            .WaitForInitializedEvent();
+        Task<SetBreakpointsResponse> InDecompiled() => next.RequestAsync<SetBreakpointsResponse>(DapCommands.SetBreakpoints,
+            new SetBreakpointsArguments(new DapSource { Path = decompiled.Path }, [new DapSourceBreakpoint(decompiled.Line)]));
+        int id = Assert.Single((await InDecompiled()).Breakpoints).Id!.Value;
+        await next.BreakpointsAsync(call, program).ConfigurationDoneAsync();
+        thread = (await next.WaitForStoppedEvent()).ThreadId!.Value;
+        // Asked again as it is: its answer says whether it bound already, its change heard otherwise.
+        if (Assert.Single((await InDecompiled()).Breakpoints) is not { Verified: true })
+        {
+            await next.WaitForEvent<BreakpointEvent>(e => e.Breakpoint.Id == id && e.Breakpoint.Verified);
+        }
+        StoppedEvent stop = await next.ContinueAsync().WaitForStoppedEvent();
+        (string stopped, int at, _) = stop.ReadStopInfo();
+        Assert.True(stop.HitBreakpointIds?.Contains(id) == true && Path.GetFullPath(stopped) == Path.GetFullPath(entry) && at == twice,
+            $"The breakpoint at {decompiled.Path}:{decompiled.Line}, its decompiled symbols gone and LinkedLibrary's own given by the symbol server, "
+            + $"stopped at {stopped}:{at} (breakpoints [{string.Join(", ", stop.HitBreakpointIds ?? [])}]), not as breakpoint {id} at {entry}:{twice}; the server was asked [{string.Join(", ", served.Asked)}]");
     }
 
     private async Task An_adapter_starting_deletes_symbols_unused_for_a_month_and_writes_never_finished_and_keeps_those_in_use()
@@ -312,4 +326,69 @@ public abstract class DecompiledSymbolsSessions(ITestOutputHelper testOutputHelp
     }
 
     protected static List<string> Pdbs(string cache) => [.. Directory.EnumerateFiles(cache, "*.pdb", SearchOption.AllDirectories)];
+
+    /// <summary>PassengerCases copied without LinkedLibrary's PDB, which a stand-in symbol server holds, giving it only to a
+    /// request by its key that names its checksum, as NuGet's server does; each request it heard kept.</summary>
+    protected sealed class ServedLibrary : IAsyncDisposable
+    {
+        private readonly List<string> asked = [];
+
+        private ServedLibrary(string program, string key, byte[] pdb)
+        {
+            Program = program;
+            Key = key;
+            Server = new StandInHttp(async exchange =>
+            {
+                lock (asked)
+                {
+                    asked.Add($"{exchange.Path} {exchange.Header("SymbolChecksum")}");
+                }
+                await (exchange.Path == key && exchange.Header("SymbolChecksum") is { Length: > 0 }
+                    ? exchange.ReplyAsync(200, "application/octet-stream", pdb) : exchange.ReplyAsync(404, "text/plain", "no such PDB"));
+            });
+        }
+
+        /// <summary>The copy's PassengerCases.dll.</summary>
+        public string Program { get; }
+
+        /// <summary>The PDB's path on the symbol server, by its key.</summary>
+        public string Key { get; }
+
+        public StandInHttp Server { get; }
+
+        /// <summary>Each request the server heard: its path and the checksum it named.</summary>
+        public string[] Asked
+        {
+            get
+            {
+                lock (asked)
+                {
+                    return [.. asked];
+                }
+            }
+        }
+
+        public static ServedLibrary Make()
+        {
+            string program = TestFolders.Create("served");
+            string built = Path.GetDirectoryName(Debuggees.Program("PassengerCases"))!;
+            foreach (string file in Directory.EnumerateFiles(built, "*", SearchOption.AllDirectories))
+            {
+                string copy = Path.Combine(program, Path.GetRelativePath(built, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(file, copy);
+            }
+            string library = Path.Combine(program, "LinkedLibrary.pdb");
+            byte[] pdb = File.ReadAllBytes(library);
+            File.Delete(library);
+            Guid id;
+            using (System.Reflection.PortableExecutable.PEReader pe = new(File.OpenRead(Path.Combine(program, "LinkedLibrary.dll"))))
+            {
+                id = pe.ReadCodeViewDebugDirectoryData(pe.ReadDebugDirectory().First(e => e.Type == System.Reflection.PortableExecutable.DebugDirectoryEntryType.CodeView)).Guid;
+            }
+            return new ServedLibrary(Path.Combine(program, "PassengerCases.dll"), $"/LinkedLibrary.pdb/{id:N}FFFFFFFF/LinkedLibrary.pdb", pdb);
+        }
+
+        public ValueTask DisposeAsync() => Server.DisposeAsync();
+    }
 }

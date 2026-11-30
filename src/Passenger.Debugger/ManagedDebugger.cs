@@ -264,8 +264,12 @@ public partial class ManagedDebugger
     /// assembly then shown without source.</summary>
     private readonly Decompilation.SymbolCache? _symbols;
 
-    /// <summary>Each assembly's decompile this session, by its version (MVID), running or done; locked itself, as a
-    /// decompile is asked for under the engine's lock and ends off it.</summary>
+    /// <summary>Each assembly's symbols made this session (a symbol server's fetched, else decompiled), by its version
+    /// (MVID), running or done; locked itself, as they are asked for under the engine's lock and made off it.</summary>
+    private readonly Dictionary<Guid, Task<bool>> _making = [];
+
+    /// <summary>Each assembly's decompile this session, by its version, running or done, whoever asked: its symbols made, or
+    /// a breakpoint in a decompiled document. Locked itself, as <see cref="_making"/>.</summary>
     private readonly Dictionary<Guid, Task<bool>> _decompiling = [];
 
     /// <summary>Cancelled as the session ends, which gives up a decompile under way and a start still waiting for the
@@ -1475,13 +1479,13 @@ public partial class ManagedDebugger
         }
 
         // Never just a file of the same name (SourcePaths), nor one named less well than a module it is bound in.
-        int best = bp.Bindings.Count == 0 ? 0 : bp.Bindings.Max(binding => binding.Module.MetadataReader.DocumentMatch(bp.FilePath));
+        int best = bp.Bindings.Count == 0 ? 0 : bp.Bindings.Max(binding => SymbolsOf(bp, binding.Module).DocumentMatch(bp.FilePath));
         Words? why = null;
         bool held = false;
         IEnumerable<ModuleInfo> candidates = loaded is null ? _modules.Values : [loaded];
         foreach ((ModuleInfo module, int score) in candidates
-            .Where(m => m.MetadataReader.HasSymbols && !bp.Bindings.Any(binding => ReferenceEquals(binding.Module, m)))
-            .Select(m => (Module: m, Score: m.MetadataReader.DocumentMatch(bp.FilePath)))
+            .Where(m => SymbolsOf(bp, m).HasSymbols && !bp.Bindings.Any(binding => ReferenceEquals(binding.Module, m)))
+            .Select(m => (Module: m, Score: SymbolsOf(bp, m).DocumentMatch(bp.FilePath)))
             .Where(m => m.Score > 0 && m.Score >= best)
             .OrderByDescending(m => m.Score)
             .ToList())
@@ -1522,7 +1526,7 @@ public partial class ManagedDebugger
         (int line, int? column) = bp.Request is { } asked ? (asked.Line, asked.Column) : (bp.Line, bp.Column);
         try
         {
-            if (module.MetadataReader.ResolveBreakpoint(bp.FilePath, line, column) is not { } resolved)
+            if (SymbolsOf(bp, module).ResolveBreakpoint(bp.FilePath, line, column) is not { } resolved)
             {
                 return (false, null);
             }
