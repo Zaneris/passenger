@@ -134,17 +134,25 @@ public sealed partial class CodeEditor
         return new LineView(span, new LongLine(this, text, span.Start, span.Length, Measures()));
     }
 
+    /// <summary>The last of the run of neighbouring rows from the <paramref name="first"/>: each starting where the one before
+    /// it ends, its line break included.</summary>
+    private static int Neighbours(List<LineView> lines, int first)
+    {
+        int last = first;
+        while (last + 1 < lines.Count && lines[last + 1].Span.Start == lines[last].Span.EndIncludingBreak)
+        {
+            last++;
+        }
+        return last;
+    }
+
     /// <summary>Whole rows formatted with their colours, which are asked for once for each run of neighbouring rows: those
     /// of the list from <paramref name="from"/> on.</summary>
     private void FormatWhole(TextSnapshot text, List<LineView> lines, int from = 0)
     {
         for (int i = from; i < lines.Count;)
         {
-            int j = i;
-            while (j + 1 < lines.Count && lines[j + 1].Span.Start == lines[j].Span.EndIncludingBreak)
-            {
-                j++;
-            }
+            int j = Neighbours(lines, i);
             int start = lines[i].Span.Start;
             IReadOnlyList<SyntaxSpan> spans = Colours(text, start, lines[j].Span.EndIncludingBreak - start);
             int index = 0;
@@ -516,10 +524,7 @@ public sealed partial class CodeEditor
                 return;
             }
             TextSnapshot before = change.Before;
-            int first = edits[0].Start;
-            int last = edits[^1].Start + edits[^1].Length;
-            int shift = change.After.Length - before.Length;
-            int lines = change.After.LineCount - before.LineCount;
+            (int first, int last, int shift, int lines) = Reach(change);
             spare.Clear();
             foreach ((int start, LineView view) in byLine)
             {
@@ -693,11 +698,7 @@ public sealed partial class CodeEditor
             {
                 for (int i = 0; i < shown.Count;)
                 {
-                    int j = i;
-                    while (j + 1 < shown.Count && shown[j + 1].Span.Start == shown[j].Span.EndIncludingBreak)
-                    {
-                        j++;
-                    }
+                    int j = Neighbours(shown, i);
                     int start = shown[i].Span.Start;
                     IReadOnlyList<SyntaxSpan> spans = colours(snapshot, start, shown[j].Span.EndIncludingBreak - start);
                     int index = 0;

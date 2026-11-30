@@ -92,27 +92,22 @@ public sealed partial class CodeEditor
     private (double Left, double Width) StripOf(IGutterColumn target)
     {
         GutterFont font = new(metrics.CharWidth, metrics.LineHeight);
-        double x = columnRoom.Left;
-        for (int i = leftColumns.Count - 1; i >= 0; i--)
+        return In(leftColumns, columnRoom.Left, font, target) ?? In(rightColumns, NumbersRight + columnRoom.Right, font, target) ?? (0, 0);
+
+        // The columns of a side laid from its right edge leftward.
+        static (double Left, double Width)? In(IReadOnlyList<IGutterColumn> columns, double x, GutterFont font, IGutterColumn target)
         {
-            double width = leftColumns[i].Width(font);
-            x -= width;
-            if (leftColumns[i] == target)
+            for (int i = columns.Count - 1; i >= 0; i--)
             {
-                return (x, width);
+                double width = columns[i].Width(font);
+                x -= width;
+                if (columns[i] == target)
+                {
+                    return (x, width);
+                }
             }
+            return null;
         }
-        x = NumbersRight + columnRoom.Right;
-        for (int i = rightColumns.Count - 1; i >= 0; i--)
-        {
-            double width = rightColumns[i].Width(font);
-            x -= width;
-            if (rightColumns[i] == target)
-            {
-                return (x, width);
-            }
-        }
-        return (0, 0);
     }
 
     /// <summary>Offers a press to the columns from the <paramref name="from"/>th, left to right, until one takes it: whether

@@ -181,14 +181,9 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
     {
         if (OperatingSystem.IsMacOS())
         {
-            return (modifiers.HasFlag(KeyModifiers.Control) ? "⌃" : "") + (modifiers.HasFlag(KeyModifiers.Alt) ? "⌥" : "")
-                + (modifiers.HasFlag(KeyModifiers.Shift) ? "⇧" : "") + (modifiers.HasFlag(KeyModifiers.Meta) ? "⌘" : "") + with;
+            return string.Concat(Named(modifiers, (KeyModifiers.Control, "⌃"), (KeyModifiers.Alt, "⌥"), (KeyModifiers.Shift, "⇧"), (KeyModifiers.Meta, "⌘"))) + with;
         }
-        List<string> parts = [];
-        if (modifiers.HasFlag(KeyModifiers.Control)) { parts.Add("Ctrl"); }
-        if (modifiers.HasFlag(KeyModifiers.Alt)) { parts.Add("Alt"); }
-        if (modifiers.HasFlag(KeyModifiers.Shift)) { parts.Add("Shift"); }
-        if (modifiers.HasFlag(KeyModifiers.Meta)) { parts.Add("Win"); }
+        List<string> parts = Named(modifiers, (KeyModifiers.Control, "Ctrl"), (KeyModifiers.Alt, "Alt"), (KeyModifiers.Shift, "Shift"), (KeyModifiers.Meta, "Win"));
         if (with.Length > 0)
         {
             parts.Add(with);
@@ -197,13 +192,20 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
     }
 
     /// <summary>Modifiers as the notation writes them, in its order ("meta control alt shift").</summary>
-    internal static List<string> Notation(KeyModifiers modifiers)
+    internal static List<string> Notation(KeyModifiers modifiers) =>
+        Named(modifiers, (KeyModifiers.Meta, "meta"), (KeyModifiers.Control, "control"), (KeyModifiers.Alt, "alt"), (KeyModifiers.Shift, "shift"));
+
+    /// <summary>The names of the modifiers held, in the order the names are given.</summary>
+    private static List<string> Named(KeyModifiers modifiers, params ReadOnlySpan<(KeyModifiers Modifier, string Name)> names)
     {
         List<string> parts = [];
-        if (modifiers.HasFlag(KeyModifiers.Meta)) { parts.Add("meta"); }
-        if (modifiers.HasFlag(KeyModifiers.Control)) { parts.Add("control"); }
-        if (modifiers.HasFlag(KeyModifiers.Alt)) { parts.Add("alt"); }
-        if (modifiers.HasFlag(KeyModifiers.Shift)) { parts.Add("shift"); }
+        foreach ((KeyModifiers modifier, string name) in names)
+        {
+            if (modifiers.HasFlag(modifier))
+            {
+                parts.Add(name);
+            }
+        }
         return parts;
     }
 
@@ -490,15 +492,7 @@ public sealed class Keymap
         {
             byAction[action] = own = [];
         }
-        foreach (Shortcut shortcut in shortcuts.Distinct())
-        {
-            if (byShortcut.TryGetValue(shortcut, out string? taken) && taken != action && byAction.TryGetValue(taken, out List<Shortcut>? theirs))
-            {
-                theirs.Remove(shortcut);
-            }
-            byShortcut[shortcut] = action;
-            own.Add(shortcut);
-        }
+        Take(action, shortcuts, byShortcut, byAction, own);
         Dictionary<MouseShortcut, string> presses = PressesOf(action);
         List<MouseShortcut> mine = MouseListOf(action);
         foreach (MouseShortcut gesture in mine)
@@ -506,16 +500,23 @@ public sealed class Keymap
             presses.Remove(gesture);
         }
         mine.Clear();
-        foreach (MouseShortcut gesture in gestures.Distinct())
-        {
-            if (presses.TryGetValue(gesture, out string? taken) && taken != action && mouseByAction.TryGetValue(taken, out List<MouseShortcut>? theirs))
-            {
-                theirs.Remove(gesture);
-            }
-            presses[gesture] = action;
-            mine.Add(gesture);
-        }
+        Take(action, gestures, presses, mouseByAction, mine);
         return this;
+    }
+
+    /// <summary>Gives an action shortcuts of a kind, keys or mouse gestures, each taken from any other action that had it.</summary>
+    private static void Take<T>(string action, IEnumerable<T> shortcuts, Dictionary<T, string> byShortcut, Dictionary<string, List<T>> byAction, List<T> own)
+        where T : notnull
+    {
+        foreach (T shortcut in shortcuts.Distinct())
+        {
+            if (byShortcut.TryGetValue(shortcut, out string? taken) && taken != action && byAction.TryGetValue(taken, out List<T>? theirs))
+            {
+                theirs.Remove(shortcut);
+            }
+            byShortcut[shortcut] = action;
+            own.Add(shortcut);
+        }
     }
 
     /// <summary>Gives an action a keymap's own list in place of what its parent gave it, keys and mouse shortcuts alike as

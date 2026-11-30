@@ -140,11 +140,9 @@ public sealed partial class CodeEditor
             {
                 continue;
             }
-            int from = Math.Max(s.Start, span.Start) - span.Start;
-            int to = Math.Min(s.End, span.End) - span.Start;
-            double x1 = left + XWith(view, gaps, from);
+            (double x1, double x2) = Across(view, gaps, left, s.Start, s.End);
             // A selection that runs on through the line break fills to the edge.
-            double x2 = s.End > span.End ? width : left + XWith(view, gaps, to, afterHints: false);
+            x2 = s.End > span.End ? width : x2;
             if (x2 > x1)
             {
                 context.FillRectangle(brush, new Rect(x1, y, x2 - x1, metrics.LineHeight));

@@ -426,6 +426,10 @@ public sealed partial class CodeEditor
         DrawFoldPreview(context);
     }
 
+    /// <summary>Where a change's edits reach in the text before it, and how many characters and lines it adds.</summary>
+    private static (int First, int Last, int Shift, int Lines) Reach(DocumentChangedEventArgs change) =>
+        (change.Edits[0].Start, change.Edits[^1].End, change.After.Length - change.Before.Length, change.After.LineCount - change.Before.LineCount);
+
     /// <summary>The rows the slots draw carried through an edit, as the views are: a row of a line it did not reach is the
     /// same row, moved with the text after it; one it reached is let go, its drawing with it, for the next frame to give
     /// the slot a row or leave it empty.</summary>
@@ -437,10 +441,7 @@ public sealed partial class CodeEditor
             return;
         }
         TextSnapshot before = change.Before;
-        int first = edits[0].Start;
-        int last = edits[^1].Start + edits[^1].Length;
-        int shift = change.After.Length - before.Length;
-        int lines = change.After.LineCount - before.LineCount;
+        (int first, int last, int shift, int lines) = Reach(change);
         FollowAboveSlots(change, first, last, lines);
         foreach (RowSlot slot in slots)
         {

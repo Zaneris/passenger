@@ -177,14 +177,11 @@ public sealed partial class CodeEditor
             return;
         }
         formattedKey = null;
-        if (vim is { Mode: VimMode.Insert })
+        if (!InVimInsert(edits, after))
         {
-            vim.FollowEdits(edits, selections.Primary.Caret);
-            Apply(new EditPlan(edits, after, EditKind.Joined));
-            return;
+            ApplyEdits(edits, after);
+            document.JoinUndoSince(place);
         }
-        ApplyEdits(edits, after);
-        document.JoinUndoSince(place);
     }
 
     /// <summary>The host's formatting of a block the caret left (<see cref="LeftBlock"/>): <paramref name="edits"/>, sorted
@@ -197,12 +194,22 @@ public sealed partial class CodeEditor
             return;
         }
         SelectionSet after = TextEditing.MapThrough(selections, edits);
-        if (vim is { Mode: VimMode.Insert })
+        if (!InVimInsert(edits, after))
         {
-            vim.FollowEdits(edits, selections.Primary.Caret);
-            Apply(new EditPlan(edits, after, EditKind.Joined));
-            return;
+            ApplyEdits(edits, after);
         }
-        ApplyEdits(edits, after);
+    }
+
+    /// <summary>The host's formatting made part of Vim's insert session, its one step of Undo, where one is open; false where
+    /// none is, for the caller to make it.</summary>
+    private bool InVimInsert(IReadOnlyList<TextEdit> edits, SelectionSet after)
+    {
+        if (vim is not { Mode: VimMode.Insert })
+        {
+            return false;
+        }
+        vim.FollowEdits(edits, selections.Primary.Caret);
+        Apply(new EditPlan(edits, after, EditKind.Joined));
+        return true;
     }
 }

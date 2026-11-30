@@ -110,10 +110,7 @@ public sealed partial class CodeEditor
             {
                 continue;
             }
-            int from = Math.Max(range.Start, span.Start) - span.Start;
-            int to = Math.Min(range.End, span.End) - span.Start;
-            double x1 = left + XWith(view, gaps, from);
-            double x2 = left + XWith(view, gaps, to, afterHints: false);
+            (double x1, double x2) = Across(view, gaps, left, range.Start, range.End);
             if (x2 <= x1)
             {
                 continue;
