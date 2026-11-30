@@ -1041,6 +1041,86 @@
         <target state="translated" state-qualifier="leveraged-mt">{container}: {why}</target>
         <note>The Containers window's log of several containers: one container's log could not be followed, its name, then why.</note>
       </trans-unit>
+      <trans-unit id="SetInEnvironment">
+        <source>Set {variable} in {service}'s environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Definir {variable} no ambiente de {service}</target>
+        <note>A fix of a compose file: set a variable a service's code reads in that service's environment; {variable} and {service} as written.</note>
+      </trans-unit>
+      <trans-unit id="DeclareAtTopLevel">
+        <source>Declare {name} at the top level</source>
+        <target state="translated" state-qualifier="leveraged-mt">Declarar {name} no nível superior</target>
+        <note>A fix of a compose file: declare a network, volume, secret or config a service uses under its top-level key; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="UnderKeyReadFrom">
+        <source>under {key}, read from {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">em {key}, lido de {file}</target>
+        <note>The detail of the fix declaring a secret or config at a compose file's top level: {key} the top-level key (secrets), {file} the file it is read from, as written.</note>
+      </trans-unit>
+      <trans-unit id="UnderKey">
+        <source>under {key}</source>
+        <target state="translated" state-qualifier="leveraged-mt">em {key}</target>
+        <note>The detail of the fix declaring a name at a compose file's top level: {key} the top-level key (networks), as written.</note>
+      </trans-unit>
+      <trans-unit id="StatsEndedWith">
+        <source>docker stats ended with {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">O docker stats terminou com {code}</target>
+        <note>Why a container's stats stopped: docker stats ended saying nothing; {code} its exit code (exit code 1). docker stats is a command, as written.</note>
+      </trans-unit>
+      <trans-unit id="StatsEnded">
+        <source>docker stats ended: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">O docker stats terminou: {said}</target>
+        <note>Why a container's stats stopped: docker stats ended; {said} what it said last, in its words. docker stats is a command, as written.</note>
+      </trans-unit>
+      <trans-unit id="BuildKitCheckFailed">
+        <source>BuildKit: BuildKit's check failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">BuildKit: a verificação do BuildKit falhou</target>
+        <note>A warning BuildKit's checks gave a Dockerfile with no words of its own.</note>
+      </trans-unit>
+      <trans-unit id="ServiceSays">
+        <source>{service}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{service}: {said}</target>
+        <note>A container run's console: a line about one of its services, {service} its name, {said} what happened to it.</note>
+      </trans-unit>
+      <trans-unit id="PortTakenFirst">
+        <source>{service}'s port {was} was taken before the engine could publish it: published on {now} instead</source>
+        <target state="translated" state-qualifier="leveraged-mt">A porta {was} de {service} foi ocupada antes que o mecanismo pudesse publicá-la: publicada em {now}</target>
+        <note>A container run's console: a service's port another program took first, {was} the port asked, {now} the one it was published on; {service} the service's name.</note>
+      </trans-unit>
+      <trans-unit id="OverrideUnwritten">
+        <source>Passenger's override could not be written again: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível gravar novamente a substituição do Passenger: {why}</target>
+        <note>A container run's console, as an error: the Compose override Passenger writes for the run could not be written again; {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="WatchEnded">
+        <source>Compose's watch of {services} ended with {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">O watch do Compose de {services} terminou com {code}</target>
+        <note>A container run's console, as an error: docker compose watch ended while the run lasts; {services} the services it watched, {code} its exit code (exit code 1).</note>
+      </trans-unit>
+      <trans-unit id="WatchUnstarted">
+        <source>Compose's watch could not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível iniciar o watch do Compose: {why}</target>
+        <note>A container run's console, as an error: docker compose watch could not start; {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NoBuildChanged">
+        <source>No service's build changed: nothing restarted</source>
+        <target state="translated" state-qualifier="leveraged-mt">O build de nenhum serviço mudou: nada foi reiniciado</target>
+        <note>A container run's console: a restart of the services whose builds changed found none.</note>
+      </trans-unit>
+      <trans-unit id="BuildsChanged">
+        <source>{count, plural, one {its build changed} other {their builds changed}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {o build dele mudou} other {os builds deles mudaram}}</target>
+        <note>Why a container run's services start or restart, where nothing else is said: their builds changed; {count} how many services.</note>
+      </trans-unit>
+      <trans-unit id="StartingBecause">
+        <source>Starting {services}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Iniciando {services}: {why}</target>
+        <note>A container run's console: services it starts, {services} their names, {why} why.</note>
+      </trans-unit>
+      <trans-unit id="RestartingBecause">
+        <source>Restarting {services}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reiniciando {services}: {why}</target>
+        <note>A container run's console: services it restarts, {services} their names, {why} why.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

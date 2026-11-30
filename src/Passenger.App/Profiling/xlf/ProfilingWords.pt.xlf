@@ -739,6 +739,11 @@
         <target state="translated" state-qualifier="leveraged-mt">GPU {ms} ms</target>
         <note>A render stage's time on the GPU, beside its row on the Godot Frames page, in milliseconds.</note>
       </trans-unit>
+      <trans-unit id="ObjectsLetGo">
+        <source>objects let go</source>
+        <target state="translated" state-qualifier="leveraged-mt">objetos liberados</target>
+        <note>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

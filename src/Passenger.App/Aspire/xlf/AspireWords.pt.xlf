@@ -1007,6 +1007,21 @@
         <target state="translated" state-qualifier="leveraged-mt">A conexão com os recursos do AppHost terminou.</target>
         <note>An AppHost's resources could not be read: its connection to the AppHost ended.</note>
       </trans-unit>
+      <trans-unit id="FileNotChanged">
+        <source>{file} was not changed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} não foi alterado: {why}</target>
+        <note>Why an AppHost parameter's value was not set in a configuration file: {file} the file's name, {why} the JSON editor's own words (its root is not an object).</note>
+      </trans-unit>
+      <trans-unit id="SupportedVersions">
+        <source>13.x (13.6.0 or newer) or 17.x</source>
+        <target state="translated" state-qualifier="leveraged-mt">13.x (13.6.0 ou mais recente) ou 17.x</target>
+        <note>The versions of Aspire Passenger supports, as the words about its CLI, dashboard and single-file AppHosts name them; the version numbers as written.</note>
+      </trans-unit>
+      <trans-unit id="FileServiceUnsupported">
+        <source>File-based Aspire services are not supported by Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger não dá suporte a serviços do Aspire baseados em arquivo</target>
+        <note>Why an AppHost's service could not start: it is a file-based program, which Passenger does not run for Aspire.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -182,6 +182,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Os logs e rastreamentos de {name} ficam na guia Telemetria dele até Parar ou até a próxima execução</target>
         <note>A run's console, or the status bar, as its program ends by itself: the dashboard its run collected logs and traces in is kept.</note>
       </trans-unit>
+      <trans-unit id="CountedMedianUnder">
+        <source>{rate}/s, median {median}, 95% under {upper}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/s, mediana {median}, 95% abaixo de {upper}</target>
+        <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, {upper} what 95% of them were under, each in its unit.</note>
+      </trans-unit>
+      <trans-unit id="CountedMedian">
+        <source>{rate}/s, median {median}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/s, mediana {median}</target>
+        <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, in its unit.</note>
+      </trans-unit>
+      <trans-unit id="MedianUnder">
+        <source>median {median}, 95% under {upper}</source>
+        <target state="translated" state-qualifier="leveraged-mt">mediana {median}, 95% abaixo de {upper}</target>
+        <note>A histogram's value in the Stats tab: {median} its median, {upper} what 95% of them were under, each in its unit.</note>
+      </trans-unit>
+      <trans-unit id="Median">
+        <source>median {median}</source>
+        <target state="translated" state-qualifier="leveraged-mt">mediana {median}</target>
+        <note>A histogram's value in the Stats tab: {median} its median, in its unit.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -772,6 +772,31 @@
         <target state="translated" state-qualifier="leveraged-mt">{place}pausado em um erro de associação: {why}</target>
         <note>The Debug console's line as the debugger stops at a failed binding: {place} its XAML place as a compiler's message begins (empty where it has none), {why} what failed.</note>
       </trans-unit>
+      <trans-unit id="ChangedAt">
+        <source>{change} at {file}:{line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{change} em {file}:{line}</target>
+        <note>A property breakpoint's change with where what set it is written: {change} the values before and after, {file} the file, {line} the editor's line, as written.</note>
+      </trans-unit>
+      <trans-unit id="NoDesignerCode">
+        <source>No designer code of {type} was found under the project's folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum código de designer de {type} foi encontrado na pasta do projeto</target>
+        <note>Why a Windows Forms element has no place in the Live Visual Tree: {type} the class whose designer code would make it, as written.</note>
+      </trans-unit>
+      <trans-unit id="MadeInCode">
+        <source>Made in code: {file} does not make {field}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado em código: {file} não cria {field}</target>
+        <note>Why a Windows Forms element has no place in the Live Visual Tree: its designer code ({file}, as written) does not make the field ({field}, as written).</note>
+      </trans-unit>
+      <trans-unit id="PreviewOf">
+        <source>Preview of {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visualização de {file}</target>
+        <note>The name of a XAML file's preview, as the Live Visual Tree names it: {file} the file's name.</note>
+      </trans-unit>
+      <trans-unit id="OwnApp">
+        <source>Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger</target>
+        <note>Passenger itself, as the Live Visual Tree names the IDE inspecting its own windows: the product's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
