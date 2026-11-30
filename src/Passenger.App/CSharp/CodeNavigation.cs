@@ -24,31 +24,31 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
     {
         using (BackgroundWork.Scope())
         {
-            if (context.Ask("Go to Implementation") is not { } lsp)
+            if (context.Ask(ActionTitles.GoToImplementation) is not { } lsp)
             {
                 return;
             }
             try
             {
-                Go(await CopiedAsync(await lsp.ImplementationAsync(offset)), offset, "Implementations", "No implementations found");
+                Go(await CopiedAsync(await lsp.ImplementationAsync(offset)), offset, AssistWords.Implementations, AssistWords.NoImplementations);
             }
             catch (LanguageServerFailed failed)
             {
-                context.Failed("Go to Implementation", failed);
+                context.Failed(ActionTitles.GoToImplementation, failed);
             }
         }
     }
 
-    public Task GoToTypeDeclaration(int offset) => GoToRelated("Type Declaration", offset,
-        async (lsp, at) => [.. (await lsp.TypeDefinitionAsync(at)).Select(l => new RelatedSymbols.Target(l))], "Cannot find a type declaration to go to");
+    public Task GoToTypeDeclaration(int offset) => GoToRelated(AssistWords.TypeDeclaration, offset,
+        async (lsp, at) => [.. (await lsp.TypeDefinitionAsync(at)).Select(l => new RelatedSymbols.Target(l))], AssistWords.NoTypeDeclaration);
 
-    public Task GoToBaseSymbols(int offset) => GoToRelated("Base Symbols", offset, (lsp, at) => RelatedSymbols.BaseAsync(lsp, at, context.NameAt(at), context.Syntax, () => context.CSharp?.Session), "No base symbols found");
+    public Task GoToBaseSymbols(int offset) => GoToRelated(ActionTitles.BaseSymbols, offset, (lsp, at) => RelatedSymbols.BaseAsync(lsp, at, context.NameAt(at), context.Syntax, () => context.CSharp?.Session), AssistWords.NoBaseSymbols);
 
-    public Task GoToDerivedSymbols(int offset) => GoToRelated("Derived Symbols", offset, (lsp, at) => RelatedSymbols.DerivedAsync(lsp, at, context.NameAt(at), () => context.CSharp?.Session), "No derived symbols found");
+    public Task GoToDerivedSymbols(int offset) => GoToRelated(ActionTitles.DerivedSymbols, offset, (lsp, at) => RelatedSymbols.DerivedAsync(lsp, at, context.NameAt(at), () => context.CSharp?.Session), AssistWords.NoDerivedSymbols);
 
     /// <summary>Goes to what the server finds from the symbol at an offset (its type's declaration, its base or derived
     /// symbols): straight there when it is one place, else the places to choose from; the status bar says when none.</summary>
-    private async Task GoToRelated(string what, int offset, Func<LspDocument, int, Task<IReadOnlyList<RelatedSymbols.Target>>> find, string none)
+    private async Task GoToRelated(Words what, int offset, Func<LspDocument, int, Task<IReadOnlyList<RelatedSymbols.Target>>> find, Words none)
     {
         using IDisposable held = BackgroundWork.Scope();
         try
@@ -62,7 +62,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 // The editor shows another file now: the places were for the one it showed.
                 if (Editor.Document == asked)
                 {
-                    Go(places, offset, name.Length > 0 ? $"{what} of {name}" : what, none, [.. found.Select(t => t.Name)]);
+                    Go(places, offset, name.Length > 0 ? AssistWords.RelatedOf(what, Words.Verbatim(name)) : what, none, [.. found.Select(t => t.Name is { } named ? Words.Verbatim(named) : null)]);
                 }
             }
         }
@@ -97,7 +97,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
             untaken = await context.UntakenAsync(shown, () => waited.MapOffset(offset));
             offset = waited.MapOffset(offset);
         }
-        if (context.Ask("Find Usages") is not { } lsp)
+        if (context.Ask(ActionTitles.FindUsages) is not { } lsp)
         {
             return;
         }
@@ -109,7 +109,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 .. DocumentUris.Besides(await context.Languages.CSharp.GodotUsesAsync(shown, lsp, offset), served)];
             if (usages.Count == 0)
             {
-                context.Say("No usages found");
+                context.Say(AssistWords.NoUsagesFound);
                 return;
             }
             int start = context.WordStart(offset);
@@ -119,16 +119,16 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 end++;
             }
             string name = Editor.Document.Snapshot.GetText(start, end - start);
-            context.ShowUsages($"Usages of {(name.Length > 0 ? name : "symbol")}", usages, inPopup ? asked : null,
-                (untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Path.GetFileName(u.Path))]) : null)?.Shown);
+            context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup ? asked : null,
+                untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Path.GetFileName(u.Path))]) : null);
         }
         catch (LanguageServerFailed failed)
         {
-            context.Failed("Find Usages", failed);
+            context.Failed(ActionTitles.FindUsages, failed);
         }
     }
 
-    /// <summary>Where a declaration's answer leads: its page opened, else its places (<see cref="Go(IReadOnlyList{LspLocation}, int, string, string, IReadOnlyList{string?}?)"/>).</summary>
+    /// <summary>Where a declaration's answer leads: its page opened, else its places (<see cref="Go(IReadOnlyList{LspLocation}, int, Words, Words, IReadOnlyList{Words?}?)"/>).</summary>
     public void Go(Declared declared, int offset)
     {
         if (declared.Page is { } page)
@@ -141,7 +141,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
 
     /// <summary>Straight to the one place, else the places to choose from, in a popup or kept in the Find window; the status
     /// bar says <paramref name="none"/> when there are none.</summary>
-    public void Go(IReadOnlyList<LspLocation> locations, int offset, Words title, Words none, IReadOnlyList<string?>? names = null)
+    public void Go(IReadOnlyList<LspLocation> locations, int offset, Words title, Words none, IReadOnlyList<Words?>? names = null)
     {
         if (locations.Count == 0)
         {
@@ -153,7 +153,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         }
         else if (context.KeepsPlaces())
         {
-            context.ShowUsages(title.Shown, locations, popupAt: null);
+            context.ShowUsages(title, locations, popupAt: null);
         }
         else
         {
@@ -163,7 +163,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
 
     /// <summary>The places to choose from: a type by its name with its file and line beside it, any other place by its file
     /// and line with its line of code beside it.</summary>
-    private void Pick(Words title, IReadOnlyList<LspLocation> locations, int offset, IReadOnlyList<string?>? names = null)
+    private void Pick(Words title, IReadOnlyList<LspLocation> locations, int offset, IReadOnlyList<Words?>? names = null)
     {
         string root = context.Root ?? string.Empty;
         Dictionary<string, string> paths = DocumentUris.ToPaths(locations.Select(l => l.Uri));
@@ -174,10 +174,10 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
             (int line, string code) = preview(path, l.Range.Start);
             string shown = $"{PathNames.Shown(path, root)}:{line + 1}";
             return names?[i] is { } name
-                ? new Choice(name, shown, l)
-                : new Choice(shown, code, l, DetailIsCode: true);
+                ? new Choice(name, Words.Verbatim(shown), l)
+                : new Choice(Words.Verbatim(shown), Words.Verbatim(code), l, DetailIsCode: true);
         }).ToList();
-        popups.ShowModal(new ChoicePopup(title, choices), offset, title.Shown, choice =>
+        popups.ShowModal(new ChoicePopup(title, choices), offset, title, choice =>
         {
             if (choice?.Value is LspLocation location)
             {
@@ -196,7 +196,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
     {
         if (DocumentUris.GeneratedName(location.Uri) is { } generated)
         {
-            context.Say($"{generated} is code a source generator made, which the C# language server did not give");
+            context.Say(AssistWords.GeneratedNotGiven(Words.Verbatim(generated)));
             return;
         }
         string path = DocumentUris.ToPath(location.Uri);
@@ -222,7 +222,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         List<Marker> problems = Editor.Markers.Where(m => m.Kind is MarkerKind.Error or MarkerKind.Warning).ToList();
         if (problems.Count == 0)
         {
-            context.Say("No errors or warnings in this file");
+            context.Say(AssistWords.NoErrorsOrWarnings);
             return;
         }
         int caret = Editor.Selections.Primary.Caret;

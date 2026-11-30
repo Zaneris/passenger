@@ -948,4 +948,1355 @@
     <value>Running {rule} over the solution…</value>
     <comment>Run Inspection by Name's work: the analyzer rule's id (CA1822).</comment>
   </data>
+  <data name="ExtractVariable" xml:space="preserve">
+    <value>Extract Variable</value>
+    <comment>A GDScript refactoring's name: what makes a variable of the expression selected.</comment>
+  </data>
+  <data name="ExtractFunction" xml:space="preserve">
+    <value>Extract Function</value>
+    <comment>A GDScript refactoring's name: what makes a function of the lines selected.</comment>
+  </data>
+  <data name="NotAvailableHereBecause" xml:space="preserve">
+    <value>{action} is not available here: {why}</value>
+    <comment>Why a refactoring does nothing at the caret: {action} is its title (Move), {why} why, a clause (put the caret on a function).</comment>
+  </data>
+  <data name="CaretOnFunction" xml:space="preserve">
+    <value>put the caret on a function</value>
+    <comment>Why a GDScript refactoring cannot be made, as a clause: the caret is on no function.</comment>
+  </data>
+  <data name="CaretOnFunctionOrSignal" xml:space="preserve">
+    <value>put the caret on a function or a signal</value>
+    <comment>Why GDScript's Change Signature cannot be made, as a clause: the caret is on no function or signal.</comment>
+  </data>
+  <data name="CaretOnScriptMember" xml:space="preserve">
+    <value>put the caret on a member of a script</value>
+    <comment>Why GDScript's Safe Delete cannot be made, as a clause: the caret is on no member of a script.</comment>
+  </data>
+  <data name="ScriptNotRead" xml:space="preserve">
+    <value>the script is not read yet</value>
+    <comment>Why a GDScript refactoring cannot be made yet, as a clause: Passenger has not read the script.</comment>
+  </data>
+  <data name="MoveTo" xml:space="preserve">
+    <value>Move {name} to</value>
+    <comment>The title of the list of scripts a GDScript function can move to; {name} is the function.</comment>
+  </data>
+  <data name="CallUnfollowed" xml:space="preserve">
+    <value>Change Signature can''t follow every use (a C# call {why})</value>
+    <comment>Why GDScript's Change Signature was not made, as a clause: a C# call of the function cannot be rearranged; {why} says how the call is written.</comment>
+  </data>
+  <data name="WouldLeaveNotParsing" xml:space="preserve">
+    <value>it would leave {file} not parsing ({error})</value>
+    <comment>Why a GDScript refactoring was not made, as a clause: {file} is a script it changes, which would then not parse; {error} the parser's words.</comment>
+  </data>
+  <data name="DoneInFiles" xml:space="preserve">
+    <value>{done} in {count, plural, one {# file} other {# files}}</value>
+    <comment>What a refactoring did ({done}: Extract Function done, Renamed) and in how many files.</comment>
+  </data>
+  <data name="RenameUnseenQuestion" xml:space="preserve">
+    <value>Passenger can''t see whether {count, plural, one {this place uses} other {these places use}} {old}:
+
+{places}
+
+Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {them as they are}}?</value>
+    <comment>The question asked before a GDScript rename that cannot see some uses: {old} is the name, {name} the new one, {places} the places (a line each), {count} how many.</comment>
+  </data>
+  <data name="RenameAnyway" xml:space="preserve">
+    <value>Rename Anyway</value>
+    <comment>The button that makes a rename that cannot see every use.</comment>
+  </data>
+  <data name="FileChangedNoLongerFits" xml:space="preserve">
+    <value>the file changed, so it no longer fits</value>
+    <comment>Why a change asked before was not made, as a clause: the file changed since it was asked.</comment>
+  </data>
+  <data name="AndMorePlaces" xml:space="preserve">
+    <value>and {count, plural, one {# more place} other {# more places}}</value>
+    <comment>The last line of a list of places cut short: how many more there are.</comment>
+  </data>
+  <data name="ChangeTo" xml:space="preserve">
+    <value>Change to ''{name}''</value>
+    <comment>A Godot fix's title: write {name}, a name near the one written that the Godot project answers, in its place.</comment>
+  </data>
+  <data name="GodotAnswersName" xml:space="preserve">
+    <value>a name the Godot project answers</value>
+    <comment>What a fix that changes a name to one near it writes, beside its title.</comment>
+  </data>
+  <data name="CreateMethodIn" xml:space="preserve">
+    <value>Create method {method} in {type}</value>
+    <comment>A Godot fix's title: make the method {method} a signal is connected to, in the script's class {type}.</comment>
+  </data>
+  <data name="SignalsMethod" xml:space="preserve">
+    <value>a method a signal is connected to</value>
+    <comment>What a fix that makes a signal's handler makes, beside its title.</comment>
+  </data>
+  <data name="CreatedIn" xml:space="preserve">
+    <value>Created {name} in {where}</value>
+    <comment>What a fix that made a member did: {name} is the member, {where} its class or file.</comment>
+  </data>
+  <data name="CreateExportedPropertyIn" xml:space="preserve">
+    <value>Create exported property {property} in {type}</value>
+    <comment>A Godot fix's title: make the exported property {property} a scene sets, in the script's class {type}.</comment>
+  </data>
+  <data name="SceneSetsProperty" xml:space="preserve">
+    <value>a property a scene sets</value>
+    <comment>What a fix that makes an exported property makes, beside its title.</comment>
+  </data>
+  <data name="ChangeTypeTo" xml:space="preserve">
+    <value>Change type to {type}</value>
+    <comment>A Godot fix's title: change a GetNode call's type to {type}, the scene's node's.</comment>
+  </data>
+  <data name="SceneNodesType" xml:space="preserve">
+    <value>the type of the scene''s node</value>
+    <comment>What a fix that changes a GetNode call's type writes, beside its title.</comment>
+  </data>
+  <data name="ChangedTypeTo" xml:space="preserve">
+    <value>Changed the type to {type}</value>
+    <comment>What a fix that changed a GetNode call's type did.</comment>
+  </data>
+  <data name="CreateFunctionIn" xml:space="preserve">
+    <value>Create function {function} in {file}</value>
+    <comment>A Godot fix's title: make the GDScript function {function} (its name and parameters) last in the script {file}.</comment>
+  </data>
+  <data name="SignalsFunction" xml:space="preserve">
+    <value>a function a signal is connected to</value>
+    <comment>What a fix that makes a GDScript's signal handler makes, beside its title.</comment>
+  </data>
+  <data name="AddInputAction" xml:space="preserve">
+    <value>Add input action ''{name}'' to project.godot…</value>
+    <comment>A Godot fix's title: define the input action {name} in project.godot, asking first.</comment>
+  </data>
+  <data name="AddAutoload" xml:space="preserve">
+    <value>Add autoload ''{name}'' of {path} to project.godot…</value>
+    <comment>A Godot fix's title: define the autoload {name} of the scene or script {path} in project.godot, asking first.</comment>
+  </data>
+  <data name="AddGroup" xml:space="preserve">
+    <value>Add group ''{name}'' to {node} in {file}…</value>
+    <comment>A Godot fix's title: put the node {node} of the scene {file} in the group {name}, asking first.</comment>
+  </data>
+  <data name="GodotLacks" xml:space="preserve">
+    <value>{kind, select, Action {an input action} Autoload {an autoload} other {a group}} the Godot project lacks</value>
+    <comment>What a fix that defines a name in a Godot project defines, beside its title; {kind} is the name's kind.</comment>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+    <comment>The button that agrees to a fix that adds a definition to a Godot project's file.</comment>
+  </data>
+  <data name="NotOfGodotProject" xml:space="preserve">
+    <value>{script} is not of the open folder''s Godot project</value>
+    <comment>Why a Godot fix was not made, as a clause: {script} is a script's res:// path the open folder's Godot project does not hold.</comment>
+  </data>
+  <data name="NodeHeaderIn" xml:space="preserve">
+    <value>{node}''s header in {file}</value>
+    <comment>Where a group fix writes, in its question: the node {node}'s header in the scene {file}.</comment>
+  </data>
+  <data name="ProjectSection" xml:space="preserve">
+    <value>project.godot''s [{section}]</value>
+    <comment>Where a Godot fix writes: the section {section} of project.godot.</comment>
+  </data>
+  <data name="Becomes" xml:space="preserve">
+    <value>{where} becomes:
+
+{line}</value>
+    <comment>The question before a Godot fix writes a line: {where} is where it goes, {line} the line it writes.</comment>
+  </data>
+  <data name="NotAddedDefined" xml:space="preserve">
+    <value>''{name}'' was not added: {file} defines it already, or has no place for it</value>
+    <comment>Why a Godot fix that defines {name} was not made: {file} defines it already, or has no place for it.</comment>
+  </data>
+  <data name="AddDefine" xml:space="preserve">
+    <value>Add {kind} ''{name}''</value>
+    <comment>The name Undo gives a Godot fix that defines a name: {kind} is its kind (input action, autoload, group), {name} the name.</comment>
+  </data>
+  <data name="NodeIn" xml:space="preserve">
+    <value>{node} in {file}</value>
+    <comment>Where a group fix wrote: the node {node} of the scene {file}.</comment>
+  </data>
+  <data name="AddedDefine" xml:space="preserve">
+    <value>Added {kind} ''{name}'' to {where}</value>
+    <comment>What a Godot fix that defined a name did: {kind} is its kind (input action, autoload, group), {name} the name, {where} where it is written.</comment>
+  </data>
+  <data name="NotGDScript" xml:space="preserve">
+    <value>The file is not a GDScript</value>
+    <comment>Why a GDScript's action (Order Script's Parts) is greyed: the file shown is no GDScript.</comment>
+  </data>
+  <data name="NotProjectXaml" xml:space="preserve">
+    <value>The file is not XAML of an Avalonia or WPF project</value>
+    <comment>Why a XAML action (Extract Resource, Extract Style) is greyed: the file is no XAML of a project Passenger reads.</comment>
+  </data>
+  <data name="FilterProperties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>The completion list's filter by kind of member, its tip and its name to a screen reader: properties alone.</comment>
+  </data>
+  <data name="FilterMethods" xml:space="preserve">
+    <value>Methods</value>
+    <comment>The completion list's filter by kind of member: methods alone.</comment>
+  </data>
+  <data name="FilterExtensionMethods" xml:space="preserve">
+    <value>Extension methods</value>
+    <comment>The completion list's filter by kind of member: extension methods alone.</comment>
+  </data>
+  <data name="FilterFields" xml:space="preserve">
+    <value>Fields and constants</value>
+    <comment>The completion list's filter by kind of member: fields and constants alone.</comment>
+  </data>
+  <data name="FilterEvents" xml:space="preserve">
+    <value>Events</value>
+    <comment>The completion list's filter by kind of member: events alone.</comment>
+  </data>
+  <data name="PartsInOrderAlready" xml:space="preserve">
+    <value>The script''s parts are already in order</value>
+    <comment>What Order Script's Parts says where the GDScript's parts were in Godot's style guide's order already.</comment>
+  </data>
+  <data name="ScriptEditedMeanwhile" xml:space="preserve">
+    <value>the script was edited meanwhile</value>
+    <comment>Why a change to a GDScript was not made, as a clause: it was edited while the change was worked out.</comment>
+  </data>
+  <data name="PartsInOrder" xml:space="preserve">
+    <value>The script''s parts are in order</value>
+    <comment>What Order Script's Parts did: the GDScript's parts are now in Godot's style guide's order.</comment>
+  </data>
+  <data name="FieldOnlyOfConstant" xml:space="preserve">
+    <value>the C# language server makes a field only of a constant expression</value>
+    <comment>Why Introduce Field does nothing here, as a clause: the expression selected is no constant.</comment>
+  </data>
+  <data name="ChooseExpressionUsingNoLocals" xml:space="preserve">
+    <value>choose an expression in a method''s body that uses none of its locals</value>
+    <comment>Why Introduce Parameter does nothing here, as a clause: what to select for it.</comment>
+  </data>
+  <data name="CaretOnFieldDeclaration" xml:space="preserve">
+    <value>put the caret on a field''s declaration</value>
+    <comment>Why Encapsulate Field does nothing here, as a clause: what to put the caret on.</comment>
+  </data>
+  <data name="TheDeclared" xml:space="preserve">
+    <value>{kind, select, constant {the constant ''{name}''} field {the field ''{name}''} event {the event ''{name}''} local_variable {the local variable ''{name}''} method {the method ''{name}''} property {the property ''{name}''} constructor {the constructor ''{name}''} delegate {the delegate ''{name}''} interface {the interface ''{name}''} struct {the struct ''{name}''} union {the union ''{name}''} record {the record ''{name}''} enum {the enum ''{name}''} local_function {the local function ''{name}''} parameter {the parameter ''{name}''} enum_member {the enum member ''{name}''} other {the class ''{name}''}}</value>
+    <comment>What Safe Delete takes out, inside a sentence: {name} is its name, {kind} its kind (C#'s words: a struct, a record, an enum, a union are kinds of type).</comment>
+  </data>
+  <data name="SafeDeleteLeft" xml:space="preserve">
+    <value>Safe Delete left {declared} where it is</value>
+    <comment>What Safe Delete said once the person kept what is still used: {declared} names it (the method 'Save').</comment>
+  </data>
+  <data name="NothingToDeleteHere" xml:space="preserve">
+    <value>Nothing to delete here: put the caret on a name</value>
+    <comment>Why Safe Delete does nothing at the caret: it is on no name.</comment>
+  </data>
+  <data name="DeclaredInPlaces" xml:space="preserve">
+    <value>Safe Delete cannot delete a symbol declared in {count, plural, one {# place} other {# places}}</value>
+    <comment>Why Safe Delete does nothing: the name at the caret is declared in {count} places.</comment>
+  </data>
+  <data name="DeletesOnlyOwnCode" xml:space="preserve">
+    <value>Safe Delete deletes only what this folder''s own code declares</value>
+    <comment>Why Safe Delete does nothing: the name is declared outside the open folder's C# (a package, generated code).</comment>
+  </data>
+  <data name="SafeDeleteCannotRead" xml:space="preserve">
+    <value>Safe Delete cannot read {file} as text</value>
+    <comment>Why Safe Delete does nothing: the file declaring the name cannot be read.</comment>
+  </data>
+  <data name="NoneDeclaredHere" xml:space="preserve">
+    <value>Safe Delete removes a type, a member or a local, and none is declared here</value>
+    <comment>Why Safe Delete does nothing: no type, member or local is declared at the name.</comment>
+  </data>
+  <data name="UsagesWouldBreak" xml:space="preserve">
+    <value>{declared} has {count, plural, one {# usage} other {# usages}} that would no longer compile once it is deleted:</value>
+    <comment>Safe Delete's question, above the usages listed: {declared} names what it takes out (The method 'Save'), {count} counts the usages.</comment>
+  </data>
+  <data name="DeleteAnyway" xml:space="preserve">
+    <value>Delete Anyway</value>
+    <comment>The button of Safe Delete's question that deletes what is still used.</comment>
+  </data>
+  <data name="NameEditedMeanwhile" xml:space="preserve">
+    <value>''{name}'' was edited meanwhile</value>
+    <comment>Why Safe Delete was not made, as a clause: the declaration of {name} was edited while it was asked.</comment>
+  </data>
+  <data name="FileChangedMeanwhile" xml:space="preserve">
+    <value>{file} changed meanwhile</value>
+    <comment>Why a change was not made, as a clause: {file} changed since it was read.</comment>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Deleted {declared}</value>
+    <comment>What Safe Delete did: {declared} names what it took out (the method 'Save').</comment>
+  </data>
+  <data name="DeletedLeaving" xml:space="preserve">
+    <value>Deleted {declared}, leaving {count, plural, one {# usage} other {# usages}} to fix</value>
+    <comment>What Safe Delete did where the person deleted what is still used: {declared} names it (the method 'Save'), {count} counts the usages left.</comment>
+  </data>
+  <data name="DeclarationUnreached" xml:space="preserve">
+    <value>{name}''s declaration cannot be reached: {why}</value>
+    <comment>Why Go to Declaration in XAML goes nowhere: {name} is the name at the caret, {why} why each place it leads cannot be had.</comment>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Theme</value>
+    <comment>Beside a place Go to Declaration in XAML offers: the control theme's own XAML, read from its library's Source Link.</comment>
+  </data>
+  <data name="DeclarationsOf" xml:space="preserve">
+    <value>Declarations of {name}</value>
+    <comment>The title of the list of places Go to Declaration in XAML offers for {name}.</comment>
+  </data>
+  <data name="NoThemeToRead" xml:space="preserve">
+    <value>The project references no theme whose XAML can be read</value>
+    <comment>Why Go to Declaration in XAML cannot open a control theme's XAML: the project references no theme library carrying its XAML.</comment>
+  </data>
+  <data name="ReadingFromSourceLink" xml:space="preserve">
+    <value>Reading {theme}''s {file} from its Source Link…</value>
+    <comment>The status bar while a theme library's XAML file ({file}) is downloaded through its Source Link; {theme} is the library.</comment>
+  </data>
+  <data name="FromSourceLink" xml:space="preserve">
+    <value>{theme}''s {file}, from its Source Link</value>
+    <comment>What Go to Declaration in XAML opened: the theme library {theme}'s file {file}, read from its Source Link.</comment>
+  </data>
+  <data name="NotInThemeXaml" xml:space="preserve">
+    <value>{name} is not in {theme}''s XAML</value>
+    <comment>Why Go to Declaration in XAML cannot open a control theme's XAML: {name} is not in the theme library {theme}'s XAML read.</comment>
+  </data>
+  <data name="NotDecompiled" xml:space="preserve">
+    <value>{type} could not be decompiled from {assembly}</value>
+    <comment>Why Go to Declaration in XAML goes nowhere: the library's type {type} could not be decompiled from {assembly}.</comment>
+  </data>
+  <data name="UsagesOf" xml:space="preserve">
+    <value>Usages of {name}</value>
+    <comment>The title of Find Usages' list of where {name} is used.</comment>
+  </data>
+  <data name="XamlUsesWhat" xml:space="preserve">
+    <value>Find Usages in XAML finds an element''s name, a resource''s key, or a type or member of the folder''s C#</value>
+    <comment>Why Find Usages in XAML finds nothing at the caret: what it finds.</comment>
+  </data>
+  <data name="XamlRenamesWhat" xml:space="preserve">
+    <value>Rename in XAML renames an element''s name, or a type or member of the folder''s C#</value>
+    <comment>Why Rename in XAML does nothing at the caret: what it renames.</comment>
+  </data>
+  <data name="NotFieldName" xml:space="preserve">
+    <value>''{name}'' cannot name a field in the code-behind</value>
+    <comment>Why an element of a XAML file was not renamed: {name}, the new name, is no C# name for the field its code-behind gets.</comment>
+  </data>
+  <data name="KeywordNotFieldName" xml:space="preserve">
+    <value>''{name}'' is a C# keyword, not a name for the code-behind''s field</value>
+    <comment>Why an element of a XAML file was not renamed: {name}, the new name, is a C# keyword.</comment>
+  </data>
+  <data name="NoXamlFixesHere" xml:space="preserve">
+    <value>No fixes here</value>
+    <comment>What Show Context Actions in a XAML file says where it has nothing to offer at the caret.</comment>
+  </data>
+  <data name="Fixes" xml:space="preserve">
+    <value>Fixes</value>
+    <comment>The title of the list of a XAML file's fixes at the caret.</comment>
+  </data>
+  <data name="DeclaredOutsideCode" xml:space="preserve">
+    <value>{name} is declared outside the folder''s code</value>
+    <comment>Why Go to Declaration or Find Usages from XAML goes nowhere: {name}, the symbol, is declared outside the open folder's code.</comment>
+  </data>
+  <data name="AddWithReference" xml:space="preserve">
+    <value>Add WithReference({resource}) to {service}</value>
+    <comment>An Aspire fix's title: make the AppHost pass the resource {resource} to the service {service} (WithReference is the AppHost's call, as written).</comment>
+  </data>
+  <data name="AppHostReference" xml:space="preserve">
+    <value>Aspire AppHost reference</value>
+    <comment>What an Aspire fix that adds a WithReference call makes, beside its title.</comment>
+  </data>
+  <data name="AddAspireReference" xml:space="preserve">
+    <value>Add Aspire reference</value>
+    <comment>The name Undo gives an Aspire fix that adds a WithReference call to the AppHost.</comment>
+  </data>
+  <data name="AddedWithReference" xml:space="preserve">
+    <value>Added WithReference({resource}) to {service}</value>
+    <comment>What an Aspire fix did: the AppHost now passes the resource {resource} to the service {service}.</comment>
+  </data>
+  <data name="ChangeToResource" xml:space="preserve">
+    <value>Change to {name}</value>
+    <comment>An Aspire fix's title: write {name}, a resource the AppHost declares near the name written, in its place.</comment>
+  </data>
+  <data name="AppHostDeclaresResource" xml:space="preserve">
+    <value>a resource the AppHost declares</value>
+    <comment>What an Aspire fix that changes a resource's name writes, beside its title.</comment>
+  </data>
+  <data name="SetParameterIn" xml:space="preserve">
+    <value>{where, select, secrets {Set {name} in the AppHost''s user secrets…} other {Set {name} in the AppHost''s appsettings.json…}}</value>
+    <comment>An Aspire fix's title: ask the value of the AppHost parameter {name} and keep it in the AppHost's user secrets (a secret) or its appsettings.json.</comment>
+  </data>
+  <data name="AppHostParameter" xml:space="preserve">
+    <value>Aspire AppHost parameter</value>
+    <comment>What an Aspire fix that sets a parameter's value sets, beside its title.</comment>
+  </data>
+  <data name="ParameterValueKept" xml:space="preserve">
+    <value>{where, select, secrets {The value of {name}, kept in the AppHost''s user secrets, out of the project''s files} other {The value of {name}, kept in the AppHost''s appsettings.json}}</value>
+    <comment>What an Aspire fix asks for: the value of the AppHost parameter {name}, and where it is kept.</comment>
+  </data>
+  <data name="NotSet" xml:space="preserve">
+    <value>{name} was not set: {why}</value>
+    <comment>Why a fix that sets a value was not made: {name} is what it sets, {why} why.</comment>
+  </data>
+  <data name="NoLongerAppHosts" xml:space="preserve">
+    <value>{file} is no longer an AppHost''s</value>
+    <comment>Why an Aspire parameter's value was not set, as a clause: {file} no longer belongs to an AppHost.</comment>
+  </data>
+  <data name="AppHostHasValue" xml:space="preserve">
+    <value>the AppHost''s configuration has a value for it already</value>
+    <comment>Why an Aspire parameter's value was not set, as a clause: it has one.</comment>
+  </data>
+  <data name="WasNotSet" xml:space="preserve">
+    <value>{name} was not set</value>
+    <comment>Why a fix that sets a value was not made, where nothing says more: {name} is what it sets.</comment>
+  </data>
+  <data name="SetName" xml:space="preserve">
+    <value>Set {name}</value>
+    <comment>The name Undo gives a fix that sets the value of {name}.</comment>
+  </data>
+  <data name="SetInSecrets" xml:space="preserve">
+    <value>{made, select, given {Set {name} in the AppHost''s user secrets, giving it a UserSecretsId} other {Set {name} in the AppHost''s user secrets}}</value>
+    <comment>What an Aspire fix did: the AppHost parameter {name}'s value is in the AppHost's user secrets, and the AppHost was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</comment>
+  </data>
+  <data name="SetInSettings" xml:space="preserve">
+    <value>Set {name} in the AppHost''s {file}</value>
+    <comment>What an Aspire fix did: the AppHost parameter {name}'s value is in the AppHost's {file} (appsettings.json).</comment>
+  </data>
+  <data name="NoResourceNamedThere" xml:space="preserve">
+    <value>no resource is named there any longer</value>
+    <comment>Why an Aspire resource's rename was not made, as a clause: the text changed and names no resource there.</comment>
+  </data>
+  <data name="Implementations" xml:space="preserve">
+    <value>Implementations</value>
+    <comment>The title of the list of places Go to Implementation offers.</comment>
+  </data>
+  <data name="NoImplementations" xml:space="preserve">
+    <value>No implementations found</value>
+    <comment>What Go to Implementation says where it finds none.</comment>
+  </data>
+  <data name="TypeDeclaration" xml:space="preserve">
+    <value>Type Declaration</value>
+    <comment>What Go to Type Declaration's list of places is titled, before the name it is of.</comment>
+  </data>
+  <data name="NoTypeDeclaration" xml:space="preserve">
+    <value>Cannot find a type declaration to go to</value>
+    <comment>What Go to Type Declaration says where it finds none.</comment>
+  </data>
+  <data name="NoBaseSymbols" xml:space="preserve">
+    <value>No base symbols found</value>
+    <comment>What Base Symbols says where it finds none.</comment>
+  </data>
+  <data name="NoDerivedSymbols" xml:space="preserve">
+    <value>No derived symbols found</value>
+    <comment>What Derived Symbols says where it finds none.</comment>
+  </data>
+  <data name="RelatedOf" xml:space="preserve">
+    <value>{what} of {name}</value>
+    <comment>The title of a list of places a navigation offers: {what} is what it lists (Base Symbols, Type Declaration), {name} the symbol they are of.</comment>
+  </data>
+  <data name="UsagesOfSymbol" xml:space="preserve">
+    <value>Usages of symbol</value>
+    <comment>The title of Find Usages' list where the caret is on no name it can say.</comment>
+  </data>
+  <data name="GeneratedNotGiven" xml:space="preserve">
+    <value>{file} is code a source generator made, which the C# language server did not give</value>
+    <comment>Why a place could not be opened: {file} is a source generator's code the language server did not give.</comment>
+  </data>
+  <data name="NoErrorsOrWarnings" xml:space="preserve">
+    <value>No errors or warnings in this file</value>
+    <comment>What Next Error and Previous Error say where the file has none.</comment>
+  </data>
+  <data name="Declarations" xml:space="preserve">
+    <value>Declarations</value>
+    <comment>The title of the list of places Go to Declaration offers.</comment>
+  </data>
+  <data name="ShaderGlobalBuiltIn" xml:space="preserve">
+    <value>A built-in of every processor function of {type} shaders{read, select, only {, read only} other {, read and written}}</value>
+    <comment>What a Godot shader's built-in is, on its card: {type} is the shader's type (spatial, canvas_item), as Godot writes it.</comment>
+  </data>
+  <data name="ShaderConstant" xml:space="preserve">
+    <value>A constant of {type} shaders, read only</value>
+    <comment>What a Godot shader's built-in constant is, on its card: {type} is the shader's type (spatial, canvas_item), as Godot writes it.</comment>
+  </data>
+  <data name="ShaderStageBuiltIn" xml:space="preserve">
+    <value>A built-in of {type} shaders'' {function}(){read, select, only {, read only} other {, read and written}}</value>
+    <comment>What a Godot shader's built-in is, on its card: {type} is the shader's type (spatial), {function} the processor function it is seen in (fragment).</comment>
+  </data>
+  <data name="TheseShaders" xml:space="preserve">
+    <value>these</value>
+    <comment>Stands for a shader's type in a built-in's card where the shader names none: A constant of these shaders.</comment>
+  </data>
+  <data name="ShaderStageFunction" xml:space="preserve">
+    <value>A function {type} shaders'' {function}() may call</value>
+    <comment>What a Godot shader's built-in function is, on its card: {type} is the shader's type (spatial), {function} the processor function (fragment).</comment>
+  </data>
+  <data name="ShaderBuiltInFunction" xml:space="preserve">
+    <value>A built-in function of Godot''s shading language</value>
+    <comment>What a built-in function of a Godot shader is, on its card.</comment>
+  </data>
+  <data name="ShaderRenderMode" xml:space="preserve">
+    <value>A render mode of {type} shaders</value>
+    <comment>What a Godot shader's render mode is, on its card: {type} is the shader's type (spatial), as Godot writes it.</comment>
+  </data>
+  <data name="ShaderStencilMode" xml:space="preserve">
+    <value>A stencil mode of {type} shaders</value>
+    <comment>What a Godot shader's stencil mode is, on its card: {type} is the shader's type (spatial), as Godot writes it.</comment>
+  </data>
+  <data name="ShaderUniformHint" xml:space="preserve">
+    <value>A uniform hint of Godot''s shading language</value>
+    <comment>What a uniform hint of a Godot shader is, on its card.</comment>
+  </data>
+  <data name="ShaderUniformReadAs" xml:space="preserve">
+    <value>A uniform of {where}, which Godot reads as {described}</value>
+    <comment>What a Godot shader's uniform is, on its card: {where} is its shader, {described} the kind of value Godot reads it as.</comment>
+  </data>
+  <data name="ShaderUniformOf" xml:space="preserve">
+    <value>A uniform of {where}</value>
+    <comment>What a Godot shader's uniform is, on its card: {where} is its shader.</comment>
+  </data>
+  <data name="DeclaredIn" xml:space="preserve">
+    <value>Declared in {file}</value>
+    <comment>Where a name a card shows is declared: {file}, an included file.</comment>
+  </data>
+  <data name="NoFileInGodotProject" xml:space="preserve">
+    <value>No file {path} is in the Godot project</value>
+    <comment>Why Go to Declaration from a shader's #include goes nowhere: {path}, the res:// path it names, is no file of the project.</comment>
+  </data>
+  <data name="KindNameIn" xml:space="preserve">
+    <value>{kind} {name} in {place}</value>
+    <comment>A place Go to Declaration offers: {kind} is the declaration's kind as its language writes it (uniform, varying, method), {name} its name, {place} its file or scene.</comment>
+  </data>
+  <data name="AmongUniformsOf" xml:space="preserve">
+    <value>among the uniforms of {shader}</value>
+    <comment>Where Godot looks for a shader parameter a C# string names, inside a finding: the uniforms of the shader {shader}.</comment>
+  </data>
+  <data name="GivenAt" xml:space="preserve">
+    <value>{where}: {key} = {value}</value>
+    <comment>A place Go to Declaration offers for a configuration key: {where} is the file that gives it (appsettings.json, Shop's user secrets), {key} the key as written there, {value} its value (a secret masked).</comment>
+  </data>
+  <data name="NothingGivesKey" xml:space="preserve">
+    <value>Nothing {programs} runs with gives {key}</value>
+    <comment>Why Go to Declaration from a configuration key goes nowhere: {programs} names the programs running the code (Shop, Admin or Shop), {key} the key.</comment>
+  </data>
+  <data name="GivenByNothing" xml:space="preserve">
+    <value>{key}: given by nothing {programs} runs with</value>
+    <comment>A configuration key's card: nothing the programs running the code ({programs}: Shop, Admin or Shop) run with gives {key}.</comment>
+  </data>
+  <data name="GivenBy" xml:space="preserve">
+    <value>{key}:
+{lines}</value>
+    <comment>A configuration key's card: {key}, then the files that give it, a line each.</comment>
+  </data>
+  <data name="UserSecretsFile" xml:space="preserve">
+    <value>user secrets</value>
+    <comment>A program's user secrets, as a configuration file a key is given in (Shop's user secrets).</comment>
+  </data>
+  <data name="GivenAs" xml:space="preserve">
+    <value>{where} ({key})</value>
+    <comment>A line of a configuration key's card: {where} is the file that gives it, {key} the key as written there, in other letter case.</comment>
+  </data>
+  <data name="GivenValue" xml:space="preserve">
+    <value>{where} = {value}</value>
+    <comment>A line of a configuration key's card: {where} is the file that gives it, {value} its value (a secret masked).</comment>
+  </data>
+  <data name="GivenAsValue" xml:space="preserve">
+    <value>{where} ({key}) = {value}</value>
+    <comment>A line of a configuration key's card: {where} is the file that gives it, {key} the key as written there, {value} its value (a secret masked).</comment>
+  </data>
+  <data name="AddKeyTo" xml:space="preserve">
+    <value>Add {key} to {where}…</value>
+    <comment>A fix's title: ask the configuration key {key}'s value and add it to {where} (appsettings.json, Shop's user secrets).</comment>
+  </data>
+  <data name="KeyNothingGives" xml:space="preserve">
+    <value>a configuration key nothing gives</value>
+    <comment>What a fix that adds a configuration key adds, beside its title.</comment>
+  </data>
+  <data name="KeyValueKept" xml:space="preserve">
+    <value>{owner, select, apart {The value of {key}, kept in {program}''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}} other {The value of {key}, kept in the project''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}}}</value>
+    <comment>What a fix that adds a configuration key asks for: the value of {key}, and where it is kept: the program {program}'s (where it is another project's) or the project's own user secrets or appsettings.json.</comment>
+  </data>
+  <data name="ConfigurationGivesAlready" xml:space="preserve">
+    <value>{project}''s configuration gives it already</value>
+    <comment>Why a configuration key was not set, as a clause: the project {project}'s configuration has it.</comment>
+  </data>
+  <data name="FileEmpty" xml:space="preserve">
+    <value>{file} is empty</value>
+    <comment>Why a value was not set, as a clause: {file} has nothing in it.</comment>
+  </data>
+  <data name="FileNotChanged" xml:space="preserve">
+    <value>{file} was not changed, {why}</value>
+    <comment>Why a value was not set, as a clause: {file} was left as it was, and {why} why.</comment>
+  </data>
+  <data name="AddKey" xml:space="preserve">
+    <value>Add {key}</value>
+    <comment>The name Undo gives a fix that adds the configuration key {key}.</comment>
+  </data>
+  <data name="AddedKeyTo" xml:space="preserve">
+    <value>Added {key} to {project}''s {where, select, secrets {user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</value>
+    <comment>What a configuration fix did: the key {key} is in the project {project}'s user secrets or appsettings.json, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</comment>
+  </data>
+  <data name="PageOf" xml:space="preserve">
+    <value>{what}: {page}</value>
+    <comment>What Go to Declaration says as it opens a page in the browser: {what} names what is declared there (The image nginx), {page} the page's address.</comment>
+  </data>
+  <data name="YamlServerNotRunning" xml:space="preserve">
+    <value>the YAML language server does not run for {file}</value>
+    <comment>Why a compose file's name was not renamed, as a clause: no YAML language server serves {file}.</comment>
+  </data>
+  <data name="NoLongerNamedThere" xml:space="preserve">
+    <value>the file no longer names it there</value>
+    <comment>Why a name was not renamed, as a clause: the file changed and no longer names it at the place asked.</comment>
+  </data>
+  <data name="SetInEnvironment" xml:space="preserve">
+    <value>Set {variable} in {service}''s environment</value>
+    <comment>A fix's title: set the variable {variable} (ConnectionStrings__Shop) in the compose service {service}'s environment; also the name Undo gives it.</comment>
+  </data>
+  <data name="InFileTo" xml:space="preserve">
+    <value>in {file}, {detail}</value>
+    <comment>What a compose fix sets, beside its title: in the compose file {file}, and to what value ({detail}: to a value you fill in).</comment>
+  </data>
+  <data name="NotMade" xml:space="preserve">
+    <value>{what} was not made: {why}</value>
+    <comment>Why a fix ({what}) was not made, and why.</comment>
+  </data>
+  <data name="ServiceGoneOrSet" xml:space="preserve">
+    <value>{file} no longer has the service {service}, or sets {variable} already</value>
+    <comment>Why a compose fix was not made, as a clause: the compose file {file} changed.</comment>
+  </data>
+  <data name="DoneIn" xml:space="preserve">
+    <value>{done} in {file}</value>
+    <comment>What a fix did ({done}: Set ConnectionStrings__Shop in api's environment), and the file it did it in.</comment>
+  </data>
+  <data name="MemberDeclaredOn" xml:space="preserve">
+    <value>{code}
+{place}, on {where}</value>
+    <comment>A card's entry for a GDScript member a string names: {code} is its declaration as written, {place} its script and line, {where} the node it is on.</comment>
+  </data>
+  <data name="NodeAtPlace" xml:space="preserve">
+    <value>{node} ''{path}'' in {place}</value>
+    <comment>A line of a GetNode path's card: {node} is the node's kind (Sprite2D, a node with player.gd), {path} the path, {place} its scene and line.</comment>
+  </data>
+  <data name="NotKnownFrom" xml:space="preserve">
+    <value>Not known from {scene}: the path leaves what it holds</value>
+    <comment>A line of a GetNode path's card: the scene {scene} cannot tell, as the path goes outside what the scene holds.</comment>
+  </data>
+  <data name="NoNodeIn" xml:space="preserve">
+    <value>No node in {scene}</value>
+    <comment>A line of a GetNode path's card: the scene {scene} has no node at the path.</comment>
+  </data>
+  <data name="PathFrom" xml:space="preserve">
+    <value>''{path}'' from {class}:
+{lines}</value>
+    <comment>A GetNode path's card: {path} as written, {class} the script's class it is read from, then a line for each scene it runs in.</comment>
+  </data>
+  <data name="UidIs" xml:space="preserve">
+    <value>{uid} is {path}</value>
+    <comment>A uid:// string's card: the file {path} has the uid {uid}.</comment>
+  </data>
+  <data name="NoFileHasUid" xml:space="preserve">
+    <value>No file of the Godot project has {uid}</value>
+    <comment>A uid:// string's card where no file has the uid.</comment>
+  </data>
+  <data name="NoSceneSets" xml:space="preserve">
+    <value>No scene or resource sets {name}: each takes its default</value>
+    <comment>An exported member's card where no scene or resource sets it.</comment>
+  </data>
+  <data name="SetIn" xml:space="preserve">
+    <value>{name} is set in:
+{places}</value>
+    <comment>An exported member's card: {name}, then each scene or resource that sets it, its line, its node and the value as written, a line each.</comment>
+  </data>
+  <data name="NoSceneHasNode" xml:space="preserve">
+    <value>No scene of {class}''s has a node ''{path}''</value>
+    <comment>Why Go to Declaration from a GetNode path goes nowhere: no scene the script's class {class} runs in has a node at {path}.</comment>
+  </data>
+  <data name="Nodes" xml:space="preserve">
+    <value>Nodes</value>
+    <comment>The title of the list of nodes Go to Declaration from a GetNode path offers.</comment>
+  </data>
+  <data name="LayerNamedIn" xml:space="preserve">
+    <value>{layers} layer {number}: {name}, named in {place}</value>
+    <comment>A layer number's card: {layers} is the kind of layers (2D physics), {number} the layer, {name} its name, {place} where project.godot names it.</comment>
+  </data>
+  <data name="LayerUnnamed" xml:space="preserve">
+    <value>{layers} layer {number}, which project.godot''s [layer_names] leaves unnamed</value>
+    <comment>A layer number's card: {layers} is the kind of layers (2D physics), {number} the layer, which has no name.</comment>
+  </data>
+  <data name="ThemeDocumented" xml:space="preserve">
+    <value>{words} ({class}''s, in Godot''s class reference)</value>
+    <comment>A theme item's card: {words} is what Godot's class reference says of it, {class} the class it documents it for.</comment>
+  </data>
+  <data name="KindDefinedIn" xml:space="preserve">
+    <value>The {kind} {name}, defined in:
+{places}</value>
+    <comment>A Godot name's card: {kind} is its kind (input action, group), {name} the name, then each place the project defines it, a line each.</comment>
+  </data>
+  <data name="NameIs" xml:space="preserve">
+    <value>{name}: {detail}</value>
+    <comment>A theme item's card: {name}, then what it is (its type).</comment>
+  </data>
+  <data name="GodotsOwn" xml:space="preserve">
+    <value>{name} is Godot''s own {kind}</value>
+    <comment>A Godot name's card where Godot defines it itself: {kind} is its kind (input action).</comment>
+  </data>
+  <data name="OfDerivedClass" xml:space="preserve">
+    <value>{name} is {kind} of a class deriving from {base}, or one the project''s themes or scenes give</value>
+    <comment>A theme item's card where its class may derive from {base}: {kind} is its kind with its article (a theme color).</comment>
+  </data>
+  <data name="NoKindIs" xml:space="preserve">
+    <value>No {kind} ''{name}'' is {where}</value>
+    <comment>A Godot name's card, or why Go to Declaration from it goes nowhere: no {kind} (input action, group) of the name is where Godot looks ({where}).</comment>
+  </data>
+  <data name="LayerHasNoName" xml:space="preserve">
+    <value>{layers} layer {number} has no name in project.godot''s [layer_names]</value>
+    <comment>Why Go to Declaration from a layer number goes nowhere: {layers} is the kind of layers (2D physics), {number} the layer.</comment>
+  </data>
+  <data name="NoFileDefines" xml:space="preserve">
+    <value>{name} is {detail}, which no file of the project defines</value>
+    <comment>Why Go to Declaration from a theme item goes nowhere: {detail} is what it is (a theme color of Button).</comment>
+  </data>
+  <data name="Definitions" xml:space="preserve">
+    <value>Definitions</value>
+    <comment>The title of the list of places a Godot name is defined that Go to Declaration offers.</comment>
+  </data>
+  <data name="NeutralFile" xml:space="preserve">
+    <value>neutral: {file}</value>
+    <comment>A place Go to Declaration offers for a localized key: its entry in the neutral (base language's) resource file {file}.</comment>
+  </data>
+  <data name="CultureFile" xml:space="preserve">
+    <value>{culture}: {file}</value>
+    <comment>A place Go to Declaration offers for a localized key: its entry in the resource file {file} of the culture {culture} (fr-CA).</comment>
+  </data>
+  <data name="NoFileGivesKey" xml:space="preserve">
+    <value>No file of {resource} gives ''{key}''</value>
+    <comment>Why Go to Declaration from a localized key goes nowhere: no file of the resource {resource} has the key.</comment>
+  </data>
+  <data name="TranslateKeyIn" xml:space="preserve">
+    <value>Translate ''{key}'' in {file}…</value>
+    <comment>A localization fix's title: ask a translation of the key {key} and write it in the language's file {file}.</comment>
+  </data>
+  <data name="AddKeyToFile" xml:space="preserve">
+    <value>Add ''{key}'' to {file}…</value>
+    <comment>A localization fix's title: ask the value of the key {key} in a language and add it to the language's file {file}.</comment>
+  </data>
+  <data name="KeyLanguageLacks" xml:space="preserve">
+    <value>a key a language lacks</value>
+    <comment>What a localization fix adds, beside its title.</comment>
+  </data>
+  <data name="KeyInLanguage" xml:space="preserve">
+    <value>''{key}'' in {language}, kept in {file}</value>
+    <comment>What a localization fix asks for: the key {key}'s value in {language} (French (Canada)), kept in the file {file}.</comment>
+  </data>
+  <data name="GivesKeyAlready" xml:space="preserve">
+    <value>{file} gives ''{key}'' already</value>
+    <comment>Why a localization fix did nothing, as a clause: the file has the key.</comment>
+  </data>
+  <data name="NoElementToHold" xml:space="preserve">
+    <value>{file} has no {element} to hold it</value>
+    <comment>Why a localization fix did nothing, as a clause: the resource file lacks the element ({element}: &lt;root&gt;, &lt;body&gt;) a new entry goes in.</comment>
+  </data>
+  <data name="KeyNotAdded" xml:space="preserve">
+    <value>''{key}'' was not added: {why}</value>
+    <comment>Why a localization fix was not made: {key} is the key, {why} why.</comment>
+  </data>
+  <data name="TranslateKey" xml:space="preserve">
+    <value>Translate ''{key}''</value>
+    <comment>The name Undo gives a localization fix that translates the key {key} in an XLIFF file.</comment>
+  </data>
+  <data name="AddQuotedKey" xml:space="preserve">
+    <value>Add ''{key}''</value>
+    <comment>The name Undo gives a localization fix that adds the key {key} to a .resx file.</comment>
+  </data>
+  <data name="AddedKeyToFile" xml:space="preserve">
+    <value>Added ''{key}'' to {file}</value>
+    <comment>What a localization fix did.</comment>
+  </data>
+  <data name="SheetRules" xml:space="preserve">
+    <value>{sheet}: {count, plural, one {# rule} other {# rules}}</value>
+    <comment>A CSS class's card: the stylesheet {sheet} and how many of its rules name the class.</comment>
+  </data>
+  <data name="AndMoreRules" xml:space="preserve">
+    <value>and {count, plural, one {# more rule} other {# more rules}}</value>
+    <comment>The last line of a CSS class's card: how many more rules name it than it shows.</comment>
+  </data>
+  <data name="NameIn" xml:space="preserve">
+    <value>{name} in {place}</value>
+    <comment>A place Go to Declaration offers: {name} (a CSS rule's selector) in {place} (its stylesheet).</comment>
+  </data>
+  <data name="Rules" xml:space="preserve">
+    <value>Rules</value>
+    <comment>The title of the list of CSS rules Go to Declaration from a class offers.</comment>
+  </data>
+  <data name="RoslynTakes" xml:space="preserve">
+    <value>Roslyn does not read {value} as {key}: it takes {values}{severity, select, true {, a severity after a colon} other {}}</value>
+    <comment>Why an .editorconfig's value is marked: Roslyn's reading of {key} takes {values} (true or false), not {value}; a severity may follow after a colon where it says so.</comment>
+  </data>
+  <data name="RoslynDoesNotRead" xml:space="preserve">
+    <value>Roslyn does not read {value} as {key}</value>
+    <comment>Why an .editorconfig's value is marked: Roslyn's reading of {key} does not take {value}.</comment>
+  </data>
+  <data name="TakesSeveral" xml:space="preserve">
+    <value>Takes {values}, or several of them parted by commas</value>
+    <comment>A line of an .editorconfig key's card: the values it takes ({values}: a or b).</comment>
+  </data>
+  <data name="TakesNumberOr" xml:space="preserve">
+    <value>Takes a number or {values}</value>
+    <comment>A line of an .editorconfig key's card: it takes a number or one of {values}.</comment>
+  </data>
+  <data name="Takes" xml:space="preserve">
+    <value>Takes {values}</value>
+    <comment>A line of an .editorconfig key's card: the values it takes ({values}: true or false).</comment>
+  </data>
+  <data name="TakesNumber" xml:space="preserve">
+    <value>Takes a number</value>
+    <comment>A line of an .editorconfig key's card: it takes a number.</comment>
+  </data>
+  <data name="SeverityMayFollow" xml:space="preserve">
+    <value>A severity may follow its value after a colon: {severities}</value>
+    <comment>A line of an .editorconfig key's card: a code style option's value may end in a severity ({severities}: error or warning).</comment>
+  </data>
+  <data name="DefaultIs" xml:space="preserve">
+    <value>Default: {value}</value>
+    <comment>A line of an .editorconfig key's card: its default value as written.</comment>
+  </data>
+  <data name="ReadBy" xml:space="preserve">
+    <value>Read by {reader}</value>
+    <comment>A line of an .editorconfig key's card: what reads it ({reader}: EditorConfig, Passenger, Roslyn).</comment>
+  </data>
+  <data name="DiagnosticCategory" xml:space="preserve">
+    <value>Category {category}, {severity} by default{enabled, select, false {, off unless turned on} other {}}</value>
+    <comment>A line of a diagnostic's .editorconfig card: its category and default severity (as the compiler writes them), and whether it is off by default.</comment>
+  </data>
+  <data name="ReportedBy" xml:space="preserve">
+    <value>Reported by {reporter}</value>
+    <comment>A line of a diagnostic's .editorconfig card: the analyzer that reports it.</comment>
+  </data>
+  <data name="EveryAnalyzersSeverity" xml:space="preserve">
+    <value>The severity of every analyzer''s diagnostics no key of its own or its category''s sets</value>
+    <comment>What dotnet_analyzer_diagnostic.severity sets, on its card.</comment>
+  </data>
+  <data name="CategorySeverity" xml:space="preserve">
+    <value>The severity of the {category} category''s diagnostics no key of their own sets</value>
+    <comment>What a category's severity key sets, on its card: {category} is the category (Style).</comment>
+  </data>
+  <data name="DiagnosticsReported" xml:space="preserve">
+    <value>{count, plural, one {# diagnostic} other {# diagnostics}} the projects'' analyzers report</value>
+    <comment>A line of a category's .editorconfig card: how many of its diagnostics the projects' analyzers report.</comment>
+  </data>
+  <data name="SaidBy" xml:space="preserve">
+    <value>{said} ({reader})</value>
+    <comment>A line of an .editorconfig key's card that another reader says of it too: what it says, and the reader ({reader}: Passenger).</comment>
+  </data>
+  <data name="RoslynNotSaidYet" xml:space="preserve">
+    <value>Roslyn''s server has not said what it reads yet</value>
+    <comment>An .editorconfig key's card while Roslyn's server has yet to answer what it reads.</comment>
+  </data>
+  <data name="NothingReadsKey" xml:space="preserve">
+    <value>Nothing Passenger knows of reads this key</value>
+    <comment>An .editorconfig key's card where nothing known reads the key.</comment>
+  </data>
+  <data name="GlobMatchesNone" xml:space="preserve">
+    <value>[{glob}] matches no file under its folder</value>
+    <comment>Why Go to Declaration from an .editorconfig section goes nowhere: its glob matches no file.</comment>
+  </data>
+  <data name="FilesGlobMatches" xml:space="preserve">
+    <value>Files [{glob}] matches</value>
+    <comment>The title of the list of files an .editorconfig section's glob matches.</comment>
+  </data>
+  <data name="DiagnosticPage" xml:space="preserve">
+    <value>{id}''s page</value>
+    <comment>What Go to Declaration from a diagnostic's key opens: the diagnostic {id}'s documentation page.</comment>
+  </data>
+  <data name="NoDiagnosticPage" xml:space="preserve">
+    <value>No analyzer the projects run gives a page of {id}</value>
+    <comment>Why Go to Declaration from a diagnostic's key goes nowhere: no analyzer names a page for {id}.</comment>
+  </data>
+  <data name="MatchesNoFile" xml:space="preserve">
+    <value>Matches no file under this .editorconfig''s folder</value>
+    <comment>An .editorconfig section's glob's card where it matches no file.</comment>
+  </data>
+  <data name="MatchesFiles" xml:space="preserve">
+    <value>Matches {count, plural, one {# file} other {# files}} under this .editorconfig''s folder: {files}</value>
+    <comment>An .editorconfig section's glob's card: how many files it matches, and the first of them by name.</comment>
+  </data>
+  <data name="MoreCount" xml:space="preserve">
+    <value>{count, number} more</value>
+    <comment>The last of a list of names cut short: how many more there are.</comment>
+  </data>
+  <data name="EveryFile" xml:space="preserve">
+    <value>every file</value>
+    <comment>What the .editorconfig glob * matches, in its completion card.</comment>
+  </data>
+  <data name="ExtensionFiles" xml:space="preserve">
+    <value>{extension} files</value>
+    <comment>What an .editorconfig glob of an extension matches ({extension}: .cs), in its completion card.</comment>
+  </data>
+  <data name="FilesUnder" xml:space="preserve">
+    <value>files under {folder}</value>
+    <comment>What an .editorconfig glob of a folder matches ({folder}: src/), in its completion card.</comment>
+  </data>
+  <data name="FileCount" xml:space="preserve">
+    <value>{count, plural, one {# file} other {# files}}</value>
+    <comment>How many files an .editorconfig glob matches, beside it in the completion list.</comment>
+  </data>
+  <data name="GlobHereNow" xml:space="preserve">
+    <value>{glob}: {what}, {count, plural, one {# file} other {# files}} here now</value>
+    <comment>An .editorconfig glob's completion card: the glob ([*.cs]), what it matches (.cs files), and how many files under the folder it matches now.</comment>
+  </data>
+  <data name="EveryAnalyzersDiagnostics" xml:space="preserve">
+    <value>every analyzer''s diagnostics</value>
+    <comment>Beside dotnet_analyzer_diagnostic.severity in the .editorconfig completion list: what it sets.</comment>
+  </data>
+  <data name="CategoryDiagnostics" xml:space="preserve">
+    <value>{category} diagnostics</value>
+    <comment>Beside a category's severity key in the .editorconfig completion list: what it sets ({category}: Style).</comment>
+  </data>
+  <data name="DefaultValue" xml:space="preserve">
+    <value>default</value>
+    <comment>Beside an .editorconfig value in the completion list: the key's default.</comment>
+  </data>
+  <data name="NoProjectServesModule" xml:space="preserve">
+    <value>No project here serves the module {module}</value>
+    <comment>Why Go to Declaration from a JavaScript import goes nowhere: no project serves the module {module}.</comment>
+  </data>
+  <data name="NoScriptDeclares" xml:space="preserve">
+    <value>No script here declares {name}</value>
+    <comment>Why Go to Declaration from a JavaScript interop call goes nowhere: no script declares {name}.</comment>
+  </data>
+  <data name="Modules" xml:space="preserve">
+    <value>Modules</value>
+    <comment>The title of the list of JavaScript modules Go to Declaration from an import offers.</comment>
+  </data>
+  <data name="NoRouteTakesRequest" xml:space="preserve">
+    <value>No route of the folder''s web projects takes this request</value>
+    <comment>Why Go to Declaration from an .http request goes nowhere.</comment>
+  </data>
+  <data name="Routes" xml:space="preserve">
+    <value>Routes</value>
+    <comment>The title of the list of routes Go to Declaration from an .http request offers.</comment>
+  </data>
+  <data name="NoRequestCalls" xml:space="preserve">
+    <value>No .http request calls {route}</value>
+    <comment>What Find Usages on a route's declaration says where no .http request calls it.</comment>
+  </data>
+  <data name="RequestsTo" xml:space="preserve">
+    <value>Requests to {route}</value>
+    <comment>The title of the list of .http requests that call the route {route}.</comment>
+  </data>
+  <data name="CSharpScriptMember" xml:space="preserve">
+    <value>A member of {file}, the C# script the scene runs on the node</value>
+    <comment>A card's line for a C# member a GDScript names on a node: {file} is its C# script.</comment>
+  </data>
+  <data name="SelectionWouldChange" xml:space="preserve">
+    <value>laying out only the selection would change what the script says ({how}); reformat the whole file</value>
+    <comment>Why Reformat Code on a GDScript's selection was not applied, as a clause: {how} says what would change.</comment>
+  </data>
+  <data name="GodotsCode" xml:space="preserve">
+    <value>Godot''s {code}</value>
+    <comment>What a GDScript fix fixes, beside its title: Godot's warning or error {code} (UNUSED_VARIABLE).</comment>
+  </data>
+  <data name="GodotsError" xml:space="preserve">
+    <value>Godot''s error</value>
+    <comment>What a GDScript fix fixes, beside its title, where Godot names its error by no code.</comment>
+  </data>
+  <data name="GDScriptUsagesNothing" xml:space="preserve">
+    <value>Find Usages finds nothing here: Passenger reads no member or local of a script at the caret, and Godot''s server is not serving the script yet</value>
+    <comment>What Find Usages says in a GDScript where neither Passenger's reading nor Godot's server answers.</comment>
+  </data>
+  <data name="MayUseUnseen" xml:space="preserve">
+    <value>{count, plural, one {# place} other {# places}} may use it where Passenger can''t see whose member is read: {places}</value>
+    <comment>A note under Find Usages' list of a GDScript member: places that may use it unseen, each its script and line.</comment>
+  </data>
+  <data name="ArgumentsGivenOf" xml:space="preserve">
+    <value>{given, plural, one {# argument given} other {# arguments given}}, of {count, number}</value>
+    <comment>A GDScript call's signature card where more arguments are given than the function takes: {given} given, of the {count} it takes.</comment>
+  </data>
+  <data name="NoReqnrollProjectHolds" xml:space="preserve">
+    <value>No Reqnroll project holds this feature, or its step definitions are still being read</value>
+    <comment>A feature step's card where no Reqnroll project's step definitions are read for the feature.</comment>
+  </data>
+  <data name="StepNotRead" xml:space="preserve">
+    <value>This step is not read yet</value>
+    <comment>A feature step's card while its step definitions' match is still being worked out.</comment>
+  </data>
+  <data name="NoStepDefinitionsRead" xml:space="preserve">
+    <value>No Reqnroll project''s step definitions are read for this feature</value>
+    <comment>Why Go to Declaration from a feature's step goes nowhere: no project's step definitions are read for it.</comment>
+  </data>
+  <data name="NoStepDefinitionBinds" xml:space="preserve">
+    <value>No step definition binds this step</value>
+    <comment>Why Go to Declaration from a feature's step goes nowhere: no step definition binds it.</comment>
+  </data>
+  <data name="StepDefinitionInNoFile" xml:space="preserve">
+    <value>The step definition is in no file of the solution</value>
+    <comment>Why Go to Declaration from a feature's step goes nowhere: its definition is in no file (a package's).</comment>
+  </data>
+  <data name="StepDefinitions" xml:space="preserve">
+    <value>Step definitions</value>
+    <comment>The title of the list of step definitions Go to Declaration from a step offers.</comment>
+  </data>
+  <data name="NoHookRuns" xml:space="preserve">
+    <value>No hook runs for this</value>
+    <comment>Why Go to Declaration from a feature's, rule's or scenario's header goes nowhere: no hook runs for it.</comment>
+  </data>
+  <data name="Hooks" xml:space="preserve">
+    <value>Hooks</value>
+    <comment>The title of the list of hooks Go to Declaration from a feature's header offers.</comment>
+  </data>
+  <data name="NoStepBoundTo" xml:space="preserve">
+    <value>No feature''s step is bound to {definition}</value>
+    <comment>What Find Usages of a step definition says where no step binds it: {definition} names the definition (its method).</comment>
+  </data>
+  <data name="StepsBoundTo" xml:space="preserve">
+    <value>Steps bound to {definition}</value>
+    <comment>The title of Find Usages' list of the steps bound to a step definition: {definition} names it (its method).</comment>
+  </data>
+  <data name="NoUnusedStepDefinitions" xml:space="preserve">
+    <value>There are no unused step definitions</value>
+    <comment>What Find Unused Step Definitions says where every definition binds a step.</comment>
+  </data>
+  <data name="NoStepDefinitions" xml:space="preserve">
+    <value>No step definitions are in the solution</value>
+    <comment>What Find Unused Step Definitions says where the solution has no step definition.</comment>
+  </data>
+  <data name="UnusedStepDefinitions" xml:space="preserve">
+    <value>Unused step definitions</value>
+    <comment>The title of the list Find Unused Step Definitions shows.</comment>
+  </data>
+  <data name="DefineStepNamed" xml:space="preserve">
+    <value>Define step ''{step}''</value>
+    <comment>A feature fix's title: write the definition of the missing step {step}.</comment>
+  </data>
+  <data name="WritesStepDefinition" xml:space="preserve">
+    <value>Writes its step definition {where}</value>
+    <comment>What a feature fix that defines one step writes, beside its title: {where} is where (into StepsDefinitions (Steps.cs), in a new file, X.cs).</comment>
+  </data>
+  <data name="DefineAllSteps" xml:space="preserve">
+    <value>Define all {count, number} missing steps of the feature</value>
+    <comment>A feature fix's title: write the definitions of all the feature's missing steps.</comment>
+  </data>
+  <data name="WritesStepDefinitions" xml:space="preserve">
+    <value>Writes their step definitions {where}</value>
+    <comment>What a feature fix that defines all missing steps writes, beside its title: {where} is where.</comment>
+  </data>
+  <data name="InNewFile" xml:space="preserve">
+    <value>in a new file, {file}</value>
+    <comment>Where a feature fix writes step definitions: a new file {file}.</comment>
+  </data>
+  <data name="IntoClass" xml:space="preserve">
+    <value>into {class} ({file})</value>
+    <comment>Where a feature fix writes step definitions: into the binding class {class} of the file {file}.</comment>
+  </data>
+  <data name="DefineSteps" xml:space="preserve">
+    <value>Define Steps</value>
+    <comment>The name Undo gives a feature fix that writes step definitions.</comment>
+  </data>
+  <data name="DefinedMethod" xml:space="preserve">
+    <value>Defined {method} {where}</value>
+    <comment>What a feature fix did: defined the step definition method {method}, and where it wrote it.</comment>
+  </data>
+  <data name="DefinedSteps" xml:space="preserve">
+    <value>Defined {count, plural, one {# step} other {# steps}} {where}</value>
+    <comment>What a feature fix did: how many step definitions it wrote, and where.</comment>
+  </data>
+  <data name="RenameStep" xml:space="preserve">
+    <value>Rename Step</value>
+    <comment>The title of Rename's box on a step's expression, the name Undo gives it and the start of why it was not made.</comment>
+  </data>
+  <data name="ExpressionInNoFile" xml:space="preserve">
+    <value>{definition}''s expression is in no file of the solution</value>
+    <comment>Why Rename Step was not made: the step definition {definition}'s expression is in no file (a package's).</comment>
+  </data>
+  <data name="StepRenamed" xml:space="preserve">
+    <value>Renamed the step to "{expression}" in {count, plural, one {# file} other {# files}}</value>
+    <comment>What Rename Step did: the step definition's expression is now {expression}, in how many files.</comment>
+  </data>
+  <data name="StepsLeftAsWritten" xml:space="preserve">
+    <value>{count, plural, one {# step} other {# steps}} with placeholders or no arguments to keep left as written</value>
+    <comment>What Rename Step left, after what it did: steps of an outline with placeholders, or whose arguments are not known.</comment>
+  </data>
+  <data name="ServerHasNoUsages" xml:space="preserve">
+    <value>Find Usages finds nothing in {file}: its language server has no usages to find</value>
+    <comment>What Find Usages says in a file whose language server finds no usages.</comment>
+  </data>
+  <data name="PackagesJson" xml:space="preserve">
+    <value>{package}''s package.json</value>
+    <comment>What Go to Declaration from a package.json dependency opened: the installed package's own package.json.</comment>
+  </data>
+  <data name="PackageNotInstalled" xml:space="preserve">
+    <value>{package} is not installed: there is no {path} over {file} (npm install puts it there)</value>
+    <comment>Why Go to Declaration from a package.json dependency goes nowhere: {path} (node_modules/x/package.json) is in no folder above {file}.</comment>
+  </data>
+  <data name="TheScript" xml:space="preserve">
+    <value>The script {script}</value>
+    <comment>What Go to Declaration from a package.json's npm run went to: the script {script}.</comment>
+  </data>
+  <data name="NothingToRenameProperty" xml:space="preserve">
+    <value>Nothing to rename here: put the caret on a property''s name</value>
+    <comment>What Rename says in a JSON file where the caret is on no property's name.</comment>
+  </data>
+  <data name="RenamedAndInScripts" xml:space="preserve">
+    <value>Renamed, and in {count, plural, one {# script that runs it} other {# scripts that run it}}</value>
+    <comment>What Rename of a package.json script did: renamed it, and every npm run of it in other scripts.</comment>
+  </data>
+  <data name="VersionNotAdded" xml:space="preserve">
+    <value>{package}''s version could not be added to {file}: {why}</value>
+    <comment>Why completing a package's name in a project file under central package management did not add its version to Directory.Packages.props ({file}).</comment>
+  </data>
+  <data name="PropsEditedMeanwhile" xml:space="preserve">
+    <value>{file} was edited meanwhile: add {package}''s version there</value>
+    <comment>Why completing a package's name did not add its version: Directory.Packages.props ({file}) was edited meanwhile.</comment>
+  </data>
+  <data name="VersionAdded" xml:space="preserve">
+    <value>{package} {version} added to {file}, as central package management has it</value>
+    <comment>What completing a package's name in a project file under central package management did: its version went into {file} (Directory.Packages.props).</comment>
+  </data>
+  <data name="TheImage" xml:space="preserve">
+    <value>The image {image}</value>
+    <comment>What Go to Declaration from a Dockerfile's FROM opens: the image's page on its registry.</comment>
+  </data>
+  <data name="AddPackage" xml:space="preserve">
+    <value>Add {package}</value>
+    <comment>The name Undo gives a package's name completed in a project file, with its version added to Directory.Packages.props.</comment>
+  </data>
+  <data name="NothingToSurroundCode" xml:space="preserve">
+    <value>Nothing here to surround: choose code, not a comment or a string</value>
+    <comment>What Surround With says in C# where nothing chosen can be surrounded.</comment>
+  </data>
+  <data name="NothingToSurroundElements" xml:space="preserve">
+    <value>Nothing here to surround: choose elements, not text, a comment or the root</value>
+    <comment>What Surround With says in XAML where nothing chosen can be surrounded.</comment>
+  </data>
+  <data name="WrappedCodeEditedMeanwhile" xml:space="preserve">
+    <value>the code it wraps was edited meanwhile</value>
+    <comment>Why Surround With was not applied, as a clause: the code chosen changed while its list was open.</comment>
+  </data>
+  <data name="NothingToCompleteOnLine" xml:space="preserve">
+    <value>Nothing to complete on this line</value>
+    <comment>What Complete Statement says where the line has nothing to complete.</comment>
+  </data>
+  <data name="NoMethod" xml:space="preserve">
+    <value>No method {method}</value>
+    <comment>Why Go to Declaration from a scene's signal connection goes nowhere, the start of it: the method {method} it calls is not found.</comment>
+  </data>
+  <data name="NoSignal" xml:space="preserve">
+    <value>No signal {signal}</value>
+    <comment>Why Go to Declaration from a scene's signal connection goes nowhere, the start of it: the signal {signal} is not found.</comment>
+  </data>
+  <data name="NoneDeclaredIn" xml:space="preserve">
+    <value>{what} is declared in {file}</value>
+    <comment>Why Go to Declaration from a scene's connection goes nowhere: {what} (No method _on_hit) is declared in the script {file}.</comment>
+  </data>
+  <data name="NoneDeclaredInCode" xml:space="preserve">
+    <value>{what} is declared in code: {why}</value>
+    <comment>Why Go to Declaration from a scene's connection goes nowhere: {what} (No method _on_hit) is declared in code, and {why} why none is.</comment>
+  </data>
+  <data name="SceneHasNoNodeThere" xml:space="preserve">
+    <value>the scene has no node there</value>
+    <comment>Why a scene's connection leads to no code, as a clause: the scene has no node at its path.</comment>
+  </data>
+  <data name="NodeHasNoScript" xml:space="preserve">
+    <value>{node} has no script</value>
+    <comment>Why a scene's connection leads to no code, as a clause: the node {node} has no script.</comment>
+  </data>
+  <data name="ServerCannotRead" xml:space="preserve">
+    <value>{what}: the C# language server cannot read {file}</value>
+    <comment>Why Go to Declaration from a scene's connection goes nowhere: {what} (No method _on_hit), as the server cannot read the C# script {file}.</comment>
+  </data>
+  <data name="SceneRenamesNodes" xml:space="preserve">
+    <value>Rename in a Godot scene renames a node''s name</value>
+    <comment>What Rename says in a Godot scene where the caret is on no node's name.</comment>
+  </data>
+  <data name="UntrackedFolder" xml:space="preserve">
+    <value>untracked folder</value>
+    <comment>Beside a folder in a .gitignore's completion list: git tracks nothing in it.</comment>
+  </data>
+  <data name="UntrackedFile" xml:space="preserve">
+    <value>untracked file</value>
+    <comment>Beside a file in a .gitignore's completion list: git does not track it.</comment>
+  </data>
+  <data name="UntrackedNotIgnored" xml:space="preserve">
+    <value>{path}: untracked, which git does not ignore yet</value>
+    <comment>A .gitignore completion's card: the path, which git neither tracks nor ignores.</comment>
+  </data>
+  <data name="UntrackedFiles" xml:space="preserve">
+    <value>{count, plural, one {# untracked file} other {# untracked files}}</value>
+    <comment>Beside a pattern of an extension in a .gitignore's completion list: how many untracked files it takes.</comment>
+  </data>
+  <data name="EveryExtensionFile" xml:space="preserve">
+    <value>{pattern}: every {extension} file under this folder, {count, plural, one {# untracked one} other {# untracked ones}} here now</value>
+    <comment>A .gitignore completion's card: the pattern (*.log) takes every file of the extension (.log), and how many untracked ones there are now.</comment>
+  </data>
+  <data name="GitReadsAsSaved" xml:space="preserve">
+    <value>Git reads the file as saved: save it to see what this line ignores</value>
+    <comment>A .gitignore line's card while the file has changes not saved.</comment>
+  </data>
+  <data name="DecidesPaths" xml:space="preserve">
+    <value>{does, select, keeps {Keeps {count, plural, one {# path} other {# paths}} here: {paths}} other {Ignores {count, plural, one {# path} other {# paths}} here: {paths}}}</value>
+    <comment>A .gitignore line's card: the paths it ignores (or, a ! line, keeps), the first of them by name.</comment>
+  </data>
+  <data name="IgnoresNothingTakenBack" xml:space="preserve">
+    <value>Ignores nothing: line {line} takes back everything it ignores</value>
+    <comment>A .gitignore line's card: a later line keeps all it would ignore.</comment>
+  </data>
+  <data name="KeepsNothingInTree" xml:space="preserve">
+    <value>Keeps nothing in the working tree</value>
+    <comment>A .gitignore ! line's card where it keeps no path.</comment>
+  </data>
+  <data name="IgnoresNothingInTree" xml:space="preserve">
+    <value>Ignores nothing in the working tree</value>
+    <comment>A .gitignore line's card where it ignores no path.</comment>
+  </data>
+  <data name="MatchesTracked" xml:space="preserve">
+    <value>Matches {count, plural, one {# tracked file} other {# tracked files}}, which git never ignores: {paths}</value>
+    <comment>A .gitignore line's card: tracked files it matches, the first of them by name.</comment>
+  </data>
+  <data name="LetUseIn" xml:space="preserve">
+    <value>Let {from} Use {to} in {file}</value>
+    <comment>A layer rules fix's title: let the layer {from} use the layer {to}, written in the rules' file {file}.</comment>
+  </data>
+  <data name="LayerRuleBroken" xml:space="preserve">
+    <value>a layer rule broken</value>
+    <comment>What a layer rules fix fixes, beside its title.</comment>
+  </data>
+  <data name="NoLayerThatMayNot" xml:space="preserve">
+    <value>{file} has no layer {from} that may not use {to}</value>
+    <comment>Why a layer rules fix was not made: the rules' file changed.</comment>
+  </data>
+  <data name="LetUse" xml:space="preserve">
+    <value>Let {from} Use {to}</value>
+    <comment>The name Undo gives a layer rules fix.</comment>
+  </data>
+  <data name="LetsUse" xml:space="preserve">
+    <value>{file} lets {from} use {to}</value>
+    <comment>What a layer rules fix did.</comment>
+  </data>
+  <data name="EscapeKey" xml:space="preserve">
+    <value>Escape</value>
+    <comment>The Escape key's name, where no keys run the action that removes every highlight.</comment>
+  </data>
+  <data name="FilesMacro" xml:space="preserve">
+    <value>this file''s macro</value>
+    <comment>Beside a macro in a .gitattributes completion list: the file defines it.</comment>
+  </data>
+  <data name="MacroDefined" xml:space="preserve">
+    <value>A macro this file defines ([attr]{name})</value>
+    <comment>A .gitattributes macro's card: the file's [attr] line defines it.</comment>
+  </data>
+  <data name="AttributeNoneReads" xml:space="preserve">
+    <value>An attribute neither git nor Linguist reads</value>
+    <comment>A .gitattributes attribute's card where neither git nor GitHub's Linguist reads it.</comment>
+  </data>
+  <data name="UnsetHere" xml:space="preserve">
+    <value>Unset here (-)</value>
+    <comment>A line of a .gitattributes attribute's card: the line unsets it, with a -.</comment>
+  </data>
+  <data name="LeftUnspecifiedHere" xml:space="preserve">
+    <value>Left unspecified here (!)</value>
+    <comment>A line of a .gitattributes attribute's card: the line leaves it unspecified, with a !.</comment>
+  </data>
+  <data name="GitsOwnDriver" xml:space="preserve">
+    <value>Git''s own {attribute} driver: {said}</value>
+    <comment>A .gitattributes value's card: one of git's own drivers of the attribute (merge, diff), and what it does.</comment>
+  </data>
+  <data name="DriverDeclared" xml:space="preserve">
+    <value>A {kind} driver git''s configuration declares ({section})</value>
+    <comment>A .gitattributes value's card: a driver of the kind (merge, diff, filter) git's configuration declares in {section} ([merge "ours"]).</comment>
+  </data>
+  <data name="LayerNamedByNumber" xml:space="preserve">
+    <value>A layer is named by its number, which Rename keeps: its name is project.godot''s [layer_names]'' to change</value>
+    <comment>Why a Godot layer was not renamed.</comment>
+  </data>
+  <data name="TreeParameterMade" xml:space="preserve">
+    <value>{name} is made by its AnimationTree''s nodes and conditions, which Rename does not change</value>
+    <comment>Why an AnimationTree parameter was not renamed: {name} is the parameter.</comment>
+  </data>
+  <data name="DefaultThemeName" xml:space="preserve">
+    <value>{name} is {kind} of Godot''s default theme, whose names Rename does not change</value>
+    <comment>Why a theme item was not renamed: {kind} is its kind with its article (a theme color).</comment>
+  </data>
+  <data name="NoThemeDefines" xml:space="preserve">
+    <value>No theme of the project defines the {kind} {name}, so Rename has nothing to change</value>
+    <comment>Why a theme item was not renamed: {kind} is its kind (theme color).</comment>
+  </data>
+  <data name="NotKindName" xml:space="preserve">
+    <value>''{name}'' is no {kind}''s name</value>
+    <comment>Why a Godot name was not renamed: the new name {name} cannot be a {kind}'s (input action's).</comment>
+  </data>
+  <data name="WrittenWithEscapes" xml:space="preserve">
+    <value>{name} is written with escapes at {place}, which Passenger does not rename</value>
+    <comment>Why a Godot name was not renamed: a file writes it with escapes at {place} (its file and line).</comment>
+  </data>
+  <data name="WrittenRawString" xml:space="preserve">
+    <value>{name} is written in a raw string at {place}, which can''t say {new}</value>
+    <comment>Why a Godot name was not renamed: a raw string at {place} cannot hold the new name {new}.</comment>
+  </data>
+  <data name="GodotsOwnAction" xml:space="preserve">
+    <value>{name} is Godot''s own input action, which project.godot does not define, so it keeps its name</value>
+    <comment>Why an input action was not renamed: it is one of Godot's own (ui_accept).</comment>
+  </data>
+  <data name="NameNeverHolds" xml:space="preserve">
+    <value>{kind}''s name here never holds ''{character}'', so {name} keeps its name</value>
+    <comment>Why a Godot name was not renamed: {kind} is its kind with its article (An input action), {character} what the new name holds that such a name may not.</comment>
+  </data>
+  <data name="UniformNameWord" xml:space="preserve">
+    <value>A uniform''s name is a word of letters, digits and ''_'', so {name} keeps its name</value>
+    <comment>Why a shader uniform was not renamed: the new name is no word.</comment>
+  </data>
+  <data name="AnimationOfLibrary" xml:space="preserve">
+    <value>{name} is the animation {animation} of the library {library}, whose name a rename keeps: give it as {prefix}…</value>
+    <comment>Why an animation was not renamed: the new name must keep its library's ({prefix} is how it must begin).</comment>
+  </data>
+  <data name="ThereIsAlready" xml:space="preserve">
+    <value>There is {kind} {name} already</value>
+    <comment>Why a Godot name was not renamed: {kind} is its kind with its article (an input action), {name} the new name, which one has.</comment>
+  </data>
+  <data name="CompletionNotInserted" xml:space="preserve">
+    <value>The completion was not inserted: the code it changes was edited meanwhile</value>
+    <comment>Why a completion item chosen was not inserted.</comment>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Play</value>
+    <comment>The button on a Godot animation's or sound's preview card that plays it.</comment>
+  </data>
+  <data name="SuggestedNames" xml:space="preserve">
+    <value>Suggested names</value>
+    <comment>The heading of the names Rename's box suggests.</comment>
+  </data>
+  <data name="AlsoRenameFiles" xml:space="preserve">
+    <value>Also rename files to reflect this change</value>
+    <comment>The check box under Rename's box for a type declared in files named after it.</comment>
+  </data>
+  <data name="NoCodeReads" xml:space="preserve">
+    <value>No code {programs} runs reads {key}</value>
+    <comment>Why Go to Declaration from a settings file's key goes nowhere: no code the programs ({programs}: Shop, Admin or Shop) run reads {key}.</comment>
+  </data>
+  <data name="OwnedBy" xml:space="preserve">
+    <value>{said} ({owner})</value>
+    <comment>A settings key's card: its key and type ({said}), and the options class it binds to ({owner}).</comment>
+  </data>
+  <data name="ReadByCode" xml:space="preserve">
+    <value>{said} (read by the code)</value>
+    <comment>A settings key's card: its key and type ({said}), which the code reads by its name.</comment>
+  </data>
+  <data name="OneOf" xml:space="preserve">
+    <value>One of {values}</value>
+    <comment>A line of a settings key's card: the values its type takes.</comment>
+  </data>
+  <data name="DeclarationOpensIt" xml:space="preserve">
+    <value>Go to Declaration ({keys}) opens it</value>
+    <comment>A link's card: the keys of Go to Declaration that open it.</comment>
+  </data>
+  <data name="MadeByFor" xml:space="preserve">
+    <value>made by {generator} for {project}</value>
+    <comment>What made a source generator's code copied to read, inside a sentence: its generator (RegexGenerator) and its project.</comment>
+  </data>
+  <data name="MadeFor" xml:space="preserve">
+    <value>made for {project}</value>
+    <comment>What made a source generator's code copied to read, inside a sentence, where only its project is known.</comment>
+  </data>
+  <data name="CorrespondingFiles" xml:space="preserve">
+    <value>Corresponding files to be renamed: {files}</value>
+    <comment>Under Rename's box for a type, beside the check box that renames its files too: the files named after the type.</comment>
+  </data>
+  <data name="FormattingAsTyped" xml:space="preserve">
+    <value>Formatting as you type</value>
+    <comment>What failed, where the C# language server failed to lay out what was just typed.</comment>
+  </data>
+  <data name="WritingDocComment" xml:space="preserve">
+    <value>Writing the doc comment</value>
+    <comment>What failed, where the C# language server failed to write the doc comment /// begins.</comment>
+  </data>
+  <data name="NoStylesheetDefines" xml:space="preserve">
+    <value>No stylesheet the page links defines the class {class}</value>
+    <comment>Why Go to Declaration from a CSS class in a Razor page goes nowhere.</comment>
+  </data>
+  <data name="AligningTable" xml:space="preserve">
+    <value>Aligning the table</value>
+    <comment>What a feature file's table alignment as it is typed is called, where it was not applied.</comment>
+  </data>
 </root>

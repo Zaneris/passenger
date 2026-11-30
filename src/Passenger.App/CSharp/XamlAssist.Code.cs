@@ -36,7 +36,7 @@ internal sealed partial class XamlAssist
 
     /// <summary>Where Go to Declaration goes from a place in x:Code: the symbol's declaration, in the folder's code or in the
     /// x:Code itself, else a library's type decompiled; with why not, where there is none. Null outside x:Code.</summary>
-    private async Task<((string Path, TextPosition Position)? Place, string? Said)?> CodePlaceAsync(XamlDocument xaml, int offset)
+    private async Task<((string Path, TextPosition Position)? Place, Words? Said)?> CodePlaceAsync(XamlDocument xaml, int offset)
     {
         if (await xaml.FileAsync() is not { } file || XamlCodeBlocks.At(file, offset) is null)
         {
@@ -44,7 +44,7 @@ internal sealed partial class XamlAssist
         }
         if (context.CSharp?.Session is not { IsLoaded: true } session || Asked(file) is not { } code)
         {
-            return (null, Refusals.NoDeclaration.Shown);
+            return (null, Refusals.NoDeclaration);
         }
         Roslyn.Extension.NamedSymbol? symbol;
         try
@@ -53,11 +53,11 @@ internal sealed partial class XamlAssist
         }
         catch (LanguageServerFailed)
         {
-            return (null, Refusals.NoDeclaration.Shown);
+            return (null, Refusals.NoDeclaration);
         }
         if (symbol is null)
         {
-            return (null, Refusals.NoDeclaration.Shown);
+            return (null, Refusals.NoDeclaration);
         }
         if (symbol is { Path: { } path, At: { } at })
         {
@@ -68,7 +68,7 @@ internal sealed partial class XamlAssist
         {
             return await XamlPlaceAsync(target, file);
         }
-        return (null, $"{symbol.Shown} is declared outside the folder's code");
+        return (null, AssistWords.DeclaredOutsideCode(Words.Verbatim(symbol.Shown)));
     }
 
     /// <summary>A file's x:Code as the extension is asked of it; null for none, or a file with no x:Class to put it in.</summary>

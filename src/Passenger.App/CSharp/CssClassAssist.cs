@@ -73,11 +73,11 @@ internal sealed class CssClassAssist(AssistContext context, CodeCompletion compl
         foreach (IGrouping<string, DefinedClass> sheet in defined.GroupBy(d => d.Path, PathNames.Comparer))
         {
             List<DefinedClass> rules = [.. sheet];
-            card.AddText(rules.Count == 1 ? $"{rules[0].Sheet}" : $"{rules[0].Sheet}: {Plural.Of(rules.Count, "rule")}");
-            card.AddCode(string.Join("\n\n", rules.Take(MostShown).Select(d => d.Text.Describe(d.Rule))), Languages.Language.Css);
+            card.AddText(rules.Count == 1 ? Words.Verbatim(rules[0].Sheet) : AssistWords.SheetRules(Words.Verbatim(rules[0].Sheet), rules.Count));
+            card.AddCode(Words.Verbatim(string.Join("\n\n", rules.Take(MostShown).Select(d => d.Text.Describe(d.Rule)))), Languages.Language.Css);
             if (rules.Count > MostShown)
             {
-                card.AddText($"and {Plural.Of(rules.Count - MostShown, "more rule")}");
+                card.AddText(AssistWords.AndMoreRules(rules.Count - MostShown));
             }
         }
         return true;
@@ -94,21 +94,21 @@ internal sealed class CssClassAssist(AssistContext context, CodeCompletion compl
             return null;
         }
         List<(string Path, TextPosition Position)> places = [];
-        List<string?> names = [];
+        List<Words?> names = [];
         foreach (IGrouping<string, DefinedClass> sheet in defined.GroupBy(d => d.Path, PathNames.Comparer))
         {
             TextSnapshot text = TextSnapshot.From(sheet.First().Text.Text);
             foreach (DefinedClass rule in sheet)
             {
                 places.Add((rule.Path, text.GetPosition(rule.Rule.At)));
-                names.Add($"{Selector(rule)} in {rule.Sheet}");
+                names.Add(AssistWords.NameIn(Words.Verbatim(Selector(rule)), Words.Verbatim(rule.Sheet)));
             }
         }
-        return new Declared(Declared.Served(places, ServerPlaces.Texts(context.Editors)), said ?? string.Empty) { Names = names, Title = "Rules" };
+        return new Declared(Declared.Served(places, ServerPlaces.Texts(context.Editors)), said ?? Words.Verbatim(string.Empty)) { Names = names, Title = AssistWords.Rules };
     }
 
     /// <summary>The rules that name the class written at an offset, and the words for there being none; null where no class is written.</summary>
-    private async Task<(IReadOnlyList<DefinedClass>? Defined, string? None)> DefinedAtAsync(OpenDocument document, int offset, CancellationToken cancel)
+    private async Task<(IReadOnlyList<DefinedClass>? Defined, Words? None)> DefinedAtAsync(OpenDocument document, int offset, CancellationToken cancel)
     {
         if (Razor(document) is not { } razor || context.Stylesheets?.Invoke() is not { } stylesheets
             || ClassAt(document.Text.Snapshot, offset, razor) is not ({ } start, { } end) || end == start)
@@ -121,8 +121,8 @@ internal sealed class CssClassAssist(AssistContext context, CodeCompletion compl
         {
             return (defined, null);
         }
-        string none = $"No stylesheet the page links defines the class {name}";
-        return ([], classes.Unread.Count > 0 ? $"{none}; {classes.Unread[0].English}" : none);
+        Words none = AssistWords.NoStylesheetDefines(Words.Verbatim(name));
+        return ([], classes.Unread.Count > 0 ? Clauses.Then(none, classes.Unread[0]) : none);
     }
 
     /// <summary>A rule's selector as written, its whitespace one space.</summary>

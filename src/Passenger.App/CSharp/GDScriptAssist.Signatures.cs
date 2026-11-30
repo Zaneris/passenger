@@ -32,15 +32,15 @@ internal sealed partial class GDScriptAssist : IOwnSignatures
         {
             return Served(document) ? null : false;
         }
-        card.AddCode(signature.ToString(), Languages.Language.GDScript);
+        card.AddCode(Words.Verbatim(signature.ToString()), Languages.Language.GDScript);
         IReadOnlyList<string> shown = signature.Shown;
         if (shown.Count > 0)
         {
-            card.AddText(call.Argument < shown.Count ? shown[call.Argument] : signature.Varargs ? "..." : $"{Numbers.Said(call.Argument + 1)} arguments given, of {Numbers.Said(shown.Count)}");
+            card.AddText(call.Argument < shown.Count ? Words.Verbatim(shown[call.Argument]) : signature.Varargs ? Words.Verbatim("...") : AssistWords.ArgumentsGivenOf(call.Argument + 1, shown.Count));
         }
         if (named is not null && WordsOf(typed, named, ReferenceRead(types)) is { } words && GodotDocText.Parts(words, 1) is [{ Code: false } first, ..])
         {
-            card.AddText(first.Text);
+            card.AddText(Words.Verbatim(first.Text));
         }
         return true;
     }

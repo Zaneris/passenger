@@ -124,7 +124,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         {
             return null;
         }
-        const string what = "Reformat Code";
+        Words what = ActionTitles.Reformat;
         if (CodeActions.Reformatted.ReadOnly(document, what) is { } refused)
         {
             return refused;
@@ -151,8 +151,8 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         return CodeActions.Reformatted.Apply(context.Editors, document, asked, edits, what);
     }
 
-    public override string? Describe(CompletionItem item) => offered.TryGetValue(item, out SqlCompletions.Candidate candidate)
-        ? $"{candidate.Label}: {candidate.Detail.Shown}" : null;
+    public override Words? Describe(CompletionItem item) => offered.TryGetValue(item, out SqlCompletions.Candidate candidate)
+        ? AssistWords.NameIs(Words.Verbatim(candidate.Label), candidate.Detail) : null;
 
     private static bool NamePart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
 

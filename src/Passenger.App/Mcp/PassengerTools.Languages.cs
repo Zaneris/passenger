@@ -275,7 +275,7 @@ public sealed partial class PassengerTools
             await ExpressionSettledAsync(xaml, offset, cancel);
             if (await window.Assist.Languages.Xaml.ExpressionUsesAsync(xaml.Xaml, offset) is { } read)
             {
-                return read.Uses.Count > 0 ? await Places(read.Uses, cancel) : read.None is { } none ? throw new InvalidOperationException(none) : [];
+                return read.Uses.Count > 0 ? await Places(read.Uses, cancel) : read.None is { } none ? throw new InvalidOperationException(none.English) : [];
             }
         }
         if (await XamlSymbolAt(xaml, offset) is not { } symbol)
@@ -288,7 +288,7 @@ public sealed partial class PassengerTools
         }
         return await window.Assist.Languages.Xaml.XamlUsesAsync(xaml.File, symbol) is { } uses
             ? await Places(uses, cancel)
-            : throw new InvalidOperationException($"{XamlAssist.XamlUsesWhat}; {symbol.Name} is none of them");
+            : throw new InvalidOperationException($"{XamlAssist.XamlUsesWhat.English}; {symbol.Name} is none of them");
     }
 
     /// <summary>Waits for the C# server to load the workspace, when one runs: an element's field is found in the code-behind
@@ -339,10 +339,10 @@ public sealed partial class PassengerTools
                 return $"{newName} is its name already";
             }
             return await SymbolRenamed(await window.Assist.Languages.Xaml.DeclaredRenameAsync(symbol, newName, renameFiles, patience)
-                ?? throw new InvalidOperationException(XamlAssist.XamlRenamesWhat), cancel);
+                ?? throw new InvalidOperationException(XamlAssist.XamlRenamesWhat.English), cancel);
         }
         return symbol is { Named: { } named } ? await ElementRenamed(xaml, named.Value, newName, patience, cancel)
-            : throw new InvalidOperationException($"{XamlAssist.XamlRenamesWhat}: put the place on one, or a use of it");
+            : throw new InvalidOperationException($"{XamlAssist.XamlRenamesWhat.English}: put the place on one, or a use of it");
     }
 
     /// <summary>An element of a XAML file renamed (<see cref="XamlAssist.XamlRenameAsync"/>); saved.</summary>
@@ -405,7 +405,7 @@ public sealed partial class PassengerTools
         if (now.Confirms is { } confirms)
         {
             // The agent's call is its agreeing; what it wrote is said back.
-            string question = await confirms.Question() ?? throw new InvalidOperationException($"'{fix.Title.English}' was not applied: the file changed, so it no longer fits");
+            string question = (await confirms.Question())?.English ?? throw new InvalidOperationException($"'{fix.Title.English}' was not applied: the file changed, so it no longer fits");
             RefactorOutcome agreed = await confirms.Make(patience);
             if (agreed.Problem is { } declined)
             {

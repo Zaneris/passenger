@@ -131,7 +131,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         if (await XamlDescription(xaml, offset) is { } described && !cancel.IsCancellationRequested)
         {
-            card.AddCode(described);
+            card.AddCode(Words.Verbatim(described));
         }
         if (await XamlLocalizationHoverAsync(xaml, offset) is { } languages && !cancel.IsCancellationRequested)
         {
@@ -170,10 +170,10 @@ internal sealed partial class XamlAssist : LanguageAssist
             return new Declared([], Refusals.NoDeclaration);
         }
         List<(string Path, TextPosition Position)> places = [];
-        List<string> unreached = [];
+        List<Words> unreached = [];
         foreach (XamlTarget target in (IReadOnlyList<XamlTarget>)[.. found.Symbol.Targets, .. await XamlLocalizedTargetsAsync(found.File, offset)])
         {
-            ((string Path, TextPosition Position)? place, string? said) = await XamlPlaceAsync(target, found.File);
+            ((string Path, TextPosition Position)? place, Words? said) = await XamlPlaceAsync(target, found.File);
             if (place is { } reached)
             {
                 places.Add(reached);
@@ -183,8 +183,8 @@ internal sealed partial class XamlAssist : LanguageAssist
                 unreached.Add(said);
             }
         }
-        return new Declared(Declared.Served(places, ServerPlaces.Texts(context.Editors)), (places.Count == 0 && unreached.Count > 0
-            ? $"{found.Symbol.Name}'s declaration cannot be reached: {string.Join("; ", unreached)}" : Refusals.NoDeclaration));
+        return new Declared(Declared.Served(places, ServerPlaces.Texts(context.Editors)), places.Count == 0 && unreached.Count > 0
+            ? AssistWords.DeclarationUnreached(Words.Verbatim(found.Symbol.Name), unreached.Aggregate(Clauses.Then)) : Refusals.NoDeclaration);
     }
 
     public override async Task<bool> UsagesAsync(int offset, bool inPopup)
@@ -203,7 +203,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return false;
         }
-        IdeErrors.Observe(popups.Carried("Rename", () => XamlRename(xaml), closeModal: false));
+        IdeErrors.Observe(popups.Carried(ActionTitles.Rename.TrimmedEnd('…'), () => XamlRename(xaml), closeModal: false));
         return true;
     }
 
@@ -348,7 +348,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>The name at an offset and its file, read as the file stands; null where there is none, said in the status
     /// bar for a command (<paramref name="none"/>).</summary>
-    private async Task<(XamlFile File, XamlSymbol Symbol)?> XamlSymbolAt(XamlDocument xaml, int offset, string? none)
+    private async Task<(XamlFile File, XamlSymbol Symbol)?> XamlSymbolAt(XamlDocument xaml, int offset, Words? none)
     {
         XamlFile? file = await xaml.FileAsync();
         XamlSymbol? symbol = file is null ? null : await BackgroundWork.Run(() => XamlNavigation.At(file, offset));
@@ -379,7 +379,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             return;
         }
-        if (await XamlSymbolAt(xaml, offset, Refusals.NoDeclaration.Shown) is not { } found)
+        if (await XamlSymbolAt(xaml, offset, Refusals.NoDeclaration) is not { } found)
         {
             return;
         }
@@ -389,9 +389,9 @@ internal sealed partial class XamlAssist : LanguageAssist
             await Arrive(targets[0], found.File);
             return;
         }
-        List<Choice> choices = [.. targets.Select(t => new Choice(t.Name, t.Path is { } path ? Path.GetFileName(path)
-            : t.Kind == XamlTargetKind.Theme ? "Theme" : t.Type?.Origin.AssemblyName ?? string.Empty, t))];
-        popups.ShowModal(new ChoicePopup($"Declarations of {found.Symbol.Name}", choices), offset, "Go to Declaration",
+        List<Choice> choices = [.. targets.Select(t => new Choice(Words.Verbatim(t.Name), t.Path is { } path ? Words.Verbatim(Path.GetFileName(path))
+            : t.Kind == XamlTargetKind.Theme ? AssistWords.Theme : Words.Verbatim(t.Type?.Origin.AssemblyName ?? string.Empty), t))];
+        popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration,
             choice => choice?.Value is XamlTarget target ? Arrive(target, found.File) : Task.CompletedTask);
     }
 
@@ -400,17 +400,17 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// to say of it; no place, and why, where it cannot be had: from the files compiled into the theme, then those its
     /// root (FluentTheme.xaml) and each control list it holds or merges in (FluentControls.xaml, holding Button.xaml)
     /// merge in, as their text says.</summary>
-    internal async Task<((string Path, TextPosition Position)? Place, string Said)> ThemePlaceAsync(XamlTarget target, XamlFile file)
+    internal async Task<((string Path, TextPosition Position)? Place, Words Said)> ThemePlaceAsync(XamlTarget target, XamlFile file)
     {
         if (context.Xaml?.Invoke() is not { } service)
         {
-            return (null, Refusals.NoFolder.Shown);
+            return (null, Refusals.NoFolder);
         }
         Passenger.Xaml.Metadata.AssemblyTypes? theme = file.Types.Assemblies.Where(a => a.Name.Contains(".Themes.", StringComparison.Ordinal) && a.XamlFiles.Count > 0)
             .OrderBy(a => a.Name.EndsWith(".Fluent", StringComparison.Ordinal) ? 0 : 1).FirstOrDefault();
         if (theme is null)
         {
-            return (null, "The project references no theme whose XAML can be read");
+            return (null, AssistWords.NoThemeToRead);
         }
         Said said = new();
         string assembly = LibrarySources.Implementation(theme.Path);
@@ -419,7 +419,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         List<string> merged = [];
         Task<string?> Fetch(string path)
         {
-            context.Say($"Reading {theme.Name}'s {path.TrimStart('/')} from its Source Link…");
+            context.Say(AssistWords.ReadingFromSourceLink(Words.Verbatim(theme.Name), Words.Verbatim(path.TrimStart('/'))));
             return service.LibraryFiles.FileAsync(assembly, theme.Name, path, said, CancellationToken.None);
         }
         IReadOnlyList<string> names = target.Type is { } type ? [.. file.Types.SelfAndBases(type).Select(t => t.Name)] : [];
@@ -438,7 +438,7 @@ internal sealed partial class XamlAssist : LanguageAssist
                 .Concat(merged).Concat(known.Where(f => f.Contains("/Accents/", StringComparison.Ordinal)));
         }
         HashSet<string> tried = new(StringComparer.Ordinal);
-        async Task<(string Path, TextPosition Position, string Said)?> FoundAsync()
+        async Task<(string Path, TextPosition Position, Words Said)?> FoundAsync()
         {
             foreach (string candidate in Candidates().Distinct(StringComparer.Ordinal).Where(c => !tried.Contains(c)).ToList())
             {
@@ -449,14 +449,14 @@ internal sealed partial class XamlAssist : LanguageAssist
                 tried.Add(candidate);
                 if (await Fetch(candidate) is { } local && EditorArea.ReadText(local) is { } text && XamlNavigation.ThemePlace(target, text) is { } at)
                 {
-                    return (local, TextSnapshot.From(text).GetPosition(at), $"{theme.Name}'s {candidate.TrimStart('/')}, from its Source Link");
+                    return (local, TextSnapshot.From(text).GetPosition(at), AssistWords.FromSourceLink(Words.Verbatim(theme.Name), Words.Verbatim(candidate.TrimStart('/'))));
                 }
             }
             return null;
         }
         bool namedFor = target.Type is not null ? Named() is not null
             : target.Part is { } part && known.Any(f => part.StartsWith(Path.GetFileNameWithoutExtension(f), StringComparison.Ordinal));
-        (string Path, TextPosition Position, string Said)? found = namedFor ? await FoundAsync() : null;
+        (string Path, TextPosition Position, Words Said)? found = namedFor ? await FoundAsync() : null;
         if (found is null)
         {
             static bool ControlList(string path) => path.EndsWith("Controls.xaml", StringComparison.Ordinal);
@@ -477,7 +477,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             found = await FoundAsync();
         }
-        return found is { } place ? ((place.Path, place.Position), place.Said) : (null, said.Last?.Shown ?? $"{target.Name} is not in {theme.Name}'s XAML");
+        return found is { } place ? ((place.Path, place.Position), place.Said) : (null, said.Last ?? AssistWords.NotInThemeXaml(Words.Verbatim(target.Name), Words.Verbatim(theme.Name)));
     }
 
     /// <summary>The files a theme's XAML merges in, as paths in its project: avares:// ones of its own assembly, and those
@@ -510,7 +510,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// <summary>Goes where a XAML name leads (<see cref="XamlPlaceAsync"/>), saying in the status bar what there is to say.</summary>
     internal async Task Arrive(XamlTarget target, XamlFile? file = null)
     {
-        ((string Path, TextPosition Position)? place, string? said) = await XamlPlaceAsync(target, file);
+        ((string Path, TextPosition Position)? place, Words? said) = await XamlPlaceAsync(target, file);
         if (place is { } found)
         {
             context.Navigate(found);
@@ -523,7 +523,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Where a XAML name leads: a place in the project's source, a range of a file, a library's type decompiled (a
     /// file to open read-only), or the theme's own XAML from its Source Link; with what to say of it, or why there is none.</summary>
-    internal async Task<((string Path, TextPosition Position)? Place, string? Said)> XamlPlaceAsync(XamlTarget target, XamlFile? file)
+    internal async Task<((string Path, TextPosition Position)? Place, Words? Said)> XamlPlaceAsync(XamlTarget target, XamlFile? file)
     {
         if (target.Kind == XamlTargetKind.Theme && file is not null)
         {
@@ -540,7 +540,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         if (target.Type is { } type)
         {
             (string Path, TextPosition Position)? opened = await BackgroundWork.Run(() => LibrarySources.Decompile(type, target.Member));
-            return opened is { } decompiled ? (decompiled, null) : (null, $"{type.FullName} could not be decompiled from {type.Origin.AssemblyName}");
+            return opened is { } decompiled ? (decompiled, null) : (null, AssistWords.NotDecompiled(Words.Verbatim(type.FullName), Words.Verbatim(type.Origin.AssemblyName)));
         }
         return (null, null);
     }
@@ -568,7 +568,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return;
         }
-        if (await XamlSymbolAt(xaml, offset, "No usages found") is not { } found)
+        if (await XamlSymbolAt(xaml, offset, AssistWords.NoUsagesFound) is not { } found)
         {
             return;
         }
@@ -580,14 +580,14 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         if (usages.Count == 0)
         {
-            context.Say("No usages found");
+            context.Say(AssistWords.NoUsagesFound);
             return;
         }
-        context.ShowUsages($"Usages of {symbol.Name}", usages, inPopup ? offset : null);
+        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup ? offset : null);
     }
 
     /// <summary>What Find Usages finds in XAML, said where it finds nothing else.</summary>
-    internal const string XamlUsesWhat = "Find Usages in XAML finds an element's name, a resource's key, or a type or member of the folder's C#";
+    internal static Words XamlUsesWhat => AssistWords.XamlUsesWhat;
 
     /// <summary>Where a XAML name is used: an element's name where the file names it, where its code-behind uses its field
     /// and where a MAUI page's expressions read it; a resource key where any of the project's XAML uses it, its definitions
@@ -836,7 +836,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>What Rename in XAML renames, said where the caret is on none of it.</summary>
-    internal const string XamlRenamesWhat = "Rename in XAML renames an element's name, or a type or member of the folder's C#";
+    internal static Words XamlRenamesWhat => AssistWords.XamlRenamesWhat;
 
     /// <summary>Rename in XAML: an element's name, from it or an expression reading it, where the file names it or its
     /// expressions read it and where its code-behind uses its field; a type or member of the folder's C# a name leads to,
@@ -851,7 +851,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             if (await context.TakenInAsync(xaml.Document.Path) is { } unloaded)
             {
-                context.Say($"Rename was not applied: {unloaded}");
+                context.Say(Refusals.NotApplied(ActionTitles.Rename.TrimmedEnd('…'), unloaded));
                 return;
             }
             caret = held.Offset;
@@ -920,11 +920,11 @@ internal sealed partial class XamlAssist : LanguageAssist
     {
         if (!Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(name))
         {
-            return RefactorOutcome.Refused($"'{name}' cannot name a field in the code-behind");
+            return RefactorOutcome.Refused(AssistWords.NotFieldName(Words.Verbatim(name)));
         }
         if (Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetKeywordKind(name) != Microsoft.CodeAnalysis.CSharp.SyntaxKind.None)
         {
-            return RefactorOutcome.Refused($"'{name}' is a C# keyword, not a name for the code-behind's field");
+            return RefactorOutcome.Refused(AssistWords.KeywordNotFieldName(Words.Verbatim(name)));
         }
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         if (context.Xaml?.Invoke() is not { } service || await service.FileAsync(path) is not { } file)
@@ -958,7 +958,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         // A server that has yet to read the XAML knows no field of this name, and so no use of it.
         if (behind.Count == 0 && await Unread(file.Path, asked, patience) is { } unread)
         {
-            return RefactorOutcome.Refused($"Rename was not applied: {unread}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(ActionTitles.Rename.TrimmedEnd('…'), unread));
         }
         foreach (LspLocation use in behind)
         {
@@ -971,7 +971,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         }, Json.Options);
         List<string> dropped = [];
         int files;
-        string named = $"Rename {old} to {name}";
+        Words named = AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name));
         using CommandHistory.Recording recording = context.Editors.Commands.Record(named);
         try
         {
@@ -980,10 +980,10 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         catch (WorkspaceEditFailed failed)
         {
-            return RefactorOutcome.Refused($"Rename failed: {failed.Message}");
+            return RefactorOutcome.Refused(SharedWords.Failed(ActionTitles.Rename.TrimmedEnd('…'), failed.Why));
         }
-        return new RefactorOutcome((dropped.Count > 0 ? Refusals.EditedMeanwhile("Renamed", dropped)
-            : files > 1 ? $"Renamed in {Numbers.Said(files)} files" : "Renamed"), null, [.. changes.Keys.Select(DocumentUris.ToPath)
+        return new RefactorOutcome(dropped.Count > 0 ? Refusals.EditedMeanwhile(AssistWords.Renamed, dropped)
+            : files > 1 ? AssistWords.RenamedInFiles(files) : AssistWords.Renamed, null, [.. changes.Keys.Select(DocumentUris.ToPath)
                 .Where(p => !(context.Editors.Find(p) is { } open && dropped.Contains(open.Name))).Select(p => new RefactoredFile(p, RefactoredChange.Changed, []))], dropped);
     }
 
@@ -1015,20 +1015,21 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             else if (await BackgroundWork.Run(() => XamlNavigation.At(file, caret)) is { Named: { } named })
             {
-                refactorings.Add(new Choice("Rename…", named.Value, CodeActions.XamlRefactoring.Rename));
+                refactorings.Add(new Choice(ActionTitles.Rename, Words.Verbatim(named.Value), CodeActions.XamlRefactoring.Rename));
             }
             refactorings.AddRange(await BackgroundWork.Run(() => CodeActions.XamlRefactoringsAt(file, caret)));
         }
         if (fixes.Count == 0 && own.Count == 0 && refactorings.Count == 0)
         {
-            context.Say(refactor ? "No refactorings here" : "No fixes here");
+            context.Say(refactor ? AssistWords.NoRefactoringsHere : AssistWords.NoXamlFixesHere);
             return;
         }
         // A failed binding's fixes (the running app's word) come first, then the file's own problems', then the refactorings.
         List<Choice> choices = [.. own.Select(f => new Choice(f.Title, f.Detail, f)), .. fixes.Select(f => new Choice(f.Worded, f.Detail ?? Words.Verbatim(Path.GetFileName(f.Path)), f)),
             .. refactorings];
         OpenDocument? document = context.Editors.Active;
-        popups.ShowModal(new ChoicePopup(refactor ? "Refactor This" : "Fixes", choices), caret, refactor ? "Refactor This" : "Show Context Actions", choice =>
+        popups.ShowModal(new ChoicePopup(refactor ? ActionTitles.RefactorThis.TrimmedEnd('…') : AssistWords.Fixes, choices), caret,
+            refactor ? ActionTitles.RefactorThis.TrimmedEnd('…') : ActionTitles.QuickFix, choice =>
         {
             if (choice?.Value is XamlFix fix)
             {
@@ -1228,7 +1229,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return null;
         }
-        return set is null ? LocalizationWords.NoResource(read.Key, read.Type.Name, read.Manager) : set.Card(read.Key, read.Type.Name);
+        return set is null ? LocalizationWords.NoResource(Words.Verbatim(read.Key), Words.Verbatim(read.Type.Name), Words.Verbatim(read.Manager)) : set.Card(read.Key, read.Type.Name);
     }
 
     /// <summary>Where Go to Declaration goes from a XAML file's localized string beyond the generated property: each file's entry

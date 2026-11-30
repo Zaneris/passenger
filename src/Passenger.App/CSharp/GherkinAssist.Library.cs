@@ -1,5 +1,6 @@
 using Passenger.App.Bdd;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Text;
 using Passenger.Workspace.Gherkin;
@@ -100,11 +101,11 @@ internal sealed partial class GherkinAssist
         (string title, IReadOnlyList<LspLocation> places) = await UsesOfAsync(bdd, bindings);
         if (places.Count == 0)
         {
-            context.Say($"No feature's step is bound to {title}");
+            context.Say(AssistWords.NoStepBoundTo(Words.Verbatim(title)));
         }
         else
         {
-            context.ShowUsages($"Steps bound to {title}", places, null);
+            context.ShowUsages(AssistWords.StepsBoundTo(Words.Verbatim(title)), places, null);
         }
     }
 }

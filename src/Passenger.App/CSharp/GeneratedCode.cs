@@ -164,15 +164,15 @@ public sealed class GeneratedCode
 
     /// <summary>A copy as the document the server has now, to ask about (<see cref="RoslynSession.Unopened"/>), else why it
     /// can't be asked. The copy takes the server's text first, so a place in it is a place in that document.</summary>
-    public async Task<(LspDocument? Lsp, string? Why)> AskableAsync(OpenDocument copy, CancellationToken cancel = default)
+    public async Task<(LspDocument? Lsp, Words? Why)> AskableAsync(OpenDocument copy, CancellationToken cancel = default)
     {
         UiThread.Check();
-        string unanswered = Refusals.Generated(copy.Name, OriginOf(copy.Path)).Shown;
+        Words unanswered = Refusals.Generated(copy.Name, OriginOf(copy.Path));
         if (server() is not { } session || session.Server.ExtensionProblem is not null)
         {
             return (null, unanswered);
         }
-        return await MadeAsync(session, copy.Path, cancel) is not { } made ? (null, Refusals.GeneratedNoLonger(copy.Name).Shown)
+        return await MadeAsync(session, copy.Path, cancel) is not { } made ? (null, Refusals.GeneratedNoLonger(copy.Name))
             : await TakeAsync(made) is null ? (null, unanswered)
             : (session.Unopened(made.Uri, copy.Text), null);
     }
@@ -369,19 +369,16 @@ public sealed class GeneratedCode
 
     /// <summary>What made a copy, as far as is known: its generator and project where this run made it ("made by
     /// RegexGenerator for Shop"), else its project as its folder names it; null for a path that is no copy.</summary>
-    public string? OriginOf(string path)
+    public Words? OriginOf(string path)
     {
         UiThread.Check();
-        return sources.TryGetValue(path, out Source? source) ? $"made by {Maker(source)}"
-            : GeneratedCopies.ProjectNameOf(Folder, path) is { } project ? $"made for {project}"
+        return sources.TryGetValue(path, out Source? source) ? AssistWords.MadeByFor(Words.Verbatim(TypeNames.Short(source.Generator)), Words.Verbatim(source.Asked.ProjectName ?? string.Empty))
+            : GeneratedCopies.ProjectNameOf(Folder, path) is { } project ? AssistWords.MadeFor(Words.Verbatim(project))
             : null;
     }
 
     /// <summary>What a copy's banner says beside its origin: the generator and project it comes from while it is followed.</summary>
     private Words NoticeOf(OpenDocument document) => sources.TryGetValue(document.Path, out Source? source)
-        ? EditorWords.MadeByGenerator(TypeNames.Short(source.Generator), source.Asked.ProjectName ?? string.Empty)
+        ? EditorWords.MadeByGenerator(Words.Verbatim(TypeNames.Short(source.Generator)), Words.Verbatim(source.Asked.ProjectName ?? string.Empty))
         : EditorWords.CopiedEarlier;
-
-    /// <summary>A copy's generator by its type's own name, and its project.</summary>
-    private static string Maker(Source source) => $"{TypeNames.Short(source.Generator)} for {source.Asked.ProjectName}";
 }

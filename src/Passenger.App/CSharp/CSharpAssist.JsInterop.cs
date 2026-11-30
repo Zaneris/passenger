@@ -45,10 +45,10 @@ internal sealed partial class CSharpAssist
             located.Add(new LspLocation(DocumentUris.FromPath(file), new LspRange(at, at)));
         }
         bool import = call.Module is not null && call.Identifier == JsInteropNames.Import;
-        return new Declared(located, import ? $"No project here serves the module {call.Module}" : $"No script here declares {call.Identifier}")
+        return new Declared(located, import ? AssistWords.NoProjectServesModule(Words.Verbatim(call.Module ?? string.Empty)) : AssistWords.NoScriptDeclares(Words.Verbatim(call.Identifier)))
         {
-            Names = [.. places.Select(p => (string?)p.Name)],
-            Title = import ? "Modules" : "Declarations",
+            Names = [.. places.Select(p => (Words?)Words.Verbatim(p.Name))],
+            Title = import ? AssistWords.Modules : AssistWords.Declarations,
         };
     }
 

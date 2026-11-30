@@ -235,7 +235,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
         context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), before + sample.Text)], after);
     }
 
-    public override string? Describe(CompletionItem item) => offered.TryGetValue(item, out (string Said, StepSample? Sample, string Insert) chosen) ? chosen.Said : null;
+    public override Words? Describe(CompletionItem item) => offered.TryGetValue(item, out (string Said, StepSample? Sample, string Insert) chosen) ? Words.Verbatim(chosen.Said) : null;
 
     /// <summary>The step keyword a line's text begins with, the longest of the dialect's ("And ", "Gegeben sei ").</summary>
     private static string? StepKeywordOf(Gherkin.GherkinDialect dialect, string text) =>

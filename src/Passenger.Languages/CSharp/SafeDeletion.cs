@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Languages.CSharp;
@@ -8,10 +9,10 @@ namespace Passenger.Languages.CSharp;
 /// <summary>What Safe Delete takes out for a declaration: its text (with its lines when nothing else is on them, its doc
 /// comment, and a blank line it would leave doubled), and its name and kind ("method", "field") to say what it was; or,
 /// with <see cref="WhyNot"/>, why it cannot take it out alone.</summary>
-public sealed record Removal(TextRange Range, string Name, string Kind, string? WhyNot = null);
+public sealed record Removal(TextRange Range, string Name, string Kind, Words? WhyNot = null);
 
 /// <summary>Reads a declaration from a file's syntax for Safe Delete: what deleting it takes out.</summary>
-public static class SafeDeletion
+public static partial class SafeDeletion
 {
     /// <summary>A file not open in the editor, parsed once for what is asked of it with its project's symbols
     /// (<see cref="CSharpParsing"/>).</summary>
@@ -50,7 +51,7 @@ public static class SafeDeletion
                 _ => "class",
             }),
             LocalFunctionStatementSyntax f when f.Identifier == name => Whole(syntax.Text, f, text, "local function"),
-            ParameterSyntax => new Removal(default, text, "parameter", "Safe Delete removes a type, a member or a local; a parameter is left to Change Signature"),
+            ParameterSyntax => new Removal(default, text, "parameter", ParameterLeftToChangeSignature),
             _ => null,
         };
     }

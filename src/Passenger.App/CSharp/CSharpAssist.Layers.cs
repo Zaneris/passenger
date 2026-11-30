@@ -24,7 +24,7 @@ internal sealed partial class CSharpAssist
         [.. broken.DistinctBy(m => (m.From, m.To)).Select(m => LetUseFix(rules, m.Range, m.From, m.To))];
 
     private EditorFix LetUseFix(LayerRules rules, TextRange range, string from, string to) =>
-        new($"Let {from} Use {to} in {LayerRules.FileName}", "a layer rule broken", range, string.Empty)
+        new(AssistWords.LetUseIn(Words.Verbatim(from), Words.Verbatim(to), Words.Verbatim(LayerRules.FileName)), AssistWords.LayerRuleBroken, range, string.Empty)
         {
             Elsewhere = (_, _) => LetUseAsync(rules, from, to),
         };
@@ -38,14 +38,14 @@ internal sealed partial class CSharpAssist
         IReadOnlyList<TextEdit> Edits(string text) => LayersFile.LetUse(text, from, to) is { } made ? [TextEdit.Between(text, made)] : [];
         if (await BackgroundWork.Run(() => texts.Text(path) is { } text && Edits(text).Count > 0) is false)
         {
-            return RefactorOutcome.Refused($"{LayerRules.FileName} has no layer {from} that may not use {to}");
+            return RefactorOutcome.Refused(AssistWords.NoLayerThatMayNot(Words.Verbatim(LayerRules.FileName), Words.Verbatim(from), Words.Verbatim(to)));
         }
-        string title = $"Let {from} Use {to}";
+        Words title = AssistWords.LetUse(Words.Verbatim(from), Words.Verbatim(to));
         if (await actions.ApplyFileChangesAsync(title, [new XamlFileChange(path, Edits)]) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
         context.CSharp?.ReadLayersAgain?.Invoke();
-        return new RefactorOutcome($"{LayerRules.FileName} lets {from} use {to}", null, [new RefactoredFile(path, RefactoredChange.Changed, [])], []);
+        return new RefactorOutcome(AssistWords.LetsUse(Words.Verbatim(LayerRules.FileName), Words.Verbatim(from), Words.Verbatim(to)), null, [new RefactoredFile(path, RefactoredChange.Changed, [])], []);
     }
 }

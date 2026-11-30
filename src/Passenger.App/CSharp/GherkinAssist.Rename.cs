@@ -11,7 +11,7 @@ namespace Passenger.App.CSharp;
 
 internal sealed partial class GherkinAssist
 {
-    public const string RenameStepTitle = "Rename Step";
+    public static Words RenameStepTitle => AssistWords.RenameStep;
 
     /// <summary>Rename on a step, or on a step definition's expression in C#: the box holds the expression, and the definition's
     /// attribute and every step it binds are written anew as one command of Undo.</summary>
@@ -62,11 +62,11 @@ internal sealed partial class GherkinAssist
         StepRename rename = StepRename.Of(binding.Expression!, renamed, cucumber);
         if (rename.Refused is { } why)
         {
-            return RefactorOutcome.Refused($"{RenameStepTitle}: {why}");
+            return RefactorOutcome.Refused(SharedWords.Refused(RenameStepTitle, Words.Verbatim(why)));
         }
         if (binding.ExpressionPlace is not { } place)
         {
-            return RefactorOutcome.Refused($"{RenameStepTitle}: {binding.Shown}'s expression is in no file of the solution");
+            return RefactorOutcome.Refused(SharedWords.Refused(RenameStepTitle, AssistWords.ExpressionInNoFile(Words.Verbatim(binding.Shown))));
         }
         List<XamlFileChange> changes = [new(place.Path, text =>
         {
@@ -110,8 +110,8 @@ internal sealed partial class GherkinAssist
         {
             return RefactorOutcome.Refused(refused);
         }
-        string left = skipped > 0 ? $"; {Plural.Of(skipped, "step")} with placeholders or no arguments to keep left as written" : string.Empty;
-        return new RefactorOutcome($"Renamed the step to \"{renamed}\" in {Plural.Of(changes.Count, "file")}{left}", null,
+        Words done = AssistWords.StepRenamed(Words.Verbatim(renamed), changes.Count);
+        return new RefactorOutcome(skipped > 0 ? Clauses.Then(done, AssistWords.StepsLeftAsWritten(skipped)) : done, null,
             [.. changes.Select(c => new RefactoredFile(c.Path, RefactoredChange.Changed, []))], []);
     }
 

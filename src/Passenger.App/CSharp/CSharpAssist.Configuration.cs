@@ -29,10 +29,10 @@ internal sealed partial class CSharpAssist
             return null;
         }
         Func<string, string?> text = context.Editors.Texts().Text;
-        IReadOnlyList<(string Named, LspLocation Place)> given = await BackgroundWork.Run(() =>
+        IReadOnlyList<(Words Named, LspLocation Place)> given = await BackgroundWork.Run(() =>
         {
             Dictionary<string, ServerLines?> lines = new(StringComparer.Ordinal);
-            return (IReadOnlyList<(string, LspLocation)>)[.. code.Where(text, read.Key, read.Kind != ConfigurationKinds.Read)
+            return (IReadOnlyList<(Words, LspLocation)>)[.. code.Where(text, read.Key, read.Kind != ConfigurationKinds.Read)
                 .Select(g =>
                 {
                     if (!lines.TryGetValue(g.Given.File!, out ServerLines? counted))
@@ -41,13 +41,13 @@ internal sealed partial class CSharpAssist
                     }
                     LspPosition start = counted?.PositionOf(Math.Min(g.Given.Start, counted.Text.Length)) ?? new LspPosition(0, 0);
                     LspPosition end = counted?.PositionOf(Math.Min(g.Given.End, counted.Text.Length)) ?? start;
-                    return ($"{code.Of(g.Program, Path.GetFileName(g.Given.File)!)}: {g.Given.Key} = {g.Given.Shown}",
+                    return (AssistWords.GivenAt(code.Of(g.Program, Words.Verbatim(Path.GetFileName(g.Given.File)!)), Words.Verbatim(g.Given.Key), Words.Verbatim(g.Given.Shown)),
                         new LspLocation(DocumentUris.FromPath(g.Given.File!), new LspRange(start, end)));
                 })];
         });
-        return new Declared([.. given.Select(g => g.Place)], $"Nothing {code.Names.English} runs with gives {read.Key}")
+        return new Declared([.. given.Select(g => g.Place)], AssistWords.NothingGivesKey(code.Names, Words.Verbatim(read.Key)))
         {
-            Names = [.. given.Select(g => (string?)g.Named)],
+            Names = [.. given.Select(g => (Words?)g.Named)],
         };
     }
 
@@ -71,7 +71,7 @@ internal sealed partial class CSharpAssist
     /// <summary>What the hover card says of a read of a configuration key in C#: the key and where each file the programs
     /// running it run with gives it with its value (a user secret's always as dots, any other masked by Passenger's rule for
     /// secrets), or that nothing does. None elsewhere.</summary>
-    private async Task<string?> ConfigurationHoverAsync(OpenDocument document, int offset, CancellationToken cancel)
+    private async Task<Words?> ConfigurationHoverAsync(OpenDocument document, int offset, CancellationToken cancel)
     {
         if (context.WebOf(document) is not null || context.CSharp?.For(document)?.Lsp is not { } lsp
             || await ReadAtAsync(lsp, document, offset, cancel) is not ({ } code, { } found))
@@ -80,9 +80,18 @@ internal sealed partial class CSharpAssist
         }
         Func<string, string?> text = context.Editors.Texts().Text;
         IReadOnlyList<(ConfigurationProject Program, GivenKey Given)> given = await BackgroundWork.Run(() => code.Where(text, found.Key, found.Kind != ConfigurationKinds.Read));
-        return given.Count == 0 ? $"{found.Key}: given by nothing {code.Names.English} runs with"
-            : $"{found.Key}:\n" + string.Join('\n', given.Select(g => code.Of(g.Program, g.Given.By == GivenBy.UserSecrets ? "user secrets" : Path.GetFileName(g.Given.File)!)
-                + (g.Given.Key.Equals(found.Key, StringComparison.OrdinalIgnoreCase) ? string.Empty : $" ({g.Given.Key})") + (g.Given.Value is null ? string.Empty : $" = {g.Given.Shown}")));
+        Words key = Words.Verbatim(found.Key);
+        return given.Count == 0 ? AssistWords.GivenByNothing(key, code.Names)
+            : AssistWords.GivenBy(key, given.Select(g => Given(code.Of(g.Program, g.Given.By == GivenBy.UserSecrets ? AssistWords.UserSecretsFile : Words.Verbatim(Path.GetFileName(g.Given.File)!)),
+                g.Given.Key.Equals(found.Key, StringComparison.OrdinalIgnoreCase) ? null : g.Given.Key, g.Given.Value is null ? null : g.Given.Shown)).Aggregate(Clauses.Below));
+
+        static Words Given(Words where, string? key, string? value) => (key, value) switch
+        {
+            (null, null) => where,
+            ({ } named, null) => AssistWords.GivenAs(where, Words.Verbatim(named)),
+            (null, { } shown) => AssistWords.GivenValue(where, Words.Verbatim(shown)),
+            ({ } named, { } shown) => AssistWords.GivenAsValue(where, Words.Verbatim(named), Words.Verbatim(shown)),
+        };
     }
 
     /// <summary>The fixes of a C# file's warnings, on an offset's line, that nothing gives a configuration key it reads
@@ -100,11 +109,11 @@ internal sealed partial class CSharpAssist
     }
 
     private EditorFix KeyFix(OpenDocument file, ConfiguredCode code, ConfigurationProject program, TextRange range, string key, bool secret) =>
-        new($"Add {key} to {code.Of(program, secret ? "user secrets" : "appsettings.json").English}…", "a configuration key nothing gives", range, string.Empty)
+        new(AssistWords.AddKeyTo(Words.Verbatim(key), code.Of(program, secret ? AssistWords.UserSecretsFile : Words.Verbatim(Passenger.Workspace.AppSettingsFiles.Base))), AssistWords.KeyNothingGives, range, string.Empty)
         {
             Again = _ => context.CSharp?.For(file)?.ConfigurationMissingOn(null).FirstOrDefault(m => m.Key == key) is { } now && ConfiguredCodeOf?.Invoke(file.Path) is { } still
                 && still.Programs.FirstOrDefault(p => PathNames.Same(p.Project, program.Project)) is { } again ? KeyFix(file, still, again, now.Range, key, secret) : null,
-            Asks = new ValueAsked($"The value of {key}, kept in {(code.Apart(program) ? $"{program.Name}'s" : "the project's")} {(secret ? "user secrets, out of its files" : "appsettings.json")}",
+            Asks = new ValueAsked(AssistWords.KeyValueKept(key: Words.Verbatim(key), owner: code.Apart(program) ? "apart" : "own", program: Words.Verbatim(program.Name), where: secret ? "secrets" : "settings"),
                 secret, (value, _) => SetKeyAsync(file, program, key, secret, value)),
         };
 
@@ -117,7 +126,7 @@ internal sealed partial class CSharpAssist
         Func<string, string?> text = context.Editors.Texts().Text;
         if (ConfigurationFiles.Gives(ConfigurationFiles.Given(project, text), key, section: false))
         {
-            return RefactorOutcome.Refused($"{key} was not set: {project.Name}'s configuration gives it already");
+            return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.ConfigurationGivesAlready(Words.Verbatim(project.Name))));
         }
         List<XamlFileChange> changes = [];
         string path = project.Settings;
@@ -127,7 +136,7 @@ internal sealed partial class CSharpAssist
             (UserSecretsFile? secrets, Words? unkept) = UserSecrets.Ensure(project.Project, project.UserSecretsId, text);
             if (secrets is null)
             {
-                return RefactorOutcome.Refused($"{key} was not set: {unkept?.English}");
+                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), unkept ?? Words.Verbatim(string.Empty)));
             }
             path = secrets.File;
             if (secrets.Given is { } id)
@@ -145,12 +154,12 @@ internal sealed partial class CSharpAssist
         {
             if (File.Exists(path))
             {
-                return RefactorOutcome.Refused($"{key} was not set: {Path.GetFileName(path)} is empty");
+                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.FileEmpty(Words.Verbatim(Path.GetFileName(path)))));
             }
             (string? created, string? problem) = JsonText.SetKey("{\n}\n", secret ? [key] : key.Split(':'), written);
             if (created is null)
             {
-                return RefactorOutcome.Refused($"{key} was not set: {problem}");
+                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), Words.Verbatim(problem ?? string.Empty)));
             }
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             changes.Add(new XamlFileChange(path, null, created));
@@ -160,22 +169,21 @@ internal sealed partial class CSharpAssist
             (string? then, string? problem) = JsonText.SetKey(was!, Where(was!), written);
             if (then is null)
             {
-                return RefactorOutcome.Refused($"{key} was not set: {Path.GetFileName(path)} was not changed, {problem}");
+                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.FileNotChanged(Words.Verbatim(Path.GetFileName(path)), Words.Verbatim(problem ?? string.Empty))));
             }
             changes.Add(new XamlFileChange(path, now => JsonText.SetKey(now, Where(now), written) is { Text: { } changed } && changed != now ? [TextEdit.Between(now, changed)] : []));
         }
-        if (await actions.ApplyFileChangesAsync($"Add {key}", changes) is { } refused)
+        if (await actions.ApplyFileChangesAsync(AssistWords.AddKey(Words.Verbatim(key)), changes) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
         context.CSharp?.For(file)?.RefreshDiagnostics();
-        string where = secret ? $"{project.Name}'s user secrets" : $"{project.Name}'s appsettings.json";
         List<RefactoredFile> files = [new RefactoredFile(path, made ? RefactoredChange.Created : RefactoredChange.Changed, [])];
         if (given)
         {
             files.Add(new RefactoredFile(project.Project, RefactoredChange.Changed, []));
         }
-        return new RefactorOutcome($"Added {key} to {where}" + (given ? ", giving it a UserSecretsId" : string.Empty), null, files, []);
+        return new RefactorOutcome(AssistWords.AddedKeyTo(Words.Verbatim(key), Words.Verbatim(project.Name), secret ? "secrets" : "settings", given ? "given" : "had"), null, files, []);
     }
 
     /// <summary>Whether a configuration file's root holds a section as an object, letter case aside.</summary>

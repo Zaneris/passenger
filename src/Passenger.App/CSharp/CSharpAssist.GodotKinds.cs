@@ -106,23 +106,25 @@ internal sealed partial class CSharpAssist
 
     /// <summary>What the hover card says of a string of a kind: what it names and each place the project defines it, or
     /// that Godot defines it itself, or where Godot looks for it; of a layer, its name.</summary>
-    private static string KindHover(GodotRead read, GodotKindRead kind)
+    private static Words KindHover(GodotRead read, GodotKindRead kind)
     {
         GodotChecks.Candidates named = GodotChecks.Named(read.Scenes, kind.Kind, GodotChecks.ScriptsOf(read.Found, kind.Class), kind.Node, kind.Export, kind.Member);
-        string what = GodotChecks.What(kind.Kind).English;
+        Words what = GodotChecks.What(kind.Kind);
+        Words name = Words.Verbatim(kind.Name);
         if (kind.Kind == GodotStringKind.Layer && kind.Member is { } layers && named.Names.FirstOrDefault(n => n.Name == kind.Name) is { } layer)
         {
-            string shown = $"{GodotDefinitions.LayersShown(layers)} layer {kind.Name}";
-            return layer.Places is [{ } key, ..] ? $"{shown}: {layer.Detail}, named in {key.Shown}" : $"{shown}, which project.godot's [layer_names] leaves unnamed";
+            Words shown = Words.Verbatim(GodotDefinitions.LayersShown(layers));
+            return layer.Places is [{ } key, ..] ? AssistWords.LayerNamedIn(shown, name, Words.Verbatim(layer.Detail), Words.Verbatim(key.Shown)) : AssistWords.LayerUnnamed(shown, name);
         }
         List<GodotPlace> places = [.. named.Names.Where(n => n.Name == kind.Name).SelectMany(n => n.Places.Where(p => p.Defines))];
-        string described = GodotChecks.IsTheme(kind.Kind) && GodotChecks.ThemeDocumented(read.Scenes, kind.Kind, GodotChecks.ScriptsOf(read.Found, kind.Class), kind.Node, kind.Export,
-            kind.Member, kind.Name) is ({ } documenting, { } words) ? $"\n{words} ({documenting}'s, in Godot's class reference)" : string.Empty;
-        return places.Count > 0 ? string.Join('\n', [$"The {what} {kind.Name}, defined in:", .. places.Select(p => p.Shown)]) + described
-            : GodotChecks.IsTheme(kind.Kind) && named.Names.FirstOrDefault(n => n.Name == kind.Name) is { } item ? $"{kind.Name}: {item.Detail}{described}"
-            : named.Names.Any(n => n.Name == kind.Name) ? $"{kind.Name} is Godot's own {what}"
-            : named.Others.Contains(kind.Name) ? $"{kind.Name} is a {what} of a class deriving from {kind.Member}, or one the project's themes or scenes give"
-            : $"No {what} '{kind.Name}' is {named.Where}";
+        Words? described = GodotChecks.IsTheme(kind.Kind) && GodotChecks.ThemeDocumented(read.Scenes, kind.Kind, GodotChecks.ScriptsOf(read.Found, kind.Class), kind.Node, kind.Export,
+            kind.Member, kind.Name) is ({ } documenting, { } words) ? AssistWords.ThemeDocumented(Words.Verbatim(words), Words.Verbatim(documenting)) : null;
+        Words said = places.Count > 0 ? AssistWords.KindDefinedIn(what, name, Words.Verbatim(string.Join('\n', places.Select(p => p.Shown))))
+            : GodotChecks.IsTheme(kind.Kind) && named.Names.FirstOrDefault(n => n.Name == kind.Name) is { } item ? AssistWords.NameIs(name, Words.Verbatim(item.Detail))
+            : named.Names.Any(n => n.Name == kind.Name) ? AssistWords.GodotsOwn(name, what)
+            : named.Others.Contains(kind.Name) ? AssistWords.OfDerivedClass(name, GodotChecks.Article(what), Words.Verbatim(kind.Member ?? string.Empty))
+            : AssistWords.NoKindIs(what, name, named.Where);
+        return described is not null && (places.Count > 0 || named.Names.Any(n => n.Name == kind.Name)) ? Clauses.Below(said, described) : said;
     }
 
     /// <summary>What completion offers in a GetNode path from its "/": each autoload by its path under /root (those only the
@@ -220,21 +222,21 @@ internal sealed partial class CSharpAssist
             return null;
         }
         List<LspLocation> places = [];
-        List<string?> names = [];
+        List<Words?> names = [];
         foreach (GodotPlace place in named.Places.Where(p => p.Defines))
         {
             if (named.Read.Scenes.FileOf(place.Res) is { } file && named.Read.Scenes.Defined.TextOf(place.Res) is { } text)
             {
                 places.Add(new LspLocation(DocumentUris.FromPath(file), ServerLines.Of(TextSnapshot.From(text)).RangeOf(new TextRange(place.Start, place.End - place.Start))));
-                names.Add($"{GodotChecks.What(named.Kind).English} {named.Name} in {place.Shown}");
+                names.Add(AssistWords.KindNameIn(GodotChecks.What(named.Kind), Words.Verbatim(named.Name), Words.Verbatim(place.Shown)));
             }
         }
-        string none = named.Layers is { } layers && named.Candidates.Names.Any(n => n.Name == named.Name)
-            ? $"{GodotDefinitions.LayersShown(layers)} layer {named.Name} has no name in project.godot's [layer_names]"
+        Words none = named.Layers is { } layers && named.Candidates.Names.Any(n => n.Name == named.Name)
+            ? AssistWords.LayerHasNoName(Words.Verbatim(GodotDefinitions.LayersShown(layers)), Words.Verbatim(named.Name))
             : GodotChecks.IsTheme(named.Kind) && named.Candidates.Names.FirstOrDefault(n => n.Name == named.Name) is { } item
-                ? $"{named.Name} is {item.Detail}, which no file of the project defines"
-            : $"No {GodotChecks.What(named.Kind).English} '{named.Name}' is {named.Candidates.Where.English}";
-        return new Declared(places, none) { Names = names, Title = "Definitions" };
+                ? AssistWords.NoFileDefines(Words.Verbatim(named.Name), Words.Verbatim(item.Detail))
+            : AssistWords.NoKindIs(GodotChecks.What(named.Kind), Words.Verbatim(named.Name), named.Candidates.Where);
+        return new Declared(places, none) { Names = names, Title = AssistWords.Definitions };
     }
 
     /// <summary>Rename's box for a name of a kind at the caret; once a name is typed, <see cref="RenameKindAsync"/>. False
@@ -255,38 +257,38 @@ internal sealed partial class CSharpAssist
     /// <summary>Why a name of a kind may not take a new name, else null: a name Godot's files would not hold as written, one
     /// a name beside it has already, Godot's own input action, an animation's library left, a place written with escapes, or a
     /// raw string that can't say it.</summary>
-    internal static string? KindRenameProblem(KindNamed named, string name)
+    internal static Words? KindRenameProblem(KindNamed named, string name)
     {
-        string what = GodotChecks.What(named.Kind).English;
+        Words what = GodotChecks.What(named.Kind);
         string old = named.Name;
+        Words was = Words.Verbatim(old);
         if (named.Kind == GodotStringKind.Layer)
         {
-            return $"A layer is named by its number, which Rename keeps: its name is project.godot's [layer_names]' to change";
+            return AssistWords.LayerNamedByNumber;
         }
         if (named.Kind == GodotStringKind.TreeParameter)
         {
-            return $"{old} is made by its AnimationTree's nodes and conditions, which Rename does not change";
+            return AssistWords.TreeParameterMade(was);
         }
         if (GodotChecks.IsTheme(named.Kind) && (named.InDefaultTheme || !named.Places.Any(p => p.Defines)))
         {
-            return named.InDefaultTheme ? $"{old} is a {what} of Godot's default theme, whose names Rename does not change"
-                : $"No theme of the project defines the {what} {old}, so Rename has nothing to change";
+            return named.InDefaultTheme ? AssistWords.DefaultThemeName(was, GodotChecks.Article(what)) : AssistWords.NoThemeDefines(what, was);
         }
         if (name.Length == 0 || name.Trim() != name || name.Any(char.IsControl))
         {
-            return $"'{name}' is no {what}'s name";
+            return AssistWords.NotKindName(Words.Verbatim(name), what);
         }
         if (named.Places.FirstOrDefault(p => !p.Plain && !p.Unsure) is { } escaped)
         {
-            return $"{old} is written with escapes at {escaped.Shown}, which Passenger does not rename";
+            return AssistWords.WrittenWithEscapes(was, Words.Verbatim(escaped.Shown));
         }
         if (named.Places.FirstOrDefault(p => !p.Unsure && p.Written(name) is null) is { } raw)
         {
-            return $"{old} is written in a raw string at {raw.Shown}, which can't say {name}";
+            return AssistWords.WrittenRawString(was, Words.Verbatim(raw.Shown), Words.Verbatim(name));
         }
         if (named.Kind == GodotStringKind.Action && !named.Places.Any(p => p.Defines))
         {
-            return $"{old} is Godot's own input action, which project.godot does not define, so it keeps its name";
+            return AssistWords.GodotsOwnAction(was);
         }
         string refused = named.Kind switch
         {
@@ -298,24 +300,23 @@ internal sealed partial class CSharpAssist
         };
         if (name.FirstOrDefault(c => refused.Contains(c)) is var character and not '\0')
         {
-            return $"A{(what[0] is 'a' or 'i' ? "n" : string.Empty)} {what}'s name here never holds '{character}', so {old} keeps its name";
+            return AssistWords.NameNeverHolds(GodotChecks.Article(what).Capitalized(), Words.Verbatim(character.ToString()), was);
         }
         if (named.Kind is GodotStringKind.ShaderParameter or GodotStringKind.ShaderGlobal && !Regex.IsMatch(name, "^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant))
         {
-            return $"A uniform's name is a word of letters, digits and '_', so {old} keeps its name";
+            return AssistWords.UniformNameWord(was);
         }
         if (named.Kind == GodotStringKind.Animation && old.LastIndexOf('/') is var slash and >= 0
             && (!name.StartsWith(old[..(slash + 1)], StringComparison.Ordinal) || name[(slash + 1)..].Length == 0 || name[(slash + 1)..].Contains('/')))
         {
-            return $"{old} is the animation {old[(slash + 1)..]} of the library {old[..slash]}, whose name a rename keeps: give it as {old[..(slash + 1)]}…";
+            return AssistWords.AnimationOfLibrary(was, Words.Verbatim(old[(slash + 1)..]), Words.Verbatim(old[..slash]), Words.Verbatim(old[..(slash + 1)]));
         }
         if (named.Candidates.Names.Any(n => n.Name == name && (n.Places.Count > 0 || GodotChecks.IsTheme(named.Kind))))
         {
-            return $"There is {Article(what)} {name} already";
+            return AssistWords.ThereIsAlready(GodotChecks.Article(what), Words.Verbatim(name));
         }
         return null;
 
-        static string Article(string noun) => (noun[0] is 'a' or 'i' ? "an " : "a ") + noun;
     }
 
     /// <summary>A name of a kind renamed, as one command of global undo: every place Godot's files write it
@@ -355,7 +356,7 @@ internal sealed partial class CSharpAssist
             }
             catch (LanguageServerFailed failed)
             {
-                return RefactorOutcome.Refused(Refusals.NotRenamed(old, RefusedException.Of(failed)));
+                return RefactorOutcome.Refused(Refusals.NotRenamed(Words.Verbatim(old), RefusedException.Of(failed)));
             }
             foreach (GodotKindUse use in uses)
             {

@@ -66,7 +66,7 @@ internal sealed class MSBuildAssist : LanguageAssist
     }
 
     /// <summary>The card beside the list: MSBuild's documentation of the item chosen, where its schemas have some.</summary>
-    public override string? Describe(CompletionItem item) => msbuildOffered.GetValueOrDefault(item)?.Documentation;
+    public override Words? Describe(CompletionItem item) => msbuildOffered.GetValueOrDefault(item)?.Documentation is { } documented ? Words.Verbatim(documented) : null;
 
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
     {
@@ -247,7 +247,7 @@ internal sealed class MSBuildAssist : LanguageAssist
             },
         }, Json.Options);
         List<string> dropped = [];
-        using CommandHistory.Recording recording = context.Editors.Commands.Record($"Add {package.Id}");
+        using CommandHistory.Recording recording = context.Editors.Commands.Record(AssistWords.AddPackage(Words.Verbatim(package.Id)));
         Editor.ApplyEdits(edits, SelectionSet.Single(replaced.Start + package.Id.Length));
         try
         {
@@ -255,16 +255,16 @@ internal sealed class MSBuildAssist : LanguageAssist
         }
         catch (WorkspaceEditFailed failed)
         {
-            context.Say($"{package.Id}'s version could not be added to {Path.GetFileName(props)}: {failed.Message}");
+            context.Say(AssistWords.VersionNotAdded(Words.Verbatim(package.Id), Words.Verbatim(Path.GetFileName(props!)), failed.Why));
             return;
         }
         if (await recording.LandedAsync(said => context.Say(said)) is [(string unwritten, Exception why), ..])
         {
-            context.Say($"{package.Id}'s version could not be added to {Path.GetFileName(props)}: {await recording.TakenBackAsync(WorkspaceEdits.Unwritten(unwritten, why))}");
+            context.Say(AssistWords.VersionNotAdded(Words.Verbatim(package.Id), Words.Verbatim(Path.GetFileName(props!)), await recording.TakenBackAsync(WorkspaceEdits.Unwritten(unwritten, why))));
             return;
         }
-        context.Say(dropped.Count > 0 ? $"{Path.GetFileName(props)} was edited meanwhile: add {package.Id}'s version there"
-            : $"{package.Id} {package.Version} added to {Path.GetFileName(props)}, as central package management has it");
+        context.Say(dropped.Count > 0 ? AssistWords.PropsEditedMeanwhile(Words.Verbatim(Path.GetFileName(props!)), Words.Verbatim(package.Id))
+            : AssistWords.VersionAdded(Words.Verbatim(package.Id), Words.Verbatim(package.Version), Words.Verbatim(Path.GetFileName(props!))));
     }
 
     /// <summary>The PackageVersion a package takes in Directory.Packages.props: beside the others, in their order, with
@@ -325,8 +325,8 @@ internal sealed class MSBuildAssist : LanguageAssist
         }
         string root = Path.GetDirectoryName(msbuild.Project ?? msbuild.Document.Path)!;
         List<Choice> choices = [.. found.Targets.Select(t => new Choice(t.Title,
-            PathNames.Shown(t.Place.Path, root), t))];
-        popups.ShowModal(new ChoicePopup($"Declarations of {found.Symbol.Name}", choices), offset, "Go to Declaration", choice =>
+            Words.Verbatim(PathNames.Shown(t.Place.Path, root)), t))];
+        popups.ShowModal(new ChoicePopup(AssistWords.DeclarationsOf(Words.Verbatim(found.Symbol.Name)), choices), offset, ActionTitles.GoToDeclaration, choice =>
         {
             if (choice?.Value is MSBuildTarget target)
             {

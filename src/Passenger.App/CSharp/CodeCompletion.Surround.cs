@@ -1,5 +1,6 @@
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages.CSharp;
 using Passenger.Text;
@@ -32,7 +33,7 @@ internal sealed partial class CodeCompletion
         IReadOnlyList<LiveTemplate> offered = Templates.Around(target.Scope);
         if (offered.Count == 0)
         {
-            context.Say("Nothing here to surround: choose code, not a comment or a string");
+            context.Say(AssistWords.NothingToSurroundCode);
             return;
         }
         OfferSurround(document, target.Range, offered, wrapping => SurroundScopes.InStrings(parser.Current, wrapping));
@@ -46,7 +47,7 @@ internal sealed partial class CodeCompletion
         XmlTree tree = XmlTree.Parse(document.Text.Snapshot.ToString());
         if (XamlRefactorings.SurroundTarget(tree, Editor.Selections.Primary.Range) is not { } target)
         {
-            context.Say("Nothing here to surround: choose elements, not text, a comment or the root");
+            context.Say(AssistWords.NothingToSurroundElements);
             return;
         }
         bool avalonia = tree.Root?.Attribute("xmlns")?.Value == AvaloniaDialect.Uri;
@@ -60,8 +61,8 @@ internal sealed partial class CodeCompletion
     private void OfferSurround(OpenDocument document, TextRange range, IReadOnlyList<LiveTemplate> offered, Func<TextRange, IReadOnlySet<int>?> inStrings)
     {
         ChangeTracker opened = new(document.Text);
-        popups.ShowModal(new ChoicePopup("Surround With", [.. offered.Select(t => new Choice(t.Abbreviation, t.Description, t, Mnemonic: t.Mnemonic))]),
-            context.Caret, "Surround With", choice =>
+        popups.ShowModal(new ChoicePopup(ActionTitles.SurroundWith.TrimmedEnd('…'), [.. offered.Select(t => new Choice(Words.Verbatim(t.Abbreviation), Words.Verbatim(t.Description), t, Mnemonic: t.Mnemonic))]),
+            context.Caret, ActionTitles.SurroundWith.TrimmedEnd('…'), choice =>
             {
                 IReadOnlyList<TextEdit>? still = opened.Map([new TextEdit(range.Start, range.Length, string.Empty)]);
                 opened.Dispose();
@@ -71,7 +72,7 @@ internal sealed partial class CodeCompletion
                 }
                 if (still is not [TextEdit wrapped] || Editor.Document != document.Text)
                 {
-                    context.Say("Surround With was not applied: the code it wraps was edited meanwhile");
+                    context.Say(Refusals.NotApplied(ActionTitles.SurroundWith.TrimmedEnd('…'), AssistWords.WrappedCodeEditedMeanwhile));
                     return Task.CompletedTask;
                 }
                 TextRange wrapping = new(wrapped.Start, wrapped.Length);
@@ -121,7 +122,7 @@ internal sealed partial class CodeCompletion
         Close();
         if (StatementCompletion.At(parser.Current, context.Caret, Editor.Indent, Editor.Document.LineEnding) is not { } completed)
         {
-            context.Say("Nothing to complete on this line");
+            context.Say(AssistWords.NothingToCompleteOnLine);
             return;
         }
         if (completed.Edits.Count == 0)

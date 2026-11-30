@@ -10,9 +10,9 @@ internal sealed partial class GherkinAssist
     /// <summary>Reformat Code of a .feature file (<see cref="GherkinFormatter"/>) by its .editorconfig's <c>gherkin_*</c> keys
     /// and its indentation, only the lines <paramref name="within"/> touches when given, as one undoable edit.</summary>
     public override Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
-        IsFeature(document) ? ReformatAsync(document, within, "Reformat Code") : Task.FromResult<CodeActions.Reformatted?>(null);
+        IsFeature(document) ? ReformatAsync(document, within, ActionTitles.Reformat) : Task.FromResult<CodeActions.Reformatted?>(null);
 
-    private async Task<CodeActions.Reformatted?> ReformatAsync(OpenDocument document, TextRange? within, string what)
+    private async Task<CodeActions.Reformatted?> ReformatAsync(OpenDocument document, TextRange? within, Words what)
     {
         if (CodeActions.Reformatted.ReadOnly(document, what) is { } refused)
         {
@@ -106,7 +106,7 @@ internal sealed partial class GherkinAssist
             bottom++;
         }
         TextRange table = new(text.GetLineStart(top), text.GetLine(bottom).End - text.GetLineStart(top));
-        IdeErrors.Observe(keepCaret ? AlignedAsync(document, table) : ReformatAsync(document, table, "Aligning the table"));
+        IdeErrors.Observe(keepCaret ? AlignedAsync(document, table) : ReformatAsync(document, table, AssistWords.AligningTable));
     }
 
     private async Task AlignedAsync(OpenDocument document, TextRange table)
@@ -115,7 +115,7 @@ internal sealed partial class GherkinAssist
         TextSnapshot before = document.Text.Snapshot;
         int line = before.GetLineFromOffset(caret);
         int bars = before.GetText(before.GetLineStart(line), caret - before.GetLineStart(line)).Count(c => c == '|');
-        await ReformatAsync(document, table, "Aligning the table");
+        await ReformatAsync(document, table, AssistWords.AligningTable);
         // The caret stays after the bar it was after, wherever the bars moved.
         if (context.Editors.Active == document)
         {

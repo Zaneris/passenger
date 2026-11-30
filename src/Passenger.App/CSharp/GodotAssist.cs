@@ -174,7 +174,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
         string named = res.Split("::")[0];
         string? path = scenes.FileOf(named);
         return new Declared(path is not null && File.Exists(path) ? [new LspLocation(DocumentUris.FromPath(path), new LspRange(new LspPosition(0, 0), new LspPosition(0, 0)))] : [],
-            $"No file {named} is in the Godot project");
+            AssistWords.NoFileInGodotProject(Words.Verbatim(named)));
     }
 
     private Declared NodeDeclared(GodotScenes scenes, GodotTreeNode node)
@@ -192,21 +192,21 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
     {
         GodotChecks.Connected connected = GodotChecks.Connections(scenes, res).First(c => c.Connection.Section == connection.Section);
         GodotTreeNode? node = method ? connected.To : connected.From;
-        string what = method ? $"No method {connection.Method}" : $"No signal {connection.Signal}";
+        Words what = method ? AssistWords.NoMethod(Words.Verbatim(connection.Method)) : AssistWords.NoSignal(Words.Verbatim(connection.Signal));
         if (node?.Script is { } written && GodotFileKinds.IsScript(written) && scenes.FileOf(written) is { } gd)
         {
             string name = method ? connection.Method : connection.Signal;
             return await BackgroundWork.Run(() => GodotChecks.ScriptPlace(scenes, written, method ? GodotScriptKind.Function : GodotScriptKind.Signal, name)) is ({ } file, { } declared)
                 ? new Declared(Declared.Served([(file, declared)], ServerPlaces.Texts(context.Editors)), Refusals.NoDeclaration)
-                : new Declared([], $"{what} is declared in {Path.GetFileName(gd)}");
+                : new Declared([], AssistWords.NoneDeclaredIn(what, Words.Verbatim(Path.GetFileName(gd))));
         }
         if (node?.Script is not { } script || !GodotChecks.IsCSharp(script) || scenes.FileOf(script) is not { } code || context.CSharp is not { } service)
         {
-            return new Declared([], $"{what} is declared in code: {(node is null ? "the scene has no node there" : $"{node.Name} has no script")}");
+            return new Declared([], AssistWords.NoneDeclaredInCode(what, node is null ? AssistWords.SceneHasNoNodeThere : AssistWords.NodeHasNoScript(Words.Verbatim(node.Name))));
         }
         if (await service.GodotAsync(code, CancellationToken.None) is not { } read)
         {
-            return new Declared([], $"{what}: the C# language server cannot read {Path.GetFileName(code)}");
+            return new Declared([], AssistWords.ServerCannotRead(what, Words.Verbatim(Path.GetFileName(code))));
         }
         GodotMemberAsked asked = method ? GodotChecks.MethodAsked(connected) : GodotChecks.SignalAsked(connected);
         IReadOnlyList<GodotMemberAsked> list = method ? read.Asked.Methods : read.Asked.Signals;
@@ -214,7 +214,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
         int index = list.ToList().IndexOf(asked);
         if (index < 0 || index >= found.Count || found[index] is not { Path: { } path, At: { } at })
         {
-            return new Declared([], $"{what} is declared in {Path.GetFileName(code)}");
+            return new Declared([], AssistWords.NoneDeclaredIn(what, Words.Verbatim(Path.GetFileName(code))));
         }
         return new Declared([new LspLocation(DocumentUris.FromPath(path), new LspRange(new LspPosition(at.Line, at.Character), new LspPosition(at.Line, at.Character)))],
             Refusals.NoDeclaration);
@@ -227,7 +227,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
         {
             return false;
         }
-        IdeErrors.Observe(popups.Carried("Rename", () => ShowRenameAsync(shown, caret), closeModal: false));
+        IdeErrors.Observe(popups.Carried(ActionTitles.Rename.TrimmedEnd('…'), () => ShowRenameAsync(shown, caret), closeModal: false));
         return true;
     }
 
@@ -236,7 +236,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
         int version = document.Text.Version;
         if (await NodeAtAsync(document, caret) is not (_, { } node))
         {
-            context.Say("Rename in a Godot scene renames a node's name");
+            context.Say(AssistWords.SceneRenamesNodes);
             return;
         }
         if (context.Editors.Active != document || document.Text.Version != version)

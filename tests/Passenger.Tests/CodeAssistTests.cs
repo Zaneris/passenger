@@ -1918,7 +1918,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         // dotnet format as the C# formatter: it reads the disk, so the open file is saved first and takes what it wrote.
         window.ApplySettings(window.Settings with { CSharpFormatter = CSharpFormatter.DotnetFormat });
         // The folder's watcher takes what dotnet format wrote into the open file before the run hands it back, as it may.
-        Func<IReadOnlyList<string>, bool, CancellationToken, Task<string?>> format = window.Assist.DotnetFormat!;
+        Func<IReadOnlyList<string>, bool, CancellationToken, Task<Words?>> format = window.Assist.DotnetFormat!;
         window.Assist.DotnetFormat = async (files, whitespace, cancel) =>
         {
             TaskCompletionSource taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1926,8 +1926,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             shown.Text.Changed += Taken;
             try
             {
-                string? failed = await format(files, whitespace, cancel);
-                return failed ?? (await Waiting.Within(taken.Task, TimeSpan.FromSeconds(30)) ? null : "the folder's watcher never took what dotnet format wrote into Crooked.cs");
+                Words? failed = await format(files, whitespace, cancel);
+                return failed ?? (await Waiting.Within(taken.Task, TimeSpan.FromSeconds(30)) ? null : Words.Verbatim("the folder's watcher never took what dotnet format wrote into Crooked.cs"));
             }
             finally
             {

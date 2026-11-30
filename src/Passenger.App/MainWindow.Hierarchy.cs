@@ -99,7 +99,7 @@ public partial class MainWindow
         }
         try
         {
-            (LspDocument? lsp, string? refused) = features is null ? await csharp.Generated.AskableAsync(active) : (features.Lsp, null);
+            (LspDocument? lsp, Words? refused) = features is null ? await csharp.Generated.AskableAsync(active) : (features.Lsp, null);
             if (lsp is null || Editors.Active != active)
             {
                 return (null, Said(refused ?? Refusals.NothingToInspect(null)));
@@ -210,7 +210,7 @@ public partial class MainWindow
         }
         try
         {
-            (LspDocument? lsp, string? refused) = features is null ? await csharp.Generated.AskableAsync(active) : (features.Lsp, null);
+            (LspDocument? lsp, Words? refused) = features is null ? await csharp.Generated.AskableAsync(active) : (features.Lsp, null);
             if (lsp is null || Editors.Active != active)
             {
                 return (null, Said(refused ?? none));

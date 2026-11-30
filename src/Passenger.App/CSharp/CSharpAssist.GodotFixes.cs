@@ -63,7 +63,7 @@ internal sealed partial class CSharpAssist
             offers(null).Where(o => o.Message == message).OrderBy(o => Math.Abs(o.Range.Start - was.Start)).Cast<(TextRange, string, GodotOffer)?>().FirstOrDefault();
 
         EditorFix NearFix(TextRange range, string message, string written, string near) =>
-            new($"Change to '{near}'", "a name the Godot project answers", range, near)
+            new(AssistWords.ChangeTo(Words.Verbatim(near)), AssistWords.GodotAnswersName, range, near)
             {
                 Again = now => Now(message, range) is ({ } current, _, { } offer) && offer.Near.Contains(near) && current.End <= now.Length
                     && now.GetText(current.Start, current.Length) == written ? NearFix(current, message, written, near) : null,
@@ -71,12 +71,12 @@ internal sealed partial class CSharpAssist
 
         EditorFix MakeFix(TextRange range, string message, GodotFixRequest make, string shown)
         {
-            string type = GodotChecks.TypeShown(make.Script);
-            (string title, string detail, string done) = make.Kind switch
+            Words type = Words.Verbatim(GodotChecks.TypeShown(make.Script));
+            (Words title, Words detail, Words done) = make.Kind switch
             {
-                GodotFixKind.Handler => ($"Create method {shown} in {type}", "a method a signal is connected to", $"Created {make.Name} in {type}"),
-                GodotFixKind.Export => ($"Create exported property {shown} in {type}", "a property a scene sets", $"Created {make.Name} in {type}"),
-                _ => ($"Change type to {shown}", "the type of the scene's node", $"Changed the type to {shown}"),
+                GodotFixKind.Handler => (AssistWords.CreateMethodIn(Words.Verbatim(shown), type), AssistWords.SignalsMethod, AssistWords.CreatedIn(Words.Verbatim(make.Name), type)),
+                GodotFixKind.Export => (AssistWords.CreateExportedPropertyIn(Words.Verbatim(shown), type), AssistWords.SceneSetsProperty, AssistWords.CreatedIn(Words.Verbatim(make.Name), type)),
+                _ => (AssistWords.ChangeTypeTo(Words.Verbatim(shown)), AssistWords.SceneNodesType, AssistWords.ChangedTypeTo(Words.Verbatim(shown))),
             };
             return new EditorFix(title, detail, range, string.Empty)
             {
@@ -87,8 +87,8 @@ internal sealed partial class CSharpAssist
 
         EditorFix FunctionFix(TextRange range, string message, GodotScriptFunction function)
         {
-            string title = $"Create function {function.Name}({string.Join(", ", function.Parameters)}) in {function.Script.Split('/')[^1]}";
-            return new EditorFix(title, "a function a signal is connected to", range, string.Empty)
+            Words title = AssistWords.CreateFunctionIn(Words.Verbatim($"{function.Name}({string.Join(", ", function.Parameters)})"), Words.Verbatim(function.Script.Split('/')[^1]));
+            return new EditorFix(title, AssistWords.SignalsFunction, range, string.Empty)
             {
                 Again = _ => Now(message, range) is ({ } current, _, { Function: { } again }) && again.Script == function.Script && again.Name == function.Name
                     && again.Parameters.SequenceEqual(function.Parameters) ? FunctionFix(current, message, function) : null,
@@ -98,27 +98,28 @@ internal sealed partial class CSharpAssist
 
         EditorFix DefineFix(TextRange range, string message, GodotDefine define)
         {
-            string title = define.Kind switch
+            Words name = Words.Verbatim(define.Name);
+            Words title = define.Kind switch
             {
-                GodotStringKind.Action => $"Add input action '{define.Name}' to project.godot…",
-                GodotStringKind.Autoload => $"Add autoload '{define.Name}' of {define.Value} to project.godot…",
-                _ => $"Add group '{define.Name}' to {define.NodeName} in {define.File.Split('/')[^1]}…",
+                GodotStringKind.Action => AssistWords.AddInputAction(name),
+                GodotStringKind.Autoload => AssistWords.AddAutoload(name, Words.Verbatim(define.Value ?? string.Empty)),
+                _ => AssistWords.AddGroup(name, Words.Verbatim(define.NodeName ?? string.Empty), Words.Verbatim(define.File.Split('/')[^1])),
             };
-            return new EditorFix(title, $"a {GodotChecks.What(define.Kind).English} the Godot project lacks", range, string.Empty)
+            return new EditorFix(title, AssistWords.GodotLacks(define.Kind.ToString()), range, string.Empty)
             {
                 Again = _ => Now(message, range) is ({ } current, _, { } offer) && offer.Defines.Contains(define) ? DefineFix(current, message, define) : null,
-                Confirms = new FixConfirmed(() => DefineQuestionAsync(file, define), "Add", _ => DefineAsync(file, define)),
+                Confirms = new FixConfirmed(() => DefineQuestionAsync(file, define), AssistWords.Add, _ => DefineAsync(file, define)),
             };
         }
     }
 
     /// <summary>A member made, or a GetNode call's type changed, in a script's code by Passenger's extension, as one command:
     /// through the file's editor where it is open, else as the server read it.</summary>
-    private async Task<RefactorOutcome> MakeGodotAsync(string title, GodotFixRequest make, string done, Patience? patience)
+    private async Task<RefactorOutcome> MakeGodotAsync(Words title, GodotFixRequest make, Words done, Patience? patience)
     {
         if (context.CSharp is not { } csharp)
         {
-            return RefactorOutcome.Refused($"{title} was not applied: {Refusals.CSharpNotRunning}");
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, Refusals.CSharpNotRunning));
         }
         RefactorOutcome made = context.Editors.Documents.FirstOrDefault(d => PathNames.Same(d.Path, PathNames.Canonical(make.Path))) is { } open && csharp.For(open) is { Lsp: not null }
             ? await actions.MakeAsync(title, open, 0, _ => csharp.GodotFixAsync(make, CancellationToken.None), _ => done, patience)
@@ -132,11 +133,11 @@ internal sealed partial class CSharpAssist
 
     /// <summary>A GDScript's function made last in its script, as one command, in its text as the editor has it when open;
     /// refused once the script declares it.</summary>
-    private async Task<RefactorOutcome> MakeFunctionAsync(OpenDocument file, string title, GodotScriptFunction function)
+    private async Task<RefactorOutcome> MakeFunctionAsync(OpenDocument file, Words title, GodotScriptFunction function)
     {
         if (context.GodotOf(file.Path) is not (_, { } folder) || GodotResPaths.FileOf(folder, function.Script) is not { } path)
         {
-            return RefactorOutcome.Refused($"{title} was not applied: {function.Script} is not of the open folder's Godot project");
+            return RefactorOutcome.Refused(Refusals.NotApplied(title, AssistWords.NotOfGodotProject(Words.Verbatim(function.Script))));
         }
         string shown = Path.GetFileName(path);
         if (await actions.ApplyFileChangesAsync(title, [new XamlFileChange(path, now => GodotScriptDeclarations.Read(now).Member(GodotScriptKind.Function, function.Name) is null
@@ -144,12 +145,12 @@ internal sealed partial class CSharpAssist
         {
             return RefactorOutcome.Refused(refused);
         }
-        return new RefactorOutcome($"Created {function.Name} in {shown}", null, [new RefactoredFile(path, RefactoredChange.Changed, [])], []);
+        return new RefactorOutcome(AssistWords.CreatedIn(Words.Verbatim(function.Name), Words.Verbatim(shown)), null, [new RefactoredFile(path, RefactoredChange.Changed, [])], []);
     }
 
     /// <summary>What a name's definition asks before it is written: where it goes and the line it writes, as the file now
     /// stands; null once the file defines it, or has no place for it.</summary>
-    private async Task<string?> DefineQuestionAsync(OpenDocument file, GodotDefine define)
+    private async Task<Words?> DefineQuestionAsync(OpenDocument file, GodotDefine define)
     {
         if (await DefinedAsync(file, define) is not ({ } path, { } was, _))
         {
@@ -157,8 +158,9 @@ internal sealed partial class CSharpAssist
         }
         string line = define.Kind == GodotStringKind.Group ? GodotWrites.GroupLine(was, Start(was, define) ?? 0, define.Name) ?? string.Empty
             : $"{GodotWrites.SettingKey(define.Name)}={SettingValue(define, GodotWrites.NewlineOf(was))}";
-        string where = define.Kind == GodotStringKind.Group ? $"{define.NodeName}'s header in {Path.GetFileName(path)}" : $"project.godot's [{define.Section}]";
-        return $"{where} becomes:\n\n{line.Replace("\r\n", "\n", StringComparison.Ordinal)}";
+        Words where = define.Kind == GodotStringKind.Group ? AssistWords.NodeHeaderIn(Words.Verbatim(define.NodeName ?? string.Empty), Words.Verbatim(Path.GetFileName(path)))
+            : AssistWords.ProjectSection(Words.Verbatim(define.Section ?? string.Empty));
+        return AssistWords.Becomes(where, Words.Verbatim(line.Replace("\r\n", "\n", StringComparison.Ordinal)));
     }
 
     /// <summary>A name defined where Godot looks for it, as one command: project.godot's setting, or the node's group in its
@@ -167,16 +169,17 @@ internal sealed partial class CSharpAssist
     {
         if (await DefinedAsync(file, define) is not ({ } path, _, _))
         {
-            return RefactorOutcome.Refused($"'{define.Name}' was not added: {define.File.Split('/')[^1]} defines it already, or has no place for it");
+            return RefactorOutcome.Refused(AssistWords.NotAddedDefined(Words.Verbatim(define.Name), Words.Verbatim(define.File.Split('/')[^1])));
         }
-        string title = $"Add {GodotChecks.What(define.Kind).English} '{define.Name}'";
+        Words title = AssistWords.AddDefine(GodotChecks.What(define.Kind), Words.Verbatim(define.Name));
         if (await actions.ApplyFileChangesAsync(title, [new XamlFileChange(path, now => Written(now, define) is { } then && then != now ? [TextEdit.Between(now, then)] : [])]) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
         context.CSharp?.For(file)?.RefreshDiagnostics();
-        string where = define.Kind == GodotStringKind.Group ? $"{define.NodeName} in {Path.GetFileName(path)}" : $"project.godot's [{define.Section}]";
-        return new RefactorOutcome($"Added {GodotChecks.What(define.Kind).English} '{define.Name}' to {where}", null, [new RefactoredFile(path, RefactoredChange.Changed, [])], []);
+        Words where = define.Kind == GodotStringKind.Group ? AssistWords.NodeIn(Words.Verbatim(define.NodeName ?? string.Empty), Words.Verbatim(Path.GetFileName(path)))
+            : AssistWords.ProjectSection(Words.Verbatim(define.Section ?? string.Empty));
+        return new RefactorOutcome(AssistWords.AddedDefine(GodotChecks.What(define.Kind), Words.Verbatim(define.Name), where), null, [new RefactoredFile(path, RefactoredChange.Changed, [])], []);
     }
 
     /// <summary>The file a definition is written in, its text as the editor has it when open, and the text it becomes; null

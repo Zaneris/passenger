@@ -18,7 +18,7 @@ internal sealed partial class CodeActions
 {
     public async Task ChangeSignature()
     {
-        const string name = "Change Signature";
+        Words name = ActionTitles.ChangeSignature.TrimmedEnd('…');
         if (await DescribeAsync<Signature>(name, Handlers.DescribeSignature) is not ({ } signature, { } document, { } caret))
         {
             return;
@@ -37,7 +37,7 @@ internal sealed partial class CodeActions
 
     public async Task ExtractInterface()
     {
-        const string name = "Extract Interface";
+        Words name = ActionTitles.ExtractInterface.TrimmedEnd('…');
         if (await DescribeAsync<InterfaceSource>(name, Handlers.DescribeInterface) is not ({ } source, { } document, { } caret))
         {
             return;
@@ -57,7 +57,7 @@ internal sealed partial class CodeActions
     /// <summary>Move on a type: a list of where it can go, then the dialog of the one chosen.</summary>
     public async Task Move()
     {
-        const string name = "Move";
+        Words name = ActionTitles.Move.TrimmedEnd('…');
         if (await DescribeAsync<TypeSource>(name, Handlers.DescribeType) is not ({ } type, { } document, { } caret))
         {
             return;
@@ -98,7 +98,7 @@ internal sealed partial class CodeActions
     /// one at the caret).</summary>
     public async Task MoveMembers(bool up)
     {
-        string name = up ? "Pull Members Up" : "Push Members Down";
+        Words name = (up ? ActionTitles.PullMembersUp : ActionTitles.PushMembersDown).TrimmedEnd('…');
         if (await DescribeAsync<Hierarchy>(name, Handlers.DescribeHierarchy) is not ({ } hierarchy, { } document, { } caret))
         {
             return;
@@ -173,7 +173,7 @@ internal sealed partial class CodeActions
 
     /// <summary>What Passenger's extension says is at the caret for a refactoring, with the file and the caret followed from
     /// now; null, said in the status bar, when the server cannot be asked.</summary>
-    private async Task<(T? Found, OpenDocument? Document, FollowedCaret? Caret)> DescribeAsync<T>(string name, string handler) where T : class
+    private async Task<(T? Found, OpenDocument? Document, FollowedCaret? Caret)> DescribeAsync<T>(Words name, string handler) where T : class
     {
         if (context.Ask(name) is not { } lsp || context.Editors.Active is not { } document)
         {

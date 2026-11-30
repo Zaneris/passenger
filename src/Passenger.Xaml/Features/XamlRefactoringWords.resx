@@ -49,7 +49,7 @@
     <comment>Why an element cannot be renamed so: {name} is the new name, the class's own.</comment>
   </data>
   <data name="NamesMemberAlready" xml:space="preserve">
-    <value>''{name}'' names {kind, select, property {a property} field {a field} method {a method} event {a event} other {a constructor}} of {type} already</value>
+    <value>''{name}'' names {kind, select, property {a property} field {a field} method {a method} event {an event} other {a constructor}} of {type} already</value>
     <comment>Why an element cannot be renamed so: {name} is the new name, which a member of the code-behind's class {type} has; {kind} is that member's kind.</comment>
   </data>
   <data name="ToolkitMakesNoProperty" xml:space="preserve">

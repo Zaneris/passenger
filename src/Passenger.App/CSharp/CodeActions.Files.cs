@@ -362,8 +362,7 @@ internal sealed partial class CodeActions
         Words? failed;
         try
         {
-            // dotnet format's own words, as the window's run of it says them.
-            failed = await run(files, kind == Tidying.Reformat, cancel) is { } ran ? Words.Verbatim(ran) : null;
+            failed = await run(files, kind == Tidying.Reformat, cancel);
         }
         finally
         {

@@ -159,7 +159,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             if (named.Add(declared.Name) && (spot == GodotShaderSpot.Body || declared.Kind is not (GodotShaderDeclared.Parameter or GodotShaderDeclared.Local)))
             {
-                Add(declared.Name, ItemKind(declared.Kind), declared.Type ?? Words(declared.Kind), declared.Written, 0);
+                Add(declared.Name, ItemKind(declared.Kind), declared.Type ?? KindWord(declared.Kind), declared.Written, 0);
             }
         }
         if (type is not null)
@@ -168,7 +168,8 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             {
                 if (named.Add(builtIn.Name))
                 {
-                    Add(builtIn.Name, builtIn.Constant ? CompletionItemKind.Constant : CompletionItemKind.Variable, builtIn.Type, Said(builtIn, scope, type), 1);
+                    Add(builtIn.Name, builtIn.Constant ? CompletionItemKind.Constant : CompletionItemKind.Variable, builtIn.Type,
+                        $"{Written(builtIn)}\n{Said(builtIn, scope, Words.Verbatim(type)).Shown}", 1);
                 }
             }
             if (spot == GodotShaderSpot.Body && function is not null)
@@ -215,23 +216,26 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
     };
 
     /// <summary>What a declaration is, as words.</summary>
-    private static string Words(GodotShaderDeclared kind) => kind switch
+    private static string KindWord(GodotShaderDeclared kind) => kind switch
     {
         GodotShaderDeclared.Define => "define",
         GodotShaderDeclared.Struct => "struct",
         _ => kind.ToString().ToLowerInvariant(),
     };
 
-    /// <summary>What a built-in is, as the card says it.</summary>
-    private static string Said(GodotShaderBuiltIn builtIn, string scope, string type)
+    /// <summary>A built-in as the shading language declares it.</summary>
+    private static string Written(GodotShaderBuiltIn builtIn) => $"{(builtIn.Constant ? "const " : string.Empty)}{builtIn.Type} {builtIn.Name}";
+
+    /// <summary>What a built-in is, as the card says it under its declaration.</summary>
+    private static Words Said(GodotShaderBuiltIn builtIn, string scope, Words type)
     {
-        string where = scope switch
+        string read = builtIn.Constant || scope == GodotShaderTable.Constants ? "only" : "written";
+        return scope switch
         {
-            GodotShaderTable.Global => $"A built-in of every processor function of {type} shaders",
-            GodotShaderTable.Constants => $"A constant of {type} shaders",
-            _ => $"A built-in of {type} shaders' {scope}()",
+            GodotShaderTable.Global => AssistWords.ShaderGlobalBuiltIn(type, read),
+            GodotShaderTable.Constants => AssistWords.ShaderConstant(type),
+            _ => AssistWords.ShaderStageBuiltIn(type, Words.Verbatim(scope), read),
         };
-        return $"{(builtIn.Constant ? "const " : string.Empty)}{builtIn.Type} {builtIn.Name}\n{where}{(builtIn.Constant || scope == GodotShaderTable.Constants ? ", read only" : ", read and written")}";
     }
 
     /// <summary>The name, or the include's path, in place of what was typed from <paramref name="start"/> and the rest of
@@ -255,7 +259,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), item.Label)], SelectionSet.Single(start + item.Label.Length));
     }
 
-    public override string? Describe(CompletionItem item) => described.GetValueOrDefault(item);
+    public override Words? Describe(CompletionItem item) => described.GetValueOrDefault(item) is { } said ? Words.Verbatim(said) : null;
 
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
     {
@@ -274,38 +278,37 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         switch (name.Kind)
         {
             case GodotShaderNameKind.BuiltIn when name.BuiltIn is { } builtIn:
-                string[] said = Said(builtIn, name.Scope ?? string.Empty, shader.Type ?? "these").Split('\n');
-                card.AddCode(said[0], Languages.Language.GodotShader);
-                card.AddText(said[1]);
+                card.AddCode(Words.Verbatim(Written(builtIn)), Languages.Language.GodotShader);
+                card.AddText(Said(builtIn, name.Scope ?? string.Empty, shader.Type is { } typed ? Words.Verbatim(typed) : AssistWords.TheseShaders));
                 break;
             case GodotShaderNameKind.StageFunction or GodotShaderNameKind.Function:
-                card.AddCode(string.Join('\n', name.Calls.Select(c => c.Signature).Distinct().Take(8)), Languages.Language.GodotShader);
-                card.AddText(name.Kind == GodotShaderNameKind.StageFunction ? $"A function {shader.Type} shaders' {name.Scope}() may call" : "A built-in function of Godot's shading language");
+                card.AddCode(Words.Verbatim(string.Join('\n', name.Calls.Select(c => c.Signature).Distinct().Take(8))), Languages.Language.GodotShader);
+                card.AddText(name.Kind == GodotShaderNameKind.StageFunction ? AssistWords.ShaderStageFunction(Words.Verbatim(shader.Type ?? string.Empty), Words.Verbatim(name.Scope ?? string.Empty))
+                    : AssistWords.ShaderBuiltInFunction);
                 break;
             case GodotShaderNameKind.RenderMode:
-                card.AddCode($"render_mode {name.Name};", Languages.Language.GodotShader);
-                card.AddText($"A render mode of {shader.Type} shaders");
+                card.AddCode(Words.Verbatim($"render_mode {name.Name};"), Languages.Language.GodotShader);
+                card.AddText(AssistWords.ShaderRenderMode(Words.Verbatim(shader.Type ?? string.Empty)));
                 break;
             case GodotShaderNameKind.StencilMode:
-                card.AddCode($"stencil_mode {name.Name};", Languages.Language.GodotShader);
-                card.AddText($"A stencil mode of {shader.Type} shaders");
+                card.AddCode(Words.Verbatim($"stencil_mode {name.Name};"), Languages.Language.GodotShader);
+                card.AddText(AssistWords.ShaderStencilMode(Words.Verbatim(shader.Type ?? string.Empty)));
                 break;
             case GodotShaderNameKind.Hint:
-                card.AddText($"A uniform hint of Godot's shading language");
+                card.AddText(AssistWords.ShaderUniformHint);
                 break;
             case GodotShaderNameKind.Declared when name.Declaration is { } declaration:
-                card.AddCode(declaration.Written, Languages.Language.GodotShader);
+                card.AddCode(Words.Verbatim(declaration.Written), Languages.Language.GodotShader);
                 string where = name.Include ?? shader.Res ?? Path.GetFileName(shader.Path);
                 if (declaration.Kind == GodotShaderDeclared.Uniform)
                 {
                     GodotShaderUniform? uniform = scene is null ? shader.Shaders?.UniformOf(document, declaration.Name)
                         : shader.Res is { } res ? shader.Shaders?.ShaderChecker.UniformOf(res, declaration.Name) : null;
-                    card.AddText(uniform is { } read
-                        ? $"A uniform of {where}, which Godot reads as {read.Described.English}" : $"A uniform of {where}");
+                    card.AddText(uniform is { } read ? AssistWords.ShaderUniformReadAs(Words.Verbatim(where), read.Described) : AssistWords.ShaderUniformOf(Words.Verbatim(where)));
                 }
                 else if (name.Include is { } include)
                 {
-                    card.AddText($"Declared in {include}");
+                    card.AddText(AssistWords.DeclaredIn(Words.Verbatim(include)));
                 }
                 break;
         }
@@ -330,7 +333,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             string res = GodotResPaths.Resolved(include.Path, shader.Res ?? string.Empty);
             return shader.Scenes?.FileOf(res) is { } file && File.Exists(file)
                 ? new Declared([new LspLocation(DocumentUris.FromPath(file), new LspRange(new LspPosition(0, 0), new LspPosition(0, 0)))], string.Empty)
-                : new Declared([], $"No file {res} is in the Godot project");
+                : new Declared([], AssistWords.NoFileInGodotProject(Words.Verbatim(res)));
         }
         GodotShaderTable table = await TableAsync(shader);
         if (GodotShaderNames.At(table, shader.Code, shader.Type, at, shader.Others) is not { Kind: GodotShaderNameKind.Declared, Declaration: { } declaration } name)
@@ -346,7 +349,8 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         int start = name.Include is null && scene is not null ? scene.Places[declaration.Start] : declaration.Start;
         return new Declared(Declared.Served([(path, TextSnapshot.From(text).GetPosition(start))], ServerPlaces.Texts(context.Editors)), Refusals.NoDeclaration)
         {
-            Names = [$"{Words(declaration.Kind)} {declaration.Name}{(name.Include is { } shown ? $" in {shown}" : string.Empty)}"],
+            Names = [name.Include is { } shown ? AssistWords.KindNameIn(Words.Verbatim(KindWord(declaration.Kind)), Words.Verbatim(declaration.Name), Words.Verbatim(shown))
+                : Words.Verbatim($"{KindWord(declaration.Kind)} {declaration.Name}")],
         };
     }
 
@@ -358,10 +362,10 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         }
         if (await UsesAsync(shown, offset) is not ({ } name, { } places))
         {
-            context.Say("No usages found");
+            context.Say(AssistWords.NoUsagesFound);
             return true;
         }
-        context.ShowUsages(name, places, inPopup ? offset : null);
+        context.ShowUsages(Words.Verbatim(name), places, inPopup ? offset : null);
         return true;
     }
 
@@ -390,7 +394,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             IReadOnlyList<GodotPlace> written = [.. uniforms.Where(u => u.Name == declaration.Name).SelectMany(u => u.Places)];
             GodotRead read = new(folder, scenes, new GodotCodeRequest(document.Path, [], [], [], []), GodotCodeFound.None);
             places.AddRange(await csharp.KindUsesAsync(new CSharpAssist.KindNamed(read, GodotStringKind.ShaderParameter, declaration.Name,
-                new GodotChecks.Candidates(uniforms, $"among the uniforms of {GodotDefinitions.Shown(owner)}", whole), written)));
+                new GodotChecks.Candidates(uniforms, AssistWords.AmongUniformsOf(Words.Verbatim(GodotDefinitions.Shown(owner))), whole), written)));
         }
         else
         {
@@ -411,7 +415,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
     {
         TextSnapshot snapshot = TextSnapshot.From(text);
         return [.. GodotShaderCode.Read(text).Declarations.Where(d => d.Kind is not (GodotShaderDeclared.Parameter or GodotShaderDeclared.Local))
-            .OrderBy(d => d.Start).Select(d => (d.Written, Words(d.Kind), snapshot.GetLineFromOffset(d.Start) + 1))];
+            .OrderBy(d => d.Start).Select(d => (d.Written, KindWord(d.Kind), snapshot.GetLineFromOffset(d.Start) + 1))];
     }
 
     /// <summary>Where a text writes a name as a name, as places for the Find window; for a parameter or local only within

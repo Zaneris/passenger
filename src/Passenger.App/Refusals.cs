@@ -362,7 +362,7 @@ public static partial class Refusals
 
     /// <summary>A source generator's code copied to read (<see cref="CSharp.GeneratedCode"/>), which the C# language server
     /// holds no file of, with what made it and for which project where known (<see cref="CSharp.GeneratedCode.OriginOf"/>).</summary>
-    public static Words Generated(string name, string? origin = null) => origin is null ? GeneratedCopy(name) : GeneratedCopyOf(name, origin);
+    public static Words Generated(string name, Words? origin = null) => origin is null ? GeneratedCopy(name) : GeneratedCopyOf(name, origin);
 
     /// <summary>A file of a language whose blocks are its indentation, a line of which a conversion could move to another block
     /// or leave the file refused.</summary>

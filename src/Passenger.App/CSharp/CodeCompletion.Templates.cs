@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages.CSharp;
 using Passenger.Text;
@@ -72,7 +73,7 @@ internal sealed partial class CodeCompletion
         IReadOnlyList<TextRange> found = editor.Highlights;
         int current = editor.CurrentHighlight;
         void Show(PostfixExpression shown) => editor.SetHighlights([new TextRange(shown.Start, shown.Text.Length)], -1);
-        ChoicePopup popup = new(template.SelectTitle, [.. target.Expressions.Select(e => new Choice(Shown(e.Text), string.Empty, e))]);
+        ChoicePopup popup = new(template.SelectTitle, [.. target.Expressions.Select(e => new Choice(Words.Verbatim(Shown(e.Text)), string.Empty, e))]);
         popup.Moved += (_, choice) =>
         {
             if (choice?.Value is PostfixExpression moved)
@@ -88,7 +89,7 @@ internal sealed partial class CodeCompletion
             }
             if (Editor != editor || editor.Document != document || document.Version != version)
             {
-                context.Say($".{template.Name} was not applied: the code it wraps was edited meanwhile");
+                context.Say(Refusals.NotApplied(Words.Verbatim("." + template.Name), AssistWords.WrappedCodeEditedMeanwhile));
                 return Task.CompletedTask;
             }
             Wrap(template, chosen, caret);

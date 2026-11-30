@@ -41,13 +41,13 @@ internal abstract class LanguageAssist
     }
 
     /// <summary>What the card beside the list says of one of the language's own items; null for none.</summary>
-    public virtual string? Describe(CompletionItem item) => null;
+    public virtual Words? Describe(CompletionItem item) => null;
 
     /// <summary>The card beside the list of one of the language's own items, added to <paramref name="card"/>: its words
     /// (<see cref="Describe(CompletionItem)"/>) unless the language says more; false for none.</summary>
     public virtual bool Describe(CompletionItem item, IHoverCard card)
     {
-        if (Describe(item) is not { Length: > 0 } words)
+        if (Describe(item) is not { IsEmpty: false } words)
         {
             return false;
         }
@@ -327,16 +327,16 @@ internal sealed record FilePreview(string File, string Named, PreviewKind Kind, 
 internal sealed record Declared(IReadOnlyList<LspLocation> Places, Words None)
 {
     /// <summary>The words each place's choice shows, in order; null where each is shown by its line of code.</summary>
-    public IReadOnlyList<string?>? Names { get; init; }
+    public IReadOnlyList<Words?>? Names { get; init; }
 
     /// <summary>What the places to choose from are called.</summary>
-    public string Title { get; init; } = "Declarations";
+    public Words Title { get; init; } = AssistWords.Declarations;
 
     /// <summary>A page that declares it in place of a file, which <see cref="None"/> names.</summary>
     public Uri? Page { get; init; }
 
     /// <summary>What to tell the person of places that are not quite what was asked for; null where they are.</summary>
-    public string? Note { get; init; }
+    public Words? Note { get; init; }
 
     /// <summary>Places in the editor's lines, as a language server names them (<see cref="ServerPlaces.ServerPositionOf"/>).</summary>
     public static IReadOnlyList<LspLocation> Served(IEnumerable<(string Path, TextPosition Position)> places, Func<string, TextSnapshot?> texts) =>

@@ -100,7 +100,7 @@ internal sealed partial class CodeCompletion
 
     /// <summary>The filters by the kind of member shown under the list's rows, by their names, while it shows.</summary>
     public IReadOnlyList<string> FilterNames => completion.IsVisible && completion.Filters.IsVisible
-        ? [.. MemberKindsOf.All.Where(k => completion.Filters.Offered.HasFlag(k)).Select(MemberKindsOf.Words)]
+        ? [.. MemberKindsOf.All.Where(k => completion.Filters.Offered.HasFlag(k)).Select(k => MemberKindsOf.Named(k).English)]
         : [];
 
     /// <summary>Turns a filter by the kind of member on or off, where the open list offers it; false where it does not.</summary>
@@ -110,7 +110,7 @@ internal sealed partial class CodeCompletion
     public Words? WhyNotFilter(MemberKinds kind) => completion.IsVisible && completion.Filters.IsVisible && completion.Filters.Offered.HasFlag(kind) ? null : Refusals.NoMembersListed;
 
     /// <summary>The filter of the kind of member it names.</summary>
-    public Avalonia.Controls.Primitives.ToggleButton Filter(string named) => completion.Filters.Of(MemberKindsOf.All.Single(k => MemberKindsOf.Words(k) == named));
+    public Avalonia.Controls.Primitives.ToggleButton Filter(string named) => completion.Filters.Of(MemberKindsOf.All.Single(k => MemberKindsOf.Named(k).English == named));
 
     /// <summary>What was typed of the name the completion list shows its rows for, while it shows.</summary>
     public string? NarrowedBy => completion.IsVisible ? filtered?.Typed : null;
@@ -453,7 +453,7 @@ internal sealed partial class CodeCompletion
                 if (fits.Expected is not { } expected || fit.Length == 0)
                 {
                     Close();
-                    context.Say(fits.Expected is { } type ? Refusals.NothingFits(type) : Refusals.NoTypeExpected);
+                    context.Say(fits.Expected is { } type ? Refusals.NothingFits(Words.Verbatim(type)) : Refusals.NoTypeExpected);
                     return;
                 }
                 Made(lsp, list, [fit], null, null, asked, caret, incomplete: false, before: null, fitting: true);
@@ -464,7 +464,7 @@ internal sealed partial class CodeCompletion
             }
             catch (LanguageServerFailed failed)
             {
-                context.Failed("Smart Type Completion", failed);
+                context.Failed(ActionTitles.SmartTypeCompletion, failed);
             }
             finally
             {
@@ -1028,7 +1028,7 @@ internal sealed partial class CodeCompletion
         Editor.ApplyEdits(fitted, lands ? SelectionSet.Single(landing) : null);
         if (item.Command is { } command)
         {
-            context.Say(CodeActions.NotRun(item.Label, command));
+            context.Say(CodeActions.NotRun(Words.Verbatim(item.Label), command));
         }
         // Chosen by Enter, Tab or a click: a commit character typed is what follows the name.
         if (CallsMethods && end is null && lands && item.Kind == CompletionItemKind.Method && item.InsertTextFormat != InsertTextFormat.Snippet
@@ -1126,7 +1126,7 @@ internal sealed partial class CodeCompletion
         }
         if (asked.Map([made]) is not [TextEdit placed])
         {
-            context.Say("The completion was not inserted: the code it changes was edited meanwhile");
+            context.Say(AssistWords.CompletionNotInserted);
             return;
         }
         Editor.ApplyEdits([placed], SelectionSet.Single(placed.Start + into));

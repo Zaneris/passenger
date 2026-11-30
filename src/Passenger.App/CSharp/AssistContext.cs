@@ -218,7 +218,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>dotnet format over C# files (canonical paths), whitespace alone or everything it fixes, as the window runs it
     /// for the open folder: null once it ran, else why not.</summary>
-    public Func<IReadOnlyList<string>, bool, CancellationToken, Task<string?>>? DotnetFormat { get; set; }
+    public Func<IReadOnlyList<string>, bool, CancellationToken, Task<Words?>>? DotnetFormat { get; set; }
 
     /// <summary>A change the window makes of a server's edit, run in a <see cref="Patience"/>: made again once the server has
     /// read the files not open written a moment before it was asked (by Undo, another change, another program), what it
@@ -263,7 +263,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>Find Usages' answer, for the Find window, or Show Usages' for its popup at an offset: what was searched for,
     /// where it is used, and what the answer went without, when it did.</summary>
-    public void ShowUsages(string title, IReadOnlyList<LspLocation> usages, int? popupAt, string? note = null) =>
+    public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null) =>
         UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt));
 
     /// <summary>How the window runs a change of files beyond the open ones (<see cref="ChangeFilesAsync"/>).</summary>

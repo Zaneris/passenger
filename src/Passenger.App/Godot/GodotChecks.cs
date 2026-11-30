@@ -1499,7 +1499,7 @@ internal static class GodotChecks
     }
 
     /// <summary>A type or node's kind with English's indefinite article, chosen by its English's first letter.</summary>
-    private static Words Article(Words name) =>
+    internal static Words Article(Words name) =>
         GodotWording.Indefinite(name.English.Length > 0 && "AEIOU".Contains(char.ToUpperInvariant(name.English[0])) ? "true" : "false", name);
 
     /// <summary>Where a node is written in a scene, as its words name it: the scene's file and the line its section starts on.</summary>

@@ -1,5 +1,6 @@
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.CSharp;
@@ -30,15 +31,15 @@ internal sealed class LinkAssist(AssistContext context) : LanguageAssist
             return false;
         }
         cancel.ThrowIfCancellationRequested();
-        card.AddText(target switch
+        card.AddText(Words.Verbatim(target switch
         {
             WebLink web => web.Address.AbsoluteUri,
             ProgramFileLink file => file.Path,
             _ => string.Empty,
-        });
+        }));
         if (context.FollowKeys() is { } keys)
         {
-            card.AddText($"Go to Declaration ({keys}) opens it");
+            card.AddText(AssistWords.DeclarationOpensIt(Words.Verbatim(keys)));
         }
         return true;
     }

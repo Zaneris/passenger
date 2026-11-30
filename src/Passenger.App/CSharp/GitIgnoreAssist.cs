@@ -24,7 +24,7 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
     public Func<Git?>? Repository { get; set; }
 
     /// <summary>The words each item's card says, by the item.</summary>
-    private readonly Dictionary<CompletionItem, string> described = [];
+    private readonly Dictionary<CompletionItem, Words> described = [];
 
     /// <summary>Whether a file is a .gitignore of the repository's, which git reads.</summary>
     internal static bool IsGitIgnore(string path) => Language.ForPath(path) == Language.Ignore && Path.GetFileName(path) == Git.IgnoreFileName;
@@ -58,18 +58,18 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
             completion.Close();
             return true;
         }
-        List<(CompletionItem Item, string Said)> items = [];
+        List<(CompletionItem Item, Words Said)> items = [];
         foreach (string path in reading.Untracked.OrderBy(p => p.EndsWith('/') ? 0 : 1).ThenBy(p => p, StringComparer.Ordinal))
         {
             bool folder = path.EndsWith('/');
-            items.Add((Item(path, folder ? CompletionItemKind.Folder : CompletionItemKind.File, folder ? "untracked folder" : "untracked file", items.Count),
-                $"{path}: untracked, which git does not ignore yet"));
+            items.Add((Item(path, folder ? CompletionItemKind.Folder : CompletionItemKind.File, (folder ? AssistWords.UntrackedFolder : AssistWords.UntrackedFile).Shown, items.Count),
+                AssistWords.UntrackedNotIgnored(Words.Verbatim(path))));
         }
         foreach (IGrouping<string, string> kind in reading.Untracked.Where(p => !p.EndsWith('/')).GroupBy(p => Path.GetExtension(p).ToLowerInvariant())
             .Where(g => g.Key.Length > 1).OrderByDescending(g => g.Count()))
         {
-            items.Add((Item("*" + kind.Key, CompletionItemKind.File, Plural.Of(kind.Count(), "untracked file"), items.Count),
-                $"*{kind.Key}: every {kind.Key} file under this folder, {Plural.Of(kind.Count(), "untracked one")} here now"));
+            items.Add((Item("*" + kind.Key, CompletionItemKind.File, AssistWords.UntrackedFiles(kind.Count()).Shown, items.Count),
+                AssistWords.EveryExtensionFile(Words.Verbatim("*" + kind.Key), Words.Verbatim(kind.Key), kind.Count())));
         }
         if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
         {
@@ -81,7 +81,7 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
             return true;
         }
         described.Clear();
-        foreach ((CompletionItem item, string said) in items)
+        foreach ((CompletionItem item, Words said) in items)
         {
             described[item] = said;
         }
@@ -98,7 +98,7 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
         context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), item.Label)], SelectionSet.Single(start + item.Label.Length));
     }
 
-    public override string? Describe(CompletionItem item) => described.GetValueOrDefault(item);
+    public override Words? Describe(CompletionItem item) => described.GetValueOrDefault(item);
 
     /// <summary>What a line ignores or keeps in the working tree, as git answers, as the file stands on disk.</summary>
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
@@ -116,36 +116,36 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
         }
         IgnoreReading? reading = document.IsModified ? null : await git.IgnoreReadingAsync(document.Path);
         cancel.ThrowIfCancellationRequested();
-        card.AddCode(written, Language.Ignore);
-        card.AddText(reading is null ? "Git reads the file as saved: save it to see what this line ignores" : string.Join('\n', Said(written, reading.Of(line + 1))));
+        card.AddCode(Words.Verbatim(written), Language.Ignore);
+        card.AddText(reading is null ? AssistWords.GitReadsAsSaved : Said(written, reading.Of(line + 1)).Aggregate(Clauses.Below));
         return true;
     }
 
     /// <summary>What a line does in the working tree, as git answers, line by line of the card.</summary>
-    internal static IReadOnlyList<string> Said(string written, IgnoreLineAnswer? answer)
+    internal static IReadOnlyList<Words> Said(string written, IgnoreLineAnswer? answer)
     {
         bool keeps = written.StartsWith('!');
-        List<string> said = [];
+        List<Words> said = [];
         if (answer is { Decides.Count: > 0 } decided)
         {
-            said.Add($"{(keeps ? "Keeps" : "Ignores")} {Plural.Of(decided.Decides.Count, "path")} here: {Named(decided.Decides)}");
+            said.Add(AssistWords.DecidesPaths(keeps ? "keeps" : "ignores", decided.Decides.Count, Named(decided.Decides)));
         }
         else if (answer?.UndoneBy is { } undone)
         {
-            said.Add($"Ignores nothing: line {undone} takes back everything it ignores");
+            said.Add(AssistWords.IgnoresNothingTakenBack(Words.Verbatim(undone.ToString(System.Globalization.CultureInfo.InvariantCulture))));
         }
         else
         {
-            said.Add(keeps ? "Keeps nothing in the working tree" : "Ignores nothing in the working tree");
+            said.Add(keeps ? AssistWords.KeepsNothingInTree : AssistWords.IgnoresNothingInTree);
         }
         if (answer is { Tracked.Count: > 0 } tracked)
         {
-            said.Add($"Matches {Plural.Of(tracked.Tracked.Count, "tracked file")}, which git never ignores: {Named(tracked.Tracked)}");
+            said.Add(AssistWords.MatchesTracked(tracked.Tracked.Count, Named(tracked.Tracked)));
         }
         return said;
 
-        static string Named(IReadOnlyList<string> paths) =>
-            Plural.Listed([.. paths.Take(MostNamed), .. paths.Count > MostNamed ? [$"{paths.Count - MostNamed} more"] : Array.Empty<string>()]);
+        static Words Named(IReadOnlyList<string> paths) =>
+            Plural.Listed([.. Words.Names(paths.Take(MostNamed)), .. paths.Count > MostNamed ? [AssistWords.MoreCount(paths.Count - MostNamed)] : Array.Empty<Words>()]);
     }
 
     /// <summary>Where a path or pattern put at an offset goes: the line's pattern, after any <c>!</c> and leading <c>/</c>;
