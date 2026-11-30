@@ -139,7 +139,7 @@ public partial class MainWindow
         {
             using CommandHistory.Recording recording = Editors.Commands.RecordWrites($"New Project {Path.GetFileNameWithoutExtension(made.Projects[0])}");
             string? wrote = TemplateWrote(made, recording);
-            string? unrestored = made.Central.Count > 0 ? await CentralizeAsync(made, recording) : made.Unrestored;
+            string? unrestored = made.Central.Count > 0 ? await CentralizeAsync(made, recording) : made.Unrestored?.Shown;
             if (await AddEachAsync(made.Projects, (file, project) => SolutionEdits.AddProject(file, into, project), Path.GetFileNameWithoutExtension, recording,
                 projects: true, besides: wrote) is not { } last)
             {
@@ -268,7 +268,7 @@ public partial class MainWindow
     private async Task OpenNewSolutionAsync(string solution, CreatedProjects made)
     {
         IReadOnlyList<string> projects = made.Projects;
-        string? unrestored = made.Central.Count > 0 ? await CentralizeAsync(made, null) : made.Unrestored;
+        string? unrestored = made.Central.Count > 0 ? await CentralizeAsync(made, null) : made.Unrestored?.Shown;
         List<string> refused = [.. projects.Select(project => Change(() => SolutionEdits.AddProject(solution, null, project), Path.GetFileNameWithoutExtension(solution)))
             .OfType<string>().Where(problem => !problem.EndsWith("is already in the solution", StringComparison.Ordinal))];
         if (unrestored is not null)

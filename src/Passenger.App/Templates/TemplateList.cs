@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Templates;
 
@@ -13,7 +15,7 @@ internal static class TemplateList
     public const double Width = 280;
 
     /// <summary>How a dialog says its templates could not be read.</summary>
-    public static string Unread(Exception error) => $"The templates could not be read: {error.Message}";
+    public static Words Unread(Exception error) => TemplateWords.Unread(RefusedException.Of(error));
 
     /// <summary>A row's words: its name, trimmed to its room, and its detail at its right (where it comes from, "Not
     /// installed").</summary>
@@ -31,9 +33,9 @@ internal static class TemplateList
     public static Border Row(Control named) => new() { Padding = new Thickness(Gaps.Small), Child = named };
 
     /// <summary>Says why the dialog's work was refused or failed, or nothing.</summary>
-    public static void Fail(TextBlock problem, string? why)
+    public static void Fail(TextBlock problem, Words? why)
     {
-        problem.Text = why;
+        ShownWords.Set(problem, TextBlock.TextProperty, why);
         problem.IsVisible = why is not null;
     }
 

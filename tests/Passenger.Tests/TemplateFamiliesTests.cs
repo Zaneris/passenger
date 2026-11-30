@@ -178,7 +178,7 @@ public sealed class TemplateFamiliesTests : IDisposable
         adding.Close();
         window.Close();
 
-        static string Said(TemplateRow row) => row.Heading ?? row.Recent?.Name ?? row.Family!.Name;
+        static string Said(TemplateRow row) => row.Heading?.English ?? row.Recent?.Name ?? row.Family!.Name;
     }
 
     private void Unit_Test_shows_each_frameworks_options_keeps_a_value_set_where_the_next_Type_has_it_and_makes_that_kind_of_project()

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -9,6 +10,7 @@ using Passenger.App.Mobile;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Vcs;
 using Passenger.Workspace;
@@ -22,7 +24,7 @@ public sealed record ProjectTarget(string Solution, string? Folder, IReadOnlyLis
 
 /// <summary>A row of New Project's list: the heading over a group (Recent, All templates), a family, or under Recent one of
 /// a family's Types something was made from lately.</summary>
-public sealed record TemplateRow(string? Heading, TemplateFamily? Family = null, ProjectTemplate? Recent = null);
+public sealed record TemplateRow(Words? Heading, TemplateFamily? Family = null, ProjectTemplate? Recent = null);
 
 /// <summary>What Create made, canonical: New Solution's solution (null for Add New Project's), the projects, the folder it
 /// made them in, and how the first is to run, set up once it is open.</summary>
@@ -33,7 +35,7 @@ public sealed record CreatedProjects(string? Solution, IReadOnlyList<string> Pro
     public IReadOnlyList<(string Project, CentralPackages Central)> Central { get; init; } = [];
 
     /// <summary>Why the restore of what was made failed, in dotnet's words; null when it restored or is left to the window.</summary>
-    public string? Unrestored { get; init; }
+    public Words? Unrestored { get; init; }
 
     /// <summary>The files dotnet new wrote outside the folder Create made (a test template's global.json at the solution's
     /// folder), each with its text before, null for one it made.</summary>
@@ -75,7 +77,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// runs there and its global.json decides what it can make.</summary>
     private string readFrom;
     private readonly Passenger.Editor.Debounce followFolder;
-    private readonly TextBox search = Passenger.App.SearchBox.Of("Search templates");
+    private readonly TextBox search = Passenger.App.SearchBox.Of(TemplateWords.SearchTemplates);
     private readonly ListBox list;
     private readonly TextBlock loading;
     private readonly ComboBox typeChooser = new FormDropDown();
@@ -86,9 +88,9 @@ public sealed class NewProjectDialog : IdeWindow
     private readonly TextBox solutionName = new();
     private readonly TextBox projectName = new();
     private readonly TextBox directory = new();
-    private readonly CheckBox sameDirectory = new() { Content = "Put solution and project in the same directory" };
+    private readonly CheckBox sameDirectory = new() { [ShownWords.ContentProperty] = TemplateWords.SameDirectory };
     private readonly ComboBox format = new FormDropDown();
-    private readonly CheckBox createRepository = new() { Content = "Create Git repository" };
+    private readonly CheckBox createRepository = new() { [ShownWords.ContentProperty] = TemplateWords.CreateRepository };
 
     /// <summary>The files the repository is given, a check row each.</summary>
     private readonly FileChoice[] repositoryFiles;
@@ -128,7 +130,7 @@ public sealed class NewProjectDialog : IdeWindow
     private readonly Control offer;
     private readonly TextBlock offerText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock offerCommand = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap };
-    private readonly Button install = new() { Content = "Install", Classes = { StyleClasses.Primary }, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button install = new() { [ShownWords.ContentProperty] = TemplateWords.Install, Classes = { StyleClasses.Primary }, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly OutputView installOutput = new(toolbar: false) { Height = 220, IsVisible = false };
     private readonly ProgressBar bar = new() { IsIndeterminate = true, Width = 160 };
     private readonly TextBlock progress = new() { Classes = { StyleClasses.Muted }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -136,10 +138,10 @@ public sealed class NewProjectDialog : IdeWindow
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
 
     /// <summary>Copies the command the problem shown asks the person to run themselves, shown while there is one.</summary>
-    private readonly CopyButton copyCommand = new("Copy Command") { IsVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
-    private readonly Button create = DialogFooter.Default("Create");
+    private readonly CopyButton copyCommand = new(TemplateWords.CopyCommand) { IsVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
+    private readonly Button create = DialogFooter.Default(TemplateWords.Create);
     private readonly ComboBox setup = new FormDropDown();
-    private readonly ComboBoxItem[] setups = [.. Enum.GetValues<ProjectSetup>().Select(s => new ComboBoxItem { Content = SetupName(s) })];
+    private readonly ComboBoxItem[] setups = [.. Enum.GetValues<ProjectSetup>().Select(s => new ComboBoxItem { [ShownWords.ContentProperty] = SetupName(s) })];
     private readonly TextBlock setupNote = FormRows.Note();
     private readonly Button installSetup = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
     private readonly Control setupRow;
@@ -225,7 +227,7 @@ public sealed class NewProjectDialog : IdeWindow
         create.IsEnabled = false;
         FormRows.Scope(this);
         this.target = target;
-        Title = target is null ? "New Solution" : "New Project";
+        this[ShownWords.TitleProperty] = target is null ? TemplateWords.NewSolution : TemplateWords.NewProject;
         Width = DialogWidths.Workspace;
         Height = 640;
         MinWidth = 720;
@@ -249,7 +251,7 @@ public sealed class NewProjectDialog : IdeWindow
         };
         TypedText.Hear(search, () => Filter(searched: true));
         ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
-        loading = new TextBlock { Classes = { StyleClasses.Muted }, Text = "Loading templates…", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
+        loading = new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.LoadingTemplates, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
         DockPanel leftPanel = new();
         search.Margin = new Thickness(Gaps.Normal, Gaps.Normal, Gaps.Normal, Gaps.Small);
         DockPanel.SetDock(search, Dock.Top);
@@ -265,7 +267,7 @@ public sealed class NewProjectDialog : IdeWindow
                 ChooseType(chosen);
             }
         };
-        typeRow = Row("Type", typeChooser);
+        typeRow = Row(TemplateWords.TypeLabel, typeChooser);
 
         heading = new TextBlock { Classes = { StyleClasses.PageTitle } };
         description = new TextBlock { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
@@ -295,16 +297,16 @@ public sealed class NewProjectDialog : IdeWindow
         language.SelectionChanged += (_, _) => Retarget();
 
         StackPanel fields = new() { Spacing = FormRows.Between };
-        projectRow = Row("Project name", projectName);
+        projectRow = Row(TemplateWords.ProjectName, projectName);
         sameRow = Row(null, sameDirectory);
         if (target is null)
         {
             format.HorizontalAlignment = HorizontalAlignment.Left;
             formatNote.IsVisible = false;
-            formatRow = Row("Solution format", format, [formatNote]);
-            fields.Children.Add(Row("Solution name", solutionName));
+            formatRow = Row(TemplateWords.SolutionFormat, format, [formatNote]);
+            fields.Children.Add(Row(TemplateWords.SolutionName, solutionName));
             fields.Children.Add(projectRow);
-            fields.Children.Add(Row("Solution directory", folderRow, [where]));
+            fields.Children.Add(Row(TemplateWords.SolutionDirectory, folderRow, [where]));
             fields.Children.Add(sameRow);
             fields.Children.Add(formatRow);
             createRepository.IsChecked = repositoryWanted;
@@ -323,9 +325,9 @@ public sealed class NewProjectDialog : IdeWindow
         else
         {
             fields.Children.Add(projectRow);
-            fields.Children.Add(Row("Project directory", folderRow, [where]));
+            fields.Children.Add(Row(TemplateWords.ProjectDirectory, folderRow, [where]));
         }
-        languageRow = Row("Language", language);
+        languageRow = Row(TemplateWords.LanguageLabel, language);
         setup.ItemsSource = setups;
         setup.SelectionChanged += (_, _) =>
         {
@@ -335,12 +337,12 @@ public sealed class NewProjectDialog : IdeWindow
                 ShowSetup();
             }
         };
-        setupRow = Row("Set up", setup);
+        setupRow = Row(TemplateWords.SetUp, setup);
         frameworkNote.IsVisible = false;
         details = new StackPanel
         {
             Spacing = FormRows.Between,
-            Children = { Row("Target framework", framework, [frameworkNote]), languageRow, options.Panel, setupRow, Row(null, new StackPanel { Spacing = Gaps.Tight, Children = { setupNote, installSetup } }), options.Folded, Row(null, command) },
+            Children = { Row(TemplateWords.TargetFramework, framework, [frameworkNote]), languageRow, options.Panel, setupRow, Row(null, new StackPanel { Spacing = Gaps.Tight, Children = { setupNote, installSetup } }), options.Folded, Row(null, command) },
         };
         options.Changed += ShowCommand;
         install.Click += (_, _) => IdeErrors.Observe(InstallAsync());
@@ -436,7 +438,7 @@ public sealed class NewProjectDialog : IdeWindow
         }
         if (template is { Pack: { IsWorkload: true } pack } shown && pack.WhyNotFor(shown.Name) is null)
         {
-            offerCommand.Text = Offered(pack);
+            ShownWords.Set(offerCommand, TextBlock.TextProperty, Offered(pack));
         }
     }
 
@@ -691,7 +693,7 @@ public sealed class NewProjectDialog : IdeWindow
             }
             if (plan.Solution is not null && !template.IsSolution)
             {
-                progress.Text = $"Creating the solution {SolutionName}…";
+                Stage(TemplateWords.CreatingSolution(SolutionName));
                 if (!await MakeSolutionAsync(plan, writes, cancel.Token))
                 {
                     return;
@@ -711,20 +713,20 @@ public sealed class NewProjectDialog : IdeWindow
             }
             if (template.OwnProject)
             {
-                progress.Text = $"Writing {NameGiven} from Passenger's {template.Name}…";
+                Stage(TemplateWords.WritingOwn(NameGiven, template.Name));
                 if (await writes.During(() => WriteOwnAsync(plan.ProjectFolder, cancel.Token)) is { } unmade)
                 {
-                    await FailedAsync($"{NameGiven} could not be created: {unmade}", writes);
+                    await FailedAsync(TemplateWords.NotCreated(NameGiven, unmade), writes);
                     return;
                 }
             }
             else
             {
-                progress.Text = $"Creating {NameGiven} from {template.Name} (dotnet new {template.ShortName})…";
+                Stage(TemplateWords.CreatingFrom(NameGiven, template.Name, template.ShortName));
                 ChildResult made = await writes.During(() => RunAsync(Arguments(plan.ProjectFolder), plan.Root, cancel.Token));
                 if (!made.Succeeded)
                 {
-                    await FailedAsync($"{NameGiven} could not be created: {made.Said}", writes);
+                    await FailedAsync(TemplateWords.NotCreated(NameGiven, made.Worded), writes);
                     return;
                 }
             }
@@ -737,14 +739,14 @@ public sealed class NewProjectDialog : IdeWindow
             List<string> projects = ProjectsIn(plan.ProjectFolder);
             if (projects.Count == 0)
             {
-                await FailedAsync($"dotnet new {template.ShortName} made no project in {plan.ProjectFolder}", writes);
+                await FailedAsync(TemplateWords.MadeNoProject(template.ShortName, plan.ProjectFolder), writes);
                 return;
             }
             IReadOnlyList<string> takenOut = await writes.During(() => BackgroundWork.Run(() => DeveloperTools.TakeOut(plan.ProjectFolder), cancel.Token), plan.ProjectFolder);
             // The restore and the solution read the files once they hold what was taken out.
-            if (await Editors.EditorArea.LandedAsync(takenOut, said => progress.Text = said.Shown) is [(string unwritten, Exception notLanded), ..])
+            if (await Editors.EditorArea.LandedAsync(takenOut, Stage) is [(string unwritten, Exception notLanded), ..])
             {
-                await FailedAsync($"{NameGiven} could not be created: {CSharp.WorkspaceEdits.Unwritten(unwritten, notLanded)}", writes);
+                await FailedAsync(TemplateWords.NotCreated(NameGiven, CSharp.WorkspaceEdits.Unwritten(unwritten, notLanded)), writes);
                 return;
             }
             List<(string Project, CentralPackages Central)> central = [];
@@ -752,23 +754,23 @@ public sealed class NewProjectDialog : IdeWindow
             {
                 if (FileText.Load(project) is { } file && ProjectEdits.VersionedPackages(file.Text).Count > 0)
                 {
-                    progress.Text = $"Reading how {Path.GetFileNameWithoutExtension(project)}'s packages are managed…";
+                    Stage(TemplateWords.ReadingPackages(Path.GetFileNameWithoutExtension(project)));
                     if (await CentralPackages.OfAsync(project, null, cancel.Token) is { } managed)
                     {
                         central.Add((project, managed));
                     }
                 }
             }
-            string? unrestored = null;
+            Words? unrestored = null;
             if (central.Count == 0 && (Variant().SkipRestoreOption is not null || template.OwnProject))
             {
                 // The template's own restore, after the take-out.
                 foreach (string project in projects)
                 {
-                    progress.Text = $"Restoring {Path.GetFileNameWithoutExtension(project)}…";
+                    Stage(TemplateWords.Restoring(Path.GetFileNameWithoutExtension(project)));
                     if (await writes.During(() => ProjectTemplates.RestoreAsync(project, plan.Root, cancel.Token, windowsTargeting: template.WindowsOnly is not null), Path.Combine(Path.GetDirectoryName(project)!, "obj")) is { } said)
                     {
-                        unrestored ??= $"{Path.GetFileNameWithoutExtension(project)} did not restore: {said}";
+                        unrestored ??= TemplateWords.DidNotRestore(Path.GetFileNameWithoutExtension(project), said);
                     }
                 }
             }
@@ -779,7 +781,7 @@ public sealed class NewProjectDialog : IdeWindow
                 madeSolution = SolutionIn(plan.Root);
                 if (madeSolution is null)
                 {
-                    progress.Text = $"Creating the solution {SolutionName}…";
+                    Stage(TemplateWords.CreatingSolution(SolutionName));
                     if (!await MakeSolutionAsync(plan, writes, cancel.Token))
                     {
                         return;
@@ -807,7 +809,7 @@ public sealed class NewProjectDialog : IdeWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or TimeoutException)
         {
-            await FailedAsync($"{NameGiven} could not be created: {error.Message}", writes);
+            await FailedAsync(TemplateWords.NotCreated(NameGiven, Words.Verbatim(error.Message)), writes);
         }
         finally
         {
@@ -826,7 +828,7 @@ public sealed class NewProjectDialog : IdeWindow
         GodotFound found = (await godotFound)!;
         bool csharp = !ScriptGame;
         string name = NameGiven;
-        progress.Text = $"Writing the Godot game {name}…";
+        Stage(TemplateWords.WritingGame(name));
         IReadOnlyList<(string Path, string Text)> files = [.. GodotGames.Files(name, csharp, found.Version ?? string.Empty, Framework, found.Packages,
                 OwnsSolution(plan) ? Guid.NewGuid() : null)
             .Where(f => !ignored || f.Path != RepositoryFiles.NameOf(RepositoryFile.GitIgnore))];
@@ -849,19 +851,19 @@ public sealed class NewProjectDialog : IdeWindow
         }, cancel));
         if (unwritten is not null)
         {
-            await FailedAsync($"{name} could not be created: {unwritten}", writes);
+            await FailedAsync(TemplateWords.NotCreated(name, unwritten), writes);
             return null;
         }
         List<string> projects = [];
-        string? unrestored = null;
+        Words? unrestored = null;
         if (csharp)
         {
             string project = PathNames.Canonical(Path.Combine(folder, $"{name}.csproj"));
             projects.Add(project);
-            progress.Text = $"Restoring {name} from Godot {found.Version}'s own packages…";
+            Stage(TemplateWords.RestoringGame(name, found.Version ?? string.Empty));
             if (await writes.During(() => ProjectTemplates.RestoreAsync(project, plan.Root, cancel), folder) is { } said)
             {
-                unrestored = $"{name} did not restore: {said}";
+                unrestored = TemplateWords.DidNotRestore(name, said);
             }
         }
         return new CreatedProjects(plan.Solution is null ? null : PathNames.Canonical(plan.Solution), projects, PathNames.Canonical(folder), ProjectSetup.None)
@@ -882,22 +884,22 @@ public sealed class NewProjectDialog : IdeWindow
         }
         string root = PathNames.Canonical(plan.Root);
         RepositoryFile[] given = [.. repositoryFiles.Where(f => f.IsChosen).Select(f => f.File)];
-        string? failed = await writes.During(async () =>
+        Words? failed = await writes.During(async () =>
         {
             List<(RepositoryFile File, string Text)> texts = [];
             foreach (RepositoryFile file in given)
             {
-                progress.Text = $"Making {RepositoryFiles.NameOf(file)}…";
-                (string? text, string? why) = await RepositoryFiles.TextAsync(file, root, cancel, file == RepositoryFile.GitIgnore ? besides : null);
+                Stage(TemplateWords.Making(RepositoryFiles.NameOf(file)));
+                (string? text, Words? why) = await RepositoryFiles.TextAsync(file, root, cancel, file == RepositoryFile.GitIgnore ? besides : null);
                 if (text is null)
                 {
-                    return $"{RepositoryFiles.NameOf(file)} could not be made: {why}";
+                    return TemplateWords.FileNotMade(RepositoryFiles.NameOf(file), why!);
                 }
                 texts.Add((file, text));
             }
-            progress.Text = "Creating the Git repository…";
+            Stage(TemplateWords.CreatingRepository);
             GitResult init = await Git.InitAsync(root);
-            return init.Succeeded ? (await RepositoryFiles.WriteAsync(root, texts)).Why : $"No Git repository was created: {init.Message}";
+            return init.Succeeded ? (await RepositoryFiles.WriteAsync(root, texts)).Why : Passenger.App.Vcs.VcsWords.NoRepositoryCreated(init.Said);
         }, plan.Root);
         if (failed is not null)
         {
@@ -917,8 +919,8 @@ public sealed class NewProjectDialog : IdeWindow
     private bool Gives(RepositoryFile file) => MakesRepository && repositoryFiles[(int)file].IsChosen;
 
     /// <summary>Why a Godot game cannot be made here (<see cref="GodotGames.WhyNot"/>); null while the Godot is still looked for, or it can.</summary>
-    private string? GodotWhyNot() => template is not { GodotGame: true } || !godotFound.IsCompletedSuccessfully ? null
-        : GodotGames.WhyNot(godotFound.Result, ScriptGame, GodotLaunch.NotFound)?.Shown;
+    private Words? GodotWhyNot() => template is not { GodotGame: true } || !godotFound.IsCompletedSuccessfully ? null
+        : GodotGames.WhyNot(godotFound.Result, ScriptGame, GodotLaunch.NoGodot);
 
     /// <summary>Passenger's own Godot game beside dotnet new's templates, its C# project on those frameworks the console app
     /// offers that Godot runs, as far as the runtimes are read yet, by default the newest the Godot found's editor builds and
@@ -988,14 +990,14 @@ public sealed class NewProjectDialog : IdeWindow
 
     /// <summary>What the dialog says under a C# Godot game's framework: the newest .NET whose game the Godot found's editor
     /// builds and runs here, where older than Passenger's own; null for any other.</summary>
-    private string? GodotDotnetSaid()
+    private Words? GodotDotnetSaid()
     {
         if (template is not { GodotGame: true } || ScriptGame || GodotTargets is not { Newest: { } newest } godot || !runtimes.IsCompletedSuccessfully
             || runtimes.Result.Where(r => !VersionOrder.IsPrerelease(r)).Select(VersionOrder.Major).Max() is not int own || own <= newest.Major)
         {
             return null;
         }
-        return $"{godot.Editor} builds and runs a game here on .NET {newest.Major} at most, that of {PathNames.Shown(newest.Root, null)}, older than Passenger's .NET {own}";
+        return TemplateWords.GodotDotnet(godot.Editor, newest.Major.ToString(CultureInfo.InvariantCulture), PathNames.Shown(newest.Root, null), own.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>Once the Godot is found, the runtimes read and what it builds and runs, the Godot game listed again on the
@@ -1020,7 +1022,7 @@ public sealed class NewProjectDialog : IdeWindow
         ChildResult solution = await writes.During(() => RunAsync(["sln", "--name", SolutionName, "--output", plan.Root, .. FormatArguments()], plan.Root, cancel));
         if (!solution.Succeeded)
         {
-            await FailedAsync($"The solution could not be created: {solution.Said}", writes);
+            await FailedAsync(TemplateWords.SolutionNotCreated(solution.Worded), writes);
         }
         return solution.Succeeded;
     }
@@ -1051,13 +1053,13 @@ public sealed class NewProjectDialog : IdeWindow
         using CancellationTokenSource cancel = new();
         installing = cancel;
         Fail(null);
-        progress.Text = $"Installing {pack.Named} ({pack.Command})…";
+        Stage(TemplateWords.Installing(pack.Named, pack.Command));
         Busy(true);
         installOutput.Clear();
         installOutput.IsVisible = true;
         try
         {
-            (string? failed, string? run) = pack.IsWorkload ? await InstallWorkloadAsync(pack, cancel.Token) : (await InstallPackageAsync(pack, cancel.Token), null);
+            (Words? failed, string? run) = pack.IsWorkload ? await InstallWorkloadAsync(pack, cancel.Token) : (await InstallPackageAsync(pack, cancel.Token), null);
             if (cancel.IsCancellationRequested)
             {
                 return;
@@ -1068,16 +1070,16 @@ public sealed class NewProjectDialog : IdeWindow
                 return;
             }
             ProjectTemplates.Forget();
-            progress.Text = "Reading the templates…";
+            Stage(TemplateWords.ReadingTemplates);
             // The Type offered stays chosen, now the one installed.
             await RefreshAsync();
             if (wanted is not null && template is { Pack: not null })
             {
-                Fail($"{pack.Named} is installed, but dotnet new has no {wanted.Name} ({wanted.ShortName}) from it");
+                Fail(TemplateWords.InstalledNoTemplate(pack.Named, wanted.Name, wanted.ShortName));
             }
             else if (wanted is null && AspireMissing() is not null)
             {
-                Fail($"{pack.Id} is installed, but dotnet new has no Aspire AppHost (aspire-apphost) from it");
+                Fail(TemplateWords.InstalledNoAppHost(pack.Id));
             }
             else
             {
@@ -1092,12 +1094,12 @@ public sealed class NewProjectDialog : IdeWindow
     }
 
     /// <summary>dotnet new install of a package, its output shown as it comes: null once installed, else why not.</summary>
-    private async Task<string?> InstallPackageAsync(TemplatePack pack, CancellationToken cancel)
+    private async Task<Words?> InstallPackageAsync(TemplatePack pack, CancellationToken cancel)
     {
         using ProcessRunner runner = new(installOutput);
         if (runner.StartDotnet(ProjectTemplates.New(["install", pack.Id]), InstallFolder()) is { } refused)
         {
-            return $"Installation of {pack.Named} has failed: {refused}";
+            return TemplateWords.InstallFailed(pack.Named, refused);
         }
         BackgroundWork.Track(runner.Ended);
         int code;
@@ -1105,15 +1107,15 @@ public sealed class NewProjectDialog : IdeWindow
         {
             code = await runner.Ended;
         }
-        return code == 0 ? null : $"Installation of {pack.Named} has failed ({ExitCodes.Said(code)}): its output says why";
+        return code == 0 ? null : TemplateWords.InstallFailedOutput(pack.Named, ExitCodes.Words(code));
     }
 
     /// <summary>A workload installed through the window's one install of them, its stages said under the dialog and the
     /// lines dotnet writes shown as they come: null once installed, else what it came to and any command left the person to run.</summary>
-    private async Task<(string? Failed, string? ToRun)> InstallWorkloadAsync(TemplatePack pack, CancellationToken cancel)
+    private async Task<(Words? Failed, string? ToRun)> InstallWorkloadAsync(TemplatePack pack, CancellationToken cancel)
     {
         (bool installed, string said, string? run) = await Workloads([pack.Id], stage => progress.Text = $"{stage}…", line => installOutput.Sink.Write($"{line}\n"), cancel);
-        return installed ? (null, null) : (said, run);
+        return installed ? (null, null) : (Words.Verbatim(said), run);
     }
 
     /// <summary>Where dotnet new install runs, whose NuGet configuration says where the package comes from: the directory
@@ -1154,15 +1156,15 @@ public sealed class NewProjectDialog : IdeWindow
             .ThenBy(f => f, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>Why Create would make nothing, or null: the names first, then where it goes, then the options.</summary>
-    private string? WhyNot()
+    private Words? WhyNot()
     {
         if (template is null)
         {
-            return "Choose a template";
+            return TemplateWords.ChooseTemplate;
         }
         if (template.Pack is { } pack)
         {
-            return pack.WhyNotFor(template.Name)?.Shown ?? $"{template.Name} comes with {pack.Named}, which is not installed: Install it first";
+            return pack.WhyNotFor(template.Name) ?? TemplateWords.ComesWith(template.Name, pack.Named);
         }
         if (template.GodotGame && GodotWhyNot() is { } godot)
         {
@@ -1178,30 +1180,30 @@ public sealed class NewProjectDialog : IdeWindow
         }
         if (Folder.Length == 0)
         {
-            return "A directory is needed";
+            return TemplateWords.DirectoryNeeded;
         }
         if (!Path.IsPathFullyQualified(Folder))
         {
-            return $"{Folder} is not a full path";
+            return TemplateWords.NotFullPath(Folder);
         }
         if (target is not null && target.Projects.Contains(ProjectName, StringComparer.OrdinalIgnoreCase))
         {
-            return $"Project {ProjectName} already exists in the solution";
+            return TemplateWords.ProjectInSolution(ProjectName);
         }
         string root = Planned().Root;
-        string what = target is null ? $"Solution {SolutionName}" : $"Project {ProjectName}";
+        (string kind, string name) = target is null ? ("solution", SolutionName) : ("project", ProjectName);
         if (File.Exists(root))
         {
-            return $"{what} cannot be created: {root} is a file";
+            return TemplateWords.IsAFile(kind, name, root);
         }
         if (Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any())
         {
-            return $"{what} already exists in this location: {root} is not empty";
+            return TemplateWords.NotEmpty(kind, name, root);
         }
         // A folder not trusted (a new solution's an agent's input makes too) takes no restore, which a template that cannot skip it would run.
         if (Variant() is { Restores: true, SkipRestoreOption: null } && !WorkspaceTrust.Trusts(root) && (target is not null || AgentAsks.Inputting || !WorkspaceTrust.TrustsAlone(PathNames.Canonical(root))))
         {
-            return Refusals.RestoresUntrusted(template.Name).Shown;
+            return Refusals.RestoresUntrusted(template.Name);
         }
         return options.WhyNot();
     }
@@ -1253,7 +1255,7 @@ public sealed class NewProjectDialog : IdeWindow
             .OrderBy(p => Path.GetFileNameWithoutExtension(p).Equals(NameGiven, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .ThenBy(p => p, StringComparer.Ordinal)];
 
-    private async Task FailedAsync(string why, Writes writes)
+    private async Task FailedAsync(Words why, Writes writes)
     {
         await writes.RemoveAsync();
         Fail(why);
@@ -1427,7 +1429,7 @@ public sealed class NewProjectDialog : IdeWindow
             }
             if (catalog is null)
             {
-                loading.Text = TemplateList.Unread(error);
+                ShownWords.Set(loading, TextBlock.TextProperty, TemplateList.Unread(error));
                 loading.IsVisible = true;
             }
             readFailed = true;
@@ -1473,7 +1475,7 @@ public sealed class NewProjectDialog : IdeWindow
         foreach (FileChoice file in repositoryFiles)
         {
             file.Missing = RepositoryFiles.TemplateOf(file.File) is { } shortName && !read.Items.Any(t => t.Pack is null && t.ShortNames.Contains(shortName, StringComparer.OrdinalIgnoreCase))
-                ? $"dotnet new has no {shortName} template here" : null;
+                ? TemplateWords.NoTemplateHere(shortName) : null;
         }
         families = TemplateFamilies.With(TemplateFamilies.With([.. read.Families.Select(f => target is null ? f : f.Projects()).OfType<TemplateFamily>()], GodotFamily(read)),
             WinUIFamily(read));
@@ -1482,8 +1484,9 @@ public sealed class NewProjectDialog : IdeWindow
         List<string> formats = [.. read.SolutionFormats.Select(f => $".{f}")];
         format.ItemsSource = formats;
         format.SelectedIndex = formatWas is not null && formats.Contains(formatWas) ? formats.IndexOf(formatWas) : 0;
-        formatNote.Text = SolutionFormatNote.Of(read.Sdk, formats);
-        formatNote.IsVisible = formatNote.Text.Length > 0;
+        Words? note = SolutionFormatNote.Of(read.Sdk, formats);
+        ShownWords.Set(formatNote, TextBlock.TextProperty, note);
+        formatNote.IsVisible = note is not null;
         setting = false;
         Filter(searched: false);
     }
@@ -1512,9 +1515,9 @@ public sealed class NewProjectDialog : IdeWindow
         List<TemplateRow> shown = [];
         if (RecentRows(words) is { Count: > 0 } recent)
         {
-            shown.Add(new TemplateRow(RecentHeading));
+            shown.Add(new TemplateRow(TemplateWords.Recent));
             shown.AddRange(recent);
-            shown.Add(new TemplateRow(AllHeading));
+            shown.Add(new TemplateRow(TemplateWords.AllTemplates));
         }
         int first = shown.Count;
         shown.AddRange(found.Select(f => new TemplateRow(null, f)));
@@ -1539,7 +1542,7 @@ public sealed class NewProjectDialog : IdeWindow
         setting = false;
         if (catalog is not null)
         {
-            loading.Text = families.Count == 0 ? "dotnet new has no project templates installed" : "Nothing matches";
+            ShownWords.Set(loading, TextBlock.TextProperty, families.Count == 0 ? TemplateWords.NoProjectTemplates : SharedWords.NothingMatches);
             loading.IsVisible = found.Count == 0;
         }
         if (at < 0)
@@ -1553,9 +1556,6 @@ public sealed class NewProjectDialog : IdeWindow
         list.ScrollIntoView(at);
     }
 
-    private const string RecentHeading = "Recent";
-
-    private const string AllHeading = "All templates";
 
     /// <summary>The rows under Recent: each template made from lately that the dialog offers and the search finds (by its
     /// family's name or its own names), in its family, the newest first.</summary>
@@ -1666,13 +1666,15 @@ public sealed class NewProjectDialog : IdeWindow
         setting = false;
         framework.IsEnabled = frameworks.Count > 1;
         languageRow.IsVisible = template.Languages.Count > 1;
-        heading.Text = template.Name;
-        description.Text = Variant().Description;
-        windowsNote.Text = template.WindowsOnly is { } desktop ? $"{desktop} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows"
-            : GodotWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework)?.Shown : null);
-        windowsNote.IsVisible = windowsNote.Text is not null;
-        frameworkNote.Text = GodotDotnetSaid();
-        frameworkNote.IsVisible = frameworkNote.Text is not null;
+        ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(template.Name));
+        ShownWords.Set(description, TextBlock.TextProperty, Variant().Description);
+        Words? windows = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
+            : GodotWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null);
+        ShownWords.Set(windowsNote, TextBlock.TextProperty, windows);
+        windowsNote.IsVisible = windows is not null;
+        Words? frameworkSaid = GodotDotnetSaid();
+        ShownWords.Set(frameworkNote, TextBlock.TextProperty, frameworkSaid);
+        frameworkNote.IsVisible = frameworkSaid is not null;
         // A GDScript game is its folder alone: no project to name, nor a solution's format.
         projectRow.IsVisible = !template.IsSolution && !ScriptGame;
         sameRow.IsVisible = target is null && !template.IsSolution && !ScriptGame;
@@ -1687,14 +1689,14 @@ public sealed class NewProjectDialog : IdeWindow
     /// the link under the note installs. A greyed set-up says why on hover too.</summary>
     private void ShowSetup()
     {
-        string? why = template is null ? null : NotAService(template, Variant());
-        string? noContainers = noEngine is { } none ? $"{none}: Docker and Docker Compose are not offered" : null;
+        Words? why = template is null ? null : NotAService(template, Variant());
+        Words? noContainers = noEngine is { } none ? TemplateWords.NoContainers(none) : null;
         foreach (ProjectSetup kind in (ProjectSetup[])[ProjectSetup.Dockerfile, ProjectSetup.SdkContainer, ProjectSetup.Compose])
         {
             Greyed(kind, noContainers);
         }
         TemplatePack? aspire = AspireMissing();
-        string? noAspire = aspire is null ? null : "Aspire's templates are not installed: Aspire is not offered";
+        Words? noAspire = aspire is null ? null : TemplateWords.NoAspire;
         Greyed(ProjectSetup.Aspire, noAspire);
         ProjectSetup offered = why is null && setups[(int)Remembered].IsEnabled ? Remembered : ProjectSetup.None;
         bool was = setting;
@@ -1703,15 +1705,17 @@ public sealed class NewProjectDialog : IdeWindow
         setting = was;
         setup.IsEnabled = why is null && creating is null && installing is null;
         ListRow.Dim(setupRow, why is not null);
-        setupNote.Text = why ?? Said(offered) ?? string.Join("; ", ((string?[])[noContainers, noAspire]).OfType<string>());
-        setupNote.IsVisible = setupNote.Text.Length > 0;
-        installSetup.Content = aspire is null ? null : $"Install {aspire.Id}";
+        List<Words> unoffered = [.. ((Words?[])[noContainers, noAspire]).OfType<Words>()];
+        Words? note = why ?? Said(offered) ?? (unoffered.Count > 0 ? unoffered.Aggregate(Clauses.Then) : null);
+        ShownWords.Set(setupNote, TextBlock.TextProperty, note);
+        setupNote.IsVisible = note is not null;
+        ShownWords.Set(installSetup, ContentControl.ContentProperty, aspire is null ? null : TemplateWords.InstallPack(aspire.Id));
         installSetup.IsVisible = why is null && aspire is not null;
         installSetup.IsEnabled = creating is null && installing is null;
     }
 
     /// <summary>A set-up greyed with why, said on hover, or offered given null.</summary>
-    private void Greyed(ProjectSetup kind, string? why)
+    private void Greyed(ProjectSetup kind, Words? why)
     {
         ToolButtons.Grey(setups[(int)kind], why);
     }
@@ -1722,42 +1726,40 @@ public sealed class NewProjectDialog : IdeWindow
         : catalog.Templates.FirstOrDefault(t => t.Pack is not null && t.ShortNames.Any(n => n is "aspire-apphost" or "aspire-servicedefaults"))?.Pack;
 
     /// <summary>What a set-up makes, as the dialog says it; null for none.</summary>
-    private string? Said(ProjectSetup kind) => kind switch
+    private Words? Said(ProjectSetup kind) => kind switch
     {
-        ProjectSetup.Dockerfile => "A Dockerfile beside the project and a Docker launch profile, chosen, so Run and Debug run it in its container",
-        ProjectSetup.SdkContainer => "The .NET SDK makes its image, and an SdkContainer launch profile is chosen, so Run and Debug run it in its container",
-        ProjectSetup.Compose => target is null ? "compose.yaml at the solution's folder with it as a service, chosen, so Run and Debug bring it up with Compose"
-            : "It joins the solution's compose.yaml as a service (one made if there is none), chosen, so Run and Debug bring it up with Compose",
-        ProjectSetup.Aspire => target?.AppHost is { } host ? $"It joins {host} as a resource, the AppHost chosen, so Run and Debug start it under Aspire"
-            : "An AppHost and ServiceDefaults made with it as a resource, the AppHost chosen, so Run and Debug start it under Aspire",
+        ProjectSetup.Dockerfile => TemplateWords.DockerfileMakes,
+        ProjectSetup.SdkContainer => TemplateWords.SdkContainerMakes,
+        ProjectSetup.Compose => target is null ? TemplateWords.ComposeMakes : TemplateWords.ComposeJoins,
+        ProjectSetup.Aspire => target?.AppHost is { } host ? TemplateWords.AspireJoins(host) : TemplateWords.AspireMakes,
         _ => null,
     };
 
-    private static string SetupName(ProjectSetup kind) => kind switch
+    private static Words SetupName(ProjectSetup kind) => kind switch
     {
-        ProjectSetup.Dockerfile => "Container: Dockerfile",
-        ProjectSetup.SdkContainer => "Container: .NET SDK",
-        ProjectSetup.Compose => "Docker Compose",
-        ProjectSetup.Aspire => "Aspire",
-        _ => "None",
+        ProjectSetup.Dockerfile => TemplateWords.SetupDockerfile,
+        ProjectSetup.SdkContainer => TemplateWords.SetupSdkContainer,
+        ProjectSetup.Compose => TemplateWords.SetupCompose,
+        ProjectSetup.Aspire => TemplateWords.SetupAspire,
+        _ => TemplateWords.SetupNone,
     };
 
     /// <summary>Why a template's project is set up to run no other way: it is no service (web, API, worker, Blazor, gRPC), it
     /// makes a library whatever it is tagged (<see cref="TemplateVariant.OutputType"/>), or it runs in the browser (<see
     /// cref="InBrowser"/>); null for one that is a service.</summary>
-    private static string? NotAService(ProjectTemplate template, TemplateVariant variant)
+    private static Words? NotAService(ProjectTemplate template, TemplateVariant variant)
     {
         HashSet<string> kinds = new(template.Classifications, StringComparer.OrdinalIgnoreCase);
         if (InBrowser(template))
         {
-            return $"{template.Name} runs in the browser, served by its development server: containers and Aspire are set up for services, which run on a server";
+            return TemplateWords.InBrowser(template.Name);
         }
         if (template.IsSolution || !(kinds.Contains("Web") || kinds.Contains("Worker")) || kinds.Overlaps(["Test", "Library", "Desktop"]))
         {
-            return $"{template.Name} is not a service: containers and Aspire are set up for web, API, worker, Blazor and gRPC projects";
+            return TemplateWords.NotAService(template.Name);
         }
         return string.Equals(variant.OutputType, TemplateProjects.Library, StringComparison.OrdinalIgnoreCase)
-            ? $"{template.Name} is not a service: its project is a class library, which makes no program to run in a container or under Aspire"
+            ? TemplateWords.LibraryNotAService(template.Name)
             : null;
     }
 
@@ -1779,13 +1781,20 @@ public sealed class NewProjectDialog : IdeWindow
 
     /// <summary>The command line Create runs, as the dialog shows it.</summary>
     private void ShowCommand() =>
-        command.Text = template is null ? string.Empty
-            : template.GodotGame ? $"Passenger writes {Plural.Listed([.. GodotGames.Files(NameGiven, !ScriptGame, GodotVersion ?? "4").Select(f => f.Path)])}"
-                + (ScriptGame ? string.Empty : $", the project on Godot.NET.Sdk/{GodotVersion ?? "the Godot found's version"}")
-                + (Folder.Length > 0 && Path.IsPathFullyQualified(Folder) && OwnsSolution(Planned()) ? $", and {NameGiven}.sln, the solution Godot exports its C# from" : string.Empty)
-            : template.OwnProject ? $"Passenger writes {NameGiven}.csproj on the Windows App SDK {WinUIApps.WindowsAppSdk}, App.xaml, MainWindow.xaml and their code, "
-                + $"app.manifest and its launch profile{(Packaged ? ", Package.appxmanifest and its logos" : string.Empty)}"
-            : $"dotnet new {string.Join(' ', Arguments(null).Select(ChildProcesses.Quote))}";
+        ShownWords.Set(command, TextBlock.TextProperty, template is null ? null
+            : template.GodotGame ? GameCommand()
+            : template.OwnProject ? Packaged ? TemplateWords.WinUIWritesPackaged(NameGiven, WinUIApps.WindowsAppSdk) : TemplateWords.WinUIWrites(NameGiven, WinUIApps.WindowsAppSdk)
+            : Words.Verbatim("dotnet new " + string.Join(' ', Arguments(null).Select(ChildProcesses.Quote))));
+
+    /// <summary>What Create writes for a Godot game, as the dialog says it.</summary>
+    private Words GameCommand()
+    {
+        Words files = Plural.Listed(Words.Names(GodotGames.Files(NameGiven, !ScriptGame, GodotVersion ?? "4").Select(f => f.Path)));
+        Words version = GodotVersion is { } found ? Words.Verbatim(found) : TemplateWords.GodotFoundVersion;
+        return ScriptGame ? TemplateWords.GameWrites(files)
+            : Folder.Length > 0 && Path.IsPathFullyQualified(Folder) && OwnsSolution(Planned()) ? TemplateWords.GameWritesSolution(files, version, NameGiven)
+            : TemplateWords.GameWritesSdk(files, version);
+    }
 
     /// <summary>The Godot found's version, once found; null before, or where it says none.</summary>
     private string? GodotVersion => godotFound.IsCompletedSuccessfully ? godotFound.Result?.Version : null;
@@ -1806,11 +1815,11 @@ public sealed class NewProjectDialog : IdeWindow
         string? root = Folder.Length > 0 && Path.IsPathFullyQualified(Folder) && (target is not null || SolutionName.Length > 0)
             && (template is { IsSolution: true } || ProjectName.Length > 0)
             ? Planned().Root : null;
-        string into = target?.Folder is { } folder ? $"the solution folder {folder.Split('/', StringSplitOptions.RemoveEmptyEntries)[^1]}"
-            : $"the solution {Path.GetFileNameWithoutExtension(target?.Solution)}";
-        where.Text = root is null ? string.Empty
-            : target is null ? $"The solution will be created in {root}"
-            : $"The project will be created in {root} and added to {into}";
+        Words into = target?.Folder is { } folder ? TemplateWords.IntoFolder(folder.Split('/', StringSplitOptions.RemoveEmptyEntries)[^1])
+            : TemplateWords.IntoSolution(Path.GetFileNameWithoutExtension(target?.Solution) ?? string.Empty);
+        ShownWords.Set(where, TextBlock.TextProperty, root is null ? null
+            : target is null ? TemplateWords.SolutionWhere(root)
+            : TemplateWords.ProjectWhere(root, into));
         ShowCommand();
     }
 
@@ -1827,27 +1836,26 @@ public sealed class NewProjectDialog : IdeWindow
         formatRow?.IsVisible = !solution;
         if (chosen is { Pack: { } pack })
         {
-            string? whyNot = pack.WhyNotFor(chosen.Name)?.Shown;
-            offerText.Text = whyNot ?? pack.Offer;
-            offerCommand.Text = whyNot is not null ? $"{char.ToUpperInvariant(pack.Named[0])}{pack.Named[1..]} is not installed, and Passenger offers no install of it here."
-                : Offered(pack);
+            Words? whyNot = pack.WhyNotFor(chosen.Name);
+            ShownWords.Set(offerText, TextBlock.TextProperty, whyNot ?? pack.Offer);
+            ShownWords.Set(offerCommand, TextBlock.TextProperty, whyNot is not null ? TemplateWords.NoOffer(pack.Named.Capitalized()) : Offered(pack));
             install.IsVisible = whyNot is null;
             installOutput.IsVisible = false;
         }
         if (chosen is null)
         {
-            heading.Text = target is null ? "New Solution" : "New Project";
-            description.Text = string.Empty;
+            ShownWords.Set(heading, TextBlock.TextProperty, target is null ? TemplateWords.NewSolution : TemplateWords.NewProject);
+            ShownWords.Set(description, TextBlock.TextProperty, null);
             windowsNote.IsVisible = false;
         }
     }
 
     /// <summary>What the offer of a package not installed says Install does: where a workload goes once that is known
     /// (<see cref="WorkloadInstalls.Into"/>), the feeds a package comes from.</summary>
-    private string Offered(TemplatePack pack) => pack.IsWorkload
-        ? $"{char.ToUpperInvariant(pack.Named[0])}{pack.Named[1..]} is not installed. Install runs {pack.Command}, which installs it from NuGet"
-            + $"{(workloadsInto is { } into ? $" {WorkloadInstalls.Into(into)}" : string.Empty)}."
-        : $"{pack.Id} is not installed. Install runs {pack.Command}, which takes it from the NuGet feeds this directory uses.";
+    private Words Offered(TemplatePack pack) => pack.IsWorkload
+        ? workloadsInto is { } into ? TemplateWords.WorkloadOfferInto(pack.Named.Capitalized(), pack.Command, WorkloadInstalls.Into(into))
+            : TemplateWords.WorkloadOffer(pack.Named.Capitalized(), pack.Command)
+        : TemplateWords.PackageOffer(pack.Id, pack.Command);
 
     /// <summary>Puts the dialog's own name in a box; one with the keys keeps it chosen, so what is typed replaces it.</summary>
     private void Set(TextBox box, string text)
@@ -1880,12 +1888,15 @@ public sealed class NewProjectDialog : IdeWindow
     }
 
     /// <summary>Shows why the dialog can't go on, or nothing; with the command the person is to run, offering to copy it.</summary>
-    private void Fail(string? why, string? run = null)
+    private void Fail(Words? why, string? run = null)
     {
         TemplateList.Fail(problem, why);
         copyCommand.Text = why is null ? null : run;
         copyCommand.IsVisible = copyCommand.Text is not null;
     }
+
+    /// <summary>Says the stage Create or an install has reached, under the dialog.</summary>
+    private void Stage(Words stage) => ShownWords.Set(progress, TextBlock.TextProperty, stage);
 
     private void Busy(bool busy)
     {
@@ -1923,10 +1934,10 @@ public sealed class NewProjectDialog : IdeWindow
         {
             heading.IsVisible = each.Heading is not null;
             item.IsVisible = each.Family is not null;
-            heading.Text = each.Heading;
+            ShownWords.Set(heading, TextBlock.TextProperty, each.Heading);
             if (each is { Family: { } row, Recent: { } type })
             {
-                ToolTip.SetTip(item, type.Pack is not null ? $"{type.Name}, from {type.Pack.Named}, which is not installed" : $"{row.Name}: {type.Name}");
+                item[ShownWords.TipProperty] = type.Pack is not null ? TemplateWords.NotInstalledTip(type.Name, type.Pack.Named) : Words.Verbatim($"{row.Said.Shown}: {type.Name}");
                 name.Text = type.Name;
                 Mark(mark, type.Pack is not null ? NotInstalled : type.WindowsOnly is not null ? WindowsOnly : null);
             }
@@ -1935,9 +1946,9 @@ public sealed class NewProjectDialog : IdeWindow
                 string types = family.Types.Count > 1 ? $": {string.Join(", ", family.Types.Select(t => t.TypeName))}"
                     : family.Name == family.Types[0].Name ? string.Empty : $": {family.Types[0].Name}";
                 bool windows = family.Types.All(t => t.WindowsOnly is not null);
-                ToolTip.SetTip(item, family.NotInstalled ? $"{family.Name}{types}, from {family.Types[0].Pack!.Named}, which is not installed"
-                    : windows ? $"{family.Name}{types}: they build here but run only on Windows" : $"{family.Name}{types}");
-                name.Text = family.Name;
+                item[ShownWords.TipProperty] = family.NotInstalled ? TemplateWords.FamilyNotInstalledTip(family.Said, types, family.Types[0].Pack!.Named)
+                    : windows ? TemplateWords.FamilyWindowsTip(family.Said, types) : Words.Verbatim(family.Said.Shown + types);
+                ShownWords.Set(name, TextBlock.TextProperty, family.Said);
                 Mark(mark, family.NotInstalled ? NotInstalled : windows ? WindowsOnly : null);
             }
         });
@@ -1955,14 +1966,14 @@ public sealed class NewProjectDialog : IdeWindow
         });
     }
 
-    private const string NotInstalled = "Not installed";
+    private static Words NotInstalled => TemplateWords.NotInstalled;
 
-    private const string WindowsOnly = "Windows only";
+    private static Words WindowsOnly => TemplateWords.WindowsOnly;
 
     /// <summary>A row's mark after its name, shown only with words.</summary>
-    private static void Mark(TextBlock mark, string? words)
+    private static void Mark(TextBlock mark, Words? words)
     {
-        mark.Text = words;
+        ShownWords.Set(mark, TextBlock.TextProperty, words);
         mark.IsVisible = words is not null;
     }
 
@@ -1971,7 +1982,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// greyed while it is off. Greyed whole while Create or an install runs.</summary>
     private void ShowRepository()
     {
-        Words? why = inRepository is { } top ? $"The solution goes into the Git repository at {top}: no second one is made in it" : gitMissing;
+        Words? why = inRepository is { } top ? TemplateWords.InRepository(top) : gitMissing;
         repositorySetting = true;
         createRepository.IsChecked = repositoryWanted && why is null;
         repositorySetting = false;
@@ -1979,7 +1990,7 @@ public sealed class NewProjectDialog : IdeWindow
         bool busy = creating is not null || installing is not null;
         createRepository.IsEnabled &= !busy;
         repositoryList.IsEnabled = createRepository.IsChecked == true && !busy;
-        repositoryNote.Text = why?.Shown;
+        ShownWords.Set(repositoryNote, TextBlock.TextProperty, why);
         repositoryNote.IsVisible = why is not null;
     }
 
@@ -2013,7 +2024,7 @@ public sealed class NewProjectDialog : IdeWindow
     private sealed class FileChoice(RepositoryFile file, bool wanted) : Observable, ICheckChoice
     {
         private bool isWanted = wanted;
-        private string? missing;
+        private Words? missing;
 
         public RepositoryFile File { get; } = file;
 
@@ -2021,9 +2032,9 @@ public sealed class NewProjectDialog : IdeWindow
 
         public Words Detail => missing ?? File switch
         {
-            RepositoryFile.GitIgnore => "dotnet new gitignore's, with what Passenger's runs leave",
-            RepositoryFile.GitAttributes => "LF line breaks on every system, binary files marked",
-            _ => "dotnet new editorconfig's, with LF line breaks and UTF-8",
+            RepositoryFile.GitIgnore => TemplateWords.GitIgnoreDetail,
+            RepositoryFile.GitAttributes => TemplateWords.GitAttributesDetail,
+            _ => TemplateWords.EditorConfigDetail,
         };
 
         public bool CanChoose => missing is null;
@@ -2044,7 +2055,7 @@ public sealed class NewProjectDialog : IdeWindow
         }
 
         /// <summary>Why the file cannot be made here; null where it can.</summary>
-        public string? Missing
+        public Words? Missing
         {
             get => missing;
             set => Set(ref missing, value);
@@ -2060,13 +2071,13 @@ public sealed class NewProjectDialog : IdeWindow
         return rule;
     }
 
-    private static Control Row(string? label, Control editor, IReadOnlyList<TextBlock>? notes = null) => TemplateOptions.Row(label, editor, notes);
+    private static Control Row(Words? label, Control editor, IReadOnlyList<TextBlock>? notes = null) => TemplateOptions.Row(label, editor, notes);
 
     private async Task BrowseAsync()
     {
         IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = target is null ? "Select Solution Directory" : "Select Project Directory",
+            Title = (target is null ? TemplateWords.SelectSolutionDirectory : TemplateWords.SelectProjectDirectory).Shown,
             SuggestedStartLocation = Directory.Exists(Folder) ? await StorageProvider.TryGetFolderFromPathAsync(Folder) : null,
         });
         if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)

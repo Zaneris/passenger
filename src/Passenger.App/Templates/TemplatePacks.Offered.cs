@@ -19,7 +19,7 @@ public static partial class TemplatePacks
             foreach (PackKind kind in pack.Kinds.Where(k => !had.Contains(k.ShortName)))
             {
                 List<TemplateVariant> variants = [.. kind.Languages.Select(language =>
-                    new TemplateVariant($"{pack.Id}::{kind.ShortName}::{language}", language, 0, kind.Description, null, [], null, []))];
+                    new TemplateVariant($"{pack.Id}::{kind.ShortName}::{language}", language, 0, Words.Verbatim(kind.Description), null, [], null, []))];
                 yield return new ProjectTemplate(kind.Name, [kind.ShortName], pack.Author, kind.Classifications, kind.DefaultName, variants)
                 {
                     IsSolution = kind.IsSolution,

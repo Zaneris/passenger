@@ -89,7 +89,7 @@ public static class ItemKinds
 
     /// <summary>dotnet new run into a folder with these arguments (<see cref="Arguments"/>, its output given): what it made
     /// by the name and template given, else why not, anything it left taken away, and so too once stopped.</summary>
-    public static async Task<(MadeItem? Made, string? WhyNot)> RunAsync(ProjectTemplate template, string folder, string name, IReadOnlyList<string> arguments,
+    public static async Task<(MadeItem? Made, Words? WhyNot)> RunAsync(ProjectTemplate template, string folder, string name, IReadOnlyList<string> arguments,
         CancellationToken cancel)
     {
         HashSet<string> before = await BackgroundWork.Run(() => Entries(folder));
@@ -102,7 +102,7 @@ public static class ItemKinds
             if (!made.Succeeded || files.Count + folders.Count == 0)
             {
                 await BackgroundWork.Run(() => TakeAway(files, folders));
-                return (null, made.Succeeded ? $"dotnet new {template.ShortName} made nothing in {folder}" : $"{name} could not be created: {made.Said}");
+                return (null, made.Succeeded ? TemplateWords.MadeNothing(template.ShortName, folder) : TemplateWords.NotCreated(name, made.Worded));
             }
             return (new MadeItem(name, template.Name, files, folders, null), null);
         }

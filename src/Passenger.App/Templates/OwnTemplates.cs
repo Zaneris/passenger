@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.App.Templates;
@@ -45,11 +46,8 @@ public static class OwnTemplates
     /// (<paramref name="scripts"/>).</summary>
     public static ProjectTemplate GodotGame(IReadOnlyList<string> frameworks, string? framework, bool scripts)
     {
-        TemplateVariant csharp = new("Godot.Game.CSharp", "C#", 0,
-            "A Godot 4 game in C#: project.godot, a main scene, the script on its root, and its project on the Godot.NET.Sdk of the Godot found, "
-            + "restored from that Godot's own packages", null, frameworks, framework, []);
-        TemplateVariant gdscript = new("Godot.Game.GDScript", GDScript, 0,
-            "A Godot 4 game in GDScript: project.godot, a main scene and the script on its root", null, [], null, []);
+        TemplateVariant csharp = new("Godot.Game.CSharp", "C#", 0, TemplateWords.GodotCSharpDescription, null, frameworks, framework, []);
+        TemplateVariant gdscript = new("Godot.Game.GDScript", GDScript, 0, TemplateWords.GodotScriptDescription, null, [], null, []);
         return new ProjectTemplate("Godot 4 Game", ["godot"], "Passenger", ["Game", "Godot"], "Game", scripts ? [csharp, gdscript] : [csharp]) { GodotGame = true };
     }
 
@@ -70,16 +68,17 @@ public static class OwnTemplates
         {
             Picked = true,
         };
-        TemplateVariant csharp = new("WinUI.App.CSharp", "C#", 0,
-            $"A WinUI 3 app on the Windows App SDK {WinUIApps.WindowsAppSdk}: App.xaml, a window with a button, an app manifest and a launch profile, "
-            + "and, packaged, its package's manifest and logos", null, frameworks, framework, [packaging]) { OutputType = "WinExe" };
+        TemplateVariant csharp = new("WinUI.App.CSharp", "C#", 0, TemplateWords.WinUIDescription(WinUIApps.WindowsAppSdk), null, frameworks, framework, [packaging])
+        {
+            OutputType = "WinExe",
+        };
         return new ProjectTemplate("WinUI App", ["winui"], "Passenger", ["Desktop", "WinUI"], "App", [csharp]) { OwnProject = true, Systems = ["Windows"] };
     }
 
     private static ProjectTemplate Type(string kind)
     {
         string lower = kind.ToLowerInvariant();
-        TemplateVariant variant = new($"Passenger.{kind}.CSharp", "C#", 0, $"A C# {lower} in a file of its own, in the namespace of its folder", null, [], null, []);
+        TemplateVariant variant = new($"Passenger.{kind}.CSharp", "C#", 0, TemplateWords.TypeDescription(kind), null, [], null, []);
         return new ProjectTemplate(kind, [lower], "Passenger", ["Common", "Code"], kind, [variant])
         {
             Own = new OwnTemplate(".cs", (name, space) => TypeText(kind, name, space), DeclaresType: true),
@@ -88,7 +87,7 @@ public static class OwnTemplates
 
     private static ProjectTemplate TextFile()
     {
-        TemplateVariant variant = new($"Passenger.{nameof(TextFile)}", null, 0, "An empty text file", null, [], null, []);
+        TemplateVariant variant = new($"Passenger.{nameof(TextFile)}", null, 0, TemplateWords.TextFileDescription, null, [], null, []);
         return new ProjectTemplate("Text File", ["text", "txt"], "Passenger", ["Common", "Text"], "TextFile", [variant])
         {
             Own = new OwnTemplate(".txt", (_, _) => string.Empty, DeclaresType: false),

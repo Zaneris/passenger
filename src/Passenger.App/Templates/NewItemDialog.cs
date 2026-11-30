@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Templates;
 
@@ -27,9 +28,9 @@ public sealed class NewItemDialog : IdeWindow
     private static readonly HashSet<string> Asked = new(StringComparer.OrdinalIgnoreCase) { ItemKinds.NamespaceOption };
 
     private readonly ItemTarget target;
-    private readonly TextBox search = SearchBox.Of("Search templates");
+    private readonly TextBox search = SearchBox.Of(TemplateWords.SearchTemplates);
     private readonly ListBox list;
-    private readonly TextBlock loading = new() { Classes = { StyleClasses.Muted }, Text = "Loading templates…", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
+    private readonly TextBlock loading = new() { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.LoadingTemplates, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
     private readonly TextBlock heading = new() { Classes = { StyleClasses.PageTitle } };
     private readonly TextBlock description = new() { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
     private readonly TextBox itemName = new();
@@ -43,7 +44,7 @@ public sealed class NewItemDialog : IdeWindow
     private readonly TextBlock progress = new() { Classes = { StyleClasses.Muted }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel working;
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button create = DialogFooter.Default("Create");
+    private readonly Button create = DialogFooter.Default(TemplateWords.Create);
 
     private IReadOnlyList<ProjectTemplate> entries = [];
     private IReadOnlyList<ProjectTemplate> listed = [];
@@ -59,7 +60,7 @@ public sealed class NewItemDialog : IdeWindow
     {
         this.target = target;
         FormRows.Scope(this);
-        Title = "New Item";
+        this[ShownWords.TitleProperty] = TemplateWords.NewItem;
         Width = DialogWidths.Workspace;
         Height = 600;
         MinWidth = 680;
@@ -80,13 +81,13 @@ public sealed class NewItemDialog : IdeWindow
         Border left = new() { Width = TemplateList.Width, BorderThickness = Hairlines.After, Child = leftPanel };
         left.Bind(Border.BorderBrushProperty, left.GetResourceObservable(TokenKeys.Divider));
 
-        nameRow = TemplateOptions.Row("Name", itemName);
-        spaceRow = TemplateOptions.Row("Namespace", space);
+        nameRow = TemplateOptions.Row(TemplateWords.NameLabel, itemName);
+        spaceRow = TemplateOptions.Row(TemplateWords.NamespaceLabel, space);
         TypedText.Hear(itemName, ShowCommand);
         TypedText.Hear(space, ShowCommand);
         TypedText.Set(space, target.Namespace);
         options.Changed += ShowCommand;
-        TextBlock where = FormRows.Note($"It will be made in {target.Shown}");
+        TextBlock where = FormRows.Note(TemplateWords.ItemWhere(target.Shown));
         details = new StackPanel { Spacing = FormRows.Between, Children = { nameRow, spaceRow, TemplateOptions.Row(null, where), options.Panel, options.Folded, TemplateOptions.Row(null, command) } };
         StackPanel right = new()
         {
@@ -210,10 +211,10 @@ public sealed class NewItemDialog : IdeWindow
         creating = cancel;
         Fail(null);
         Busy(true);
-        progress.Text = $"Creating {name} from {template.Name} (dotnet new {template.ShortName})…";
+        ShownWords.Set(progress, TextBlock.TextProperty, TemplateWords.CreatingFrom(name, template.Name, template.ShortName));
         try
         {
-            (MadeItem? made, string? whyNot) = await ItemKinds.RunAsync(template, target.Folder, name, Arguments(output: true), cancel.Token);
+            (MadeItem? made, Words? whyNot) = await ItemKinds.RunAsync(template, target.Folder, name, Arguments(output: true), cancel.Token);
             if (made is null)
             {
                 Fail(whyNot);
@@ -242,11 +243,11 @@ public sealed class NewItemDialog : IdeWindow
 
     /// <summary>Why Create would make nothing, or null: a name a file cannot take, or (for C#) no type's name; a namespace
     /// that is none; a file of Passenger's own already there; an option refused.</summary>
-    private string? WhyNot()
+    private Words? WhyNot()
     {
         if (template is null)
         {
-            return "Choose a template";
+            return TemplateWords.ChooseTemplate;
         }
         if (template.TakesName)
         {
@@ -256,16 +257,16 @@ public sealed class NewItemDialog : IdeWindow
             }
             if (template.Own is { DeclaresType: true } type && !Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(type.Bare(ItemName)))
             {
-                return $"{type.Bare(ItemName)} is not a C# name";
+                return TemplateWords.NotCSharpName(type.Bare(ItemName));
             }
         }
         if (spaceRow.IsVisible && (Namespace.Length == 0 || Namespace.Split('.').Any(p => !Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(p))))
         {
-            return $"{Namespace} is not a namespace";
+            return TemplateWords.NotNamespace(Namespace);
         }
         if (template.Own is { } own && Path.Exists(Path.Combine(target.Folder, own.Bare(ItemName) + own.Extension)))
         {
-            return $"{own.Bare(ItemName) + own.Extension} is already there";
+            return TemplateWords.AlreadyThere(own.Bare(ItemName) + own.Extension);
         }
         return options.WhyNot();
     }
@@ -304,7 +305,7 @@ public sealed class NewItemDialog : IdeWindow
         }
         catalog = read;
         entries = ItemKinds.Listed(target, read);
-        loading.Text = "Nothing matches";
+        ShownWords.Set(loading, TextBlock.TextProperty, SharedWords.NothingMatches);
         Filter();
     }
 
@@ -339,15 +340,15 @@ public sealed class NewItemDialog : IdeWindow
         create.IsEnabled = chosen is not null && creating is null;
         if (chosen is null)
         {
-            heading.Text = "New Item";
-            description.Text = string.Empty;
+            ShownWords.Set(heading, TextBlock.TextProperty, TemplateWords.NewItem);
+            ShownWords.Set(description, TextBlock.TextProperty, null);
             options.Clear();
-            command.Text = string.Empty;
+            ShownWords.Set(command, TextBlock.TextProperty, null);
             return;
         }
         TemplateVariant variant = Variant();
-        heading.Text = chosen.Name;
-        description.Text = variant.Description;
+        ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(chosen.Name));
+        ShownWords.Set(description, TextBlock.TextProperty, variant.Description);
         nameRow.IsVisible = chosen.TakesName;
         spaceRow.IsVisible = chosen.Own?.DeclaresType ?? ItemKinds.TakesNamespace(variant);
         if (chosen.TakesName && (ItemName.Length == 0 || ItemName == nameGiven))
@@ -385,11 +386,11 @@ public sealed class NewItemDialog : IdeWindow
     }
 
     private void ShowCommand() =>
-        command.Text = template is null ? string.Empty
-            : template.Own is { } own ? $"Passenger makes {own.Bare(template.TakesName ? ItemName : template.Name)}{own.Extension}"
-            : $"dotnet new {string.Join(' ', Arguments(output: false).Select(ChildProcesses.Quote))}";
+        ShownWords.Set(command, TextBlock.TextProperty, template is null ? null
+            : template.Own is { } own ? TemplateWords.PassengerMakes(own.Bare(template.TakesName ? ItemName : template.Name) + own.Extension)
+            : Words.Verbatim("dotnet new " + string.Join(' ', Arguments(output: false).Select(ChildProcesses.Quote))));
 
-    private void Fail(string? why) => TemplateList.Fail(problem, why);
+    private void Fail(Words? why) => TemplateList.Fail(problem, why);
 
     private void Busy(bool busy)
     {
@@ -410,8 +411,8 @@ public sealed class NewItemDialog : IdeWindow
         return item.Showing<ProjectTemplate>(row =>
         {
             name.Text = row.Name;
-            from.Text = row.Own is not null ? "Passenger" : row.ShortName;
-            ToolTip.SetTip(item, row.Own is not null ? $"{row.Name}, Passenger's own" : $"{row.Name} (dotnet new {row.ShortName})");
+            from.Text = row.Own is not null ? row.Author : row.ShortName;
+            item[ShownWords.TipProperty] = row.Own is not null ? TemplateWords.OwnTip(row.Name) : TemplateWords.DotnetNewTip(row.Name, row.ShortName);
         });
     }
 }

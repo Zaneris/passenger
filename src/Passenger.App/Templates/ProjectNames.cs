@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis.CSharp;
+using Passenger.Core;
 
 namespace Passenger.App.Templates;
 
@@ -6,12 +7,13 @@ namespace Passenger.App.Templates;
 /// C#, one whose code builds, since dotnet new names the code's namespace after it, each dotted part made an identifier.</summary>
 public static class ProjectNames
 {
-    /// <summary>Why a solution or project name cannot be one: none, characters no file name takes, or, where it names C#
-    /// code's namespace (<paramref name="namesCode"/>), a part that is a C# keyword; null when it can.</summary>
-    public static string? Problem(string name, string what, bool namesCode) =>
-        name.Length == 0 ? $"{what} name cannot be empty"
-        : name is "." or ".." || name.IndexOfAny([.. Path.GetInvalidFileNameChars(), '/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 ? $"{what} name contains invalid characters"
-        : namesCode && Keyword(name) is { } keyword ? $"{what} name cannot use the C# keyword '{keyword}': its code's namespace is named after it"
+    /// <summary>Why a solution's, project's or item's name (<paramref name="what"/>: Solution, Project or Item) cannot be one:
+    /// none, characters no file name takes, or, where it names C# code's namespace (<paramref name="namesCode"/>), a part
+    /// that is a C# keyword; null when it can.</summary>
+    public static Words? Problem(string name, string what, bool namesCode) =>
+        name.Length == 0 ? TemplateWords.NameEmpty(what)
+        : name is "." or ".." || name.IndexOfAny([.. Path.GetInvalidFileNameChars(), '/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 ? TemplateWords.NameInvalid(what)
+        : namesCode && Keyword(name) is { } keyword ? TemplateWords.NameKeyword(what, keyword)
         : null;
 
     /// <summary>The C# keyword the namespace dotnet new makes of a name holds, or null: each dotted part made an identifier

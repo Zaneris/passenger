@@ -229,3 +229,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Endpoints/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/Templates/**.cs]
+dotnet_diagnostic.PSG0012.severity = warning

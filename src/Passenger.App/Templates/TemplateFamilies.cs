@@ -1,9 +1,15 @@
+using Passenger.Core;
+
 namespace Passenger.App.Templates;
 
 /// <summary>A row of New Project's list: related templates as one, each a Type of it (Unit Test's xUnit, NUnit and MSTest,
 /// Web's Web App, Web API and Blazor Web App); a family of one template has no Type to choose.</summary>
 public sealed record TemplateFamily(string Name, IReadOnlyList<ProjectTemplate> Types)
 {
+    /// <summary>The family as its row says it: what a project type is for in the person's language, any other's name as
+    /// written; <see cref="Name"/> stays what the family is known by.</summary>
+    public Words Said { get; init; } = Words.Verbatim(Name);
+
     /// <summary>Whether none of it is installed yet: every Type comes with a package dotnet new has not got.</summary>
     public bool NotInstalled => Types.All(t => t.Pack is not null);
 
@@ -12,12 +18,15 @@ public sealed record TemplateFamily(string Name, IReadOnlyList<ProjectTemplate> 
     public bool Matches(IReadOnlyList<string> words, out IReadOnlyList<ProjectTemplate> types)
     {
         types = [];
-        if (words.All(w => Has(Name, w)))
+        string shown = Said.Shown;
+        if (words.All(w => Named(w)))
         {
             return true;
         }
-        types = [.. Types.Where(t => words.All(w => Has(Name, w) || Has(t.Name, w) || Has(t.TypeName, w) || t.ShortNames.Any(s => Has(s, w))))];
+        types = [.. Types.Where(t => words.All(w => Named(w) || Has(t.Name, w) || Has(t.TypeName, w) || t.ShortNames.Any(s => Has(s, w))))];
         return types.Count > 0;
+
+        bool Named(string word) => Has(Name, word) || Has(shown, word);
 
         static bool Has(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
     }
@@ -41,10 +50,10 @@ public static class TemplateFamilies
     /// before its single projects).</summary>
     private static readonly Kind[] Products =
     [
-        new("AI Extensions", c => c.Contains("AI"), [], []),
-        new("Aspire", c => c.Contains("Aspire") || c.Contains(".NET Aspire"), [".NET Aspire ", "Aspire "], ["aspire-starter", "aspire"]),
-        new("Azure Functions", c => c.Contains("Azure Functions"), [], []),
-        new("MAUI", c => c.Contains("MAUI"), [".NET MAUI for ", ".NET MAUI "], []),
+        new("AI Extensions", null, c => c.Contains("AI"), [], []),
+        new("Aspire", null, c => c.Contains("Aspire") || c.Contains(".NET Aspire"), [".NET Aspire ", "Aspire "], ["aspire-starter", "aspire"]),
+        new("Azure Functions", null, c => c.Contains("Azure Functions"), [], []),
+        new("MAUI", null, c => c.Contains("MAUI"), [".NET MAUI for ", ".NET MAUI "], []),
     ];
 
     /// <summary>The project types for what a template is for, in the order one no product takes is tried against them (a
@@ -53,12 +62,12 @@ public static class TemplateFamilies
     /// plain template first, the test frameworks' order).</summary>
     private static readonly Kind[] Purposes =
     [
-        new("Unit Test", c => c.Contains("Test"), [" Test Project"], ["xunit", "nunit", "mstest"]),
-        new("Desktop", c => c.Contains("WPF") || c.Contains("WinForms"), [], []),
-        new("Web", c => c.Contains("Web") && !c.Contains("Worker") && !c.Contains("Cloud"), ["ASP.NET Core "], ["webapp", "mvc", "webapi", "web"]),
-        new("Class Library", c => c.Contains("Library"), [" Class Library"], ["classlib"]),
-        new("Services", c => c.Contains("Worker"), [], []),
-        new("Console", c => c.Contains("Console"), [], []),
+        new("Unit Test", TemplateWords.FamilyUnitTest, c => c.Contains("Test"), [" Test Project"], ["xunit", "nunit", "mstest"]),
+        new("Desktop", TemplateWords.FamilyDesktop, c => c.Contains("WPF") || c.Contains("WinForms"), [], []),
+        new("Web", TemplateWords.FamilyWeb, c => c.Contains("Web") && !c.Contains("Worker") && !c.Contains("Cloud"), ["ASP.NET Core "], ["webapp", "mvc", "webapi", "web"]),
+        new("Class Library", TemplateWords.FamilyClassLibrary, c => c.Contains("Library"), [" Class Library"], ["classlib"]),
+        new("Services", TemplateWords.FamilyServices, c => c.Contains("Worker"), [], []),
+        new("Console", TemplateWords.FamilyConsole, c => c.Contains("Console"), [], []),
     ];
 
     private static readonly string[] RiderOrder = ["Console", "Class Library", "Desktop", "Web", "AI Extensions", "Services", "Unit Test", "Aspire", "Azure Functions", "MAUI"];
@@ -80,7 +89,7 @@ public static class TemplateFamilies
             }
         }
         List<TemplateFamily> families = [.. kinds.OrderBy(k => Array.IndexOf(RiderOrder, k.Key.Name))
-            .Select(k => Family(k.Key.Name, k.Value, k.Key.Cut, k.Key.Lead))];
+            .Select(k => Family(k.Key.Name, k.Value, k.Key.Cut, k.Key.Lead) with { Said = k.Key.Said ?? Words.Verbatim(k.Key.Name) })];
         List<TemplateFamily> others = [];
         foreach (IGrouping<string, ProjectTemplate> group in rest.GroupBy(t => ShortFamily(t.ShortName), StringComparer.OrdinalIgnoreCase))
         {
@@ -182,7 +191,8 @@ public static class TemplateFamilies
         return string.Join(' ', words[0].Take(count));
     }
 
-    /// <summary>A project type: its name, the classifications that make a template one, the words cut from a template's
-    /// name for its Type's, and the short names whose templates lead its Types.</summary>
-    private sealed record Kind(string Name, Func<IReadOnlySet<string>, bool> Takes, string[] Cut, string[] Lead);
+    /// <summary>A project type: its name, as the person reads it where that is no product's (null), the classifications
+    /// that make a template one, the words cut from a template's name for its Type's, and the short names whose templates
+    /// lead its Types.</summary>
+    private sealed record Kind(string Name, Words? Said, Func<IReadOnlySet<string>, bool> Takes, string[] Cut, string[] Lead);
 }

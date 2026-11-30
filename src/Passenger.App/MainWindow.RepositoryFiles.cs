@@ -37,7 +37,7 @@ public partial class MainWindow
             return;
         }
         using Working? work = actions!.Work.Begin(id, $"Making {name} in {shown}…", stoppable: false);
-        (string? text, string? why) = await RepositoryFiles.TextAsync(file, folder);
+        (string? text, Words? why) = await RepositoryFiles.TextAsync(file, folder);
         if (text is null)
         {
             status.Text = $"{name} was not made: {why}";

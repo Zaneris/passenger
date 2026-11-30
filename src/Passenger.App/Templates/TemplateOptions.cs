@@ -51,8 +51,9 @@ public sealed class TemplateOptions
                 ? kept : option.Default;
             values[option.Name] = value;
             // One of the rest says what it is under its field, where its switch or name alone may not.
-            TextBlock[] said = !option.Picked && option.Description is { Length: > 0 } description ? [FormRows.Note(description)] : [];
-            string label = option.Label;
+            TextBlock[] said = !option.Picked && option.Description is { Length: > 0 } description ? [FormRows.Note(Words.Verbatim(description))] : [];
+            // A template's option says what its template says of it, in every language.
+            Words label = Words.Verbatim(option.Label);
             Control editor;
             Control row;
             switch (option.Kind)
@@ -91,7 +92,7 @@ public sealed class TemplateOptions
             shown.Add((option, row, editor));
         }
         Folded.IsVisible = more.Rows.Children.Count > 0;
-        more.Title = $"More options ({Numbers.Said(more.Rows.Children.Count)})";
+        more.Said = TemplateWords.MoreOptions(more.Rows.Children.Count);
         // A value the person set among them stays in sight, as it goes to the command line.
         more.IsOpen |= shown.Any(s => s.Option.More && !string.Equals(values[s.Option.Name], s.Option.Default, StringComparison.OrdinalIgnoreCase));
         Enable();
@@ -136,22 +137,22 @@ public sealed class TemplateOptions
     public string ValueOf(TemplateOption option) => values.GetValueOrDefault(option.Name, option.Default);
 
     /// <summary>Why the options would be refused: one needed left empty, a number that does not read; null when none.</summary>
-    public string? WhyNot()
+    public Words? WhyNot()
     {
         foreach ((TemplateOption option, _, _) in shown.Where(s => s.Editor.IsEnabled))
         {
             string value = values.GetValueOrDefault(option.Name, option.Default);
             if (option.Required && value.Length == 0)
             {
-                return $"{option.Label} is needed";
+                return TemplateWords.OptionNeeded(option.Label);
             }
             if (option.Kind == TemplateOptionKind.Integer && value.Length > 0 && !long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
             {
-                return $"{option.Label}: please enter an integer number";
+                return TemplateWords.IntegerNeeded(option.Label);
             }
             if (option.Kind == TemplateOptionKind.Float && value.Length > 0 && !double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
             {
-                return $"{option.Label}: please enter a float number";
+                return TemplateWords.FloatNeeded(option.Label);
             }
         }
         return null;
@@ -159,7 +160,7 @@ public sealed class TemplateOptions
 
     /// <summary>A row of a dialog's form: its label (none for a checkbox, which carries its own) and what sets it, the label
     /// at the top of a field with words under it.</summary>
-    public static Control Row(string? label, Control editor, IReadOnlyList<TextBlock>? notes = null, bool top = false)
+    public static Control Row(Words? label, Control editor, IReadOnlyList<TextBlock>? notes = null, bool top = false)
     {
         if (editor is ComboBox)
         {

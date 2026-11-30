@@ -19,12 +19,12 @@ public sealed class SolutionFormatNoteTests
 
     private void An_sdk_before_9_0_200_is_said_to_make_no_slnx(string sdk)
     {
-        Assert.Equal($"SDK {sdk} makes no .slnx: SDK 9.0.200 and later do", SolutionFormatNote.Of(sdk, [".sln"]));
+        Assert.Equal($"SDK {sdk} makes no .slnx: SDK 9.0.200 and later do", SolutionFormatNote.Of(sdk, [".sln"])?.English);
     }
 
     private void A_later_sdk_offering_sln_alone_is_said_to_offer_no_slnx_here_never_to_make_none(string sdk)
     {
-        string said = SolutionFormatNote.Of(sdk, [".sln"]);
+        string? said = SolutionFormatNote.Of(sdk, [".sln"])?.English;
 
         Assert.True(said == $"dotnet new sln of SDK {sdk} offers no .slnx here: its solution template takes no format",
             $"An SDK that makes .slnx would be said to make none, sending the person to an SDK they have: {said}");
@@ -32,6 +32,6 @@ public sealed class SolutionFormatNoteTests
 
     private void A_list_offering_slnx_says_nothing()
     {
-        Assert.Equal(string.Empty, SolutionFormatNote.Of("10.0.100", [".slnx", ".sln"]));
+        Assert.Null(SolutionFormatNote.Of("10.0.100", [".slnx", ".sln"]));
     }
 }
