@@ -53,10 +53,6 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>The text last loaded whose elements' boxes are yet to be asked for, once its frame is drawn.</summary>
     private TextSnapshot? unplaced;
 
-    /// <summary>The DPI a rescale asked the host to draw at whose frame is yet to come, which screenshots and tests are held
-    /// for; null while none is.</summary>
-    private double? rescaled;
-
     private AvaloniaPreviewHost(XamlPreview preview, PreviewedBuild build)
     {
         this.preview = preview;
@@ -153,7 +149,6 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             return;
         }
         // The load's first frame lets the hold go, at whatever scale its window takes.
-        rescaled = null;
         preview.Hold();
         TextSnapshot text = preview.Document.Document.Text.Snapshot;
         unanswered.Enqueue(text);
@@ -161,8 +156,10 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         IdeErrors.Observe(open.Send(new UpdateXamlMessage { Xaml = xaml, AssemblyPath = xamlAssembly, XamlFileProjectPath = preview.ProjectPath() }));
     }
 
-    /// <summary>The host's window drawn again at a scale, screenshots and tests held for its frame where the host has a
-    /// window drawn to draw again: none before its first frame, after a load it refused or at 0 × 0.</summary>
+    /// <summary>The host's window made again at a scale, the text loaded afresh where it has one drawn (none before its first
+    /// frame, after a load it refused or at 0 × 0): a window the host draws at a new scale keeps its size in whole pixels of
+    /// the scale it stood at, rounded up again, so a root drawn small and then large would stand pixels past its own size.
+    /// Screenshots and tests are held for the load's frame.</summary>
     public void Rescale(double scaling)
     {
         if (connection is not { } open || !session || disposed)
@@ -170,12 +167,12 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             return;
         }
         double dpi = 96 * scaling;
+        // Ahead of the load, so the window it makes takes this scale from the one it replaces.
+        IdeErrors.Observe(open.Send(new ClientRenderInfoMessage { DpiX = dpi, DpiY = dpi }));
         if (preview.Frame is not null && preview.Error is null && !empty)
         {
-            rescaled = dpi;
-            preview.Hold();
+            Update();
         }
-        IdeErrors.Observe(open.Send(new ClientRenderInfoMessage { DpiX = dpi, DpiY = dpi }));
     }
 
     /// <summary>A connection as the listener makes it, on its thread: heard from at once, as a message coming before its
@@ -237,7 +234,6 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 preview.Error = result.Error is { Length: > 0 } ? Describe(result, answered) : null;
                 if (preview.Error is not null)
                 {
-                    rescaled = null;
                     preview.Let();
                 }
                 else if (preview.Frame is null || Math.Abs(drawnAt - (96 * preview.Scaling)) > 0.5)
@@ -252,7 +248,6 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 {
                     preview.Frame = null;
                     preview.Status = XamlWords.EmptyRoot;
-                    rescaled = null;
                     preview.Let();
                 }
                 preview.Tell();
@@ -276,10 +271,9 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 }
                 preview.Status = XamlWords.Live;
                 preview.Tell();
-                // The hold waits for a rescale's frame, and for a load's own frame over one of the window that load replaces.
-                if (unanswered.Count == 0 && (rescaled is not { } asked || Math.Abs(frame.DpiX - asked) <= 0.5))
+                // The hold waits for a load's own frame over one of the window that load replaces.
+                if (unanswered.Count == 0)
                 {
-                    rescaled = null;
                     preview.Let();
                 }
                 break;
