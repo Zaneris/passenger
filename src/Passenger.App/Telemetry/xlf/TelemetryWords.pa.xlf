@@ -44,12 +44,12 @@
       </trans-unit>
       <trans-unit id="LiveTraces">
         <source>Live · {count, plural, one {# retained trace} other {# retained traces}}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਲਾਈਵ · {count, number} ਰੱਖੇ ਟ੍ਰੇਸ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਵ · {count, plural, one {# ਰੱਖਿਆ ਟ੍ਰੇਸ} other {# ਰੱਖੇ ਟ੍ਰੇਸ}}</target>
         <note>The traces page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="LiveLogs">
         <source>Live · {count, plural, one {# retained structured log} other {# retained structured logs}}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਲਾਈਵ · {count, number} ਰੱਖੇ ਸਟ੍ਰਕਚਰਡ ਲੌਗ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਵ · {count, plural, one {# ਰੱਖਿਆ ਸਟ੍ਰਕਚਰਡ ਲੌਗ} other {# ਰੱਖੇ ਸਟ੍ਰਕਚਰਡ ਲੌਗ}}</target>
         <note>The logs page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="Ended">
@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="Signal">
         <source>{signal, select, logs {logs} traces {traces} other {metrics}}</source>
-        <target state="new">{signal, select, logs {logs} traces {traces} other {metrics}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{signal, select, logs {ਲੌਗ} traces {ਟ੍ਰੇਸ} other {ਮੈਟ੍ਰਿਕਸ}}</target>
         <note>A kind of telemetry a program sends, in a list after SentGoToDashboard's {name}'s ({signal}: logs, traces, metrics).</note>
       </trans-unit>
       <trans-unit id="RestElsewhere">

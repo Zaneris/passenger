@@ -4,442 +4,442 @@
     <body>
       <trans-unit id="SavedMeanwhile">
         <source>{files} saved meanwhile, left as saved</source>
-        <target state="new">{files} saved meanwhile, left as saved</target>
+        <target state="translated" state-qualifier="leveraged-mt">{files} इस बीच सहेजी गईं, जैसी सहेजी गईं वैसी छोड़ी गईं</target>
         <note>What became of a failed package change's files that were saved while it ran; {files} names them.</note>
       </trans-unit>
       <trans-unit id="LeftChanged">
         <source>{files} left changed</source>
-        <target state="new">{files} left changed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{files} बदली हुई छोड़ी गईं</target>
         <note>What became of a failed package change's files the disk would not take back.</note>
       </trans-unit>
       <trans-unit id="PutBack">
         <source>{files} put back as before</source>
-        <target state="new">{files} put back as before</target>
+        <target state="translated" state-qualifier="leveraged-mt">{files} पहले की तरह वापस रखी गईं</target>
         <note>What became of a failed package change's files once put back.</note>
       </trans-unit>
       <trans-unit id="NoFile">
         <source>no file</source>
-        <target state="new">no file</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई फ़ाइल नहीं</target>
         <note>A list of a package change's files that names none.</note>
       </trans-unit>
       <trans-unit id="NewFeed">
         <source>New feed</source>
-        <target state="new">New feed</target>
+        <target state="translated" state-qualifier="leveraged-mt">नई फ़ीड</target>
         <note>The title of the dialog making a NuGet feed, and the name it offers.</note>
       </trans-unit>
       <trans-unit id="EditingFeed">
         <source>Editing: {feed}</source>
-        <target state="new">Editing: {feed}</target>
+        <target state="translated" state-qualifier="leveraged-mt">संपादन: {feed}</target>
         <note>The title of the dialog changing a NuGet feed; {feed} is its name.</note>
       </trans-unit>
       <trans-unit id="FeedUrlHint">
         <source>A feed's index.json, a v2 URL, or a folder</source>
-        <target state="new">A feed's index.json, a v2 URL, or a folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ीड का index.json, v2 URL, या कोई फ़ोल्डर</target>
         <note>What a NuGet feed's URL field says while it is empty.</note>
       </trans-unit>
       <trans-unit id="Unchanged">
         <source>Unchanged</source>
-        <target state="new">Unchanged</target>
+        <target state="translated" state-qualifier="leveraged-mt">अपरिवर्तित</target>
         <note>What a NuGet feed's password field says while the password kept stands.</note>
       </trans-unit>
       <trans-unit id="Enabled">
         <source>Enabled</source>
-        <target state="new">Enabled</target>
+        <target state="translated" state-qualifier="leveraged-mt">सक्षम</target>
         <note>A NuGet feed's check box: whether restores read it.</note>
       </trans-unit>
       <trans-unit id="AllowInsecure">
         <source>Allow insecure connections</source>
-        <target state="new">Allow insecure connections</target>
+        <target state="translated" state-qualifier="leveraged-mt">असुरक्षित कनेक्शन की अनुमति दें</target>
         <note>A NuGet feed's check box: whether it may be reached over plain HTTP.</note>
       </trans-unit>
       <trans-unit id="FeedName">
         <source>Name</source>
-        <target state="new">Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">नाम</target>
         <note>A NuGet feed's name field.</note>
       </trans-unit>
       <trans-unit id="FeedUrl">
         <source>URL</source>
-        <target state="new">URL</target>
+        <target state="translated" state-qualifier="leveraged-mt">URL</target>
         <note>A NuGet feed's address field.</note>
       </trans-unit>
       <trans-unit id="FeedUser">
         <source>User</source>
-        <target state="new">User</target>
+        <target state="translated" state-qualifier="leveraged-mt">यूज़र</target>
         <note>A NuGet feed's user name field.</note>
       </trans-unit>
       <trans-unit id="FeedPassword">
         <source>Password</source>
-        <target state="new">Password</target>
+        <target state="translated" state-qualifier="leveraged-mt">पासवर्ड</target>
         <note>A NuGet feed's password field.</note>
       </trans-unit>
       <trans-unit id="CredentialsTo">
         <source>Credentials will be saved to {file}</source>
-        <target state="new">Credentials will be saved to {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">क्रेडेंशियल {file} में सहेजे जाएँगे</target>
         <note>Under a NuGet feed's fields on Windows: the nuget.config its credentials are written to.</note>
       </trans-unit>
       <trans-unit id="CredentialsClear">
         <source>Credentials will be saved to {file}, the password in clear text: NuGet encrypts passwords only on Windows</source>
-        <target state="new">Credentials will be saved to {file}, the password in clear text: NuGet encrypts passwords only on Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">क्रेडेंशियल {file} में सहेजे जाएँगे, पासवर्ड सादे टेक्स्ट में: NuGet पासवर्ड केवल Windows पर एन्क्रिप्ट करता है</target>
         <note>Under a NuGet feed's fields off Windows: the nuget.config its credentials are written to, and how.</note>
       </trans-unit>
       <trans-unit id="FeedNeedsName">
         <source>A feed needs a name</source>
-        <target state="new">A feed needs a name</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ीड को नाम चाहिए</target>
         <note>Why a NuGet feed's dialog does not close: its name is empty.</note>
       </trans-unit>
       <trans-unit id="FeedNeedsUrl">
         <source>A feed needs a URL or a folder</source>
-        <target state="new">A feed needs a URL or a folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ीड को URL या फ़ोल्डर चाहिए</target>
         <note>Why a NuGet feed's dialog does not close: its address is empty.</note>
       </trans-unit>
       <trans-unit id="FeedNamedAlready">
         <source>{file} has a feed named {feed} already</source>
-        <target state="new">{file} has a feed named {feed} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {feed} नाम की फ़ीड पहले से है</target>
         <note>Why a NuGet feed's dialog does not close: its name is another feed's.</note>
       </trans-unit>
       <trans-unit id="UserNeedsPassword">
         <source>A user needs a password</source>
-        <target state="new">A user needs a password</target>
+        <target state="translated" state-qualifier="leveraged-mt">यूज़र को पासवर्ड चाहिए</target>
         <note>Why a NuGet feed's dialog does not close: a user without a password, which NuGet refuses to read.</note>
       </trans-unit>
       <trans-unit id="VersionUnread">
         <source>{id}'s version in {file} could not be read</source>
-        <target state="new">{id}'s version in {file} could not be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {id} का संस्करण पढ़ा नहीं जा सका</target>
         <note>Why Passenger did not move a package's central version: the file's text does not say it.</note>
       </trans-unit>
       <trans-unit id="VersionWrittenAs">
         <source>{id}'s version in {file} is written as {written}, which Passenger moves only where it is a version or one property alone</source>
-        <target state="new">{id}'s version in {file} is written as {written}, which Passenger moves only where it is a version or one property alone</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {id} का संस्करण {written} के रूप में लिखा है, जिसे Passenger तभी बदलता है जब वह कोई संस्करण या अकेली एक प्रॉपर्टी हो</target>
         <note>Why Passenger did not move a package's central version: it is written as more than a version or one property.</note>
       </trans-unit>
       <trans-unit id="CannotTake">
         <source>{file} can't take {id}: {why}</source>
-        <target state="new">{file} can't take {id}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} {id} नहीं ले सकती: {why}</target>
         <note>Why a package's reference was not written into a project file; {why} says why.</note>
       </trans-unit>
       <trans-unit id="VersionsPlaceUnknown">
         <source>Where {project} keeps its package versions is not known</source>
-        <target state="new">Where {project} keeps its package versions is not known</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} अपने पैकेज संस्करण कहाँ रखता है, यह पता नहीं है</target>
         <note>Why a package change was refused: where the project's versions are kept could not be read.</note>
       </trans-unit>
       <trans-unit id="CentralBelow">
         <source>{id}'s central version {central} is below {version}, and the folder takes no VersionOverride: move the central version</source>
-        <target state="new">{id}'s central version {central} is below {version}, and the folder takes no VersionOverride: move the central version</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} का सेंट्रल संस्करण {central}, {version} से नीचे है, और फ़ोल्डर कोई VersionOverride नहीं लेता: सेंट्रल संस्करण बदलें</target>
         <note>Why a package's fixed version was not referenced: its central version is lower and overrides are off.</note>
       </trans-unit>
       <trans-unit id="SharedProperty">
         <source>{moved} and {id} share $({name}), but would move to {movedVersion} and {version}</source>
-        <target state="new">{moved} and {id} share $({name}), but would move to {movedVersion} and {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{moved} और {id} $({name}) साझा करते हैं, पर ये {movedVersion} और {version} पर जाएँगे</target>
         <note>Why Passenger did not move two packages' versions: one property holds both, asked for different versions.</note>
       </trans-unit>
       <trans-unit id="PropertyUnset">
         <source>{id}'s version is $({name}), which no file of the project's sets</source>
-        <target state="new">{id}'s version is $({name}), which no file of the project's sets</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} का संस्करण $({name}) है, जिसे प्रोजेक्ट की कोई फ़ाइल सेट नहीं करती</target>
         <note>Why Passenger did not move a package's version: the property it names is set nowhere.</note>
       </trans-unit>
       <trans-unit id="PropertyElsewhere">
         <source>{id}'s version is $({name}), which {file} sets at line {line}, but {why}: move it there</source>
-        <target state="new">{id}'s version is $({name}), which {file} sets at line {line}, but {why}: move it there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} का संस्करण $({name}) है, जिसे {file} पंक्ति {line} पर सेट करती है, पर {why}: इसे वहीं बदलें</target>
         <note>Why Passenger did not move a package's version: the property is set in a file it could not change.</note>
       </trans-unit>
       <trans-unit id="Installing">
         <source>Installing {id} {version} in {project}…</source>
-        <target state="new">Installing {id} {version} in {project}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में {id} {version} इंस्टॉल हो रहा है…</target>
         <note>A package change's stage: a package put into a project.</note>
       </trans-unit>
       <trans-unit id="InstallingFor">
         <source>Installing {id} {version} in {project} for {frameworks}…</source>
-        <target state="new">Installing {id} {version} in {project} for {frameworks}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में {frameworks} के लिए {id} {version} इंस्टॉल हो रहा है…</target>
         <note>A package change's stage: a package put into a project's frameworks named.</note>
       </trans-unit>
       <trans-unit id="Install">
         <source>Install {id} {version} in {project}</source>
-        <target state="new">Install {id} {version} in {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में {id} {version} इंस्टॉल करें</target>
         <note>A package change as Undo names it: a package put into a project.</note>
       </trans-unit>
       <trans-unit id="InstallFor">
         <source>Install {id} {version} in {project} for {frameworks}</source>
-        <target state="new">Install {id} {version} in {project} for {frameworks}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में {frameworks} के लिए {id} {version} इंस्टॉल करें</target>
         <note>A package change as Undo names it: a package put into a project's frameworks named.</note>
       </trans-unit>
       <trans-unit id="Moving">
         <source>Moving {moves} in {project}…</source>
-        <target state="new">Moving {moves} in {project}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में {moves} बदले जा रहे हैं…</target>
         <note>A package change's stage: packages moved to versions; {moves} names each and its version.</note>
       </trans-unit>
       <trans-unit id="Move">
         <source>Move {moves} in {project}</source>
-        <target state="new">Move {moves} in {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में {moves} बदलें</target>
         <note>A package change as Undo names it: packages moved to versions.</note>
       </trans-unit>
       <trans-unit id="MoveTo">
         <source>{id} to {version}</source>
-        <target state="new">{id} to {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} को {version} पर</target>
         <note>One package of several moved together, and the version it moves to.</note>
       </trans-unit>
       <trans-unit id="DoesNotEvaluate">
         <source>{project} does not evaluate, so where it keeps its package versions is not known</source>
-        <target state="new">{project} does not evaluate, so where it keeps its package versions is not known</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} इवैल्यूएट नहीं होता, इसलिए पता नहीं कि यह अपने पैकेज संस्करण कहाँ रखता है</target>
         <note>Why a package change was refused: the project does not evaluate.</note>
       </trans-unit>
       <trans-unit id="VersionsUnread">
         <source>Where {project} keeps its package versions could not be read: {why}</source>
-        <target state="new">Where {project} keeps its package versions could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} अपने पैकेज संस्करण कहाँ रखता है, यह पढ़ा नहीं जा सका: {why}</target>
         <note>Why a package change was refused: the project's evaluation failed.</note>
       </trans-unit>
       <trans-unit id="NotBuiltFor">
         <source>{project} is not built for {framework}</source>
-        <target state="new">{project} is not built for {framework}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} {framework} के लिए बिल्ड नहीं होता</target>
         <note>Why a package's fix was refused: the project does not target the framework named.</note>
       </trans-unit>
       <trans-unit id="NotBuiltForBuilds">
         <source>{project} is not built for {framework}: it builds for {frameworks}</source>
-        <target state="new">{project} is not built for {framework}: it builds for {frameworks}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} {framework} के लिए बिल्ड नहीं होता: यह {frameworks} के लिए बिल्ड होता है</target>
         <note>Why a package's fix was refused: the project does not target the framework named, but those listed.</note>
       </trans-unit>
       <trans-unit id="PassengerWrites">
         <source>Passenger writes {files} where {project}'s evaluation keeps its package versions</source>
-        <target state="new">Passenger writes {files} where {project}'s evaluation keeps its package versions</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {files} वहाँ लिखता है जहाँ {project} का इवैल्यूएशन इसके पैकेज संस्करण रखता है</target>
         <note>The NuGet window's log: the files Passenger writes itself for a package change.</note>
       </trans-unit>
       <trans-unit id="CouldNotWrite">
         <source>{file} could not be written: {why}</source>
-        <target state="new">{file} could not be written: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} लिखी नहीं जा सकी: {why}</target>
         <note>Why a package change failed: a file it writes could not be written.</note>
       </trans-unit>
       <trans-unit id="Removing">
         <source>Removing {id} from {project}…</source>
-        <target state="new">Removing {id} from {project}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} से {id} निकाला जा रहा है…</target>
         <note>A package change's stage: a package taken out of a project.</note>
       </trans-unit>
       <trans-unit id="Remove">
         <source>Remove {id} from {project}</source>
-        <target state="new">Remove {id} from {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} से {id} निकालें</target>
         <note>A package change as Undo names it: a package taken out of a project.</note>
       </trans-unit>
       <trans-unit id="AlreadyUnderWay">
         <source>Already under way: {change}</source>
-        <target state="new">Already under way: {change}</target>
+        <target state="translated" state-qualifier="leveraged-mt">पहले से चल रहा है: {change}</target>
         <note>Why a package change was refused: another is under way, by its stage.</note>
       </trans-unit>
       <trans-unit id="ChangedWhileWaiting">
         <source>Project package files changed while waiting; refresh before updating</source>
-        <target state="new">Project package files changed while waiting; refresh before updating</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रतीक्षा के दौरान प्रोजेक्ट की पैकेज फ़ाइलें बदल गईं; अपडेट से पहले रीफ़्रेश करें</target>
         <note>Why a package update stopped: its files changed while it waited.</note>
       </trans-unit>
       <trans-unit id="Stopped">
         <source>Stopped</source>
-        <target state="new">Stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">रोका गया</target>
         <note>Why a package update ended: it was stopped.</note>
       </trans-unit>
       <trans-unit id="CouldNotPutBack">
         <source>{file} could not be put back: {why}</source>
-        <target state="new">{file} could not be put back: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} वापस नहीं रखी जा सकी: {why}</target>
         <note>The NuGet window's log: a failed change's file could not be written back.</note>
       </trans-unit>
       <trans-unit id="FailedPutBack">
         <source>The change failed: {files} put back as before</source>
-        <target state="new">The change failed: {files} put back as before</target>
+        <target state="translated" state-qualifier="leveraged-mt">बदलाव विफल रहा: {files} पहले की तरह वापस रखी गईं</target>
         <note>The NuGet window's log: a failed change's files written back.</note>
       </trans-unit>
       <trans-unit id="UpdateAll">
         <source>Update All NuGet Packages</source>
-        <target state="new">Update All NuGet Packages</target>
+        <target state="translated" state-qualifier="leveraged-mt">सभी NuGet पैकेज अपडेट करें</target>
         <note>Update All as Undo names it.</note>
       </trans-unit>
       <trans-unit id="UpdatingAll">
         <source>Updating all NuGet packages…</source>
-        <target state="new">Updating all NuGet packages…</target>
+        <target state="translated" state-qualifier="leveraged-mt">सभी NuGet पैकेज अपडेट हो रहे हैं…</target>
         <note>Update All's stage.</note>
       </trans-unit>
       <trans-unit id="Updated">
         <source>Updated {count, plural, one {# package reference} other {# package references}}</source>
-        <target state="new">Updated {count, plural, one {# package reference} other {# package references}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# पैकेज संदर्भ अपडेट हुआ} other {# पैकेज संदर्भ अपडेट हुए}}</target>
         <note>How many package references an update moved.</note>
       </trans-unit>
       <trans-unit id="UpdatedSkipped">
         <source>{updated}; skipped: {skipped}</source>
-        <target state="new">{updated}; skipped: {skipped}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{updated}; छोड़े गए: {skipped}</target>
         <note>How many package references an update moved, then those it passed over.</note>
       </trans-unit>
       <trans-unit id="Remaining">
         <source>{count, plural, other {# remaining}}</source>
-        <target state="new">{count, plural, other {# remaining}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# बाकी} other {# बाकी}}</target>
         <note>How many package references an update that failed left unmoved.</note>
       </trans-unit>
       <trans-unit id="UnderWayOrNoHistory">
         <source>{underWay} or command history is unavailable</source>
-        <target state="new">{underWay} or command history is unavailable</target>
+        <target state="translated" state-qualifier="leveraged-mt">{underWay} या कमांड इतिहास उपलब्ध नहीं है</target>
         <note>Why a package update was refused: another change is under way, or Undo cannot record it.</note>
       </trans-unit>
       <trans-unit id="ProjectGone">
         <source>{file}: project no longer exists</source>
-        <target state="new">{file}: project no longer exists</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: प्रोजेक्ट अब मौजूद नहीं है</target>
         <note>A package update's project passed over: it is gone.</note>
       </trans-unit>
       <trans-unit id="UpdatingIn">
         <source>Updating NuGet packages in {project}…</source>
-        <target state="new">Updating NuGet packages in {project}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में NuGet पैकेज अपडेट हो रहे हैं…</target>
         <note>A package update's stage in each project.</note>
       </trans-unit>
       <trans-unit id="InProject">
         <source>{project}: {why}</source>
-        <target state="new">{project}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project}: {why}</target>
         <note>Why a package update failed in a project.</note>
       </trans-unit>
       <trans-unit id="SkippedRemoved">
         <source>{project}/{id}: removed, unknown version, or would downgrade a framework</source>
-        <target state="new">{project}/{id}: removed, unknown version, or would downgrade a framework</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project}/{id}: निकाला गया, अज्ञात संस्करण, या किसी फ़्रेमवर्क को डाउनग्रेड करेगा</target>
         <note>A package update passed over: the reference is gone, its version unknown, or it would move a framework down.</note>
       </trans-unit>
       <trans-unit id="SkippedOutside">
         <source>{project}/{id}: {version} is outside {given}, the version it gives</source>
-        <target state="new">{project}/{id}: {version} is outside {given}, the version it gives</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project}/{id}: {version}, इसके दिए {given} के बाहर है</target>
         <note>A package update passed over: the version is outside the range the project gives.</note>
       </trans-unit>
       <trans-unit id="StoppedIn">
         <source>Stopped in {project}</source>
-        <target state="new">Stopped in {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में रोका गया</target>
         <note>Why a package update ended: it was stopped in the project named.</note>
       </trans-unit>
       <trans-unit id="UpdateFailed">
         <source>Update failed</source>
-        <target state="new">Update failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">अपडेट विफल</target>
         <note>Why a package update failed, where dotnet said nothing.</note>
       </trans-unit>
       <trans-unit id="FixFailed">
         <source>Fix failed</source>
-        <target state="new">Fix failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">सुधार विफल</target>
         <note>Why a vulnerable package's fix failed, where dotnet said nothing.</note>
       </trans-unit>
       <trans-unit id="SkippedDeclined">
         <source>{project}/{id}: handled or declined by its update check</source>
-        <target state="new">{project}/{id}: handled or declined by its update check</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project}/{id}: इसकी अपडेट जाँच ने इसे संभाला या अस्वीकार किया</target>
         <note>A package update passed over: what checks it before it is made handled or declined it.</note>
       </trans-unit>
       <trans-unit id="SkippedHandled">
         <source>{project}/{id}: already handled or no longer eligible</source>
-        <target state="new">{project}/{id}: already handled or no longer eligible</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project}/{id}: पहले ही संभाला जा चुका है या अब योग्य नहीं है</target>
         <note>A package update passed over: done already, or no longer offered.</note>
       </trans-unit>
       <trans-unit id="SkippedReferenced">
         <source>{project}/{id}: referenced already where the fix would reference it</source>
-        <target state="new">{project}/{id}: referenced already where the fix would reference it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project}/{id}: जहाँ सुधार इसे संदर्भित करता, वहाँ यह पहले से संदर्भित है</target>
         <note>A vulnerable package's fix passed over: the project references it there already.</note>
       </trans-unit>
       <trans-unit id="NotRestoredSince">
         <source>{projects} not restored since the run moved {count, plural, one {its} other {their}} versions</source>
-        <target state="new">{projects} not restored since the run moved {count, plural, one {its} other {their}} versions</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} उस रन के बाद रीस्टोर नहीं {count, plural, one {हुआ जिसने इसके संस्करण बदले} other {हुए जिसने इनके संस्करण बदले}}</target>
         <note>After a package update failed: the projects it moved that are not restored.</note>
       </trans-unit>
       <trans-unit id="CouldNotRecheck">
         <source>Could not recheck project references: {why}</source>
-        <target state="new">Could not recheck project references: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट संदर्भ फिर से नहीं जाँचे जा सके: {why}</target>
         <note>Why a package update ended: the projects could not be read again.</note>
       </trans-unit>
       <trans-unit id="ChangedDuring">
         <source>{file} changed during {run}; stopped to preserve that edit</source>
-        <target state="new">{file} changed during {run}; stopped to preserve that edit</target>
+        <target state="translated" state-qualifier="leveraged-mt">{run} के दौरान {file} बदल गई; उस बदलाव को बचाने के लिए रोका गया</target>
         <note>Why a package update stopped: the person changed a file it wrote.</note>
       </trans-unit>
       <trans-unit id="Restoring">
         <source>Restoring {project}…</source>
-        <target state="new">Restoring {project}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} रीस्टोर किया जा रहा है…</target>
         <note>A package change's stage: a project restored.</note>
       </trans-unit>
       <trans-unit id="Restore">
         <source>Restore {project}</source>
-        <target state="new">Restore {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} रीस्टोर करें</target>
         <note>A project's restore as Undo names it.</note>
       </trans-unit>
       <trans-unit id="DoesNotRestore">
         <source>{project} does not restore with the versions the run moved: {why}</source>
-        <target state="new">{project} does not restore with the versions the run moved: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} रन के बदले संस्करणों से रीस्टोर नहीं होता: {why}</target>
         <note>Why a package update failed: a project it moved does not restore.</note>
       </trans-unit>
       <trans-unit id="RestoreFailed">
         <source>its restore failed</source>
-        <target state="new">its restore failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका रीस्टोर विफल रहा</target>
         <note>Why a project does not restore, where dotnet said nothing.</note>
       </trans-unit>
       <trans-unit id="NotIdOrVersion">
         <source>''{option}'' is not a package id or version</source>
-        <target state="new">''{option}'' is not a package id or version</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{option}” कोई पैकेज id या संस्करण नहीं है</target>
         <note>The NuGet window's log: a package change refused for an id or version that reads as an option.</note>
       </trans-unit>
       <trans-unit id="CouldNotStartDotnet">
         <source>Could not start dotnet: {why}</source>
-        <target state="new">Could not start dotnet: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet शुरू नहीं हो सका: {why}</target>
         <note>The NuGet window's log: dotnet could not start.</note>
       </trans-unit>
       <trans-unit id="ChangeDone">
         <source>{change}: done</source>
-        <target state="new">{change}: done</target>
+        <target state="translated" state-qualifier="leveraged-mt">{change}: पूरा हुआ</target>
         <note>The status bar once a package change is done; {change} is its name, as Undo names it.</note>
       </trans-unit>
       <trans-unit id="ChangeRefused">
         <source>{change}: {why}</source>
-        <target state="new">{change}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{change}: {why}</target>
         <note>The status bar once a package change is refused, and why.</note>
       </trans-unit>
       <trans-unit id="ChangeFailedLog">
         <source>{change} failed; the NuGet window's log says why</source>
-        <target state="new">{change} failed; the NuGet window's log says why</target>
+        <target state="translated" state-qualifier="leveraged-mt">{change} विफल; कारण NuGet विंडो के लॉग में है</target>
         <note>The status bar once a package change failed.</note>
       </trans-unit>
       <trans-unit id="ChangeFailedLeftLog">
         <source>{change} failed, {left}; the NuGet window's log says why</source>
-        <target state="new">{change} failed, {left}; the NuGet window's log says why</target>
+        <target state="translated" state-qualifier="leveraged-mt">{change} विफल, {left}; कारण NuGet विंडो के लॉग में है</target>
         <note>The status bar once a package change failed, and what became of the files it wrote.</note>
       </trans-unit>
       <trans-unit id="ChangeFailed">
         <source>{change} failed</source>
-        <target state="new">{change} failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{change} विफल</target>
         <note>Why a package change failed, where dotnet said nothing.</note>
       </trans-unit>
       <trans-unit id="FixVersionsUnread">
         <source>The versions of {id} that may fix it could not be read: {why}</source>
-        <target state="new">The versions of {id} that may fix it could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} के वे संस्करण पढ़े नहीं जा सके जो इसे ठीक कर सकते हैं: {why}</target>
         <note>Why a vulnerable package's fix was not made: its feed did not answer.</note>
       </trans-unit>
       <trans-unit id="NoFixedVersion">
         <source>No version of {id} without a known vulnerability is offered</source>
-        <target state="new">No version of {id} without a known vulnerability is offered</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} का ज्ञात भेद्यता के बिना कोई संस्करण उपलब्ध नहीं है</target>
         <note>Why a vulnerable package's fix was not made: no version without one is offered.</note>
       </trans-unit>
       <trans-unit id="NotAdded">
         <source>{id} could not be added to {project}</source>
-        <target state="new">{id} could not be added to {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {project} में नहीं जोड़ा जा सका</target>
         <note>Why a package was not added to a project, where dotnet said nothing.</note>
       </trans-unit>
       <trans-unit id="FailedIn">
         <source>{action} failed in {project}</source>
-        <target state="new">{action} failed in {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में {action} विफल</target>
         <note>Why a package move failed in a project, where dotnet said nothing; {action} is the action's title.</note>
       </trans-unit>
       <trans-unit id="NotTextFile">
         <source>{file} is not a text file</source>
-        <target state="new">{file} is not a text file</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} टेक्स्ट फ़ाइल नहीं है</target>
         <note>Why a package change could not read a file: it does not read as text.</note>
       </trans-unit>
       <trans-unit id="NotEvaluatedWhole">
         <source>The project could not be evaluated completely</source>
-        <target state="new">The project could not be evaluated completely</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट पूरी तरह इवैल्यूएट नहीं हो सका</target>
         <note>Why a package update could not read a project again: its evaluation did not end whole.</note>
       </trans-unit>
       <trans-unit id="ReferenceFixedVersion">
         <source>Reference {package}'s fixed version</source>
-        <target state="new">Reference {package}'s fixed version</target>
+        <target state="translated" state-qualifier="leveraged-mt">{package} का ठीक किया गया संस्करण संदर्भित करें</target>
         <note>A fix on a project file's mark of a vulnerable package it gets only through others: a reference of the project's own at the least version that fixes it.</note>
       </trans-unit>
       <trans-unit id="ReferenceFixedVersionFor">
         <source>Reference {package}'s fixed version for {frameworks}</source>
-        <target state="new">Reference {package}'s fixed version for {frameworks}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{frameworks} के लिए {package} का ठीक किया गया संस्करण संदर्भित करें</target>
         <note>A fix on a project file's mark of a vulnerable package it gets only through others, in some of its target frameworks (net10.0, net9.0).</note>
       </trans-unit>
       <trans-unit id="BroughtInVulnerable">
         <source>{versions} brought in by {packages} has a known vulnerability</source>
-        <target state="new">{versions} brought in by {packages} has a known vulnerability</target>
+        <target state="translated" state-qualifier="leveraged-mt">{packages} द्वारा लाए गए {versions} में एक ज्ञात भेद्यता है</target>
         <note>What a fix on a project file's mark of a vulnerable package says: the package's versions the project gets, and the packages that bring them in.</note>
       </trans-unit>
     </body>

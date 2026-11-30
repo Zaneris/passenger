@@ -4,438 +4,438 @@
     <body>
       <trans-unit id="IndentTab">
         <source>Tab</source>
-        <target state="new">Tab</target>
+        <target state="translated" state-qualifier="leveraged-mt">टैब</target>
         <note>The status bar's indent widget and its menu: a file indents with tabs.</note>
       </trans-unit>
       <trans-unit id="IndentSpaces">
         <source>{count, plural, one {# space} other {# spaces}}</source>
-        <target state="new">{count, plural, one {# space} other {# spaces}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# स्पेस} other {# स्पेस}}</target>
         <note>The status bar's indent widget and its menu: a file indents with {count} spaces a level.</note>
       </trans-unit>
       <trans-unit id="IndentFromEditorConfig">
         <source>{indent}, from .editorconfig</source>
-        <target state="new">{indent}, from .editorconfig</target>
+        <target state="translated" state-qualifier="leveraged-mt">{indent}, .editorconfig से</target>
         <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), as its .editorconfig asks.</note>
       </trans-unit>
       <trans-unit id="IndentDetected">
         <source>{indent}, detected</source>
-        <target state="new">{indent}, detected</target>
+        <target state="translated" state-qualifier="leveraged-mt">{indent}, पहचाना गया</target>
         <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), found from its own lines.</note>
       </trans-unit>
       <trans-unit id="IndentChosen">
         <source>{indent}, chosen</source>
-        <target state="new">{indent}, chosen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{indent}, चुना गया</target>
         <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), as the person chose for it.</note>
       </trans-unit>
       <trans-unit id="IndentDefault">
         <source>{indent}, default</source>
-        <target state="new">{indent}, default</target>
+        <target state="translated" state-qualifier="leveraged-mt">{indent}, डिफ़ॉल्ट</target>
         <note>The status bar's indent widget: {indent} is how the file indents (Tab, 4 spaces), its language's default.</note>
       </trans-unit>
       <trans-unit id="IndentTipFrom">
         <source>Indent: {indent}, from {file}</source>
-        <target state="new">Indent: {indent}, from {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट: {indent}, {file} से</target>
         <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), {file} the .editorconfig's path that asks it.</note>
       </trans-unit>
       <trans-unit id="IndentTipDetected">
         <source>Indent: {indent}, detected from the file's own lines</source>
-        <target state="new">Indent: {indent}, detected from the file's own lines</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट: {indent}, फ़ाइल की अपनी पंक्तियों से पहचाना गया</target>
         <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces).</note>
       </trans-unit>
       <trans-unit id="IndentTipChosen">
         <source>Indent: {indent}, chosen for this file</source>
-        <target state="new">Indent: {indent}, chosen for this file</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट: {indent}, इस फ़ाइल के लिए चुना गया</target>
         <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), as the person chose.</note>
       </trans-unit>
       <trans-unit id="IndentTipChosenOver">
         <source>Indent: {indent}, chosen over {file}</source>
-        <target state="new">Indent: {indent}, chosen over {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट: {indent}, {file} के बजाय चुना गया</target>
         <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), as the person chose over what {file}, an .editorconfig's path, asks.</note>
       </trans-unit>
       <trans-unit id="IndentTipDefault">
         <source>Indent: {indent}, {language}'s default</source>
-        <target state="new">Indent: {indent}, {language}'s default</target>
+        <target state="translated" state-qualifier="leveraged-mt">इंडेंट: {indent}, {language} का डिफ़ॉल्ट</target>
         <note>The indent widget's tip: {indent} is how the file indents (Tab, 4 spaces), {language} the file's language (C#), whose default it is.</note>
       </trans-unit>
       <trans-unit id="TooLargeToOpen">
         <source>{file} is {size}: the editor opens a file of up to {largest} as text</source>
-        <target state="new">{file} is {size}: the editor opens a file of up to {largest} as text</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} {size} की है: एडिटर {largest} तक की फ़ाइल को टेक्स्ट के रूप में खोलता है</target>
         <note>Why a file is not opened: {file} is its name, {size} its size (12.5 MB), {largest} the largest the editor opens as text.</note>
       </trans-unit>
       <trans-unit id="LooksBinary">
         <source>{file} looks like a binary file.</source>
-        <target state="new">{file} looks like a binary file.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} बाइनरी फ़ाइल लगती है।</target>
         <note>Why a file is not opened for what would edit it: {file} is its name.</note>
       </trans-unit>
       <trans-unit id="PassengerFailed">
         <source>Passenger failed: {kind}: {message}</source>
-        <target state="new">Passenger failed: {kind}: {message}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger विफल: {kind}: {message}</target>
         <note>Why an image's or font's preview could not be shown, a fault of Passenger's own: {kind} is the exception's type name, {message} its message, as written.</note>
       </trans-unit>
       <trans-unit id="PreviewReloadFailed">
         <source>Preview reload failed; showing the previous version: {why}</source>
-        <target state="new">Preview reload failed; showing the previous version: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">पूर्वावलोकन रीलोड विफल; पिछला संस्करण दिखाया जा रहा है: {why}</target>
         <note>The banner over an image's or font's preview whose file changed and could not be read again: {why} says why.</note>
       </trans-unit>
       <trans-unit id="EncodingCannotHold">
         <source>{encoding} cannot hold ''{character}'': the next save writes {file} as UTF-8</source>
-        <target state="new">{encoding} cannot hold ''{character}'': the next save writes {file} as UTF-8</target>
+        <target state="translated" state-qualifier="leveraged-mt">{encoding} में “{character}” नहीं आ सकता: अगली बार सहेजने पर {file} UTF-8 में लिखी जाएगी</target>
         <note>The banner over a file whose encoding cannot hold a character typed in it: {encoding} is the encoding's name (windows-1252), {character} the character, {file} the file's name.</note>
       </trans-unit>
       <trans-unit id="SeparatorTip">
         <source>Line Separator: {separator}</source>
-        <target state="new">Line Separator: {separator}</target>
+        <target state="translated" state-qualifier="leveraged-mt">लाइन सेपरेटर: {separator}</target>
         <note>The status bar's line separator widget's tip: {separator} is the file's line separator as written in code (\n, \r\n).</note>
       </trans-unit>
       <trans-unit id="EncodingTip">
         <source>File Encoding: {encoding}</source>
-        <target state="new">File Encoding: {encoding}</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल एन्कोडिंग: {encoding}</target>
         <note>The status bar's encoding widget's tip: {encoding} is the file's encoding's name (UTF-8).</note>
       </trans-unit>
       <trans-unit id="AsEditorConfigAsks">
         <source>{tip}
 As the .editorconfig asks: {said}</source>
-        <target state="new">{tip}
-As the .editorconfig asks: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tip}
+जैसा .editorconfig कहता है: {said}</target>
         <note>A line separator's or encoding's tip, {tip}, over the line the .editorconfig gives it, {said} (end_of_line = lf, in [*.cs] of /src/.editorconfig), which the file follows.</note>
       </trans-unit>
       <trans-unit id="ChosenOverEditorConfig">
         <source>{tip}
 Chosen over the .editorconfig's {said}</source>
-        <target state="new">{tip}
-Chosen over the .editorconfig's {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tip}
+.editorconfig के {said} के बजाय चुना गया</target>
         <note>A line separator's or encoding's tip, {tip}, over the line the .editorconfig gives it, {said}, which the person chose otherwise for this file.</note>
       </trans-unit>
       <trans-unit id="NextSaveMakesIt">
         <source>{tip}
 The next save makes it {asked}, as the .editorconfig asks: {said}</source>
-        <target state="new">{tip}
-The next save makes it {asked}, as the .editorconfig asks: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tip}
+अगली बार सहेजने पर यह {asked} हो जाएगा, जैसा .editorconfig कहता है: {said}</target>
         <note>A line separator's or encoding's tip, {tip}, over what the next save writes, {asked} (LF, UTF-8), as the .editorconfig's line {said} asks.</note>
       </trans-unit>
       <trans-unit id="ShownAsImage">
         <source>an image, shown as a read-only preview</source>
-        <target state="new">an image, shown as a read-only preview</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक इमेज, केवल-पठन पूर्वावलोकन के रूप में दिखाई गई</target>
         <note>What a file whose tab holds no text is shown as, said where something refuses its text (Find, Reformat Code): an image.</note>
       </trans-unit>
       <trans-unit id="ShownAsFont">
         <source>a font, shown as a read-only preview</source>
-        <target state="new">a font, shown as a read-only preview</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक फ़ॉन्ट, केवल-पठन पूर्वावलोकन के रूप में दिखाया गया</target>
         <note>What a file whose tab holds no text is shown as: a font.</note>
       </trans-unit>
       <trans-unit id="ShownAsWorkbook">
         <source>an Excel workbook, shown as its sheets' cells</source>
-        <target state="new">an Excel workbook, shown as its sheets' cells</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक Excel वर्कबुक, उसकी शीट के सेल के रूप में दिखाई गई</target>
         <note>What a file whose tab holds no text is shown as: an Excel workbook.</note>
       </trans-unit>
       <trans-unit id="ShownAsBytes">
         <source>a binary file, shown as its bytes' text</source>
-        <target state="new">a binary file, shown as its bytes' text</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक बाइनरी फ़ाइल, उसके बाइट के टेक्स्ट के रूप में दिखाई गई</target>
         <note>What a file whose tab holds no text is shown as: a binary file.</note>
       </trans-unit>
       <trans-unit id="ShownAsReleaseNotes">
         <source>Passenger's release notes, shown rendered</source>
-        <target state="new">Passenger's release notes, shown rendered</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger के रिलीज़ नोट्स, रेंडर करके दिखाए गए</target>
         <note>What a file whose tab holds no text is shown as: Passenger's own release notes.</note>
       </trans-unit>
       <trans-unit id="ShownAsDiff">
         <source>shown here as a diff</source>
-        <target state="new">shown here as a diff</target>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ डिफ़ के रूप में दिखाया गया</target>
         <note>What a file whose tab holds no text is shown as: a diff of it.</note>
       </trans-unit>
       <trans-unit id="OriginImage">
         <source>An image, shown as its pixels, read-only</source>
-        <target state="new">An image, shown as its pixels, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक इमेज, उसके पिक्सेल के रूप में दिखाई गई, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginFont">
         <source>A font, shown in its own glyphs, read-only</source>
-        <target state="new">A font, shown in its own glyphs, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक फ़ॉन्ट, उसके अपने ग्लिफ़ में दिखाया गया, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginWorkbook">
         <source>An Excel workbook, shown as its sheets' cells, read-only</source>
-        <target state="new">An Excel workbook, shown as its sheets' cells, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक Excel वर्कबुक, उसकी शीट के सेल के रूप में दिखाई गई, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginBytes">
         <source>A binary file, shown as its bytes' text, read-only</source>
-        <target state="new">A binary file, shown as its bytes' text, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक बाइनरी फ़ाइल, उसके बाइट के टेक्स्ट के रूप में दिखाई गई, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginReleaseNotes">
         <source>Passenger's release notes, as the app carries them, read-only</source>
-        <target state="new">Passenger's release notes, as the app carries them, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger के रिलीज़ नोट्स, जैसे ऐप में हैं, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginDiff">
         <source>A diff of two versions of the file, side by side</source>
-        <target state="new">A diff of two versions of the file, side by side</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल के दो संस्करणों का डिफ़, साथ-साथ</target>
         <note>The banner over a diff's tab: what it shows.</note>
       </trans-unit>
       <trans-unit id="OriginCarried">
         <source>Passenger's own file, as the app carries it, read-only</source>
-        <target state="new">Passenger's own file, as the app carries it, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger की अपनी फ़ाइल, जैसी ऐप में है, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginMSBuild">
         <source>An MSBuild file of the .NET SDK or a package, as installed, read-only</source>
-        <target state="new">An MSBuild file of the .NET SDK or a package, as installed, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK या किसी पैकेज की MSBuild फ़ाइल, जैसी इंस्टॉल है, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginContainer">
         <source>A copy of what a container holds, or of what the engine says of it, read-only</source>
-        <target state="new">A copy of what a container holds, or of what the engine says of it, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर में जो है उसकी, या इंजन उसके बारे में जो कहता है उसकी कॉपी, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginSql">
         <source>SQL a running app issued, or an EF Core query's the debugger read, copied to read, read-only</source>
-        <target state="new">SQL a running app issued, or an EF Core query's the debugger read, copied to read, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">चलते ऐप का भेजा SQL, या डीबगर का पढ़ा किसी EF Core क्वेरी का SQL, पढ़ने के लिए कॉपी किया गया, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginGenerated">
         <source>Code a source generator made, as the C# language server has it, read-only</source>
-        <target state="new">Code a source generator made, as the C# language server has it, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">सोर्स जेनरेटर का बनाया कोड, जैसा C# लैंग्वेज सर्वर के पास है, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginStylesheet">
         <source>A stylesheet a page links on the web, as it was downloaded, read-only</source>
-        <target state="new">A stylesheet a page links on the web, as it was downloaded, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">वेब पर किसी पेज से लिंक की गई स्टाइलशीट, जैसी डाउनलोड हुई, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginDatabase">
         <source>A database object's definition, as its database gives it, read-only</source>
-        <target state="new">A database object's definition, as its database gives it, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">किसी डेटाबेस ऑब्जेक्ट की परिभाषा, जैसी उसका डेटाबेस देता है, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginSourceLink">
         <source>Source from the library's Source Link or PDB, read-only</source>
-        <target state="new">Source from the library's Source Link or PDB, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">लाइब्रेरी के Source Link या PDB से सोर्स, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from (Source Link is a name).</note>
       </trans-unit>
       <trans-unit id="OriginDecompiled">
         <source>Decompiled code, made from the assembly, read-only</source>
-        <target state="new">Decompiled code, made from the assembly, read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीकंपाइल किया गया कोड, असेंबली से बना, केवल-पठन</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginServerDecompiled">
         <source>Decompiled code: the language server made this from the assembly, so it is read-only</source>
-        <target state="new">Decompiled code: the language server made this from the assembly, so it is read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीकंपाइल किया गया कोड: लैंग्वेज सर्वर ने इसे असेंबली से बनाया, इसलिए यह केवल-पठन है</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="WorkbookReadOnly">
         <source>{file} is a workbook, shown read-only.</source>
-        <target state="new">{file} is a workbook, shown read-only.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} एक वर्कबुक है, केवल-पठन दिखाई गई।</target>
         <note>Why a file is not saved: {file} is its name.</note>
       </trans-unit>
       <trans-unit id="BinaryReadOnly">
         <source>{file} is a binary file, shown read-only.</source>
-        <target state="new">{file} is a binary file, shown read-only.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} एक बाइनरी फ़ाइल है, केवल-पठन दिखाई गई।</target>
         <note>Why a file is not saved: {file} is its name.</note>
       </trans-unit>
       <trans-unit id="NeitherImageNorFont">
         <source>{file} is neither an image nor a font.</source>
-        <target state="new">{file} is neither an image nor a font.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} न इमेज है न फ़ॉन्ट।</target>
         <note>Why a file is not previewed: {file} is its name.</note>
       </trans-unit>
       <trans-unit id="FontSizeRefused">
         <source>The font must be non-empty and no larger than {largest}.</source>
-        <target state="new">The font must be non-empty and no larger than {largest}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ॉन्ट ख़ाली नहीं होना चाहिए और {largest} से बड़ा नहीं होना चाहिए।</target>
         <note>Why a font is not previewed: {largest} is the largest the preview reads (32 MB).</note>
       </trans-unit>
       <trans-unit id="ImageSizeRefused">
         <source>The image must be non-empty and no larger than {largest}.</source>
-        <target state="new">The image must be non-empty and no larger than {largest}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">इमेज ख़ाली नहीं होनी चाहिए और {largest} से बड़ी नहीं होनी चाहिए।</target>
         <note>Why an image is not previewed: {largest} is the largest the preview reads (64 MB).</note>
       </trans-unit>
       <trans-unit id="FontCollection">
         <source>Font collections are not supported.</source>
-        <target state="new">Font collections are not supported.</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ॉन्ट कलेक्शन सपोर्टेड नहीं हैं।</target>
         <note>Why a font file is not previewed: it holds several fonts.</note>
       </trans-unit>
       <trans-unit id="FontUndecodedBecause">
         <source>The font could not be decoded: {why}</source>
-        <target state="new">The font could not be decoded: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ॉन्ट डिकोड नहीं हो सका: {why}</target>
         <note>Why a font is not previewed: {why} is the decoder's own words.</note>
       </trans-unit>
       <trans-unit id="ImageUndecodedBecause">
         <source>The image could not be decoded: {why}</source>
-        <target state="new">The image could not be decoded: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इमेज डिकोड नहीं हो सकी: {why}</target>
         <note>Why an image is not previewed: {why} is the decoder's own words.</note>
       </trans-unit>
       <trans-unit id="FontUndecoded">
         <source>The local font could not be decoded.</source>
-        <target state="new">The local font could not be decoded.</target>
+        <target state="translated" state-qualifier="leveraged-mt">लोकल फ़ॉन्ट डिकोड नहीं हो सका।</target>
         <note>Why a font file is not previewed.</note>
       </trans-unit>
       <trans-unit id="ImageUndecoded">
         <source>The image could not be decoded.</source>
-        <target state="new">The image could not be decoded.</target>
+        <target state="translated" state-qualifier="leveraged-mt">इमेज डिकोड नहीं हो सकी।</target>
         <note>Why an image is not previewed.</note>
       </trans-unit>
       <trans-unit id="TooManyPixels">
         <source>The image must contain no more than 32 million pixels.</source>
-        <target state="new">The image must contain no more than 32 million pixels.</target>
+        <target state="translated" state-qualifier="leveraged-mt">इमेज में 32 मिलियन से ज़्यादा पिक्सेल नहीं होने चाहिए।</target>
         <note>Why an image is not previewed: it is too large.</note>
       </trans-unit>
       <trans-unit id="PixelsIncomplete">
         <source>The image pixel data is incomplete or invalid.</source>
-        <target state="new">The image pixel data is incomplete or invalid.</target>
+        <target state="translated" state-qualifier="leveraged-mt">इमेज का पिक्सेल डेटा अधूरा या अमान्य है।</target>
         <note>Why an image is not previewed: its pixels could not all be read.</note>
       </trans-unit>
       <trans-unit id="ConfigurationNotOffered">
         <source>{configuration} is not one of the configurations offered</source>
-        <target state="new">{configuration} is not one of the configurations offered</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} दिए गए कॉन्फ़िगरेशन में से नहीं है</target>
         <note>Why a build configuration was not chosen: {configuration} names it as Configuration|Platform (Release|x64).</note>
       </trans-unit>
       <trans-unit id="ConfigurationNotInSolution">
         <source>{configuration} is not one of the build configurations the solution declares</source>
-        <target state="new">{configuration} is not one of the build configurations the solution declares</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} सॉल्यूशन में घोषित बिल्ड कॉन्फ़िगरेशन में से नहीं है</target>
         <note>Why a run cannot build as its own configuration: {configuration} names it as Configuration|Platform (Release|x64).</note>
       </trans-unit>
       <trans-unit id="ConfigurationNotInProjects">
         <source>{configuration} is not one of the build configurations the projects declare</source>
-        <target state="new">{configuration} is not one of the build configurations the projects declare</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} प्रोजेक्ट में घोषित बिल्ड कॉन्फ़िगरेशन में से नहीं है</target>
         <note>Why a run cannot build as its own configuration: {configuration} names it as Configuration|Platform (Release|x64).</note>
       </trans-unit>
       <trans-unit id="SolutionUnread">
         <source>MSBuild could not read {solution}: {why}</source>
-        <target state="new">MSBuild could not read {solution}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild {solution} नहीं पढ़ सका: {why}</target>
         <note>Why the build configurations a solution declares are not known: {solution} is the solution's file name, {why} MSBuild's or Passenger's words.</note>
       </trans-unit>
       <trans-unit id="SectionMatchesNoFile">
         <source>No file matches this section: {why}</source>
-        <target state="new">No file matches this section: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई फ़ाइल इस सेक्शन से मेल नहीं खाती: {why}</target>
         <note>A mark on an .editorconfig section's glob that matches no file: {why} says what is wrong with it.</note>
       </trans-unit>
       <trans-unit id="TakenBackByLine">
         <source>Ignores nothing: line {line} takes back everything it ignores</source>
-        <target state="new">Ignores nothing: line {line} takes back everything it ignores</target>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ अनदेखा नहीं करता: पंक्ति {line} जो कुछ यह अनदेखा करता है सब वापस ले लेती है</target>
         <note>A mark on a .gitignore line that a later line, {line} (its number), undoes whole.</note>
       </trans-unit>
       <trans-unit id="KeepsNothing">
         <source>Keeps nothing in the working tree</source>
-        <target state="new">Keeps nothing in the working tree</target>
+        <target state="translated" state-qualifier="leveraged-mt">वर्किंग ट्री में कुछ नहीं रखता</target>
         <note>A faded mark on a .gitignore line starting with ! (it keeps files) that matches no file in the working tree.</note>
       </trans-unit>
       <trans-unit id="IgnoresNothing">
         <source>Ignores nothing in the working tree</source>
-        <target state="new">Ignores nothing in the working tree</target>
+        <target state="translated" state-qualifier="leveraged-mt">वर्किंग ट्री में कुछ अनदेखा नहीं करता</target>
         <note>A faded mark on a .gitignore line that matches no file in the working tree.</note>
       </trans-unit>
       <trans-unit id="SolutionDoesNotRead">
         <source>The solution does not read: {why}</source>
-        <target state="new">The solution does not read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन पढ़ा नहीं जा सकता: {why}</target>
         <note>A mark on a .slnx file's text where its XML reader stopped: {why} is the reader's own words.</note>
       </trans-unit>
       <trans-unit id="ReplaceTitle">
         <source>Replace ''{text}'' with ''{replacement}''</source>
-        <target state="new">Replace ''{text}'' with ''{replacement}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{text}” को “{replacement}” से बदलें</target>
         <note>What Replace in Files is named as one command of Undo and one change set of Local History: {text} is what was searched for, {replacement} what replaced it.</note>
       </trans-unit>
       <trans-unit id="MatchesInFiles">
         <source>{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}</source>
-        <target state="new">{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, one {# फ़ाइल} other {# फ़ाइलों}} में {matches, plural, one {# मिलान} other {# मिलान}}</target>
         <note>How many matches Find in Files found and in how many files, as Replace in Files says what it replaces or replaced.</note>
       </trans-unit>
       <trans-unit id="NotReplaced">
         <source>not replaced: {files}</source>
-        <target state="new">not replaced: {files}</target>
+        <target state="translated" state-qualifier="leveraged-mt">नहीं बदले गए: {files}</target>
         <note>What Replace in Files left as it was, after what it did: {files} lists each file with why (Kit.cs (read-only), Shop.cs (gone)).</note>
       </trans-unit>
       <trans-unit id="FileWithWhy">
         <source>{file} ({why})</source>
-        <target state="new">{file} ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ({why})</target>
         <note>A file Replace in Files left as it was, in a list of such: {file} is its name, {why} why (read-only).</note>
       </trans-unit>
       <trans-unit id="AccessDenied">
         <source>access denied</source>
-        <target state="new">access denied</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सेस अस्वीकृत</target>
         <note>Why Replace in Files left a file as it was: the system would not let it be read or written.</note>
       </trans-unit>
       <trans-unit id="FileGone">
         <source>gone</source>
-        <target state="new">gone</target>
+        <target state="translated" state-qualifier="leveraged-mt">मौजूद नहीं</target>
         <note>Why Replace in Files left a file as it was: it was no longer there.</note>
       </trans-unit>
       <trans-unit id="EditedWhileSearched">
         <source>edited while it was searched</source>
-        <target state="new">edited while it was searched</target>
+        <target state="translated" state-qualifier="leveraged-mt">खोजते समय संपादित की गई</target>
         <note>Why Replace in Files left a file as it was: it changed after it was searched.</note>
       </trans-unit>
       <trans-unit id="ReadOnlyWhy">
         <source>read-only</source>
-        <target state="new">read-only</target>
+        <target state="translated" state-qualifier="leveraged-mt">केवल-पठन</target>
         <note>Why Replace in Files left a file as it was: it is read-only, on disk, by where it lies or in its tab.</note>
       </trans-unit>
       <trans-unit id="OutsideFolder">
         <source>outside the folder, where a link in it leads</source>
-        <target state="new">outside the folder, where a link in it leads</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ोल्डर के बाहर, जहाँ इसमें का एक लिंक ले जाता है</target>
         <note>Why Replace in Files left a file as it was: it lies outside the folder searched, reached through a link in it.</note>
       </trans-unit>
       <trans-unit id="NoProjectToSearch">
         <source>No project to search</source>
-        <target state="new">No project to search</target>
+        <target state="translated" state-qualifier="leveraged-mt">खोजने के लिए कोई प्रोजेक्ट नहीं</target>
         <note>Why Find in Files cannot search its Project scope: none is chosen.</note>
       </trans-unit>
       <trans-unit id="DirectoryNotFound">
         <source>Directory is not found</source>
-        <target state="new">Directory is not found</target>
+        <target state="translated" state-qualifier="leveraged-mt">डायरेक्टरी नहीं मिली</target>
         <note>Why Find in Files cannot search its Directory scope: the folder named is not there.</note>
       </trans-unit>
       <trans-unit id="NoScopeToSearch">
         <source>No scope to search</source>
-        <target state="new">No scope to search</target>
+        <target state="translated" state-qualifier="leveraged-mt">खोजने के लिए कोई स्कोप नहीं</target>
         <note>Why Find in Files cannot search its Scope: none is chosen.</note>
       </trans-unit>
       <trans-unit id="EmptyFileMask">
         <source>Empty file mask</source>
-        <target state="new">Empty file mask</target>
+        <target state="translated" state-qualifier="leveraged-mt">ख़ाली फ़ाइल मास्क</target>
         <note>Why Find in Files' file mask does not read: it holds nothing.</note>
       </trans-unit>
       <trans-unit id="FileMasksCommas">
         <source>File masks should be comma-separated</source>
-        <target state="new">File masks should be comma-separated</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल मास्क अल्पविराम से अलग होने चाहिए</target>
         <note>Why Find in Files' file mask does not read: its masks are apart by semicolons.</note>
       </trans-unit>
       <trans-unit id="NoSecretsIdUnread">
         <source>{project} has no UserSecretsId, and {file} does not read to be given one</source>
-        <target state="new">{project} has no UserSecretsId, and {file} does not read to be given one</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में कोई UserSecretsId नहीं है, और {file} पढ़ी नहीं जा सकती कि उसे एक दिया जाए</target>
         <note>Why a secret cannot be kept: {project} is the project's name, {file} its project file's name; UserSecretsId is MSBuild's property, written as it is.</note>
       </trans-unit>
       <trans-unit id="NoSecretsIdUngiven">
         <source>{project} has no UserSecretsId, and could not be given one: {why}</source>
-        <target state="new">{project} has no UserSecretsId, and could not be given one: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में कोई UserSecretsId नहीं है, और उसे एक दिया नहीं जा सका: {why}</target>
         <note>Why a secret cannot be kept: {project} is the project's name, {why} why its project file could not be changed.</note>
       </trans-unit>
       <trans-unit id="SecretsIdNamesNoFolder">
         <source>{project}'s UserSecretsId, {id}, names no folder for its secrets</source>
-        <target state="new">{project}'s UserSecretsId, {id}, names no folder for its secrets</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} का UserSecretsId, {id}, इसके सीक्रेट के लिए कोई फ़ोल्डर नहीं बताता</target>
         <note>Why a secret cannot be kept: {project} is the project's name, {id} its UserSecretsId's value.</note>
       </trans-unit>
       <trans-unit id="ServiceNamedAlready">
         <source>it has a service named {service} already</source>
-        <target state="new">it has a service named {service} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसमें {service} नाम की सर्विस पहले से है</target>
         <note>Why a compose file is not given a project's service, as a clause after its name: {service} is the service's name.</note>
       </trans-unit>
       <trans-unit id="NoBlockOfServices">
         <source>it has no block of services</source>
-        <target state="new">it has no block of services</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसमें सर्विसों का कोई ब्लॉक नहीं है</target>
         <note>Why a compose file is not given a project's service, as a clause after its name: it has no services: block.</note>
       </trans-unit>
       <trans-unit id="ProgramsFile">
         <source>{program}'s {file}</source>
-        <target state="new">{program}'s {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} की {file}</target>
         <note>A program's configuration file as said of code another project runs: {program} is the program's project name, {file} its file (appsettings.json, user secrets).</note>
       </trans-unit>
       <trans-unit id="TrustTakenBack">
         <source>the trust of {folder} was taken back</source>
-        <target state="new">the trust of {folder} was taken back</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} पर से विश्वास वापस ले लिया गया</target>
         <note>Why the project host serving a folder was ended, as a clause after what failed: {folder} is the folder's path, no longer trusted.</note>
       </trans-unit>
       <trans-unit id="FolderDeletedUnderBuild">
         <source>the folder of {project} was deleted under its design-time build</source>
-        <target state="new">the folder of {project} was deleted under its design-time build</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} का फ़ोल्डर उसके डिज़ाइन-टाइम बिल्ड के दौरान हटा दिया गया</target>
         <note>Why the project host was ended, as a clause after what failed: {project} is the project file's path.</note>
       </trans-unit>
     </body>

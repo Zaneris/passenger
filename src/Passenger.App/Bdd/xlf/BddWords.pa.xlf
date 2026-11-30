@@ -4,161 +4,161 @@
     <body>
       <trans-unit id="FilterSteps">
         <source>Filter steps</source>
-        <target state="new">Filter steps</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਫਿਲਟਰ ਕਰੋ</target>
         <note>The Step Library's search field.</note>
       </trans-unit>
       <trans-unit id="FilterDefinitions">
         <source>Filter Step Definitions</source>
-        <target state="new">Filter Step Definitions</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਫਿਲਟਰ ਕਰੋ</target>
         <note>The Step Library's filter menu button.</note>
       </trans-unit>
       <trans-unit id="CopyPhrase">
         <source>Copy Phrase</source>
-        <target state="new">Copy Phrase</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਾਕੰਸ਼ ਕਾਪੀ ਕਰੋ</target>
         <note>A step definition's row menu item copying its phrase.</note>
       </trans-unit>
       <trans-unit id="AnyStep">
         <source>Any step</source>
-        <target state="new">Any step</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਵੀ ਸਟੈੱਪ</target>
         <note>The Step Library's heading over definitions that bind a step of any keyword.</note>
       </trans-unit>
       <trans-unit id="Hooks">
         <source>Hooks</source>
-        <target state="new">Hooks</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੁੱਕ</target>
         <note>The Step Library's heading over the hooks.</note>
       </trans-unit>
       <trans-unit id="NoDefinitions">
         <source>No step definitions yet: a [Given], [When] or [Then] method of a [Binding] class is listed here</source>
-        <target state="new">No step definitions yet: a [Given], [When] or [Then] method of a [Binding] class is listed here</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਜੇ ਕੋਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਨਹੀਂ: ਕਿਸੇ [Binding] ਕਲਾਸ ਦਾ [Given], [When] ਜਾਂ [Then] ਮੈਥਡ ਇੱਥੇ ਸੂਚੀਬੱਧ ਹੁੰਦਾ ਹੈ</target>
         <note>The Step Library's words where the projects have no step definition.</note>
       </trans-unit>
       <trans-unit id="EveryUsed">
         <source>Every step definition is used by a feature step</source>
-        <target state="new">Every step definition is used by a feature step</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਕਿਸੇ ਫੀਚਰ ਸਟੈੱਪ ਵਿੱਚ ਵਰਤੀ ਜਾਂਦੀ ਹੈ</target>
         <note>The Step Library's words where Unused Only leaves nothing.</note>
       </trans-unit>
       <trans-unit id="NoneFits">
         <source>No step definition fits the filter</source>
-        <target state="new">No step definition fits the filter</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਫਿਲਟਰ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ</target>
         <note>The Step Library's words where the filter keeps nothing.</note>
       </trans-unit>
       <trans-unit id="UnusedOnly">
         <source>Unused Only</source>
-        <target state="new">Unused Only</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਨਾ-ਵਰਤੀਆਂ</target>
         <note>The filter menu's item keeping the definitions no feature step uses.</note>
       </trans-unit>
       <trans-unit id="InsertIntoFeature">
         <source>Insert into Feature</source>
-        <target state="new">Insert into Feature</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੀਚਰ ਵਿੱਚ ਪਾਓ</target>
         <note>A definition's button writing its phrase into the feature shown.</note>
       </trans-unit>
       <trans-unit id="Unused">
         <source>Unused</source>
-        <target state="new">Unused</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਾ-ਵਰਤੀ</target>
         <note>A definition's mark where no feature step uses it.</note>
       </trans-unit>
       <trans-unit id="Uses">
         <source>{count, plural, one {# use} other {# uses}}</source>
-        <target state="new">{count, plural, one {# use} other {# uses}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ਵਰਤੋਂ} other {# ਵਰਤੋਂ}}</target>
         <note>A definition's link to the feature steps it binds.</note>
       </trans-unit>
       <trans-unit id="FindUsagesOf">
         <source>Find Usages: the {count, plural, one {# feature step} other {# feature steps}} it binds</source>
-        <target state="new">Find Usages: the {count, plural, one {# feature step} other {# feature steps}} it binds</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਰਤੋਂ ਲੱਭੋ: ਇਹ ਜਿਨ੍ਹਾਂ {count, plural, one {# ਫੀਚਰ ਸਟੈੱਪ} other {# ਫੀਚਰ ਸਟੈੱਪਾਂ}} ਨੂੰ ਬੰਨ੍ਹਦੀ ਹੈ</target>
         <note>The tip of a definition's link to its uses.</note>
       </trans-unit>
       <trans-unit id="TaggedOnly">
         <source>Runs only where a scenario is tagged {tags}</source>
-        <target state="new">Runs only where a scenario is tagged {tags}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਤਦ ਚੱਲਦਾ ਹੈ ਜਦ ਕਿਸੇ ਸੀਨੇਰੀਓ 'ਤੇ {tags} ਟੈਗ ਹੋਵੇ</target>
         <note>A hook's tip: the tags its scope names, as a choice of them.</note>
       </trans-unit>
       <trans-unit id="OnlyWhere">
         <source>Only where {conditions}</source>
-        <target state="new">Only where {conditions}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਜਿੱਥੇ {conditions}</target>
         <note>A definition's tip: its scope's conditions, listed.</note>
       </trans-unit>
       <trans-unit id="TaggedScenario">
         <source>a scenario is tagged @{tag}</source>
-        <target state="new">a scenario is tagged @{tag}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਸੀਨੇਰੀਓ 'ਤੇ @{tag} ਟੈਗ ਹੋਵੇ</target>
         <note>A scope's condition: a scenario's tag.</note>
       </trans-unit>
       <trans-unit id="NamedFeature">
         <source>the feature is "{feature}"</source>
-        <target state="new">the feature is "{feature}"</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੀਚਰ "{feature}" ਹੋਵੇ</target>
         <note>A scope's condition: the feature's name.</note>
       </trans-unit>
       <trans-unit id="NamedScenario">
         <source>the scenario is "{scenario}"</source>
-        <target state="new">the scenario is "{scenario}"</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੀਨੇਰੀਓ "{scenario}" ਹੋਵੇ</target>
         <note>A scope's condition: the scenario's name.</note>
       </trans-unit>
       <trans-unit id="Listed">
         <source>{first}, {then}</source>
-        <target state="new">{first}, {then}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first}, {then}</target>
         <note>Conditions listed one after another.</note>
       </trans-unit>
       <trans-unit id="Lines">
         <source>{first}
 {then}</source>
-        <target state="new">{first}
+        <target state="translated" state-qualifier="leveraged-mt">{first}
 {then}</target>
         <note>A tip's lines, one under another.</note>
       </trans-unit>
       <trans-unit id="NoDefinitionBinds">
         <source>No step definition binds this step</source>
-        <target state="new">No step definition binds this step</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਇਸ ਸਟੈੱਪ ਨੂੰ ਬਾਈਂਡ ਨਹੀਂ ਕਰਦੀ</target>
         <note>A .feature file's step's mark: no step definition binds it.</note>
       </trans-unit>
       <trans-unit id="NoDefinitionBindsWhy">
         <source>No step definition binds this step
 {why}</source>
-        <target state="new">No step definition binds this step
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਇਸ ਸਟੈੱਪ ਨੂੰ ਨਹੀਂ ਬੰਨ੍ਹਦੀ
 {why}</target>
         <note>A .feature file's step's mark: no step definition binds it; {why} why the definitions whose expression fits it do not, a line each.</note>
       </trans-unit>
       <trans-unit id="SeveralDefinitionsBind">
         <source>Several step definitions bind this step: {definitions}</source>
-        <target state="new">Several step definitions bind this step: {definitions}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਇਸ ਸਟੈੱਪ ਨੂੰ ਬੰਨ੍ਹਦੀਆਂ ਹਨ: {definitions}</target>
         <note>A .feature file's step's mark: it is ambiguous; {definitions} the definitions, apart by commas.</note>
       </trans-unit>
       <trans-unit id="StepCardBound">
         <source>The step definition that binds this {kind, select, Given {Given} When {When} other {Then}} step</source>
-        <target state="new">The step definition that binds this {kind, select, Given {Given} When {When} other {Then}} step</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਹ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਜੋ ਇਸ {kind, select, Given {Given} When {When} other {Then}} ਸਟੈੱਪ ਨੂੰ ਬੰਨ੍ਹਦੀ ਹੈ</target>
         <note>The hover card on a .feature file's step, under the step definition that binds it; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</note>
       </trans-unit>
       <trans-unit id="StepCardExamples">
         <source>Each example of the outline binds one of these</source>
-        <target state="new">Each example of the outline binds one of these</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਊਟਲਾਈਨ ਦੀ ਹਰ ਉਦਾਹਰਨ ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਇੱਕ ਨੂੰ ਬੰਨ੍ਹਦੀ ਹੈ</target>
         <note>The hover card on a .feature file's step of a scenario outline, under the step definitions its examples bind, one each.</note>
       </trans-unit>
       <trans-unit id="StepCardAmbiguous">
         <source>Several step definitions bind this step equally: Reqnroll refuses to run it</source>
-        <target state="new">Several step definitions bind this step equally: Reqnroll refuses to run it</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਇਸ ਸਟੈੱਪ ਨੂੰ ਬਰਾਬਰ ਬੰਨ੍ਹਦੀਆਂ ਹਨ: Reqnroll ਇਸ ਨੂੰ ਚਲਾਉਣ ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ</target>
         <note>The hover card on a .feature file's step, under the step definitions that bind it equally; Reqnroll is a name.</note>
       </trans-unit>
       <trans-unit id="StepCardUnbound">
         <source>No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step</source>
-        <target state="new">No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਇਸ {kind, select, Given {Given} When {When} other {Then}} ਸਟੈੱਪ ਨੂੰ ਨਹੀਂ ਬੰਨ੍ਹਦੀ</target>
         <note>The hover card on a .feature file's step no step definition binds; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</note>
       </trans-unit>
       <trans-unit id="StepCardUnboundWhy">
         <source>No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step: {why}</source>
-        <target state="new">No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਇਸ {kind, select, Given {Given} When {When} other {Then}} ਸਟੈੱਪ ਨੂੰ ਨਹੀਂ ਬੰਨ੍ਹਦੀ: {why}</target>
         <note>The hover card on a .feature file's step no step definition binds, though one whose expression fits it would but for what {why} says; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</note>
       </trans-unit>
       <trans-unit id="NoBddProject">
         <source>No Reqnroll or SpecFlow project is in the folder</source>
-        <target state="new">No Reqnroll or SpecFlow project is in the folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਵਿੱਚ ਕੋਈ Reqnroll ਜਾਂ SpecFlow ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ ਹੈ</target>
         <note>The Step Library's empty page where the folder has no project using Reqnroll or SpecFlow (the names of the test frameworks).</note>
       </trans-unit>
       <trans-unit id="ReadingStepDefinitions">
         <source>Reading the step definitions…</source>
-        <target state="new">Reading the step definitions…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨਾਂ ਪੜ੍ਹੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ…</target>
         <note>The Step Library's empty page while it reads the projects' step definitions.</note>
       </trans-unit>
       <trans-unit id="StepDefinitionsAfterCSharp">
         <source>The step definitions are read once C# has loaded</source>
-        <target state="new">The step definitions are read once C# has loaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# ਲੋਡ ਹੋਣ ਤੋਂ ਬਾਅਦ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨਾਂ ਪੜ੍ਹੀਆਂ ਜਾਂਦੀਆਂ ਹਨ</target>
         <note>The Step Library's empty page while the C# language server still loads the projects, before which no step definition is read.</note>
       </trans-unit>
     </body>

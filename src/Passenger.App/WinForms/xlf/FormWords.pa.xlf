@@ -126,7 +126,7 @@
       </trans-unit>
       <trans-unit id="PickColour">
         <source>Pick a color: the form's code is written once one is chosen</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਰੰਗ ਚੁਣੋ: ਚੁਣਦੇ ਹੀ ਫਾਰਮ ਦਾ ਕੋਡ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੰਗ ਚੁਣੋ: ਚੁਣਦੇ ਹੀ ਫਾਰਮ ਦਾ ਕੋਡ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ</target>
         <note>The tip of a colour property's swatch.</note>
       </trans-unit>
       <trans-unit id="EditItems">

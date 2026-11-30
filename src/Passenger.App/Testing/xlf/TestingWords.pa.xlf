@@ -4,829 +4,829 @@
     <body>
       <trans-unit id="RunTheseTests">
         <source>{tests, plural, one {Run This Test} other {Run These Tests}}</source>
-        <target state="new">{tests, plural, one {Run This Test} other {Run These Tests}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {ਇਹ ਟੈਸਟ ਚਲਾਓ} other {ਇਹ ਟੈਸਟ ਚਲਾਓ}}</target>
         <note>An editor's menu over the tests that cover a line: runs them.</note>
       </trans-unit>
       <trans-unit id="Stopped">
         <source>Tests stopped</source>
-        <target state="new">Tests stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਰੋਕੇ ਗਏ</target>
         <note>What the window says when Stop ends a run before its tests ran.</note>
       </trans-unit>
       <trans-unit id="AlreadyRunning">
         <source>Tests are already running</source>
-        <target state="new">Tests are already running</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਹੇ ਹਨ</target>
         <note>Why a run or a look for the tests cannot begin.</note>
       </trans-unit>
       <trans-unit id="NotFoundBecause">
         <source>The tests could not be found: {problem}</source>
-        <target state="new">The tests could not be found: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਨਹੀਂ ਮਿਲ ਸਕੇ: {problem}</target>
         <note>A look for the tests that failed, and the system's words why.</note>
       </trans-unit>
       <trans-unit id="CouldNotRun">
         <source>The tests could not run: {problem}</source>
-        <target state="new">The tests could not run: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਨਹੀਂ ਚੱਲ ਸਕੇ: {problem}</target>
         <note>A run of tests that failed, and the system's words why.</note>
       </trans-unit>
       <trans-unit id="FailedOnRun">
         <source>{test} failed on run {run, number}</source>
-        <target state="new">{test} failed on run {run, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{test} ਰਨ {run, number} 'ਤੇ ਫੇਲ੍ਹ ਹੋਇਆ</target>
         <note>Run Until Failure's end: the test that failed and on which of its runs.</note>
       </trans-unit>
       <trans-unit id="BrokeOff">
         <source>Run {run, number} broke off</source>
-        <target state="new">Run {run, number} broke off</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਨ {run, number} ਵਿਚਾਲੇ ਟੁੱਟ ਗਿਆ</target>
         <note>Run Until Failure's end: a run that broke off.</note>
       </trans-unit>
       <trans-unit id="BrokeOffWhy">
         <source>Run {run, number} broke off: {why}</source>
-        <target state="new">Run {run, number} broke off: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਨ {run, number} ਵਿਚਾਲੇ ਟੁੱਟ ਗਿਆ: {why}</target>
         <note>Run Until Failure's end: a run that broke off, and the runner's words why.</note>
       </trans-unit>
       <trans-unit id="StoppedAfter">
         <source>{runs, plural, one {Stopped after # run; none failed} other {Stopped after # runs; none failed}}</source>
-        <target state="new">{runs, plural, one {Stopped after # run; none failed} other {Stopped after # runs; none failed}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{runs, plural, one {# ਰਨ ਤੋਂ ਬਾਅਦ ਰੋਕਿਆ ਗਿਆ; ਕੋਈ ਫੇਲ੍ਹ ਨਹੀਂ ਹੋਇਆ} other {# ਰਨਾਂ ਤੋਂ ਬਾਅਦ ਰੋਕਿਆ ਗਿਆ; ਕੋਈ ਫੇਲ੍ਹ ਨਹੀਂ ਹੋਇਆ}}</target>
         <note>Run Until Failure stopped by the person, none of its runs having failed.</note>
       </trans-unit>
       <trans-unit id="RunNumbered">
         <source>Run {run, number}: {said}</source>
-        <target state="new">Run {run, number}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਨ {run, number}: {said}</target>
         <note>What one of Run Until Failure's runs says, with its number.</note>
       </trans-unit>
       <trans-unit id="BuildingProjects">
         <source>Building the test projects…</source>
-        <target state="new">Building the test projects…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਹੋ ਰਹੇ ਹਨ…</target>
         <note>A run's first stage: its test projects built.</note>
       </trans-unit>
       <trans-unit id="FindingTests">
         <source>Finding the tests…</source>
-        <target state="new">Finding the tests…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਲੱਭੇ ਜਾ ਰਹੇ ਹਨ…</target>
         <note>A run's stage: the tests looked for in what was built.</note>
       </trans-unit>
       <trans-unit id="NoTestsToRun">
         <source>There are no tests to run</source>
-        <target state="new">There are no tests to run</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਲਾਉਣ ਲਈ ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਹੈ</target>
         <note>A run of every test that found none.</note>
       </trans-unit>
       <trans-unit id="NoTestsToRunWhy">
         <source>There are no tests to run: {why}</source>
-        <target state="new">There are no tests to run: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਲਾਉਣ ਲਈ ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਹੈ: {why}</target>
         <note>A run of every test that found none, and why some projects' tests could not be found.</note>
       </trans-unit>
       <trans-unit id="NoneOfTheseFound">
         <source>None of these tests was found in the test projects as built</source>
-        <target state="new">None of these tests was found in the test projects as built</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਟੈਸਟ ਬਿਲਡ ਕੀਤੇ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟਾਂ ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ</target>
         <note>A run of chosen tests none of which the build has.</note>
       </trans-unit>
       <trans-unit id="NoneOfTheseFoundWhy">
         <source>None of these tests was found in the test projects as built: {why}</source>
-        <target state="new">None of these tests was found in the test projects as built: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਟੈਸਟ ਬਿਲਡ ਕੀਤੇ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟਾਂ ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ: {why}</target>
         <note>A run of chosen tests none of which the build has, and why some projects' tests could not be found.</note>
       </trans-unit>
       <trans-unit id="CheckingEngine">
         <source>Checking the container engine for Testcontainers…</source>
-        <target state="new">Checking the container engine for Testcontainers…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Testcontainers ਲਈ ਕੰਟੇਨਰ ਇੰਜਣ ਜਾਂਚਿਆ ਜਾ ਰਿਹਾ ਹੈ…</target>
         <note>A run's stage: the container engine asked before tests that use Testcontainers.</note>
       </trans-unit>
       <trans-unit id="EngineProblem">
         <source>The tests were not run: they use Testcontainers, and {problem}</source>
-        <target state="new">The tests were not run: they use Testcontainers, and {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਨਹੀਂ ਚਲਾਏ ਗਏ: ਉਹ Testcontainers ਵਰਤਦੇ ਹਨ, ਅਤੇ {problem}</target>
         <note>A run refused as the container engine cannot serve; {problem}, why not.</note>
       </trans-unit>
       <trans-unit id="RunningTests">
         <source>{tests, plural, one {Running # test} other {Running # tests}}</source>
-        <target state="new">{tests, plural, one {Running # test} other {Running # tests}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {# ਟੈਸਟ ਚੱਲ ਰਿਹਾ ਹੈ} other {# ਟੈਸਟ ਚੱਲ ਰਹੇ ਹਨ}}</target>
         <note>A run under way, and how many tests it runs.</note>
       </trans-unit>
       <trans-unit id="RunningTestsGoing">
         <source>{tests, plural, one {Running # test…} other {Running # tests…}}</source>
-        <target state="new">{tests, plural, one {Running # test…} other {Running # tests…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {# ਟੈਸਟ ਚੱਲ ਰਿਹਾ ਹੈ} other {# ਟੈਸਟ ਚੱਲ ਰਹੇ ਹਨ}}…</target>
         <note>A run's stage: its tests running.</note>
       </trans-unit>
       <trans-unit id="ReadingCoverage">
         <source>Reading the tests' coverage…</source>
-        <target state="new">Reading the tests' coverage…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟਾਂ ਦੀ ਕਵਰੇਜ ਪੜ੍ਹੀ ਜਾ ਰਹੀ ਹੈ…</target>
         <note>A run's last stage: the coverage it measured read.</note>
       </trans-unit>
       <trans-unit id="NoCoverage">
         <source>no coverage was measured</source>
-        <target state="new">no coverage was measured</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਕਵਰੇਜ ਨਹੀਂ ਮਾਪੀ ਗਈ</target>
         <note>Said after a run's tally where it measured no coverage.</note>
       </trans-unit>
       <trans-unit id="Covered">
         <source>{lines} covered</source>
-        <target state="new">{lines} covered</target>
+        <target state="translated" state-qualifier="leveraged-mt">{lines} ਕਵਰ ਕੀਤੀਆਂ</target>
         <note>Said after a run's tally: the share of lines its tests ran ({lines}, as "82% of lines (41 of 50)").</note>
       </trans-unit>
       <trans-unit id="Lines">
         <source>{percent} of lines ({run, number} of {lines, number})</source>
-        <target state="new">{percent} of lines ({run, number} of {lines, number})</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨਾਂ ਦਾ {percent} ({lines, number} ਵਿੱਚੋਂ {run, number})</target>
         <note>Coverage of lines: the share run ({percent}, as 82%), the lines run and the lines measured.</note>
       </trans-unit>
       <trans-unit id="Tally">
         <source>{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: # of {total, number} in {elapsed}}}</source>
-        <target state="new">{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: # of {total, number} in {elapsed}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{skipped, plural, =0 {ਟੈਸਟ ਪਾਸ: {passed, number}, ਫੇਲ੍ਹ: {failed, number}, ਕੁੱਲ {total, number}, {elapsed} ਵਿੱਚ} other {ਟੈਸਟ ਪਾਸ: {passed, number}, ਫੇਲ੍ਹ: {failed, number}, ਛੱਡੇ: #, ਕੁੱਲ {total, number}, {elapsed} ਵਿੱਚ}}</target>
         <note>A run's tally: how many tests passed, failed and were skipped, of how many, and how long it took.</note>
       </trans-unit>
       <trans-unit id="TallyStopped">
         <source>{tally}, stopped</source>
-        <target state="new">{tally}, stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tally}, ਰੋਕਿਆ ਗਿਆ</target>
         <note>A run's tally where Stop ended it.</note>
       </trans-unit>
       <trans-unit id="TallyBrokenOff">
         <source>{tally}, broken off</source>
-        <target state="new">{tally}, broken off</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tally}, ਵਿਚਾਲੇ ਟੁੱਟਿਆ</target>
         <note>A run's tally where it broke off.</note>
       </trans-unit>
       <trans-unit id="TallyBrokenOffWhy">
         <source>{tally}, broken off: {why}</source>
-        <target state="new">{tally}, broken off: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tally}, ਵਿਚਾਲੇ ਟੁੱਟਿਆ: {why}</target>
         <note>A run's tally where it broke off, and the runner's words why.</note>
       </trans-unit>
       <trans-unit id="NoneFailed">
         <source>No test failed</source>
-        <target state="new">No test failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਫੇਲ੍ਹ ਨਹੀਂ ਹੋਇਆ</target>
         <note>What Rerun Failed Tests says with no test failed.</note>
       </trans-unit>
       <trans-unit id="OpenForTests">
         <source>Open a folder or solution to see its tests</source>
-        <target state="new">Open a folder or solution to see its tests</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੇ ਟੈਸਟ ਦੇਖਣ ਲਈ ਕੋਈ ਫੋਲਡਰ ਜਾਂ ਸੋਲਿਊਸ਼ਨ ਖੋਲ੍ਹੋ</target>
         <note>The Unit Tests window with no folder open.</note>
       </trans-unit>
       <trans-unit id="LookingForTests">
         <source>Looking for tests…</source>
-        <target state="new">Looking for tests…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਲੱਭੇ ਜਾ ਰਹੇ ਹਨ…</target>
         <note>The Unit Tests window while it looks for the folder's tests.</note>
       </trans-unit>
       <trans-unit id="NoTestProjectsYet">
         <source>No test projects: none references xUnit, NUnit or MSTest</source>
-        <target state="new">No test projects: none references xUnit, NUnit or MSTest</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ: ਕੋਈ ਵੀ xUnit, NUnit ਜਾਂ MSTest ਨੂੰ ਸੰਦਰਭਿਤ ਨਹੀਂ ਕਰਦਾ</target>
         <note>The Unit Tests window over a folder with no test project.</note>
       </trans-unit>
       <trans-unit id="NoTestsYet">
         <source>No tests in the test projects yet</source>
-        <target state="new">No tests in the test projects yet</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਪ੍ਰੋਜੈਕਟਾਂ ਵਿੱਚ ਅਜੇ ਕੋਈ ਟੈਸਟ ਨਹੀਂ</target>
         <note>The Unit Tests window over test projects with no test.</note>
       </trans-unit>
       <trans-unit id="NoTestProjects">
         <source>There are no test projects: none references a test SDK or adapter</source>
-        <target state="new">There are no test projects: none references a test SDK or adapter</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ ਹੈ: ਕੋਈ ਵੀ ਟੈਸਟ SDK ਜਾਂ ਅਡੈਪਟਰ ਨੂੰ ਸੰਦਰਭਿਤ ਨਹੀਂ ਕਰਦਾ</target>
         <note>A run or a look for the tests in a folder with no test project.</note>
       </trans-unit>
       <trans-unit id="Found">
         <source>Found {tests, plural, one {# test} other {# tests}} in {projects, plural, one {# project} other {# projects}}</source>
-        <target state="new">Found {tests, plural, one {# test} other {# tests}} in {projects, plural, one {# project} other {# projects}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, plural, one {# ਪ੍ਰੋਜੈਕਟ} other {# ਪ੍ਰੋਜੈਕਟਾਂ}} ਵਿੱਚ {tests, plural, one {# ਟੈਸਟ ਮਿਲਿਆ} other {# ਟੈਸਟ ਮਿਲੇ}}</target>
         <note>The tests found, and in how many projects.</note>
       </trans-unit>
       <trans-unit id="NoneOfSession">
         <source>None of this session's tests is found</source>
-        <target state="new">None of this session's tests is found</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਸੈਸ਼ਨ ਦਾ ਕੋਈ ਵੀ ਟੈਸਟ ਨਹੀਂ ਮਿਲਿਆ</target>
         <note>The Unit Tests window showing a session none of whose tests the build has.</note>
       </trans-unit>
       <trans-unit id="NoneMatching">
         <source>No matching tests</source>
-        <target state="new">No matching tests</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਮੇਲ ਖਾਂਦਾ ਟੈਸਟ ਨਹੀਂ</target>
         <note>The Unit Tests window whose filters and search let no test through.</note>
       </trans-unit>
       <trans-unit id="ProjectsChosen">
         <source>the projects chosen</source>
-        <target state="new">the projects chosen</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੁਣੇ ਗਏ ਪ੍ਰੋਜੈਕਟ</target>
         <note>What a run of the projects chosen in the Explorer names them, said in "No tests were found in …".</note>
       </trans-unit>
       <trans-unit id="NoneFoundIn">
         <source>No tests were found in {what}</source>
-        <target state="new">No tests were found in {what}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} ਵਿੱਚ ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਮਿਲਿਆ</target>
         <note>A run of the projects chosen in the Explorer that found no test ({what}, the project or folder chosen).</note>
       </trans-unit>
       <trans-unit id="NoneFoundInWhy">
         <source>No tests were found in {what}: {why}</source>
-        <target state="new">No tests were found in {what}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} ਵਿੱਚ ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਮਿਲਿਆ: {why}</target>
         <note>A run of the projects chosen that found no test, and why some projects' tests could not be found.</note>
       </trans-unit>
       <trans-unit id="ContinuousBuildingAll">
         <source>Testing continuously: building the tests in Passenger's own folder…</source>
-        <target state="new">Testing continuously: building the tests in Passenger's own folder…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ: ਟੈਸਟ Passenger ਦੇ ਆਪਣੇ ਫੋਲਡਰ ਵਿੱਚ ਬਿਲਡ ਹੋ ਰਹੇ ਹਨ…</target>
         <note>A continuous testing round's first stage.</note>
       </trans-unit>
       <trans-unit id="ContinuousWaits">
         <source>Continuous testing waits: {why}</source>
-        <target state="new">Continuous testing waits: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਉਡੀਕ ਕਰ ਰਹੀ ਹੈ: {why}</target>
         <note>A continuous testing round put off for the person's own work ({why}, as "the tests are running").</note>
       </trans-unit>
       <trans-unit id="ContinuousOn">
         <source>Continuous testing is on: a save runs the tests its changes reach</source>
-        <target state="new">Continuous testing is on: a save runs the tests its changes reach</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਚਾਲੂ ਹੈ: ਸੰਭਾਲਣ 'ਤੇ ਉਹ ਟੈਸਟ ਚੱਲਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਤੱਕ ਉਸ ਦੀਆਂ ਤਬਦੀਲੀਆਂ ਪਹੁੰਚਦੀਆਂ ਹਨ</target>
         <note>Continuous Testing's toggle's tip while it is on and no round has run yet.</note>
       </trans-unit>
       <trans-unit id="ContinuousStopped">
         <source>Continuous testing stopped</source>
-        <target state="new">Continuous testing stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਰੋਕੀ ਗਈ</target>
         <note>A continuous testing round stopped.</note>
       </trans-unit>
       <trans-unit id="ContinuousCouldNotRun">
         <source>Continuous testing could not run the tests: {problem}</source>
-        <target state="new">Continuous testing could not run the tests: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਟੈਸਟ ਨਹੀਂ ਚਲਾ ਸਕੀ: {problem}</target>
         <note>A continuous testing round that failed, and the system's words why.</note>
       </trans-unit>
       <trans-unit id="ContinuousNoProjects">
         <source>Continuous testing found no test projects</source>
-        <target state="new">Continuous testing found no test projects</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਨੂੰ ਕੋਈ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ ਮਿਲਿਆ</target>
         <note>A continuous testing round in a folder with no test project.</note>
       </trans-unit>
       <trans-unit id="ContinuousBuilding">
         <source>Testing continuously: building {project} in Passenger's own folder…</source>
-        <target state="new">Testing continuously: building {project} in Passenger's own folder…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ: {project} Passenger ਦੇ ਆਪਣੇ ਫੋਲਡਰ ਵਿੱਚ ਬਿਲਡ ਹੋ ਰਿਹਾ ਹੈ…</target>
         <note>A continuous testing round's stage: a test project built in Passenger's own folder.</note>
       </trans-unit>
       <trans-unit id="ContinuousUnbuilt">
         <source>Continuous testing could not build {project}: {why}</source>
-        <target state="new">Continuous testing could not build {project}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ {project} ਬਿਲਡ ਨਹੀਂ ਕਰ ਸਕੀ: {why}</target>
         <note>A continuous testing round whose build failed, and the build's errors or how it ended.</note>
       </trans-unit>
       <trans-unit id="ContinuousFindingBuilt">
         <source>Testing continuously: finding what the build made…</source>
-        <target state="new">Testing continuously: finding what the build made…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ: ਬਿਲਡ ਨੇ ਕੀ ਬਣਾਇਆ, ਇਹ ਲੱਭਿਆ ਜਾ ਰਿਹਾ ਹੈ…</target>
         <note>A continuous testing round's stage.</note>
       </trans-unit>
       <trans-unit id="ContinuousInstrumenting">
         <source>Testing continuously: instrumenting {files} for {project}…</source>
-        <target state="new">Testing continuously: instrumenting {files} for {project}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ: {project} ਲਈ {files} ਇੰਸਟਰੂਮੈਂਟ ਹੋ ਰਹੀਆਂ ਹਨ…</target>
         <note>A continuous testing round's stage: assemblies made to tell which lines their tests run.</note>
       </trans-unit>
       <trans-unit id="ContinuousFinding">
         <source>Testing continuously: finding the tests…</source>
-        <target state="new">Testing continuously: finding the tests…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ: ਟੈਸਟ ਲੱਭੇ ਜਾ ਰਹੇ ਹਨ…</target>
         <note>A continuous testing round's stage.</note>
       </trans-unit>
       <trans-unit id="ContinuousNoneReached">
         <source>Testing continuously: no test runs what changed</source>
-        <target state="new">Testing continuously: no test runs what changed</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ: ਕੋਈ ਟੈਸਟ ਬਦਲੇ ਹੋਏ ਨੂੰ ਨਹੀਂ ਚਲਾਉਂਦਾ</target>
         <note>A continuous testing round with no test to run.</note>
       </trans-unit>
       <trans-unit id="ContinuousRanOf">
         <source>Testing continuously: ran {done, number} of {tests, plural, one {# test} other {# tests}}…</source>
-        <target state="new">Testing continuously: ran {done, number} of {tests, plural, one {# test} other {# tests}}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ: {tests, plural, one {# ਟੈਸਟ} other {# ਟੈਸਟਾਂ}} ਵਿੱਚੋਂ {done, number} ਚੱਲੇ…</target>
         <note>A continuous testing round's stage: how many of its tests have run.</note>
       </trans-unit>
       <trans-unit id="ContinuousRan">
         <source>Testing continuously: ran {tests, plural, one {# test} other {# tests}}, {passed, number} passed, {failed, number} failed</source>
-        <target state="new">Testing continuously: ran {tests, plural, one {# test} other {# tests}}, {passed, number} passed, {failed, number} failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ: {tests, plural, one {# ਟੈਸਟ ਚੱਲਿਆ} other {# ਟੈਸਟ ਚੱਲੇ}}, {passed, number} ਪਾਸ, {failed, number} ਫੇਲ੍ਹ</target>
         <note>What a continuous testing round came to.</note>
       </trans-unit>
       <trans-unit id="TestsRunning">
         <source>the tests are running</source>
-        <target state="new">the tests are running</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਚੱਲ ਰਹੇ ਹਨ</target>
         <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
       </trans-unit>
       <trans-unit id="ProgramDebugged">
         <source>a program is debugged</source>
-        <target state="new">a program is debugged</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਪ੍ਰੋਗਰਾਮ ਡੀਬੱਗ ਹੋ ਰਿਹਾ ਹੈ</target>
         <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
       </trans-unit>
       <trans-unit id="ProgramProfiled">
         <source>a program is profiled</source>
-        <target state="new">a program is profiled</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਪ੍ਰੋਗਰਾਮ ਪ੍ਰੋਫਾਈਲ ਹੋ ਰਿਹਾ ਹੈ</target>
         <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
       </trans-unit>
       <trans-unit id="NoTestRunsLine">
         <source>No test runs line {line}</source>
-        <target state="new">No test runs line {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਲਾਈਨ {line} ਨਹੀਂ ਚਲਾਉਂਦਾ</target>
         <note>A line's mark's menu where no test runs the line ({line}, its number).</note>
       </trans-unit>
       <trans-unit id="LineRunBy">
         <source>Line {line}, run by {tests, plural, one {# test} other {# tests}}</source>
-        <target state="new">Line {line}, run by {tests, plural, one {# test} other {# tests}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਨ {line}, {tests, plural, one {# ਟੈਸਟ} other {# ਟੈਸਟਾਂ}} ਵੱਲੋਂ ਚਲਾਈ ਗਈ</target>
         <note>The heading of a line's mark's menu: the tests that run it.</note>
       </trans-unit>
       <trans-unit id="ReachedTest">
         <source>{state, select, passed {{name} (passed)} failed {{name} (failed)} skipped {{name} (skipped)} other {{name} (not run)}}</source>
-        <target state="new">{state, select, passed {{name} (passed)} failed {{name} (failed)} skipped {{name} (skipped)} other {{name} (not run)}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{state, select, passed {{name} (ਪਾਸ)} failed {{name} (ਫੇਲ੍ਹ)} skipped {{name} (ਛੱਡਿਆ)} other {{name} (ਨਹੀਂ ਚੱਲਿਆ)}}</target>
         <note>A test in a line's mark's menu, with how it last ended.</note>
       </trans-unit>
       <trans-unit id="NoneInWindow">
         <source>None of these tests is in the Unit Tests window</source>
-        <target state="new">None of these tests is in the Unit Tests window</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਟੈਸਟ ਯੂਨਿਟ ਟੈਸਟ ਵਿੰਡੋ ਵਿੱਚ ਨਹੀਂ ਹੈ</target>
         <note>Why Run These Tests cannot run the tests a line's mark names.</note>
       </trans-unit>
       <trans-unit id="RunNamed">
         <source>Run ''{name}''</source>
-        <target state="new">Run ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” ਚਲਾਓ</target>
         <note>A test's run icon's menu item: runs that test, or every test of its class ({name}).</note>
       </trans-unit>
       <trans-unit id="DebugNamed">
         <source>Debug ''{name}''</source>
-        <target state="new">Debug ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” ਡੀਬੱਗ ਕਰੋ</target>
         <note>A test's run icon's menu item: debugs that test, or every test of its class.</note>
       </trans-unit>
       <trans-unit id="RunNamedUntilFailure">
         <source>Run ''{name}'' Until Failure</source>
-        <target state="new">Run ''{name}'' Until Failure</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” ਫੇਲ੍ਹ ਹੋਣ ਤੱਕ ਚਲਾਓ</target>
         <note>A test's run icon's menu item: runs it again and again until it fails.</note>
       </trans-unit>
       <trans-unit id="RunNamedWithCoverage">
         <source>Run ''{name}'' with Coverage</source>
-        <target state="new">Run ''{name}'' with Coverage</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}” ਕਵਰੇਜ ਨਾਲ ਚਲਾਓ</target>
         <note>A test's run icon's menu item: runs it measuring the lines it runs.</note>
       </trans-unit>
       <trans-unit id="TestsProgram">
         <source>Tests</source>
-        <target state="new">Tests</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ</target>
         <note>The name of the program a debugged test run starts, as the debugger names it.</note>
       </trans-unit>
       <trans-unit id="SessionOfSeveral">
         <source>{first} and {more, plural, one {# more} other {# more}}</source>
-        <target state="new">{first} and {more, plural, one {# more} other {# more}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first} ਅਤੇ {more, plural, one {# ਹੋਰ} other {# ਹੋਰ}}</target>
         <note>The name a new unit test session of several tests, classes or projects takes: {first} the first one's name, {more} how many more it holds.</note>
       </trans-unit>
       <trans-unit id="SessionRenamed">
         <source>Unit test session renamed {name}</source>
-        <target state="new">Unit test session renamed {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਯੂਨਿਟ ਟੈਸਟ ਸੈਸ਼ਨ ਦਾ ਨਾਂ {name} ਕੀਤਾ ਗਿਆ</target>
         <note>The status bar once a unit test session is renamed; {name} its new name.</note>
       </trans-unit>
       <trans-unit id="SessionMade">
         <source>New unit test session: {name}</source>
-        <target state="new">New unit test session: {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਯੂਨਿਟ ਟੈਸਟ ਸੈਸ਼ਨ: {name}</target>
         <note>A new unit test session made of the tests chosen.</note>
       </trans-unit>
       <trans-unit id="AppendedTo">
         <source>Appended to {name}</source>
-        <target state="new">Appended to {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਵਿੱਚ ਜੋੜਿਆ ਗਿਆ</target>
         <note>The tests chosen added to the current unit test session.</note>
       </trans-unit>
       <trans-unit id="HeldAlready">
         <source>{name} holds them already</source>
-        <target state="new">{name} holds them already</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਵਿੱਚ ਇਹ ਪਹਿਲਾਂ ਤੋਂ ਹਨ</target>
         <note>The tests chosen are in the current unit test session already.</note>
       </trans-unit>
       <trans-unit id="SearchActions">
         <source>Search unit test actions</source>
-        <target state="new">Search unit test actions</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਯੂਨਿਟ ਟੈਸਟ ਐਕਸ਼ਨ ਲੱਭੋ</target>
         <note>The search field's placeholder in Unit Test Operations.</note>
       </trans-unit>
       <trans-unit id="ContinuousBuiltNone">
         <source>Continuous testing built no test project in its own folder</source>
-        <target state="new">Continuous testing built no test project in its own folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਨੇ ਆਪਣੇ ਫੋਲਡਰ ਵਿੱਚ ਕੋਈ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਨਹੀਂ ਕੀਤਾ</target>
         <note>A continuous testing round whose builds left nothing to run.</note>
       </trans-unit>
       <trans-unit id="CoverageExported">
         <source>Coverage exported to {path}</source>
-        <target state="new">Coverage exported to {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਵਰੇਜ {path} ਵਿੱਚ ਐਕਸਪੋਰਟ ਹੋਈ</target>
         <note>Export Coverage done.</note>
       </trans-unit>
       <trans-unit id="CoverageNotExported">
         <source>The coverage could not be exported: {why}</source>
-        <target state="new">The coverage could not be exported: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਵਰੇਜ ਐਕਸਪੋਰਟ ਨਹੀਂ ਹੋ ਸਕੀ: {why}</target>
         <note>Export Coverage failed, and why.</note>
       </trans-unit>
       <trans-unit id="ExportCoverageCommand">
         <source>Export Coverage</source>
-        <target state="new">Export Coverage</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਵਰੇਜ ਐਕਸਪੋਰਟ ਕਰੋ</target>
         <note>The name Undo and Local History give Export Coverage's writing of a Cobertura file.</note>
       </trans-unit>
       <trans-unit id="GroupingHierarchy">
         <source>Test Hierarchy</source>
-        <target state="new">Test Hierarchy</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਦਰਜਾਬੰਦੀ</target>
         <note>A grouping of the Tests window's Group By menu: no groups above the test classes.</note>
       </trans-unit>
       <trans-unit id="GroupingStructure">
         <source>Project Structure</source>
-        <target state="new">Project Structure</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਜੈਕਟ ਢਾਂਚਾ</target>
         <note>A grouping of the Tests window's Group By menu: by project, then by folder.</note>
       </trans-unit>
       <trans-unit id="GroupingProjects">
         <source>Projects</source>
-        <target state="new">Projects</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਜੈਕਟ</target>
         <note>A grouping of the Tests window's Group By menu: by project.</note>
       </trans-unit>
       <trans-unit id="GroupingNamespaces">
         <source>Namespaces</source>
-        <target state="new">Namespaces</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨੇਮਸਪੇਸ</target>
         <note>A grouping of the Tests window's Group By menu: by namespace.</note>
       </trans-unit>
       <trans-unit id="GroupingProjectsNamespaces">
         <source>Projects and Namespaces</source>
-        <target state="new">Projects and Namespaces</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਨੇਮਸਪੇਸ</target>
         <note>A grouping of the Tests window's Group By menu: by project, then by namespace.</note>
       </trans-unit>
       <trans-unit id="GroupingCategories">
         <source>Categories</source>
-        <target state="new">Categories</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼੍ਰੇਣੀਆਂ</target>
         <note>A grouping of the Tests window's Group By menu: by category.</note>
       </trans-unit>
       <trans-unit id="GroupingProjectCategories">
         <source>Project and Categories</source>
-        <target state="new">Project and Categories</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਸ਼੍ਰੇਣੀਆਂ</target>
         <note>A grouping of the Tests window's Group By menu: by project, then by category.</note>
       </trans-unit>
       <trans-unit id="LevelTargetFramework">
         <source>Target Framework</source>
-        <target state="new">Target Framework</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟਾਰਗੈੱਟ ਫ੍ਰੇਮਵਰਕ</target>
         <note>A level of the Tests window's Group By menu: tests grouped by the framework they run on.</note>
       </trans-unit>
       <trans-unit id="LevelProject">
         <source>Project</source>
-        <target state="new">Project</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਜੈਕਟ</target>
         <note>A level of the Tests window's Group By menu: tests grouped by project.</note>
       </trans-unit>
       <trans-unit id="LevelFileSystem">
         <source>File System</source>
-        <target state="new">File System</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ ਸਿਸਟਮ</target>
         <note>A level of the Tests window's Group By menu: tests grouped by folder.</note>
       </trans-unit>
       <trans-unit id="LevelNamespace">
         <source>Namespace</source>
-        <target state="new">Namespace</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨੇਮਸਪੇਸ</target>
         <note>A level of the Tests window's Group By menu: tests grouped by namespace.</note>
       </trans-unit>
       <trans-unit id="LevelCategory">
         <source>Category</source>
-        <target state="new">Category</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼੍ਰੇਣੀ</target>
         <note>A level of the Tests window's Group By menu: tests grouped by category.</note>
       </trans-unit>
       <trans-unit id="LevelDuration">
         <source>Duration</source>
-        <target state="new">Duration</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਿਆਦ</target>
         <note>A level of the Tests window's Group By menu: tests grouped by how long they take.</note>
       </trans-unit>
       <trans-unit id="Uncategorized">
         <source>&lt;Uncategorized&gt;</source>
-        <target state="new">&lt;Uncategorized&gt;</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;ਬਿਨਾਂ ਸ਼੍ਰੇਣੀ&gt;</target>
         <note>The group of the Tests window's Categories grouping holding the tests with no category.</note>
       </trans-unit>
       <trans-unit id="GradeFast">
         <source>Fast (&lt;100 ms)</source>
-        <target state="new">Fast (&lt;100 ms)</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੇਜ਼ (&lt;100 ms)</target>
         <note>A group of the Tests window's Duration grouping: the tests that ran in under 100 ms.</note>
       </trans-unit>
       <trans-unit id="GradeMedium">
         <source>Medium (&gt;100 ms)</source>
-        <target state="new">Medium (&gt;100 ms)</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਦਰਮਿਆਨੇ (&gt;100 ms)</target>
         <note>A group of the Tests window's Duration grouping: the tests that ran for 100 ms to a second.</note>
       </trans-unit>
       <trans-unit id="GradeSlow">
         <source>Slow (&gt;1 sec)</source>
-        <target state="new">Slow (&gt;1 sec)</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੌਲੀ (&gt;1 ਸਕਿੰਟ)</target>
         <note>A group of the Tests window's Duration grouping: the tests that ran for a second to 15 seconds.</note>
       </trans-unit>
       <trans-unit id="GradeSlower">
         <source>Slower (&gt;15 sec)</source>
-        <target state="new">Slower (&gt;15 sec)</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੋਰ ਹੌਲੀ (&gt;15 ਸਕਿੰਟ)</target>
         <note>A group of the Tests window's Duration grouping: the tests that ran for 15 to 30 seconds.</note>
       </trans-unit>
       <trans-unit id="GradeSlowest">
         <source>Slowest (&gt;30 sec)</source>
-        <target state="new">Slowest (&gt;30 sec)</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਭ ਤੋਂ ਹੌਲੀ (&gt;30 ਸਕਿੰਟ)</target>
         <note>A group of the Tests window's Duration grouping: the tests that ran for over 30 seconds.</note>
       </trans-unit>
       <trans-unit id="GradeNotRun">
         <source>Not Run</source>
-        <target state="new">Not Run</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਚੱਲੇ</target>
         <note>A group of the Tests window's Duration grouping: the tests that have not run.</note>
       </trans-unit>
       <trans-unit id="CoberturaReports">
         <source>Cobertura reports</source>
-        <target state="new">Cobertura reports</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cobertura ਰਿਪੋਰਟਾਂ</target>
         <note>The kind of file Export Coverage as Cobertura's save panel offers.</note>
       </trans-unit>
       <trans-unit id="ChangedSince">
         <source>The test's code has changed since it ran</source>
-        <target state="new">The test's code has changed since it ran</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਦੇ ਚੱਲਣ ਤੋਂ ਬਾਅਦ ਉਸ ਦਾ ਕੋਡ ਬਦਲ ਗਿਆ ਹੈ</target>
         <note>Over a test's results in the Unit Tests window's details, once its code changed after this session's run.</note>
       </trans-unit>
       <trans-unit id="EarlierRun">
         <source>From an earlier run, at {at}</source>
-        <target state="new">From an earlier run, at {at}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਿਛਲੇ ਰਨ ਤੋਂ, {at} 'ਤੇ</target>
         <note>Over a test's results kept from an earlier session's run, {at} when that run began.</note>
       </trans-unit>
       <trans-unit id="EarlierRunChanged">
         <source>From an earlier run, at {at}; the test's code has changed since</source>
-        <target state="new">From an earlier run, at {at}; the test's code has changed since</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਿਛਲੇ ਰਨ ਤੋਂ, {at} 'ਤੇ; ਉਸ ਤੋਂ ਬਾਅਦ ਟੈਸਟ ਦਾ ਕੋਡ ਬਦਲ ਗਿਆ ਹੈ</target>
         <note>Over a test's results kept from an earlier session's run, {at} when that run began, its code changed since.</note>
       </trans-unit>
       <trans-unit id="ResultState">
         <source>{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</source>
-        <target state="new">{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{state, select, Passed {ਪਾਸ} Failed {ਫੇਲ੍ਹ} Skipped {ਛੱਡਿਆ} Running {ਚੱਲ ਰਿਹਾ ਹੈ} other {ਨਹੀਂ ਚੱਲਿਆ}}</target>
         <note>A test result's first line in the Unit Tests window's details: how it ended.</note>
       </trans-unit>
       <trans-unit id="ResultNamedState">
         <source>{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</source>
-        <target state="new">{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {state, select, Passed {ਪਾਸ} Failed {ਫੇਲ੍ਹ} Skipped {ਛੱਡਿਆ} Running {ਚੱਲ ਰਿਹਾ ਹੈ} other {ਨਹੀਂ ਚੱਲਿਆ}}</target>
         <note>A test case's result's first line in the Unit Tests window's details: its name, then how it ended.</note>
       </trans-unit>
       <trans-unit id="ResultOutput">
         <source>Output:
 {output}</source>
-        <target state="new">Output:
+        <target state="translated" state-qualifier="leveraged-mt">ਆਉਟਪੁੱਟ:
 {output}</target>
         <note>A test result's output in the Unit Tests window's details, {output} what the test wrote.</note>
       </trans-unit>
       <trans-unit id="ResultAttachments">
         <source>Attachments:
 {attachments}</source>
-        <target state="new">Attachments:
+        <target state="translated" state-qualifier="leveraged-mt">ਅਟੈਚਮੈਂਟ:
 {attachments}</target>
         <note>A test result's attachments in the Unit Tests window's details, a line each, its name and path.</note>
       </trans-unit>
       <trans-unit id="ContinuousBrokeOff">
         <source>Continuous testing's run broke off: {why}</source>
-        <target state="new">Continuous testing's run broke off: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਦਾ ਰਨ ਵਿਚਾਲੇ ਟੁੱਟਿਆ: {why}</target>
         <note>The Build window's line where a round of continuous testing broke off: what its runner said, as written.</note>
       </trans-unit>
       <trans-unit id="RunnerGaveNoReason">
         <source>the runner gave no reason</source>
-        <target state="new">the runner gave no reason</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਨਰ ਨੇ ਕੋਈ ਕਾਰਨ ਨਹੀਂ ਦਿੱਤਾ</target>
         <note>Why a test assembly's tests could not be found, where its runner said nothing: a clause, after what could not be found.</note>
       </trans-unit>
       <trans-unit id="GoDotTestNeverEnded">
         <source>The test never ended: Godot ended as it ran</source>
-        <target state="new">The test never ended: Godot ended as it ran</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਕਦੇ ਖਤਮ ਨਹੀਂ ਹੋਇਆ: ਚੱਲਦੇ ਸਮੇਂ Godot ਬੰਦ ਹੋ ਗਿਆ</target>
         <note>A GoDotTest test's result where Godot ended while it ran.</note>
       </trans-unit>
       <trans-unit id="GoDotTestLifecycleFailed">
         <source>Its [{type}] method {method} failed</source>
-        <target state="new">Its [{type}] method {method} failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ [{type}] ਮੈਥਡ {method} ਫੇਲ੍ਹ ਹੋਇਆ</target>
         <note>A GoDotTest test's result where a method run around it failed: {type} is the method's attribute (Setup, Cleanup, SetupAll, CleanupAll), {method} its name.</note>
       </trans-unit>
       <trans-unit id="GoDotTestLifecycleFailedSaying">
         <source>Its [{type}] method {method} failed: {why}</source>
-        <target state="new">Its [{type}] method {method} failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ [{type}] ਮੈਥਡ {method} ਫੇਲ੍ਹ ਹੋਇਆ: {why}</target>
         <note>A GoDotTest test's result where a method run around it failed: {type} is the method's attribute (Setup, Cleanup, SetupAll, CleanupAll), {method} its name, {why} what GoDotTest said, as written.</note>
       </trans-unit>
       <trans-unit id="GutNoAssertions">
         <source>The test made no assertions</source>
-        <target state="new">The test made no assertions</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਨੇ ਕੋਈ assertion ਨਹੀਂ ਕੀਤਾ</target>
         <note>A GUT test's result where it passed without asserting anything.</note>
       </trans-unit>
       <trans-unit id="GutWroteNoResultsDebugged">
         <source>GUT wrote no results: its Godot ended before it told them (the Debug window has what it wrote)</source>
-        <target state="new">GUT wrote no results: its Godot ended before it told them (the Debug window has what it wrote)</target>
+        <target state="translated" state-qualifier="leveraged-mt">GUT ਨੇ ਕੋਈ ਨਤੀਜਾ ਨਹੀਂ ਲਿਖਿਆ: ਇਸ ਦਾ Godot ਨਤੀਜੇ ਦੱਸਣ ਤੋਂ ਪਹਿਲਾਂ ਬੰਦ ਹੋ ਗਿਆ (ਉਸ ਨੇ ਜੋ ਲਿਖਿਆ ਉਹ ਡੀਬੱਗ ਵਿੰਡੋ ਵਿੱਚ ਹੈ)</target>
         <note>A debugged run of GUT's tests that wrote no results file.</note>
       </trans-unit>
       <trans-unit id="GutWroteNoResults">
         <source>GUT wrote no results: {why}</source>
-        <target state="new">GUT wrote no results: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">GUT ਨੇ ਕੋਈ ਨਤੀਜਾ ਨਹੀਂ ਲਿਖਿਆ: {why}</target>
         <note>A run of GUT's tests that wrote no results file: {why} how its Godot ended.</note>
       </trans-unit>
       <trans-unit id="GutResultsUnread">
         <source>GUT's results could not be read: {why}</source>
-        <target state="new">GUT's results could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">GUT ਦੇ ਨਤੀਜੇ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ: {why}</target>
         <note>A run of GUT's tests whose results file could not be read: the system's reason, as it says it.</note>
       </trans-unit>
       <trans-unit id="GoDotTestNoProject">
         <source>GoDotTest's tests cannot run: {project} is in no Godot project (no project.godot beside it or above)</source>
-        <target state="new">GoDotTest's tests cannot run: {project} is in no Godot project (no project.godot beside it or above)</target>
+        <target state="translated" state-qualifier="leveraged-mt">GoDotTest ਦੇ ਟੈਸਟ ਨਹੀਂ ਚੱਲ ਸਕਦੇ: {project} ਕਿਸੇ Godot ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਨਹੀਂ ਹੈ (ਇਸ ਦੇ ਕੋਲ ਜਾਂ ਉੱਪਰ ਕੋਈ project.godot ਨਹੀਂ)</target>
         <note>A run of GoDotTest's tests refused: {project} is the test project's path; project.godot is a file's name.</note>
       </trans-unit>
       <trans-unit id="GoDotTestResultsUnread">
         <source>GoDotTest's results could not be read: {why}</source>
-        <target state="new">GoDotTest's results could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">GoDotTest ਦੇ ਨਤੀਜੇ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ: {why}</target>
         <note>A run of GoDotTest's tests whose log could not be read: the system's reason, as it says it.</note>
       </trans-unit>
       <trans-unit id="GoDotTestRanNone">
         <source>GoDotTest ran no test: {why}. The game runs its tests where its first scene's script calls GoTest.RunTests for {flag}</source>
-        <target state="new">GoDotTest ran no test: {why}. The game runs its tests where its first scene's script calls GoTest.RunTests for {flag}</target>
+        <target state="translated" state-qualifier="leveraged-mt">GoDotTest ਨੇ ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਚਲਾਇਆ: {why}। ਗੇਮ ਆਪਣੇ ਟੈਸਟ ਉੱਥੇ ਚਲਾਉਂਦੀ ਹੈ ਜਿੱਥੇ ਉਸ ਦੇ ਪਹਿਲੇ ਸੀਨ ਦੀ ਸਕ੍ਰਿਪਟ {flag} ਲਈ GoTest.RunTests ਬੁਲਾਉਂਦੀ ਹੈ</target>
         <note>A run of GoDotTest's tests that ran none: {why} how its Godot ended; GoTest.RunTests is a method's name and {flag} the command-line flag (--run-tests).</note>
       </trans-unit>
       <trans-unit id="GoDotTestAlikeTogether">
         <source>GoDotTest names {classes} alike ({suite}), so it ran them together and told one result for {test}</source>
-        <target state="new">GoDotTest names {classes} alike ({suite}), so it ran them together and told one result for {test}</target>
+        <target state="translated" state-qualifier="leveraged-mt">GoDotTest {classes} ਨੂੰ ਇੱਕੋ ਨਾਂ ({suite}) ਦਿੰਦਾ ਹੈ, ਇਸ ਲਈ ਉਸ ਨੇ ਉਨ੍ਹਾਂ ਨੂੰ ਨਾਲ ਚਲਾਇਆ ਅਤੇ {test} ਦਾ ਇੱਕੋ ਨਤੀਜਾ ਦੱਸਿਆ</target>
         <note>Why one GoDotTest result stands for several tests: {classes} lists the test classes of one name in different namespaces, {suite} that name, {test} the test it told.</note>
       </trans-unit>
       <trans-unit id="GdUnit4NeedsGodot">
         <source>GdUnit4's tests that need Godot's engine cannot run: {why}</source>
-        <target state="new">GdUnit4's tests that need Godot's engine cannot run: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">GdUnit4 ਦੇ ਉਹ ਟੈਸਟ ਨਹੀਂ ਚੱਲ ਸਕਦੇ ਜਿਨ੍ਹਾਂ ਨੂੰ Godot ਦਾ ਇੰਜਣ ਚਾਹੀਦਾ ਹੈ: {why}</target>
         <note>The Build window's line before a run of a Godot project's C# tests where no Godot is found to run them: {why} why not.</note>
       </trans-unit>
       <trans-unit id="FrameworkCannotRun">
         <source>{framework}'s tests cannot run: {why}</source>
-        <target state="new">{framework}'s tests cannot run: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} ਦੇ ਟੈਸਟ ਨਹੀਂ ਚੱਲ ਸਕਦੇ: {why}</target>
         <note>A run of a Godot test framework's tests refused before Godot starts: {framework} is GUT or GoDotTest, {why} why not.</note>
       </trans-unit>
       <trans-unit id="GodotEnded">
         <source>Godot ended</source>
-        <target state="new">Godot ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot ਬੰਦ ਹੋ ਗਿਆ</target>
         <note>How a debugged test run's Godot ended, in a sentence that names it.</note>
       </trans-unit>
       <trans-unit id="GodotEndedWith">
         <source>Godot ended with {ending}</source>
-        <target state="new">Godot ended with {ending}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {ending} ਨਾਲ ਬੰਦ ਹੋਇਆ</target>
         <note>How a test run's Godot ended, in a sentence that names it: {ending} its exit code and the first line it wrote.</note>
       </trans-unit>
       <trans-unit id="RanBeside">
         <source>{framework} also ran {count, plural, one {{count, number} test} other {{count, number} tests}} no row shows, {failed, number} failed</source>
-        <target state="new">{framework} also ran {count, plural, one {{count, number} test} other {{count, number} tests}} no row shows, {failed, number} failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{framework} ਨੇ {count, plural, one {{count, number} ਟੈਸਟ} other {{count, number} ਟੈਸਟ}} ਵੀ ਚਲਾਏ ਜੋ ਕੋਈ ਕਤਾਰ ਨਹੀਂ ਦਿਖਾਉਂਦੀ, {failed, number} ਫੇਲ੍ਹ</target>
         <note>The Build window's line after a Godot test framework's run that ran tests the Unit Tests window does not list (one a script inherits): {framework} is GUT or GoDotTest.</note>
       </trans-unit>
       <trans-unit id="BesideFailed">
         <source>  {test} failed</source>
-        <target state="new">  {test} failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">  {test} ਫੇਲ੍ਹ</target>
         <note>A failed test of those a Godot test framework also ran, on its own line under the count, indented.</note>
       </trans-unit>
       <trans-unit id="BesideFailedSaying">
         <source>  {test} failed: {why}</source>
-        <target state="new">  {test} failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">  {test} ਫੇਲ੍ਹ: {why}</target>
         <note>A failed test of those a Godot test framework also ran, on its own line under the count, indented: {why} why, as its runner wrote it.</note>
       </trans-unit>
       <trans-unit id="TestsNotDebugged">
         <source>{name} could not be debugged: {why}</source>
-        <target state="new">{name} could not be debugged: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਡੀਬੱਗ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>A debugged run of a device's tests that could not start under the debugger: {name} names the test app, {why} the debugger's reason, as it said it.</note>
       </trans-unit>
       <trans-unit id="TestsNotStarted">
         <source>{assembly} ({framework}) could not start: {why}</source>
-        <target state="new">{assembly} ({framework}) could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{assembly} ({framework}) ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>A run of a device's tests whose program could not start: {assembly} names the test assembly, {framework} its target framework, {why} the system's reason.</note>
       </trans-unit>
       <trans-unit id="TestAppNotStarted">
         <source>{name} could not start: {why}</source>
-        <target state="new">{name} could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>A run of a device's tests whose test app could not start there: {name} names the test app, {why} why not.</note>
       </trans-unit>
       <trans-unit id="InstrumentationFailed">
         <source>the instrumentation failed: {why}</source>
-        <target state="new">the instrumentation failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟਰੂਮੈਂਟੇਸ਼ਨ ਫੇਲ੍ਹ ਹੋਈ: {why}</target>
         <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: its result names an error; {why} the error's first line, as written.</note>
       </trans-unit>
       <trans-unit id="InstrumentedAppEnded">
         <source>its app ended as it ran: {why}</source>
-        <target state="new">its app ended as it ran: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ ਐਪ ਚੱਲਦੇ ਸਮੇਂ ਬੰਦ ਹੋ ਗਿਆ: {why}</target>
         <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: the system said the app crashed; {why} its first line, as written.</note>
       </trans-unit>
       <trans-unit id="InstrumentationUnstarted">
         <source>the instrumentation could not start: {why}</source>
-        <target state="new">the instrumentation could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟਰੂਮੈਂਟੇਸ਼ਨ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕੀ: {why}</target>
         <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: the system refused to start it; {why} its first line, as written.</note>
       </trans-unit>
       <trans-unit id="InstrumentationCutShort">
         <source>the instrumentation ended before it finished: its app may have crashed</source>
-        <target state="new">the instrumentation ended before it finished: its app may have crashed</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟਰੂਮੈਂਟੇਸ਼ਨ ਪੂਰੀ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਬੰਦ ਹੋ ਗਈ: ਇਸ ਦਾ ਐਪ ਸ਼ਾਇਦ ਕ੍ਰੈਸ਼ ਹੋ ਗਿਆ</target>
         <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: it wrote no end.</note>
       </trans-unit>
       <trans-unit id="InstrumentationCode">
         <source>the instrumentation finished with code {code}</source>
-        <target state="new">the instrumentation finished with code {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟਰੂਮੈਂਟੇਸ਼ਨ ਕੋਡ {code} ਨਾਲ ਪੂਰੀ ਹੋਈ</target>
         <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: it ended with a code other than a finished run's; {code} that code, as written.</note>
       </trans-unit>
       <trans-unit id="AssemblyProblem">
         <source>{name}: {why}</source>
-        <target state="new">{name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {why}</target>
         <note>Why a test assembly's run on a device did not finish as meant: {name} the assembly's name, {why} why.</note>
       </trans-unit>
       <trans-unit id="BrokenWhile">
         <source>while {tests} ran</source>
-        <target state="new">while {tests} ran</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਦ {tests} ਚੱਲ ਰਹੇ ਸਨ</target>
         <note>Why a VSTest run broke off, where nothing said why: the tests running then, by their full names, apart by commas.</note>
       </trans-unit>
       <trans-unit id="BrokenBecauseWhile">
         <source>{why}, while {tests} ran</source>
-        <target state="new">{why}, while {tests} ran</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}, ਜਦ {tests} ਚੱਲ ਰਹੇ ਸਨ</target>
         <note>Why a VSTest run broke off: {why} VSTest's own words or the last error it logged, {tests} the tests running then by their full names, apart by commas.</note>
       </trans-unit>
       <trans-unit id="OutputLeftOut">
         <source>[{lines, plural, one {# earlier line} other {# earlier lines}} of output ({characters, number} characters) left out; the Unit Tests window shows them]
 {rest}</source>
-        <target state="new">[{lines, plural, one {# earlier line} other {# earlier lines}} of output ({characters, number} characters) left out; the Unit Tests window shows them]
+        <target state="translated" state-qualifier="leveraged-mt">[ਆਉਟਪੁੱਟ ਦੀਆਂ {lines, plural, one {# ਪਿਛਲੀ ਲਾਈਨ} other {# ਪਿਛਲੀਆਂ ਲਾਈਨਾਂ}} ({characters, number} ਅੱਖਰ) ਛੱਡੀਆਂ ਗਈਆਂ; ਯੂਨਿਟ ਟੈਸਟ ਵਿੰਡੋ ਉਨ੍ਹਾਂ ਨੂੰ ਦਿਖਾਉਂਦੀ ਹੈ]
 {rest}</target>
         <note>A test's output cut to its last lines, as an agent's answer gives a failed test's: a note of what came before, then {rest}, the lines kept, as the test wrote them.</note>
       </trans-unit>
       <trans-unit id="MoreLeftOut">
         <source>{text}
 [{count, number} more characters left out]</source>
-        <target state="new">{text}
-[{count, number} more characters left out]</target>
+        <target state="translated" state-qualifier="leveraged-mt">{text}
+[{count, number} ਹੋਰ ਅੱਖਰ ਛੱਡੇ ਗਏ]</target>
         <note>A test's message or stack trace kept from an earlier session, cut to its first characters: the text as kept, then how many characters were left out.</note>
       </trans-unit>
       <trans-unit id="EarlierLeftOut">
         <source>[{count, number} earlier characters left out]
 {text}</source>
-        <target state="new">[{count, number} earlier characters left out]
+        <target state="translated" state-qualifier="leveraged-mt">[{count, number} ਪਿਛਲੇ ਅੱਖਰ ਛੱਡੇ ਗਏ]
 {text}</target>
         <note>A test's output kept from an earlier session, cut to its last characters: how many characters were left out before it, then the text as kept.</note>
       </trans-unit>
       <trans-unit id="HostCouldNotStart">
         <source>{host} could not start: {why}</source>
-        <target state="new">{host} could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>A Testing Platform test host's program could not start, and why.</note>
       </trans-unit>
       <trans-unit id="HostNotDebugged">
         <source>{host} could not be debugged: {why}</source>
-        <target state="new">{host} could not be debugged: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਡੀਬੱਗ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>A Testing Platform test host on a device could not be debugged, and why.</note>
       </trans-unit>
       <trans-unit id="HostRefused">
         <source>{host} refused {method}: {why}</source>
-        <target state="new">{host} refused {method}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਨੇ {method} ਅਸਵੀਕਾਰ ਕੀਤਾ: {why}</target>
         <note>A Testing Platform test host refused a request of its protocol, {method} the request's name, {why} the host's own words.</note>
       </trans-unit>
       <trans-unit id="HostEndedUnanswered">
         <source>{host} ended before it answered {method}</source>
-        <target state="new">{host} ended before it answered {method}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} {method} ਦਾ ਜਵਾਬ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਬੰਦ ਹੋ ਗਿਆ</target>
         <note>A Testing Platform test host ended before answering a request of its protocol, {method} the request's name.</note>
       </trans-unit>
       <trans-unit id="HostFailedWithCode">
         <source>{why} ({code})</source>
-        <target state="new">{why} ({code})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why} ({code})</target>
         <note>Why a Testing Platform test host failed, then its exit code as the system writes it.</note>
       </trans-unit>
       <trans-unit id="HostEndedUnconnected">
         <source>{host} ended before it connected</source>
-        <target state="new">{host} ended before it connected</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਕਨੈਕਟ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਬੰਦ ਹੋ ਗਿਆ</target>
         <note>A Testing Platform test host's program ended before it connected back to Passenger.</note>
       </trans-unit>
       <trans-unit id="HostEndedWithCodeUnconnected">
         <source>{host} ended with {code} before it connected</source>
-        <target state="new">{host} ended with {code} before it connected</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਕਨੈਕਟ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ {code} ਨਾਲ ਬੰਦ ਹੋ ਗਿਆ</target>
         <note>A Testing Platform test host's program ended before it connected back to Passenger, {code} its exit code as the system writes it.</note>
       </trans-unit>
       <trans-unit id="HostUnconnected">
         <source>{host} had not connected after {while}</source>
-        <target state="new">{host} had not connected after {while}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} {while} ਬਾਅਦ ਵੀ ਕਨੈਕਟ ਨਹੀਂ ਹੋਇਆ ਸੀ</target>
         <note>A Testing Platform test host's program had not connected back to Passenger within the time it is given.</note>
       </trans-unit>
       <trans-unit id="HostFailedSaying">
         <source>{why}:
 {said}</source>
-        <target state="new">{why}:
+        <target state="translated" state-qualifier="leveraged-mt">{why}:
 {said}</target>
         <note>Why a test host failed, then what its program wrote last, as written.</note>
       </trans-unit>
       <trans-unit id="HostFailedSayingLine">
         <source>{why}: {said}</source>
-        <target state="new">{why}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}: {said}</target>
         <note>Why a test host failed, then what its program wrote last as one line, as the Unit Tests window says an assembly whose tests were not found.</note>
       </trans-unit>
       <trans-unit id="RanUnchosen">
         <source>{project}'s instrumentation runs all its tests at once, so it ran {count, plural, one {# test} other {# tests}} not chosen beside those chosen</source>
-        <target state="new">{project}'s instrumentation runs all its tests at once, so it ran {count, plural, one {# test} other {# tests}} not chosen beside those chosen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੀ ਇੰਸਟਰੂਮੈਂਟੇਸ਼ਨ ਆਪਣੇ ਸਾਰੇ ਟੈਸਟ ਇੱਕੋ ਵਾਰ ਚਲਾਉਂਦੀ ਹੈ, ਇਸ ਲਈ ਇਸ ਨੇ ਚੁਣੇ ਟੈਸਟਾਂ ਨਾਲ {count, plural, one {# ਬਿਨਾਂ ਚੁਣਿਆ ਟੈਸਟ} other {# ਬਿਨਾਂ ਚੁਣੇ ਟੈਸਟ}} ਵੀ ਚਲਾਏ</target>
         <note>The Build console during a device test run: {project} the test project, {count} how many tests not chosen ran.</note>
       </trans-unit>
       <trans-unit id="AssemblySays">
         <source>{name}: {said}</source>
-        <target state="new">{name}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {said}</target>
         <note>The Build console during a device test run: why a test assembly's run went wrong, {name} the assembly, {said} why.</note>
       </trans-unit>
       <trans-unit id="ResultsNotBrought">
         <source>The tests' results file could not be brought from the device, so their failures are told without their details: {said}</source>
-        <target state="new">The tests' results file could not be brought from the device, so their failures are told without their details: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟਾਂ ਦੀ ਨਤੀਜਾ ਫ਼ਾਈਲ ਡਿਵਾਈਸ ਤੋਂ ਨਹੀਂ ਲਿਆਂਦੀ ਜਾ ਸਕੀ, ਇਸ ਲਈ ਉਨ੍ਹਾਂ ਦੀਆਂ ਫੇਲ੍ਹ ਹੋਣ ਦੀਆਂ ਘਟਨਾਵਾਂ ਵੇਰਵਿਆਂ ਤੋਂ ਬਿਨਾਂ ਦੱਸੀਆਂ ਜਾਂਦੀਆਂ ਹਨ: {said}</target>
         <note>The Build console during a device test run: {said} what adb said.</note>
       </trans-unit>
       <trans-unit id="ResultsUnread">
         <source>The tests' results file {file} could not be read, so their failures are told without their details: {why}</source>
-        <target state="new">The tests' results file {file} could not be read, so their failures are told without their details: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟਾਂ ਦੀ ਨਤੀਜਾ ਫ਼ਾਈਲ {file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ, ਇਸ ਲਈ ਉਨ੍ਹਾਂ ਦੀਆਂ ਫੇਲ੍ਹ ਹੋਣ ਦੀਆਂ ਘਟਨਾਵਾਂ ਵੇਰਵਿਆਂ ਤੋਂ ਬਿਨਾਂ ਦੱਸੀਆਂ ਜਾਂਦੀਆਂ ਹਨ: {why}</target>
         <note>The Build console during a device test run: {file} the results file, {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="BuildsElsewhere">
         <source>{project} builds where its project names, not in Passenger's own folder, so it is not tested continuously</source>
-        <target state="new">{project} builds where its project names, not in Passenger's own folder, so it is not tested continuously</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਉੱਥੇ ਬਿਲਡ ਹੁੰਦਾ ਹੈ ਜਿੱਥੇ ਇਸ ਦਾ ਪ੍ਰੋਜੈਕਟ ਦੱਸਦਾ ਹੈ, Passenger ਦੇ ਆਪਣੇ ਫੋਲਡਰ ਵਿੱਚ ਨਹੀਂ, ਇਸ ਲਈ ਇਸ ਦੀ ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਨਹੀਂ ਹੁੰਦੀ</target>
         <note>The Build console as continuous testing starts: a test project whose build output its project file places, which continuous testing cannot build apart; {project} its name.</note>
       </trans-unit>
       <trans-unit id="NotBuilt">
         <source>{project}: {file} ({framework}) has not been built</source>
-        <target state="new">{project}: {file} ({framework}) has not been built</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project}: {file} ({framework}) ਬਿਲਡ ਨਹੀਂ ਹੋਇਆ ਹੈ</target>
         <note>The Build console before a test run: a test assembly not built yet; {project} its project, {file} the assembly's file, {framework} its target framework.</note>
       </trans-unit>
       <trans-unit id="RunSettingsLeftOut">
         <source>The run settings {file} were left out: {why}</source>
-        <target state="new">The run settings {file} were left out: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਨ ਸੈਟਿੰਗਾਂ {file} ਛੱਡ ਦਿੱਤੀਆਂ ਗਈਆਂ: {why}</target>
         <note>The Build console before a test run: a .runsettings file that could not be read; {file} the file, {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="NotInstrumented">
         <source>{file}'s code could not be instrumented ({code})</source>
-        <target state="new">{file}'s code could not be instrumented ({code})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਦਾ ਕੋਡ ਇੰਸਟਰੂਮੈਂਟ ਨਹੀਂ ਹੋ ਸਕਿਆ ({code})</target>
         <note>The Build console during a run that records which lines tests ran: an assembly ({file}) the instrumenter could not change; {code} its exit code.</note>
       </trans-unit>
       <trans-unit id="HookUnreached">
         <source>The test host never reached Passenger's hook, so which lines its tests ran is not known</source>
-        <target state="new">The test host never reached Passenger's hook, so which lines its tests ran is not known</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਸਟ ਹੋਸਟ ਕਦੇ Passenger ਦੇ ਹੁੱਕ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਇਸ ਦੇ ਟੈਸਟਾਂ ਨੇ ਕਿਹੜੀਆਂ ਲਾਈਨਾਂ ਚਲਾਈਆਂ</target>
         <note>The Build console after a run that records which lines tests ran: the test host never connected to Passenger.</note>
       </trans-unit>
       <trans-unit id="VariableUnnamable">
         <source>The environment variable {name} cannot be given to the tests: VSTest names each in XML, which cannot hold that name</source>
-        <target state="new">The environment variable {name} cannot be given to the tests: VSTest names each in XML, which cannot hold that name</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਨਵਾਇਰਨਮੈਂਟ ਵੇਰੀਏਬਲ {name} ਟੈਸਟਾਂ ਨੂੰ ਨਹੀਂ ਦਿੱਤਾ ਜਾ ਸਕਦਾ: VSTest ਹਰ ਇੱਕ ਦਾ ਨਾਂ XML ਵਿੱਚ ਦਿੰਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਉਹ ਨਾਂ ਨਹੀਂ ਆ ਸਕਦਾ</target>
         <note>The Build console before a VSTest run: an environment variable whose name XML cannot hold; {name} as written.</note>
       </trans-unit>
       <trans-unit id="RunnerUnbuilt">
         <source>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}.</source>
-        <target state="new">GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">GdUnit4 ਦਾ ਆਪਣੇ ਟੈਸਟ ਰਨਰ ਦਾ {assembly} ਵਿੱਚ {build} ਫੇਲ੍ਹ ਹੋਇਆ, ਇਸ ਲਈ Godot ਨੇ ਇੰਜਣ ਵਾਲੇ ਇਸ ਦੇ ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਚਲਾਏ: {errors}।</target>
         <note>Why a test assembly's tests that need Godot's engine never ran: GdUnit4 could not build its test runner; {build} the build (dotnet build, or a build through Godot's editor), {assembly} the test assembly, {errors} the compiler's errors or what was said.</note>
       </trans-unit>
       <trans-unit id="RunnerUnbuiltOnOlderBase">
         <source>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</source>
-        <target state="new">GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</target>
+        <target state="translated" state-qualifier="leveraged-mt">GdUnit4 ਦਾ ਆਪਣੇ ਟੈਸਟ ਰਨਰ ਦਾ {assembly} ਵਿੱਚ {build} ਫੇਲ੍ਹ ਹੋਇਆ, ਇਸ ਲਈ Godot ਨੇ ਇੰਜਣ ਵਾਲੇ ਇਸ ਦੇ ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਚਲਾਏ: {errors}। ਇਸ Godot ਦੇ C# ਸੋਰਸ ਜਨਰੇਟਰ ਅਜਿਹੀ ਕਲਾਸ ਬਿਲਡ ਨਹੀਂ ਕਰ ਸਕਦੇ ਜਿਸ ਦੀ ਬੇਸ ਕਲਾਸ ਕਿਸੇ ਪੁਰਾਣੇ Godot ਨੇ ਬਿਲਡ ਕੀਤੀ ਹੋਵੇ, ਜਿਵੇਂ GdUnit4 ਦੇ ਟੈਸਟ ਰਨਰ ਦੀ ਹੈ: ਇਹ ਟੈਸਟ ਉਸੇ Godot 'ਤੇ ਚੱਲਦੇ ਹਨ ਜਿਸ ਲਈ GdUnit4 ਬਿਲਡ ਹੋਇਆ ਸੀ, ਜਾਂ ਇਸ Godot ਲਈ ਬਿਲਡ ਹੋਏ GdUnit4 ਨਾਲ।</target>
         <note>Why a test assembly's tests that need Godot's engine never ran, where the runner's base class was built by an older Godot; {build}, {assembly} and {errors} as in RunnerUnbuilt.</note>
       </trans-unit>
       <trans-unit id="DotnetBuild">
         <source>dotnet build</source>
-        <target state="new">dotnet build</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet build</target>
         <note>The build GdUnit4 runs first, named in RunnerUnbuilt: the command, as written in every language.</note>
       </trans-unit>
       <trans-unit id="GodotEditorBuild">
         <source>build through Godot's editor</source>
-        <target state="new">build through Godot's editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot ਦੇ ਐਡੀਟਰ ਰਾਹੀਂ ਬਿਲਡ</target>
         <note>The build GdUnit4 runs through Godot's headless editor, named in RunnerUnbuilt.</note>
       </trans-unit>
       <trans-unit id="CoverageUnread">
         <source>The coverage report {file} could not be read: {why}</source>
-        <target state="new">The coverage report {file} could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਵਰੇਜ ਰਿਪੋਰਟ {file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ: {why}</target>
         <note>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</note>
       </trans-unit>
     </body>

@@ -4,367 +4,367 @@
     <body>
       <trans-unit id="DiscoveringAppHosts">
         <source>Discovering AppHosts</source>
-        <target state="new">Discovering AppHosts</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost खोजे जा रहे हैं</target>
         <note>Discover AppHosts' stage while it looks for the folder's Aspire AppHosts.</note>
       </trans-unit>
       <trans-unit id="RefreshingResources">
         <source>Refreshing resources</source>
-        <target state="new">Refreshing resources</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन रीफ़्रेश हो रहे हैं</target>
         <note>Refresh's stage while the Aspire window asks for the AppHost's resources again.</note>
       </trans-unit>
       <trans-unit id="RunningCommand">
         <source>Running resource command</source>
-        <target state="new">Running resource command</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन का कमांड चल रहा है</target>
         <note>The stage while a command of an Aspire resource runs.</note>
       </trans-unit>
       <trans-unit id="CopiedGraph">
         <source>Copied the graph of {count, plural, one {# resource} other {# resources}} as a Mermaid flowchart</source>
-        <target state="new">Copied the graph of {count, plural, one {# resource} other {# resources}} as a Mermaid flowchart</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# संसाधन का ग्राफ़ Mermaid फ़्लोचार्ट के रूप में कॉपी किया गया} other {# संसाधनों का ग्राफ़ Mermaid फ़्लोचार्ट के रूप में कॉपी किया गया}}</target>
         <note>The status bar once Copy Graph as Mermaid put the Aspire graph on the clipboard, and how many resources it draws.</note>
       </trans-unit>
       <trans-unit id="NoServicesToProfile">
         <source>No running .NET services are available to profile</source>
-        <target state="new">No running .NET services are available to profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइल करने के लिए कोई चलती .NET सेवा उपलब्ध नहीं है</target>
         <note>Profile on an AppHost refused: none of its .NET services runs.</note>
       </trans-unit>
       <trans-unit id="ProfilingCanceled">
         <source>Profiling was canceled</source>
-        <target state="new">Profiling was canceled</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइलिंग रद्द की गई</target>
         <note>Profile on an AppHost: the choice of a service was closed.</note>
       </trans-unit>
       <trans-unit id="DebuggingFromStart">
         <source>Debugging {resource} of {apphost} from its start: its AppHost was asked to start it</source>
-        <target state="new">Debugging {resource} of {apphost} from its start: its AppHost was asked to start it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} का {resource} उसकी शुरुआत से डीबग हो रहा है: इसके AppHost से इसे शुरू करने को कहा गया</target>
         <note>Debug on a stopped Aspire resource: the AppHost starts it under the debugger.</note>
       </trans-unit>
       <trans-unit id="RunningFromStart">
         <source>Running {resource} of {apphost} without the debugger: its AppHost was asked to start it</source>
-        <target state="new">Running {resource} of {apphost} without the debugger: its AppHost was asked to start it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} का {resource} डीबगर के बिना चल रहा है: इसके AppHost से इसे शुरू करने को कहा गया</target>
         <note>Run without Debugger on a stopped Aspire resource: the AppHost starts it.</note>
       </trans-unit>
       <trans-unit id="NoAppHostSelected">
         <source>No Aspire AppHost is selected</source>
-        <target state="new">No Aspire AppHost is selected</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई Aspire AppHost नहीं चुना गया है</target>
         <note>An Aspire window action refused: no AppHost is chosen.</note>
       </trans-unit>
       <trans-unit id="GraphShowsNone">
         <source>The Aspire graph shows no resources</source>
-        <target state="new">The Aspire graph shows no resources</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ग्राफ़ में कोई संसाधन नहीं है</target>
         <note>Copy Graph as Mermaid refused: the graph is empty.</note>
       </trans-unit>
       <trans-unit id="NoSourceSelected">
         <source>No resource source is selected</source>
-        <target state="new">No resource source is selected</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन का कोई सोर्स नहीं चुना गया है</target>
         <note>Go to Source in the Aspire window refused: the resource chosen has no source.</note>
       </trans-unit>
       <trans-unit id="NoContainerSelected">
         <source>No container resource is selected</source>
-        <target state="new">No container resource is selected</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई कंटेनर संसाधन नहीं चुना गया है</target>
         <note>Show in Containers refused: the resource chosen is no container.</note>
       </trans-unit>
       <trans-unit id="ContainerSelectionUnavailable">
         <source>Container selection is unavailable</source>
-        <target state="new">Container selection is unavailable</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर चुनना उपलब्ध नहीं है</target>
         <note>Show in Containers refused: the Containers window cannot choose it.</note>
       </trans-unit>
       <trans-unit id="NoResourceSelected">
         <source>No Aspire resource is selected</source>
-        <target state="new">No Aspire resource is selected</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई Aspire संसाधन नहीं चुना गया है</target>
         <note>An Aspire resource's action refused: none is chosen.</note>
       </trans-unit>
       <trans-unit id="NoResourceChosen">
         <source>No resource is chosen in the Aspire window</source>
-        <target state="new">No resource is chosen in the Aspire window</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire विंडो में कोई संसाधन नहीं चुना गया है</target>
         <note>A service action refused: no Aspire resource is chosen.</note>
       </trans-unit>
       <trans-unit id="NotDotnetService">
         <source>{resource} is not a .NET service of {apphost}</source>
-        <target state="new">{resource} is not a .NET service of {apphost}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{resource}, {apphost} की .NET सेवा नहीं है</target>
         <note>A service action refused: the resource is no .NET project of the AppHost.</note>
       </trans-unit>
       <trans-unit id="NotRunHere">
         <source>Passenger does not run {apphost}: Run, Debug or Profile its configuration first</source>
-        <target state="new">Passenger does not run {apphost}: Run, Debug or Profile its configuration first</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {apphost} नहीं चलाता: पहले इसका कॉन्फ़िगरेशन रन, डीबग या प्रोफ़ाइल करें</target>
         <note>A service action refused: the AppHost runs outside Passenger.</note>
       </trans-unit>
       <trans-unit id="NoProgramSaid">
         <source>{apphost} says no program {resource} runs as</source>
-        <target state="new">{apphost} says no program {resource} runs as</target>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} नहीं बताता कि {resource} किस प्रोग्राम के रूप में चलता है</target>
         <note>Attach to Service refused: the AppHost names no process for the resource.</note>
       </trans-unit>
       <trans-unit id="OrAttachToService">
         <source>{why}, or Attach to Service debugs {resource} as it runs</source>
-        <target state="new">{why}, or Attach to Service debugs {resource} as it runs</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}, या “सेवा से अटैच करें” {resource} को चलते हुए डीबग करता है</target>
         <note>A service action other than Attach refused for an AppHost run outside Passenger ({why}): Attach reaches the resource.</note>
       </trans-unit>
       <trans-unit id="DebugServiceStarts">
         <source>{why}: Debug Service starts it</source>
-        <target state="new">{why}: Debug Service starts it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}: “सेवा डीबग करें” इसे शुरू करता है</target>
         <note>A service action refused as the service is not running ({why}): Debug Service starts it.</note>
       </trans-unit>
       <trans-unit id="NoStartCommand">
         <source>{resource} of {apphost} advertises no start command</source>
-        <target state="new">{resource} of {apphost} advertises no start command</target>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} का {resource} कोई स्टार्ट कमांड नहीं देता</target>
         <note>Debug or Run on a stopped resource refused: the AppHost offers no start for it.</note>
       </trans-unit>
       <trans-unit id="NotOneResource">
         <source>{resource} is not one resource of {apphost}</source>
-        <target state="new">{resource} is not one resource of {apphost}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{resource}, {apphost} का कोई एक संसाधन नहीं है</target>
         <note>A service action: the service is none of the AppHost's resources.</note>
       </trans-unit>
       <trans-unit id="ProgramGone">
         <source>its program ({program}) has ended, or is no .NET program a debugger can reach</source>
-        <target state="new">its program ({program}) has ended, or is no .NET program a debugger can reach</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका प्रोग्राम ({program}) बंद हो चुका है, या ऐसा .NET प्रोग्राम नहीं है जिस तक डीबगर पहुँच सके</target>
         <note>Why attaching to a resource of an AppHost run outside Passenger failed; {program} is the process's id.</note>
       </trans-unit>
       <trans-unit id="OutsideWorkspace">
         <source>DCP requested a project outside this workspace and its project references</source>
-        <target state="new">DCP requested a project outside this workspace and its project references</target>
+        <target state="translated" state-qualifier="leveraged-mt">DCP ने इस वर्कस्पेस और इसके प्रोजेक्ट संदर्भों के बाहर का एक प्रोजेक्ट माँगा</target>
         <note>An AppHost's service start refused: Aspire's orchestrator asked for a project the folder does not hold.</note>
       </trans-unit>
       <trans-unit id="StoppingOrLimit">
         <source>The Aspire app is stopping or its service limit was reached</source>
-        <target state="new">The Aspire app is stopping or its service limit was reached</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऐप रुक रहा है या इसकी सेवा-सीमा पूरी हो गई</target>
         <note>An AppHost's service start refused: the run is ending, or runs as many services as it may.</note>
       </trans-unit>
       <trans-unit id="ExitedBeforeReady">
         <source>The AppHost exited before it became ready. Read its AppHost console in the Aspire window.</source>
-        <target state="new">The AppHost exited before it became ready. Read its AppHost console in the Aspire window.</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost तैयार होने से पहले बंद हो गया। Aspire विंडो में इसका AppHost कंसोल पढ़ें।</target>
         <note>An AppHost's run failed: it ended before its resource service was ready.</note>
       </trans-unit>
       <trans-unit id="LoopbackOnly">
         <source>Aspire's resource service must use a loopback HTTP or HTTPS endpoint</source>
-        <target state="new">Aspire's resource service must use a loopback HTTP or HTTPS endpoint</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire की संसाधन सेवा को लूपबैक HTTP या HTTPS एंडपॉइंट इस्तेमाल करना होगा</target>
         <note>An AppHost's run refused: its resource service's address is not this machine's.</note>
       </trans-unit>
       <trans-unit id="PortTaken">
         <source>The AppHost's resource service could not listen on port {port}, which another program took as the AppHost started: {why}</source>
-        <target state="new">The AppHost's resource service could not listen on port {port}, which another program took as the AppHost started: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost की संसाधन सेवा पोर्ट {port} पर लिसन नहीं कर सकी, जिसे AppHost के शुरू होते समय किसी और प्रोग्राम ने ले लिया: {why}</target>
         <note>An AppHost's run failed: another program took its resource service's port.</note>
       </trans-unit>
       <trans-unit id="LaunchBuiltTarget">
         <source>Owned Aspire AppHosts must launch the project's built target; clear Exe path</source>
-        <target state="new">Owned Aspire AppHosts must launch the project's built target; clear Exe path</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger के चलाए Aspire AppHost को प्रोजेक्ट का बिल्ड किया गया टारगेट लॉन्च करना होगा; Exe path ख़ाली करें</target>
         <note>An AppHost's run configuration refused: it names a program of its own.</note>
       </trans-unit>
       <trans-unit id="FileFramework">
         <source>Single-file AppHosts use the framework declared in the file; clear Exe path and Target framework</source>
-        <target state="new">Single-file AppHosts use the framework declared in the file; clear Exe path and Target framework</target>
+        <target state="translated" state-qualifier="leveraged-mt">सिंगल-फ़ाइल AppHost फ़ाइल में घोषित फ़्रेमवर्क इस्तेमाल करते हैं; Exe path और Target framework ख़ाली करें</target>
         <note>A single-file AppHost's run configuration refused: it names a program or a framework.</note>
       </trans-unit>
       <trans-unit id="NoAppHostDirective">
         <source>The selected C# file names neither {sdk} nor {package} in its directives, so it is no Aspire AppHost</source>
-        <target state="new">The selected C# file names neither {sdk} nor {package} in its directives, so it is no Aspire AppHost</target>
+        <target state="translated" state-qualifier="leveraged-mt">चुनी गई C# फ़ाइल अपने डायरेक्टिव में न {sdk} बताती है न {package}, इसलिए यह Aspire AppHost नहीं है</target>
         <note>A C# file run as an AppHost refused: its directives name no Aspire SDK or package.</note>
       </trans-unit>
       <trans-unit id="TargetUnresolved">
         <source>MSBuild could not resolve the built single-file AppHost {property}</source>
-        <target state="new">MSBuild could not resolve the built single-file AppHost {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild बिल्ड किए गए सिंगल-फ़ाइल AppHost का {property} रिज़ॉल्व नहीं कर सका</target>
         <note>A single-file AppHost's run failed: MSBuild gave no path for the property named.</note>
       </trans-unit>
       <trans-unit id="FileMacro">
         <source>Single-file AppHosts support the {macro} macro, not MSBuild output properties</source>
-        <target state="new">Single-file AppHosts support the {macro} macro, not MSBuild output properties</target>
+        <target state="translated" state-qualifier="leveraged-mt">सिंगल-फ़ाइल AppHost {macro} मैक्रो को सपोर्ट करते हैं, MSBuild की आउटपुट प्रॉपर्टी को नहीं</target>
         <note>A single-file AppHost's run configuration refused: its arguments name an MSBuild output property.</note>
       </trans-unit>
       <trans-unit id="RunsThroughCli">
         <source>{project} runs through the aspire CLI, which reads its launch profile itself: clear Exe path, Target framework and Launch profile</source>
-        <target state="new">{project} runs through the aspire CLI, which reads its launch profile itself: clear Exe path, Target framework and Launch profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} aspire CLI के ज़रिए चलता है, जो इसकी लॉन्च प्रोफ़ाइल ख़ुद पढ़ता है: Exe path, Target framework और Launch profile ख़ाली करें</target>
         <note>An AppHost run through the aspire CLI refused: its configuration names what the CLI reads itself.</note>
       </trans-unit>
       <trans-unit id="ProfileNotFound">
         <source>Launch profile {profile} was not found</source>
-        <target state="new">Launch profile {profile} was not found</target>
+        <target state="translated" state-qualifier="leveraged-mt">लॉन्च प्रोफ़ाइल {profile} नहीं मिली</target>
         <note>An AppHost's run refused: its configuration names a launch profile its launchSettings.json lacks.</note>
       </trans-unit>
       <trans-unit id="FileProfileKind">
         <source>Single-file AppHosts require a Project launch profile</source>
-        <target state="new">Single-file AppHosts require a Project launch profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">सिंगल-फ़ाइल AppHost को Project लॉन्च प्रोफ़ाइल चाहिए</target>
         <note>A single-file AppHost's run refused: its launch profile is of another kind.</note>
       </trans-unit>
       <trans-unit id="EndedDuringLaunch">
         <source>The Aspire application ended or reached its service limit during launch</source>
-        <target state="new">The Aspire application ended or reached its service limit during launch</target>
+        <target state="translated" state-qualifier="leveraged-mt">लॉन्च के दौरान Aspire ऐप्लिकेशन बंद हो गया या उसकी सेवा-सीमा पूरी हो गई</target>
         <note>An AppHost's service start failed: the run ended, or reached its limit, as the service started.</note>
       </trans-unit>
       <trans-unit id="DebuggerUnavailable">
         <source>The debugger is unavailable</source>
-        <target state="new">The debugger is unavailable</target>
+        <target state="translated" state-qualifier="leveraged-mt">डीबगर उपलब्ध नहीं है</target>
         <note>An AppHost's service start under the debugger failed: the window gave no debugger.</note>
       </trans-unit>
       <trans-unit id="RunsUndebugged">
         <source>{service} of {apphost} runs without the debugger, which could not attach: {why}</source>
-        <target state="new">{service} of {apphost} runs without the debugger, which could not attach: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} की {service} डीबगर के बिना चल रही है, जो अटैच नहीं हो सका: {why}</target>
         <note>An AppHost's service held for a debugger runs on without it, and why it could not attach.</note>
       </trans-unit>
       <trans-unit id="RunsUndebuggedFunc">
         <source>{service} of {apphost} runs without the debugger, which could not attach: {why}; func was started again, its worker not held for one</source>
-        <target state="new">{service} of {apphost} runs without the debugger, which could not attach: {why}; func was started again, its worker not held for one</target>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} की {service} डीबगर के बिना चल रही है, जो अटैच नहीं हो सका: {why}; func फिर से शुरू किया गया, इसका वर्कर डीबगर के लिए रोका नहीं गया</target>
         <note>An Azure Functions service held for a debugger runs on without it, func started again unheld, and why the debugger could not attach.</note>
       </trans-unit>
       <trans-unit id="NeedsAzureCli">
         <source>{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and no az is on PATH: install the Azure CLI, then run az login in the Terminal</source>
-        <target state="new">{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and no az is on PATH: install the Azure CLI, then run az login in the Terminal</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} को Azure CLI का लॉगिन {count, plural, one {चाहिए} other {चाहिए}}, और PATH पर कोई az नहीं है: Azure CLI इंस्टॉल करें, फिर टर्मिनल में az login चलाएँ</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need the Azure CLI, which is not installed.</note>
       </trans-unit>
       <trans-unit id="NeedsAzureLogin">
         <source>{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and az has none here ({profile} lists no account): run az login in the Terminal</source>
-        <target state="new">{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and az has none here ({profile} lists no account): run az login in the Terminal</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} को Azure CLI का लॉगिन {count, plural, one {चाहिए} other {चाहिए}}, और यहाँ az में कोई लॉगिन नहीं है ({profile} में कोई खाता नहीं): टर्मिनल में az login चलाएँ</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need an Azure login; {profile} is the Azure CLI's profile, which lists none.</note>
       </trans-unit>
       <trans-unit id="NeedsHelm">
         <source>{steps} {count, plural, one {needs} other {need}} Helm, and no helm is on PATH: install Helm, then deploy again</source>
-        <target state="new">{steps} {count, plural, one {needs} other {need}} Helm, and no helm is on PATH: install Helm, then deploy again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} को Helm {count, plural, one {चाहिए} other {चाहिए}}, और PATH पर कोई helm नहीं है: Helm इंस्टॉल करें, फिर दोबारा डिप्लॉय करें</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need Helm, which is not installed.</note>
       </trans-unit>
       <trans-unit id="NeedsKubernetesContext">
         <source>{steps} {count, plural, one {needs} other {need}} a Kubernetes context, and {files} sets none: choose one with kubectl config use-context in the Terminal</source>
-        <target state="new">{steps} {count, plural, one {needs} other {need}} a Kubernetes context, and {files} sets none: choose one with kubectl config use-context in the Terminal</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} को एक Kubernetes कॉन्टेक्स्ट {count, plural, one {चाहिए} other {चाहिए}}, और {files} कोई सेट नहीं करती: टर्मिनल में kubectl config use-context से एक चुनें</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need a Kubernetes context; {files} are kubectl's configuration files, which set none.</note>
       </trans-unit>
       <trans-unit id="NeedsEngine">
         <source>{steps} {count, plural, one {needs} other {need}} a container engine that answers: {why}</source>
-        <target state="new">{steps} {count, plural, one {needs} other {need}} a container engine that answers: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} को ऐसा कंटेनर इंजन {count, plural, one {चाहिए} other {चाहिए}} जो जवाब दे: {why}</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need a container engine, which does not answer, and why.</note>
       </trans-unit>
       <trans-unit id="ResourceGone">
         <source>The selected Aspire resource is no longer available</source>
-        <target state="new">The selected Aspire resource is no longer available</target>
+        <target state="translated" state-qualifier="leveraged-mt">चुना गया Aspire संसाधन अब उपलब्ध नहीं है</target>
         <note>The status bar: a resource command whose resource the AppHost no longer lists.</note>
       </trans-unit>
       <trans-unit id="SelectionChanged">
         <source>The selected resource or workspace changed</source>
-        <target state="new">The selected resource or workspace changed</target>
+        <target state="translated" state-qualifier="leveraged-mt">चुना गया संसाधन या वर्कस्पेस बदल गया</target>
         <note>The status bar: a resource command refused as the choice or the folder changed while it was asked.</note>
       </trans-unit>
       <trans-unit id="CommandNotAdvertised">
         <source>The resource does not advertise this command</source>
-        <target state="new">The resource does not advertise this command</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन यह कमांड नहीं देता</target>
         <note>The status bar: a resource command the resource does not offer.</note>
       </trans-unit>
       <trans-unit id="CommandAsksInput">
         <source>{command} asks for input the person gives: it runs from the Aspire window</source>
-        <target state="new">{command} asks for input the person gives: it runs from the Aspire window</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ऐसा इनपुट माँगता है जो व्यक्ति देता है: यह Aspire विंडो से चलता है</target>
         <note>Why an agent cannot run a resource command that asks for input, {command} its name.</note>
       </trans-unit>
       <trans-unit id="CommandNeedsOwnRun">
         <source>Run this AppHost through Passenger to use native command input dialogs</source>
-        <target state="new">Run this AppHost through Passenger to use native command input dialogs</target>
+        <target state="translated" state-qualifier="leveraged-mt">नेटिव कमांड इनपुट डायलॉग इस्तेमाल करने के लिए यह AppHost Passenger के ज़रिए चलाएँ</target>
         <note>The status bar: a resource command asking for input of an AppHost Passenger does not run.</note>
       </trans-unit>
       <trans-unit id="AppHostGone">
         <source>The selected AppHost is no longer running</source>
-        <target state="new">The selected AppHost is no longer running</target>
+        <target state="translated" state-qualifier="leveraged-mt">चुना गया AppHost अब नहीं चल रहा</target>
         <note>The status bar: an action on a resource whose AppHost ended meanwhile.</note>
       </trans-unit>
       <trans-unit id="ContainersCannotRun">
         <source>Container resources cannot run: {problem}</source>
-        <target state="new">Container resources cannot run: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">कंटेनर संसाधन नहीं चल सकते: {problem}</target>
         <note>The Aspire window: under the AppHost, why its container resources cannot run (the container engine's problem).</note>
       </trans-unit>
       <trans-unit id="EngineRunning">
         <source>{engine} is running; Aspire reports each container's state and health.</source>
-        <target state="new">{engine} is running; Aspire reports each container's state and health.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{engine} चल रहा है; Aspire हर कंटेनर की स्थिति और हेल्थ बताता है।</target>
         <note>The Aspire window: under the AppHost, the container engine (Docker, Podman) answering.</note>
       </trans-unit>
       <trans-unit id="ResourceStarts">
         <source>its Start, Debug Service or Run Service without Debugger starts it</source>
-        <target state="new">its Start, Debug Service or Run Service without Debugger starts it</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका “शुरू करें”, “सेवा डीबग करें” या “डीबगर के बिना सेवा चलाएँ” इसे शुरू करता है</target>
         <note>What starts a service an AppHost's run left unstarted, after Refusals' NotStarted.</note>
       </trans-unit>
       <trans-unit id="NotProfiledWithin">
         <source>{service} did not start under the profiler within {within} of its AppHost asking for it</source>
-        <target state="new">{service} did not start under the profiler within {within} of its AppHost asking for it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} अपने AppHost के माँगने के {within} के भीतर प्रोफ़ाइलर में शुरू नहीं हुई</target>
         <note>An AppHost's service the profiler waited for that did not start in time; {within} is the wait (2 minutes).</note>
       </trans-unit>
       <trans-unit id="GraphNodeTip">
         <source>{name}: {state}. Choose its row</source>
-        <target state="new">{name}: {state}. Choose its row</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {state}। इसकी पंक्ति चुनें</target>
         <note>The tip of a resource's box in the Aspire window's graph: its name and state (Running), then what a click does.</note>
       </trans-unit>
       <trans-unit id="GraphNodeTipUnknown">
         <source>{name}: unknown state. Choose its row</source>
-        <target state="new">{name}: unknown state. Choose its row</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: अज्ञात स्थिति। इसकी पंक्ति चुनें</target>
         <note>The tip of a resource's box in the Aspire window's graph whose state the AppHost has not said.</note>
       </trans-unit>
       <trans-unit id="TerminalUnsupported">
         <source>Terminal interactions are not supported in Passenger. Use the Aspire dashboard to open this terminal.</source>
-        <target state="new">Terminal interactions are not supported in Passenger. Use the Aspire dashboard to open this terminal.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger में टर्मिनल इंटरैक्शन सपोर्टेड नहीं हैं। यह टर्मिनल खोलने के लिए Aspire डैशबोर्ड इस्तेमाल करें।</target>
         <note>An AppHost's interaction that asks for a terminal, which Passenger does not open.</note>
       </trans-unit>
       <trans-unit id="OpenLink">
         <source>Open link</source>
-        <target state="new">Open link</target>
+        <target state="translated" state-qualifier="leveraged-mt">लिंक खोलें</target>
         <note>The button of an AppHost's notification with a link that names no words of its own.</note>
       </trans-unit>
       <trans-unit id="ChooseFile">
         <source>Choose file…</source>
-        <target state="new">Choose file…</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल चुनें…</target>
         <note>The button of an AppHost's prompt that asks for a file.</note>
       </trans-unit>
       <trans-unit id="ReplaceUploadedFile">
         <source>Replace uploaded file…</source>
-        <target state="new">Replace uploaded file…</target>
+        <target state="translated" state-qualifier="leveraged-mt">अपलोड की गई फ़ाइल बदलें…</target>
         <note>The button of an AppHost's prompt for a file, once one was uploaded.</note>
       </trans-unit>
       <trans-unit id="LoadingOptions">
         <source>Loading options…</source>
-        <target state="new">Loading options…</target>
+        <target state="translated" state-qualifier="leveraged-mt">विकल्प लोड हो रहे हैं…</target>
         <note>Under an AppHost prompt's input while its choices load.</note>
       </trans-unit>
       <trans-unit id="FilesUploaded">
         <source>{count, plural, one {{count, number} file uploaded} other {{count, number} files uploaded}}</source>
-        <target state="new">{count, plural, one {{count, number} file uploaded} other {{count, number} files uploaded}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{count, number} फ़ाइल अपलोड हुई} other {{count, number} फ़ाइलें अपलोड हुईं}}</target>
         <note>The button of an AppHost's prompt for files, once they were uploaded.</note>
       </trans-unit>
       <trans-unit id="InteractionFailed">
         <source>The AppHost interaction request failed.</source>
-        <target state="new">The AppHost interaction request failed.</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost इंटरैक्शन का अनुरोध विफल रहा।</target>
         <note>An AppHost's interaction whose answer could not be sent.</note>
       </trans-unit>
       <trans-unit id="AddOrchestrationTitle">
         <source>Add Aspire Orchestration</source>
-        <target state="new">Add Aspire Orchestration</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऑर्केस्ट्रेशन जोड़ें</target>
         <note>The title of the dialog that adds an AppHost and ServiceDefaults to a solution's services.</note>
       </trans-unit>
       <trans-unit id="NewProject">
         <source>New {name}</source>
-        <target state="new">New {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">नया {name}</target>
         <note>A choice of the Add Aspire Orchestration dialog: make a new project of that name (Shop.AppHost).</note>
       </trans-unit>
       <trans-unit id="Add">
         <source>Add</source>
-        <target state="new">Add</target>
+        <target state="translated" state-qualifier="leveraged-mt">जोड़ें</target>
         <note>The Add Aspire Orchestration dialog's button.</note>
       </trans-unit>
       <trans-unit id="InstallTemplates">
         <source>Install Aspire templates…</source>
-        <target state="new">Install Aspire templates…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire टेम्पलेट इंस्टॉल करें…</target>
         <note>The Add Aspire Orchestration dialog's button that installs Aspire's project templates.</note>
       </trans-unit>
       <trans-unit id="AppHostLabel">
         <source>AppHost</source>
-        <target state="new">AppHost</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost</target>
         <note>The Add Aspire Orchestration dialog's label for the AppHost project to use or make.</note>
       </trans-unit>
       <trans-unit id="ServiceDefaultsLabel">
         <source>ServiceDefaults</source>
-        <target state="new">ServiceDefaults</target>
+        <target state="translated" state-qualifier="leveraged-mt">ServiceDefaults</target>
         <note>The Add Aspire Orchestration dialog's label for the ServiceDefaults project to use or make.</note>
       </trans-unit>
       <trans-unit id="ServiceProjects">
         <source>Service projects</source>
-        <target state="new">Service projects</target>
+        <target state="translated" state-qualifier="leveraged-mt">सेवा प्रोजेक्ट</target>
         <note>The Add Aspire Orchestration dialog's label over the projects to orchestrate.</note>
       </trans-unit>
       <trans-unit id="NoServiceProjects">
         <source>No C# project runs as a service: test projects and AppHosts are not services</source>
-        <target state="new">No C# project runs as a service: test projects and AppHosts are not services</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई C# प्रोजेक्ट सेवा के रूप में नहीं चलता: टेस्ट प्रोजेक्ट और AppHost सेवाएँ नहीं हैं</target>
         <note>The Add Aspire Orchestration dialog with no project to orchestrate.</note>
       </trans-unit>
       <trans-unit id="ProfileServiceTitle">
         <source>Profile Aspire Service</source>
-        <target state="new">Profile Aspire Service</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire सेवा प्रोफ़ाइल करें</target>
         <note>The title of the dialog that chooses an AppHost's service to profile.</note>
       </trans-unit>
       <trans-unit id="Profile">
@@ -374,52 +374,52 @@
       </trans-unit>
       <trans-unit id="ChooseRunningService">
         <source>Choose a running .NET service</source>
-        <target state="new">Choose a running .NET service</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई चलती .NET सेवा चुनें</target>
         <note>The Profile Aspire Service dialog's heading.</note>
       </trans-unit>
       <trans-unit id="NoAppHostRunning">
         <source>No AppHost running</source>
-        <target state="new">No AppHost running</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई AppHost नहीं चल रहा</target>
         <note>The Aspire window's AppHost drop-down with no AppHost running.</note>
       </trans-unit>
       <trans-unit id="AppHostSelector">
         <source>Aspire AppHost</source>
-        <target state="new">Aspire AppHost</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire AppHost</target>
         <note>The accessible name of the Aspire window's AppHost drop-down.</note>
       </trans-unit>
       <trans-unit id="AppHostSelectorTip">
         <source>Running AppHost (every request uses its absolute project path)</source>
-        <target state="new">Running AppHost (every request uses its absolute project path)</target>
+        <target state="translated" state-qualifier="leveraged-mt">चलता AppHost (हर अनुरोध इसका पूर्ण प्रोजेक्ट पथ इस्तेमाल करता है)</target>
         <note>The tip of the Aspire window's AppHost drop-down.</note>
       </trans-unit>
       <trans-unit id="DiscoverTip">
         <source>Discover running Aspire AppHosts</source>
-        <target state="new">Discover running Aspire AppHosts</target>
+        <target state="translated" state-qualifier="leveraged-mt">चलते Aspire AppHost खोजें</target>
         <note>The Aspire window's tool button that looks for running AppHosts.</note>
       </trans-unit>
       <trans-unit id="RefreshTip">
         <source>Refresh resources</source>
-        <target state="new">Refresh resources</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन रीफ़्रेश करें</target>
         <note>The Aspire window's tool button that reads the resources again.</note>
       </trans-unit>
       <trans-unit id="CommandsTip">
         <source>The chosen resource's commands</source>
-        <target state="new">The chosen resource's commands</target>
+        <target state="translated" state-qualifier="leveraged-mt">चुने गए संसाधन के कमांड</target>
         <note>The Aspire window's tool button that opens the chosen resource's commands.</note>
       </trans-unit>
       <trans-unit id="OpenLinkTip">
         <source>Open one of the chosen resource's addresses</source>
-        <target state="new">Open one of the chosen resource's addresses</target>
+        <target state="translated" state-qualifier="leveraged-mt">चुने गए संसाधन का कोई पता खोलें</target>
         <note>The Aspire window's tool button that opens an address of the chosen resource.</note>
       </trans-unit>
       <trans-unit id="SourceTip">
         <source>Open the chosen resource's source</source>
-        <target state="new">Open the chosen resource's source</target>
+        <target state="translated" state-qualifier="leveraged-mt">चुने गए संसाधन का सोर्स खोलें</target>
         <note>The Aspire window's tool button that opens the chosen resource's source.</note>
       </trans-unit>
       <trans-unit id="ContainerTip">
         <source>Show the chosen resource's container in Containers</source>
-        <target state="new">Show the chosen resource's container in Containers</target>
+        <target state="translated" state-qualifier="leveraged-mt">चुने गए संसाधन का कंटेनर, कंटेनर विंडो में दिखाएँ</target>
         <note>The Aspire window's tool button that shows the chosen resource's container.</note>
       </trans-unit>
       <trans-unit id="ResourcesName">
@@ -429,127 +429,127 @@
       </trans-unit>
       <trans-unit id="ChooseAppHost">
         <source>Choose a running AppHost</source>
-        <target state="new">Choose a running AppHost</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई चलता AppHost चुनें</target>
         <note>The tip of the Aspire window's AppHost drop-down while none is chosen.</note>
       </trans-unit>
       <trans-unit id="CommandNeedsArguments">
         <source>This command needs an argument form. Use the Aspire CLI; Passenger will not send incomplete arguments.</source>
-        <target state="new">This command needs an argument form. Use the Aspire CLI; Passenger will not send incomplete arguments.</target>
+        <target state="translated" state-qualifier="leveraged-mt">इस कमांड को आर्ग्युमेंट फ़ॉर्म चाहिए। Aspire CLI इस्तेमाल करें; Passenger अधूरे आर्ग्युमेंट नहीं भेजेगा।</target>
         <note>Why a resource's command that asks for arguments is greyed in the Aspire window's menu.</note>
       </trans-unit>
       <trans-unit id="LiveBounded">
         <source>Live · retained output is bounded</source>
-        <target state="new">Live · retained output is bounded</target>
+        <target state="translated" state-qualifier="leveraged-mt">लाइव · रखा गया आउटपुट सीमित है</target>
         <note>The Aspire window's console status while it follows a resource's output live.</note>
       </trans-unit>
       <trans-unit id="ChooseToChart">
         <source>Choose a resource to chart its metrics</source>
-        <target state="new">Choose a resource to chart its metrics</target>
+        <target state="translated" state-qualifier="leveraged-mt">मेट्रिक्स का चार्ट देखने के लिए कोई संसाधन चुनें</target>
         <note>The Aspire window's Stats tab with no resource chosen.</note>
       </trans-unit>
       <trans-unit id="ContainerGone">
         <source>The Aspire container is no longer available in the current engine</source>
-        <target state="new">The Aspire container is no longer available in the current engine</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire कंटेनर अब मौजूदा इंजन में उपलब्ध नहीं है</target>
         <note>Show in Containers for an Aspire resource whose container the engine no longer has.</note>
       </trans-unit>
       <trans-unit id="NothingToDeploy">
         <source>its code adds nothing to deploy to (AddDockerComposeEnvironment, an Azure environment or AddKubernetesEnvironment adds one)</source>
-        <target state="new">its code adds nothing to deploy to (AddDockerComposeEnvironment, an Azure environment or AddKubernetesEnvironment adds one)</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका कोड डिप्लॉय करने के लिए कुछ नहीं जोड़ता (AddDockerComposeEnvironment, कोई Azure एनवायरनमेंट या AddKubernetesEnvironment एक जोड़ता है)</target>
         <note>Why an AppHost offers no deploy step.</note>
       </trans-unit>
       <trans-unit id="SingleFileNeedsAppHostCs">
         <source>Aspire CLI {version} requires apphost.cs for a single-file AppHost</source>
-        <target state="new">Aspire CLI {version} requires apphost.cs for a single-file AppHost</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire CLI {version} को सिंगल-फ़ाइल AppHost के लिए apphost.cs चाहिए</target>
         <note>Why a single-file AppHost's configuration cannot run here; apphost.cs is the file name, kept as written.</note>
       </trans-unit>
       <trans-unit id="SingleFileHasSibling">
         <source>Aspire CLI {version} requires apphost.cs to have no sibling .csproj project</source>
-        <target state="new">Aspire CLI {version} requires apphost.cs to have no sibling .csproj project</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire CLI {version} चाहता है कि apphost.cs के पास कोई .csproj प्रोजेक्ट न हो</target>
         <note>Why a single-file AppHost's configuration cannot run here: a project file lies beside it.</note>
       </trans-unit>
       <trans-unit id="AddOrchestrationCommand">
         <source>Add Aspire Orchestration</source>
-        <target state="new">Add Aspire Orchestration</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऑर्केस्ट्रेशन जोड़ें</target>
         <note>The name Undo and Local History give Add Aspire Orchestration's change of a solution and its projects.</note>
       </trans-unit>
       <trans-unit id="OrchestrationAdded">
         <source>Added Aspire orchestration</source>
-        <target state="new">Added Aspire orchestration</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऑर्केस्ट्रेशन जोड़ा गया</target>
         <note>The status bar once Add Aspire Orchestration wrote its projects.</note>
       </trans-unit>
       <trans-unit id="ChooseAspireTemplates">
         <source>Choose Aspire in New Project and install Aspire.ProjectTemplates, then Add Aspire Orchestration again</source>
-        <target state="new">Choose Aspire in New Project and install Aspire.ProjectTemplates, then Add Aspire Orchestration again</target>
+        <target state="translated" state-qualifier="leveraged-mt">नया प्रोजेक्ट में Aspire चुनें और Aspire.ProjectTemplates इंस्टॉल करें, फिर दोबारा Aspire ऑर्केस्ट्रेशन जोड़ें</target>
         <note>The status bar once Add Aspire Orchestration's Install Templates opened New Project.</note>
       </trans-unit>
       <trans-unit id="PreparingOrchestration">
         <source>Preparing Aspire orchestration…</source>
-        <target state="new">Preparing Aspire orchestration…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऑर्केस्ट्रेशन तैयार हो रहा है…</target>
         <note>The status bar while Add Aspire Orchestration prepares its projects apart from the solution.</note>
       </trans-unit>
       <trans-unit id="SolutionChangedMeanwhile">
         <source>The solution changed: Aspire orchestration was not added</source>
-        <target state="new">The solution changed: Aspire orchestration was not added</target>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन बदल गया: Aspire ऑर्केस्ट्रेशन नहीं जोड़ा गया</target>
         <note>Why Add Aspire Orchestration wrote nothing: another solution was opened meanwhile.</note>
       </trans-unit>
       <trans-unit id="EditedWhilePreparing">
         <source>A file was edited while orchestration was being prepared: save it and try again</source>
-        <target state="new">A file was edited while orchestration was being prepared: save it and try again</target>
+        <target state="translated" state-qualifier="leveraged-mt">ऑर्केस्ट्रेशन तैयार होते समय एक फ़ाइल संपादित की गई: उसे सहेजें और फिर से कोशिश करें</target>
         <note>Why Add Aspire Orchestration wrote nothing: a file it writes was edited meanwhile.</note>
       </trans-unit>
       <trans-unit id="OrchestrationNotAdded">
         <source>Could not add Aspire orchestration: {why}</source>
-        <target state="new">Could not add Aspire orchestration: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऑर्केस्ट्रेशन नहीं जोड़ा जा सका: {why}</target>
         <note>Why Add Aspire Orchestration failed.</note>
       </trans-unit>
       <trans-unit id="OrchestrationNotAddedUndo">
         <source>Could not add Aspire orchestration: {why}; Undo {command} takes back any change written</source>
-        <target state="new">Could not add Aspire orchestration: {why}; Undo {command} takes back any change written</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऑर्केस्ट्रेशन नहीं जोड़ा जा सका: {why}; “पूर्ववत करें: {command}” लिखा गया हर बदलाव वापस लेता है</target>
         <note>Why Add Aspire Orchestration failed partway: the command Undo takes back.</note>
       </trans-unit>
       <trans-unit id="OrchestrationConfigured">
         <source>Aspire orchestration is already configured</source>
-        <target state="new">Aspire orchestration is already configured</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऑर्केस्ट्रेशन पहले से कॉन्फ़िगर है</target>
         <note>What Add Aspire Orchestration came to where nothing was to write.</note>
       </trans-unit>
       <trans-unit id="OrchestrationCanceled">
         <source>Adding Aspire orchestration was canceled</source>
-        <target state="new">Adding Aspire orchestration was canceled</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ऑर्केस्ट्रेशन जोड़ना रद्द किया गया</target>
         <note>What Add Aspire Orchestration came to when its window closed meanwhile.</note>
       </trans-unit>
       <trans-unit id="ChooseResourceDetails">
         <source>Choose a resource to see its state, health, addresses and environment</source>
-        <target state="new">Choose a resource to see its state, health, addresses and environment</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन की स्थिति, हेल्थ, पते और एनवायरनमेंट देखने के लिए कोई संसाधन चुनें</target>
         <note>A resource's Details tab in the Aspire window while no resource is chosen.</note>
       </trans-unit>
       <trans-unit id="DetailsType">
         <source>Type</source>
-        <target state="new">Type</target>
+        <target state="translated" state-qualifier="leveraged-mt">टाइप</target>
         <note>A row of a resource's Details tab: its type (Project, Container, Parameter).</note>
       </trans-unit>
       <trans-unit id="DetailsUnknown">
         <source>Unknown</source>
-        <target state="new">Unknown</target>
+        <target state="translated" state-qualifier="leveraged-mt">अज्ञात</target>
         <note>A resource's type or state in its Details tab where the AppHost says none.</note>
       </trans-unit>
       <trans-unit id="DetailsNotStarted">
         <source>Not started</source>
-        <target state="new">Not started</target>
+        <target state="translated" state-qualifier="leveraged-mt">शुरू नहीं हुई</target>
         <note>A resource's state in its Details tab where its run left it unstarted.</note>
       </trans-unit>
       <trans-unit id="DetailsWhy">
         <source>Why</source>
-        <target state="new">Why</target>
+        <target state="translated" state-qualifier="leveraged-mt">कारण</target>
         <note>A row of a resource's Details tab: why it is not started or waits.</note>
       </trans-unit>
       <trans-unit id="WaitingForResources">
         <source>Waiting for {resources}</source>
-        <target state="new">Waiting for {resources}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{resources} की प्रतीक्षा</target>
         <note>Why a resource waits, in its Details tab: the resources it waits for that are not ready yet, each with its state.</note>
       </trans-unit>
       <trans-unit id="ResourceInState">
         <source>{resource} ({state})</source>
-        <target state="new">{resource} ({state})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} ({state})</target>
         <note>A resource a waiting one waits for, with its state as the AppHost says it (starting, waiting).</note>
       </trans-unit>
       <trans-unit id="DetailsValue">
@@ -559,7 +559,7 @@
       </trans-unit>
       <trans-unit id="DetailsSource">
         <source>Source</source>
-        <target state="new">Source</target>
+        <target state="translated" state-qualifier="leveraged-mt">सोर्स</target>
         <note>A row of a resource's Details tab: its project, its image or its executable.</note>
       </trans-unit>
       <trans-unit id="DetailsStarted">
@@ -569,7 +569,7 @@
       </trans-unit>
       <trans-unit id="DetailsStopped">
         <source>Stopped</source>
-        <target state="new">Stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">रोका गया</target>
         <note>A row of a resource's Details tab: when it stopped.</note>
       </trans-unit>
       <trans-unit id="DetailsResource">
@@ -579,447 +579,447 @@
       </trans-unit>
       <trans-unit id="DetailsUrls">
         <source>URLs</source>
-        <target state="new">URLs</target>
+        <target state="translated" state-qualifier="leveraged-mt">URL</target>
         <note>A resource's Details tab's heading over its addresses.</note>
       </trans-unit>
       <trans-unit id="DetailsRelationships">
         <source>Relationships</source>
-        <target state="new">Relationships</target>
+        <target state="translated" state-qualifier="leveraged-mt">संबंध</target>
         <note>A resource's Details tab's heading over what it waits for and references and what waits for and references it.</note>
       </trans-unit>
       <trans-unit id="DetailsVolumes">
         <source>Volumes</source>
-        <target state="new">Volumes</target>
+        <target state="translated" state-qualifier="leveraged-mt">वॉल्यूम</target>
         <note>A resource's Details tab's heading over its volumes.</note>
       </trans-unit>
       <trans-unit id="ValueMissingWhy">
         <source>Its value is missing, and what uses it waits for one: Set parameter gives it one for this run, and its AppHost's configuration (appsettings.json, user secrets, aspire secret set) for every run</source>
-        <target state="new">Its value is missing, and what uses it waits for one: Set parameter gives it one for this run, and its AppHost's configuration (appsettings.json, user secrets, aspire secret set) for every run</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका मान नहीं है, और जो इसे इस्तेमाल करता है वह मान की प्रतीक्षा करता है: “पैरामीटर सेट करें” इस रन के लिए इसे मान देता है, और इसके AppHost का कॉन्फ़िगरेशन (appsettings.json, यूज़र सीक्रेट, aspire secret set) हर रन के लिए</target>
         <note>Why a parameter with no value its AppHost needs waits, in its Details tab and its state's tip.</note>
       </trans-unit>
       <trans-unit id="UnsetWhy">
         <source>Not set: it is optional, so its AppHost asks for none and what uses it gets none</source>
-        <target state="new">Not set: it is optional, so its AppHost asks for none and what uses it gets none</target>
+        <target state="translated" state-qualifier="leveraged-mt">सेट नहीं: यह वैकल्पिक है, इसलिए इसका AppHost कोई मान नहीं माँगता और जो इसे इस्तेमाल करता है उसे कुछ नहीं मिलता</target>
         <note>What a parameter that runs with no value gives what uses it, in its Details tab and its state's tip.</note>
       </trans-unit>
       <trans-unit id="WaitsFor">
         <source>Waits for</source>
-        <target state="new">Waits for</target>
+        <target state="translated" state-qualifier="leveraged-mt">इनकी प्रतीक्षा करता है</target>
         <note>A relationship in a resource's Details tab: it waits for the resource named.</note>
       </trans-unit>
       <trans-unit id="References">
         <source>References</source>
-        <target state="new">References</target>
+        <target state="translated" state-qualifier="leveraged-mt">रेफ़रेंस</target>
         <note>A relationship in a resource's Details tab: it references the resource named.</note>
       </trans-unit>
       <trans-unit id="Parent">
         <source>Parent</source>
-        <target state="new">Parent</target>
+        <target state="translated" state-qualifier="leveraged-mt">पैरेंट</target>
         <note>A relationship in a resource's Details tab: the resource named is its parent.</note>
       </trans-unit>
       <trans-unit id="WaitedForBy">
         <source>Waited for by</source>
-        <target state="new">Waited for by</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसकी प्रतीक्षा करने वाले</target>
         <note>A relationship in a resource's Details tab: the resource named waits for it.</note>
       </trans-unit>
       <trans-unit id="ReferencedBy">
         <source>Referenced by</source>
-        <target state="new">Referenced by</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसे संदर्भित करने वाले</target>
         <note>A relationship in a resource's Details tab: the resource named references it.</note>
       </trans-unit>
       <trans-unit id="Child">
         <source>Child</source>
-        <target state="new">Child</target>
+        <target state="translated" state-qualifier="leveraged-mt">चाइल्ड</target>
         <note>A relationship in a resource's Details tab: the resource named is its child.</note>
       </trans-unit>
       <trans-unit id="RelationOf">
         <source>{relation} of</source>
-        <target state="new">{relation} of</target>
+        <target state="translated" state-qualifier="leveraged-mt">{relation}:</target>
         <note>A relationship of a kind Passenger does not know, in a resource's Details tab, as the resource it names says it: the AppHost's word for the kind.</note>
       </trans-unit>
       <trans-unit id="ShowResource">
         <source>Show {resource}</source>
-        <target state="new">Show {resource}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{resource} दिखाएँ</target>
         <note>The tip of a link to a resource in another's Details tab: a click chooses it.</note>
       </trans-unit>
       <trans-unit id="NoStatus">
         <source>no status</source>
-        <target state="new">no status</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई स्थिति नहीं</target>
         <note>A health report's status in a resource's Details tab where the report gives none.</note>
       </trans-unit>
       <trans-unit id="ReportSaid">
         <source>{said}: {more}</source>
-        <target state="new">{said}: {more}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}: {more}</target>
         <note>A health report in a resource's Details tab: its status, then what it says, then the exception it carries, each after a colon.</note>
       </trans-unit>
       <trans-unit id="NoValue">
         <source>No value</source>
-        <target state="new">No value</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई मान नहीं</target>
         <note>A variable's or property's value in a resource's Details tab where it has none.</note>
       </trans-unit>
       <trans-unit id="NotStartedTip">
         <source>Not started. {why}</source>
-        <target state="new">Not started. {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">शुरू नहीं हुआ। {why}</target>
         <note>The tip on the state mark of a resource its run left unstarted (its configuration says Don't start): then why, and what starts it.</note>
       </trans-unit>
       <trans-unit id="ValueMissingTip">
         <source>Value missing. {why}</source>
-        <target state="new">Value missing. {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">मान नहीं है। {why}</target>
         <note>The tip on the state mark of a parameter resource whose value is missing: then why.</note>
       </trans-unit>
       <trans-unit id="StateTip">
         <source>{state}. {why}</source>
-        <target state="new">{state}. {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{state}। {why}</target>
         <note>The tip on the state mark of a parameter resource that is not set: its state as Aspire names it, then why.</note>
       </trans-unit>
       <trans-unit id="UnknownState">
         <source>Unknown state</source>
-        <target state="new">Unknown state</target>
+        <target state="translated" state-qualifier="leveraged-mt">अज्ञात स्थिति</target>
         <note>The tip on a resource's state mark where Aspire gives it no state.</note>
       </trans-unit>
       <trans-unit id="ResourceTip">
         <source>{name} · {state} · {health}</source>
-        <target state="new">{name} · {state} · {health}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} · {state} · {health}</target>
         <note>The tip on a resource's row in the Aspire window: its name, its state as Aspire names it (or Unknown), its health as Aspire names it (or No health report).</note>
       </trans-unit>
       <trans-unit id="NoHealthReport">
         <source>No health report</source>
-        <target state="new">No health report</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई हेल्थ रिपोर्ट नहीं</target>
         <note>A resource's health in its row's tip where Aspire reports none.</note>
       </trans-unit>
       <trans-unit id="CliNotFound">
         <source>Aspire CLI was not found on PATH. Install Aspire {versions}.</source>
-        <target state="new">Aspire CLI was not found on PATH. Install Aspire {versions}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">PATH पर Aspire CLI नहीं मिला। Aspire {versions} इंस्टॉल करें।</target>
         <note>The Aspire window's status where no aspire program is on the PATH: then the versions it supports (13.x (13.6.0 or newer) or 17.x).</note>
       </trans-unit>
       <trans-unit id="CliVersionUnread">
         <source>Aspire CLI did not report one valid stable version token. Aspire {versions} is required.</source>
-        <target state="new">Aspire CLI did not report one valid stable version token. Aspire {versions} is required.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire CLI ने कोई एक मान्य स्थिर संस्करण नहीं बताया। Aspire {versions} चाहिए।</target>
         <note>The Aspire window's status where aspire --version said no one version: then the versions it supports.</note>
       </trans-unit>
       <trans-unit id="CliVersion">
         <source>Aspire CLI {version}</source>
-        <target state="new">Aspire CLI {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire CLI {version}</target>
         <note>The Aspire CLI's version where it is one the window supports.</note>
       </trans-unit>
       <trans-unit id="CliUnverifiedMajor">
         <source>Aspire CLI {version} uses an unverified protocol major. This view supports {versions}.</source>
-        <target state="new">Aspire CLI {version} uses an unverified protocol major. This view supports {versions}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire CLI {version} ऐसा प्रोटोकॉल मेजर इस्तेमाल करता है जिसकी जाँच नहीं हुई। यह व्यू {versions} सपोर्ट करता है।</target>
         <note>The Aspire window's status where the Aspire CLI is of a major version newer than it knows.</note>
       </trans-unit>
       <trans-unit id="CliTooOld">
         <source>Aspire CLI {version} is below the minimum supported version {least} (protocol major 13).</source>
-        <target state="new">Aspire CLI {version} is below the minimum supported version {least} (protocol major 13).</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire CLI {version} सपोर्टेड न्यूनतम संस्करण {least} (प्रोटोकॉल मेजर 13) से पुराना है।</target>
         <note>The Aspire window's status where the Aspire CLI is older than it supports.</note>
       </trans-unit>
       <trans-unit id="CliVersionFailed">
         <source>Aspire CLI could not report its version: {problem}</source>
-        <target state="new">Aspire CLI could not report its version: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire CLI अपना संस्करण नहीं बता सका: {problem}</target>
         <note>The Aspire window's status where aspire --version failed: then what failed.</note>
       </trans-unit>
       <trans-unit id="ChooseAppHostOrRefresh">
         <source>Choose a running Aspire AppHost, or refresh to discover one.</source>
-        <target state="new">Choose a running Aspire AppHost, or refresh to discover one.</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई चलता Aspire AppHost चुनें, या उसे खोजने के लिए रीफ़्रेश करें।</target>
         <note>The Aspire window's status before an AppHost is chosen.</note>
       </trans-unit>
       <trans-unit id="CheckingCli">
         <source>Checking Aspire CLI and discovering running AppHosts…</source>
-        <target state="new">Checking Aspire CLI and discovering running AppHosts…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire CLI जाँचा जा रहा है और चलते AppHost खोजे जा रहे हैं…</target>
         <note>The Aspire window's status while it asks the Aspire CLI which AppHosts run.</note>
       </trans-unit>
       <trans-unit id="NoRunningAppHosts">
         <source>No running AppHosts. Start an AppHost with Aspire, then refresh AppHosts.</source>
-        <target state="new">No running AppHosts. Start an AppHost with Aspire, then refresh AppHosts.</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई AppHost नहीं चल रहा। Aspire से कोई AppHost शुरू करें, फिर AppHost रीफ़्रेश करें।</target>
         <note>The Aspire window's status where the Aspire CLI lists no running AppHost.</note>
       </trans-unit>
       <trans-unit id="RefreshingSnapshot">
         <source>Refreshing resource snapshot…</source>
-        <target state="new">Refreshing resource snapshot…</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन स्नैपशॉट रीफ़्रेश हो रहा है…</target>
         <note>The Aspire window's status while it reads the chosen AppHost's resources again.</note>
       </trans-unit>
       <trans-unit id="LiveResources">
         <source>{count, plural, one {Live · # resource} other {Live · # resources}}</source>
-        <target state="new">{count, plural, one {Live · # resource} other {Live · # resources}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {लाइव · # संसाधन} other {लाइव · # संसाधन}}</target>
         <note>The Aspire window's status while it hears the chosen AppHost's resources as they change: how many it lists.</note>
       </trans-unit>
       <trans-unit id="CodeHelpOfCSharp">
         <source>{said} · Aspire's code help (resource names, references, parameters) is a C# AppHost's alone</source>
-        <target state="new">{said} · Aspire's code help (resource names, references, parameters) is a C# AppHost's alone</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · Aspire की कोड सहायता (संसाधनों के नाम, संदर्भ, पैरामीटर) केवल C# AppHost के लिए है</target>
         <note>The Aspire window's status ({said}: its resources) where the chosen AppHost is of another language (Go, TypeScript, Python), whose code Passenger helps with as that language's alone.</note>
       </trans-unit>
       <trans-unit id="SnapshotResources">
         <source>{count, plural, one {Snapshot · # resource · {at, time, medium} · Refresh to update} other {Snapshot · # resources · {at, time, medium} · Refresh to update}}</source>
-        <target state="new">{count, plural, one {Snapshot · # resource · {at, time, medium} · Refresh to update} other {Snapshot · # resources · {at, time, medium} · Refresh to update}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {स्नैपशॉट · # संसाधन · {at, time, medium} · अपडेट के लिए रीफ़्रेश करें} other {स्नैपशॉट · # संसाधन · {at, time, medium} · अपडेट के लिए रीफ़्रेश करें}}</target>
         <note>The Aspire window's status where it read the chosen AppHost's resources once: how many, when, and that Refresh reads them again.</note>
       </trans-unit>
       <trans-unit id="ExecutingCommand">
         <source>Executing advertised resource command…</source>
-        <target state="new">Executing advertised resource command…</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन का दिया हुआ कमांड चल रहा है…</target>
         <note>The Aspire window's status while a resource's command it advertises runs.</note>
       </trans-unit>
       <trans-unit id="NoAppHostChosen">
         <source>No AppHost selected.</source>
-        <target state="new">No AppHost selected.</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई AppHost नहीं चुना गया।</target>
         <note>The Aspire window's status where no AppHost is chosen.</note>
       </trans-unit>
       <trans-unit id="AppHostChosen">
         <source>AppHost selected. Refreshing…</source>
-        <target state="new">AppHost selected. Refreshing…</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost चुना गया। रीफ़्रेश हो रहा है…</target>
         <note>The Aspire window's status as an AppHost is chosen and its resources read.</note>
       </trans-unit>
       <trans-unit id="DataUnavailable">
         <source>Aspire data is unavailable. Check the AppHost, advertised command state, CLI installation, and certificate trust, then refresh.</source>
-        <target state="new">Aspire data is unavailable. Check the AppHost, advertised command state, CLI installation, and certificate trust, then refresh.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire डेटा उपलब्ध नहीं है। AppHost, दिए गए कमांड की स्थिति, CLI इंस्टॉलेशन और सर्टिफ़िकेट ट्रस्ट जाँचें, फिर रीफ़्रेश करें।</target>
         <note>The Aspire window's status where reading the AppHost failed in a way it does not say.</note>
       </trans-unit>
       <trans-unit id="ConsoleEnded">
         <source>Live console ended. Refresh to reconnect.</source>
-        <target state="new">Live console ended. Refresh to reconnect.</target>
+        <target state="translated" state-qualifier="leveraged-mt">लाइव कंसोल ख़त्म हुआ। फिर से कनेक्ट करने के लिए रीफ़्रेश करें।</target>
         <note>Under a resource's console in the Aspire window, where its stream ended.</note>
       </trans-unit>
       <trans-unit id="ConsoleStopped">
         <source>Live console stopped. Refresh the resource to reconnect.</source>
-        <target state="new">Live console stopped. Refresh the resource to reconnect.</target>
+        <target state="translated" state-qualifier="leveraged-mt">लाइव कंसोल रुक गया। फिर से कनेक्ट करने के लिए संसाधन रीफ़्रेश करें।</target>
         <note>Under a resource's console in the Aspire window, where its stream was stopped.</note>
       </trans-unit>
       <trans-unit id="ConsoleUnavailable">
         <source>Live console unavailable. Refresh the resource and check its connection.</source>
-        <target state="new">Live console unavailable. Refresh the resource and check its connection.</target>
+        <target state="translated" state-qualifier="leveraged-mt">लाइव कंसोल उपलब्ध नहीं है। संसाधन रीफ़्रेश करें और उसका कनेक्शन जाँचें।</target>
         <note>Under a resource's console in the Aspire window, where its stream failed.</note>
       </trans-unit>
       <trans-unit id="StepsNotAsked">
         <source>its steps cannot be asked for: {problem}</source>
-        <target state="new">its steps cannot be asked for: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसके स्टेप नहीं माँगे जा सकते: {problem}</target>
         <note>Why an AppHost's deploy steps were not read: the backchannel's socket could not be made, {problem} the system's words; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsSocketTooLong">
         <source>its steps cannot be asked for: the backchannel's socket is too long, as {why}</source>
-        <target state="new">its steps cannot be asked for: the backchannel's socket is too long, as {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसके स्टेप नहीं माँगे जा सकते: बैकचैनल का सॉकेट बहुत लंबा है, क्योंकि {why}</target>
         <note>Why an AppHost's deploy steps were not read: the socket's path is past what the system takes, {why} how long; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsHostNotStarted">
         <source>it did not start: {problem}</source>
-        <target state="new">it did not start: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह शुरू नहीं हुआ: {problem}</target>
         <note>Why an AppHost's deploy steps were not read: the AppHost did not start, {problem} the system's words; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsNotListed">
         <source>it does not list its steps over Aspire's backchannel</source>
-        <target state="new">it does not list its steps over Aspire's backchannel</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह Aspire के बैकचैनल पर अपने स्टेप की सूची नहीं देता</target>
         <note>Why an AppHost's deploy steps were not read: its backchannel offers no list of steps; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsNotWithin">
         <source>it gave no steps within {while}</source>
-        <target state="new">it gave no steps within {while}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसने {while} के भीतर कोई स्टेप नहीं दिया</target>
         <note>Why an AppHost's deploy steps were not read: none came within {while}; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsNotWithinSaying">
         <source>it gave no steps within {while}: {said}</source>
-        <target state="new">it gave no steps within {while}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसने {while} के भीतर कोई स्टेप नहीं दिया: {said}</target>
         <note>Why an AppHost's deploy steps were not read: none came within {while}, its last words {said}; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsBackchannelSaid">
         <source>its backchannel said: {said}</source>
-        <target state="new">its backchannel said: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसके बैकचैनल ने कहा: {said}</target>
         <note>Why an AppHost's deploy steps were not read: its backchannel answered with an error, {said}; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsHostEnded">
         <source>it ended before it listed its steps</source>
-        <target state="new">it ended before it listed its steps</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह अपने स्टेप की सूची देने से पहले बंद हो गया</target>
         <note>Why an AppHost's deploy steps were not read: it ended first; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsHostEndedSaying">
         <source>it ended before it listed its steps: {said}</source>
-        <target state="new">it ended before it listed its steps: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह अपने स्टेप की सूची देने से पहले बंद हो गया: {said}</target>
         <note>Why an AppHost's deploy steps were not read: it ended first, its last words {said}; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="StepsBackchannelFailed">
         <source>its backchannel failed: {problem}</source>
-        <target state="new">its backchannel failed: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसका बैकचैनल विफल रहा: {problem}</target>
         <note>Why an AppHost's deploy steps were not read: the backchannel's connection failed, {problem} the system's words; a clause after the AppHost's name.</note>
       </trans-unit>
       <trans-unit id="AppHostProcessIdInvalid">
         <source>Aspire returned an invalid AppHost process ID.</source>
-        <target state="new">Aspire returned an invalid AppHost process ID.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ने AppHost की अमान्य प्रोसेस ID लौटाई।</target>
         <note>Aspire's CLI listed a running AppHost with a process ID that is no whole number in range.</note>
       </trans-unit>
       <trans-unit id="TooManyAppHosts">
         <source>Aspire returned more than {limit, number} running AppHosts. Nothing was silently truncated.</source>
-        <target state="new">Aspire returned more than {limit, number} running AppHosts. Nothing was silently truncated.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ने {limit, number} से ज़्यादा चलते AppHost लौटाए। कुछ भी चुपचाप काटा नहीं गया।</target>
         <note>Aspire's CLI listed more running AppHosts than Passenger reads.</note>
       </trans-unit>
       <trans-unit id="TooManyResources">
         <source>Aspire returned more than {limit, number} resources. Nothing was silently truncated.</source>
-        <target state="new">Aspire returned more than {limit, number} resources. Nothing was silently truncated.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ने {limit, number} से ज़्यादा संसाधन लौटाए। कुछ भी चुपचाप काटा नहीं गया।</target>
         <note>Aspire's CLI listed more resources of an AppHost than Passenger reads.</note>
       </trans-unit>
       <trans-unit id="ResourceIdentitiesRepeated">
         <source>Aspire returned duplicate resource identities.</source>
-        <target state="new">Aspire returned duplicate resource identities.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ने दोहराई गई संसाधन पहचानें लौटाईं।</target>
         <note>Aspire's CLI listed two resources by one name.</note>
       </trans-unit>
       <trans-unit id="SortOrderNotWhole">
         <source>Aspire command 'sortOrder' must be an integer.</source>
-        <target state="new">Aspire command 'sortOrder' must be an integer.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire कमांड का 'sortOrder' पूर्णांक होना चाहिए।</target>
         <note>Aspire's CLI gave a resource command's sortOrder, a field's name, that is no whole number.</note>
       </trans-unit>
       <trans-unit id="DashboardNotOne">
         <source>Aspire {versions} must expose exactly one aspire-dashboard resource to connect to this AppHost</source>
-        <target state="new">Aspire {versions} must expose exactly one aspire-dashboard resource to connect to this AppHost</target>
+        <target state="translated" state-qualifier="leveraged-mt">इस AppHost से कनेक्ट होने के लिए Aspire {versions} को ठीक एक aspire-dashboard संसाधन दिखाना होगा</target>
         <note>An AppHost's resources had no dashboard, or more than one, to connect through. {versions} names the Aspire versions Passenger reads; aspire-dashboard is a resource's name.</note>
       </trans-unit>
       <trans-unit id="DashboardConnectionHidden">
         <source>The Aspire {versions} dashboard did not expose its authenticated resource-service connection</source>
-        <target state="new">The Aspire {versions} dashboard did not expose its authenticated resource-service connection</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire {versions} डैशबोर्ड ने अपना प्रमाणित संसाधन-सेवा कनेक्शन नहीं दिखाया</target>
         <note>An AppHost's dashboard gave no environment to read its resource service's connection from. {versions} names the Aspire versions Passenger reads.</note>
       </trans-unit>
       <trans-unit id="ResourceServiceNotApiKey">
         <source>The Aspire {versions} resource service must advertise API-key authentication; unsecured or other authentication modes are unsupported</source>
-        <target state="new">The Aspire {versions} resource service must advertise API-key authentication; unsecured or other authentication modes are unsupported</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire {versions} संसाधन सेवा को API-key प्रमाणीकरण बताना होगा; असुरक्षित या अन्य प्रमाणीकरण मोड सपोर्टेड नहीं हैं</target>
         <note>An AppHost's resource service is not secured by an API key, the one way Passenger connects to it. {versions} names the Aspire versions Passenger reads.</note>
       </trans-unit>
       <trans-unit id="ResourceServiceNotLoopback">
         <source>The Aspire {versions} resource service must advertise an absolute loopback HTTP or HTTPS endpoint without credentials, query, or fragment</source>
-        <target state="new">The Aspire {versions} resource service must advertise an absolute loopback HTTP or HTTPS endpoint without credentials, query, or fragment</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire {versions} संसाधन सेवा को क्रेडेंशियल, क्वेरी या फ़्रैगमेंट के बिना एक पूर्ण लूपबैक HTTP या HTTPS एंडपॉइंट बताना होगा</target>
         <note>An AppHost's resource service named an address Passenger does not connect to. {versions} names the Aspire versions Passenger reads.</note>
       </trans-unit>
       <trans-unit id="ResourceServiceConnectionInvalid">
         <source>Aspire {versions} did not return a valid dashboard resource-service connection</source>
-        <target state="new">Aspire {versions} did not return a valid dashboard resource-service connection</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire {versions} ने डैशबोर्ड का कोई मान्य संसाधन-सेवा कनेक्शन नहीं लौटाया</target>
         <note>An AppHost's resource service connection could not be read. {versions} names the Aspire versions Passenger reads.</note>
       </trans-unit>
       <trans-unit id="ResourceUrlInvalid">
         <source>Aspire returned an invalid resource URL.</source>
-        <target state="new">Aspire returned an invalid resource URL.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ने संसाधन का अमान्य URL लौटाया।</target>
         <note>Aspire's CLI listed a resource's URL that is no object.</note>
       </trans-unit>
       <trans-unit id="ResourceChangedSinceRead">
         <source>The resource changed. Refresh before running its command.</source>
-        <target state="new">The resource changed. Refresh before running its command.</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन बदल गया। इसका कमांड चलाने से पहले रीफ़्रेश करें।</target>
         <note>A resource's command was refused: the resource changed since the Aspire window read it.</note>
       </trans-unit>
       <trans-unit id="CommandNoLongerAdvertised">
         <source>The resource no longer advertises this command.</source>
-        <target state="new">The resource no longer advertises this command.</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन अब यह कमांड नहीं देता।</target>
         <note>A resource's command was refused: the resource no longer offers it.</note>
       </trans-unit>
       <trans-unit id="CommandDisabled">
         <source>This resource command is disabled.</source>
-        <target state="new">This resource command is disabled.</target>
+        <target state="translated" state-qualifier="leveraged-mt">संसाधन का यह कमांड अक्षम है।</target>
         <note>A resource's command was refused: the resource offers it disabled.</note>
       </trans-unit>
       <trans-unit id="CommandNeedsArgumentForm">
         <source>This command requires an argument form. Run it with the Aspire CLI; no command was sent.</source>
-        <target state="new">This command requires an argument form. Run it with the Aspire CLI; no command was sent.</target>
+        <target state="translated" state-qualifier="leveraged-mt">इस कमांड को आर्ग्युमेंट फ़ॉर्म चाहिए। इसे Aspire CLI से चलाएँ; कोई कमांड नहीं भेजा गया।</target>
         <note>A resource's command was not run: it asks for input in a form, which the Aspire CLI shows.</note>
       </trans-unit>
       <trans-unit id="SnapshotMalformed">
         <source>Aspire returned malformed snapshot JSON. Check CLI version {versions} and refresh.</source>
-        <target state="new">Aspire returned malformed snapshot JSON. Check CLI version {versions} and refresh.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ने ख़राब स्नैपशॉट JSON लौटाया। CLI संस्करण {versions} जाँचें और रीफ़्रेश करें।</target>
         <note>Aspire's CLI answered with JSON Passenger could not read. {versions} names the Aspire versions Passenger reads.</note>
       </trans-unit>
       <trans-unit id="CliNotOnPath">
         <source>Aspire CLI was not found on PATH.</source>
-        <target state="new">Aspire CLI was not found on PATH.</target>
+        <target state="translated" state-qualifier="leveraged-mt">PATH पर Aspire CLI नहीं मिला।</target>
         <note>No aspire command was found to run. PATH is the environment variable.</note>
       </trans-unit>
       <trans-unit id="CommandTimedOut">
         <source>Aspire command timed out. Check the AppHost and refresh.</source>
-        <target state="new">Aspire command timed out. Check the AppHost and refresh.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire कमांड का समय समाप्त हो गया। AppHost जाँचें और रीफ़्रेश करें।</target>
         <note>A command of Aspire's CLI ran past its time.</note>
       </trans-unit>
       <trans-unit id="ResponseTooLarge">
         <source>Aspire response exceeded {size}. Reduce the requested limit.</source>
-        <target state="new">Aspire response exceeded {size}. Reduce the requested limit.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire का जवाब {size} से बड़ा था। माँगी गई सीमा कम करें।</target>
         <note>Aspire's CLI answered with more than Passenger reads; {size} is the most it reads (8 MB).</note>
       </trans-unit>
       <trans-unit id="OutputNotUtf8">
         <source>Aspire returned invalid UTF-8 output.</source>
-        <target state="new">Aspire returned invalid UTF-8 output.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire ने अमान्य UTF-8 आउटपुट लौटाया।</target>
         <note>Aspire's CLI wrote what is not UTF-8 text.</note>
       </trans-unit>
       <trans-unit id="CommandFailed">
         <source>Aspire command failed ({exit}): {why}</source>
-        <target state="new">Aspire command failed ({exit}): {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire कमांड विफल ({exit}): {why}</target>
         <note>A command of Aspire's CLI failed: {exit} is its exit code as said elsewhere (exit code 1), {why} what it wrote, as written.</note>
       </trans-unit>
       <trans-unit id="ResponseLineTooLong">
         <source>Aspire response line exceeded {size}.</source>
-        <target state="new">Aspire response line exceeded {size}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire के जवाब की पंक्ति {size} से लंबी थी।</target>
         <note>Aspire's CLI wrote a line longer than Passenger reads; {size} is the most a line holds (1 MB).</note>
       </trans-unit>
       <trans-unit id="NoDiagnostic">
         <source>No diagnostic output was returned.</source>
-        <target state="new">No diagnostic output was returned.</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई डायग्नोस्टिक आउटपुट नहीं मिला।</target>
         <note>Aspire's CLI or a resource service failed saying nothing.</note>
       </trans-unit>
       <trans-unit id="ServiceRestarting">
         <source>Restarting {name}</source>
-        <target state="new">Restarting {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} पुनरारंभ हो रही है</target>
         <note>An AppHost's console as a service it runs restarts.</note>
       </trans-unit>
       <trans-unit id="ServiceRestartingWhy">
         <source>Restarting {name}: {why}</source>
-        <target state="new">Restarting {name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} पुनरारंभ हो रही है: {why}</target>
         <note>An AppHost's console as a service it runs restarts, and why (to debug it from its start, its code changed).</note>
       </trans-unit>
       <trans-unit id="ContainersElsewhere">
         <source>{apphost}'s orchestrator made {count, plural, one {# container} other {# containers}} on an engine Passenger reaches neither through docker nor through the runtime it was told or would find ({runtimes}), so Passenger cannot list, follow or remove them: set {variable} to the engine docker or podman reaches, or docker's context to DCP's</source>
-        <target state="new">{apphost}'s orchestrator made {count, plural, one {# container} other {# containers}} on an engine Passenger reaches neither through docker nor through the runtime it was told or would find ({runtimes}), so Passenger cannot list, follow or remove them: set {variable} to the engine docker or podman reaches, or docker's context to DCP's</target>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} के ऑर्केस्ट्रेटर ने {count, plural, one {# कंटेनर} other {# कंटेनर}} ऐसे इंजन पर बनाए जिस तक Passenger न docker से पहुँचता है न उस रनटाइम से जो उसे बताया गया या जो वह ढूँढता ({runtimes}), इसलिए Passenger उन्हें सूचीबद्ध, फ़ॉलो या निकाल नहीं सकता: {variable} को उस इंजन पर सेट करें जिस तक docker या podman पहुँचता है, या docker के कॉन्टेक्स्ट को DCP के इंजन पर</target>
         <note>An AppHost's console and the status bar: Aspire's orchestrator (DCP) made containers on an engine Passenger cannot reach; {runtimes} the container runtimes it tried, {variable} the environment variable that names the runtime.</note>
       </trans-unit>
       <trans-unit id="InteractionsFailed">
         <source>Aspire interactions: {message}</source>
-        <target state="new">Aspire interactions: {message}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire इंटरैक्शन: {message}</target>
         <note>An AppHost's console: the stream of the AppHost's interactions (its questions and notifications) failed, {message} why.</note>
       </trans-unit>
       <trans-unit id="InteractionsUnanswered">
         <source>The AppHost's resource service did not answer within {limit} of its start</source>
-        <target state="new">The AppHost's resource service did not answer within {limit} of its start</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost की संसाधन सेवा ने अपनी शुरुआत के {limit} के भीतर जवाब नहीं दिया</target>
         <note>An AppHost's interactions could not be followed: its resource service did not answer in time.</note>
       </trans-unit>
       <trans-unit id="InteractionsConnectionFailed">
         <source>The AppHost resource service connection failed ({status}): {detail}</source>
-        <target state="new">The AppHost resource service connection failed ({status}): {detail}</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost की संसाधन सेवा का कनेक्शन विफल रहा ({status}): {detail}</target>
         <note>An AppHost's interactions could not be followed: {status} the gRPC status code (a name such as Unavailable), {detail} the service's own words, secrets masked.</note>
       </trans-unit>
       <trans-unit id="InteractionsStreamEnded">
         <source>The AppHost interaction stream ended.</source>
-        <target state="new">The AppHost interaction stream ended.</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost की इंटरैक्शन स्ट्रीम ख़त्म हो गई।</target>
         <note>An AppHost's interactions stream ended while the AppHost ran.</note>
       </trans-unit>
       <trans-unit id="InteractionsFailedStatus">
         <source>The AppHost interaction connection failed ({status}).</source>
-        <target state="new">The AppHost interaction connection failed ({status}).</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost का इंटरैक्शन कनेक्शन विफल रहा ({status})।</target>
         <note>An AppHost's interactions stream failed, {status} the gRPC status code (a name such as Unavailable).</note>
       </trans-unit>
       <trans-unit id="ResourceCommandFailed">
         <source>The AppHost resource command failed ({status}).</source>
-        <target state="new">The AppHost resource command failed ({status}).</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost संसाधन का कमांड विफल रहा ({status})।</target>
         <note>A command on an AppHost's resource (Start, Stop, Restart) failed, {status} the gRPC status code (a name such as Unavailable).</note>
       </trans-unit>
       <trans-unit id="PortTakenAgain">
         <source>Port {port}, chosen for the AppHost's resource service, was taken by another program as the AppHost started ({why}): it is started again on another port.</source>
-        <target state="new">Port {port}, chosen for the AppHost's resource service, was taken by another program as the AppHost started ({why}): it is started again on another port.</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost की संसाधन सेवा के लिए चुना गया पोर्ट {port}, AppHost के शुरू होते समय किसी और प्रोग्राम ने ले लिया ({why}): इसे किसी और पोर्ट पर फिर से शुरू किया जा रहा है।</target>
         <note>An AppHost's console as Passenger starts it again: the port it chose for the AppHost's resource service was taken, {why} what the AppHost said.</note>
       </trans-unit>
       <trans-unit id="ResourceConnectionEnded">
         <source>The AppHost's resource connection has ended.</source>
-        <target state="new">The AppHost's resource connection has ended.</target>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost का संसाधन कनेक्शन ख़त्म हो गया है।</target>
         <note>An AppHost's resources could not be read: its connection to the AppHost ended.</note>
       </trans-unit>
       <trans-unit id="FileNotChanged">
         <source>{file} was not changed: {why}</source>
-        <target state="new">{file} was not changed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} नहीं बदली गई: {why}</target>
         <note>Why an AppHost parameter's value was not set in a configuration file: {file} the file's name, {why} the JSON editor's own words (its root is not an object).</note>
       </trans-unit>
       <trans-unit id="SupportedVersions">
         <source>13.x (13.6.0 or newer) or 17.x</source>
-        <target state="new">13.x (13.6.0 or newer) or 17.x</target>
+        <target state="translated" state-qualifier="leveraged-mt">13.x (13.6.0 या नया) या 17.x</target>
         <note>The versions of Aspire Passenger supports, as the words about its CLI, dashboard and single-file AppHosts name them; the version numbers as written.</note>
       </trans-unit>
       <trans-unit id="FileServiceUnsupported">
         <source>File-based Aspire services are not supported by Passenger</source>
-        <target state="new">File-based Aspire services are not supported by Passenger</target>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइल-आधारित Aspire सेवाएँ Passenger में सपोर्टेड नहीं हैं</target>
         <note>Why an AppHost's service could not start: it is a file-based program, which Passenger does not run for Aspire.</note>
       </trans-unit>
     </body>

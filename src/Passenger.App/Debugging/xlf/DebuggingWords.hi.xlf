@@ -1615,7 +1615,7 @@
       </trans-unit>
       <trans-unit id="ExceptionBreakpointInactive">
         <source>The exception breakpoint is currently inactive because all ''{options}'' options are disabled</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">एक्सेप्शन ब्रेकपॉइंट अभी निष्क्रिय है क्योंकि सभी “{options}” विकल्प बंद हैं</target>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सेप्शन ब्रेकपॉइंट अभी निष्क्रिय है क्योंकि सभी “{options}” विकल्प बंद हैं</target>
         <note>Under an exception breakpoint's Suspend If, where no box of a row is checked, so it never stops: the row's heading (Exception thrown in, Exception handler).</note>
       </trans-unit>
       <trans-unit id="NoThreadPaused">

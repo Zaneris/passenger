@@ -323,12 +323,12 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
       </trans-unit>
       <trans-unit id="NotesShownAgain">
         <source>Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਮਦਦ, ਨਵਾਂ ਕੀ ਹੈ ਇਹ ਨੋਟਸ ਦੁਬਾਰਾ ਦਿਖਾਉਂਦਾ ਹੈ।</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਦਦ | ਨਵਾਂ ਕੀ ਹੈ ਇਹ ਨੋਟਸ ਦੁਬਾਰਾ ਦਿਖਾਉਂਦਾ ਹੈ।</target>
         <note>Under the title of the release notes shown after an update.</note>
       </trans-unit>
       <trans-unit id="NotesFollow">
         <source>{versions} notes follow. Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{versions} ਨੋਟਸ ਅੱਗੇ ਹਨ। ਮਦਦ, ਨਵਾਂ ਕੀ ਹੈ ਇਹ ਨੋਟਸ ਦੁਬਾਰਾ ਦਿਖਾਉਂਦਾ ਹੈ।</target>
+        <target state="translated" state-qualifier="leveraged-mt">{versions} ਨੋਟਸ ਅੱਗੇ ਹਨ। ਮਦਦ | ਨਵਾਂ ਕੀ ਹੈ ਇਹ ਨੋਟਸ ਦੁਬਾਰਾ ਦਿਖਾਉਂਦਾ ਹੈ।</target>
         <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</note>
       </trans-unit>
       <trans-unit id="VersionsOwn">
