@@ -1186,7 +1186,8 @@ public sealed record ToolkitFound(
 }
 
 /// <summary>The members source generators add to the types the solution's own files declare: every such type of the
-/// projects named by their files (<paramref name="Projects"/>), and each a C# file named declares (<paramref name="Files"/>).</summary>
+/// projects named by their files (<paramref name="Projects"/>), with the types generated code alone declares there, and each
+/// a C# file named declares (<paramref name="Files"/>).</summary>
 public sealed record GeneratedMembersAsked(
     [property: JsonPropertyName("projects")] IReadOnlyList<string> Projects,
     [property: JsonPropertyName("files")] IReadOnlyList<string> Files);
@@ -1195,15 +1196,35 @@ public sealed record GeneratedMembersAsked(
 public sealed record GeneratedMembersFound([property: JsonPropertyName("types")] IReadOnlyList<GeneratedType> Types);
 
 /// <summary>A type of the solution's own files by its metadata name (a nested one's after its declaring type's and a '+'),
-/// the files of its own that declare it, and the members only generators declare.</summary>
+/// the files of its own that declare it, and the members only generators declare; of a type generated code alone declares,
+/// no file, every member the project's own code reaches, and its <paramref name="Shape"/>.</summary>
 public sealed record GeneratedType(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("files")] IReadOnlyList<string> Files,
-    [property: JsonPropertyName("members")] IReadOnlyList<GeneratedMember> Members);
+    [property: JsonPropertyName("members")] IReadOnlyList<GeneratedMember> Members,
+    [property: JsonPropertyName("shape")] GeneratedShape? Shape = null);
+
+/// <summary>A type generated code alone declares: its namespace, its metadata name and the type it is nested in; its kind
+/// (<c>class</c>, <c>struct</c>, <c>interface</c>, <c>enum</c> or <c>delegate</c>), base and interfaces, its attributes,
+/// whether it is abstract or static, whether the project's own code can make one with no arguments, and its generic
+/// parameters.</summary>
+public sealed record GeneratedShape(
+    [property: JsonPropertyName("namespace")] string Namespace,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("declaring")] string? DeclaringType,
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("base")] MemberType? Base,
+    [property: JsonPropertyName("interfaces")] IReadOnlyList<MemberType> Interfaces,
+    [property: JsonPropertyName("attributes")] IReadOnlyList<MemberAttribute> Attributes,
+    [property: JsonPropertyName("abstract")] bool IsAbstract,
+    [property: JsonPropertyName("static")] bool IsStatic,
+    [property: JsonPropertyName("made")] bool HasDefaultConstructor,
+    [property: JsonPropertyName("generics")] IReadOnlyList<string> GenericParameters);
 
 /// <summary>A member a generator declares, its kind as a documentation id names it (P, F, M or E), reachable from the
 /// project's own code; and where a person goes to it in the type's own files (<paramref name="Path"/>, <paramref name="At"/>):
-/// the field or method of the type marked for the generator that the member's code uses, else the type's own declaration.</summary>
+/// the field or method of the type marked for the generator that the member's code uses, else the type's own declaration;
+/// nowhere for a member of a type generated code alone declares.</summary>
 public sealed record GeneratedMember(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("kind")] string Kind,
@@ -1213,8 +1234,8 @@ public sealed record GeneratedMember(
     [property: JsonPropertyName("parameters")] IReadOnlyList<MemberType> Parameters,
     [property: JsonPropertyName("parameterNames")] IReadOnlyList<string> ParameterNames,
     [property: JsonPropertyName("attributes")] IReadOnlyList<MemberAttribute> Attributes,
-    [property: JsonPropertyName("path")] string Path,
-    [property: JsonPropertyName("at")] Place At);
+    [property: JsonPropertyName("path")] string? Path,
+    [property: JsonPropertyName("at")] Place? At);
 
 /// <summary>A type as metadata names it (<c>System.Collections.Generic.List`1</c>), with its generic arguments; an array of
 /// it; or a generic parameter by its name.</summary>

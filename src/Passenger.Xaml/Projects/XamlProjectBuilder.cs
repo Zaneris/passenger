@@ -30,6 +30,14 @@ public sealed class XamlProjectBuilder
     /// <summary>What the language server's source generators add to the C#'s types, by each type's full name, as last told
     /// (<see cref="Generated"/>).</summary>
     private Dictionary<string, GeneratedPart> generated = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the language server has told what its generators make of every type (<see cref="Generated"/>), which
+    /// then stands for what they make in place of <see cref="beyond"/>.</summary>
+    private bool told;
+
+    /// <summary>The types the newest builds of the project and those it references hold beyond their own C#
+    /// (<see cref="AssemblyTypes.MadeOutside"/>), as the load read them.</summary>
+    private IReadOnlyList<ClrType> beyond = [];
     private ProjectInputs inputs;
     private List<(ProjectInputs Inputs, List<string> Files)> referenced = [];
     private IReadOnlyList<AssemblyTypes> assemblies = [];
@@ -113,6 +121,7 @@ public sealed class XamlProjectBuilder
             themeKeys = ThemeKeys(assemblies, Dialect.ThemeFiles(inputs.References));
             referenced = [];
             CollectReferences(inputs, new HashSet<string>(PathNames.Comparer) { inputs.ProjectPath });
+            beyond = [.. Reading(() => Beyond(inputs, own: true)) ?? [], .. referenced.SelectMany(r => Reading(() => Beyond(r.Inputs, own: false)) ?? [])];
             sources.Clear();
             List<(string Path, ProjectInputs Project)> cs = [.. inputs.SourceFiles.Select(f => (f, inputs))];
             cs.AddRange(referenced.SelectMany(r => r.Inputs.SourceFiles.Select(f => (f, r.Inputs))));
@@ -199,9 +208,10 @@ public sealed class XamlProjectBuilder
         }
     }
 
-    /// <summary>What the language server's source generators add to the C#'s types, as its compilation has it now: in place
-    /// of all that was known where <paramref name="files"/> is null (the projects' every type asked), else of what was known
-    /// of the types those C# files declare. Null where it says nothing new.</summary>
+    /// <summary>What the language server's source generators add to the C#'s types, and the types they alone declare, as its
+    /// compilation has it now: in place of all that was known, the builds' types beyond the C# too, where
+    /// <paramref name="files"/> is null (the projects' every type asked), else of what was known of the types those C# files
+    /// declare. Null where it says nothing new.</summary>
     public XamlProject? Generated(IReadOnlyList<GeneratedPart> found, IReadOnlyCollection<string>? files)
     {
         lock (gate)
@@ -212,11 +222,13 @@ public sealed class XamlProjectBuilder
             {
                 now[part.FullName] = part;
             }
-            if (now.Count == generated.Count && now.All(g => generated.TryGetValue(g.Key, out GeneratedPart? known) && known.Signature == g.Value.Signature))
+            if ((files is not null || told) && now.Count == generated.Count
+                && now.All(g => generated.TryGetValue(g.Key, out GeneratedPart? known) && known.Signature == g.Value.Signature))
             {
                 return null;
             }
             generated = now;
+            told |= files is null;
             return built = Make();
         }
     }
@@ -267,10 +279,13 @@ public sealed class XamlProjectBuilder
     {
         IReadOnlyList<XmlnsDefinition> implied = [.. Dialect.ImpliedDefinitions(inputs.AssemblyName), .. Dialect.FrameworkDefinitions(assemblies.SelectMany(a => a.Types))];
         IReadOnlyList<GeneratedPart> made = [.. generated.Values];
-        TypeSystem types = new(assemblies, [.. sources.Values], inputs.AssemblyName, inputs.ImplicitUsings, implied, made);
+        // A class a XAML file's x:Class names is that file's, its compiler's code for it in the build though it is.
+        HashSet<string> named = [.. files.Values.Select(f => f.Class).OfType<string>()];
+        IReadOnlyList<ClrType> outside = told ? [] : [.. beyond.Where(t => !named.Contains(t.FullName))];
+        TypeSystem types = new(assemblies, [.. sources.Values], inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
         if (XamlClasses(types) is { Count: > 0 } declared)
         {
-            types = new TypeSystem(assemblies, [.. sources.Values, .. declared], inputs.AssemblyName, inputs.ImplicitUsings, implied, made);
+            types = new TypeSystem(assemblies, [.. sources.Values, .. declared], inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
         }
         classes = ClassesSaid();
         return With(types);
@@ -313,6 +328,20 @@ public sealed class XamlProjectBuilder
             declared.Add(SourceTypes.Declaring(file.Path, [type]));
         }
         return declared;
+    }
+
+    /// <summary>The types a project's newest build holds that no file of its own folders declares (what its source generators
+    /// and build steps made): its internal ones too where they are the XAML's <paramref name="own"/> project's, each folder
+    /// asked once whether it is the project's own; none without a build.</summary>
+    private static IReadOnlyList<ClrType> Beyond(ProjectInputs project, bool own)
+    {
+        if (project.Builds() is not [{ } newest, ..] || (own ? AssemblyTypes.Own(newest) : AssemblyTypes.Get(newest)) is not { } assembly)
+        {
+            return [];
+        }
+        Dictionary<string, bool> folders = new(PathNames.Comparer);
+        return assembly.MadeOutside(document => Path.GetDirectoryName(document) is { } folder
+            && (folders.TryGetValue(folder, out bool known) ? known : folders[folder] = ProjectFolders.Holds(project.Folder, document)));
     }
 
     private void CollectReferences(ProjectInputs from, HashSet<string> seen)

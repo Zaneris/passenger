@@ -7,14 +7,15 @@ namespace Passenger.Roslyn.Extension;
 
 /// <summary>What source generators add to the types the solution's own files declare, as the compilation has it, whichever
 /// generator made it: each member declared in generated code alone that the project's own code reaches (XAML compiled into
-/// it among that code), with where a person goes to it in the type's own files. A multi-targeted project's frameworks are
-/// each read, a member any of them makes counted once.</summary>
+/// it among that code), with where a person goes to it in the type's own files; and, of a project asked whole, each type
+/// generated code alone declares that its own code reaches, with its members. A multi-targeted project's frameworks are each
+/// read, a member or type any of them makes counted once.</summary>
 public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<GeneratedMembersAsked, GeneratedMembersFound>
 {
     public async Task<GeneratedMembersFound> ExecuteAsync(GeneratedMembersAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
         Solution solution = context.Solution;
-        Dictionary<string, (List<string> Files, Dictionary<(string, string, int), GeneratedMember> Members)> found = new(StringComparer.Ordinal);
+        Dictionary<string, Found> found = new(StringComparer.Ordinal);
         foreach (Project project in solution.Projects.Where(p => message.Projects.Any(path => SamePath(p.FilePath, path))))
         {
             if (await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation)
@@ -26,7 +27,7 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             {
                 if (await generated.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is { } tree)
                 {
-                    TypesDeclaredIn(compilation.GetSemanticModel(tree), await tree.GetRootAsync(cancellationToken).ConfigureAwait(false), types, cancellationToken);
+                    TypesDeclaredIn(compilation.GetSemanticModel(tree), await tree.GetRootAsync(cancellationToken).ConfigureAwait(false), types, partialOnly: false, cancellationToken);
                 }
             }
             Add(solution, compilation, types, found, cancellationToken);
@@ -43,44 +44,70 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
                     continue;
                 }
                 HashSet<INamedTypeSymbol> types = new(SymbolEqualityComparer.Default);
-                TypesDeclaredIn(compilation.GetSemanticModel(root.SyntaxTree), root, types, cancellationToken);
+                TypesDeclaredIn(compilation.GetSemanticModel(root.SyntaxTree), root, types, partialOnly: true, cancellationToken);
                 Add(solution, compilation, types, found, cancellationToken);
             }
         }
-        return new GeneratedMembersFound([.. found.Where(t => t.Value.Members.Count > 0)
-            .Select(t => new GeneratedType(t.Key, t.Value.Files, [.. t.Value.Members.Values]))]);
+        return new GeneratedMembersFound([.. found.Where(t => t.Value.Members.Count > 0 || t.Value.Shape is not null)
+            .Select(t => new GeneratedType(t.Key, t.Value.Files, [.. t.Value.Members.Values], t.Value.Shape))]);
+    }
+
+    /// <summary>What is found of a type: its own files, its generated members, and its shape where generated code alone
+    /// declares it.</summary>
+    private sealed class Found
+    {
+        public List<string> Files { get; } = [];
+
+        public Dictionary<(string, string, int), GeneratedMember> Members { get; } = [];
+
+        public GeneratedShape? Shape { get; set; }
+
+        /// <summary>A member of its kind (<see cref="Kind"/>), placed where a person goes to it, once however many
+        /// frameworks make it.</summary>
+        public void Add(ISymbol member, string kind, string? path, Place? at)
+        {
+            IReadOnlyList<IParameterSymbol> parameters = member is IMethodSymbol method ? method.Parameters : [];
+            Members.TryAdd((member.Name, kind, parameters.Count), new GeneratedMember(member.Name, kind, TypeOf(TypeOfMember(member)), member.IsStatic, Writable(member),
+                [.. parameters.Select(p => TypeOf(p.Type))], [.. parameters.Select(p => p.Name)], [.. member.GetAttributes().Select(Attribute).OfType<MemberAttribute>()], path, at));
+        }
     }
 
     /// <summary>Whether a walk for the types a file declares goes into a node: a namespace's or a type's.</summary>
     private static bool Holds(SyntaxNode node) => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax;
 
-    /// <summary>The partial types a tree declares, nested ones too.</summary>
-    private static void TypesDeclaredIn(SemanticModel model, SyntaxNode root, HashSet<INamedTypeSymbol> types, CancellationToken cancel)
+    /// <summary>The types a tree declares, nested ones too: its partial ones alone where <paramref name="partialOnly"/>.</summary>
+    private static void TypesDeclaredIn(SemanticModel model, SyntaxNode root, HashSet<INamedTypeSymbol> types, bool partialOnly, CancellationToken cancel)
     {
-        foreach (TypeDeclarationSyntax declaration in root.DescendantNodes(Holds).OfType<TypeDeclarationSyntax>())
+        foreach (MemberDeclarationSyntax declaration in root.DescendantNodes(Holds).OfType<MemberDeclarationSyntax>())
         {
-            if (declaration.Modifiers.Any(m => m.ValueText == "partial") && model.GetDeclaredSymbol(declaration, cancel) is INamedTypeSymbol type)
+            if (declaration is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax && (!partialOnly || declaration.Modifiers.Any(m => m.ValueText == "partial"))
+                && model.GetDeclaredSymbol(declaration, cancel) is INamedTypeSymbol type)
             {
                 types.Add(type);
             }
         }
     }
 
-    /// <summary>Each type's members declared in generated code alone, where the type's own files declare it too.</summary>
-    private static void Add(Solution solution, Compilation compilation, HashSet<INamedTypeSymbol> types,
-        Dictionary<string, (List<string> Files, Dictionary<(string, string, int), GeneratedMember> Members)> found, CancellationToken cancel)
+    /// <summary>Each type's members declared in generated code alone, where the type's own files declare it too; each type
+    /// generated code alone declares whole.</summary>
+    private static void Add(Solution solution, Compilation compilation, HashSet<INamedTypeSymbol> types, Dictionary<string, Found> found, CancellationToken cancel)
     {
         foreach (INamedTypeSymbol type in types)
         {
             List<SyntaxReference> own = [.. type.DeclaringSyntaxReferences.Where(r => solution.GetDocument(r.SyntaxTree) is { FilePath: { Length: > 0 } } and not SourceGeneratedDocument)];
-            if (own.Count == 0 || own.Count == type.DeclaringSyntaxReferences.Length)
+            if (own.Count == 0)
+            {
+                Whole(type, found);
+                continue;
+            }
+            if (own.Count == type.DeclaringSyntaxReferences.Length)
             {
                 continue;
             }
             string name = MetadataNameOf(type);
-            if (!found.TryGetValue(name, out (List<string> Files, Dictionary<(string, string, int), GeneratedMember> Members) entry))
+            if (!found.TryGetValue(name, out Found? entry))
             {
-                found[name] = entry = ([], []);
+                found[name] = entry = new Found();
             }
             foreach (SyntaxReference reference in own.OrderBy(r => r.SyntaxTree.FilePath, StringComparer.Ordinal))
             {
@@ -104,13 +131,54 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
                 {
                     continue;
                 }
-                IReadOnlyList<IParameterSymbol> parameters = member is IMethodSymbol method ? method.Parameters : [];
-                entry.Members.TryAdd((member.Name, kind, parameters.Count), new GeneratedMember(member.Name, kind, TypeOf(TypeOfMember(member)), member.IsStatic, Writable(member),
-                    [.. parameters.Select(p => TypeOf(p.Type))], [.. parameters.Select(p => p.Name)], [.. member.GetAttributes().Select(Attribute).OfType<MemberAttribute>()],
-                    place.Path, place.At));
+                entry.Add(member, kind, place.Path, place.At);
             }
         }
     }
+
+    /// <summary>A type generated code alone declares, with every member of it the project's own code reaches, where that code
+    /// reaches the type: neither file-local nor in or of a type of less than internal access.</summary>
+    private static void Whole(INamedTypeSymbol type, Dictionary<string, Found> found)
+    {
+        string name = MetadataNameOf(type);
+        if (type.IsFileLocal || type.IsImplicitlyDeclared || found.ContainsKey(name))
+        {
+            return;
+        }
+        for (INamedTypeSymbol? at = type; at is not null; at = at.ContainingType)
+        {
+            if (!Reached(at))
+            {
+                return;
+            }
+        }
+        Found entry = found[name] = new Found();
+        entry.Shape = new GeneratedShape(type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() : string.Empty, type.MetadataName,
+            type.ContainingType is { } outer ? MetadataNameOf(outer) : null,
+            type.TypeKind switch
+            {
+                TypeKind.Struct => "struct",
+                TypeKind.Interface => "interface",
+                TypeKind.Enum => "enum",
+                TypeKind.Delegate => "delegate",
+                _ => "class",
+            },
+            type.BaseType is { } baseType ? TypeOf(baseType) : null, [.. type.Interfaces.Select(TypeOf)], [.. type.GetAttributes().Select(Attribute).OfType<MemberAttribute>()],
+            type.IsAbstract && !type.IsStatic, type.IsStatic,
+            type.TypeKind == TypeKind.Struct || type.InstanceConstructors.Any(c => c.Parameters.IsEmpty && Reached(c)),
+            [.. type.TypeParameters.Select(p => p.Name)]);
+        foreach (ISymbol member in type.GetMembers())
+        {
+            if (Kind(member) is not { } kind || member.IsImplicitlyDeclared || !Reached(member))
+            {
+                continue;
+            }
+            entry.Add(member, kind, null, null);
+        }
+    }
+
+    /// <summary>Whether the project's own code reaches a symbol by its access alone: public, internal, or protected internal.</summary>
+    private static bool Reached(ISymbol symbol) => symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;
 
     /// <summary>The field or method of a member's own type, declared in its own files and marked with an attribute (what a
     /// generator makes members of), that the member's generated code first names; null where it names none.</summary>

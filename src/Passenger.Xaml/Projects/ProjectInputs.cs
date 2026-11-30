@@ -488,6 +488,36 @@ public sealed record ProjectInputs(
             .Select(p => Path.Combine(pack, p.Replace('/', Path.DirectorySeparatorChar))).Where(File.Exists)];
     }
 
+    /// <summary>The project's builds of the chosen framework, newest first: in the evaluated output path, its own bin/ or an
+    /// artifacts folder above it, each with its dependencies file beside it, none a reference assembly.</summary>
+    public IReadOnlyList<string> Builds()
+    {
+        string name = AssemblyName + ".dll";
+        string? chosen = ChosenFramework;
+        List<string> found = [];
+        if (TargetPath is { } evaluated && File.Exists(evaluated))
+        {
+            found.Add(evaluated);
+        }
+        string bin = Path.Combine(Folder, "bin");
+        if (Directory.Exists(bin))
+        {
+            found.AddRange(Directory.EnumerateFiles(bin, name, SearchOption.AllDirectories).Where(f => chosen is null || InFolderOf(f, chosen, bin)));
+        }
+        string project = Path.GetFileNameWithoutExtension(ProjectPath);
+        foreach (string at in FoldersUp.From(Folder))
+        {
+            if (FoldersUp.Found(at, Path.Combine("artifacts", "bin", project)) is { } artifacts && Directory.Exists(artifacts))
+            {
+                found.AddRange(Directory.EnumerateFiles(artifacts, name, SearchOption.AllDirectories).Where(f => chosen is null || InFolderOf(f, chosen, artifacts)));
+                break;
+            }
+        }
+        return [.. found.Where(f => File.Exists(Path.ChangeExtension(f, ".deps.json"))
+                && !f.Contains($"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .OrderByDescending(File.GetLastWriteTimeUtc)];
+    }
+
     /// <summary>Whether a C# file is one of the project's own, as <see cref="SourceFiles"/> reads them, there now or not.</summary>
     public bool Compiles(string path) => path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && ProjectFolders.Holds(Folder, path);
 

@@ -7,13 +7,16 @@ using Passenger.Core;
 
 namespace Passenger.Xaml.Metadata;
 
-/// <summary>The public types of one assembly, read with System.Reflection.Metadata: their names at once, the rest of each
-/// type the first time it is asked for. Only the metadata is kept, in memory, so the file is never held open (a project's
-/// own build can write it again). Read once per file and version for the whole process (<see cref="Get"/>): the packages
-/// and the framework's reference assemblies every project and window shares are read once.</summary>
+/// <summary>The public types of one assembly (of a project's own build, its internal ones too), read with
+/// System.Reflection.Metadata: their names at once, the rest of each type the first time it is asked for. Only the metadata
+/// is kept, in memory, so the file is never held open (a project's own build can write it again). Read once per file and
+/// version for the whole process (<see cref="Get"/>): the packages and the framework's reference assemblies every project
+/// and window shares are read once.</summary>
 public sealed class AssemblyTypes
 {
     private static readonly FileMemo<AssemblyTypes> Cache = new();
+
+    private static readonly FileMemo<AssemblyTypes> OwnCache = new();
 
     /// <summary>The attributes a XAML dialect reads, by their short names; every other is left unread.</summary>
     private static readonly HashSet<string> Wanted = new(StringComparer.Ordinal)
@@ -29,10 +32,18 @@ public sealed class AssemblyTypes
     private readonly MetadataReader reader;
     private readonly object gate = new();
 
-    private AssemblyTypes(string path, PEReader pe, Stream file)
+    /// <summary>Whether it is read as its own project's XAML reaches it, which compiles into it: its internal types and
+    /// members too (<see cref="Own"/>).</summary>
+    private readonly bool own;
+
+    /// <summary>Each of <see cref="Types"/>' definitions, in the same order.</summary>
+    private readonly List<TypeDefinitionHandle> handles = [];
+
+    private AssemblyTypes(string path, PEReader pe, Stream file, bool own)
     {
         Path = path;
         this.pe = pe;
+        this.own = own;
         reader = pe.GetMetadataReader();
         Name = reader.IsAssembly ? reader.GetString(reader.GetAssemblyDefinition().Name) : System.IO.Path.GetFileNameWithoutExtension(path);
         Types = ReadTypes();
@@ -116,11 +127,90 @@ public sealed class AssemblyTypes
 
     private List<string>? strings;
 
+    /// <summary>The kind of a PDB's custom debug information that names the documents of a type with no method body.</summary>
+    private static readonly Guid TypeDefinitionDocuments = new("932E74BC-DBA9-4478-8D46-0F32A7BAB3D3");
+
+    /// <summary>Its types whose code its portable PDB beside it places only in documents <paramref name="written"/> says are
+    /// none of a project's own (a source generator's, a build step's): what the compilation held beyond the files it was
+    /// given. None where it has no such PDB, or one of another build; a type the PDB places nowhere is not among them.</summary>
+    public IReadOnlyList<ClrType> MadeOutside(Func<string, bool> written)
+    {
+        string pdb = System.IO.Path.ChangeExtension(Path, ".pdb");
+        try
+        {
+            using FileStream stream = new(pdb, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using MetadataReaderProvider provider = MetadataReaderProvider.FromPortablePdbStream(stream, MetadataStreamOptions.PrefetchMetadata);
+            MetadataReader debug = provider.GetMetadataReader();
+            Dictionary<DocumentHandle, bool> own = [];
+            List<ClrType> made = [];
+            lock (gate)
+            {
+                // A PDB of another build of it (one being written beside it) says nothing of this one's methods.
+                if (debug.GetTableRowCount(TableIndex.MethodDebugInformation) != reader.GetTableRowCount(TableIndex.MethodDef))
+                {
+                    return [];
+                }
+                for (int i = 0; i < Types.Count; i++)
+                {
+                    HashSet<DocumentHandle> documents = DocumentsOf(handles[i], debug);
+                    if (documents.Count > 0 && !documents.Any(d => own.TryGetValue(d, out bool known) ? known : own[d] = written(debug.GetString(debug.GetDocument(d).Name))))
+                    {
+                        made.Add(Types[i]);
+                    }
+                }
+            }
+            return made;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The documents a PDB places a type's code in: its methods' sequence points', else those it names for a type
+    /// with no method body.</summary>
+    private HashSet<DocumentHandle> DocumentsOf(TypeDefinitionHandle type, MetadataReader debug)
+    {
+        HashSet<DocumentHandle> documents = [];
+        foreach (MethodDefinitionHandle method in reader.GetTypeDefinition(type).GetMethods())
+        {
+            MethodDebugInformation information = debug.GetMethodDebugInformation(method);
+            if (!information.Document.IsNil)
+            {
+                documents.Add(information.Document);
+            }
+            else if (!information.SequencePointsBlob.IsNil)
+            {
+                foreach (SequencePoint point in information.GetSequencePoints())
+                {
+                    documents.Add(point.Document);
+                }
+            }
+        }
+        foreach (CustomDebugInformationHandle handle in debug.GetCustomDebugInformation(type))
+        {
+            CustomDebugInformation information = debug.GetCustomDebugInformation(handle);
+            if (debug.GetGuid(information.Kind) == TypeDefinitionDocuments)
+            {
+                BlobReader blob = debug.GetBlobReader(information.Value);
+                while (blob.RemainingBytes > 0)
+                {
+                    documents.Add(MetadataTokens.DocumentHandle(blob.ReadCompressedInteger()));
+                }
+            }
+        }
+        return documents;
+    }
+
     /// <summary>An assembly's types, read once per file and the time it was last written; null for a file that is not
     /// one (a native library, or one being written).</summary>
-    public static AssemblyTypes? Get(string path) => Cache.Get(path, TryRead);
+    public static AssemblyTypes? Get(string path) => Cache.Get(path, p => TryRead(p, own: false));
 
-    private static AssemblyTypes? TryRead(string path)
+    /// <summary>A project's own build, read once per file and the time it was last written as <see cref="Get"/> reads one: its
+    /// types and members the project's XAML, compiled into it, reaches, internal ones too.</summary>
+    public static AssemblyTypes? Own(string path) => OwnCache.Get(path, p => TryRead(p, own: true));
+
+    private static AssemblyTypes? TryRead(string path, bool own)
     {
         try
         {
@@ -131,7 +221,7 @@ public sealed class AssemblyTypes
                 pe.Dispose();
                 return null;
             }
-            return new AssemblyTypes(path, pe, stream);
+            return new AssemblyTypes(path, pe, stream, own);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
         {
@@ -203,6 +293,7 @@ public sealed class AssemblyTypes
             ClrType type = new(@namespace, name, KindOf(definition), new TypeOrigin(Name, Path, null), t => Read(t, handle), declaringName);
             names[handle] = type.FullName;
             types.Add(type);
+            handles.Add(handle);
         }
         return types;
     }
@@ -220,7 +311,7 @@ public sealed class AssemblyTypes
         }
     }
 
-    /// <summary>A type's full name, a nested one's only when every type it is in is public.</summary>
+    /// <summary>A type's full name, a nested one's only when every type it is in is read (<see cref="Visible"/>).</summary>
     private string? FullName(TypeDefinitionHandle handle, Dictionary<TypeDefinitionHandle, string> named)
     {
         if (named.TryGetValue(handle, out string? known))
@@ -242,8 +333,27 @@ public sealed class AssemblyTypes
         return FullName(declaring, named) is { } outer ? $"{outer}+{name}" : null;
     }
 
-    private static bool Visible(TypeDefinition definition) =>
-        (definition.Attributes & TypeAttributes.VisibilityMask) is TypeAttributes.Public or TypeAttributes.NestedPublic;
+    private bool Visible(TypeDefinition definition) => (definition.Attributes & TypeAttributes.VisibilityMask) switch
+    {
+        TypeAttributes.Public or TypeAttributes.NestedPublic => true,
+        TypeAttributes.NotPublic or TypeAttributes.NestedAssembly or TypeAttributes.NestedFamORAssem => own,
+        _ => false,
+    };
+
+    /// <summary>Whether a member of that access is one XAML reaches: a public one, or of its own build an internal one too.</summary>
+    private bool Reached(MethodAttributes access) => (access & MethodAttributes.MemberAccessMask) switch
+    {
+        MethodAttributes.Public => true,
+        MethodAttributes.Assembly or MethodAttributes.FamORAssem => own,
+        _ => false,
+    };
+
+    private bool Reached(FieldAttributes access) => (access & FieldAttributes.FieldAccessMask) switch
+    {
+        FieldAttributes.Public => true,
+        FieldAttributes.Assembly or FieldAttributes.FamORAssem => own,
+        _ => false,
+    };
 
     private ClrTypeKind KindOf(TypeDefinition definition)
     {
@@ -314,7 +424,7 @@ public sealed class AssemblyTypes
             foreach (MethodDefinitionHandle methodHandle in definition.GetMethods())
             {
                 MethodDefinition method = reader.GetMethodDefinition(methodHandle);
-                if ((method.Attributes & MethodAttributes.MemberAccessMask) != MethodAttributes.Public)
+                if (!Reached(method.Attributes))
                 {
                     continue;
                 }
@@ -357,8 +467,8 @@ public sealed class AssemblyTypes
                 PropertyAccessors accessors = property.GetAccessors();
                 MethodDefinition? getter = accessors.Getter.IsNil ? null : reader.GetMethodDefinition(accessors.Getter);
                 MethodDefinition? setter = accessors.Setter.IsNil ? null : reader.GetMethodDefinition(accessors.Setter);
-                bool publicGet = getter is { } g && (g.Attributes & MethodAttributes.MemberAccessMask) == MethodAttributes.Public;
-                bool publicSet = setter is { } s && (s.Attributes & MethodAttributes.MemberAccessMask) == MethodAttributes.Public;
+                bool publicGet = getter is { } g && Reached(g.Attributes);
+                bool publicSet = setter is { } s && Reached(s.Attributes);
                 if (!publicGet && !publicSet)
                 {
                     continue;
@@ -377,7 +487,7 @@ public sealed class AssemblyTypes
             foreach (FieldDefinitionHandle fieldHandle in definition.GetFields())
             {
                 FieldDefinition field = reader.GetFieldDefinition(fieldHandle);
-                if ((field.Attributes & FieldAttributes.FieldAccessMask) != FieldAttributes.Public)
+                if (!Reached(field.Attributes))
                 {
                     continue;
                 }
@@ -397,7 +507,7 @@ public sealed class AssemblyTypes
                     continue;
                 }
                 MethodDefinition adder = reader.GetMethodDefinition(accessors.Adder);
-                if ((adder.Attributes & MethodAttributes.MemberAccessMask) != MethodAttributes.Public)
+                if (!Reached(adder.Attributes))
                 {
                     continue;
                 }

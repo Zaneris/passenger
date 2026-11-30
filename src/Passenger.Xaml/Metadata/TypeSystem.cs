@@ -6,9 +6,9 @@ namespace Passenger.Xaml.Metadata;
 /// <summary>An xmlns URI's CLR namespace, as an assembly's <c>XmlnsDefinition</c> maps it.</summary>
 public sealed record XmlnsDefinition(string Uri, string ClrNamespace, string AssemblyName);
 
-/// <summary>Every type a project's XAML can name: its referenced assemblies' public types and its own C#'s, by full name
-/// and by namespace, with the xmlns URIs the assemblies map to their namespaces. Immutable, built off the UI thread;
-/// a change to the project's C# builds a new one from the assemblies already read.</summary>
+/// <summary>Every type a project's XAML can name: its referenced assemblies' public types, its own C#'s and what its source
+/// generators make, by full name and by namespace, with the xmlns URIs the assemblies map to their namespaces. Immutable,
+/// built off the UI thread; a change to the project's C# builds a new one from the assemblies already read.</summary>
 public sealed class TypeSystem
 {
     private readonly Dictionary<string, ClrType> byName = new(StringComparer.Ordinal);
@@ -20,11 +20,12 @@ public sealed class TypeSystem
     private readonly Dictionary<string, CSharpParseOptions> parsing = new(StringComparer.Ordinal);
     private readonly IReadOnlyList<string> globalUsings;
 
-    /// <summary>The types of the assemblies and C# given; <paramref name="implied"/> are the xmlns definitions a dialect's
-    /// compiler adds to the project's own assembly (<see cref="Dialects.XamlDialect.ImpliedDefinitions"/>), and
-    /// <paramref name="generated"/> what source generators add to the C#'s types, each a part of the type the C# declares.</summary>
+    /// <summary>The types of the assemblies and C# given; <paramref name="implied"/> the xmlns definitions a dialect's compiler
+    /// adds to the project's assembly (<see cref="Dialects.XamlDialect.ImpliedDefinitions"/>), <paramref name="generated"/> what
+    /// generators add to the C#'s types or make whole, and <paramref name="built"/> the types the newest builds of the project
+    /// and those it references hold beyond their C# (<see cref="AssemblyTypes.MadeOutside"/>), where neither declares them.</summary>
     public TypeSystem(IReadOnlyList<AssemblyTypes> assemblies, IReadOnlyList<SourceTypes> sources, string assemblyName, IReadOnlyList<string>? implicitUsings = null,
-        IReadOnlyList<XmlnsDefinition>? implied = null, IReadOnlyList<GeneratedPart>? generated = null)
+        IReadOnlyList<XmlnsDefinition>? implied = null, IReadOnlyList<GeneratedPart>? generated = null, IReadOnlyList<ClrType>? built = null)
     {
         Dictionary<string, GeneratedPart> made = new(StringComparer.Ordinal);
         foreach (GeneratedPart part in generated ?? [])
@@ -61,6 +62,20 @@ public sealed class TypeSystem
             }
             byName[type.FullName] = type;
             Index(type);
+        }
+        HashSet<string> owned = new(StringComparer.Ordinal);
+        foreach (ClrType type in (generated ?? []).Select(p => p.Whole(assemblyName)).OfType<ClrType>().Concat(built ?? []))
+        {
+            // Of a name a C# file of the project declares, or one already taken, the first holds it.
+            if (!this.parts.ContainsKey(type.FullName) && owned.Add(type.FullName))
+            {
+                if (byName.TryGetValue(type.FullName, out ClrType? metadata))
+                {
+                    Unindex(metadata);
+                }
+                byName[type.FullName] = type;
+                Index(type);
+            }
         }
         foreach (SourceTypes source in sources)
         {

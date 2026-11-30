@@ -523,36 +523,9 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// <summary>The file's path in its project's assembly, as Avalonia's previewer reads it (<c>/Views/MainWindow.axaml</c>).</summary>
     internal string ProjectPath() => "/" + XamlProject.PathIn(document.Loading.Folder, document.Document.Path);
 
-    /// <summary>The project's newest build of the chosen framework, in the evaluated output path, its own bin/ or an
-    /// artifacts folder above it. Requires a dependencies file, plus a runtime configuration and a .NET entry point
-    /// when <paramref name="configured"/>.</summary>
-    public static string? Output(ProjectInputs inputs, bool configured = true)
-    {
-        string name = inputs.AssemblyName + ".dll";
-        string? chosen = inputs.ChosenFramework;
-        List<string> found = [];
-        if (inputs.TargetPath is { } evaluated && File.Exists(evaluated))
-        {
-            found.Add(evaluated);
-        }
-        string bin = Path.Combine(inputs.Folder, "bin");
-        if (Directory.Exists(bin))
-        {
-            found.AddRange(Directory.EnumerateFiles(bin, name, SearchOption.AllDirectories).Where(f => chosen is null || ProjectInputs.InFolderOf(f, chosen, bin)));
-        }
-        string project = Path.GetFileNameWithoutExtension(inputs.ProjectPath);
-        foreach (string at in FoldersUp.From(inputs.Folder))
-        {
-            if (FoldersUp.Found(at, Path.Combine("artifacts", "bin", project)) is { } artifacts && Directory.Exists(artifacts))
-            {
-                found.AddRange(Directory.EnumerateFiles(artifacts, name, SearchOption.AllDirectories).Where(f => chosen is null || ProjectInputs.InFolderOf(f, chosen, artifacts)));
-                break;
-            }
-        }
-        return found.Where(f => File.Exists(Path.ChangeExtension(f, ".deps.json"))
-                && !f.Contains($"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(f => !configured || CanRun(f));
-    }
+    /// <summary>The project's newest build of the chosen framework (<see cref="ProjectInputs.Builds"/>), with a runtime
+    /// configuration and a .NET entry point when <paramref name="configured"/>.</summary>
+    public static string? Output(ProjectInputs inputs, bool configured = true) => inputs.Builds().FirstOrDefault(f => !configured || CanRun(f));
 
     private static bool CanRun(string assembly) =>
         File.Exists(Path.ChangeExtension(assembly, ".runtimeconfig.json")) && AssemblyFacts.Read(assembly)?.HasEntryPoint == true;

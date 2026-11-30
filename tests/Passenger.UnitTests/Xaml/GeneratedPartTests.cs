@@ -1,11 +1,19 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
+using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
+using Passenger.Xaml;
 using Passenger.Xaml.Features;
 using Passenger.Xaml.Metadata;
+using Passenger.Xaml.Projects;
 
 namespace Passenger.UnitTests.Xaml;
 
 /// <summary>What source generators add to a type of the project's C#, as the language server tells it, is part of that
-/// type for its XAML: a binding to a generated member is checked as one to a member the C# declares.</summary>
+/// type for its XAML: a binding to a generated member is checked as one to a member the C# declares. A type generated
+/// code alone declares is the project's own, as the language server tells it, else as the project's last build holds it
+/// beyond the files of its own folders.</summary>
 public sealed class GeneratedPartTests
 {
     private const string ViewModel = """
@@ -28,7 +36,7 @@ public sealed class GeneratedPartTests
     private static readonly SourcePlace Offer = new(XamlFiles.PathOf("MainViewModel.cs"), 5, 19);
     private static readonly SourcePlace Save = new(XamlFiles.PathOf("MainViewModel.cs"), 10, 17);
 
-    private static GeneratedMember Made(string name, string type, SourcePlace place) =>
+    private static GeneratedMember Made(string name, string type, SourcePlace? place) =>
         new(name, MemberKind.Property, TypeRef.Named(type), false, true, [], [], [], place);
 
     private static TypeSystem Types(params GeneratedPart[] generated) =>
@@ -51,6 +59,88 @@ public sealed class GeneratedPartTests
         Assert.Equal(Save, Assert.Single(model.Members, m => m.Name == "SaveCommand").Place);
         Assert.Equal([new SourcePlace(Offer.Path, 2, 21)], types.PlacesOf("App.MainViewModel"));
     }
+
+    [Fact]
+    public void A_type_generated_code_alone_declares_is_the_projects_own_as_its_compilation_holds_it() => Cases.All(
+        ("a type the language server says generated code alone declares is the project's own with its members",
+            A_type_the_language_server_says_generated_code_alone_declares_is_the_projects_own_with_its_members),
+        ("a type the C# declares stands over one of its name generated code is said to declare", A_type_the_csharp_declares_stands_over_one_of_its_name_generated_code_is_said_to_declare),
+        ("a build's types placed in no file of the project's own folders are its own until the language server tells what its generators make",
+            A_builds_types_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make));
+
+    private static GeneratedShape StaticClass(string name) =>
+        new("App", name, null, ClrTypeKind.Class, TypeRef.Named("System.Object"), [], [], IsAbstract: false, IsStatic: true, HasDefaultConstructor: false, []);
+
+    private void A_type_the_language_server_says_generated_code_alone_declares_is_the_projects_own_with_its_members()
+    {
+        TypeSystem types = Types(new GeneratedPart("App.Words", [], [Made("Tea", "System.String", null) with { IsStatic = true }], StaticClass("Words")));
+        ClrType words = Assert.Single(types.InNamespace("App"), t => t.Name == "Words");
+        Assert.Same(words, types.Find("App.Words"));
+        Assert.Equal("App", words.Origin.AssemblyName);
+        Assert.True(words.IsStatic, "the generated class is not static as generated");
+        ClrMember tea = Assert.Single(words.Members);
+        Assert.True(tea is { Name: "Tea", IsStatic: true, Place: null }, $"the generated member reads as {tea.Name}, static {tea.IsStatic}, at {tea.Place}");
+    }
+
+    private void A_type_the_csharp_declares_stands_over_one_of_its_name_generated_code_is_said_to_declare()
+    {
+        TypeSystem types = Types(new GeneratedPart("App.MainViewModel", [], [], StaticClass("MainViewModel")));
+        ClrType model = types.Find("App.MainViewModel")!;
+        Assert.False(model.IsStatic, "a shape said of a type the C# declares took its place");
+        Assert.Equal([new SourcePlace(Offer.Path, 2, 21)], types.PlacesOf("App.MainViewModel"));
+    }
+
+    /// <summary>A WPF project whose build was compiled from a C# file of its own folders, one deleted from them since, and a
+    /// generator's file under obj/ declaring a static class, an internal enum and a class of constants alone (whose PDB
+    /// places them by the documents of a type with no method body).</summary>
+    private void A_builds_types_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make()
+    {
+        string top = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
+        try
+        {
+            string folder = Directory.CreateDirectory(Path.Join(top, "App")).FullName;
+            string project = Path.Join(folder, "App.csproj");
+            File.WriteAllText(project, "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <UseWPF>true</UseWPF>\n  </PropertyGroup>\n</Project>\n");
+            const string Kept = "namespace App;\n\npublic class Kept\n{\n    public int Size { get; set; }\n}\n";
+            File.WriteAllText(Path.Join(folder, "Kept.cs"), Kept);
+            SyntaxTree[] trees =
+            [
+                Parse(Kept, Path.Join(folder, "Kept.cs")),
+                Parse("namespace App;\n\npublic class Gone\n{\n    public int Size { get; set; }\n}\n", Path.Join(folder, "Gone.cs")),
+                Parse("namespace App;\n\npublic static class Words\n{\n    public static string Tea => \"Tea\";\n}\n\ninternal enum Sizes\n{\n    Small,\n    Large,\n}\n\n"
+                    + "public static class Names\n{\n    public const string Shop = \"Shop\";\n}\n", Path.Join(folder, "obj", "Debug", "net11.0", "Words", "Words.Generator", "Words.g.cs")),
+            ];
+            string output = Directory.CreateDirectory(Path.Join(folder, "bin", "Debug", "net11.0")).FullName;
+            CSharpCompilation compilation = CSharpCompilation.Create("App", trees, [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            using (FileStream assembly = File.Create(Path.Join(output, "App.dll")))
+            using (FileStream pdb = File.Create(Path.Join(output, "App.pdb")))
+            {
+                EmitResult emitted = compilation.Emit(assembly, pdb, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+                Assert.True(emitted.Success, string.Join("; ", emitted.Diagnostics));
+            }
+            File.WriteAllText(Path.Join(output, "App.deps.json"), "{}");
+
+            XamlProjectBuilder builder = XamlProjectBuilder.For(project, null, CSharpParseOptions.Default)!;
+            TypeSystem types = builder.Load().Types;
+            Assert.True(types.Find("App.Words")?.Members.SingleOrDefault() is { Name: "Tea", IsStatic: true }, "the generated class is not read from the build");
+            Assert.True(types.Find("App.Sizes")?.Members.Where(m => m.IsStatic).Select(m => m.Name).SequenceEqual(["Small", "Large"]), "the generated internal enum is not read from the build");
+            Assert.True(types.Find("App.Names")?.Members.SingleOrDefault() is { Name: "Shop" }, "the generated class of constants alone is not read from the build");
+            Assert.Null(types.Find("App.Gone"));
+            Assert.NotNull(types.Find("App.Kept")?.Origin.Place);
+
+            TypeSystem told = builder.Generated([], files: null)!.Types;
+            Assert.Null(told.Find("App.Words"));
+            Assert.NotNull(told.Find("App.Kept"));
+        }
+        finally
+        {
+            Directory.Delete(top, recursive: true);
+        }
+    }
+
+    /// <summary>A C# file's text as the compiler reads it from the file at a path, its encoding known for the PDB.</summary>
+    private static SyntaxTree Parse(string text, string path) => CSharpSyntaxTree.ParseText(SourceText.From(text, System.Text.Encoding.UTF8), path: path);
 
     private void A_binding_path_reaches_a_generated_member_and_stops_at_a_name_nothing_makes(string path, PathEnd end)
     {

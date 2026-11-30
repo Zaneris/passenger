@@ -615,7 +615,8 @@ public sealed class XamlService : IDisposable
         await ChangeAsync(loading, b => b.Generated(parts, files));
     }
 
-    /// <summary>A type's generated members as the language server tells them, as the project's types hold them.</summary>
+    /// <summary>A type's generated members as the language server tells them, as the project's types hold them, with its
+    /// shape where generated code alone declares it.</summary>
     private static Passenger.Xaml.Metadata.GeneratedPart Part(Roslyn.Extension.GeneratedType type) =>
         new(type.Name, type.Files, [.. type.Members.Select(m => new Passenger.Xaml.Metadata.GeneratedMember(m.Name, m.Kind switch
         {
@@ -623,9 +624,21 @@ public sealed class XamlService : IDisposable
             "F" => Passenger.Xaml.Metadata.MemberKind.Field,
             "E" => Passenger.Xaml.Metadata.MemberKind.Event,
             _ => Passenger.Xaml.Metadata.MemberKind.Method,
-        }, Reference(m.Type), m.IsStatic, m.CanWrite, [.. m.Parameters.Select(Reference)], m.ParameterNames,
-            [.. m.Attributes.Select(a => new Passenger.Xaml.Metadata.ClrAttribute(a.Name, [.. a.Arguments], []))],
-            new Passenger.Xaml.Metadata.SourcePlace(m.Path, m.At.Line, m.At.Character)))]);
+        }, Reference(m.Type), m.IsStatic, m.CanWrite, [.. m.Parameters.Select(Reference)], m.ParameterNames, [.. m.Attributes.Select(Attribute)],
+            m is { Path: { } path, At: { } at } ? new Passenger.Xaml.Metadata.SourcePlace(path, at.Line, at.Character) : null))],
+            type.Shape is { } shape
+                ? new Passenger.Xaml.Metadata.GeneratedShape(shape.Namespace, shape.Name, shape.DeclaringType, shape.Kind switch
+                {
+                    "struct" => Passenger.Xaml.Metadata.ClrTypeKind.Struct,
+                    "interface" => Passenger.Xaml.Metadata.ClrTypeKind.Interface,
+                    "enum" => Passenger.Xaml.Metadata.ClrTypeKind.Enum,
+                    "delegate" => Passenger.Xaml.Metadata.ClrTypeKind.Delegate,
+                    _ => Passenger.Xaml.Metadata.ClrTypeKind.Class,
+                }, shape.Base is { } baseType ? Reference(baseType) : null, [.. shape.Interfaces.Select(Reference)], [.. shape.Attributes.Select(Attribute)],
+                    shape.IsAbstract, shape.IsStatic, shape.HasDefaultConstructor, shape.GenericParameters)
+                : null);
+
+    private static Passenger.Xaml.Metadata.ClrAttribute Attribute(Roslyn.Extension.MemberAttribute attribute) => new(attribute.Name, [.. attribute.Arguments], []);
 
     /// <summary>A type as the language server names it, nested no deeper than its answer's JSON was read.</summary>
     private static Passenger.Xaml.Metadata.TypeRef Reference(Roslyn.Extension.MemberType type) =>
