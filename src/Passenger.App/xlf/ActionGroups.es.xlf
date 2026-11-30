@@ -4,162 +4,162 @@
     <body>
       <trans-unit id="Aspire">
         <source>Aspire</source>
-        <target state="new">Aspire</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire</target>
         <note>The group Find Action lists actions of Aspire under, after each title.</note>
       </trans-unit>
       <trans-unit id="Bookmarks">
         <source>Bookmarks</source>
-        <target state="new">Bookmarks</target>
+        <target state="translated" state-qualifier="leveraged-mt">Marcadores</target>
         <note>The group Find Action lists actions of Bookmarks under, after each title.</note>
       </trans-unit>
       <trans-unit id="Build">
         <source>Build</source>
-        <target state="new">Build</target>
+        <target state="translated" state-qualifier="leveraged-mt">Compilar</target>
         <note>The group Find Action lists actions of Build under, after each title.</note>
       </trans-unit>
       <trans-unit id="Code">
         <source>Code</source>
-        <target state="new">Code</target>
+        <target state="translated" state-qualifier="leveraged-mt">Código</target>
         <note>The group Find Action lists actions of Code under, after each title.</note>
       </trans-unit>
       <trans-unit id="CompiledCode">
         <source>Compiled Code</source>
-        <target state="new">Compiled Code</target>
+        <target state="translated" state-qualifier="leveraged-mt">Código compilado</target>
         <note>The group Find Action lists actions of Compiled Code under, after each title.</note>
       </trans-unit>
       <trans-unit id="Containers">
         <source>Containers</source>
-        <target state="new">Containers</target>
+        <target state="translated" state-qualifier="leveraged-mt">Contenedores</target>
         <note>The group Find Action lists actions of Containers under, after each title.</note>
       </trans-unit>
       <trans-unit id="Database">
         <source>DB Deck</source>
-        <target state="new">DB Deck</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cubierta BD</target>
         <note>The group Find Action lists DB Deck's actions under, after each title. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board; the same words as the DB Deck window's name.</note>
       </trans-unit>
       <trans-unit id="Debug">
         <source>Debug</source>
-        <target state="new">Debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">Depuración</target>
         <note>The group Find Action lists actions of Debug under, after each title.</note>
       </trans-unit>
       <trans-unit id="Design">
         <source>Design</source>
-        <target state="new">Design</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diseño</target>
         <note>The group Find Action lists actions of Design under, after each title.</note>
       </trans-unit>
       <trans-unit id="Edit">
         <source>Edit</source>
-        <target state="new">Edit</target>
+        <target state="translated" state-qualifier="leveraged-mt">Editar</target>
         <note>The group Find Action lists actions of Edit under, after each title.</note>
       </trans-unit>
       <trans-unit id="Editor">
         <source>Editor</source>
-        <target state="new">Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Editor</target>
         <note>The group Find Action lists actions of Editor under, after each title.</note>
       </trans-unit>
       <trans-unit id="EditorTabs">
         <source>Editor Tabs</source>
-        <target state="new">Editor Tabs</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pestañas del editor</target>
         <note>The group Find Action lists actions of Editor Tabs under, after each title.</note>
       </trans-unit>
       <trans-unit id="Endpoints">
         <source>Endpoints</source>
-        <target state="new">Endpoints</target>
+        <target state="translated" state-qualifier="leveraged-mt">Puntos de conexión</target>
         <note>The group Find Action lists actions of Endpoints under, after each title.</note>
       </trans-unit>
       <trans-unit id="Explorer">
         <source>Explorer</source>
-        <target state="new">Explorer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Explorador</target>
         <note>The group Find Action lists actions of Explorer under, after each title.</note>
       </trans-unit>
       <trans-unit id="Git">
         <source>Git</source>
-        <target state="new">Git</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git</target>
         <note>The group Find Action lists actions of Git under, after each title.</note>
       </trans-unit>
       <trans-unit id="Godot">
         <source>Godot</source>
-        <target state="new">Godot</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot</target>
         <note>The group Find Action lists actions of Godot under, after each title.</note>
       </trans-unit>
       <trans-unit id="Help">
         <source>Help</source>
-        <target state="new">Help</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ayuda</target>
         <note>The group Find Action lists actions of Help under, after each title.</note>
       </trans-unit>
       <trans-unit id="Ide">
         <source>IDE</source>
-        <target state="new">IDE</target>
+        <target state="translated" state-qualifier="leveraged-mt">IDE</target>
         <note>The group Find Action lists actions of IDE under, after each title.</note>
       </trans-unit>
       <trans-unit id="LineSeparators">
         <source>Line Separators</source>
-        <target state="new">Line Separators</target>
+        <target state="translated" state-qualifier="leveraged-mt">Separadores de línea</target>
         <note>The group Find Action lists actions of Line Separators under, after each title.</note>
       </trans-unit>
       <trans-unit id="LocalHistory">
         <source>Local History</source>
-        <target state="new">Local History</target>
+        <target state="translated" state-qualifier="leveraged-mt">Historial local</target>
         <note>The group Find Action lists actions of Local History under, after each title.</note>
       </trans-unit>
       <trans-unit id="Migrations">
         <source>Migrations</source>
-        <target state="new">Migrations</target>
+        <target state="translated" state-qualifier="leveraged-mt">Migraciones</target>
         <note>The group Find Action lists actions of Migrations under, after each title.</note>
       </trans-unit>
       <trans-unit id="Navigate">
         <source>Navigate</source>
-        <target state="new">Navigate</target>
+        <target state="translated" state-qualifier="leveraged-mt">Navegar</target>
         <note>The group Find Action lists actions of Navigate under, after each title.</note>
       </trans-unit>
       <trans-unit id="NuGet">
         <source>NuGet</source>
-        <target state="new">NuGet</target>
+        <target state="translated" state-qualifier="leveraged-mt">NuGet</target>
         <note>The group Find Action lists actions of NuGet under, after each title.</note>
       </trans-unit>
       <trans-unit id="Requests">
         <source>Requests</source>
-        <target state="new">Requests</target>
+        <target state="translated" state-qualifier="leveraged-mt">Solicitudes</target>
         <note>The group Find Action lists actions of Requests under, after each title.</note>
       </trans-unit>
       <trans-unit id="Run">
         <source>Run</source>
-        <target state="new">Run</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ejecutar</target>
         <note>The group Find Action lists actions of Run under, after each title.</note>
       </trans-unit>
       <trans-unit id="Services">
         <source>Services</source>
-        <target state="new">Services</target>
+        <target state="translated" state-qualifier="leveraged-mt">Servicios</target>
         <note>The group Find Action lists actions of Services under, after each title.</note>
       </trans-unit>
       <trans-unit id="StepLibrary">
         <source>Step Library</source>
-        <target state="new">Step Library</target>
+        <target state="translated" state-qualifier="leveraged-mt">Biblioteca de pasos</target>
         <note>The group Find Action lists actions of Step Library under, after each title.</note>
       </trans-unit>
       <trans-unit id="Terminal">
         <source>Terminal</source>
-        <target state="new">Terminal</target>
+        <target state="translated" state-qualifier="leveraged-mt">Terminal</target>
         <note>The group Find Action lists actions of Terminal under, after each title.</note>
       </trans-unit>
       <trans-unit id="ToolWindows">
         <source>Tool Windows</source>
-        <target state="new">Tool Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ventanas de herramientas</target>
         <note>The group Find Action lists actions of Tool Windows under, after each title.</note>
       </trans-unit>
       <trans-unit id="UnitTests">
         <source>Unit Tests</source>
-        <target state="new">Unit Tests</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pruebas unitarias</target>
         <note>The group Find Action lists actions of Unit Tests under, after each title.</note>
       </trans-unit>
       <trans-unit id="View">
         <source>View</source>
-        <target state="new">View</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ver</target>
         <note>The group Find Action lists actions of View under, after each title.</note>
       </trans-unit>
       <trans-unit id="Window">
         <source>Window</source>
-        <target state="new">Window</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ventana</target>
         <note>The group Find Action lists actions of Window under, after each title.</note>
       </trans-unit>
     </body>

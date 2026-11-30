@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="Coded">
         <source>{code}: {said}</source>
-        <target state="new">{code}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{code}: {said}</target>
         <note>A problem's mark in the editor (a squiggle's card, the error stripe's tip, Problems): its words after the name its checker gives what it found; {code} that name as written (CS0168, undefined-step), {said} its words.</note>
       </trans-unit>
       <trans-unit id="ToldAt">
         <source>{kind, select, error {Error} warning {Warning} unnecessary {Unnecessary code} other {Note}} at line {line}, column {column}: {said}</source>
-        <target state="new">{kind, select, error {Error} warning {Warning} unnecessary {Unnecessary code} other {Note}} at line {line}, column {column}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, error {Error} warning {Advertencia} unnecessary {Código innecesario} other {Nota}} en la línea {line}, columna {column}: {said}</target>
         <note>A problem marked on the caret's line, as Read as Text reads the card at the caret; {kind} its kind, {line} and {column} where it starts, counted from 1, {said} its words.</note>
       </trans-unit>
     </body>
