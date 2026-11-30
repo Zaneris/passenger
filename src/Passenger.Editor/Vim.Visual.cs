@@ -937,7 +937,7 @@ public sealed partial class Vim
                 // Below an empty line, a cursor in the blanks opening its line stays in it (is after them, then at its start), a count going on back.
                 int steps = inner ? 2 : 1;
                 int to = n < steps ? indent : n == steps ? on.Start
-                    : SentencesBack(text, on.Start, inner, n - steps, begun: true, passesNext: inner && OpensBelowEmpty(text, on.Start));
+                    : SentencesBack(text, on.Start, inner, n - steps, leading: true, passesNext: inner && OpensBelowEmpty(text, on.Start));
                 return to != r.Cursor ? r with { Cursor = to } : null;
             }
             int lastLine = VimMotions.LastLine(text, breakEnds);
@@ -957,7 +957,7 @@ public sealed partial class Vim
                 && (inner || run > on.Line + 1 || text[on.End - 1] is not (' ' or '\t')))
             {
                 // Past the end of a line before empty lines, the first step goes on to the last of them (as after blanks, of two or more), but to the text's last where the stretch begins on it, a count going on back.
-                int to = n == 1 ? text.GetLineStart(run) : SentencesBack(text, text.GetLineStart(run), inner, n - 1, reached: true, begun: true);
+                int to = n == 1 ? text.GetLineStart(run) : SentencesBack(text, text.GetLineStart(run), inner, n - 1, leading: true);
                 return to != r.Cursor ? r with { Cursor = to } : null;
             }
             else if (on.Length > 0 && r.Cursor == on.End && TextNavigation.IndentEnd(text, on) == on.End && on.Line > 0
@@ -967,11 +967,11 @@ public sealed partial class Vim
                 int white = WhiteEnding(text, on.Line);
                 int sentence = white > 0 ? SentenceUnit(text, VimMotions.StepBack(text, white)).Start : white;
                 int steps = inner ? 2 : 1;
-                int to = n < steps ? white : n == steps ? sentence : SentencesBack(text, sentence, inner, n - steps, begun: true);
+                int to = n < steps ? white : n == steps ? sentence : SentencesBack(text, sentence, inner, n - steps);
                 if (!inner && on.Line + 1 < lastLine && VimMotions.Blank(text, on.Line + 1))
                 {
                     // Before an empty line short of the text's last, as takes that white first.
-                    to = n == 1 ? white : SentencesBack(text, white, inner, n - 1, begun: true);
+                    to = n == 1 ? white : SentencesBack(text, white, inner, n - 1, leading: true);
                 }
                 return to != r.Cursor ? r with { Cursor = to } : null;
             }
@@ -1283,11 +1283,11 @@ public sealed partial class Vim
     }
 
     /// <summary>Where is or as carries a cursor back before where its stretch began, a sentence or a white a step, from an
-    /// empty line before the last of its run to that line first; as takes a white with the sentence before it, a sentence
-    /// with the white before where the cursor stood in or after it or on an empty line a step after the walk first reached
-    /// one (<paramref name="reached"/>, <paramref name="begun"/> where it stepped before); is passes a white after a step from
-    /// the empty line it began on, and after blanks opening a line below one (<paramref name="passesNext"/>: begun on them).</summary>
-    private int SentencesBack(TextSnapshot text, int at, bool inner, int n, bool reached = false, bool begun = false, bool passesAtEmpty = false,
+    /// empty line before the last of its run to that line first; as takes a white with the sentence before it, and, once a
+    /// step began inside a sentence or at a white's start, every sentence with the white before it, empty lines too
+    /// (<paramref name="leading"/>: from the first step); is passes a white after a step from the empty line it began on,
+    /// and after blanks opening a line below one (<paramref name="passesNext"/>: begun on them).</summary>
+    private int SentencesBack(TextSnapshot text, int at, bool inner, int n, bool leading = false, bool passesAtEmpty = false,
         bool passesNext = false)
     {
         int left = n;
@@ -1297,7 +1297,7 @@ public sealed partial class Vim
             // Past a macro line's last character the walk stands on the line: its first step goes to the line's start.
             at = !inner ? MacroWithWhite(text, macro) : macro;
             left--;
-            begun = true;
+            leading = true;
         }
         else if (VimMotions.MacroLineStart(text, at, breakEnds) is { } inMacro && at > inMacro
             && VimTextObjects.Of(text, at, "s", inner: true, 1, breakEnds) is { } after && after.Start > at)
@@ -1306,7 +1306,7 @@ public sealed partial class Vim
             LineSpan opens = VimMotions.LineOf(text, after.Start);
             at = !inner && TextNavigation.IndentEnd(text, opens) == after.Start ? opens.Start : after.Start;
             left--;
-            begun = true;
+            leading = true;
         }
         // A walk reaching an empty line on its way passes no white after it.
         bool fromStart = VimMotions.LineOf(text, at).Length == 0;
@@ -1316,12 +1316,14 @@ public sealed partial class Vim
             // An empty line before the last of its run, a sentence following, steps on to that last line first.
             at = run.Start;
             left--;
-            begun = true;
+            leading = true;
         }
         bool landedAlone = false;
+        // Past the end of a line ending in blanks the walk begins in their white, though a sentence runs on through them.
+        bool pastBlanks = VimMotions.LineOf(text, at) is var begunOn && at == begunOn.End && WhiteEnding(text, begunOn.Line) is var blanksFrom
+            && blanksFrom > begunOn.Start && blanksFrom < begunOn.End;
         // is owes a white it passes with the sentence before it: from an empty line text follows, and by turns at each line break alone it crosses.
         bool owed = false;
-        bool owesBefore = false;
         // An empty line in a run that ends the text passes no white: is takes the white before the sentence it steps to.
         int runLast = VimMotions.LineOf(text, at).Line;
         while (fromStart && runLast < VimMotions.LastLine(text, breakEnds) && text.GetLine(runLast + 1).Length == 0)
@@ -1352,22 +1354,17 @@ public sealed partial class Vim
             owed = (!passed && owed != (!inside && !white && BreakAloneBefore(text, at) && start < VimMotions.LineOf(text, at).Start))
                 || (inner && fromEmpty && !white && fromStart && !endsText);
             fromStart = false;
-            reached = fromEmpty && (reached || left < (begun ? n : n - 1));
             at = start;
             landedAlone = LoneEmpty(text, at);
-            bool owing = owesBefore;
             // A sentence stepped to from a macro line's start the walk reached has no white after it: as takes the white before it.
-            bool wants = white || inside || here.White || reached || owing || (here.Start != origin && VimMotions.MacroLineStart(text, here.Start, breakEnds) == here.Start);
-            owesBefore = false;
+            bool wants = white || (inside && !pastBlanks) || here.White || leading || (here.Start != origin && VimMotions.MacroLineStart(text, here.Start, breakEnds) == here.Start);
+            // The steps after take each sentence with the white before it as this one did, or with the white after it where this took a white first.
+            leading = !white && wants;
+            pastBlanks = false;
             if (!inner && wants && at > 0 && SentenceUnit(text, VimMotions.StepBack(text, at)) is var before
                 && before.White != white)
             {
                 at = before.Start;
-            }
-            else if (!inner && (inside || reached || owing || here.White) && !white && BreakAloneBefore(text, at))
-            {
-                // A sentence with no white after it taken and a line break alone before it has none to take: as takes the white before the next sentence instead.
-                owesBefore = true;
             }
             else if (!inner && landedAlone && (begunInside || endsText) && text.GetLine(text.GetLineFromOffset(at) - 1) is var above && WhiteEnding(text, above.Line) is var blanks
                 && blanks > above.Start && blanks < above.End)
@@ -1771,7 +1768,7 @@ public sealed partial class Vim
         }
         if (unit.Start > offset)
         {
-            // An empty line before the last of its run goes with the sentence before the run, the blanks ending its line too.
+            // An empty line before the last of its run goes with the sentence before the run, the blanks ending its line too, or with blanks opening the text as one.
             int line = text.GetLineFromOffset(offset);
             while (line > 0 && VimMotions.Blank(text, line - 1))
             {
@@ -1782,7 +1779,7 @@ public sealed partial class Vim
                 return (0, false);
             }
             (int Start, bool White) before = SentenceUnit(text, VimMotions.StepBack(text, text.GetLineStart(line)));
-            return before.White && before.Start > 0 ? SentenceUnit(text, VimMotions.StepBack(text, before.Start)) : before;
+            return !before.White ? before : before.Start > 0 ? SentenceUnit(text, VimMotions.StepBack(text, before.Start)) : (0, false);
         }
         bool white = VimMotions.LineOf(text, unit.Start).Length > 0;
         for (int p = unit.Start; p < unit.End && white; p++)

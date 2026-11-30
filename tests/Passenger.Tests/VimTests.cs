@@ -43,7 +43,7 @@ public sealed partial class VimTests
         int seed = string.IsNullOrEmpty(given) ? Random.Shared.Next() : int.Parse(given, CultureInfo.InvariantCulture);
         TestContext.Current.TestOutputHelper?.WriteLine($"Seed {seed} ({SeedVariable}={seed} makes these cases again)");
         Random random = new(seed);
-        List<VimCase> cases = [.. Enumerable.Range(0, Count).Select(_ => Make(random))];
+        List<VimCase> cases = [.. Held, .. Enumerable.Range(0, Count).Select(_ => Make(random))];
         string folder = TestFolders.Create("vim-differential");
         IReadOnlyList<VimEnd> vims = await RunVimAsync(vim, folder, cases);
         List<(VimCase Case, string Differs)> differing = [];
@@ -268,6 +268,23 @@ public sealed partial class VimTests
     private const string HoldsControl = "a control character shown as a mark";
     private const string HoldsTab = "a tab";
     private const string FormFeedAlone = "a line opening with a form feed alone or a form feed and a blank";
+
+    /// <summary>Cases every run compares beside its random ones: shapes the random cases seldom make, each once a
+    /// difference.</summary>
+    private static readonly VimCase[] Held =
+    [
+        // Seed 23747: a counted as carried back from a sentence's start takes each sentence with the white after it, so it stops on "o", short of its blank.
+        Sentences(["", " o", "", "1", "", "oo"], 6, 2, "V04as"),
+        // From inside a sentence it takes each with the white before it, so that blank too, the empty lines on the way having none.
+        Sentences(["", " o", "", "1", "oo"], 5, 2, "V03as"),
+        // From past the end of a line ending in blanks inside a sentence it begins in their white, as from a sentence's start.
+        Sentences(["a. b ", "", "1 2", "x  ", "o o"], 5, 3, "vk$2as"),
+        // From past the end of a line of blanks alone it takes the sentence above, then each with the white after it.
+        Sentences(["", " o", "", "1", "", "a", "  ", "zz"], 8, 2, "vk$5as"),
+    ];
+
+    private static VimCase Sentences(string[] lines, int line, int column, string keys) =>
+        new(lines, line, column, [new VimCommand([.. Each(keys)], [SentenceObject])]);
 
     /// <summary>A case of 1 to 6 lines and 1 to 4 commands, the cursor anywhere on a character; a visual stretch the
     /// keys leave is left only by the last command, the others' ended by Escape. A command beginning with [ or ] never
