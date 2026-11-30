@@ -121,6 +121,12 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
   own words takes `TextElement.GetFontFamily`, never a named family. UiRulesTests fails on a colour or non-zero
   CornerRadius written outside `Theme/` (but the content's own) and on an unmapped Fluent key, and holds every colour to WCAG AA by what Tokens.axaml declares it is read on (`read:Text`, `Mark`, `Edge`, `None`), as `tools/themes.py` writes by. No access keys:
   `Shell.axaml`'s ContentPresenter style shows words as written, a native menu item's through `MainWindow.NativeWords`.
+- **Words a person reads come from resources**: a `.resx` beside its home class makes them `Words` (`.Shown` for the
+  person, `.English` for agents, logs and comparisons; PSG0012–PSG0016); a control's words only through `ShownWords` (in
+  markup `editor:ShownWords.Tip="{x:Static app:WindowWords.Minimize}"`, held by UiRulesTests), words kept in state through
+  `KeptWords`, a failure a person reads a `RefusedException` or `IWordedFailure`, words crossing a process keyed (the
+  debugger's `DapMessage`, the extension's `Wording`). An ICU message writes a literal apostrophe beside a brace as `''`:
+  a single `'` before `{` quotes the argument into text.
 - **An identifier is named from its home** (`[IdentifierHome]`: action and tool window ids, DAP and LSP names,
   `McpTools`, each `PASSENGER_` variable, `TokenKeys`, `IconKeys`, `StyleClasses`, `VimKeys`): PSG0001 (`Rules.cs`) fails its text
   written anywhere else, a plain word only where a member marked `[IdentifierOf]` its home takes it.
