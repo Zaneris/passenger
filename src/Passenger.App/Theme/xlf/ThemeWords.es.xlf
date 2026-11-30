@@ -4,962 +4,962 @@
     <body>
       <trans-unit id="FileTooLarge">
         <source>{file} is {size}, more than the {most} a theme file may hold</source>
-        <target state="new">{file} is {size}, more than the {most} a theme file may hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ocupa {size}, más de los {most} que puede ocupar un archivo de tema</target>
         <note>Why a theme file is refused unread: {file} names it, {size} is its size and {most} the most a theme file may hold (1 MB).</note>
       </trans-unit>
       <trans-unit id="NoJsonObject">
         <source>is no JSON object</source>
-        <target state="new">is no JSON object</target>
+        <target state="translated" state-qualifier="leveraged-mt">no es un objeto JSON</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its JSON is not an object.</note>
       </trans-unit>
       <trans-unit id="NoJsonObjectShaped">
         <source>is no JSON object: {shape}</source>
-        <target state="new">is no JSON object: {shape}</target>
+        <target state="translated" state-qualifier="leveraged-mt">no es un objeto JSON: {shape}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its JSON is not an object; {shape} says what a file of its kind is (ThemeFileShape).</note>
       </trans-unit>
       <trans-unit id="NotJson">
         <source>{file} is not JSON as {readAs} reads it: {error}</source>
-        <target state="new">{file} is not JSON as {readAs} reads it: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no es JSON tal como lo lee {readAs}: {error}</target>
         <note>Why a theme file is refused: {file} names it, {readAs} the reader (ReadAsFormat, or VS Code), {error} .NET's own words of where its JSON goes wrong.</note>
       </trans-unit>
       <trans-unit id="FileRefused">
         <source>{file} {why}</source>
-        <target state="new">{file} {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} {why}</target>
         <note>Why a theme file is refused whole: {file} names it, {why} says what it does wrong as words following its name ("gives fonts as 3: fonts is …").</note>
       </trans-unit>
       <trans-unit id="ReadAsFormat">
         <source>format {format, number}</source>
-        <target state="new">format {format, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">el formato {format, number}</target>
         <note>The reader a theme file is read as, named in NotJson: Passenger's theme files' format by its number.</note>
       </trans-unit>
       <trans-unit id="ThemeFileShape">
         <source>a theme file is {written}</source>
-        <target state="new">a theme file is {written}</target>
+        <target state="translated" state-qualifier="leveraged-mt">un archivo de tema es {written}</target>
         <note>What a Passenger theme file is, said in NoJsonObjectShaped: {written} is its beginning as JSON writes it ({"format": 1, …}).</note>
       </trans-unit>
       <trans-unit id="NamesNoFormat">
         <source>names no format: a theme file begins {written}</source>
-        <target state="new">names no format: a theme file begins {written}</target>
+        <target state="translated" state-qualifier="leveraged-mt">no indica ningún formato: un archivo de tema empieza por {written}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): it names no format; {written} is how a theme file begins as JSON writes it ({"format": 1, …}).</note>
       </trans-unit>
       <trans-unit id="OtherFormat">
         <source>is format {given}, which this Passenger does not read: it reads format {format, number}</source>
-        <target state="new">is format {given}, which this Passenger does not read: it reads format {format, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">es del formato {given}, que este Passenger no lee: lee el formato {format, number}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): {given} is the format it names as written, {format} the one Passenger reads.</note>
       </trans-unit>
       <trans-unit id="AnIndex">
         <source>an index</source>
-        <target state="new">an index</target>
+        <target state="translated" state-qualifier="leveraged-mt">un índice</target>
         <note>What a theme source's index file is, named in MemberPassedOver.</note>
       </trans-unit>
       <trans-unit id="ATheme">
         <source>a theme</source>
-        <target state="new">a theme</target>
+        <target state="translated" state-qualifier="leveraged-mt">un tema</target>
         <note>What a theme file is, named in MemberPassedOver.</note>
       </trans-unit>
       <trans-unit id="ACodeColourScheme">
         <source>a code colour scheme</source>
-        <target state="new">a code colour scheme</target>
+        <target state="translated" state-qualifier="leveraged-mt">una combinación de colores del código</target>
         <note>What a code colour scheme's file is, named in MemberPassedOver.</note>
       </trans-unit>
       <trans-unit id="SectionOfLanguage">
         <source>{section} of languages' {language}</source>
-        <target state="new">{section} of languages' {language}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{section} del {language} de languages</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a section of tokens ({section}: tokens, dark or light) of a language's own ({language}, its id as csharp) under the theme's languages.</note>
       </trans-unit>
       <trans-unit id="SectionNoObject">
         <source>gives {where} as {value}: {section} is an object of tokens and their values</source>
-        <target state="new">gives {where} as {value}: {section} is an object of tokens and their values</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {where} como {value}: {section} es un objeto de tokens y sus valores</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a section of tokens ({where}, {section} its JSON name) is no object; {value} as the file writes it.</note>
       </trans-unit>
       <trans-unit id="UnknownTokenPrefixed">
         <source>{file}: {token} in {where} is no token this Passenger knows (a token is named without "Passenger."), so it was passed over</source>
-        <target state="new">{file}: {token} in {where} is no token this Passenger knows (a token is named without "Passenger."), so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {token} en {where} no es ningún token que conozca este Passenger (un token se nombra sin "Passenger."), así que se omitió</target>
         <note>A member of a theme file passed over: {token} is no token, as it begins with Passenger., which tokens are named without; {where} its section.</note>
       </trans-unit>
       <trans-unit id="UnknownToken">
         <source>{file}: {token} in {where} is no token this Passenger knows, so it was passed over</source>
-        <target state="new">{file}: {token} in {where} is no token this Passenger knows, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {token} en {where} no es ningún token que conozca este Passenger, así que se omitió</target>
         <note>A member of a theme file passed over: {token} is no token; {where} its section.</note>
       </trans-unit>
       <trans-unit id="NotTheCodes">
         <source>gives {token}, which is not the code's: a code colour scheme gives only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</source>
-        <target state="new">gives {token}, which is not the code's: a code colour scheme gives only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {token}, que no es del código: una combinación de colores del código da solo Editor.*, Syntax.*, SyntaxStyle.* y Diff.*</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a code colour scheme gives a token ({token}) that does not colour the code.</note>
       </trans-unit>
       <trans-unit id="NotTheCodesFor">
         <source>gives {token} for {language}, which is not the code's: a language's tokens are only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</source>
-        <target state="new">gives {token} for {language}, which is not the code's: a language's tokens are only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {token} para {language}, que no es del código: los tokens de un lenguaje son solo Editor.*, Syntax.*, SyntaxStyle.* y Diff.*</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a theme's tokens for a language ({language}) give one ({token}) that does not colour the code.</note>
       </trans-unit>
       <trans-unit id="TokenGivenTwice">
         <source>gives {token} in {first} and in {where}: a token is given once, in tokens for both variants or in dark or light for one</source>
-        <target state="new">gives {token} in {first} and in {where}: a token is given once, in tokens for both variants or in dark or light for one</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {token} en {first} y en {where}: un token se da una vez, en tokens para ambas variantes o en dark o light para una</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a token is given for both variants and for one ({first}, {where}: tokens, dark, light).</note>
       </trans-unit>
       <trans-unit id="TokenIn">
         <source>{token} in {where}</source>
-        <target state="new">{token} in {where}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{token} en {where}</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a token ({token}) in its section ({where}).</note>
       </trans-unit>
       <trans-unit id="GivenAsOtherKind">
         <source>gives {where} as {value}, where it takes {expected}</source>
-        <target state="new">gives {where} as {value}, where it takes {expected}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {where} como {value}, donde va {expected}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a token's value ({value}) is of the wrong kind; {expected} says what it takes (TakesColour, TakesGradient…).</note>
       </trans-unit>
       <trans-unit id="WhereAColour">
         <source>{where}, a colour</source>
-        <target state="new">{where}, a colour</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where}, un color</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a token's colour written as an object ({where} names the token).</note>
       </trans-unit>
       <trans-unit id="WhereAGradient">
         <source>{where}, a gradient</source>
-        <target state="new">{where}, a gradient</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where}, un degradado</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a token's gradient ({where} names the token).</note>
       </trans-unit>
       <trans-unit id="WhereAGradientStop">
         <source>{where}, a gradient's stop</source>
-        <target state="new">{where}, a gradient's stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where}, una parada de un degradado</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a stop of a token's gradient ({where} names the token).</note>
       </trans-unit>
       <trans-unit id="GivesNoWords">
         <source>gives no {member}: its {member} is words on one line, at most {most, number} characters</source>
-        <target state="new">gives no {member}: its {member} is words on one line, at most {most, number} characters</target>
+        <target state="translated" state-qualifier="leveraged-mt">no da ningún {member}: su {member} es texto en una línea, de {most, number} caracteres como máximo</target>
         <note>Why a theme file is refused, said after its name (FileRefused): it gives no name (or another member of words, {member}).</note>
       </trans-unit>
       <trans-unit id="GivesOtherWords">
         <source>gives {member} as {value}: its {member} is words on one line, at most {most, number} characters</source>
-        <target state="new">gives {member} as {value}: its {member} is words on one line, at most {most, number} characters</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {member} como {value}: su {member} es texto en una línea, de {most, number} caracteres como máximo</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its name (or another member of words, {member}) is not words on one line, or is too long.</note>
       </trans-unit>
       <trans-unit id="PathsNoList">
         <source>gives {member} as {value}: {member} is a list of paths inside the source, at most {most, number}</source>
-        <target state="new">gives {member} as {value}: {member} is a list of paths inside the source, at most {most, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {member} como {value}: {member} es una lista de rutas de acceso dentro del origen, {most, number} como máximo</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a theme source's index gives its themes or code colour schemes ({member}) as no list.</note>
       </trans-unit>
       <trans-unit id="PathNotInside">
         <source>lists {item} in {member}: each is a path inside the source, its folders joined by /, with no .. and ending .json</source>
-        <target state="new">lists {item} in {member}: each is a path inside the source, its folders joined by /, with no .. and ending .json</target>
+        <target state="translated" state-qualifier="leveraged-mt">incluye {item} en {member}: cada uno es una ruta de acceso dentro del origen, con sus carpetas unidas por /, sin .. y terminada en .json</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a theme source's index lists something ({item}) that is no path inside the source.</note>
       </trans-unit>
       <trans-unit id="MemberPassedOver">
         <source>{file}: {member} is no member of {what} this Passenger knows, so it was passed over</source>
-        <target state="new">{file}: {member} is no member of {what} this Passenger knows, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {member} no es ningún miembro de {what} que conozca este Passenger, así que se omitió</target>
         <note>A member of a theme file passed over: {member} is no member of what holds it ({what}: a theme, an index, a part of one as fonts' code).</note>
       </trans-unit>
       <trans-unit id="TakesColour">
         <source>a colour: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</source>
-        <target state="new">a colour: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">un color: "#RRGGBB", "#AARRGGBB" o '{"colour": "#RRGGBB", "opacity": 0 a 1}'</target>
         <note>What a token of colour takes, said in GivenAsOtherKind; the quoted part is JSON as a file writes it, its words (0 to 1) excepted.</note>
       </trans-unit>
       <trans-unit id="TakesGradient">
         <source>a gradient, '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' with 2 to {most, number} stops in order from 0 to 1, or a colour: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</source>
-        <target state="new">a gradient, '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' with 2 to {most, number} stops in order from 0 to 1, or a colour: "#RRGGBB", "#AARRGGBB" or '{"colour": "#RRGGBB", "opacity": 0 to 1}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">un degradado, '{"start": [x, y], "end": [x, y], "stops": [{"offset": 0, "colour": "#RRGGBB"}, …]}' con 2 a {most, number} paradas en orden de 0 a 1, o un color: "#RRGGBB", "#AARRGGBB" o '{"colour": "#RRGGBB", "opacity": 0 a 1}'</target>
         <note>What a token of a gradient takes, said in GivenAsOtherKind; the quoted parts are JSON as a file writes it.</note>
       </trans-unit>
       <trans-unit id="TakesShadows">
         <source>shadows: "X Y BLUR SPREAD #AARRGGBB" each (BLUR and SPREAD may be left out, "inset" may lead), up to {most, number} joined by commas, or "none"</source>
-        <target state="new">shadows: "X Y BLUR SPREAD #AARRGGBB" each (BLUR and SPREAD may be left out, "inset" may lead), up to {most, number} joined by commas, or "none"</target>
+        <target state="translated" state-qualifier="leveraged-mt">sombras: "X Y BLUR SPREAD #AARRGGBB" cada una (BLUR y SPREAD se pueden omitir, "inset" puede ir delante), hasta {most, number} unidas por comas, o "none"</target>
         <note>What a token of shadows takes, said in GivenAsOtherKind; the quoted words are written as they are.</note>
       </trans-unit>
       <trans-unit id="TakesRadius">
         <source>a radius: a number for every corner, or four [top left, top right, bottom right, bottom left], each 0 to {farthest}</source>
-        <target state="new">a radius: a number for every corner, or four [top left, top right, bottom right, bottom left], each 0 to {farthest}</target>
+        <target state="translated" state-qualifier="leveraged-mt">un radio: un número para todas las esquinas, o cuatro [superior izquierda, superior derecha, inferior derecha, inferior izquierda], cada uno de 0 a {farthest}</target>
         <note>What a token of a corner's radius takes, said in GivenAsOtherKind; {farthest} as JSON writes it (1000).</note>
       </trans-unit>
       <trans-unit id="TakesThickness">
         <source>a thickness: a number for every side, or four [left, top, right, bottom], each -{farthest} to {farthest}</source>
-        <target state="new">a thickness: a number for every side, or four [left, top, right, bottom], each -{farthest} to {farthest}</target>
+        <target state="translated" state-qualifier="leveraged-mt">un grosor: un número para todos los lados, o cuatro [izquierda, arriba, derecha, abajo], cada uno de -{farthest} a {farthest}</target>
         <note>What a token of a thickness takes, said in GivenAsOtherKind; {farthest} as JSON writes it (1000).</note>
       </trans-unit>
       <trans-unit id="TakesNumber">
         <source>a number, 0 to {farthest}</source>
-        <target state="new">a number, 0 to {farthest}</target>
+        <target state="translated" state-qualifier="leveraged-mt">un número, de 0 a {farthest}</target>
         <note>What a token of a number takes, said in GivenAsOtherKind; {farthest} as JSON writes it (1000).</note>
       </trans-unit>
       <trans-unit id="FontsNoObject">
         <source>gives fonts as {value}: fonts is '{"code": {"family": …, "size": …}, "window": {"family": …}}'</source>
-        <target state="new">gives fonts as {value}: fonts is '{"code": {"family": …, "size": …}, "window": {"family": …}}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">da fonts como {value}: fonts es '{"code": {"family": …, "size": …}, "window": {"family": …}}'</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its fonts are no object; the quoted part is JSON as a file writes it.</note>
       </trans-unit>
       <trans-unit id="FontsCode">
         <source>fonts' code</source>
-        <target state="new">fonts' code</target>
+        <target state="translated" state-qualifier="leveraged-mt">code de fonts</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the code's font under fonts.</note>
       </trans-unit>
       <trans-unit id="FontsWindow">
         <source>fonts' window</source>
-        <target state="new">fonts' window</target>
+        <target state="translated" state-qualifier="leveraged-mt">window de fonts</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the window's font under fonts.</note>
       </trans-unit>
       <trans-unit id="FontSizeOutside">
         <source>gives fonts' code size as {value}: a size is a number of points, {least} to {most}</source>
-        <target state="new">gives fonts' code size as {value}: a size is a number of points, {least} to {most}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da el tamaño de code de fonts como {value}: un tamaño es un número de puntos, de {least} a {most}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): the code's font size is no number from {least} to {most}, as JSON writes them.</note>
       </trans-unit>
       <trans-unit id="BackgroundNoObject">
         <source>gives background as {value}: background is an object naming its image beside the theme's file</source>
-        <target state="new">gives background as {value}: background is an object naming its image beside the theme's file</target>
+        <target state="translated" state-qualifier="leveraged-mt">da background como {value}: background es un objeto que indica su imagen junto al archivo del tema</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its background is no object.</note>
       </trans-unit>
       <trans-unit id="BackgroundVariantNoObject">
         <source>gives background's {variant} as {value}: it is an object of what differs under {variant}, or "none"</source>
-        <target state="new">gives background's {variant} as {value}: it is an object of what differs under {variant}, or "none"</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {variant} de background como {value}: es un objeto de lo que cambia en {variant}, o "none"</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its background under dark or light ({variant}) is no object.</note>
       </trans-unit>
       <trans-unit id="BackgroundOf">
         <source>background's {variant}</source>
-        <target state="new">background's {variant}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{variant} de background</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the background under dark or light ({variant}).</note>
       </trans-unit>
       <trans-unit id="BackgroundNoImage">
         <source>gives a background with no image: background's image is a picture's file beside the theme's (.png, .jpg or .webp)</source>
-        <target state="new">gives a background with no image: background's image is a picture's file beside the theme's (.png, .jpg or .webp)</target>
+        <target state="translated" state-qualifier="leveraged-mt">da un background sin imagen: la imagen de background es el archivo de una imagen junto al del tema (.png, .jpg o .webp)</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its background names no picture.</note>
       </trans-unit>
       <trans-unit id="BackgroundImageOutside">
         <source>gives background's image under {variant} as {value}: it is a picture's file beside the theme's, its folders joined by /, with no .., ending .png, .jpg, .jpeg or .webp</source>
-        <target state="new">gives background's image under {variant} as {value}: it is a picture's file beside the theme's, its folders joined by /, with no .., ending .png, .jpg, .jpeg or .webp</target>
+        <target state="translated" state-qualifier="leveraged-mt">da la imagen de background en {variant} como {value}: es el archivo de una imagen junto al del tema, con sus carpetas unidas por /, sin .. y terminado en .png, .jpg, .jpeg o .webp</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its background's picture under dark or light ({variant}) is no file beside it.</note>
       </trans-unit>
       <trans-unit id="BackgroundOpacityOutside">
         <source>gives background's opacity under {variant} as {value}: it is 0 to {most}, so the code over the picture stays readable</source>
-        <target state="new">gives background's opacity under {variant} as {value}: it is 0 to {most}, so the code over the picture stays readable</target>
+        <target state="translated" state-qualifier="leveraged-mt">da la opacidad de background en {variant} como {value}: es de 0 a {most}, para que el código sobre la imagen siga siendo legible</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its background's opacity is out of range; {most} as JSON writes it (0.3).</note>
       </trans-unit>
       <trans-unit id="BackgroundTint">
         <source>background's tint</source>
-        <target state="new">background's tint</target>
+        <target state="translated" state-qualifier="leveraged-mt">tinte de background</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the colour washed over the background.</note>
       </trans-unit>
       <trans-unit id="BackgroundTintOther">
         <source>gives background's tint under {variant} as {value}: a tint is '{"colour": "#RRGGBB", "strength": 0 to 1}'</source>
-        <target state="new">gives background's tint under {variant} as {value}: a tint is '{"colour": "#RRGGBB", "strength": 0 to 1}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">da el tinte de background en {variant} como {value}: un tinte es '{"colour": "#RRGGBB", "strength": 0 a 1}'</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its background's tint is not as written; the quoted part is JSON, its words (0 to 1) excepted.</note>
       </trans-unit>
       <trans-unit id="BackgroundPlacesNoList">
         <source>gives background's places under {variant} as {value}: places is a list of one or more of {places}</source>
-        <target state="new">gives background's places under {variant} as {value}: places is a list of one or more of {places}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da los lugares de background en {variant} como {value}: places es una lista de uno o varios de {places}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): where its background is drawn is no list; {places} offers the words it takes ("editor", "toolWindows", …).</note>
       </trans-unit>
       <trans-unit id="BackgroundPlaceUnknown">
         <source>lists {item} in background's places under {variant}: a place is {places}</source>
-        <target state="new">lists {item} in background's places under {variant}: a place is {places}</target>
+        <target state="translated" state-qualifier="leveraged-mt">incluye {item} en los lugares de background en {variant}: un lugar es {places}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its background's places name one no window has; {places} offers the words it takes.</note>
       </trans-unit>
       <trans-unit id="BackgroundFitUnknown">
         <source>gives background's fit under {variant} as {value}: it is {fits}</source>
-        <target state="new">gives background's fit under {variant} as {value}: it is {fits}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da el ajuste de background en {variant} como {value}: es {fits}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): how its background fills its area is no word it takes; {fits} offers them ("cover", "contain", …).</note>
       </trans-unit>
       <trans-unit id="BackgroundAlignUnknown">
         <source>gives background's align under {variant} as {value}: it is "centre", or "top", "bottom", "left", "right" or one of each, "bottom right"</source>
-        <target state="new">gives background's align under {variant} as {value}: it is "centre", or "top", "bottom", "left", "right" or one of each, "bottom right"</target>
+        <target state="translated" state-qualifier="leveraged-mt">da la alineación de background en {variant} como {value}: es "centre", o "top", "bottom", "left", "right" o uno de cada, "bottom right"</target>
         <note>Why a theme file is refused, said after its name (FileRefused): where its background aligns is no words it takes; the quoted words are written as they are.</note>
       </trans-unit>
       <trans-unit id="IconsNoObject">
         <source>gives icons as {value}: icons is an object of an icon's key ("FileIcon.CSharp", "Icon.Run") and its SVG beside the theme's file, at most {most, number}</source>
-        <target state="new">gives icons as {value}: icons is an object of an icon's key ("FileIcon.CSharp", "Icon.Run") and its SVG beside the theme's file, at most {most, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da icons como {value}: icons es un objeto de la clave de un icono ("FileIcon.CSharp", "Icon.Run") y su SVG junto al archivo del tema, {most, number} como máximo</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its icons are no object, or too many.</note>
       </trans-unit>
       <trans-unit id="IconPassedOver">
         <source>{file}: {icon} in icons is no icon this Passenger draws, so it was passed over</source>
-        <target state="new">{file}: {icon} in icons is no icon this Passenger draws, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {icon} en icons no es ningún icono que dibuje este Passenger, así que se omitió</target>
         <note>A member of a theme file passed over: an icon's key ({icon}) names none of Passenger's icons.</note>
       </trans-unit>
       <trans-unit id="IconsOf">
         <source>icons' {icon}</source>
-        <target state="new">icons' {icon}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{icon} de icons</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: an icon's key under icons.</note>
       </trans-unit>
       <trans-unit id="IconsOfUnder">
         <source>icons' {icon} under {variant}</source>
-        <target state="new">icons' {icon} under {variant}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{icon} de icons en {variant}</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: an icon's key under icons, its SVG under dark or light ({variant}).</note>
       </trans-unit>
       <trans-unit id="IconOutside">
         <source>gives {where} as {value}: an icon is an SVG beside the theme's file, its folders joined by /, with no .., ending .svg, or '{"dark": …, "light": …}'</source>
-        <target state="new">gives {where} as {value}: an icon is an SVG beside the theme's file, its folders joined by /, with no .., ending .svg, or '{"dark": …, "light": …}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {where} como {value}: un icono es un SVG junto al archivo del tema, con sus carpetas unidas por /, sin .. y terminado en .svg, o '{"dark": …, "light": …}'</target>
         <note>Why a theme file is refused, said after its name (FileRefused): an icon ({where}) is no SVG beside it; the quoted part is JSON as a file writes it.</note>
       </trans-unit>
       <trans-unit id="LanguagesNoObject">
         <source>gives languages as {value}: languages is an object of a language's id ("csharp") and its code's tokens</source>
-        <target state="new">gives languages as {value}: languages is an object of a language's id ("csharp") and its code's tokens</target>
+        <target state="translated" state-qualifier="leveraged-mt">da languages como {value}: languages es un objeto del id de un lenguaje ("csharp") y los tokens de su código</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its languages are no object.</note>
       </trans-unit>
       <trans-unit id="LanguagePassedOver">
         <source>{file}: {language} in languages is no language this Passenger knows, so it was passed over</source>
-        <target state="new">{file}: {language} in languages is no language this Passenger knows, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {language} en languages no es ningún lenguaje que conozca este Passenger, así que se omitió</target>
         <note>A member of a theme file passed over: a language's id ({language}) names none Passenger knows.</note>
       </trans-unit>
       <trans-unit id="LanguageNoObject">
         <source>gives languages' {language} as {value}: a language's are tokens, dark and light, as a theme's</source>
-        <target state="new">gives languages' {language} as {value}: a language's are tokens, dark and light, as a theme's</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {language} de languages como {value}: los de un lenguaje son tokens, dark y light, como los de un tema</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a language's tokens ({language}, its id) are no object.</note>
       </trans-unit>
       <trans-unit id="LanguagesOf">
         <source>languages' {language}</source>
-        <target state="new">languages' {language}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{language} de languages</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a language's tokens under languages ({language}, its id).</note>
       </trans-unit>
       <trans-unit id="BaseNoLongerCarried">
         <source>gives base as {value} ({name} is in Passenger's themes repository, not carried): a base is a theme Passenger carries, {carried}</source>
-        <target state="new">gives base as {value} ({name} is in Passenger's themes repository, not carried): a base is a theme Passenger carries, {carried}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da base como {value} ({name} está en el repositorio de temas de Passenger, no incluido): una base es un tema que incluye Passenger, {carried}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its base names a theme Passenger once carried ({name}), now in its themes repository; {carried} offers those it carries.</note>
       </trans-unit>
       <trans-unit id="BaseNotCarried">
         <source>gives base as {value}: a base is a theme Passenger carries, {carried}</source>
-        <target state="new">gives base as {value}: a base is a theme Passenger carries, {carried}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da base como {value}: una base es un tema que incluye Passenger, {carried}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its base names no theme Passenger carries; {carried} offers those it does.</note>
       </trans-unit>
       <trans-unit id="TwoBases">
         <source>gives both base and vscode: a theme is laid over one base, Passenger's or a VS Code theme</source>
-        <target state="new">gives both base and vscode: a theme is laid over one base, Passenger's or a VS Code theme</target>
+        <target state="translated" state-qualifier="leveraged-mt">da tanto base como vscode: un tema se coloca sobre una sola base, de Passenger o un tema de VS Code</target>
         <note>Why a theme file is refused, said after its name (FileRefused): it names two bases (base and vscode are its JSON's words).</note>
       </trans-unit>
       <trans-unit id="VsCodeThemeJson">
         <source>a VS Code theme's JSON</source>
-        <target state="new">a VS Code theme's JSON</target>
+        <target state="translated" state-qualifier="leveraged-mt">el JSON de un tema de VS Code</target>
         <note>What a theme's vscode names as a file, said in ExtensionNoObject and ExtensionFileOutside.</note>
       </trans-unit>
       <trans-unit id="VsCodeIconThemeJson">
         <source>a VS Code file icon theme's JSON</source>
-        <target state="new">a VS Code file icon theme's JSON</target>
+        <target state="translated" state-qualifier="leveraged-mt">el JSON de un tema de iconos de archivo de VS Code</target>
         <note>What a theme's iconTheme names as a file, said in ExtensionNoObject and ExtensionFileOutside.</note>
       </trans-unit>
       <trans-unit id="IconThemeOf">
         <source>{member}'s {variant}</source>
-        <target state="new">{member}'s {variant}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{variant} de {member}</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a theme's file icon theme ({member}: iconTheme) under dark or light ({variant}).</note>
       </trans-unit>
       <trans-unit id="ExtensionNoObject">
         <source>gives {member} as {value}: {member} is '{"id": "publisher.extension", "theme": "its label"}', its version optional, or '{"file": "'{json} beside the theme's"'}'</source>
-        <target state="new">gives {member} as {value}: {member} is '{"id": "publisher.extension", "theme": "its label"}', its version optional, or '{"file": "'{json} beside the theme's"'}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {member} como {value}: {member} es '{"id": "publisher.extension", "theme": "su etiqueta"}', con la versión opcional, o '{"file": "'{json} junto al archivo del tema"'}'</target>
         <note>Why a theme file is refused, said after its name (FileRefused): what it names of a VS Code extension ({member}: vscode, iconTheme) is no object; the quoted parts are JSON, their words (its label, beside the theme's) excepted; {json} says what the file is (VsCodeThemeJson).</note>
       </trans-unit>
       <trans-unit id="ExtensionFileOutside">
         <source>gives {member}'s file as {value}: it is {json} beside the theme's file, its folders joined by /, with no .., ending .json, given instead of an id</source>
-        <target state="new">gives {member}'s file as {value}: it is {json} beside the theme's file, its folders joined by /, with no .., ending .json, given instead of an id</target>
+        <target state="translated" state-qualifier="leveraged-mt">da el archivo de {member} como {value}: es {json} junto al archivo del tema, con sus carpetas unidas por /, sin .. y terminado en .json, dado en lugar de un id</target>
         <note>Why a theme file is refused, said after its name (FileRefused): the VS Code theme it names as a file ({member}: vscode, iconTheme) is no file beside it; {json} says what the file is.</note>
       </trans-unit>
       <trans-unit id="ExtensionIdOther">
         <source>gives {member}'s id as "{id}": it is an extension's Open VSX id, publisher.extension</source>
-        <target state="new">gives {member}'s id as "{id}": it is an extension's Open VSX id, publisher.extension</target>
+        <target state="translated" state-qualifier="leveraged-mt">da el id de {member} como "{id}": es el id de Open VSX de una extensión, publisher.extension</target>
         <note>Why a theme file is refused, said after its name (FileRefused): the VS Code extension it names ({member}: vscode, iconTheme) is by no id Open VSX gives.</note>
       </trans-unit>
       <trans-unit id="ExtensionVersionOther">
         <source>gives {member}'s version as "{version}": it is the extension's version, as 2.25.1</source>
-        <target state="new">gives {member}'s version as "{version}": it is the extension's version, as 2.25.1</target>
+        <target state="translated" state-qualifier="leveraged-mt">da la versión de {member} como "{version}": es la versión de la extensión, como 2.25.1</target>
         <note>Why a theme file is refused, said after its name (FileRefused): the version of the VS Code extension it names is no version.</note>
       </trans-unit>
       <trans-unit id="MemberNoObject">
         <source>gives {where} as {value}: {member} is an object</source>
-        <target state="new">gives {where} as {value}: {member} is an object</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {where} como {value}: {member} es un objeto</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a part of it ({where}, {member} its JSON name) is no object.</note>
       </trans-unit>
       <trans-unit id="LayoutNoObject">
         <source>gives layout as {value}: layout is '{"places": {…}, "open": […], "sizes": {…}}'</source>
-        <target state="new">gives layout as {value}: layout is '{"places": {…}, "open": […], "sizes": {…}}'</target>
+        <target state="translated" state-qualifier="leveraged-mt">da layout como {value}: layout es '{"places": {…}, "open": […], "sizes": {…}}'</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its layout is no object; the quoted part is JSON as a file writes it.</note>
       </trans-unit>
       <trans-unit id="LayoutPlace">
         <source>layout's places' {place}</source>
-        <target state="new">layout's places' {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} de places de layout</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a place its layout docks tool windows in ({place}: editor, leftTop, …).</note>
       </trans-unit>
       <trans-unit id="PlacePassedOver">
         <source>{file}: {place} in layout's places is no place this Passenger knows ({places}), so it was passed over</source>
-        <target state="new">{file}: {place} in layout's places is no place this Passenger knows ({places}), so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {place} en places de layout no es ningún lugar que conozca este Passenger ({places}), así que se omitió</target>
         <note>A member of a theme file passed over: its layout names a place ({place}) Passenger has none of; {places} lists those it has.</note>
       </trans-unit>
       <trans-unit id="PlacedTwice">
         <source>places {window} in layout's {first} and in {then}: a tool window docks in one place</source>
-        <target state="new">places {window} in layout's {first} and in {then}: a tool window docks in one place</target>
+        <target state="translated" state-qualifier="leveraged-mt">coloca {window} en {first} y en {then} de layout: una ventana de herramientas se acopla en un solo lugar</target>
         <note>Why a theme file is refused, said after its name (FileRefused): its layout places a tool window ({window}, its id) in two places ({first}, {then}: leftTop, editor, …).</note>
       </trans-unit>
       <trans-unit id="LayoutOpen">
         <source>layout's open</source>
-        <target state="new">layout's open</target>
+        <target state="translated" state-qualifier="leveraged-mt">open de layout</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the tool windows its layout opens.</note>
       </trans-unit>
       <trans-unit id="LayoutSizes">
         <source>layout's sizes</source>
-        <target state="new">layout's sizes</target>
+        <target state="translated" state-qualifier="leveraged-mt">sizes de layout</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: the areas' sizes its layout gives.</note>
       </trans-unit>
       <trans-unit id="LayoutWordUnknown">
         <source>gives layout's {member} as {value}: it is {words}</source>
-        <target state="new">gives layout's {member} as {value}: it is {words}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {member} de layout como {value}: es {words}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a word of its layout ({member}: editorTabs, toolWindows, …) is none it takes; {words} offers those it does.</note>
       </trans-unit>
       <trans-unit id="LayoutOf">
         <source>layout's {member}</source>
-        <target state="new">layout's {member}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{member} de layout</target>
         <note>Where in a theme file, as its JSON names it, said in why it is refused or what was passed over: a member of its layout ({member}: places, sizes).</note>
       </trans-unit>
       <trans-unit id="WindowsNoList">
         <source>gives {where} as {value}: it is a list of tool windows' ids ("explorer", "problems", …)</source>
-        <target state="new">gives {where} as {value}: it is a list of tool windows' ids ("explorer", "problems", …)</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {where} como {value}: es una lista de ids de ventanas de herramientas ("explorer", "problems", …)</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a place of its layout ({where}) gives no list of tool windows.</note>
       </trans-unit>
       <trans-unit id="WindowNotNamed">
         <source>lists {item} in {where}: a tool window is named by its id ("explorer", "problems", …)</source>
-        <target state="new">lists {item} in {where}: a tool window is named by its id ("explorer", "problems", …)</target>
+        <target state="translated" state-qualifier="leveraged-mt">incluye {item} en {where}: una ventana de herramientas se indica por su id ("explorer", "problems", …)</target>
         <note>Why a theme file is refused, said after its name (FileRefused): a place of its layout ({where}) lists what is no tool window's id.</note>
       </trans-unit>
       <trans-unit id="WindowPassedOver">
         <source>{file}: {window} in {where} is no tool window this Passenger has, so it was passed over</source>
-        <target state="new">{file}: {window} in {where} is no tool window this Passenger has, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {window} en {where} no es ninguna ventana de herramientas que tenga este Passenger, así que se omitió</target>
         <note>A member of a theme file passed over: its layout names a tool window ({window}) Passenger has none of; {where} the place.</note>
       </trans-unit>
       <trans-unit id="AreaOutside">
         <source>gives layout's {side} size as {value}: an area's size is a number of pixels, {least} to {most}</source>
-        <target state="new">gives layout's {side} size as {value}: an area's size is a number of pixels, {least} to {most}</target>
+        <target state="translated" state-qualifier="leveraged-mt">da el tamaño de {side} de layout como {value}: el tamaño de un área es un número de píxeles, de {least} a {most}</target>
         <note>Why a theme file is refused, said after its name (FileRefused): an area's size ({side}: left, right, bottom) is out of range; {least} and {most} as JSON writes them.</note>
       </trans-unit>
       <trans-unit id="PictureTooLarge">
         <source>{name} is {size}, more than the {most} a background picture may hold</source>
-        <target state="new">{name} is {size}, more than the {most} a background picture may hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ocupa {size}, más de los {most} que puede ocupar una imagen de fondo</target>
         <note>Why a theme's background picture is refused: {name} names it (ThemesBackground), {size} its size, {most} the most a picture may hold.</note>
       </trans-unit>
       <trans-unit id="NoPicture">
         <source>{name} is no PNG, JPEG or WebP picture</source>
-        <target state="new">{name} is no PNG, JPEG or WebP picture</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no es ninguna imagen PNG, JPEG ni WebP</target>
         <note>Why a theme's background picture is refused: {name} names it (ThemesBackground).</note>
       </trans-unit>
       <trans-unit id="PictureTooBig">
         <source>{name} is {width}×{height} pixels, more than a background picture may be: at most {side} along a side and {millions} million in all</source>
-        <target state="new">{name} is {width}×{height} pixels, more than a background picture may be: at most {side} along a side and {millions} million in all</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} mide {width}×{height} píxeles, más de lo que puede medir una imagen de fondo: {side} como máximo en un lado y {millions} millones en total</target>
         <note>Why a theme's background picture is refused: it has too many pixels; {width}, {height} and {side} are counts of pixels, {millions} of millions.</note>
       </trans-unit>
       <trans-unit id="ThemesIcon">
         <source>{theme}'s icon {file}</source>
-        <target state="new">{theme}'s icon {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">icono {file} de {theme}</target>
         <note>An icon's file a theme names, by the theme's name and the file's path beside it, said in why it cannot be read.</note>
       </trans-unit>
       <trans-unit id="ThemesBackground">
         <source>{theme}'s background {file}</source>
-        <target state="new">{theme}'s background {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">fondo {file} de {theme}</target>
         <note>A background picture's file a theme names, by the theme's name and the file's path beside it, said in why it cannot be read.</note>
       </trans-unit>
       <trans-unit id="Unread">
         <source>{what} could not be read: {why}</source>
-        <target state="new">{what} could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer {what}: {why}</target>
         <note>Why a file of a theme could not be read: {what} names it (ThemesIcon, ThemesBackground…), {why} says why.</note>
       </trans-unit>
       <trans-unit id="IconTooLarge">
         <source>{name} is {size}, more than the {most} an icon may hold</source>
-        <target state="new">{name} is {size}, more than the {most} an icon may hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ocupa {size}, más de los {most} que puede ocupar un icono</target>
         <note>Why an icon's SVG is refused: {name} names it (ThemesIcon), {size} its size, {most} the most an icon may hold.</note>
       </trans-unit>
       <trans-unit id="SvgElementOther">
         <source>{name} is no SVG: its first element is &lt;{element}&gt;</source>
-        <target state="new">{name} is no SVG: its first element is &lt;{element}&gt;</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no es un SVG: su primer elemento es &lt;{element}&gt;</target>
         <note>Why an icon's file is refused: {name} names it (ThemesIcon), {element} the XML element it begins with.</note>
       </trans-unit>
       <trans-unit id="NoSvg">
         <source>{name} is no SVG: {error}</source>
-        <target state="new">{name} is no SVG: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no es un SVG: {error}</target>
         <note>Why an icon's file is refused: {name} names it (ThemesIcon), {error} the XML reader's own words.</note>
       </trans-unit>
       <trans-unit id="ManifestNoId">
         <source>names no publisher and name an extension's id is made of</source>
-        <target state="new">names no publisher and name an extension's id is made of</target>
+        <target state="translated" state-qualifier="leveraged-mt">no indica el publisher ni el name de los que se forma el id de una extensión</target>
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json names no publisher or name.</note>
       </trans-unit>
       <trans-unit id="TooManyColourThemes">
         <source>contributes {count, number} colour themes, more than the {most, number} Passenger reads of one extension</source>
-        <target state="new">contributes {count, number} colour themes, more than the {most, number} Passenger reads of one extension</target>
+        <target state="translated" state-qualifier="leveraged-mt">aporta {count, number} temas de colores, más de los {most, number} que Passenger lee de una extensión</target>
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json contributes too many colour themes.</note>
       </trans-unit>
       <trans-unit id="ContributedThemePassedOver">
         <source>{file}: a colour theme it contributes ({theme}) names no label, path inside the extension or kind Passenger reads, so it was passed over</source>
-        <target state="new">{file}: a colour theme it contributes ({theme}) names no label, path inside the extension or kind Passenger reads, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: un tema de colores que aporta ({theme}) no indica ninguna etiqueta, ruta de acceso dentro de la extensión ni tipo que lea Passenger, así que se omitió</target>
         <note>Something of a VS Code theme passed over: an extension's package.json ({file}) contributes a colour theme ({theme}, as the file writes it) Passenger cannot read.</note>
       </trans-unit>
       <trans-unit id="TooManyIncludes">
         <source>{path} includes more than the {most, number} files Passenger reads of one theme</source>
-        <target state="new">{path} includes more than the {most, number} files Passenger reads of one theme</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} incluye más de los {most, number} archivos que Passenger lee de un tema</target>
         <note>Why a VS Code colour theme is refused: {path} is its file, which includes too many others.</note>
       </trans-unit>
       <trans-unit id="IncludesOutside">
         <source>{file} includes {include}, which is not a file inside the extension</source>
-        <target state="new">{file} includes {include}, which is not a file inside the extension</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} incluye {include}, que no es un archivo dentro de la extensión</target>
         <note>Why a VS Code colour theme is refused: its file ({file}) includes one ({include}) outside its extension.</note>
       </trans-unit>
       <trans-unit id="ColourPassedOver">
         <source>{file}: colors' {colour} is {value}, no colour Passenger reads, so it was passed over</source>
-        <target state="new">{file}: colors' {colour} is {value}, no colour Passenger reads, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {colour} de colors es {value}, ningún color que lea Passenger, así que se omitió</target>
         <note>Something of a VS Code theme passed over: a colour of a VS Code theme's colors ({colour}, its key) is no colour; {value} as the file writes it.</note>
       </trans-unit>
       <trans-unit id="TextMateTokens">
         <source>{file} takes its token colours from {tokens}, a TextMate theme file, which Passenger does not read</source>
-        <target state="new">{file} takes its token colours from {tokens}, a TextMate theme file, which Passenger does not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} toma los colores de sus tokens de {tokens}, un archivo de tema de TextMate, que Passenger no lee</target>
         <note>Why a VS Code colour theme is refused: its file ({file}) takes its code's colours from a TextMate theme ({tokens}).</note>
       </trans-unit>
       <trans-unit id="TooManyRules">
         <source>{file} gives more than the {most, number} token colours Passenger reads of one theme</source>
-        <target state="new">{file} gives more than the {most, number} token colours Passenger reads of one theme</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} da más de los {most, number} colores de token que Passenger lee de un tema</target>
         <note>Why a VS Code colour theme is refused: its file ({file}) gives too many token colours.</note>
       </trans-unit>
       <trans-unit id="NoColours">
         <source>{path} gives no colors and no tokenColors: it is no VS Code colour theme</source>
-        <target state="new">{path} gives no colors and no tokenColors: it is no VS Code colour theme</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} no da colors ni tokenColors: no es un tema de colores de VS Code</target>
         <note>Why a VS Code colour theme is refused: its file ({path}) gives no colours; colors and tokenColors are its JSON's words.</note>
       </trans-unit>
       <trans-unit id="NoThemeLabelled">
         <source>{id} {version} contributes no colour theme labelled {label}</source>
-        <target state="new">{id} {version} contributes no colour theme labelled {label}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} no aporta ningún tema de colores con la etiqueta {label}</target>
         <note>Why a VS Code colour theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}).</note>
       </trans-unit>
       <trans-unit id="NoThemeLabelledOf">
         <source>{id} {version} contributes no colour theme labelled {label}: it contributes {themes}</source>
-        <target state="new">{id} {version} contributes no colour theme labelled {label}: it contributes {themes}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} no aporta ningún tema de colores con la etiqueta {label}: aporta {themes}</target>
         <note>Why a VS Code colour theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}); {themes} lists the labels of those it does.</note>
       </trans-unit>
       <trans-unit id="VsixTooLarge">
         <source>the .vsix is {size}, more than the {most} Passenger reads</source>
-        <target state="new">the .vsix is {size}, more than the {most} Passenger reads</target>
+        <target state="translated" state-qualifier="leveraged-mt">el .vsix ocupa {size}, más de los {most} que lee Passenger</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: it is too large.</note>
       </trans-unit>
       <trans-unit id="VsixTooManyFiles">
         <source>the .vsix holds {count, number} files, more than the {most, number} Passenger reads</source>
-        <target state="new">the .vsix holds {count, number} files, more than the {most, number} Passenger reads</target>
+        <target state="translated" state-qualifier="leveraged-mt">el .vsix contiene {count, number} archivos, más de los {most, number} que lee Passenger</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: it holds too many files.</note>
       </trans-unit>
       <trans-unit id="VsixNoZip">
         <source>the .vsix is no zip Passenger reads: {error}</source>
-        <target state="new">the .vsix is no zip Passenger reads: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">el .vsix no es un zip que lea Passenger: {error}</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: it is no zip; {error} is .NET's own words.</note>
       </trans-unit>
       <trans-unit id="VsixNoManifest">
         <source>the .vsix holds no {manifest}: it is no VS Code extension</source>
-        <target state="new">the .vsix holds no {manifest}: it is no VS Code extension</target>
+        <target state="translated" state-qualifier="leveraged-mt">el .vsix no contiene ningún {manifest}: no es una extensión de VS Code</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: it holds no extension's manifest ({manifest}: extension/package.json).</note>
       </trans-unit>
       <trans-unit id="VsixLacks">
         <source>the .vsix holds no {path}</source>
-        <target state="new">the .vsix holds no {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">el .vsix no contiene ningún {path}</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: it holds no file of the path a theme names ({path}).</note>
       </trans-unit>
       <trans-unit id="VsixFileTooLarge">
         <source>the .vsix's {path} is {size}, more than the {most} a theme file may hold</source>
-        <target state="new">the .vsix's {path} is {size}, more than the {most} a theme file may hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} del .vsix ocupa {size}, más de los {most} que puede ocupar un archivo de tema</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: a theme's file in it ({path}) is too large.</note>
       </trans-unit>
       <trans-unit id="VsixFilePastMost">
         <source>the .vsix's {path} is more than the {most} a theme file may hold</source>
-        <target state="new">the .vsix's {path} is more than the {most} a theme file may hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} del .vsix ocupa más de los {most} que puede ocupar un archivo de tema</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: a theme's file in it ({path}) is too large, found as it was read.</note>
       </trans-unit>
       <trans-unit id="VsixFileUnread">
         <source>the .vsix's {path} could not be read: {error}</source>
-        <target state="new">the .vsix's {path} could not be read: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer {path} del .vsix: {error}</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: a file in it ({path}) could not be read; {error} is .NET's own words.</note>
       </trans-unit>
       <trans-unit id="TooManyIconThemes">
         <source>contributes {count, number} file icon themes, more than the {most, number} Passenger reads of one extension</source>
-        <target state="new">contributes {count, number} file icon themes, more than the {most, number} Passenger reads of one extension</target>
+        <target state="translated" state-qualifier="leveraged-mt">aporta {count, number} temas de iconos de archivo, más de los {most, number} que Passenger lee de una extensión</target>
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): its package.json contributes too many file icon themes.</note>
       </trans-unit>
       <trans-unit id="ContributedIconThemePassedOver">
         <source>{file}: a file icon theme it contributes ({theme}) names no id, label or path inside the extension Passenger reads, so it was passed over</source>
-        <target state="new">{file}: a file icon theme it contributes ({theme}) names no id, label or path inside the extension Passenger reads, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: un tema de iconos de archivo que aporta ({theme}) no indica ningún id, etiqueta ni ruta de acceso dentro de la extensión que lea Passenger, así que se omitió</target>
         <note>Something of a VS Code theme passed over: an extension's package.json ({file}) contributes a file icon theme ({theme}, as the file writes it) Passenger cannot read.</note>
       </trans-unit>
       <trans-unit id="IconThemeMemberPassedOver">
         <source>{file}: {member} is no member of a file icon theme Passenger reads, so it was passed over</source>
-        <target state="new">{file}: {member} is no member of a file icon theme Passenger reads, so it was passed over</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {member} no es ningún miembro de un tema de iconos de archivo que lea Passenger, así que se omitió</target>
         <note>Something of a VS Code theme passed over: a file icon theme's file ({file}) gives a member ({member}) Passenger does not read.</note>
       </trans-unit>
       <trans-unit id="NoIconDrawn">
         <source>defines no icon Passenger draws: it is no file icon theme of SVGs</source>
-        <target state="new">defines no icon Passenger draws: it is no file icon theme of SVGs</target>
+        <target state="translated" state-qualifier="leveraged-mt">no define ningún icono que dibuje Passenger: no es un tema de iconos de archivo de SVG</target>
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme defines no icon as an SVG.</note>
       </trans-unit>
       <trans-unit id="NoIconThemeLabelled">
         <source>{id} {version} contributes no file icon theme labelled {label}</source>
-        <target state="new">{id} {version} contributes no file icon theme labelled {label}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} no aporta ningún tema de iconos de archivo con la etiqueta {label}</target>
         <note>Why a VS Code file icon theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}).</note>
       </trans-unit>
       <trans-unit id="NoIconThemeLabelledOf">
         <source>{id} {version} contributes no file icon theme labelled {label}: it contributes {themes}</source>
-        <target state="new">{id} {version} contributes no file icon theme labelled {label}: it contributes {themes}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} no aporta ningún tema de iconos de archivo con la etiqueta {label}: aporta {themes}</target>
         <note>Why a VS Code file icon theme could not be had: its extension ({id}, at {version}) contributes none of its label ({label}); {themes} lists the labels of those it does.</note>
       </trans-unit>
       <trans-unit id="IconKeepsOwn">
         <source>{why}, so the files it stands for keep Passenger's icon</source>
-        <target state="new">{why}, so the files it stands for keep Passenger's icon</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}, así que los archivos que representa conservan el icono de Passenger</target>
         <note>Something of a VS Code theme passed over: an icon's SVG of a file icon theme could not be read or is no SVG ({why} says why, naming it).</note>
       </trans-unit>
       <trans-unit id="TooManyIcons">
         <source>defines {count, number} icons, more than the {most, number} Passenger reads of one file icon theme</source>
-        <target state="new">defines {count, number} icons, more than the {most, number} Passenger reads of one file icon theme</target>
+        <target state="translated" state-qualifier="leveraged-mt">define {count, number} iconos, más de los {most, number} que Passenger lee de un tema de iconos de archivo</target>
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme defines too many icons.</note>
       </trans-unit>
       <trans-unit id="IconsUndrawn">
         <source>{file}: {count, plural, =1 {its icon {icons} is} other {# of its icons {icons} are}} no SVG inside the extension (a font's character or another kind of picture, which Passenger does not draw), so the files and folders they stand for keep Passenger's icons</source>
-        <target state="new">{file}: {count, plural, =1 {its icon {icons} is} other {# of its icons {icons} are}} no SVG inside the extension (a font's character or another kind of picture, which Passenger does not draw), so the files and folders they stand for keep Passenger's icons</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {count, plural, =1 {su icono {icons} no es} one {su icono {icons} no es} many {# de sus iconos {icons} no son} other {# de sus iconos {icons} no son}} un SVG dentro de la extensión (un carácter de una fuente u otro tipo de imagen, que Passenger no dibuja), así que los archivos y carpetas que representan conservan los iconos de Passenger</target>
         <note>Something of a VS Code theme passed over: a file icon theme's file ({file}) defines icons ({count} of them, {icons} the first five by name) that are no SVG.</note>
       </trans-unit>
       <trans-unit id="TooManyNamed">
         <source>gives {member} {count, number} icons, more than the {most, number} Passenger reads</source>
-        <target state="new">gives {member} {count, number} icons, more than the {most, number} Passenger reads</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {count, number} iconos en {member}, más de los {most, number} que lee Passenger</target>
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme gives too many icons by name ({member}: fileNames, fileExtensions, …).</note>
       </trans-unit>
       <trans-unit id="TooManyNamedLight">
         <source>gives light's {member} {count, number} icons, more than the {most, number} Passenger reads</source>
-        <target state="new">gives light's {member} {count, number} icons, more than the {most, number} Passenger reads</target>
+        <target state="translated" state-qualifier="leveraged-mt">da {count, number} iconos en {member} de light, más de los {most, number} que lee Passenger</target>
         <note>Why a VS Code extension's file is refused, said after its name (FileRefused): a file icon theme's light section gives too many icons by name ({member}: fileNames, fileExtensions, …).</note>
       </trans-unit>
       <trans-unit id="UnknownIcons">
         <source>{file}: {count, plural, one {# file or folder names} other {# files or folders name}} an icon it does not define as an SVG, so each keeps Passenger's icon</source>
-        <target state="new">{file}: {count, plural, one {# file or folder names} other {# files or folders name}} an icon it does not define as an SVG, so each keeps Passenger's icon</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {count, plural, one {# archivo o carpeta indica} many {# de archivos o carpetas indican} other {# archivos o carpetas indican}} un icono que no define como SVG, así que cada uno conserva el icono de Passenger</target>
         <note>Something of a VS Code theme passed over: a file icon theme's file ({file}) gives files or folders icons it does not define as SVGs.</note>
       </trans-unit>
       <trans-unit id="UnknownIconsLight">
         <source>{file}: light's {count, plural, one {# file or folder names} other {# files or folders name}} an icon it does not define as an SVG, so each keeps Passenger's icon</source>
-        <target state="new">{file}: light's {count, plural, one {# file or folder names} other {# files or folders name}} an icon it does not define as an SVG, so each keeps Passenger's icon</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: en light, {count, plural, one {# archivo o carpeta indica} many {# de archivos o carpetas indican} other {# archivos o carpetas indican}} un icono que no define como SVG, así que cada uno conserva el icono de Passenger</target>
         <note>Something of a VS Code theme passed over: a file icon theme's light section ({file} its file) gives files or folders icons it does not define as SVGs.</note>
       </trans-unit>
       <trans-unit id="OpenVsxNoList">
         <source>Open VSX answered no list of extensions</source>
-        <target state="new">Open VSX answered no list of extensions</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX no respondió con ninguna lista de extensiones</target>
         <note>Why the theme explorer's search found nothing: Open VSX's answer lists no extensions.</note>
       </trans-unit>
       <trans-unit id="OpenVsxNotJson">
         <source>Open VSX answered what is not JSON: {error}</source>
-        <target state="new">Open VSX answered what is not JSON: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX respondió algo que no es JSON: {error}</target>
         <note>Why Open VSX's answer could not be read; {error} is .NET's own words.</note>
       </trans-unit>
       <trans-unit id="OpenVsxNoExtension">
         <source>Open VSX answered no extension: {error}</source>
-        <target state="new">Open VSX answered no extension: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX no respondió con ninguna extensión: {error}</target>
         <note>Why an extension could not be had from Open VSX; {error} is Open VSX's own words.</note>
       </trans-unit>
       <trans-unit id="OpenVsxNoExtensionNamed">
         <source>Open VSX answered no extension: it names none</source>
-        <target state="new">Open VSX answered no extension: it names none</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX no respondió con ninguna extensión: no indica ninguna</target>
         <note>Why an extension could not be had from Open VSX, where its answer names no error.</note>
       </trans-unit>
       <trans-unit id="FileOf">
         <source>{owner}'s {file}</source>
-        <target state="new">{owner}'s {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} de {owner}</target>
         <note>A file of a theme source or an extension, by whose it is ({owner}: a source, an extension's id) and its path there ({file}).</note>
       </trans-unit>
       <trans-unit id="NoExtensionId">
         <source>{id} is no extension's id (publisher.name)</source>
-        <target state="new">{id} is no extension's id (publisher.name)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{id} no es el id de ninguna extensión (publisher.name)</target>
         <note>Why a VS Code extension could not be had: a theme names it by no id ({id}).</note>
       </trans-unit>
       <trans-unit id="OpenVsxNoVsix">
         <source>Open VSX names no .vsix for {id} {version}</source>
-        <target state="new">Open VSX names no .vsix for {id} {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX no indica ningún .vsix para {id} {version}</target>
         <note>Why a VS Code extension could not be had: Open VSX names no package of it ({id}, at {version}).</note>
       </trans-unit>
       <trans-unit id="OpenVsxHasNo">
         <source>Open VSX has no {path}</source>
-        <target state="new">Open VSX has no {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX no tiene {path}</target>
         <note>Why a file could not be had from Open VSX: it answers 404 for its path ({path}).</note>
       </trans-unit>
       <trans-unit id="AddedFromFile">
         <source>added from a file</source>
-        <target state="new">added from a file</target>
+        <target state="translated" state-qualifier="leveraged-mt">agregado desde un archivo</target>
         <note>Where a theme comes from, shown after its name in Settings' theme list: the person added its file.</note>
       </trans-unit>
       <trans-unit id="ThemesVariableOther">
         <source>{variable} takes a folder, a GitHub repository (owner/name) or an https address, not ''{named}'': {why}</source>
-        <target state="new">{variable} takes a folder, a GitHub repository (owner/name) or an https address, not ''{named}'': {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{variable} toma una carpeta, un repositorio de GitHub (owner/name) o una dirección https, no «{named}»: {why}</target>
         <note>Why Passenger's themes repository could not be read: the environment variable standing in for it ({variable}) names no source ({named}); {why} says why (SourceNamesNone…).</note>
       </trans-unit>
       <trans-unit id="SourceNamesNothing">
         <source>it names nothing: give a folder, a GitHub repository (owner/name) or an https address</source>
-        <target state="new">it names nothing: give a folder, a GitHub repository (owner/name) or an https address</target>
+        <target state="translated" state-qualifier="leveraged-mt">no indica nada: indique una carpeta, un repositorio de GitHub (owner/name) o una dirección https</target>
         <note>Why some words name no theme source (a folder, a GitHub repository or an address): they are empty.</note>
       </trans-unit>
       <trans-unit id="SourceNamesNone">
         <source>''{text}'' is no full path to a folder, no GitHub repository (owner/name) and no https address</source>
-        <target state="new">''{text}'' is no full path to a folder, no GitHub repository (owner/name) and no https address</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{text}» no es la ruta de acceso completa a una carpeta, ni un repositorio de GitHub (owner/name), ni una dirección https</target>
         <note>Why some words name no theme source (a folder, a GitHub repository or an address): {text} is the words as written.</note>
       </trans-unit>
       <trans-unit id="SourceNoAddress">
         <source>''{text}'' is no http or https address</source>
-        <target state="new">''{text}'' is no http or https address</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{text}» no es una dirección http ni https</target>
         <note>Why some words name no theme source (a folder, a GitHub repository or an address): {text} is the words as written, an address of another kind.</note>
       </trans-unit>
       <trans-unit id="SourceAddressCarries">
         <source>{address} carries a query, a fragment or a name and password: a source is the address its files sit under</source>
-        <target state="new">{address} carries a query, a fragment or a name and password: a source is the address its files sit under</target>
+        <target state="translated" state-qualifier="leveraged-mt">{address} lleva una consulta, un fragmento o un nombre y una contraseña: un origen es la dirección bajo la que están sus archivos</target>
         <note>Why some words name no theme source (a folder, a GitHub repository or an address): the address ({address}) carries more than where its files are.</note>
       </trans-unit>
       <trans-unit id="SourceNoRepository">
         <source>{address} is no repository's own address on GitHub (https://github.com/owner/name)</source>
-        <target state="new">{address} is no repository's own address on GitHub (https://github.com/owner/name)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{address} no es la dirección propia de un repositorio en GitHub (https://github.com/owner/name)</target>
         <note>Why some words name no theme source (a folder, a GitHub repository or an address): a GitHub address ({address}) is no repository's.</note>
       </trans-unit>
       <trans-unit id="SourceNotHttps">
         <source>{address} is not https: themes are read from https addresses, and from http on this machine alone</source>
-        <target state="new">{address} is not https: themes are read from https addresses, and from http on this machine alone</target>
+        <target state="translated" state-qualifier="leveraged-mt">{address} no es https: los temas se leen de direcciones https, y de http solo en este equipo</target>
         <note>Why some words name no theme source (a folder, a GitHub repository or an address): an http address ({address}) of another machine.</note>
       </trans-unit>
       <trans-unit id="NamedFrom">
         <source>{name} ({source})</source>
-        <target state="new">{name} ({source})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({source})</target>
         <note>A theme or code colour scheme by its name and where it comes from ({source}: a repository, a folder, added from a file, Open VSX).</note>
       </trans-unit>
       <trans-unit id="KeptWhere">
         <source>{source} is read where Passenger keeps it</source>
-        <target state="new">{source} is read where Passenger keeps it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{source} se lee donde Passenger lo guarda</target>
         <note>Why a file of a theme source could not be read: the source ({source}: Passenger's own, added from a file, Open VSX) is no folder or address.</note>
       </trans-unit>
       <trans-unit id="RepositoryLacks">
         <source>{source} has no {path} at its default branch, or is no public repository ({address} answers 404)</source>
-        <target state="new">{source} has no {path} at its default branch, or is no public repository ({address} answers 404)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{source} no tiene {path} en su rama predeterminada, o no es un repositorio público ({address} responde 404)</target>
         <note>Why a file of a theme source on GitHub could not be read: {source} names the repository, {path} the file, {address} where it was asked.</note>
       </trans-unit>
       <trans-unit id="AddressLacks">
         <source>{source} has no {path} ({address} answers 404)</source>
-        <target state="new">{source} has no {path} ({address} answers 404)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{source} no tiene {path} ({address} responde 404)</target>
         <note>Why a file of a theme source at an address could not be read: {source} names the source, {path} the file, {address} where it was asked.</note>
       </trans-unit>
       <trans-unit id="NotInside">
         <source>{path} is not inside {folder}</source>
-        <target state="new">{path} is not inside {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} no está dentro de {folder}</target>
         <note>Why a file of a theme in a folder could not be read: its path ({path}) leads out of the folder ({folder}).</note>
       </trans-unit>
       <trans-unit id="NoFolderHere">
         <source>{folder} is no folder here</source>
-        <target state="new">{folder} is no folder here</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} no es ninguna carpeta aquí</target>
         <note>Why a theme source's folder could not be read: it is not there.</note>
       </trans-unit>
       <trans-unit id="FolderLacks">
         <source>{folder} has no {path}</source>
-        <target state="new">{folder} has no {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} no tiene {path}</target>
         <note>Why a file of a theme in a folder could not be read: the folder ({folder}) has none of its path ({path}).</note>
       </trans-unit>
       <trans-unit id="FileTooLargeToRead">
         <source>{file} is {size}, more than the {most} it may hold</source>
-        <target state="new">{file} is {size}, more than the {most} it may hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ocupa {size}, más de los {most} que puede ocupar</target>
         <note>Why a theme's file could not be read: it is too large; {size} its size, {most} the most it may hold.</note>
       </trans-unit>
       <trans-unit id="FilePastMost">
         <source>{file} is more than the {most} it may hold</source>
-        <target state="new">{file} is more than the {most} it may hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ocupa más de los {most} que puede ocupar</target>
         <note>Why a theme's file could not be read: it grew too large as it was read.</note>
       </trans-unit>
       <trans-unit id="NoFile">
         <source>{file} is no file</source>
-        <target state="new">{file} is no file</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no es ningún archivo</target>
         <note>Why a file the person named as a theme could not be read: its path names no file.</note>
       </trans-unit>
       <trans-unit id="NotKept">
         <source>{name} could not be kept in {folder}: {error}</source>
-        <target state="new">{name} could not be kept in {folder}: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo guardar {name} en {folder}: {error}</target>
         <note>Why a theme could not be kept for later starts: {name} names it, {folder} where it is kept, {error} the system's own words.</note>
       </trans-unit>
       <trans-unit id="BaseNotKept">
         <source>{name}'s VS Code theme is not kept here ({path})</source>
-        <target state="new">{name}'s VS Code theme is not kept here ({path})</target>
+        <target state="translated" state-qualifier="leveraged-mt">El tema de VS Code de {name} no se guarda aquí ({path})</target>
         <note>Why a kept theme's VS Code theme could not be read: a file of it ({path}) is not kept beside the theme ({name}).</note>
       </trans-unit>
       <trans-unit id="KeptTooLarge">
         <source>the kept {file} is {size}, more than the {most} a theme file may hold</source>
-        <target state="new">the kept {file} is {size}, more than the {most} a theme file may hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">el {file} guardado ocupa {size}, más de los {most} que puede ocupar un archivo de tema</target>
         <note>Why a kept theme's file could not be read: it is too large.</note>
       </trans-unit>
       <trans-unit id="KeptUnread">
         <source>the kept {file} could not be read: {error}</source>
-        <target state="new">the kept {file} could not be read: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">no se pudo leer el {file} guardado: {error}</target>
         <note>Why a kept theme's file could not be read; {error} is the system's own words.</note>
       </trans-unit>
       <trans-unit id="BaseNamesOutside">
         <source>{name}'s VS Code theme names {path}, outside its extension</source>
-        <target state="new">{name}'s VS Code theme names {path}, outside its extension</target>
+        <target state="translated" state-qualifier="leveraged-mt">El tema de VS Code de {name} indica {path}, fuera de su extensión</target>
         <note>Why a theme's VS Code theme could not be kept: one of its files ({path}) lies outside its extension.</note>
       </trans-unit>
       <trans-unit id="BaseNotKeptIn">
         <source>{name}'s VS Code theme could not be kept in {folder}: {error}</source>
-        <target state="new">{name}'s VS Code theme could not be kept in {folder}: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo guardar el tema de VS Code de {name} en {folder}: {error}</target>
         <note>Why a theme's VS Code theme could not be kept; {error} is the system's own words.</note>
       </trans-unit>
       <trans-unit id="BesideNotFetched">
         <source>{file} is a file beside its theme's, fetched with it rather than from Open VSX</source>
-        <target state="new">{file} is a file beside its theme's, fetched with it rather than from Open VSX</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} es un archivo junto al de su tema, que se obtiene con él y no de Open VSX</target>
         <note>Why a VS Code theme a theme names is not fetched from Open VSX: it names it as a file beside its own ({file}).</note>
       </trans-unit>
       <trans-unit id="NotFromOpenVsx">
         <source>{id} could not be had from Open VSX: {why}</source>
-        <target state="new">{id} could not be had from Open VSX: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo obtener {id} de Open VSX: {why}</target>
         <note>Why a VS Code extension ({id}) could not be had from Open VSX; {why} says why.</note>
       </trans-unit>
       <trans-unit id="ExtensionThemeRefused">
         <source>{id} {version}'s {theme} is refused: {why}</source>
-        <target state="new">{id} {version}'s {theme} is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó {theme} de {id} {version}: {why}</target>
         <note>Why a VS Code colour theme ({theme}, its label) of an extension ({id} at {version}) is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="ExtensionIconThemeRefused">
         <source>{id} {version}'s file icon theme {theme} is refused: {why}</source>
-        <target state="new">{id} {version}'s file icon theme {theme} is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó el tema de iconos de archivo {theme} de {id} {version}: {why}</target>
         <note>Why a VS Code file icon theme ({theme}, its label) of an extension ({id} at {version}) is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="BaseFileUnread">
         <source>{theme}'s VS Code theme {file} could not be read: {why}</source>
-        <target state="new">{theme}'s VS Code theme {file} could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer el tema de VS Code {file} de {theme}: {why}</target>
         <note>Why the VS Code theme a theme ({theme}) names as a file beside it ({file}) could not be read; {why} says why.</note>
       </trans-unit>
       <trans-unit id="NoSuchFile">
         <source>no {path}</source>
-        <target state="new">no {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">no existe {path}</target>
         <note>Why a file a VS Code theme includes could not be read: there is none of its path ({path}).</note>
       </trans-unit>
       <trans-unit id="BaseRefused">
         <source>{theme}'s VS Code theme is refused: {why}</source>
-        <target state="new">{theme}'s VS Code theme is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó el tema de VS Code de {theme}: {why}</target>
         <note>Why the VS Code theme a theme ({theme}) names beside it is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="IconThemeFileUnread">
         <source>{theme}'s file icon theme {file} could not be read: {why}</source>
-        <target state="new">{theme}'s file icon theme {file} could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer el tema de iconos de archivo {file} de {theme}: {why}</target>
         <note>Why the VS Code file icon theme a theme ({theme}) names as a file beside it ({file}) could not be read; {why} says why.</note>
       </trans-unit>
       <trans-unit id="IconThemeRefused">
         <source>{theme}'s file icon theme is refused: {why}</source>
-        <target state="new">{theme}'s file icon theme is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó el tema de iconos de archivo de {theme}: {why}</target>
         <note>Why the VS Code file icon theme a theme ({theme}) names beside it is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="BaseNotCarriedWhole">
         <source>{theme}'s base {base} is no theme Passenger carries whole</source>
-        <target state="new">{theme}'s base {base} is no theme Passenger carries whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">La base {base} de {theme} no es ningún tema que Passenger incluya completo</target>
         <note>Why a theme is refused: the carried theme it is laid over ({base}) is not carried, or is laid over another.</note>
       </trans-unit>
       <trans-unit id="BaseNotRefreshed">
         <source>{name}'s VS Code theme could not be refreshed: {why}</source>
-        <target state="new">{name}'s VS Code theme could not be refreshed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo actualizar el tema de VS Code de {name}: {why}</target>
         <note>Why a theme's VS Code theme could not be taken anew from Open VSX; {why} says why.</note>
       </trans-unit>
       <trans-unit id="IconThemeNotRefreshed">
         <source>{name}'s file icon theme could not be refreshed: {why}</source>
-        <target state="new">{name}'s file icon theme could not be refreshed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo actualizar el tema de iconos de archivo de {name}: {why}</target>
         <note>Why a theme's VS Code file icon theme could not be taken anew from Open VSX; {why} says why.</note>
       </trans-unit>
       <trans-unit id="NoSourceNamed">
         <source>{source} names no folder, repository or address a {kind, select, scheme {code colour scheme} other {theme}} comes from</source>
-        <target state="new">{source} names no folder, repository or address a {kind, select, scheme {code colour scheme} other {theme}} comes from</target>
+        <target state="translated" state-qualifier="leveraged-mt">{source} no indica ninguna carpeta, repositorio ni dirección de la que provenga {kind, select, scheme {una combinación de colores del código} other {un tema}}</target>
         <note>Why a theme or code colour scheme ({kind}) could not be taken: where settings say it comes from ({source}) is no theme source.</note>
       </trans-unit>
       <trans-unit id="SourceListsNone">
         <source>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name}</source>
-        <target state="new">{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{source} no incluye {kind, select, scheme {ninguna combinación de colores del código} other {ningún tema}} con el nombre {name}</target>
         <note>Why a theme or code colour scheme ({kind}) could not be taken: its source ({source}) lists none of its name.</note>
       </trans-unit>
       <trans-unit id="SourceListsOthers">
         <source>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name}; it lists {listed}</source>
-        <target state="new">{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name}; it lists {listed}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{source} no incluye {kind, select, scheme {ninguna combinación de colores del código} other {ningún tema}} con el nombre {name}; incluye {listed}</target>
         <note>Why a theme or code colour scheme ({kind}) could not be taken: its source ({source}) lists none of its name; {listed} lists those it does.</note>
       </trans-unit>
       <trans-unit id="ComesFromNowhere">
         <source>{name} comes from {source}, which names no folder, repository or address</source>
-        <target state="new">{name} comes from {source}, which names no folder, repository or address</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} proviene de {source}, que no indica ninguna carpeta, repositorio ni dirección</target>
         <note>Why a chosen theme is not drawn: where settings say it comes from ({source}) is no theme source.</note>
       </trans-unit>
       <trans-unit id="HoldsOther">
         <source>{file} holds {held}, not {name}</source>
-        <target state="new">{file} holds {held}, not {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} contiene {held}, no {name}</target>
         <note>Why a chosen theme is not drawn: its kept file ({file}) holds another theme ({held}).</note>
       </trans-unit>
       <trans-unit id="ThemeRefused">
         <source>{name} is refused: {why}</source>
-        <target state="new">{name} is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó {name}: {why}</target>
         <note>Why a chosen theme is not drawn; {why} says why.</note>
       </trans-unit>
       <trans-unit id="LabelOfExtension">
         <source>{label} ({id})</source>
-        <target state="new">{label} ({id})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label} ({id})</target>
         <note>A VS Code theme a theme names: its label, then its extension's Open VSX id.</note>
       </trans-unit>
       <trans-unit id="BaseOfRefused">
         <source>{name}'s VS Code theme {base} is refused: {why}</source>
-        <target state="new">{name}'s VS Code theme {base} is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó el tema de VS Code {base} de {name}: {why}</target>
         <note>Why a chosen theme is not drawn: the VS Code theme it is laid over ({base}: its file, or its label and extension) is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="IconThemeOfRefused">
         <source>{name}'s file icon theme {iconTheme} is refused: {why}</source>
-        <target state="new">{name}'s file icon theme {iconTheme} is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó el tema de iconos de archivo {iconTheme} de {name}: {why}</target>
         <note>Why a chosen theme is not drawn: its VS Code file icon theme ({iconTheme}: its file, or its label and extension) is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="NoLongerKeptChoose">
         <source>{name} is no longer kept: choose it again from VS Code themes in {place}</source>
-        <target state="new">{name} is no longer kept: choose it again from VS Code themes in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ya no se guarda: vuelva a elegirlo entre los temas de VS Code en {place}</target>
         <note>Why a chosen VS Code theme is not drawn: its kept copy is gone; {place} is where Settings chooses one (Appearance).</note>
       </trans-unit>
       <trans-unit id="NoLongerKeptAdd">
         <source>{name} is no longer kept: add its file again in {place}</source>
-        <target state="new">{name} is no longer kept: add its file again in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ya no se guarda: vuelva a agregar su archivo en {place}</target>
         <note>Why a theme added from a file is not drawn: its kept copy is gone; {place} is where Settings adds one (Appearance).</note>
       </trans-unit>
       <trans-unit id="NotFetched">
         <source>{name} could not be fetched from {source}: {why}</source>
-        <target state="new">{name} could not be fetched from {source}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo obtener {name} de {source}: {why}</target>
         <note>Why a chosen theme could not be fetched from its source; {why} says why.</note>
       </trans-unit>
       <trans-unit id="SourceListsNoneWhole">
         <source>{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name} that reads whole</source>
-        <target state="new">{source} lists no {kind, select, scheme {code colour scheme} other {theme}} named {name} that reads whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">{source} no incluye {kind, select, scheme {ninguna combinación de colores del código} other {ningún tema}} con el nombre {name} que se pueda leer entero</target>
         <note>Why a chosen theme or code colour scheme ({kind}) could not be fetched: its source lists none of its name that reads.</note>
       </trans-unit>
       <trans-unit id="OwnShowsMeanwhile">
         <source>{why}. {kind, select, scheme {the theme's own colours for the code} other {Passenger's own theme}} shows in its place until it can be</source>
-        <target state="new">{why}. {kind, select, scheme {the theme's own colours for the code} other {Passenger's own theme}} shows in its place until it can be</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. {kind, select, scheme {Hasta entonces se muestran en su lugar los colores propios del tema para el código} other {Hasta entonces se muestra en su lugar el tema propio de Passenger}}</target>
         <note>The status bar's words where a chosen theme or code colour scheme ({kind}) cannot be drawn; {why} says why, as a sentence of its own.</note>
       </trans-unit>
       <trans-unit id="OwnShowsWhileFetched">
         <source>{name} is being fetched from {source}, chosen before; {kind, select, scheme {the theme's own colours for the code} other {Passenger's own theme}} shows until it comes</source>
-        <target state="new">{name} is being fetched from {source}, chosen before; {kind, select, scheme {the theme's own colours for the code} other {Passenger's own theme}} shows until it comes</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se está obteniendo de {source}, elegido antes; {kind, select, scheme {se muestran los colores propios del tema para el código} other {se muestra el tema propio de Passenger}} hasta que llegue</target>
         <note>The status bar's words while a theme or code colour scheme ({kind}) chosen before is fetched from its source.</note>
       </trans-unit>
       <trans-unit id="SystemFont">
         <source>System font</source>
-        <target state="new">System font</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fuente del sistema</target>
         <note>The window's typeface Settings offers as the system's own, where the system hides its family's name.</note>
       </trans-unit>
       <trans-unit id="SystemFontOf">
         <source>System font ({family})</source>
-        <target state="new">System font ({family})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fuente del sistema ({family})</target>
         <note>The window's typeface Settings offers as the system's own, with its family's name.</note>
       </trans-unit>
       <trans-unit id="AddedFileRefused">
         <source>{file} is refused: {why}</source>
-        <target state="new">{file} is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó {file}: {why}</target>
         <note>Why a file the person added as a theme (Settings' Add from File) is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="VsixNoColourTheme">
         <source>{file} contributes no colour theme</source>
-        <target state="new">{file} contributes no colour theme</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no aporta ningún tema de colores</target>
         <note>Why a .vsix the person added as a theme is refused: its extension contributes no colour theme.</note>
       </trans-unit>
       <trans-unit id="VsixThemeRefused">
         <source>{label} in {file} is refused: {why}</source>
-        <target state="new">{label} in {file} is refused: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se rechazó {label} de {file}: {why}</target>
         <note>Why a colour theme ({label}) of a .vsix the person added ({file}) is refused; {why} says why.</note>
       </trans-unit>
       <trans-unit id="PageUp">
         <source>Page up</source>
-        <target state="new">Page up</target>
+        <target state="translated" state-qualifier="leveraged-mt">Página arriba</target>
         <note>The accessible name of a vertical scroll bar's track above its thumb, a press on which scrolls up a page.</note>
       </trans-unit>
       <trans-unit id="PageDown">
         <source>Page down</source>
-        <target state="new">Page down</target>
+        <target state="translated" state-qualifier="leveraged-mt">Página abajo</target>
         <note>The accessible name of a vertical scroll bar's track below its thumb, a press on which scrolls down a page.</note>
       </trans-unit>
       <trans-unit id="PageLeft">
         <source>Page left</source>
-        <target state="new">Page left</target>
+        <target state="translated" state-qualifier="leveraged-mt">Página a la izquierda</target>
         <note>The accessible name of a horizontal scroll bar's track before its thumb, a press on which scrolls left a page.</note>
       </trans-unit>
       <trans-unit id="PageRight">
         <source>Page right</source>
-        <target state="new">Page right</target>
+        <target state="translated" state-qualifier="leveraged-mt">Página a la derecha</target>
         <note>The accessible name of a horizontal scroll bar's track after its thumb, a press on which scrolls right a page.</note>
       </trans-unit>
     </body>
