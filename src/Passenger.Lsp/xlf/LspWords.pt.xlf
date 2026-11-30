@@ -49,7 +49,7 @@
       </trans-unit>
       <trans-unit id="ServerCancelled">
         <source>the language server canceled it</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">o servidor de linguagem cancelou a solicitação</target>
+        <target state="translated" state-qualifier="leveraged-mt">o servidor de linguagem cancelou a solicitação</target>
         <note>Why the C# language server could not answer, as a clause after what failed ("Find Usages failed: …"); the server cancelled the request itself, as the code changed.</note>
       </trans-unit>
       <trans-unit id="StoppedResponding">

@@ -274,7 +274,7 @@
       </trans-unit>
       <trans-unit id="Colour">
         <source>Color</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Cor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cor</target>
         <note>What a screen reader is told of the colour picker.</note>
       </trans-unit>
       <trans-unit id="PhoneTurned">

@@ -1609,7 +1609,7 @@ Salvar as alterações e marcar o conflito como resolvido mesmo assim?</target>
       </trans-unit>
       <trans-unit id="AskCancelled">
         <source>{asks} was canceled</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Cancelado: {asks}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cancelado: {asks}</target>
         <note>Git's question cancelled; {asks} says what it asked for (the login to github.com).</note>
       </trans-unit>
       <trans-unit id="UrlNeeded">
@@ -1764,7 +1764,7 @@ Salvar as alterações e marcar o conflito como resolvido mesmo assim?</target>
       </trans-unit>
       <trans-unit id="FetchesNow">
         <source>Fetches its branches now: they come under Remote | {name} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Efetua fetch dos branches dele agora: eles aparecem em Remoto › {name} nos branches do log do Git, e nada seu muda.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Efetua fetch dos branches dele agora: eles aparecem em Remoto | {name} nos branches do log do Git, e nada seu muda.</target>
         <note>Add Remote's preview, fetching.</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
@@ -2084,7 +2084,7 @@ Salvar as alterações e marcar o conflito como resolvido mesmo assim?</target>
       </trans-unit>
       <trans-unit id="NoKeyToSign">
         <source>No key is set up to sign with: Git | {setUp} sets one up</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Nenhuma chave está configurada para assinar: Git › {setUp} configura uma</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma chave está configurada para assinar: Git | {setUp} configura uma</target>
         <note>Why New Tag's Sign is greyed; {setUp} names the action that sets one up.</note>
       </trans-unit>
       <trans-unit id="KeepInRepository">

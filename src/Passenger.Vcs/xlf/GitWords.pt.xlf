@@ -929,7 +929,7 @@
       </trans-unit>
       <trans-unit id="AttrLanguage">
         <source>The language GitHub colors and counts the file as, by Linguist's name for it.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">A linguagem pela qual o GitHub colore e conta o arquivo, pelo nome que o Linguist dá a ela.</target>
+        <target state="translated" state-qualifier="leveraged-mt">A linguagem pela qual o GitHub colore e conta o arquivo, pelo nome que o Linguist dá a ela.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-language).</note>
       </trans-unit>
       <trans-unit id="EolTakes">

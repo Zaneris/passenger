@@ -323,12 +323,12 @@ Segue o arquivo escolhido na Janela de Commit; fixe a guia ou edite nela para ma
       </trans-unit>
       <trans-unit id="NotesShownAgain">
         <source>Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Em Ajuda, Novidades mostra estas notas novamente.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ajuda | Novidades mostra estas notas novamente.</target>
         <note>Under the title of the release notes shown after an update.</note>
       </trans-unit>
       <trans-unit id="NotesFollow">
         <source>{versions} notes follow. Help | What's New shows these notes again.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Seguem as notas {versions}. Em Ajuda, Novidades mostra estas notas novamente.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seguem as notas {versions}. Ajuda | Novidades mostra estas notas novamente.</target>
         <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</note>
       </trans-unit>
       <trans-unit id="VersionsOwn">
