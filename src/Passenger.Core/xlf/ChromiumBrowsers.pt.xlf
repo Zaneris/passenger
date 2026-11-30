@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="NoneNamedThere">
         <source>{where} names {program} as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)</source>
-        <target state="new">{where} names {program} as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} indica {program} como o navegador para a depuração, e não há nenhum programa ali: indique um navegador Chromium que exista ou instale o Google Chrome (google.com/chrome) ou o Microsoft Edge (microsoft.com/edge)</target>
         <note>Why a web app's code in the browser cannot be debugged: the browser a setting names is not there; {where} the setting's place ("Settings | Run"), {program} the path it names; the browsers' names and addresses stay as written.</note>
       </trans-unit>
       <trans-unit id="NoneFound">
         <source>No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge), or name one in {where}</source>
-        <target state="new">No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge), or name one in {where}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum navegador Chromium (Chrome, Edge, Chromium ou Brave) foi encontrado para a depuração: instale o Google Chrome (google.com/chrome) ou o Microsoft Edge (microsoft.com/edge), ou indique um em {where}</target>
         <note>Why a web app's code in the browser cannot be debugged: no browser was found; {where} the setting's place ("Settings | Run"); the browsers' names and addresses stay as written.</note>
       </trans-unit>
       <trans-unit id="SandboxRefused">
         <source>{browser} ({program}) ended as it started: the system refused it its sandbox ("No usable sandbox!"), as Ubuntu 23.10 and later do for a Chromium browser with no AppArmor profile of its own. Install Google Chrome or Microsoft Edge from their own packages (google.com/chrome, microsoft.com/edge), which carry their profile, or give this browser an AppArmor profile that allows it user namespaces: {page}</source>
-        <target state="new">{browser} ({program}) ended as it started: the system refused it its sandbox ("No usable sandbox!"), as Ubuntu 23.10 and later do for a Chromium browser with no AppArmor profile of its own. Install Google Chrome or Microsoft Edge from their own packages (google.com/chrome, microsoft.com/edge), which carry their profile, or give this browser an AppArmor profile that allows it user namespaces: {page}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser} ({program}) foi encerrado ao iniciar: o sistema negou a ele o sandbox (“No usable sandbox!”), como o Ubuntu 23.10 e posteriores fazem com um navegador Chromium sem um perfil do AppArmor próprio. Instale o Google Chrome ou o Microsoft Edge pelos pacotes deles (google.com/chrome, microsoft.com/edge), que trazem o perfil, ou dê a este navegador um perfil do AppArmor que permita a ele usar namespaces de usuário: {page}</target>
         <note>Why a browser started for debugging ended at once on Linux; {browser} its name, {program} its path, {page} the address of Chromium's page on it; "No usable sandbox!" is the browser's own words, AppArmor a name.</note>
       </trans-unit>
     </body>

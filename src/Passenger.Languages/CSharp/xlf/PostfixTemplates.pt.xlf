@@ -54,7 +54,7 @@
       </trans-unit>
       <trans-unit id="ThrowsExpression">
         <source>Throws expression of 'Exception' type</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lança a expressão do tipo “Exception”</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gera a expressão do tipo “Exception”</target>
         <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: throw expr;.</note>
       </trans-unit>
       <trans-unit id="WrapsUsing">
