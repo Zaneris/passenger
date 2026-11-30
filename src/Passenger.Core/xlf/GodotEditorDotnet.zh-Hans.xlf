@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../GodotEditorDotnet.resx">
+    <body>
+      <trans-unit id="EditorOfVersion">
+        <source>Godot {version}'s editor</source>
+        <target state="new">Godot {version}'s editor</target>
+        <note>Godot's editor named by its version ("4.7.2"), as a sentence about its builds begins.</note>
+      </trans-unit>
+      <trans-unit id="EditorUnversioned">
+        <source>Godot's editor</source>
+        <target state="new">Godot's editor</target>
+        <note>Godot's editor whose version is not known, as a sentence about its builds begins.</note>
+      </trans-unit>
+      <trans-unit id="BuildsNone">
+        <source>{editor} builds no C# here: it runs on .NET {on} of {runsOn} but builds with {builder}, which has no released .NET {on} SDK, so it takes the PATH's SDK {pathSdk} through the Microsoft.Build.Locator {locator} it carries, which names a .NET {unseparated} SDK's folders without their separator, and every build finds no Microsoft.NET.Sdk: install the .NET {sdk} SDK into {root} (Microsoft's installer puts it there)</source>
+        <target state="new">{editor} builds no C# here: it runs on .NET {on} of {runsOn} but builds with {builder}, which has no released .NET {on} SDK, so it takes the PATH's SDK {pathSdk} through the Microsoft.Build.Locator {locator} it carries, which names a .NET {unseparated} SDK's folders without their separator, and every build finds no Microsoft.NET.Sdk: install the .NET {sdk} SDK into {root} (Microsoft's installer puts it there)</target>
+        <note>Why Godot's editor builds no C# game on this Mac, and the fix; {editor} the editor ("Godot 4.7.2's editor"), {on} the .NET major it runs on and {runsOn} that installation's folder, {builder} the dotnet it builds with, {pathSdk} the PATH's SDK, {locator} Microsoft.Build.Locator's version, {unseparated} the first .NET major whose SDK is misread, {sdk} the .NET major to install and {root} where.</note>
+      </trans-unit>
+      <trans-unit id="BuildsNoneOrTarget">
+        <source>{editor} builds no C# here: it runs on .NET {on} of {runsOn} but builds with {builder}, which has no released .NET {on} SDK, so it takes the PATH's SDK {pathSdk} through the Microsoft.Build.Locator {locator} it carries, which names a .NET {unseparated} SDK's folders without their separator, and every build finds no Microsoft.NET.Sdk: install the .NET {sdk} SDK into {root} (Microsoft's installer puts it there), or target the game at {framework}, which it then runs on from there</source>
+        <target state="new">{editor} builds no C# here: it runs on .NET {on} of {runsOn} but builds with {builder}, which has no released .NET {on} SDK, so it takes the PATH's SDK {pathSdk} through the Microsoft.Build.Locator {locator} it carries, which names a .NET {unseparated} SDK's folders without their separator, and every build finds no Microsoft.NET.Sdk: install the .NET {sdk} SDK into {root} (Microsoft's installer puts it there), or target the game at {framework}, which it then runs on from there</target>
+        <note>Why Godot's editor builds no C# game on this Mac, and the fixes; {editor} the editor ("Godot 4.7.2's editor"), {on} the .NET major it runs on and {runsOn} that installation's folder, {builder} the dotnet it builds with, {pathSdk} the PATH's SDK, {locator} Microsoft.Build.Locator's version, {unseparated} the first .NET major whose SDK is misread, {sdk} the .NET major to install and {root} where, {framework} the older framework the game may target ("net10.0").</note>
+      </trans-unit>
+      <trans-unit id="RunsNone">
+        <source>{editor} runs no C# of the game here: it runs on .NET {on} of {runsOn}, older than the .NET {game} the game targets, and builds with {builder}: install the .NET {sdk} SDK into {root} (Microsoft's installer puts it there)</source>
+        <target state="new">{editor} runs no C# of the game here: it runs on .NET {on} of {runsOn}, older than the .NET {game} the game targets, and builds with {builder}: install the .NET {sdk} SDK into {root} (Microsoft's installer puts it there)</target>
+        <note>Why Godot's editor runs no C# of the game on this Mac, and the fix; {editor} the editor ("Godot 4.7.2's editor"), {on} the .NET major it runs on and {runsOn} that installation's folder, {game} the .NET major the game targets, {builder} the dotnet it builds with, {sdk} the .NET major to install and {root} where.</note>
+      </trans-unit>
+      <trans-unit id="RunsNoneOrTarget">
+        <source>{editor} runs no C# of the game here: it runs on .NET {on} of {runsOn}, older than the .NET {game} the game targets, and builds with {builder}: install the .NET {sdk} SDK into {root} (Microsoft's installer puts it there), or target the game at {framework}, which it then runs on from there</source>
+        <target state="new">{editor} runs no C# of the game here: it runs on .NET {on} of {runsOn}, older than the .NET {game} the game targets, and builds with {builder}: install the .NET {sdk} SDK into {root} (Microsoft's installer puts it there), or target the game at {framework}, which it then runs on from there</target>
+        <note>Why Godot's editor runs no C# of the game on this Mac, and the fixes; {editor} the editor ("Godot 4.7.2's editor"), {on} the .NET major it runs on and {runsOn} that installation's folder, {game} the .NET major the game targets, {builder} the dotnet it builds with, {sdk} the .NET major to install and {root} where, {framework} the older framework the game may target ("net10.0").</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

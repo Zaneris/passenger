@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../XamlWords.resx">
+    <body>
+      <trans-unit id="StartingPreviewer">
+        <source>Starting the previewer…</source>
+        <target state="new">Starting the previewer…</target>
+        <note>A XAML file's preview while its previewer starts.</note>
+      </trans-unit>
+      <trans-unit id="StartingPreviewerOn">
+        <source>Starting the previewer on {assembly}…</source>
+        <target state="new">Starting the previewer on {assembly}…</target>
+        <note>A XAML file's preview while its previewer starts on the project's build; {assembly} is its file.</note>
+      </trans-unit>
+      <trans-unit id="Copying">
+        <source>Copying {assembly}'s build for the previewer…</source>
+        <target state="new">Copying {assembly}'s build for the previewer…</target>
+        <note>A preview while the project's build is copied for its previewer; {assembly} is the build's file.</note>
+      </trans-unit>
+      <trans-unit id="CopyFailed">
+        <source>The previewer could not copy the build: {why}</source>
+        <target state="new">The previewer could not copy the build: {why}</target>
+        <note>A preview whose project's build could not be copied; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStart">
+        <source>The previewer could not start: {why}</source>
+        <target state="new">The previewer could not start: {why}</target>
+        <note>A preview whose previewer could not start; {why} is the system's words or why not.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionFailed">
+        <source>The previewer's connection failed: {why}</source>
+        <target state="new">The previewer's connection failed: {why}</target>
+        <note>A preview whose previewer's connection failed; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerEnded">
+        <source>The previewer ended with {how}: {last}</source>
+        <target state="new">The previewer ended with {how}: {last}</target>
+        <note>A preview whose previewer ended by itself; {how} is its exit code in words, {last} the last it said.</note>
+      </trans-unit>
+      <trans-unit id="SaidNothing">
+        <source>it said nothing</source>
+        <target state="new">it said nothing</target>
+        <note>What a previewer or designer that ended said last, where it said nothing.</note>
+      </trans-unit>
+      <trans-unit id="Live">
+        <source>Live</source>
+        <target state="new">Live</target>
+        <note>A preview while its previewer draws the XAML as it stands.</note>
+      </trans-unit>
+      <trans-unit id="LiveNoted">
+        <source>Live. {notes}</source>
+        <target state="new">Live. {notes}</target>
+        <note>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</note>
+      </trans-unit>
+      <trans-unit id="NotLoaded">
+        <source>The XAML did not load</source>
+        <target state="new">The XAML did not load</target>
+        <note>A preview whose previewer could not load the XAML as it stands.</note>
+      </trans-unit>
+      <trans-unit id="NothingToDraw">
+        <source>Nothing to draw</source>
+        <target state="new">Nothing to draw</target>
+        <note>A preview or design whose previewer drew nothing.</note>
+      </trans-unit>
+      <trans-unit id="EmptyRoot">
+        <source>Nothing to draw: the root is 0 × 0 (hidden, or sized to content with none and no d:DesignWidth and d:DesignHeight)</source>
+        <target state="new">Nothing to draw: the root is 0 × 0 (hidden, or sized to content with none and no d:DesignWidth and d:DesignHeight)</target>
+        <note>An Avalonia preview whose root has no size.</note>
+      </trans-unit>
+      <trans-unit id="AtLine">
+        <source>{message} (line {line})</source>
+        <target state="new">{message} (line {line})</target>
+        <note>What a previewer said of the XAML, at the line it names; {line} counts from one.</note>
+      </trans-unit>
+      <trans-unit id="AtLineColumn">
+        <source>{message} (line {line}, column {column})</source>
+        <target state="new">{message} (line {line}, column {column})</target>
+        <note>What a previewer said of the XAML, at the line and column it names; both count from one.</note>
+      </trans-unit>
+      <trans-unit id="PreviewsFor">
+        <source>Previews are for the XAML of an Avalonia, WPF or .NET MAUI project</source>
+        <target state="new">Previews are for the XAML of an Avalonia, WPF or .NET MAUI project</target>
+        <note>A XAML file's preview where the file is of no project a previewer draws.</note>
+      </trans-unit>
+      <trans-unit id="WaitsForBuild">
+        <source>The previewer waits for the build to end…</source>
+        <target state="new">The previewer waits for the build to end…</target>
+        <note>A preview while a build writes the project's output.</note>
+      </trans-unit>
+      <trans-unit id="WpfOnWindows">
+        <source>WPF XAML previews only on Windows, where WPF draws</source>
+        <target state="new">WPF XAML previews only on Windows, where WPF draws</target>
+        <note>A WPF file's preview off Windows.</note>
+      </trans-unit>
+      <trans-unit id="WinUINoPreview">
+        <source>WinUI draws XAML only inside its running app, so it has no preview: run the app and see it in the Live Visual Tree</source>
+        <target state="new">WinUI draws XAML only inside its running app, so it has no preview: run the app and see it in the Live Visual Tree</target>
+        <note>A WinUI file's preview, offering Run.</note>
+      </trans-unit>
+      <trans-unit id="NoPreview">
+        <source>{dialect} XAML has no preview</source>
+        <target state="new">{dialect} XAML has no preview</target>
+        <note>A preview of a XAML dialect no previewer draws; {dialect} names it.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerRests">
+        <source>The previewer rests while the preview is hidden</source>
+        <target state="new">The previewer rests while the preview is hidden</target>
+        <note>A preview while it is hidden.</note>
+      </trans-unit>
+      <trans-unit id="BuildRunning">
+        <source>Build {program}, which runs {project}, to preview its XAML: the previewer draws it in that program's last build</source>
+        <target state="new">Build {program}, which runs {project}, to preview its XAML: the previewer draws it in that program's last build</target>
+        <note>A library's preview while the program that runs it has no build; both are projects' names.</note>
+      </trans-unit>
+      <trans-unit id="BuildForFramework">
+        <source>Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</source>
+        <target state="new">Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</target>
+        <note>A multi-targeted project's preview while the framework chosen has no build.</note>
+      </trans-unit>
+      <trans-unit id="BuildToPreview">
+        <source>Build {project} to preview its XAML: the previewer draws its last build</source>
+        <target state="new">Build {project} to preview its XAML: the previewer draws its last build</target>
+        <note>A preview while the project has no build.</note>
+      </trans-unit>
+      <trans-unit id="NotRestoredAvalonia">
+        <source>{project}'s restore ({assets}) names no Avalonia package in the package cache: restore {project}, then build it</source>
+        <target state="new">{project}'s restore ({assets}) names no Avalonia package in the package cache: restore {project}, then build it</target>
+        <note>An Avalonia preview whose project's restore names no Avalonia package; {assets} is its assets file.</note>
+      </trans-unit>
+      <trans-unit id="NotRestored">
+        <source>{project} has not been restored (no project.assets.json): build it to preview its XAML</source>
+        <target state="new">{project} has not been restored (no project.assets.json): build it to preview its XAML</target>
+        <note>An Avalonia preview whose project was never restored.</note>
+      </trans-unit>
+      <trans-unit id="NoHostApp">
+        <source>No previewer for {framework} in {tools} (it has {found}): designer/Avalonia.Designer.HostApp.dll is looked for in each</source>
+        <target state="new">No previewer for {framework} in {tools} (it has {found}): designer/Avalonia.Designer.HostApp.dll is looked for in each</target>
+        <note>An Avalonia preview with no previewer for the framework the build runs on; {tools} is the package's tools folder, {found} the frameworks it has.</note>
+      </trans-unit>
+      <trans-unit id="NoFrameworks">
+        <source>none</source>
+        <target state="new">none</target>
+        <note>What an Avalonia package's tools folder has where it has no framework's folder.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerMissing">
+        <source>{previewer}'s previewer is missing from Passenger's folder ({folder}/)</source>
+        <target state="new">{previewer}'s previewer is missing from Passenger's folder ({folder}/)</target>
+        <note>A preview where Passenger's copy lacks the previewer; {previewer} is WPF or MAUI, {folder} its folder.</note>
+      </trans-unit>
+      <trans-unit id="MauiTooOld">
+        <source>MAUI previews need .NET MAUI {least}: {project} is on MAUI {major}</source>
+        <target state="new">MAUI previews need .NET MAUI {least}: {project} is on MAUI {major}</target>
+        <note>A MAUI preview of a project on an older MAUI; {least} and {major} are versions.</note>
+      </trans-unit>
+      <trans-unit id="ReadingTypes">
+        <source>Reading the types {project}'s XAML can use…</source>
+        <target state="new">Reading the types {project}'s XAML can use…</target>
+        <note>The status bar while the types a project's XAML can use are read.</note>
+      </trans-unit>
+      <trans-unit id="NoPdb">
+        <source>{assembly} names no PDB</source>
+        <target state="new">{assembly} names no PDB</target>
+        <note>Why a library's XAML could not be had: its assembly names no portable PDB to download.</note>
+      </trans-unit>
+      <trans-unit id="PdbNotServed">
+        <source>No symbol server asked has the PDB of {assembly}</source>
+        <target state="new">No symbol server asked has the PDB of {assembly}</target>
+        <note>Why a library's XAML could not be had: none of the symbol servers Settings lists gave its PDB.</note>
+      </trans-unit>
+      <trans-unit id="SymbolServersOff">
+        <source>The sources of {assembly} come through its symbols, which are downloaded only while {setting} is on</source>
+        <target state="new">The sources of {assembly} come through its symbols, which are downloaded only while {setting} is on</target>
+        <note>Why a library's XAML could not be had: downloading symbols is off; {setting} is the Settings row that turns it on, by its place (Settings › Debugger › Download symbols from symbol servers).</note>
+      </trans-unit>
+      <trans-unit id="NoSourceLink">
+        <source>{assembly}'s PDB has no Source Link for {path}</source>
+        <target state="new">{assembly}'s PDB has no Source Link for {path}</target>
+        <note>Why a library's XAML could not be had: its PDB does not say where the file is.</note>
+      </trans-unit>
+      <trans-unit id="NotHttps">
+        <source>{assembly}'s Source Link is not HTTPS: {address}</source>
+        <target state="new">{assembly}'s Source Link is not HTTPS: {address}</target>
+        <note>Why a library's XAML was not downloaded: its address is not HTTPS.</note>
+      </trans-unit>
+      <trans-unit id="OutsideSources">
+        <source>{assembly}'s {path} leads outside its sources' folder, so it was not downloaded</source>
+        <target state="new">{assembly}'s {path} leads outside its sources' folder, so it was not downloaded</target>
+        <note>Why a library's XAML was not downloaded: its path leads out of its folder.</note>
+      </trans-unit>
+      <trans-unit id="NotDownloaded">
+        <source>{assembly}'s sources could not be downloaded: {why}</source>
+        <target state="new">{assembly}'s sources could not be downloaded: {why}</target>
+        <note>Why a library's XAML could not be had; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="SizeTip">
+        <source>The size the preview draws its root at</source>
+        <target state="new">The size the preview draws its root at</target>
+        <note>The tip of a preview's size chooser.</note>
+      </trans-unit>
+      <trans-unit id="DesignSize">
+        <source>Design size</source>
+        <target state="new">Design size</target>
+        <note>A preview's size chooser's first choice: the size the XAML designs its root at.</note>
+      </trans-unit>
+      <trans-unit id="ScreenTip">
+        <source>The screen the page is drawn on, and the idiom OnIdiom reads there</source>
+        <target state="new">The screen the page is drawn on, and the idiom OnIdiom reads there</target>
+        <note>The tip of a MAUI preview's screen chooser.</note>
+      </trans-unit>
+      <trans-unit id="PlatformTip">
+        <source>The platform OnPlatform reads</source>
+        <target state="new">The platform OnPlatform reads</target>
+        <note>The tip of a MAUI preview's platform chooser.</note>
+      </trans-unit>
+      <trans-unit id="ThemeTip">
+        <source>The theme AppThemeBinding reads</source>
+        <target state="new">The theme AppThemeBinding reads</target>
+        <note>The tip of a MAUI preview's theme chooser.</note>
+      </trans-unit>
+      <trans-unit id="Preview">
+        <source>Preview</source>
+        <target state="new">Preview</target>
+        <note>The title over a XAML file's preview.</note>
+      </trans-unit>
+      <trans-unit id="FromElsewhere">
+        <source>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</source>
+        <target state="new">What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</target>
+        <note>Under an element's own values in a preview: where the rest of its values show.</note>
+      </trans-unit>
+      <trans-unit id="SetsNothing">
+        <source>Its XAML sets nothing itself.</source>
+        <target state="new">Its XAML sets nothing itself.</target>
+        <note>Under a preview: an element whose XAML sets no value of its own.</note>
+      </trans-unit>
+      <trans-unit id="Screen">
+        <source>{screen} ({width} × {height})</source>
+        <target state="new">{screen} ({width} × {height})</target>
+        <note>A MAUI preview's screen as its chooser names it: the screen and its size in units.</note>
+      </trans-unit>
+      <trans-unit id="Phone">
+        <source>Phone</source>
+        <target state="new">Phone</target>
+        <note>A MAUI preview's screen: a phone's.</note>
+      </trans-unit>
+      <trans-unit id="Tablet">
+        <source>Tablet</source>
+        <target state="new">Tablet</target>
+        <note>A MAUI preview's screen: a tablet's.</note>
+      </trans-unit>
+      <trans-unit id="Desktop">
+        <source>Desktop</source>
+        <target state="new">Desktop</target>
+        <note>A MAUI preview's screen: a desktop's.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>Light</source>
+        <target state="new">Light</target>
+        <note>A MAUI preview's theme: light.</note>
+      </trans-unit>
+      <trans-unit id="Dark">
+        <source>Dark</source>
+        <target state="new">Dark</target>
+        <note>A MAUI preview's theme: dark.</note>
+      </trans-unit>
+      <trans-unit id="Hex">
+        <source>Hex</source>
+        <target state="new">Hex</target>
+        <note>The accessible name of the colour picker's field of the colour's hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="Choose">
+        <source>Choose</source>
+        <target state="new">Choose</target>
+        <note>The colour picker's button taking the colour.</note>
+      </trans-unit>
+      <trans-unit id="Colour">
+        <source>Colour</source>
+        <target state="new">Colour</target>
+        <note>What a screen reader is told of the colour picker.</note>
+      </trans-unit>
+      <trans-unit id="PhoneTurned">
+        <source>Phone, turned</source>
+        <target state="new">Phone, turned</target>
+        <note>An Avalonia preview's size: a phone's screen on its side.</note>
+      </trans-unit>
+      <trans-unit id="TabletTurned">
+        <source>Tablet, turned</source>
+        <target state="new">Tablet, turned</target>
+        <note>An Avalonia preview's size: a tablet's screen on its side.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourceTitle">
+        <source>Extract XAML Resource</source>
+        <target state="new">Extract XAML Resource</target>
+        <note>The title bar of the dialog that extracts a XAML property's value to a resource.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourcePage">
+        <source>Extract resource</source>
+        <target state="new">Extract resource</target>
+        <note>The heading over Extract XAML Resource's options.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourceAbout">
+        <source>Extract the {property} value ''{value}'' to a resource and use it through StaticResource</source>
+        <target state="new">Extract the {property} value ''{value}'' to a resource and use it through StaticResource</target>
+        <note>Under Extract XAML Resource's heading: {property} is the property's name (Background), {value} its value as written (Red); StaticResource is XAML's markup extension, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceAllInFile">
+        <source>Replace all {count, plural, one {# occurrence} other {# occurrences}} in this file</source>
+        <target state="new">Replace all {count, plural, one {# occurrence} other {# occurrences}} in this file</target>
+        <note>Extract XAML Resource's check box: whether the value's other uses in the file take the resource too; {count} is how many times the value is written.</note>
+      </trans-unit>
+      <trans-unit id="ResourceName">
+        <source>Resource name</source>
+        <target state="new">Resource name</target>
+        <note>The label of Extract XAML Resource's field for the new resource's key.</note>
+      </trans-unit>
+      <trans-unit id="CreateIn">
+        <source>Create in</source>
+        <target state="new">Create in</target>
+        <note>The label of the list of places Extract XAML Resource or Style puts what it makes: this file's resources, the application's, a resource dictionary.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleTitle">
+        <source>Extract XAML Style</source>
+        <target state="new">Extract XAML Style</target>
+        <note>The title bar of the dialog that extracts an element's properties to a style.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStylePage">
+        <source>Extract style</source>
+        <target state="new">Extract style</target>
+        <note>The heading over Extract XAML Style's options.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleByClassAbout">
+        <source>Extract properties of ''{element}'' to a style that selects it by a class it takes</source>
+        <target state="new">Extract properties of ''{element}'' to a style that selects it by a class it takes</target>
+        <note>Under Extract XAML Style's heading, for an Avalonia style: {element} is the element's name (Button).</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleNamedAbout">
+        <source>Extract properties of ''{element}'' to a style it names</source>
+        <target state="new">Extract properties of ''{element}'' to a style it names</target>
+        <note>Under Extract XAML Style's heading, for a style found by its key: {element} is the element's name (Button).</note>
+      </trans-unit>
+      <trans-unit id="StyleClass">
+        <source>Style class</source>
+        <target state="new">Style class</target>
+        <note>The label of Extract XAML Style's field for the class an Avalonia style selects by.</note>
+      </trans-unit>
+      <trans-unit id="StyleName">
+        <source>Style name</source>
+        <target state="new">Style name</target>
+        <note>The label of Extract XAML Style's field for the style's key.</note>
+      </trans-unit>
+      <trans-unit id="PropertiesToExtract">
+        <source>Properties to extract</source>
+        <target state="new">Properties to extract</target>
+        <note>The label over Extract XAML Style's check boxes, one for each of the element's properties.</note>
+      </trans-unit>
+      <trans-unit id="PropertyNotChosen">
+        <source>At least one property must be selected</source>
+        <target state="new">At least one property must be selected</target>
+        <note>Why Extract XAML Style cannot go on: none of the element's properties is checked.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

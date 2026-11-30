@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../HistoryWords.resx">
+    <body>
+      <trans-unit id="ShowLocalHistory">
+        <source>Show Local History</source>
+        <target state="new">Show Local History</target>
+        <note>The action that lists a file's or folder's versions, named in a sentence; {keys} may follow it in brackets.</note>
+      </trans-unit>
+      <trans-unit id="ListsVersionsHere">
+        <source>{action} on a file or folder lists its versions here</source>
+        <target state="new">{action} on a file or folder lists its versions here</target>
+        <note>The Local History window's words while no history is open; {action} names the action with its keys.</note>
+      </trans-unit>
+      <trans-unit id="RevertSelectedAndLater">
+        <source>Revert Selected and Later Changes</source>
+        <target state="new">Revert Selected and Later Changes</target>
+        <note>A history's button and row menu item: puts back what the chosen change set and those after it changed.</note>
+      </trans-unit>
+      <trans-unit id="RevertSelection">
+        <source>Revert Selection</source>
+        <target state="new">Revert Selection</target>
+        <note>A folder's history: puts back the chosen files alone, as they were before the chosen change set.</note>
+      </trans-unit>
+      <trans-unit id="SelectActivity">
+        <source>Select activity to view changes</source>
+        <target state="new">Select activity to view changes</target>
+        <note>The diff's place while no row of the history is chosen.</note>
+      </trans-unit>
+      <trans-unit id="SearchByFileName">
+        <source>Search changes by file name</source>
+        <target state="new">Search changes by file name</target>
+        <note>A folder's history's search field.</note>
+      </trans-unit>
+      <trans-unit id="SearchByContent">
+        <source>Search changes by content</source>
+        <target state="new">Search changes by content</target>
+        <note>A file's history's search field.</note>
+      </trans-unit>
+      <trans-unit id="NoMatchingActivity">
+        <source>No matching activity in {name} detected</source>
+        <target state="new">No matching activity in {name} detected</target>
+        <note>A history's list where the search keeps no row; {name} is the file or folder.</note>
+      </trans-unit>
+      <trans-unit id="NoActivity">
+        <source>No activity in {name} detected</source>
+        <target state="new">No activity in {name} detected</target>
+        <note>A history's list where nothing was kept; {name} is the file or folder.</note>
+      </trans-unit>
+      <trans-unit id="NoChanges">
+        <source>No changes detected</source>
+        <target state="new">No changes detected</target>
+        <note>A folder's history where no file differs since the chosen change set.</note>
+      </trans-unit>
+      <trans-unit id="LabelVersion">
+        <source>{title} · {when}</source>
+        <target state="new">{title} · {when}</target>
+        <note>The diff's left side for a label: its name and when it was put.</note>
+      </trans-unit>
+      <trans-unit id="VersionBefore">
+        <source>Before {title} · {when}</source>
+        <target state="new">Before {title} · {when}</target>
+        <note>The diff's left side: the file before a change set, named by what the set did, and when.</note>
+      </trans-unit>
+      <trans-unit id="Current">
+        <source>Current</source>
+        <target state="new">Current</target>
+        <note>The diff's right side: the file as it stands now.</note>
+      </trans-unit>
+      <trans-unit id="FileGone">
+        <source>File does not exist</source>
+        <target state="new">File does not exist</target>
+        <note>The diff's side, or its place, where the file did not exist then or does not now.</note>
+      </trans-unit>
+      <trans-unit id="ChangedFiles">
+        <source>Change {file} + {more, number} more</source>
+        <target state="new">Change {file} + {more, number} more</target>
+        <note>A change set's title in a folder's history where it changed several files: the last, and how many others.</note>
+      </trans-unit>
+      <trans-unit id="Created">
+        <source>Create {file}</source>
+        <target state="new">Create {file}</target>
+        <note>A change set's title where it made a file.</note>
+      </trans-unit>
+      <trans-unit id="Deleted">
+        <source>Delete {file}</source>
+        <target state="new">Delete {file}</target>
+        <note>A change set's title where it deleted a file.</note>
+      </trans-unit>
+      <trans-unit id="Renamed">
+        <source>Rename {file} to {name}</source>
+        <target state="new">Rename {file} to {name}</target>
+        <note>A change set's title where it renamed a file in its folder.</note>
+      </trans-unit>
+      <trans-unit id="Moved">
+        <source>Move {file} to {folder}</source>
+        <target state="new">Move {file} to {folder}</target>
+        <note>A change set's title where it moved a file to another folder.</note>
+      </trans-unit>
+      <trans-unit id="Changed">
+        <source>Change</source>
+        <target state="new">Change</target>
+        <note>A change set's title in a file's own history, where it changed the file.</note>
+      </trans-unit>
+      <trans-unit id="Modified">
+        <source>Modify {file}</source>
+        <target state="new">Modify {file}</target>
+        <note>A change set's title in a folder's history where it changed one file.</note>
+      </trans-unit>
+      <trans-unit id="RecentChanges">
+        <source>Recent Changes</source>
+        <target state="new">Recent Changes</target>
+        <note>The popup listing the open folder's change sets.</note>
+      </trans-unit>
+      <trans-unit id="SearchByName">
+        <source>Search by name</source>
+        <target state="new">Search by name</target>
+        <note>Recent Changes' search field.</note>
+      </trans-unit>
+      <trans-unit id="NoRecentChanges">
+        <source>There are no changes</source>
+        <target state="new">There are no changes</target>
+        <note>Recent Changes where Local History kept none.</note>
+      </trans-unit>
+      <trans-unit id="PutLabelTitle">
+        <source>Put Label</source>
+        <target state="new">Put Label</target>
+        <note>The title of Put Label's box, which takes the label's name.</note>
+      </trans-unit>
+      <trans-unit id="LabelNeedsName">
+        <source>A label needs a name</source>
+        <target state="new">A label needs a name</target>
+        <note>Why Put Label made no label: its name is empty.</note>
+      </trans-unit>
+      <trans-unit id="LabelCreated">
+        <source>Label {label} created</source>
+        <target state="new">Label {label} created</target>
+        <note>The status bar once Put Label made a label in Local History.</note>
+      </trans-unit>
+      <trans-unit id="ReadingRecentChanges">
+        <source>Reading the recent changes…</source>
+        <target state="new">Reading the recent changes…</target>
+        <note>Recent Changes' work while it reads Local History.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

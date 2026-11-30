@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../MSBuildWords.resx">
+    <body>
+      <trans-unit id="DidNotAnswer">
+        <source>{feed} did not answer: {why}</source>
+        <target state="new">{feed} did not answer: {why}</target>
+        <note>The status bar where a NuGet feed did not answer while completion listed a package's versions; {feed} names it.</note>
+      </trans-unit>
+      <trans-unit id="FolderFeeds">
+        <source>The folder's NuGet feeds</source>
+        <target state="new">The folder's NuGet feeds</target>
+        <note>The NuGet feeds a folder's nuget.config files enable, as one did not answer.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotEvaluate">
+        <source>MSBuild could not evaluate {file}: {why}</source>
+        <target state="new">MSBuild could not evaluate {file}: {why}</target>
+        <note>The status bar where an MSBuild file's project could not be evaluated.</note>
+      </trans-unit>
+      <trans-unit id="VulnerableDeprecated">
+        <source>{severity} vulnerability, deprecated</source>
+        <target state="new">{severity} vulnerability, deprecated</target>
+        <note>A package version's note in completion: its gravest known vulnerability's severity (as NuGet names it), and deprecated.</note>
+      </trans-unit>
+      <trans-unit id="SeverityVulnerability">
+        <source>{severity} severity vulnerability</source>
+        <target state="new">{severity} severity vulnerability</target>
+        <note>A package version's note in completion: its gravest known vulnerability's severity, as NuGet names it.</note>
+      </trans-unit>
+      <trans-unit id="Deprecated">
+        <source>Deprecated</source>
+        <target state="new">Deprecated</target>
+        <note>A package version's note in completion: deprecated.</note>
+      </trans-unit>
+      <trans-unit id="Prerelease">
+        <source>prerelease</source>
+        <target state="new">prerelease</target>
+        <note>A package version's note in completion: a prerelease.</note>
+      </trans-unit>
+      <trans-unit id="Property">
+        <source>MSBuild property</source>
+        <target state="new">MSBuild property</target>
+        <note>An MSBuild file's hover card: the name is a property.</note>
+      </trans-unit>
+      <trans-unit id="PropertyUnset">
+        <source>MSBuild property, not set in this project</source>
+        <target state="new">MSBuild property, not set in this project</target>
+        <note>An MSBuild file's hover card: a property the project's evaluation does not set.</note>
+      </trans-unit>
+      <trans-unit id="PropertyFrom">
+        <source>MSBuild property, {origin}</source>
+        <target state="new">MSBuild property, {origin}</target>
+        <note>An MSBuild file's hover card: a property and where its value came from.</note>
+      </trans-unit>
+      <trans-unit id="GlobalProperty">
+        <source>a global property</source>
+        <target state="new">a global property</target>
+        <note>Where an MSBuild property's value came from: the command line's.</note>
+      </trans-unit>
+      <trans-unit id="FromEnvironment">
+        <source>from an environment variable</source>
+        <target state="new">from an environment variable</target>
+        <note>Where an MSBuild property's value came from: the environment.</note>
+      </trans-unit>
+      <trans-unit id="Reserved">
+        <source>reserved, set by MSBuild</source>
+        <target state="new">reserved, set by MSBuild</target>
+        <note>Where an MSBuild property's value came from: one of MSBuild's reserved properties.</note>
+      </trans-unit>
+      <trans-unit id="SetIn">
+        <source>set in {place}</source>
+        <target state="new">set in {place}</target>
+        <note>Where an MSBuild property's value came from: the file and line that last set it.</note>
+      </trans-unit>
+      <trans-unit id="SetInOver">
+        <source>set in {place} (over {count, plural, one {# earlier definition} other {# earlier definitions}})</source>
+        <target state="new">set in {place} (over {count, plural, one {# earlier definition} other {# earlier definitions}})</target>
+        <note>Where an MSBuild property's value came from: the file and line that last set it, over others.</note>
+      </trans-unit>
+      <trans-unit id="SetByMSBuild">
+        <source>set by MSBuild</source>
+        <target state="new">set by MSBuild</target>
+        <note>Where an MSBuild property's value came from: MSBuild itself.</note>
+      </trans-unit>
+      <trans-unit id="Metadata">
+        <source>MSBuild item metadata</source>
+        <target state="new">MSBuild item metadata</target>
+        <note>An MSBuild file's hover card: the name is an item's metadata.</note>
+      </trans-unit>
+      <trans-unit id="Target">
+        <source>MSBuild target</source>
+        <target state="new">MSBuild target</target>
+        <note>An MSBuild file's hover card: the name is a target.</note>
+      </trans-unit>
+      <trans-unit id="TargetIn">
+        <source>MSBuild target, defined in {place}</source>
+        <target state="new">MSBuild target, defined in {place}</target>
+        <note>An MSBuild file's hover card: a target and where it is defined.</note>
+      </trans-unit>
+      <trans-unit id="TargetInMore">
+        <source>MSBuild target, defined in {place} (and {count, plural, one {# other place} other {# other places}})</source>
+        <target state="new">MSBuild target, defined in {place} (and {count, plural, one {# other place} other {# other places}})</target>
+        <note>An MSBuild file's hover card: a target defined in several places.</note>
+      </trans-unit>
+      <trans-unit id="TargetNowhere">
+        <source>MSBuild target, defined nowhere this project imports</source>
+        <target state="new">MSBuild target, defined nowhere this project imports</target>
+        <note>An MSBuild file's hover card: a target no file the project imports defines.</note>
+      </trans-unit>
+      <trans-unit id="Task">
+        <source>MSBuild task</source>
+        <target state="new">MSBuild task</target>
+        <note>An MSBuild file's hover card: the name is a task.</note>
+      </trans-unit>
+      <trans-unit id="Imports">
+        <source>Imports {files}</source>
+        <target state="new">Imports {files}</target>
+        <note>An MSBuild file's hover card on an import: the files it brought in.</note>
+      </trans-unit>
+      <trans-unit id="ImportsNothing">
+        <source>Imports nothing: the file is not there, or the condition is false</source>
+        <target state="new">Imports nothing: the file is not there, or the condition is false</target>
+        <note>An MSBuild file's hover card on an import that brought nothing in.</note>
+      </trans-unit>
+      <trans-unit id="Import">
+        <source>MSBuild import</source>
+        <target state="new">MSBuild import</target>
+        <note>An MSBuild file's hover card: the name is an import.</note>
+      </trans-unit>
+      <trans-unit id="Sdk">
+        <source>MSBuild SDK</source>
+        <target state="new">MSBuild SDK</target>
+        <note>An MSBuild file's hover card: the name is an SDK.</note>
+      </trans-unit>
+      <trans-unit id="SdkFrom">
+        <source>MSBuild SDK, from {folder}</source>
+        <target state="new">MSBuild SDK, from {folder}</target>
+        <note>An MSBuild file's hover card: an SDK and the folder it comes from.</note>
+      </trans-unit>
+      <trans-unit id="NotThere">
+        <source>{path} is not there</source>
+        <target state="new">{path} is not there</target>
+        <note>An MSBuild file's hover card on a path to no file.</note>
+      </trans-unit>
+      <trans-unit id="MoreItems">
+        <source>{items} (and {count, plural, other {# more}})</source>
+        <target state="new">{items} (and {count, plural, other {# more}})</target>
+        <note>An MSBuild file's hover card: an item's first values as evaluated, then how many more.</note>
+      </trans-unit>
+      <trans-unit id="CentralVersion">
+        <source>Version = {version}, central, set in {place}</source>
+        <target state="new">Version = {version}, central, set in {place}</target>
+        <note>An MSBuild file's hover card on a package: its central version and where it is set.</note>
+      </trans-unit>
+      <trans-unit id="Item">
+        <source>MSBuild item</source>
+        <target state="new">MSBuild item</target>
+        <note>An MSBuild file's hover card: the name is an item.</note>
+      </trans-unit>
+      <trans-unit id="ItemsIn">
+        <source>MSBuild item, {count, plural, one {# {type} item} other {# {type} items}} in the project</source>
+        <target state="new">MSBuild item, {count, plural, one {# {type} item} other {# {type} items}} in the project</target>
+        <note>An MSBuild file's hover card: an item type and how many items of it the project has.</note>
+      </trans-unit>
+      <trans-unit id="FileLine">
+        <source>{file}, line {line}</source>
+        <target state="new">{file}, line {line}</target>
+        <note>A place in an MSBuild file: its name and its line.</note>
+      </trans-unit>
+      <trans-unit id="NameIn">
+        <source>{name} in {place}</source>
+        <target state="new">{name} in {place}</target>
+        <note>A place Go to Declaration offers in MSBuild: the name, then where.</note>
+      </trans-unit>
+      <trans-unit id="FileOfSdk">
+        <source>{file} of {sdk}</source>
+        <target state="new">{file} of {sdk}</target>
+        <note>A file of an SDK Go to Declaration offers.</note>
+      </trans-unit>
+      <trans-unit id="AssignedEmpty">
+        <source>{name} = (empty)</source>
+        <target state="new">{name} = (empty)</target>
+        <note>An MSBuild file's hover card: a property or metadata whose value is empty.</note>
+      </trans-unit>
+      <trans-unit id="KnownVulnerability">
+        <source>Package ''{id}'' {version} has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</source>
+        <target state="new">Package ''{id}'' {version} has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</target>
+        <note>NuGet's audit warning on a package reference (NU1901 to NU1904): {id} and {version} are the package's, {severity} its gravest advisory's severity as NuGet names it (Low, Moderate, High, Critical), {address} the advisory's page.</note>
+      </trans-unit>
+      <trans-unit id="KnownVulnerabilityBroughtIn">
+        <source>Package ''{id}'' {version}, which {by} brings in, has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</source>
+        <target state="new">Package ''{id}'' {version}, which {by} brings in, has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</target>
+        <note>NuGet's audit warning on the reference that brings a vulnerable package in: {id} and {version} are the package's, {by} the package or project referenced, {severity} the gravest advisory's severity as NuGet names it, {address} its page.</note>
+      </trans-unit>
+      <trans-unit id="KnownVulnerabilityBroughtInFor">
+        <source>Package ''{id}'' {version}, which {by} brings in for {frameworks}, has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</source>
+        <target state="new">Package ''{id}'' {version}, which {by} brings in for {frameworks}, has a known {severity, select, Low {low} Moderate {moderate} High {high} other {critical}} severity vulnerability, {address}</target>
+        <note>NuGet's audit warning on the reference that brings a vulnerable package in for some frameworks: {id} and {version} are the package's, {by} the package or project referenced, {frameworks} the target frameworks listed, {severity} the gravest advisory's severity as NuGet names it, {address} its page.</note>
+      </trans-unit>
+      <trans-unit id="DeprecatedBecause">
+        <source>Package ''{id}'' {version} is deprecated: {why}</source>
+        <target state="new">Package ''{id}'' {version} is deprecated: {why}</target>
+        <note>A deprecated package version's mark and card: {id} and {version} are the package's, {why} the reasons its owner gives (legacy, critical bugs).</note>
+      </trans-unit>
+      <trans-unit id="DeprecatedUseInstead">
+        <source>Package ''{id}'' {version} is deprecated: {why}; use {instead} instead</source>
+        <target state="new">Package ''{id}'' {version} is deprecated: {why}; use {instead} instead</target>
+        <note>A deprecated package version's mark and card: {id} and {version} are the package's, {why} the reasons its owner gives, {instead} the package (and versions) its owner names to use instead.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

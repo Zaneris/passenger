@@ -1,0 +1,777 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../LiveTreeWords.resx">
+    <body>
+      <trans-unit id="NoInspectorCarried">
+        <source>This build of Passenger carries no inspector</source>
+        <target state="new">This build of Passenger carries no inspector</target>
+        <note>Why the Live Visual Tree could not look at an app: this Passenger carries none.</note>
+      </trans-unit>
+      <trans-unit id="StartedByAnother">
+        <source>This Passenger was started by another Passenger, whose inspector it carries: that one's app tools (app run or debug) look at its windows</source>
+        <target state="new">This Passenger was started by another Passenger, whose inspector it carries: that one's app tools (app run or debug) look at its windows</target>
+        <note>Why the Live Visual Tree could not look at an app: a Passenger another Passenger started looking at itself; app run and debug are an agent's tools.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotListenOwn">
+        <source>Passenger could not listen for its own inspector</source>
+        <target state="new">Passenger could not listen for its own inspector</target>
+        <note>Why the Live Visual Tree could not look at an app: Passenger looking at itself.</note>
+      </trans-unit>
+      <trans-unit id="OwnInspectorUnstarted">
+        <source>Passenger's inspector could not start in Passenger: {why}</source>
+        <target state="new">Passenger's inspector could not start in Passenger: {why}</target>
+        <note>Why the Live Visual Tree could not look at an app: Passenger looking at itself; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="SocketTooLong">
+        <source>{app} runs uninspected: the Live Visual Tree's socket for its inspector is too long, as {why}</source>
+        <target state="new">{app} runs uninspected: the Live Visual Tree's socket for its inspector is too long, as {why}</target>
+        <note>Why the Live Visual Tree could not look at an app: {app} is the app's name, {why} how long the socket's path is and what it may be.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotListen">
+        <source>{app} runs uninspected: the Live Visual Tree could not listen for its inspector at {socket}: {why}</source>
+        <target state="new">{app} runs uninspected: the Live Visual Tree could not listen for its inspector at {socket}: {why}</target>
+        <note>Why the Live Visual Tree could not look at an app: {socket} is the socket's path, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="SaidNothingOfElement">
+        <source>The app said nothing of that element</source>
+        <target state="new">The app said nothing of that element</target>
+        <note>Why the Live Visual Tree could not look at an app: the app gave no details of the element asked.</note>
+      </trans-unit>
+      <trans-unit id="DrewNothing">
+        <source>{app} drew nothing</source>
+        <target state="new">{app} drew nothing</target>
+        <note>Why the Live Visual Tree could not look at an app: the app gave no picture.</note>
+      </trans-unit>
+      <trans-unit id="ReadNoBindings">
+        <source>{app} read no bindings</source>
+        <target state="new">{app} read no bindings</target>
+        <note>Why the Live Visual Tree could not look at an app: the app gave no binding values.</note>
+      </trans-unit>
+      <trans-unit id="SaidNotMade">
+        <source>{app} did not say what it made there</source>
+        <target state="new">{app} did not say what it made there</target>
+        <note>Why the Live Visual Tree could not look at an app: the app gave no answer of what it made.</note>
+      </trans-unit>
+      <trans-unit id="SaidNotXaml">
+        <source>{app} did not say what the XAML came to</source>
+        <target state="new">{app} did not say what the XAML came to</target>
+        <note>Why the Live Visual Tree could not look at an app: the app gave no answer of a XAML change.</note>
+      </trans-unit>
+      <trans-unit id="SaidNotUpdates">
+        <source>{app} did not say how many XAML updates it has heard</source>
+        <target state="new">{app} did not say how many XAML updates it has heard</target>
+        <note>Why the Live Visual Tree could not look at an app: the app gave no count of XAML updates.</note>
+      </trans-unit>
+      <trans-unit id="SaidNotDesigner">
+        <source>{app} did not say what the designer code came to</source>
+        <target state="new">{app} did not say what the designer code came to</target>
+        <note>Why the Live Visual Tree could not look at an app: the app gave no answer of a form designer's change.</note>
+      </trans-unit>
+      <trans-unit id="SaidNotInput">
+        <source>{app} did not say what the input did</source>
+        <target state="new">{app} did not say what the input did</target>
+        <note>Why the Live Visual Tree could not look at an app: the app gave no answer of the input sent.</note>
+      </trans-unit>
+      <trans-unit id="NoUiYet">
+        <source>{app} has not shown its UI yet</source>
+        <target state="new">{app} has not shown its UI yet</target>
+        <note>Why the Live Visual Tree could not look at an app: the app has not connected yet.</note>
+      </trans-unit>
+      <trans-unit id="CannotBeInspected">
+        <source>{app} cannot be inspected</source>
+        <target state="new">{app} cannot be inspected</target>
+        <note>Why the Live Visual Tree could not look at an app: the app refused, saying no more.</note>
+      </trans-unit>
+      <trans-unit id="HasEnded">
+        <source>{app} has ended</source>
+        <target state="new">{app} has ended</target>
+        <note>Why the Live Visual Tree could not look at an app: the app ended.</note>
+      </trans-unit>
+      <trans-unit id="NotAnsweredRunning">
+        <source>{app} did not answer within {while} of running</source>
+        <target state="new">{app} did not answer within {while} of running</target>
+        <note>Why the Live Visual Tree could not look at an app: the app did not answer in time, counted while it runs.</note>
+      </trans-unit>
+      <trans-unit id="NotAnswered">
+        <source>{app} did not answer within {while}</source>
+        <target state="new">{app} did not answer within {while}</target>
+        <note>Why the Live Visual Tree could not look at an app: the app did not answer in time.</note>
+      </trans-unit>
+      <trans-unit id="RunsUninspected">
+        <source>{app} runs uninspected: {why}</source>
+        <target state="new">{app} runs uninspected: {why}</target>
+        <note>Why the Live Visual Tree could not look at an app: {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="OtherProtocol">
+        <source>{app}'s inspector speaks version {version, number} of Passenger's protocol, not {wanted, number}</source>
+        <target state="new">{app}'s inspector speaks version {version, number} of Passenger's protocol, not {wanted, number}</target>
+        <note>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</note>
+      </trans-unit>
+      <trans-unit id="SelectElementTip">
+        <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
+        <target state="new">Select Element: point at a control in the app, or a node in the game, and click it</target>
+        <note>The Live Visual Tree window: its Select Element button's tip.</note>
+      </trans-unit>
+      <trans-unit id="Refresh">
+        <source>Refresh</source>
+        <target state="new">Refresh</target>
+        <note>The Live Visual Tree window: its button that reads the tree again.</note>
+      </trans-unit>
+      <trans-unit id="RunningGame">
+        <source>Running game</source>
+        <target state="new">Running game</target>
+        <note>The Live Visual Tree window: the list of running games' accessible name.</note>
+      </trans-unit>
+      <trans-unit id="RunningGameTip">
+        <source>The running game whose nodes are shown</source>
+        <target state="new">The running game whose nodes are shown</target>
+        <note>The Live Visual Tree window: the list of running games' tip.</note>
+      </trans-unit>
+      <trans-unit id="PicksIn">
+        <source>Select Element picks in</source>
+        <target state="new">Select Element picks in</target>
+        <note>The Live Visual Tree window: the accessible name of the list choosing 2D or 3D for Select Element.</note>
+      </trans-unit>
+      <trans-unit id="PicksInTip">
+        <source>What Select Element picks in the game: its 2D nodes and controls, or its 3D nodes</source>
+        <target state="new">What Select Element picks in the game: its 2D nodes and controls, or its 3D nodes</target>
+        <note>The Live Visual Tree window: the tip of the list choosing 2D or 3D for Select Element.</note>
+      </trans-unit>
+      <trans-unit id="NextFrameTip">
+        <source>Next Frame: run one frame of the game's loop paused</source>
+        <target state="new">Next Frame: run one frame of the game's loop paused</target>
+        <note>The Live Visual Tree window: its Next Frame button's tip.</note>
+      </trans-unit>
+      <trans-unit id="ShowCharts">
+        <source>Show charts</source>
+        <target state="new">Show charts</target>
+        <note>The Live Visual Tree window: the link showing a game's monitors' charts.</note>
+      </trans-unit>
+      <trans-unit id="HideCharts">
+        <source>Hide charts</source>
+        <target state="new">Hide charts</target>
+        <note>The Live Visual Tree window: the link hiding a game's monitors' charts.</note>
+      </trans-unit>
+      <trans-unit id="FilterProperties">
+        <source>Filter properties</source>
+        <target state="new">Filter properties</target>
+        <note>The Live Visual Tree window: the search box over the properties.</note>
+      </trans-unit>
+      <trans-unit id="Defaults">
+        <source>Defaults</source>
+        <target state="new">Defaults</target>
+        <note>The Live Visual Tree window: the toggle showing properties at their default values.</note>
+      </trans-unit>
+      <trans-unit id="DefaultsTip">
+        <source>Show the properties at their default values too</source>
+        <target state="new">Show the properties at their default values too</target>
+        <note>The Live Visual Tree window: the Defaults toggle's tip.</note>
+      </trans-unit>
+      <trans-unit id="BreakWhenValueChanges">
+        <source>Break When Value Changes</source>
+        <target state="new">Break When Value Changes</target>
+        <note>The Live Visual Tree window: a property's menu item that stops the app where the property changes.</note>
+      </trans-unit>
+      <trans-unit id="BreakWhenValueChangesTip">
+        <source>Stop the app wherever this property of this control is changed: a style, a binding, code or an animation</source>
+        <target state="new">Stop the app wherever this property of this control is changed: a style, a binding, code or an animation</target>
+        <note>The Live Visual Tree window: Break When Value Changes' tip.</note>
+      </trans-unit>
+      <trans-unit id="PauseLoopTip">
+        <source>Pause Game Loop: hold the game at its frame, the debugger not breaking in</source>
+        <target state="new">Pause Game Loop: hold the game at its frame, the debugger not breaking in</target>
+        <note>The Live Visual Tree window: its Pause Game Loop button's tip.</note>
+      </trans-unit>
+      <trans-unit id="MonitorsComing">
+        <source>Waiting for the game's monitors…</source>
+        <target state="new">Waiting for the game's monitors…</target>
+        <note>The Live Visual Tree window: the monitors' line before a game's first monitors come.</note>
+      </trans-unit>
+      <trans-unit id="NoMonitorsYet">
+        <source>The game's monitors have not come yet</source>
+        <target state="new">The game's monitors have not come yet</target>
+        <note>The Live Visual Tree window: why the charts' link is greyed.</note>
+      </trans-unit>
+      <trans-unit id="ChartsTip">
+        <source>The game's frame time, frames a second and its own monitors over the last minutes, read while they show</source>
+        <target state="new">The game's frame time, frames a second and its own monitors over the last minutes, read while they show</target>
+        <note>The Live Visual Tree window: the charts' link's tip.</note>
+      </trans-unit>
+      <trans-unit id="ChooseControl">
+        <source>Choose a control in the tree, or with Select Element in the app.</source>
+        <target state="new">Choose a control in the tree, or with Select Element in the app.</target>
+        <note>The Live Visual Tree window: the details pane while nothing is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TemplatePart">
+        <source>A part of {parent}'s template</source>
+        <target state="new">A part of {parent}'s template</target>
+        <note>The Live Visual Tree window: under a control's name: it is a part of another control's template; {parent} is that control.</note>
+      </trans-unit>
+      <trans-unit id="NoStyleApplies">
+        <source>No style could apply to it.</source>
+        <target state="new">No style could apply to it.</target>
+        <note>The Live Visual Tree window: the Styles page of a control no style applies to.</note>
+      </trans-unit>
+      <trans-unit id="MoreInside">
+        <source>… more inside, not read</source>
+        <target state="new">… more inside, not read</target>
+        <note>The Live Visual Tree window: a tree row past the depth read.</note>
+      </trans-unit>
+      <trans-unit id="ReadLevelsDeep">
+        <source>The tree is read {levels, number} levels deep</source>
+        <target state="new">The tree is read {levels, number} levels deep</target>
+        <note>The Live Visual Tree window: the tip of a row past the depth read.</note>
+      </trans-unit>
+      <trans-unit id="StopsWhereChanged">
+        <source>The app stops wherever {property} is changed</source>
+        <target state="new">The app stops wherever {property} is changed</target>
+        <note>The Live Visual Tree window: the tip of a property's mark: Break When Value Changes is on for it.</note>
+      </trans-unit>
+      <trans-unit id="PropertyOf">
+        <source>{property} ({type}, from {owner})</source>
+        <target state="new">{property} ({type}, from {owner})</target>
+        <note>The Live Visual Tree window: a property's tip: its type and the class declaring it.</note>
+      </trans-unit>
+      <trans-unit id="GoTo">
+        <source>Go to {place}</source>
+        <target state="new">Go to {place}</target>
+        <note>The Live Visual Tree window: a link's tip: the file and line it goes to.</note>
+      </trans-unit>
+      <trans-unit id="Applies">
+        <source>Applies</source>
+        <target state="new">Applies</target>
+        <note>The Live Visual Tree window: a style that applies to the control chosen.</note>
+      </trans-unit>
+      <trans-unit id="DoesNotApply">
+        <source>Does not apply: {why}</source>
+        <target state="new">Does not apply: {why}</target>
+        <note>The Live Visual Tree window: a style that does not apply, and why, as the app says.</note>
+      </trans-unit>
+      <trans-unit id="OverriddenBy">
+        <source>overridden by {by}</source>
+        <target state="new">overridden by {by}</target>
+        <note>The Live Visual Tree window: a style's setter another overrides; {by} is the other's selector.</note>
+      </trans-unit>
+      <trans-unit id="Padding">
+        <source>padding</source>
+        <target state="new">padding</target>
+        <note>The Live Visual Tree window: the layout page's box model: the padding's box.</note>
+      </trans-unit>
+      <trans-unit id="Border">
+        <source>border</source>
+        <target state="new">border</target>
+        <note>The Live Visual Tree window: the layout page's box model: the border's box.</note>
+      </trans-unit>
+      <trans-unit id="Margin">
+        <source>margin</source>
+        <target state="new">margin</target>
+        <note>The Live Visual Tree window: the layout page's box model: the margin's box.</note>
+      </trans-unit>
+      <trans-unit id="Size">
+        <source>Size</source>
+        <target state="new">Size</target>
+        <note>The Live Visual Tree window: the layout page: the control's size.</note>
+      </trans-unit>
+      <trans-unit id="InItsWindow">
+        <source>In its window</source>
+        <target state="new">In its window</target>
+        <note>The Live Visual Tree window: the layout page: where the control is in its window.</note>
+      </trans-unit>
+      <trans-unit id="InItsParent">
+        <source>In its parent</source>
+        <target state="new">In its parent</target>
+        <note>The Live Visual Tree window: the layout page: where the control is in its parent.</note>
+      </trans-unit>
+      <trans-unit id="DesiredSize">
+        <source>Desired size</source>
+        <target state="new">Desired size</target>
+        <note>The Live Visual Tree window: the layout page: the size the control asked for.</note>
+      </trans-unit>
+      <trans-unit id="Alignment">
+        <source>Alignment</source>
+        <target state="new">Alignment</target>
+        <note>The Live Visual Tree window: the layout page: the control's horizontal and vertical alignment.</note>
+      </trans-unit>
+      <trans-unit id="PickIn3DNeedsGame">
+        <source>Select Element picks among 3D nodes in a Godot game: Run or Debug one</source>
+        <target state="new">Select Element picks among 3D nodes in a Godot game: Run or Debug one</target>
+        <note>The Live Visual Tree window: why Select in 3D is greyed with no game running.</note>
+      </trans-unit>
+      <trans-unit id="LoopRuns">
+        <source>{game}'s loop runs: Pause Game Loop holds it first</source>
+        <target state="new">{game}'s loop runs: Pause Game Loop holds it first</target>
+        <note>The Live Visual Tree window: why Next Frame is greyed.</note>
+      </trans-unit>
+      <trans-unit id="BreakWatchesApps">
+        <source>Break When Value Changes watches an Avalonia or WPF app's properties</source>
+        <target state="new">Break When Value Changes watches an Avalonia or WPF app's properties</target>
+        <note>The Live Visual Tree window: why Break When Value Changes is greyed for a Godot game, or a .NET MAUI, WinUI or Windows Forms app.</note>
+      </trans-unit>
+      <trans-unit id="BreakNeedsDebugger">
+        <source>Break When Value Changes needs the app debugged</source>
+        <target state="new">Break When Value Changes needs the app debugged</target>
+        <note>The Live Visual Tree window: why Break When Value Changes is greyed for an app run without the debugger.</note>
+      </trans-unit>
+      <trans-unit id="OnlyGodotSets">
+        <source>Only a Godot game's properties are set here</source>
+        <target state="new">Only a Godot game's properties are set here</target>
+        <note>The Live Visual Tree window: why a property of an app cannot be edited.</note>
+      </trans-unit>
+      <trans-unit id="BreakSet">
+        <source>Break When Value Changes: the app stops where {property} is changed</source>
+        <target state="new">Break When Value Changes: the app stops where {property} is changed</target>
+        <note>The Live Visual Tree window: said once Break When Value Changes is set; {property} is the control and its property.</note>
+      </trans-unit>
+      <trans-unit id="BreakFailed">
+        <source>Break When Value Changes on {property}: {why}</source>
+        <target state="new">Break When Value Changes on {property}: {why}</target>
+        <note>The Live Visual Tree window: said where the app could not watch the property.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForWindows">
+        <source>Waiting for {app} to show its windows…</source>
+        <target state="new">Waiting for {app} to show its windows…</target>
+        <note>The Live Visual Tree window: while the app it follows has not connected.</note>
+      </trans-unit>
+      <trans-unit id="Sentence">
+        <source>{said}.</source>
+        <target state="new">{said}.</target>
+        <note>The Live Visual Tree window: words said as a sentence of their own, ending in a full stop.</note>
+      </trans-unit>
+      <trans-unit id="ChooseNode">
+        <source>Choose a node in the tree.</source>
+        <target state="new">Choose a node in the tree.</target>
+        <note>The Live Visual Tree window: the details pane of a Godot game while no node is chosen.</note>
+      </trans-unit>
+      <trans-unit id="NothingShown">
+        <source>Debug an Avalonia, WPF or WinUI app to see its windows and controls here, or run a Godot game to see its nodes.</source>
+        <target state="new">Debug an Avalonia, WPF or WinUI app to see its windows and controls here, or run a Godot game to see its nodes.</target>
+        <note>The Live Visual Tree window: what it says while it follows no app.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForMonitors">
+        <source>Waiting for {game}'s monitors, which it sends every second</source>
+        <target state="new">Waiting for {game}'s monitors, which it sends every second</target>
+        <note>The Live Visual Tree window: the charts of a game's monitors before the first come.</note>
+      </trans-unit>
+      <trans-unit id="Frame">
+        <source>{held, select, true {Paused at frame {count, number}} other {Frame {count, number}}}</source>
+        <target state="new">{held, select, true {Paused at frame {count, number}} other {Frame {count, number}}}</target>
+        <note>The Live Visual Tree window: a game's frame count over its monitors; {held} whether its loop is paused.</note>
+      </trans-unit>
+      <trans-unit id="Paused">
+        <source>Paused</source>
+        <target state="new">Paused</target>
+        <note>The Live Visual Tree window: a game whose loop is paused, before its frames are counted.</note>
+      </trans-unit>
+      <trans-unit id="FrameAndMonitors">
+        <source>{frame} · {monitors}</source>
+        <target state="new">{frame} · {monitors}</target>
+        <note>The Live Visual Tree window: a game's line: its frame and its monitors.</note>
+      </trans-unit>
+      <trans-unit id="NotConnectedYet">
+        <source>{game} has not connected to Passenger yet</source>
+        <target state="new">{game} has not connected to Passenger yet</target>
+        <note>The Live Visual Tree window: why a game's loop cannot be paused or stepped.</note>
+      </trans-unit>
+      <trans-unit id="PausedInDebugger">
+        <source>{game} is paused in the debugger, which holds its loop already</source>
+        <target state="new">{game} is paused in the debugger, which holds its loop already</target>
+        <note>The Live Visual Tree window: why a game's loop cannot be paused or stepped.</note>
+      </trans-unit>
+      <trans-unit id="NoGameRunning">
+        <source>No Godot game is running: Run or Debug one to pause its loop</source>
+        <target state="new">No Godot game is running: Run or Debug one to pause its loop</target>
+        <note>The Live Visual Tree window: why Pause Game Loop is greyed.</note>
+      </trans-unit>
+      <trans-unit id="PausingLoop">
+        <source>Pausing {game}'s loop…</source>
+        <target state="new">Pausing {game}'s loop…</target>
+        <note>The Live Visual Tree window: Pause Game Loop's stage.</note>
+      </trans-unit>
+      <trans-unit id="ResumingLoop">
+        <source>Resuming {game}'s loop…</source>
+        <target state="new">Resuming {game}'s loop…</target>
+        <note>The Live Visual Tree window: Pause Game Loop's stage as it lets the loop go on.</note>
+      </trans-unit>
+      <trans-unit id="Titled">
+        <source>{action}: {why}</source>
+        <target state="new">{action}: {why}</target>
+        <note>The Live Visual Tree window: what an action came to, after its title (Select Element: …).</note>
+      </trans-unit>
+      <trans-unit id="LoopPausedAt">
+        <source>{game}'s loop is paused at frame {frame, number}: Next Frame runs one frame, and Resume Game Loop lets it go on</source>
+        <target state="new">{game}'s loop is paused at frame {frame, number}: Next Frame runs one frame, and Resume Game Loop lets it go on</target>
+        <note>The Live Visual Tree window: Pause Game Loop done.</note>
+      </trans-unit>
+      <trans-unit id="LoopPaused">
+        <source>{game}'s loop is paused: Next Frame runs one frame, and Resume Game Loop lets it go on</source>
+        <target state="new">{game}'s loop is paused: Next Frame runs one frame, and Resume Game Loop lets it go on</target>
+        <note>The Live Visual Tree window: Pause Game Loop done, the frame not known.</note>
+      </trans-unit>
+      <trans-unit id="LoopRunsFrom">
+        <source>{game}'s loop runs on from frame {frame, number}</source>
+        <target state="new">{game}'s loop runs on from frame {frame, number}</target>
+        <note>The Live Visual Tree window: Resume Game Loop done.</note>
+      </trans-unit>
+      <trans-unit id="LoopRunsOn">
+        <source>{game}'s loop runs on</source>
+        <target state="new">{game}'s loop runs on</target>
+        <note>The Live Visual Tree window: Resume Game Loop done, the frame not known.</note>
+      </trans-unit>
+      <trans-unit id="RunningOneFrame">
+        <source>Running one frame of {game}…</source>
+        <target state="new">Running one frame of {game}…</target>
+        <note>The Live Visual Tree window: Next Frame's stage.</note>
+      </trans-unit>
+      <trans-unit id="RanOneFrame">
+        <source>{game} ran one frame, and is paused at frame {frame, number}</source>
+        <target state="new">{game} ran one frame, and is paused at frame {frame, number}</target>
+        <note>The Live Visual Tree window: Next Frame done.</note>
+      </trans-unit>
+      <trans-unit id="NodeLeft">
+        <source>The node chosen has left the game.</source>
+        <target state="new">The node chosen has left the game.</target>
+        <note>The Live Visual Tree window: the details pane once the node chosen is gone.</note>
+      </trans-unit>
+      <trans-unit id="NotSet">
+        <source>{element}'s {property} was not set: {why}</source>
+        <target state="new">{element}'s {property} was not set: {why}</target>
+        <note>The Live Visual Tree window: a property set from the window was refused; {element} is the node's type and name.</note>
+      </trans-unit>
+      <trans-unit id="SetTo">
+        <source>{element}'s {property} set to {value}</source>
+        <target state="new">{element}'s {property} set to {value}</target>
+        <note>The Live Visual Tree window: a property set from the window; {value} is what was typed.</note>
+      </trans-unit>
+      <trans-unit id="AppPaused">
+        <source>{app} is paused: its tree and values are as it last ran, and are asked again once it runs.</source>
+        <target state="new">{app} is paused: its tree and values are as it last ran, and are asked again once it runs.</target>
+        <note>The Live Visual Tree window: the note over the tree while the app is paused in the debugger.</note>
+      </trans-unit>
+      <trans-unit id="NothingDebugged">
+        <source>No Avalonia, WPF or WinUI app is being debugged, nor a Godot game running</source>
+        <target state="new">No Avalonia, WPF or WinUI app is being debugged, nor a Godot game running</target>
+        <note>The Live Visual Tree window: why it cannot ask an app.</note>
+      </trans-unit>
+      <trans-unit id="NoWindowsYet">
+        <source>{app} has not shown its windows yet</source>
+        <target state="new">{app} has not shown its windows yet</target>
+        <note>The Live Visual Tree window: why it cannot ask an app yet.</note>
+      </trans-unit>
+      <trans-unit id="IsPaused">
+        <source>{app} is paused</source>
+        <target state="new">{app} is paused</target>
+        <note>The Live Visual Tree window: why it cannot ask an app now.</note>
+      </trans-unit>
+      <trans-unit id="ControlLeft">
+        <source>The control chosen has left the app.</source>
+        <target state="new">The control chosen has left the app.</target>
+        <note>The Live Visual Tree window: the details pane once the control chosen is gone.</note>
+      </trans-unit>
+      <trans-unit id="PropertiesWhenRunning">
+        <source>{app} is paused: a control's properties show once it runs again.</source>
+        <target state="new">{app} is paused: a control's properties show once it runs again.</target>
+        <note>The Live Visual Tree window: the details pane while the app is paused.</note>
+      </trans-unit>
+      <trans-unit id="PointAtControl">
+        <source>Select Element: point at a control in {app} and click it, or press {escape} there</source>
+        <target state="new">Select Element: point at a control in {app} and click it, or press {escape} there</target>
+        <note>The Live Visual Tree window: Select Element turned on in an app; {escape} is the Escape key's name.</note>
+      </trans-unit>
+      <trans-unit id="TellingToPick">
+        <source>Telling {game} to pick a node…</source>
+        <target state="new">Telling {game} to pick a node…</target>
+        <note>The Live Visual Tree window: Select Element's stage in a game.</note>
+      </trans-unit>
+      <trans-unit id="TellingToTakeInput">
+        <source>Telling {game} to take its input again…</source>
+        <target state="new">Telling {game} to take its input again…</target>
+        <note>The Live Visual Tree window: Select Element's stage as it turns off in a game.</note>
+      </trans-unit>
+      <trans-unit id="SelectElementOff">
+        <source>Select Element is off: {game} takes its own input again</source>
+        <target state="new">Select Element is off: {game} takes its own input again</target>
+        <note>The Live Visual Tree window: Select Element turned off in a game.</note>
+      </trans-unit>
+      <trans-unit id="PickHeadless">
+        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
+        <target state="new">Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</target>
+        <note>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</note>
+      </trans-unit>
+      <trans-unit id="PickInWindow">
+        <source>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</source>
+        <target state="new">Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</target>
+        <note>The Live Visual Tree window: Select Element turned on in a game.</note>
+      </trans-unit>
+      <trans-unit id="NoNodePicked">
+        <source>Select Element: {game} has no node there that Godot picks</source>
+        <target state="new">Select Element: {game} has no node there that Godot picks</target>
+        <note>The Live Visual Tree window: a click in a game picked nothing.</note>
+      </trans-unit>
+      <trans-unit id="Why">
+        <source>{said}: {why}</source>
+        <target state="new">{said}: {why}</target>
+        <note>The Live Visual Tree window: words with why after them.</note>
+      </trans-unit>
+      <trans-unit id="NotOnThisMachine">
+        <source>{file} is not on this machine</source>
+        <target state="new">{file} is not on this machine</target>
+        <note>The Live Visual Tree window: a control's XAML file is elsewhere (a device's build).</note>
+      </trans-unit>
+      <trans-unit id="ChangesThroughCode">
+        <source>{changes, select, design {Design changes} other {XAML changes}} to {files} reach {app} as code, through the debugger: Run it with Hot Reload on, or Debug it</source>
+        <target state="new">{changes, select, design {Design changes} other {XAML changes}} to {files} reach {app} as code, through the debugger: Run it with Hot Reload on, or Debug it</target>
+        <note>What XAML Hot Reload came to for a running app: {changes} is whether the files are a form designer's or XAML, {files} the files, {app} the app.</note>
+      </trans-unit>
+      <trans-unit id="ChangesApplyLater">
+        <source>{changes, select, design {Design changes} other {XAML changes}} to {files} apply once the program runs on</source>
+        <target state="new">{changes, select, design {Design changes} other {XAML changes}} to {files} apply once the program runs on</target>
+        <note>What XAML Hot Reload came to for a running app: the app is paused.</note>
+      </trans-unit>
+      <trans-unit id="ChangesWait">
+        <source>{changes, select, design {Design changes} other {XAML changes}} to {files} wait for {app} to show its UI</source>
+        <target state="new">{changes, select, design {Design changes} other {XAML changes}} to {files} wait for {app} to show its UI</target>
+        <note>What XAML Hot Reload came to for a running app: the app has not connected.</note>
+      </trans-unit>
+      <trans-unit id="ChangesCannotReach">
+        <source>{changes, select, design {Design changes} other {XAML changes}} to {files} cannot reach {app}: {why}</source>
+        <target state="new">{changes, select, design {Design changes} other {XAML changes}} to {files} cannot reach {app}: {why}</target>
+        <note>What XAML Hot Reload came to for a running app: the app refused its inspector; {why} is why.</note>
+      </trans-unit>
+      <trans-unit id="ChangesCannotReachEnded">
+        <source>{changes, select, design {Design changes} other {XAML changes}} to {files} cannot reach {app}: it has ended</source>
+        <target state="new">{changes, select, design {Design changes} other {XAML changes}} to {files} cannot reach {app}: it has ended</target>
+        <note>What XAML Hot Reload came to for a running app: the app ended.</note>
+      </trans-unit>
+      <trans-unit id="MauiCannotSay">
+        <source>XAML changes to {files} went into {app}'s code, but it cannot say what MAUI made of them: {why}</source>
+        <target state="new">XAML changes to {files} went into {app}'s code, but it cannot say what MAUI made of them: {why}</target>
+        <note>What XAML Hot Reload came to for a running app: a MAUI app whose inspector is gone.</note>
+      </trans-unit>
+      <trans-unit id="InspectorNotConnected">
+        <source>its inspector is not connected</source>
+        <target state="new">its inspector is not connected</target>
+        <note>What XAML Hot Reload came to for a running app: why a MAUI app cannot say what it made of a change.</note>
+      </trans-unit>
+      <trans-unit id="ChangeNothingShown">
+        <source>XAML changes to {files} change nothing {app} shows</source>
+        <target state="new">XAML changes to {files} change nothing {app} shows</target>
+        <note>What XAML Hot Reload came to for a running app: a change of comments or white space alone.</note>
+      </trans-unit>
+      <trans-unit id="ChangesApplied">
+        <source>{changes, select, design {Design changes} other {XAML changes}} applied: {files}</source>
+        <target state="new">{changes, select, design {Design changes} other {XAML changes}} applied: {files}</target>
+        <note>What XAML Hot Reload came to for a running app: {files} lists each file with what it made (MainWindow.axaml (Button, TextBlock)).</note>
+      </trans-unit>
+      <trans-unit id="NothingMadeFrom">
+        <source>Nothing open in {app} was made from {files}: what it makes from {count, plural, one {it} other {them}} from now takes the edit</source>
+        <target state="new">Nothing open in {app} was made from {files}: what it makes from {count, plural, one {it} other {them}} from now takes the edit</target>
+        <note>What XAML Hot Reload came to for a running app: the files made nothing open.</note>
+      </trans-unit>
+      <trans-unit id="NoInspectedApp">
+        <source>No Avalonia app with Passenger's inspector in it is running: Run, Debug or Profile one</source>
+        <target state="new">No Avalonia app with Passenger's inspector in it is running: Run, Debug or Profile one</target>
+        <note>Why Avalonia's debug overlays cannot be turned on.</note>
+      </trans-unit>
+      <trans-unit id="NoOverlays">
+        <source>{app} shows no debug overlays</source>
+        <target state="new">{app} shows no debug overlays</target>
+        <note>Avalonia's debug overlays turned off in an app.</note>
+      </trans-unit>
+      <trans-unit id="ShowsOverlays">
+        <source>{app} shows {overlays} on {count, plural, one {# window} other {# windows}}</source>
+        <target state="new">{app} shows {overlays} on {count, plural, one {# window} other {# windows}}</target>
+        <note>Avalonia's debug overlays turned on in an app; {overlays} lists them.</note>
+      </trans-unit>
+      <trans-unit id="DragToChange">
+        <source>Drag left or right to change it: {faster} for faster, {finer} for finer</source>
+        <target state="new">Drag left or right to change it: {faster} for faster, {finer} for finer</target>
+        <note>A number's label in the properties pane; {faster} and {finer} are the keys held.</note>
+      </trans-unit>
+      <trans-unit id="XamlHotReloadProblem">
+        <source>XAML Hot Reload {severity, select, error {error} other {warning}}: {message}</source>
+        <target state="new">XAML Hot Reload {severity, select, error {error} other {warning}}: {message}</target>
+        <note>A problem the last XAML Hot Reload found on the chosen control's lines, in the Live Visual Tree's details; {message} is the XAML compiler's words.</note>
+      </trans-unit>
+      <trans-unit id="ValuesAppAnswered">
+        <source>the app answered {result}</source>
+        <target state="new">the app answered {result}</target>
+        <note>Why a XAML file's binding values could not be read at a stop: what the app's evaluation answered in place of its values; {result} is that answer.</note>
+      </trans-unit>
+      <trans-unit id="ValuesAnswerUnread">
+        <source>the app's answer could not be read: {why}</source>
+        <target state="new">the app's answer could not be read: {why}</target>
+        <note>Why a XAML file's binding values could not be read at a stop; {why} is the reader's message.</note>
+      </trans-unit>
+      <trans-unit id="ValuesNoThread">
+        <source>no thread of the app's could read them</source>
+        <target state="new">no thread of the app's could read them</target>
+        <note>Why a XAML file's binding values could not be read at a stop.</note>
+      </trans-unit>
+      <trans-unit id="ValuesShownAtUiStop">
+        <source>shown at a stop on the app's UI thread, not this one</source>
+        <target state="new">shown at a stop on the app's UI thread, not this one</target>
+        <note>Why a XAML file's binding values do not show at this stop, in short, after its first binding.</note>
+      </trans-unit>
+      <trans-unit id="ValuesOtherThread">
+        <source>This stop is on another thread than the app's UI thread, which waits where the debugger can evaluate nothing ({why}). Values show at a stop in code the UI thread runs, or as the app runs with a control chosen in the Live Visual Tree.</source>
+        <target state="new">This stop is on another thread than the app's UI thread, which waits where the debugger can evaluate nothing ({why}). Values show at a stop in code the UI thread runs, or as the app runs with a control chosen in the Live Visual Tree.</target>
+        <note>Why a XAML file's binding values do not show at this stop, in full, on hover; {why} is what the evaluation answered.</note>
+      </trans-unit>
+      <trans-unit id="ValuesNothingEvaluated">
+        <source>nothing could be evaluated where the app stopped</source>
+        <target state="new">nothing could be evaluated where the app stopped</target>
+        <note>Why a XAML file's binding values do not show at this stop, in short.</note>
+      </trans-unit>
+      <trans-unit id="ValuesAfterLine">
+        <source>binding values: {problem}</source>
+        <target state="new">binding values: {problem}</target>
+        <note>After a XAML file's first binding: why its values could not be read.</note>
+      </trans-unit>
+      <trans-unit id="MadeTimesChoose">
+        <source>{label}: made {count, plural, one {# time} other {# times}}, choose one in the Live Visual Tree</source>
+        <target state="new">{label}: made {count, plural, one {# time} other {# times}}, choose one in the Live Visual Tree</target>
+        <note>After a binding's line: its element is made several times; {label} is the property's name.</note>
+      </trans-unit>
+      <trans-unit id="BindingFailedAfterLine">
+        <source>{label}: binding failed: {failure}</source>
+        <target state="new">{label}: binding failed: {failure}</target>
+        <note>After a binding's line: its binding failed; {label} is the property's name, {failure} the framework's message.</note>
+      </trans-unit>
+      <trans-unit id="BindingFailedAtAfterLine">
+        <source>{label}: binding failed at {step}: {failure}</source>
+        <target state="new">{label}: binding failed at {step}: {failure}</target>
+        <note>After a binding's line: its binding failed at a step of its path; {label} is the property's name, {step} the step, {failure} the framework's message.</note>
+      </trans-unit>
+      <trans-unit id="ValueSetSince">
+        <source>{label}: {value} (set since: no binding now)</source>
+        <target state="new">{label}: {value} (set since: no binding now)</target>
+        <note>After a binding's line: its property's value, set since by something other than the binding; {label} is the property's name.</note>
+      </trans-unit>
+      <trans-unit id="ValuesHover">
+        <source>Binding values: {problem}</source>
+        <target state="new">Binding values: {problem}</target>
+        <note>A binding's card: why its values could not be read.</note>
+      </trans-unit>
+      <trans-unit id="MadeTimesHover">
+        <source>This element is made {count, plural, one {# time} other {# times}}: choose one of them in the Live Visual Tree to see its values</source>
+        <target state="new">This element is made {count, plural, one {# time} other {# times}}: choose one of them in the Live Visual Tree to see its values</target>
+        <note>A binding's card: its element is made several times.</note>
+      </trans-unit>
+      <trans-unit id="FailedHere">
+        <source>failed here</source>
+        <target state="new">failed here</target>
+        <note>A binding's card: the step of its path where it failed, after the step's name and a colon.</note>
+      </trans-unit>
+      <trans-unit id="NotReached">
+        <source>not reached</source>
+        <target state="new">not reached</target>
+        <note>A binding's card: a step of its path after the one that failed, after the step's name and a colon.</note>
+      </trans-unit>
+      <trans-unit id="NotRead">
+        <source>(not read)</source>
+        <target state="new">(not read)</target>
+        <note>A binding's card: a value that was not read, in place of the value.</note>
+      </trans-unit>
+      <trans-unit id="BindingFailedHover">
+        <source>Binding failed: {failure}</source>
+        <target state="new">Binding failed: {failure}</target>
+        <note>A binding's card: why it failed; {failure} is the framework's message.</note>
+      </trans-unit>
+      <trans-unit id="BindingFailedAtHover">
+        <source>Binding failed at {step}: {failure}</source>
+        <target state="new">Binding failed at {step}: {failure}</target>
+        <note>A binding's card: why it failed, at which step of its path; {failure} is the framework's message.</note>
+      </trans-unit>
+      <trans-unit id="NoBindingNow">
+        <source>No binding gives it its value now: something set it since</source>
+        <target state="new">No binding gives it its value now: something set it since</target>
+        <note>A binding's card: its property was set by something other than the binding.</note>
+      </trans-unit>
+      <trans-unit id="MoreBindingFailures">
+        <source>{count, plural, one {# more binding failure} other {# more binding failures}}, not listed</source>
+        <target state="new">{count, plural, one {# more binding failure} other {# more binding failures}}, not listed</target>
+        <note>Problems' Bindings, under the failures listed: how many more an app counted.</note>
+      </trans-unit>
+      <trans-unit id="ListsFirstFailed">
+        <source>{app} lists its first {count, plural, other {# failed bindings}} and only counts the failures of any after them</source>
+        <target state="new">{app} lists its first {count, plural, other {# failed bindings}} and only counts the failures of any after them</target>
+        <note>Problems' Bindings: why some failures are counted, not listed; {app} is the app's name.</note>
+      </trans-unit>
+      <trans-unit id="MessagesLeftOut">
+        <source>{count, number} of {app}''s inspector''s own messages left out</source>
+        <target state="new">{count, number} of {app}''s inspector''s own messages left out</target>
+        <note>Problems' Bindings: how many of the inspector's messages it did not send; {app} is the app's name.</note>
+      </trans-unit>
+      <trans-unit id="TooManyWaited">
+        <source>Too many waited to be sent at once; the IDE's log has those it sent</source>
+        <target state="new">Too many waited to be sent at once; the IDE's log has those it sent</target>
+        <note>Problems' Bindings: why the inspector's messages were left out.</note>
+      </trans-unit>
+      <trans-unit id="ChangeMemberTo">
+        <source>Change ''{member}'' to ''{nearest}''</source>
+        <target state="new">Change ''{member}'' to ''{nearest}''</target>
+        <note>A fix of a binding's misspelt member: its title; {member} is the member written, {nearest} the one offered.</note>
+      </trans-unit>
+      <trans-unit id="MemberOf">
+        <source>a member of {type}</source>
+        <target state="new">a member of {type}</target>
+        <note>A fix of a binding's misspelt member: what the member offered is; {type} is its source's type.</note>
+      </trans-unit>
+      <trans-unit id="ItsSource">
+        <source>its source</source>
+        <target state="new">its source</target>
+        <note>A fix of a binding's misspelt member, where its source's type is not known: in place of the type (a member of its source).</note>
+      </trans-unit>
+      <trans-unit id="RefusedAtLine">
+        <source>{why} (line {line, number})</source>
+        <target state="new">{why} (line {line, number})</target>
+        <note>What XAML Hot Reload came to for a file that did not apply: why, then the line of its first error.</note>
+      </trans-unit>
+      <trans-unit id="WentIntoCodeUnsaid">
+        <source>{file} went into {app}''s code, but it could not say what MAUI made of it: {why}</source>
+        <target state="new">{file} went into {app}''s code, but it could not say what MAUI made of it: {why}</target>
+        <note>What XAML Hot Reload came to for a .NET MAUI file; {file} is its name, {app} the app's, {why} what went wrong.</note>
+      </trans-unit>
+      <trans-unit id="InNoXamlProject">
+        <source>{file} is in no project whose XAML Passenger reads</source>
+        <target state="new">{file} is in no project whose XAML Passenger reads</target>
+        <note>What XAML Hot Reload came to for a file of no project; {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotReachApp">
+        <source>{file} could not reach {app}: {why}</source>
+        <target state="new">{file} could not reach {app}: {why}</target>
+        <note>What XAML Hot Reload came to for a file the app could not take; {file} is its name, {app} the app's, {why} what went wrong.</note>
+      </trans-unit>
+      <trans-unit id="BuiltUnknown">
+        <source>{file} as {app} was built is not known, so what changed since is not: run it again to take the edit</source>
+        <target state="new">{file} as {app} was built is not known, so what changed since is not: run it again to take the edit</target>
+        <note>What Hot Reload came to for a form's designer code whose built text is not known; {file} is its name, {app} the app's.</note>
+      </trans-unit>
+      <trans-unit id="EditCannotReach">
+        <source>{file}''s edit cannot reach {app} as it runs: {why}, so restart it to see the change</source>
+        <target state="new">{file}''s edit cannot reach {app} as it runs: {why}, so restart it to see the change</target>
+        <note>What Hot Reload came to for a form's designer code it cannot apply; {file} is its name, {app} the app's, {why} why not.</note>
+      </trans-unit>
+      <trans-unit id="FileAndMade">
+        <source>{file} ({made})</source>
+        <target state="new">{file} ({made})</target>
+        <note>What XAML Hot Reload applied of a file: its name and what it made of it, a list of types (MainWindow.axaml (Button, TextBlock)).</note>
+      </trans-unit>
+      <trans-unit id="BindingErrorLine">
+        <source>{place}binding error: {binding} to {path}: {message}{count, plural, =1 {} other { (×#)}}</source>
+        <target state="new">{place}binding error: {binding} to {path}: {message}{count, plural, =1 {} other { (×#)}}</target>
+        <note>A Run or Debug console's line for an app's failed binding: {place} its XAML place as a compiler's message begins (empty where it has none), {binding} the control's property, {path} the binding's path, {message} the framework's own message, and how many times it failed when more than once.</note>
+      </trans-unit>
+      <trans-unit id="BindingErrorsUntold">
+        <source>binding errors past the first {count, number} failed bindings are counted, not listed: Problems' Bindings says how many</source>
+        <target state="new">binding errors past the first {count, number} failed bindings are counted, not listed: Problems' Bindings says how many</target>
+        <note>A Run or Debug console's line once an app counts failed bindings past those it lists.</note>
+      </trans-unit>
+      <trans-unit id="BindingStopLine">
+        <source>{place}paused on a binding error: {why}</source>
+        <target state="new">{place}paused on a binding error: {why}</target>
+        <note>The Debug console's line as the debugger stops at a failed binding: {place} its XAML place as a compiler's message begins (empty where it has none), {why} what failed.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

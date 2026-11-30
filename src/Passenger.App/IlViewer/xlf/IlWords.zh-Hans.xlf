@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../IlWords.resx">
+    <body>
+      <trans-unit id="CompiledCode">
+        <source>Compiled code</source>
+        <target state="new">Compiled code</target>
+        <note>The accessible name of the Compiled Code window's code.</note>
+      </trans-unit>
+      <trans-unit id="Il">
+        <source>IL</source>
+        <target state="new">IL</target>
+        <note>The Compiled Code window's tab showing the method's IL.</note>
+      </trans-unit>
+      <trans-unit id="LowLevelCSharp">
+        <source>Low-Level C#</source>
+        <target state="new">Low-Level C#</target>
+        <note>The Compiled Code window's tab showing the code as low-level C#.</note>
+      </trans-unit>
+      <trans-unit id="Refresh">
+        <source>Refresh compiled code</source>
+        <target state="new">Refresh compiled code</target>
+        <note>The Compiled Code window's button reading the build's output again.</note>
+      </trans-unit>
+      <trans-unit id="NeedsBuild">
+        <source>Build the project to see the compiled code for {file}.</source>
+        <target state="new">Build the project to see the compiled code for {file}.</target>
+        <note>The window's words where the project has no build output yet.</note>
+      </trans-unit>
+      <trans-unit id="NoPdb">
+        <source>This build has no matching portable PDB. Build with portable or embedded debug information.</source>
+        <target state="new">This build has no matching portable PDB. Build with portable or embedded debug information.</target>
+        <note>The window's words where the build's PDB is missing or another kind.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>Could not read the compiled code. {why}</source>
+        <target state="new">Could not read the compiled code. {why}</target>
+        <note>A failed read; {why} is the reader's own words.</note>
+      </trans-unit>
+      <trans-unit id="NoMethods">
+        <source>No compiled methods map to {file} in this build.</source>
+        <target state="new">No compiled methods map to {file} in this build.</target>
+        <note>The window's words where no method of the build is written in the file.</note>
+      </trans-unit>
+      <trans-unit id="Reading">
+        <source>Reading compiled code…</source>
+        <target state="new">Reading compiled code…</target>
+        <note>The window's words while it reads the build's output.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotOpen">
+        <source>Could not open {name}. Try refreshing Compiled Code.</source>
+        <target state="new">Could not open {name}. Try refreshing Compiled Code.</target>
+        <note>A link to a symbol that no longer opens.</note>
+      </trans-unit>
+      <trans-unit id="NotCSharp">
+        <source>Open a C# file to see its compiled code.</source>
+        <target state="new">Open a C# file to see its compiled code.</target>
+        <note>The window's words where the editor shows no C# file.</note>
+      </trans-unit>
+      <trans-unit id="NoProject">
+        <source>Open a C# file that belongs to a loaded project.</source>
+        <target state="new">Open a C# file that belongs to a loaded project.</target>
+        <note>The window's words where the C# file is in no loaded project.</note>
+      </trans-unit>
+      <trans-unit id="NoOutputPath">
+        <source>Waiting for the project to provide its build output path.</source>
+        <target state="new">Waiting for the project to provide its build output path.</target>
+        <note>The window's words while the project's evaluation is not in.</note>
+      </trans-unit>
+      <trans-unit id="Stack">
+        <source>Stack   pop {pop} · push {push}</source>
+        <target state="new">Stack   pop {pop} · push {push}</target>
+        <note>An opcode's tip: how many values it takes off the stack and puts on it.</note>
+      </trans-unit>
+      <trans-unit id="Varies">
+        <source>varies</source>
+        <target state="new">varies</target>
+        <note>An opcode's stack count where it depends on the call.</note>
+      </trans-unit>
+      <trans-unit id="Nop">
+        <source>Performs no operation.</source>
+        <target state="new">Performs no operation.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Add">
+        <source>Adds the top two stack values.</source>
+        <target state="new">Adds the top two stack values.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Sub">
+        <source>Subtracts the top value from the value below it.</source>
+        <target state="new">Subtracts the top value from the value below it.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Mul">
+        <source>Multiplies the top two stack values.</source>
+        <target state="new">Multiplies the top two stack values.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Div">
+        <source>Divides the second stack value by the top value.</source>
+        <target state="new">Divides the second stack value by the top value.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldfld">
+        <source>Loads an instance field's value.</source>
+        <target state="new">Loads an instance field's value.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Stfld">
+        <source>Stores a value in an instance field.</source>
+        <target state="new">Stores a value in an instance field.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldsfld">
+        <source>Loads a static field's value.</source>
+        <target state="new">Loads a static field's value.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Stsfld">
+        <source>Stores a value in a static field.</source>
+        <target state="new">Stores a value in a static field.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldstr">
+        <source>Pushes a reference to the literal string.</source>
+        <target state="new">Pushes a reference to the literal string.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldnull">
+        <source>Pushes a null reference.</source>
+        <target state="new">Pushes a null reference.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Newobj">
+        <source>Creates an object by calling its constructor.</source>
+        <target state="new">Creates an object by calling its constructor.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Dup">
+        <source>Duplicates the value on top of the stack.</source>
+        <target state="new">Duplicates the value on top of the stack.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Pop">
+        <source>Discards the value on top of the stack.</source>
+        <target state="new">Discards the value on top of the stack.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ret">
+        <source>Returns to the caller, with the result for a non-void method.</source>
+        <target state="new">Returns to the caller, with the result for a non-void method.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldc">
+        <source>Pushes a numeric constant onto the stack.</source>
+        <target state="new">Pushes a numeric constant onto the stack.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldarga">
+        <source>Pushes the address of an argument.</source>
+        <target state="new">Pushes the address of an argument.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldarg">
+        <source>Pushes the value of an argument.</source>
+        <target state="new">Pushes the value of an argument.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldloca">
+        <source>Pushes the address of a local variable.</source>
+        <target state="new">Pushes the address of a local variable.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Ldloc">
+        <source>Pushes the value of a local variable.</source>
+        <target state="new">Pushes the value of a local variable.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Stloc">
+        <source>Stores the top stack value in a local variable.</source>
+        <target state="new">Stores the top stack value in a local variable.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Call">
+        <source>Invokes the specified member.</source>
+        <target state="new">Invokes the specified member.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Branch">
+        <source>Transfers control to another IL offset.</source>
+        <target state="new">Transfers control to another IL offset.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="CondBranch">
+        <source>Chooses a branch target based on the stack values.</source>
+        <target state="new">Chooses a branch target based on the stack values.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Throw">
+        <source>Raises an exception.</source>
+        <target state="new">Raises an exception.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Meta">
+        <source>Modifies how the next instruction is executed.</source>
+        <target state="new">Modifies how the next instruction is executed.</target>
+        <note>An IL opcode's description in its tip, where the runtime's documentation gives none.</note>
+      </trans-unit>
+      <trans-unit id="Stale">
+        <source>This is the code of a build before the file's last change: build to see it as the file is now.</source>
+        <target state="new">This is the code of a build before the file's last change: build to see it as the file is now.</target>
+        <note>The banner over the compiled code where the file was changed (saved or not) since the build it shows.</note>
+      </trans-unit>
+      <trans-unit id="OpcodeSaid">
+        <source>{name}: {description} {detail}</source>
+        <target state="new">{name}: {description} {detail}</target>
+        <note>An IL opcode's help as a screen reader hears it on Quick Documentation's keys: its name, what it does, and its stack effect.</note>
+      </trans-unit>
+      <trans-unit id="OpcodeDetail">
+        <source>{name}: {detail}</source>
+        <target state="new">{name}: {detail}</target>
+        <note>An IL opcode's help as a screen reader hears it, where it has no description: its name and its stack effect.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

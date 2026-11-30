@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="zh-Hans" original="../LocalizationWords.resx">
+    <body>
+      <trans-unit id="NeutralLanguage">
+        <source>the neutral language</source>
+        <target state="new">the neutral language</target>
+        <note>The language of a resource's neutral .resx (the one with no culture in its name), named in a sentence where a language's name would stand: 'Welcome' is not translated to the neutral language yet.</note>
+      </trans-unit>
+      <trans-unit id="NeutralValue">
+        <source>neutral: {value}</source>
+        <target state="new">neutral: {value}</target>
+        <note>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; the neutral .resx gives it; neutral names that file's language; {value} its value as written.</note>
+      </trans-unit>
+      <trans-unit id="NeutralNone">
+        <source>neutral: none ({file})</source>
+        <target state="new">neutral: none ({file})</target>
+        <note>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; the neutral .resx lacks it; neutral names that file's language; {file} the .resx.</note>
+      </trans-unit>
+      <trans-unit id="CultureValue">
+        <source>{culture}: {value}</source>
+        <target state="new">{culture}: {value}</target>
+        <note>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; {culture} the language's culture as written (fr, de-CH), {value} its translation as written.</note>
+      </trans-unit>
+      <trans-unit id="CultureValueToReview">
+        <source>{culture}: {value} (needs review)</source>
+        <target state="new">{culture}: {value} (needs review)</target>
+        <note>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; its XLIFF file marks the translation as needing review; {culture} the culture as written (fr, de-CH), {value} the translation as written.</note>
+      </trans-unit>
+      <trans-unit id="CultureNotTranslated">
+        <source>{culture}: not translated yet ({file})</source>
+        <target state="new">{culture}: not translated yet ({file})</target>
+        <note>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; its file lists it untranslated; {culture} the culture as written (fr, de-CH), {file} the file.</note>
+      </trans-unit>
+      <trans-unit id="CultureNone">
+        <source>{culture}: none ({file})</source>
+        <target state="new">{culture}: none ({file})</target>
+        <note>A line of the hover card on a localized string's key in C# or XAML, saying what the key is in one language of its resource; its file lacks it; {culture} the culture as written (fr, de-CH), {file} the file.</note>
+      </trans-unit>
+      <trans-unit id="KeyCard">
+        <source>''{key}'' ({type}):</source>
+        <target state="new">''{key}'' ({type}):</target>
+        <note>The first line of the hover card on a localized string's key in C# or XAML, each language's line below it; {key} the key, {type} the class reading it (with the resource's name where it differs: Resources, Strings).</note>
+      </trans-unit>
+      <trans-unit id="NoResource">
+        <source>''{key}'' ({type}): no .resx gives {resource}</source>
+        <target state="new">''{key}'' ({type}): no .resx gives {resource}</target>
+        <note>The hover card on a localized string's key in C# or XAML whose resource no .resx gives; {key} the key, {type} the class reading it, {resource} the resource's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
