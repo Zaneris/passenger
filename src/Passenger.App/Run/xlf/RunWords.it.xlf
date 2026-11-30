@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../RunWords.resx">
+    <body>
+      <trans-unit id="InTerminal">
+        <source>Run in the Terminal</source>
+        <target state="new">Run in the Terminal</target>
+        <note>Beside a command line typed in Run Anything: Enter runs it in a Terminal tab.</note>
+      </trans-unit>
+      <trans-unit id="RecentInTerminal">
+        <source>Run again in the Terminal</source>
+        <target state="new">Run again in the Terminal</target>
+        <note>Beside a command line Run Anything ran before: Enter runs it again in a Terminal tab.</note>
+      </trans-unit>
+      <trans-unit id="RunConfiguration">
+        <source>Run configuration</source>
+        <target state="new">Run configuration</target>
+        <note>Beside each run configuration Run Anything lists.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

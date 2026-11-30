@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../ExplorerWords.resx">
+    <body>
+      <trans-unit id="FilterFiles">
+        <source>Filter files</source>
+        <target state="new">Filter files</target>
+        <note>The Explorer's filter field.</note>
+      </trans-unit>
+      <trans-unit id="SwitchView">
+        <source>Switch between the solution and the files on disk</source>
+        <target state="new">Switch between the solution and the files on disk</target>
+        <note>The tip of the Explorer's view switch.</note>
+      </trans-unit>
+      <trans-unit id="SolutionView">
+        <source>Solution</source>
+        <target state="new">Solution</target>
+        <note>The Explorer's view switch while it shows the solution's projects.</note>
+      </trans-unit>
+      <trans-unit id="FilesView">
+        <source>Files</source>
+        <target state="new">Files</target>
+        <note>The Explorer's view switch while it shows the folder's files on disk.</note>
+      </trans-unit>
+      <trans-unit id="NothingOpen">
+        <source>Nothing open</source>
+        <target state="new">Nothing open</target>
+        <note>The Explorer with no folder, solution or project open.</note>
+      </trans-unit>
+      <trans-unit id="NoFileMatches">
+        <source>No file matches</source>
+        <target state="new">No file matches</target>
+        <note>The Explorer's rows where its filter leaves no file.</note>
+      </trans-unit>
+      <trans-unit id="MoreMatch">
+        <source>{count, plural, one {# more file matches} other {# more files match}}: a longer filter narrows them</source>
+        <target state="new">{count, plural, one {# more file matches} other {# more files match}}: a longer filter narrows them</target>
+        <note>Under the Explorer's rows, the files its filter matched beyond those it shows.</note>
+      </trans-unit>
+      <trans-unit id="FileNesting">
+        <source>File Nesting…</source>
+        <target state="new">File Nesting…</target>
+        <note>The Explorer's option opening the File Nesting dialog; without its dots, that dialog's title.</note>
+      </trans-unit>
+      <trans-unit id="HasErrors">
+        <source>Has errors</source>
+        <target state="new">Has errors</target>
+        <note>What a screen reader is told of a file whose name the error's wave underlines.</note>
+      </trans-unit>
+      <trans-unit id="Projects">
+        <source>{count, plural, one {# project} other {# projects}}</source>
+        <target state="new">{count, plural, one {# project} other {# projects}}</target>
+        <note>Beside a solution's name in the Explorer: how many projects it shows.</note>
+      </trans-unit>
+      <trans-unit id="Unloaded">
+        <source>(unloaded)</source>
+        <target state="new">(unloaded)</target>
+        <note>Beside an unloaded project's name in the Explorer.</note>
+      </trans-unit>
+      <trans-unit id="NoSdk">
+        <source>(no SDK)</source>
+        <target state="new">(no SDK)</target>
+        <note>Beside a project's name in the Explorer while the folder has no .NET SDK to read it with.</note>
+      </trans-unit>
+      <trans-unit id="LoadFailed">
+        <source>(load failed)</source>
+        <target state="new">(load failed)</target>
+        <note>Beside a project's name in the Explorer where MSBuild could not read it.</note>
+      </trans-unit>
+      <trans-unit id="Shared">
+        <source>shared</source>
+        <target state="new">shared</target>
+        <note>Beside a shared project's name in the Explorer.</note>
+      </trans-unit>
+      <trans-unit id="WindowsOnly">
+        <source>Windows only · {frameworks}</source>
+        <target state="new">Windows only · {frameworks}</target>
+        <note>Beside a project's name in the Explorer where every framework it targets runs only on Windows; {frameworks} lists them.</note>
+      </trans-unit>
+      <trans-unit id="SomeWindowsOnly">
+        <source>{frameworks} · {windows} Windows only</source>
+        <target state="new">{frameworks} · {windows} Windows only</target>
+        <note>Beside a project's name where some of its frameworks run only on Windows; {frameworks} lists them all, {windows} those.</note>
+      </trans-unit>
+      <trans-unit id="WindowsOnlyTip">
+        <source>{why}: Passenger builds {project} here for its code help (EnableWindowsTargeting), and Run, Debug and Profile need Windows</source>
+        <target state="new">{why}: Passenger builds {project} here for its code help (EnableWindowsTargeting), and Run, Debug and Profile need Windows</target>
+        <note>The tip of a project that runs only on Windows, off Windows; {why} says why it runs only there.</note>
+      </trans-unit>
+      <trans-unit id="SharedUnimported">
+        <source>Shared project: no project imports {items}, so none compiles its files</source>
+        <target state="new">Shared project: no project imports {items}, so none compiles its files</target>
+        <note>The tip of a shared project no project imports; {items} is its items file's name.</note>
+      </trans-unit>
+      <trans-unit id="SharedImported">
+        <source>Shared project: its files are compiled into {projects}, which {count, plural, one {imports} other {import}} {items}</source>
+        <target state="new">Shared project: its files are compiled into {projects}, which {count, plural, one {imports} other {import}} {items}</target>
+        <note>The tip of a shared project; {projects} lists the projects importing it, {count} how many, {items} its items file's name.</note>
+      </trans-unit>
+      <trans-unit id="Dependencies">
+        <source>Dependencies</source>
+        <target state="new">Dependencies</target>
+        <note>The row under a project listing what it references.</note>
+      </trans-unit>
+      <trans-unit id="SourceGenerators">
+        <source>Source Generators</source>
+        <target state="new">Source Generators</target>
+        <note>The row under a project's dependencies listing its source generators.</note>
+      </trans-unit>
+      <trans-unit id="GeneratorTip">
+        <source>The source generator {generator}, in {assembly}</source>
+        <target state="new">The source generator {generator}, in {assembly}</target>
+        <note>The tip of a source generator's row; {generator} is its type's whole name, {assembly} its assembly.</note>
+      </trans-unit>
+      <trans-unit id="AskedVersion">
+        <source>{version} · asked {asked}</source>
+        <target state="new">{version} · asked {asked}</target>
+        <note>Beside a package a package brings, resolved to a newer version than asked; {asked} is the version range asked for, briefly.</note>
+      </trans-unit>
+      <trans-unit id="AsksFor">
+        <source>{package} asks for {asked}</source>
+        <target state="new">{package} asks for {asked}</target>
+        <note>The tip of a package a package brings; {asked} is the version range asked for.</note>
+      </trans-unit>
+      <trans-unit id="AsksForResolved">
+        <source>{package} asks for {asked}; the restore resolved {version}</source>
+        <target state="new">{package} asks for {asked}; the restore resolved {version}</target>
+        <note>The tip of a package a package brings, resolved to a newer version than asked.</note>
+      </trans-unit>
+      <trans-unit id="Unlisted">
+        <source>{items} leaves it out of the shared project: Include in Project takes it in</source>
+        <target state="new">{items} leaves it out of the shared project: Include in Project takes it in</target>
+        <note>The tip of a file in a shared project's folder its items file leaves out; {items} is that file's name.</note>
+      </trans-unit>
+      <trans-unit id="PackageWorkspace">
+        <source>{manager} workspace of {count, plural, one {# package} other {# packages}}</source>
+        <target state="new">{manager} workspace of {count, plural, one {# package} other {# packages}}</target>
+        <note>Beside a Node workspace's folder: its package manager and how many packages it holds.</note>
+      </trans-unit>
+      <trans-unit id="NamedPackage">
+        <source>{package} · {kind}</source>
+        <target state="new">{package} · {kind}</target>
+        <note>Beside a Node package's folder whose package's name is another; {kind} is its package manager, or its workspace.</note>
+      </trans-unit>
+      <trans-unit id="PackageTip">
+        <source>Node package {package}, run with {manager} ({source}): {runs}</source>
+        <target state="new">Node package {package}, run with {manager} ({source}): {runs}</target>
+        <note>The tip of a Node package's folder; {source} says what named its package manager, {runs} its scripts.</note>
+      </trans-unit>
+      <trans-unit id="NoScripts">
+        <source>it has no scripts</source>
+        <target state="new">it has no scripts</target>
+        <note>A Node package's tip where it has no scripts.</note>
+      </trans-unit>
+      <trans-unit id="ScriptsRun">
+        <source>{count, plural, one {its script {scripts} runs} other {its scripts {scripts} run}} from the run configurations</source>
+        <target state="new">{count, plural, one {its script {scripts} runs} other {its scripts {scripts} run}} from the run configurations</target>
+        <note>A Node package's tip: the scripts it runs from the run configurations, listed.</note>
+      </trans-unit>
+      <trans-unit id="ReferencesThis">
+        <source>{where} (references this project)</source>
+        <target state="new">{where} (references this project)</target>
+        <note>Beside a project Add Reference cannot offer, as it references the project already; {where} is where it is.</note>
+      </trans-unit>
+      <trans-unit id="ReferencedBy">
+        <source>Projects {project} references</source>
+        <target state="new">Projects {project} references</target>
+        <note>Add Reference's heading; {project} is the project's name.</note>
+      </trans-unit>
+      <trans-unit id="NestSameNames">
+        <source>Show files with the same names as nested</source>
+        <target state="new">Show files with the same names as nested</target>
+        <note>File Nesting's check box nesting files by their names.</note>
+      </trans-unit>
+      <trans-unit id="ParentSuffix">
+        <source>Parent File Suffix</source>
+        <target state="new">Parent File Suffix</target>
+        <note>The heading of File Nesting's column of the suffixes of files others nest under.</note>
+      </trans-unit>
+      <trans-unit id="ChildSuffix">
+        <source>Child File Suffix</source>
+        <target state="new">Child File Suffix</target>
+        <note>The heading of File Nesting's column of the suffixes of files that nest under them.</note>
+      </trans-unit>
+      <trans-unit id="NestingRules">
+        <source>Nesting rules:</source>
+        <target state="new">Nesting rules:</target>
+        <note>The heading over File Nesting's rules.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileHad">
+        <source>A Dockerfile ({project} has one already)</source>
+        <target state="new">A Dockerfile ({project} has one already)</target>
+        <note>Add Docker Support's first choice where the project has a Dockerfile.</note>
+      </trans-unit>
+      <trans-unit id="DockerfileBeside">
+        <source>A Dockerfile beside the project, and a .dockerignore at the solution's folder</source>
+        <target state="new">A Dockerfile beside the project, and a .dockerignore at the solution's folder</target>
+        <note>Add Docker Support's first choice.</note>
+      </trans-unit>
+      <trans-unit id="SdkContainer">
+        <source>The .NET SDK's container support: dotnet publish /t:{target} builds the image, with no Dockerfile</source>
+        <target state="new">The .NET SDK's container support: dotnet publish /t:{target} builds the image, with no Dockerfile</target>
+        <note>Add Docker Support's second choice; {target} is the SDK's publish target.</note>
+      </trans-unit>
+      <trans-unit id="ImageBuilt">
+        <source>How {project}'s image is built</source>
+        <target state="new">How {project}'s image is built</target>
+        <note>Add Docker Support's heading.</note>
+      </trans-unit>
+      <trans-unit id="ComposeServices">
+        <source>The services of {solution}'s compose.yaml</source>
+        <target state="new">The services of {solution}'s compose.yaml</target>
+        <note>Add Docker Compose's heading over the projects it runs.</note>
+      </trans-unit>
+      <trans-unit id="BesidePackages">
+        <source>Beside them, from their packages</source>
+        <target state="new">Beside them, from their packages</target>
+        <note>Add Docker Compose's heading over the databases, caches and brokers their packages point to.</note>
+      </trans-unit>
+      <trans-unit id="NoBacking">
+        <source>No database, cache or broker among their packages</source>
+        <target state="new">No database, cache or broker among their packages</target>
+        <note>Add Docker Compose where the projects' packages point to no database, cache or broker.</note>
+      </trans-unit>
+      <trans-unit id="Submodule">
+        <source>submodule</source>
+        <target state="new">submodule</target>
+        <note>Beside a folder's name in the Explorer: it is a Git submodule.</note>
+      </trans-unit>
+      <trans-unit id="SubmoduleTip">
+        <source>A Git submodule: a repository of its own, which this one records at a commit. Update Submodules checks each out at that commit.</source>
+        <target state="new">A Git submodule: a repository of its own, which this one records at a commit. Update Submodules checks each out at that commit.</target>
+        <note>A submodule folder's tip in the Explorer.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

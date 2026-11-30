@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../HeldStart.resx">
+    <body>
+      <trans-unit id="DebuggerTurnedOff">
+        <source>Its runtime was started with {variable}=0, which turns its debugger off: nothing can attach to it</source>
+        <target state="new">Its runtime was started with {variable}=0, which turns its debugger off: nothing can attach to it</target>
+        <note>Why no debugger can attach to a program; {variable} the environment variable that turned its debugger off (DOTNET_EnableDiagnostics).</note>
+      </trans-unit>
+      <trans-unit id="HadEnded">
+        <source>it had ended</source>
+        <target state="new">it had ended</target>
+        <note>Why a program held at its start could not be let go, after its name: it had already ended.</note>
+      </trans-unit>
+      <trans-unit id="EndedFirst">
+        <source>it ended before it could be let go</source>
+        <target state="new">it ended before it could be let go</target>
+        <note>Why a program held at its start could not be let go, after its name: it ended while waited for.</note>
+      </trans-unit>
+      <trans-unit id="Unreachable">
+        <source>it is not a .NET program that can be reached: it opened no diagnostic port within {limit}</source>
+        <target state="new">it is not a .NET program that can be reached: it opened no diagnostic port within {limit}</target>
+        <note>Why a program held at its start could not be let go, after its name; {limit} how long its port was waited for ("30 s").</note>
+      </trans-unit>
+      <trans-unit id="UnreachableUnanswered">
+        <source>it is not a .NET program that can be reached: no runtime in it answered, and it opened no diagnostic port within {limit}</source>
+        <target state="new">it is not a .NET program that can be reached: no runtime in it answered, and it opened no diagnostic port within {limit}</target>
+        <note>Why a program held at its start could not be let go, after its name: neither its runtime nor its port answered; {limit} how long its port was waited for ("30 s").</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../PostfixTemplates.resx">
+    <body>
+      <trans-unit id="ChecksTrue">
+        <source>Checks boolean expression to be 'true'</source>
+        <target state="new">Checks boolean expression to be 'true'</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr).</note>
+      </trans-unit>
+      <trans-unit id="ChecksNull">
+        <source>Checks expression to be null</source>
+        <target state="new">Checks expression to be null</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr == null).</note>
+      </trans-unit>
+      <trans-unit id="ChecksNotNull">
+        <source>Checks expression to be not-null</source>
+        <target state="new">Checks expression to be not-null</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: if (expr != null).</note>
+      </trans-unit>
+      <trans-unit id="IntroducesVariable">
+        <source>Introduces variable for expression</source>
+        <target state="new">Introduces variable for expression</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: var x = expr;.</note>
+      </trans-unit>
+      <trans-unit id="CreatesInstance">
+        <source>Creates an instance</source>
+        <target state="new">Creates an instance</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: new Type().</note>
+      </trans-unit>
+      <trans-unit id="IteratesCollection">
+        <source>Iterates over enumerable collection</source>
+        <target state="new">Iterates over enumerable collection</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: foreach (var x in expr).</note>
+      </trans-unit>
+      <trans-unit id="IteratesUpTo">
+        <source>Iterates with index up to expression</source>
+        <target state="new">Iterates with index up to expression</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = 0; i &lt; expr; i++).</note>
+      </trans-unit>
+      <trans-unit id="IteratesReverse">
+        <source>Iterates in reverse with index from expression</source>
+        <target state="new">Iterates in reverse with index from expression</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: for (var i = expr - 1; i &gt;= 0; i--).</note>
+      </trans-unit>
+      <trans-unit id="IteratesWhile">
+        <source>Iterating while boolean statement is 'true'</source>
+        <target state="new">Iterating while boolean statement is 'true'</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: while (expr).</note>
+      </trans-unit>
+      <trans-unit id="ReturnsExpression">
+        <source>Returns expression from current function</source>
+        <target state="new">Returns expression from current function</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: return expr;.</note>
+      </trans-unit>
+      <trans-unit id="ThrowsExpression">
+        <source>Throws expression of 'Exception' type</source>
+        <target state="new">Throws expression of 'Exception' type</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: throw expr;.</note>
+      </trans-unit>
+      <trans-unit id="WrapsUsing">
+        <source>Wraps resource with using statement</source>
+        <target state="new">Wraps resource with using statement</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: using (expr).</note>
+      </trans-unit>
+      <trans-unit id="SurroundsLock">
+        <source>Surrounds expression with lock block</source>
+        <target state="new">Surrounds expression with lock block</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: lock (expr).</note>
+      </trans-unit>
+      <trans-unit id="ProducesSwitch">
+        <source>Produces switch statement</source>
+        <target state="new">Produces switch statement</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: switch (expr).</note>
+      </trans-unit>
+      <trans-unit id="NegatesBoolean">
+        <source>Negates boolean expression</source>
+        <target state="new">Negates boolean expression</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: !expr.</note>
+      </trans-unit>
+      <trans-unit id="Parenthesizes">
+        <source>Parenthesizes current expression</source>
+        <target state="new">Parenthesizes current expression</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: (expr).</note>
+      </trans-unit>
+      <trans-unit id="AwaitsTask">
+        <source>Awaits expressions of 'Task' type</source>
+        <target state="new">Awaits expressions of 'Task' type</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: await expr.</note>
+      </trans-unit>
+      <trans-unit id="SurroundsInvocation">
+        <source>Surrounds expression with invocation</source>
+        <target state="new">Surrounds expression with invocation</target>
+        <note>What a C# postfix template does, as Settings › Postfix Templates describes it; typed after an expression and a dot, it writes: Method(expr).</note>
+      </trans-unit>
+      <trans-unit id="SelectExpression">
+        <source>Select expression</source>
+        <target state="new">Select expression</target>
+        <note>The title of the list asking which expression a postfix template wraps, where several end at the dot.</note>
+      </trans-unit>
+      <trans-unit id="SelectToInvert">
+        <source>Select expression to invert</source>
+        <target state="new">Select expression to invert</target>
+        <note>The title of the list asking which expression a postfix template wraps, where several end at the dot, for .not.</note>
+      </trans-unit>
+      <trans-unit id="SelectToParenthesize">
+        <source>Select expression to parenthesize</source>
+        <target state="new">Select expression to parenthesize</target>
+        <note>The title of the list asking which expression a postfix template wraps, where several end at the dot, for .par.</note>
+      </trans-unit>
+      <trans-unit id="SelectArgument">
+        <source>Select argument expression</source>
+        <target state="new">Select argument expression</target>
+        <note>The title of the list asking which expression a postfix template wraps, where several end at the dot, for .arg.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

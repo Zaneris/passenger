@@ -1,0 +1,612 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../EndpointWords.resx">
+    <body>
+      <trans-unit id="ReadFile">
+        <source>the file {path}</source>
+        <target state="new">the file {path}</target>
+        <note>What a request reads from the person's computer, as its question lists it: a file outside the folder.</note>
+      </trans-unit>
+      <trans-unit id="ReadVariable">
+        <source>the environment variable {name}</source>
+        <target state="new">the environment variable {name}</target>
+        <note>What a request reads from the person's computer, as its question lists it.</note>
+      </trans-unit>
+      <trans-unit id="ReadUnsetVariable">
+        <source>the environment variable {name}, which is not set, so it goes empty</source>
+        <target state="new">the environment variable {name}, which is not set, so it goes empty</target>
+        <note>What a request reads from the person's computer, as its question lists it: a variable not set.</note>
+      </trans-unit>
+      <trans-unit id="ReadListed">
+        <source>• {read}</source>
+        <target state="new">• {read}</target>
+        <note>One line of what a request reads, in the question's list; {read} is a file or an environment variable.</note>
+      </trans-unit>
+      <trans-unit id="QuestionTitle">
+        <source>Send to {host} what this request reads from your computer?</source>
+        <target state="new">Send to {host} what this request reads from your computer?</target>
+        <note>The title of the question a request asks before it sends what it reads; {host} is the host and port it goes to.</note>
+      </trans-unit>
+      <trans-unit id="SendsTo">
+        <source>“{request}” sends to {host}:</source>
+        <target state="new">“{request}” sends to {host}:</target>
+        <note>The question's words over the list of what a request reads; {request} is its name or method and URL.</note>
+      </trans-unit>
+      <trans-unit id="QuestionNote">
+        <source>A folder's .http and env files can name anything on your computer. Allowed, these go to {host} from this folder until it closes; Always for this folder keeps that, and anything else asks again.</source>
+        <target state="new">A folder's .http and env files can name anything on your computer. Allowed, these go to {host} from this folder until it closes; Always for this folder keeps that, and anything else asks again.</target>
+        <note>The question's words under the list of what a request reads; 'Always for this folder' is its check box.</note>
+      </trans-unit>
+      <trans-unit id="AlwaysForFolder">
+        <source>Always for this folder</source>
+        <target state="new">Always for this folder</target>
+        <note>The question's check box: ticked, an Allow is kept for the folder.</note>
+      </trans-unit>
+      <trans-unit id="Allow">
+        <source>Allow</source>
+        <target state="new">Allow</target>
+        <note>The question's answer letting a request send what it reads.</note>
+      </trans-unit>
+      <trans-unit id="DontAllow">
+        <source>Don't allow</source>
+        <target state="new">Don't allow</target>
+        <note>The question's answer keeping a request from sending what it reads.</note>
+      </trans-unit>
+      <trans-unit id="VariablesOverflow">
+        <source>The request's variables fill in more than {count, plural, one {# character} other {# characters}}: does one name another over and over?</source>
+        <target state="new">The request's variables fill in more than {count, plural, one {# character} other {# characters}}: does one name another over and over?</target>
+        <note>Why a request is not sent: its variables, each naming the next, grew past the most filled in.</note>
+      </trans-unit>
+      <trans-unit id="NoValueFor">
+        <source>No value for {names}: set it in the file (@{first} = …) or in {file}</source>
+        <target state="new">No value for {names}: set it in the file (@{first} = …) or in {file}</target>
+        <note>Why a request is not sent; {names} are its variables with no value, as '{{name}}' each, {first} the first one's name, {file} the environments' file (http-client.env.json).</note>
+      </trans-unit>
+      <trans-unit id="NoHttpUrl">
+        <source>"{url}" is no http or https URL</source>
+        <target state="new">"{url}" is no http or https URL</target>
+        <note>Why a request is not sent: its URL, its variables filled in.</note>
+      </trans-unit>
+      <trans-unit id="BodyFileUnread">
+        <source>The body's file {path} could not be read: {why}</source>
+        <target state="new">The body's file {path} could not be read: {why}</target>
+        <note>Why a request was not sent: the file its body names; {why} is the reason (it is a FIFO, the system's message).</note>
+      </trans-unit>
+      <trans-unit id="BodyFileNotReadIn">
+        <source>The body's file {path} was not read within {limit}</source>
+        <target state="new">The body's file {path} was not read within {limit}</target>
+        <note>Why a request was not sent: the file its body names took longer than the request's timeout.</note>
+      </trans-unit>
+      <trans-unit id="IsFifo">
+        <source>it is a FIFO, not a regular file</source>
+        <target state="new">it is a FIFO, not a regular file</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="IsDevice">
+        <source>it is a device, not a regular file</source>
+        <target state="new">it is a device, not a regular file</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="IsSocket">
+        <source>it is a socket, not a regular file</source>
+        <target state="new">it is a socket, not a regular file</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NotRegularFile">
+        <source>it is not a regular file</source>
+        <target state="new">it is not a regular file</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="PipeOrDevice">
+        <source>it is a pipe or a device, not a regular file</source>
+        <target state="new">it is a pipe or a device, not a regular file</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="OverSize">
+        <source>it is over {size}</source>
+        <target state="new">it is over {size}</target>
+        <note>Why a request's body's file could not be read: it is larger than the most sent (16 MB).</note>
+      </trans-unit>
+      <trans-unit id="HeaderNotSent">
+        <source>The header {name} could not be sent as "{value}"</source>
+        <target state="new">The header {name} could not be sent as "{value}"</target>
+        <note>Why a request was not sent: a header .NET refuses as written.</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerWithin">
+        <source>No answer within {limit}</source>
+        <target state="new">No answer within {limit}</target>
+        <note>Why a request has no answer: its timeout passed.</note>
+      </trans-unit>
+      <trans-unit id="NotFollowedMost">
+        <source>Not followed to {url}: {count, plural, one {# redirect was} other {# redirects were}} followed already</source>
+        <target state="new">Not followed to {url}: {count, plural, one {# redirect was} other {# redirects were}} followed already</target>
+        <note>A note under a request's answer: a redirect not followed, as the most were (20).</note>
+      </trans-unit>
+      <trans-unit id="NotFollowedHttps">
+        <source>Not followed to {url}: it leaves HTTPS</source>
+        <target state="new">Not followed to {url}: it leaves HTTPS</target>
+        <note>A note under a request's answer: a redirect from HTTPS to HTTP, not followed.</note>
+      </trans-unit>
+      <trans-unit id="NotFollowedBody">
+        <source>Not followed to {origin}: a {status} would send the request's body there</source>
+        <target state="new">Not followed to {origin}: a {status} would send the request's body there</target>
+        <note>A note under a request's answer: a redirect to another origin that would carry the body; {status} is the redirect's status code (307).</note>
+      </trans-unit>
+      <trans-unit id="RedirectedWithoutHeaders">
+        <source>Redirected to {origin}, another origin, without the request's headers</source>
+        <target state="new">Redirected to {origin}, another origin, without the request's headers</target>
+        <note>A note under a request's answer: a redirect followed to another origin (scheme, host and port), its headers left behind.</note>
+      </trans-unit>
+      <trans-unit id="MoreCharacters">
+        <source>… {count, plural, one {# more character} other {# more characters}} not shown</source>
+        <target state="new">… {count, plural, one {# more character} other {# more characters}} not shown</target>
+        <note>The line after the part of a long answer's body shown.</note>
+      </trans-unit>
+      <trans-unit id="NotACriterion">
+        <source>"{kind}" is no criterion: begin with status, time, header, body or json</source>
+        <target state="new">"{kind}" is no criterion: begin with status, time, header, body or json</target>
+        <note>Why a criterion does not read; status, time, header, body and json are its keywords, written as they are.</note>
+      </trans-unit>
+      <trans-unit id="TakesNumber">
+        <source>{kind} takes a number, 2xx, a range (200-299), a list (200,201) or a comparison (&lt;500)</source>
+        <target state="new">{kind} takes a number, 2xx, a range (200-299), a list (200,201) or a comparison (&lt;500)</target>
+        <note>Why a criterion does not read; {kind} is its keyword (status or time).</note>
+      </trans-unit>
+      <trans-unit id="HeaderTakesName">
+        <source>header takes the header's name</source>
+        <target state="new">header takes the header's name</target>
+        <note>Why a criterion does not read; header is its keyword.</note>
+      </trans-unit>
+      <trans-unit id="JsonTakesPath">
+        <source>json takes a path, as $.items[0].name</source>
+        <target state="new">json takes a path, as $.items[0].name</target>
+        <note>Why a criterion does not read; json is its keyword.</note>
+      </trans-unit>
+      <trans-unit id="NotAPath">
+        <source>"{path}" is no path: each step a .name, an [index] or a ["name"], as $.items[0].name</source>
+        <target state="new">"{path}" is no path: each step a .name, an [index] or a ["name"], as $.items[0].name</target>
+        <note>Why a json criterion does not read: its path.</note>
+      </trans-unit>
+      <trans-unit id="NotACheck">
+        <source>"{op}" is no check: use {ops}</source>
+        <target state="new">"{op}" is no check: use {ops}</target>
+        <note>Why a criterion does not read; {ops} are its checks' keywords (exists, missing, …).</note>
+      </trans-unit>
+      <trans-unit id="NotARegex">
+        <source>"{value}" is no regular expression</source>
+        <target state="new">"{value}" is no regular expression</target>
+        <note>Why a matches criterion does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoCriterion">
+        <source>no criterion: {why}</source>
+        <target state="new">no criterion: {why}</target>
+        <note>What a response had, beside a criterion that does not read: why it does not.</note>
+      </trans-unit>
+      <trans-unit id="NoResponse">
+        <source>no response: {error}</source>
+        <target state="new">no response: {error}</target>
+        <note>What a response had, beside a criterion: none came, and why.</note>
+      </trans-unit>
+      <trans-unit id="Nothing">
+        <source>none</source>
+        <target state="new">none</target>
+        <note>What a response had, beside a criterion: no such header or value.</note>
+      </trans-unit>
+      <trans-unit id="CutNeedsWhole">
+        <source>a body cut at {size}, which this needs whole</source>
+        <target state="new">a body cut at {size}, which this needs whole</target>
+        <note>What a response had, beside a criterion its body read in part cannot tell.</note>
+      </trans-unit>
+      <trans-unit id="CutNotInPart">
+        <source>a body cut at {size}, not in the part read</source>
+        <target state="new">a body cut at {size}, not in the part read</target>
+        <note>What a response had, beside a criterion its body read in part does not meet.</note>
+      </trans-unit>
+      <trans-unit id="NoJson">
+        <source>the body is no JSON</source>
+        <target state="new">the body is no JSON</target>
+        <note>What a response had, beside a json criterion.</note>
+      </trans-unit>
+      <trans-unit id="NoCriterionInFile">
+        <source>No criterion, so the request fails its check: {why}</source>
+        <target state="new">No criterion, so the request fails its check: {why}</target>
+        <note>An .http file's mark on a # @expect line that does not read.</note>
+      </trans-unit>
+      <trans-unit id="NameThePath">
+        <source>Name the path the app serves its OpenAPI document at (/openapi/v1.json), or its URL on this machine</source>
+        <target state="new">Name the path the app serves its OpenAPI document at (/openapi/v1.json), or its URL on this machine</target>
+        <note>Why what is typed in Name OpenAPI Document is no document.</note>
+      </trans-unit>
+      <trans-unit id="NotThisMachine">
+        <source>{host} is not this machine: Passenger asks for a document only of the app on this machine</source>
+        <target state="new">{host} is not this machine: Passenger asks for a document only of the app on this machine</target>
+        <note>Why what is typed in Name OpenAPI Document is no document: a URL of another host.</note>
+      </trans-unit>
+      <trans-unit id="NameDocumentTitle">
+        <source>Name {project}'s OpenAPI Document</source>
+        <target state="new">Name {project}'s OpenAPI Document</target>
+        <note>Name OpenAPI Document's title; {project} is the web project's name.</note>
+      </trans-unit>
+      <trans-unit id="NameDocumentNote">
+        <source>Where {project}'s app serves its OpenAPI document, which its code names nowhere: a path (/docs/v1.json), or its URL on this machine. Its answers in the Endpoints window are held to that document's schemas, and Generate Requests from OpenAPI reads it.</source>
+        <target state="new">Where {project}'s app serves its OpenAPI document, which its code names nowhere: a path (/docs/v1.json), or its URL on this machine. Its answers in the Endpoints window are held to that document's schemas, and Generate Requests from OpenAPI reads it.</target>
+        <note>Name OpenAPI Document's words over its field.</note>
+      </trans-unit>
+      <trans-unit id="NothingAllowed">
+        <source>nothing is allowed here</source>
+        <target state="new">nothing is allowed here</target>
+        <note>Where a response's body breaks its schema: a schema of false.</note>
+      </trans-unit>
+      <trans-unit id="ExpectedNot">
+        <source>{expected} was expected, not {value}</source>
+        <target state="new">{expected} was expected, not {value}</target>
+        <note>Where a response's body breaks its schema; {expected} is the types allowed (a string or null), {value} what came (the number 42).</note>
+      </trans-unit>
+      <trans-unit id="NotOneOf">
+        <source>{value} is not one of {allowed}</source>
+        <target state="new">{value} is not one of {allowed}</target>
+        <note>Where a response's body breaks its schema; {allowed} is the enum's values as JSON writes them.</note>
+      </trans-unit>
+      <trans-unit id="NoPatternMatch">
+        <source>{value} does not match its pattern {pattern}</source>
+        <target state="new">{value} does not match its pattern {pattern}</target>
+        <note>Where a response's body breaks its schema: a string its pattern does not match.</note>
+      </trans-unit>
+      <trans-unit id="PatternUnchecked">
+        <source>{value} was not checked against its pattern {pattern}: {stopped}</source>
+        <target state="new">{value} was not checked against its pattern {pattern}: {stopped}</target>
+        <note>Where a response's body was not checked; {stopped} says the pattern ran past its time limit.</note>
+      </trans-unit>
+      <trans-unit id="MissingRequired">
+        <source>is missing, though its schema requires it</source>
+        <target state="new">is missing, though its schema requires it</target>
+        <note>Where a response's body breaks its schema, after the member's place.</note>
+      </trans-unit>
+      <trans-unit id="NotAMember">
+        <source>is not a member its schema has</source>
+        <target state="new">is not a member its schema has</target>
+        <note>Where a response's body breaks its schema, after the member's place.</note>
+      </trans-unit>
+      <trans-unit id="NoneOfKinds">
+        <source>{value} is none of the {count, plural, one {# kind} other {# kinds}} its schema's {choice} allows</source>
+        <target state="new">{value} is none of the {count, plural, one {# kind} other {# kinds}} its schema's {choice} allows</target>
+        <note>Where a response's body breaks its schema; {choice} is anyOf or oneOf.</note>
+      </trans-unit>
+      <trans-unit id="FitsBoth">
+        <source>{value} fits both {first} and {second} of its schema's oneOf, which allows one alone</source>
+        <target state="new">{value} fits both {first} and {second} of its schema's oneOf, which allows one alone</target>
+        <note>Where a response's body breaks its schema; {first} and {second} are two options, by name or as option 1.</note>
+      </trans-unit>
+      <trans-unit id="OptionNumbered">
+        <source>option {number}</source>
+        <target state="new">option {number}</target>
+        <note>An option of a schema's anyOf or oneOf named by its place, from 1.</note>
+      </trans-unit>
+      <trans-unit id="WholeNumber">
+        <source>a whole number</source>
+        <target state="new">a whole number</target>
+        <note>A JSON type, as a schema break names what was expected.</note>
+      </trans-unit>
+      <trans-unit id="Number">
+        <source>a number</source>
+        <target state="new">a number</target>
+        <note>A JSON type, as a schema break names what was expected.</note>
+      </trans-unit>
+      <trans-unit id="String">
+        <source>a string</source>
+        <target state="new">a string</target>
+        <note>A JSON type, as a schema break names what was expected.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="new">true or false</target>
+        <note>A JSON type, as a schema break names what was expected; true and false are JSON's own words.</note>
+      </trans-unit>
+      <trans-unit id="AnArray">
+        <source>an array</source>
+        <target state="new">an array</target>
+        <note>A JSON value or type, as a schema break names it.</note>
+      </trans-unit>
+      <trans-unit id="AnObject">
+        <source>an object</source>
+        <target state="new">an object</target>
+        <note>A JSON value or type, as a schema break names it.</note>
+      </trans-unit>
+      <trans-unit id="TheString">
+        <source>the string {text}</source>
+        <target state="new">the string {text}</target>
+        <note>A JSON value as a schema break names it; {text} is the string in quotes.</note>
+      </trans-unit>
+      <trans-unit id="TheNumber">
+        <source>the number {number}</source>
+        <target state="new">the number {number}</target>
+        <note>A JSON value as a schema break names it; {number} is as the JSON writes it.</note>
+      </trans-unit>
+      <trans-unit id="BreaksAt">
+        <source>Breaks its schema at </source>
+        <target state="new">Breaks its schema at </target>
+        <note>A response's row where its body breaks its schema, before the member's place in the code font.</note>
+      </trans-unit>
+      <trans-unit id="NotCheckedAt">
+        <source>Not checked at </source>
+        <target state="new">Not checked at </target>
+        <note>A response's row where its body could not be checked, before the member's place in the code font.</note>
+      </trans-unit>
+      <trans-unit id="BreakSaid">
+        <source>: {said}</source>
+        <target state="new">: {said}</target>
+        <note>A response's row after the member's place: what is wrong there.</note>
+      </trans-unit>
+      <trans-unit id="TestToSee">
+        <source>Test a request to see its response here</source>
+        <target state="new">Test a request to see its response here</target>
+        <note>The Endpoints window's answer pane before any test.</note>
+      </trans-unit>
+      <trans-unit id="SendToSee">
+        <source>Send to see the response</source>
+        <target state="new">Send to see the response</target>
+        <note>Interactive Test's answer pane before any send.</note>
+      </trans-unit>
+      <trans-unit id="SendRequest">
+        <source>Send Request</source>
+        <target state="new">Send Request</target>
+        <note>A route's row menu item and button sending it a request.</note>
+      </trans-unit>
+      <trans-unit id="Test">
+        <source>Test</source>
+        <target state="new">Test</target>
+        <note>A request's row menu item and button sending it as written.</note>
+      </trans-unit>
+      <trans-unit id="InteractiveTest">
+        <source>Interactive Test…</source>
+        <target state="new">Interactive Test…</target>
+        <note>A request's row menu item and button opening it in Interactive Test.</note>
+      </trans-unit>
+      <trans-unit id="NoRequests">
+        <source>No requests: add an .http file (GET https://…)</source>
+        <target state="new">No requests: add an .http file (GET https://…)</target>
+        <note>The Endpoints window's words where the folder has no requests.</note>
+      </trans-unit>
+      <trans-unit id="NoEnvironmentChosen">
+        <source>None</source>
+        <target state="new">None</target>
+        <note>The environment list's words while none is listed.</note>
+      </trans-unit>
+      <trans-unit id="NoEnvironment">
+        <source>No environment</source>
+        <target state="new">No environment</target>
+        <note>The environment list's choice of none.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentTip">
+        <source>The environment of {file} whose variables the requests use</source>
+        <target state="new">The environment of {file} whose variables the requests use</target>
+        <note>The environment list's tip; {file} is http-client.env.json.</note>
+      </trans-unit>
+      <trans-unit id="ReadAgain">
+        <source>Read the .http files again</source>
+        <target state="new">Read the .http files again</target>
+        <note>The Endpoints window's button reading the files again.</note>
+      </trans-unit>
+      <trans-unit id="Environment">
+        <source>Environment</source>
+        <target state="new">Environment</target>
+        <note>The environment list's label.</note>
+      </trans-unit>
+      <trans-unit id="Testing">
+        <source>Testing {method} {request}…</source>
+        <target state="new">Testing {method} {request}…</target>
+        <note>A test's stage; {request} is its name, or its URL.</note>
+      </trans-unit>
+      <trans-unit id="ReadingEnvironments">
+        <source>Reading the folder's environments…</source>
+        <target state="new">Reading the folder's environments…</target>
+        <note>A test's stage.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForAnswer">
+        <source>Waiting for your answer: may {request} send what it reads to {host}?</source>
+        <target state="new">Waiting for your answer: may {request} send what it reads to {host}?</target>
+        <note>A test's stage while its question is asked.</note>
+      </trans-unit>
+      <trans-unit id="Sending">
+        <source>Sending {method} {url}…</source>
+        <target state="new">Sending {method} {url}…</target>
+        <note>A test's stage, and its answer pane's words, as it goes.</note>
+      </trans-unit>
+      <trans-unit id="NothingCouldAsk">
+        <source>Not sent: nothing could ask whether {host} may have what it reads</source>
+        <target state="new">Not sent: nothing could ask whether {host} may have what it reads</target>
+        <note>Why a request was not sent: no window to ask the person in.</note>
+      </trans-unit>
+      <trans-unit id="NotAllowed">
+        <source>Not sent: what it reads was not allowed to go to {host}</source>
+        <target state="new">Not sent: what it reads was not allowed to go to {host}</target>
+        <note>Why a request was not sent: the person did not allow it.</note>
+      </trans-unit>
+      <trans-unit id="TestFailed">
+        <source>{request} failed: {error}</source>
+        <target state="new">{request} failed: {error}</target>
+        <note>What a test came to: no answer, and why.</note>
+      </trans-unit>
+      <trans-unit id="TestAnswered">
+        <source>{request}: {status} {reason} in {time}</source>
+        <target state="new">{request}: {status} {reason} in {time}</target>
+        <note>What a test came to: its answer's status (200 OK) and how long it took.</note>
+      </trans-unit>
+      <trans-unit id="TestAnsweredUnexpected">
+        <source>{request}: {status} {reason} in {time}, not as its checks expect</source>
+        <target state="new">{request}: {status} {reason} in {time}, not as its checks expect</target>
+        <note>What a test came to: an answer its criteria or its schema does not take.</note>
+      </trans-unit>
+      <trans-unit id="StoppedUnanswered">
+        <source>Stopped before an answer came</source>
+        <target state="new">Stopped before an answer came</target>
+        <note>What a test came to: Stop ended it.</note>
+      </trans-unit>
+      <trans-unit id="FailedIn">
+        <source>Failed: {error} ({time})</source>
+        <target state="new">Failed: {error} ({time})</target>
+        <note>A response pane's summary: no answer, why, and how long it waited.</note>
+      </trans-unit>
+      <trans-unit id="Answered">
+        <source>{status} {reason}   {time}   {size}</source>
+        <target state="new">{status} {reason}   {time}   {size}</target>
+        <note>A response pane's summary: its status (200 OK), time and size.</note>
+      </trans-unit>
+      <trans-unit id="AnsweredCut">
+        <source>{status} {reason}   {time}   {size}, the rest unread</source>
+        <target state="new">{status} {reason}   {time}   {size}, the rest unread</target>
+        <note>A response pane's summary of a body read in part.</note>
+      </trans-unit>
+      <trans-unit id="Got">
+        <source>  got {actual}</source>
+        <target state="new">  got {actual}</target>
+        <note>A criterion's row: what the response had.</note>
+      </trans-unit>
+      <trans-unit id="Body">
+        <source>Body</source>
+        <target state="new">Body</target>
+        <note>A response pane's part and Interactive Test's tab: the body.</note>
+      </trans-unit>
+      <trans-unit id="Headers">
+        <source>Headers</source>
+        <target state="new">Headers</target>
+        <note>A response pane's part and Interactive Test's tab: the headers.</note>
+      </trans-unit>
+      <trans-unit id="InteractiveTitle">
+        <source>Interactive Test: {request}</source>
+        <target state="new">Interactive Test: {request}</target>
+        <note>Interactive Test's title; {request} is the request's name or method and URL.</note>
+      </trans-unit>
+      <trans-unit id="BodyPlaceholder">
+        <source>The request's body; &lt; ./file.json sends that file</source>
+        <target state="new">The request's body; &lt; ./file.json sends that file</target>
+        <note>Interactive Test's body field while empty; '&lt; ./file.json' is the .http file's way to send a file.</note>
+      </trans-unit>
+      <trans-unit id="FollowRedirects">
+        <source>Follow redirects</source>
+        <target state="new">Follow redirects</target>
+        <note>Interactive Test's check box.</note>
+      </trans-unit>
+      <trans-unit id="AcceptAnyCertificate">
+        <source>Accept any certificate</source>
+        <target state="new">Accept any certificate</target>
+        <note>Interactive Test's check box.</note>
+      </trans-unit>
+      <trans-unit id="AcceptAnyTip">
+        <source>Take a certificate the system does not trust, as a development server's own</source>
+        <target state="new">Take a certificate the system does not trust, as a development server's own</target>
+        <note>Accept any certificate's tip.</note>
+      </trans-unit>
+      <trans-unit id="ParamsNote">
+        <source>The URL's query: '{{'variables'}}' are resolved as it is sent, a row turned off is left out</source>
+        <target state="new">The URL's query: '{{'variables'}}' are resolved as it is sent, a row turned off is left out</target>
+        <note>Interactive Test's words under its Params table; '{{variables}}' are the .http file's variables.</note>
+      </trans-unit>
+      <trans-unit id="CriteriaNote">
+        <source>One criterion a line; with none, an answer below 400 passes</source>
+        <target state="new">One criterion a line; with none, an answer below 400 passes</target>
+        <note>Interactive Test's words under its Expected page.</note>
+      </trans-unit>
+      <trans-unit id="FileValues">
+        <source>No environment: '{{'variables'}}' take the file's values</source>
+        <target state="new">No environment: '{{'variables'}}' take the file's values</target>
+        <note>Interactive Test's words over its tabs where no environment is chosen.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentValues">
+        <source>Variables from the {environment} environment and the file</source>
+        <target state="new">Variables from the {environment} environment and the file</target>
+        <note>Interactive Test's words over its tabs; {environment} is the environment chosen.</note>
+      </trans-unit>
+      <trans-unit id="Timeout">
+        <source>Timeout (s)</source>
+        <target state="new">Timeout (s)</target>
+        <note>Interactive Test's timeout label, in seconds.</note>
+      </trans-unit>
+      <trans-unit id="Send">
+        <source>Send</source>
+        <target state="new">Send</target>
+        <note>Interactive Test's button sending the request.</note>
+      </trans-unit>
+      <trans-unit id="Params">
+        <source>Params</source>
+        <target state="new">Params</target>
+        <note>Interactive Test's tab: the URL's query.</note>
+      </trans-unit>
+      <trans-unit id="Expected">
+        <source>Expected</source>
+        <target state="new">Expected</target>
+        <note>Interactive Test's tab: the criteria.</note>
+      </trans-unit>
+      <trans-unit id="TabCounted">
+        <source>{tab} ({count, number})</source>
+        <target state="new">{tab} ({count, number})</target>
+        <note>Interactive Test's tab with how many rows it holds: Headers (2).</note>
+      </trans-unit>
+      <trans-unit id="HeaderUnnamed">
+        <source>The header with the value "{value}" has no name</source>
+        <target state="new">The header with the value "{value}" has no name</target>
+        <note>Why Interactive Test does not send.</note>
+      </trans-unit>
+      <trans-unit id="Key">
+        <source>Key</source>
+        <target state="new">Key</target>
+        <note>A table's column of keys, and its empty row's hint.</note>
+      </trans-unit>
+      <trans-unit id="Value">
+        <source>Value</source>
+        <target state="new">Value</target>
+        <note>A table's column of values, and its empty row's hint.</note>
+      </trans-unit>
+      <trans-unit id="Header">
+        <source>Header</source>
+        <target state="new">Header</target>
+        <note>The headers table's empty row's hint for a header's name.</note>
+      </trans-unit>
+      <trans-unit id="Remove">
+        <source>Remove</source>
+        <target state="new">Remove</target>
+        <note>The tip of a table row's ×.</note>
+      </trans-unit>
+      <trans-unit id="OpenCommand">
+        <source>Open Command</source>
+        <target state="new">Open Command</target>
+        <note>A command's row menu item opening its text in an editor.</note>
+      </trans-unit>
+      <trans-unit id="OpenInSqlConsole">
+        <source>Open in SQL Console</source>
+        <target state="new">Open in SQL Console</target>
+        <note>A command's row menu item.</note>
+      </trans-unit>
+      <trans-unit id="NoRequestsYet">
+        <source>No requests yet: run or debug a web app and send it one</source>
+        <target state="new">No requests yet: run or debug a web app and send it one</target>
+        <note>The Requests window's words while it lists none.</note>
+      </trans-unit>
+      <trans-unit id="ClearRequests">
+        <source>Clear the requests</source>
+        <target state="new">Clear the requests</target>
+        <note>The Requests window's button.</note>
+      </trans-unit>
+      <trans-unit id="Slow">
+        <source>slow</source>
+        <target state="new">slow</target>
+        <note>A command's tag where it was slow.</note>
+      </trans-unit>
+      <trans-unit id="Milliseconds">
+        <source>{ms} ms</source>
+        <target state="new">{ms} ms</target>
+        <note>A request's or a command's time.</note>
+      </trans-unit>
+      <trans-unit id="RowsChanged">
+        <source>{rows, plural, one {# row} other {# rows}} changed  {ms} ms</source>
+        <target state="new">{rows, plural, one {# row} other {# rows}} changed  {ms} ms</target>
+        <note>A command's rows changed and time.</note>
+      </trans-unit>
+      <trans-unit id="Reads">
+        <source>{reads, plural, one {# read} other {# reads}}  {ms} ms</source>
+        <target state="new">{reads, plural, one {# read} other {# reads}}  {ms} ms</target>
+        <note>A command's reads (a cache's, a document store's) and time.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

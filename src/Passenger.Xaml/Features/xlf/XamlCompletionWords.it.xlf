@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../XamlCompletionWords.resx">
+    <body>
+      <trans-unit id="NamespaceDeclaration">
+        <source>Namespace declaration</source>
+        <target state="new">Namespace declaration</target>
+        <note>Beside an item of a XAML file's completion list: what xmlns: writes, a namespace's declaration.</note>
+      </trans-unit>
+      <trans-unit id="ClassDirective">
+        <source>The code-behind's class</source>
+        <target state="new">The code-behind's class</target>
+        <note>Beside an item of a XAML file's completion list: what x:Class names.</note>
+      </trans-unit>
+      <trans-unit id="ClassModifierDirective">
+        <source>The class's access</source>
+        <target state="new">The class's access</target>
+        <note>Beside an item of a XAML file's completion list: what x:ClassModifier sets, the code-behind class's access (public, internal).</note>
+      </trans-unit>
+      <trans-unit id="SubclassDirective">
+        <source>The class the markup makes, deriving from x:Class</source>
+        <target state="new">The class the markup makes, deriving from x:Class</target>
+        <note>Beside an item of a XAML file's completion list: what x:Subclass names; x:Class is a name.</note>
+      </trans-unit>
+      <trans-unit id="NameDirective">
+        <source>A field for the element in the code-behind</source>
+        <target state="new">A field for the element in the code-behind</target>
+        <note>Beside an item of a XAML file's completion list: what x:Name gives the element.</note>
+      </trans-unit>
+      <trans-unit id="KeyDirective">
+        <source>The resource's key</source>
+        <target state="new">The resource's key</target>
+        <note>Beside an item of a XAML file's completion list: what x:Key sets.</note>
+      </trans-unit>
+      <trans-unit id="DataTypeDirective">
+        <source>The type bindings resolve against</source>
+        <target state="new">The type bindings resolve against</target>
+        <note>Beside an item of a XAML file's completion list: what x:DataType sets where bindings compile.</note>
+      </trans-unit>
+      <trans-unit id="CompileBindingsDirective">
+        <source>Whether bindings compile</source>
+        <target state="new">Whether bindings compile</target>
+        <note>Beside an item of a XAML file's completion list: what x:CompileBindings sets.</note>
+      </trans-unit>
+      <trans-unit id="FieldModifierDirective">
+        <source>The named field's access</source>
+        <target state="new">The named field's access</target>
+        <note>Beside an item of a XAML file's completion list: what x:FieldModifier sets, the access of the field x:Name makes.</note>
+      </trans-unit>
+      <trans-unit id="SharedDirective">
+        <source>Whether the resource is shared</source>
+        <target state="new">Whether the resource is shared</target>
+        <note>Beside an item of a XAML file's completion list: what x:Shared sets, whether each use of the resource gets the same object.</note>
+      </trans-unit>
+      <trans-unit id="UidDirective">
+        <source>The element's localization id</source>
+        <target state="new">The element's localization id</target>
+        <note>Beside an item of a XAML file's completion list: what x:Uid sets.</note>
+      </trans-unit>
+      <trans-unit id="BindDataTypeDirective">
+        <source>The type x:Bind resolves against in a data template</source>
+        <target state="new">The type x:Bind resolves against in a data template</target>
+        <note>Beside an item of a XAML file's completion list: what WinUI's x:DataType sets; x:Bind is a name.</note>
+      </trans-unit>
+      <trans-unit id="LoadDirective">
+        <source>Whether the element is made as the page loads, or once x:Bind or FindName asks for it</source>
+        <target state="new">Whether the element is made as the page loads, or once x:Bind or FindName asks for it</target>
+        <note>Beside an item of a XAML file's completion list: what WinUI's x:Load sets; x:Bind and FindName are names.</note>
+      </trans-unit>
+      <trans-unit id="PhaseDirective">
+        <source>The pass a list's item draws the element in</source>
+        <target state="new">The pass a list's item draws the element in</target>
+        <note>Beside an item of a XAML file's completion list: what WinUI's x:Phase sets, the pass in which a list's item draws the element.</note>
+      </trans-unit>
+      <trans-unit id="DefaultBindModeDirective">
+        <source>The mode x:Bind takes below the element</source>
+        <target state="new">The mode x:Bind takes below the element</target>
+        <note>Beside an item of a XAML file's completion list: what WinUI's x:DefaultBindMode sets; x:Bind is a name.</note>
+      </trans-unit>
+      <trans-unit id="DeferLoadStrategyDirective">
+        <source>Lazy: the element is made only once FindName asks for it</source>
+        <target state="new">Lazy: the element is made only once FindName asks for it</target>
+        <note>Beside an item of a XAML file's completion list: what WinUI's x:DeferLoadStrategy sets; Lazy, its one value, and FindName are names.</note>
+      </trans-unit>
+      <trans-unit id="Designer">
+        <source>Designer</source>
+        <target state="new">Designer</target>
+        <note>Beside an item of a XAML file's completion list: an attribute, markup extension or namespace of the designer's (d:), read only as the file is designed or previewed.</note>
+      </trans-unit>
+      <trans-unit id="MarkupCompatibility">
+        <source>Markup compatibility</source>
+        <target state="new">Markup compatibility</target>
+        <note>Beside an item of a XAML file's completion list: the markup compatibility namespace (mc:), whose Ignorable names the namespaces a compiler passes over.</note>
+      </trans-unit>
+      <trans-unit id="ThisProject">
+        <source>This project</source>
+        <target state="new">This project</target>
+        <note>Beside an item of a XAML file's completion list: an xmlns value naming a CLR namespace of the project's own code.</note>
+      </trans-unit>
+      <trans-unit id="ClrNamespace">
+        <source>CLR namespace</source>
+        <target state="new">CLR namespace</target>
+        <note>Beside an item of a XAML file's completion list: an xmlns value naming a CLR namespace of a referenced assembly.</note>
+      </trans-unit>
+      <trans-unit id="InsideTemplate">
+        <source>Inside the template</source>
+        <target state="new">Inside the template</target>
+        <note>Beside an item of a XAML file's completion list: /template/ in a style's selector, which reaches into a control's template.</note>
+      </trans-unit>
+      <trans-unit id="Class">
+        <source>Class</source>
+        <target state="new">Class</target>
+        <note>Beside an item of a XAML file's completion list: a class of the project's, offered as x:Class's value.</note>
+      </trans-unit>
+      <trans-unit id="Theme">
+        <source>Theme</source>
+        <target state="new">Theme</target>
+        <note>Beside an item of a XAML file's completion list: a resource key the theme defines, offered to a dynamic resource.</note>
+      </trans-unit>
+      <trans-unit id="MemberIn">
+        <source>{member} in {type}</source>
+        <target state="new">{member} in {type}</target>
+        <note>Beside an item of a XAML file's completion list: a binding path's step or a code-behind member; {member} its type, or a method's signature, as C# writes it; {type} the type declaring it.</note>
+      </trans-unit>
+      <trans-unit id="ResourceIn">
+        <source>{element} in {file}</source>
+        <target state="new">{element} in {file}</target>
+        <note>Beside an item of a XAML file's completion list: a resource key; {element} the resource's element (SolidColorBrush, Style), {file} the file defining it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

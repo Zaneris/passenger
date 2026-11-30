@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../StateWords.resx">
+    <body>
+      <trans-unit id="DefaultsStand">
+        <source>its defaults stand</source>
+        <target state="new">its defaults stand</target>
+        <note>What stands in place of a state file that did not read, as the words saying it was set aside end.</note>
+      </trans-unit>
+      <trans-unit id="InForceWritten">
+        <source>what this Passenger has in force is written in its place</source>
+        <target state="new">what this Passenger has in force is written in its place</target>
+        <note>What stands in place of a state file that did not read as it was written, as the words saying it was set aside end.</note>
+      </trans-unit>
+      <trans-unit id="SetAside">
+        <source>{file} did not read, so {stands}: what it held is kept as {kept}</source>
+        <target state="new">{file} did not read, so {stands}: what it held is kept as {kept}</target>
+        <note>The status bar where a state file (settings.json) did not read and was set aside; {kept} is the file it was moved to.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>{file} does not read ({why}): the values in force stand until it reads</source>
+        <target state="new">{file} does not read ({why}): the values in force stand until it reads</target>
+        <note>The status bar where a state file read again does not read; {why} is the JSON reader's words.</note>
+      </trans-unit>
+      <trans-unit id="Passed">
+        <source>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</source>
+        <target state="new">{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</target>
+        <note>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</note>
+      </trans-unit>
+      <trans-unit id="PassedValue">
+        <source>{name} is {value}, where {kind} goes</source>
+        <target state="new">{name} is {value}, where {kind} goes</target>
+        <note>One value of a state file passed over: its name, the value as written and the kind of value its setting takes.</note>
+      </trans-unit>
+      <trans-unit id="AnotherKind">
+        <source>another kind of value</source>
+        <target state="new">another kind of value</target>
+        <note>The kind of value a state file's unknown setting takes.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="new">true or false</target>
+        <note>The kind of value a state file's yes-or-no setting takes.</note>
+      </trans-unit>
+      <trans-unit id="Text">
+        <source>text</source>
+        <target state="new">text</target>
+        <note>The kind of value a state file's setting of words takes.</note>
+      </trans-unit>
+      <trans-unit id="Number">
+        <source>a number</source>
+        <target state="new">a number</target>
+        <note>The kind of value a state file's numeric setting takes.</note>
+      </trans-unit>
+      <trans-unit id="Object">
+        <source>an object</source>
+        <target state="new">an object</target>
+        <note>The kind of value a state file's setting of named values takes, as JSON names it.</note>
+      </trans-unit>
+      <trans-unit id="List">
+        <source>a list</source>
+        <target state="new">a list</target>
+        <note>The kind of value a state file's setting of several values takes.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
