@@ -784,4 +784,180 @@
     <value>ended {code}</value>
     <comment>Beside a part's name on its tab in the Run window: it has ended with the exit code {code}.</comment>
   </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>The tip of a tool window's button reading its list again (the Git log's, the stashes', the Commit window's).</comment>
+  </data>
+  <data name="GitLogTab" xml:space="preserve">
+    <value>Log</value>
+    <comment>The Git window's tab of the repository's log.</comment>
+  </data>
+  <data name="CompareBranches" xml:space="preserve">
+    <value>Compare {first} and {second}</value>
+    <comment>The Git window's tab comparing two branches' commits.</comment>
+  </data>
+  <data name="CompareWithWorkingTree" xml:space="preserve">
+    <value>Compare {name} and Working Tree</value>
+    <comment>The Git window's tab of the files that differ between a branch or a stash and the working tree.</comment>
+  </data>
+  <data name="CommitsMissing" xml:space="preserve">
+    <value>Commits that exist in {branch} but don't exist in {other}</value>
+    <comment>Over one of the two lists of the Git window's comparison of two branches.</comment>
+  </data>
+  <data name="CompareWithLocal" xml:space="preserve">
+    <value>Compare with Local</value>
+    <comment>A commit's file's menu item in the Git log, comparing it with the file as it is now.</comment>
+  </data>
+  <data name="CopyRevisionNumber" xml:space="preserve">
+    <value>Copy Revision Number</value>
+    <comment>A commit's menu item in the Git log, copying its hash.</comment>
+  </data>
+  <data name="CheckoutRevision" xml:space="preserve">
+    <value>Checkout Revision</value>
+    <comment>A commit's menu item in the Git log, checking it out.</comment>
+  </data>
+  <data name="CherryPick" xml:space="preserve">
+    <value>Cherry-Pick</value>
+    <comment>A commit's menu item in the Git log, applying its changes on the current branch.</comment>
+  </data>
+  <data name="RevertCommit" xml:space="preserve">
+    <value>Revert Commit</value>
+    <comment>A commit's menu item in the Git log, making a commit that undoes it.</comment>
+  </data>
+  <data name="ResetToHere" xml:space="preserve">
+    <value>Reset Current Branch to Here</value>
+    <comment>A commit's submenu in the Git log, moving the current branch to it.</comment>
+  </data>
+  <data name="ResetSoft" xml:space="preserve">
+    <value>Soft: the changes since kept staged</value>
+    <comment>Reset Current Branch to Here's choice keeping the changes since staged.</comment>
+  </data>
+  <data name="ResetMixed" xml:space="preserve">
+    <value>Mixed: the changes since kept in the files</value>
+    <comment>Reset Current Branch to Here's choice keeping the changes since in the files, unstaged.</comment>
+  </data>
+  <data name="ResetHard" xml:space="preserve">
+    <value>Hard: the changes since dropped…</value>
+    <comment>Reset Current Branch to Here's choice dropping the changes since; it asks first.</comment>
+  </data>
+  <data name="CommitDetails" xml:space="preserve">
+    <value>Commit details</value>
+    <comment>The name of the Git log's pane of the chosen commit's details, for a screen reader.</comment>
+  </data>
+  <data name="FilterCommits" xml:space="preserve">
+    <value>Filter commits</value>
+    <comment>The name of the Git log's search field.</comment>
+  </data>
+  <data name="FilterCommitsTip" xml:space="preserve">
+    <value>Commits whose message, author or branch holds the words, or whose hash starts with them</value>
+    <comment>The tip of the Git log's search field.</comment>
+  </data>
+  <data name="ClearBranchFilter" xml:space="preserve">
+    <value>Clear Branch Filter</value>
+    <comment>The button on the Git log's chip of the branch it lists alone, listing every branch again.</comment>
+  </data>
+  <data name="BranchFiltered" xml:space="preserve">
+    <value>Branch: {branch}</value>
+    <comment>The Git log's chip while it lists one branch's commits alone.</comment>
+  </data>
+  <data name="ContainsAll" xml:space="preserve">
+    <value>{branch} contains all commits from {other}</value>
+    <comment>One list of the Git window's comparison of two branches, while it has no commit.</comment>
+  </data>
+  <data name="NoCommitsYet" xml:space="preserve">
+    <value>No commits yet</value>
+    <comment>The Git log's words over a repository with no commit.</comment>
+  </data>
+  <data name="NoCommitChangedLines" xml:space="preserve">
+    <value>No commit changed these lines of {file}</value>
+    <comment>The history of chosen lines' words while no commit changed them.</comment>
+  </data>
+  <data name="NoHistoryOf" xml:space="preserve">
+    <value>Git has no history of {file}</value>
+    <comment>A file's or folder's history's words while Git has none.</comment>
+  </data>
+  <data name="TodayAt" xml:space="preserve">
+    <value>Today {time}</value>
+    <comment>When a commit or stash was made today; {time} is its time.</comment>
+  </data>
+  <data name="YesterdayAt" xml:space="preserve">
+    <value>Yesterday {time}</value>
+    <comment>When a commit or stash was made yesterday; {time} is its time.</comment>
+  </data>
+  <data name="DayAt" xml:space="preserve">
+    <value>{date} {time}</value>
+    <comment>When a commit or stash was made, before yesterday: its date, then its time.</comment>
+  </data>
+  <data name="PopStash" xml:space="preserve">
+    <value>Pop</value>
+    <comment>The Stashes tab's button putting the chosen stash back into the files and dropping it.</comment>
+  </data>
+  <data name="ApplyStash" xml:space="preserve">
+    <value>Apply</value>
+    <comment>The Stashes tab's button putting the chosen stash back into the files, keeping it.</comment>
+  </data>
+  <data name="DropStash" xml:space="preserve">
+    <value>Drop…</value>
+    <comment>The Stashes tab's button deleting the chosen stash; it asks first.</comment>
+  </data>
+  <data name="NothingStashed" xml:space="preserve">
+    <value>Nothing is stashed: Stash Changes… puts your changes away, to be popped back later</value>
+    <comment>The Stashes tab's words while there is no stash.</comment>
+  </data>
+  <data name="ChooseStashFirst" xml:space="preserve">
+    <value>Choose a stash first</value>
+    <comment>Why the Stashes tab's buttons are greyed while no stash is chosen.</comment>
+  </data>
+  <data name="ChooseStash" xml:space="preserve">
+    <value>Choose a stash to see what it holds and what Pop, Apply and Drop do with it.</value>
+    <comment>The Stashes tab's words while no stash is chosen.</comment>
+  </data>
+  <data name="PopPutsBack" xml:space="preserve">
+    <value>Pop puts {what} back into your files and drops the stash; Apply puts them back and keeps it.</value>
+    <comment>What the Stashes tab's buttons do with the chosen stash; {what} is what it holds (the changes to a.cs and b.cs).</comment>
+  </data>
+  <data name="StashConflicts" xml:space="preserve">
+    <value>Where your files changed the same lines since, git stops for the conflicts and the stash stays.</value>
+    <comment>What Pop and Apply do where the files changed since the stash was made.</comment>
+  </data>
+  <data name="DropDeletes" xml:space="preserve">
+    <value>Drop deletes it without putting anything back; Undo brings it back while git keeps its commit.</value>
+    <comment>What the Stashes tab's Drop does.</comment>
+  </data>
+  <data name="ItsChanges" xml:space="preserve">
+    <value>its changes</value>
+    <comment>What a stash holds, as Pop names it, before its files are read.</comment>
+  </data>
+  <data name="NothingHeld" xml:space="preserve">
+    <value>nothing</value>
+    <comment>What a stash holds, as Pop names it, when it holds no file.</comment>
+  </data>
+  <data name="ChangesTo" xml:space="preserve">
+    <value>the changes to {files}</value>
+    <comment>What a stash holds, as Pop names it: changes to files it names.</comment>
+  </data>
+  <data name="NewFiles" xml:space="preserve">
+    <value>{count, plural, one {the new file {files}} other {the new files {files}}}</value>
+    <comment>What a stash holds, as Pop names it: new files it names.</comment>
+  </data>
+  <data name="ChangesAndNew" xml:space="preserve">
+    <value>{changes} and {news}</value>
+    <comment>What a stash holds, as Pop names it: the changes to some files and the new files.</comment>
+  </data>
+  <data name="NamesAndMore" xml:space="preserve">
+    <value>{first}, {second} and {more, plural, one {# more} other {# more}}</value>
+    <comment>Files named, the first two and how many more.</comment>
+  </data>
+  <data name="StashedOn" xml:space="preserve">
+    <value>on {branch}, {when}</value>
+    <comment>After a stash's message: the branch it was made on and when.</comment>
+  </data>
+  <data name="GetFrom" xml:space="preserve">
+    <value>Get from ''{name}''</value>
+    <comment>A file's menu item in the comparison with the working tree, taking the file as the branch or stash has it.</comment>
+  </data>
+  <data name="NoDifferences" xml:space="preserve">
+    <value>No differences</value>
+    <comment>The comparison with the working tree's words while nothing differs.</comment>
+  </data>
 </root>

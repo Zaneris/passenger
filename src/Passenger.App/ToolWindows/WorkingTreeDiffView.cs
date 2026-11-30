@@ -25,7 +25,7 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
         vcs = git;
         Compared = compared;
         files = compared.Stash is null
-            ? new ChangedFileList(() => vcs.Repository, change => [ListMenus.Item($"Get from '{compared.Name}'", () => GetRequested?.Invoke(this, change))])
+            ? new ChangedFileList(() => vcs.Repository, change => [ListMenus.Item(ToolWindowWords.GetFrom(compared.Name), () => GetRequested?.Invoke(this, change))])
             : new ChangedFileList(() => vcs.Repository);
         files.DiffRequested += (_, change) => DiffRequested?.Invoke(this, change);
         files.OpenRequested += (_, path) => OpenRequested?.Invoke(this, path);
@@ -83,7 +83,7 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
         }
         bool first = !read;
         read = true;
-        placeholder.Text = vcs.Repository is null ? vcs.NoRepository.Shown : "No differences";
+        placeholder.Say(vcs.Repository is null ? vcs.NoRepository : ToolWindowWords.NoDifferences);
         placeholder.IsVisible = changed.Count == 0;
         // The same files again leave the rows, their choice and their keys as they are.
         if (!changed.SequenceEqual(files.Files))
