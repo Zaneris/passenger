@@ -474,7 +474,7 @@
       </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
-        <target state="new">Remove</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਟਾਓ</target>
         <note>Remove Last Migration's question's answer.</note>
       </trans-unit>
       <trans-unit id="RollBackTitle">
@@ -644,7 +644,7 @@
       </trans-unit>
       <trans-unit id="NameLabel">
         <source>Name</source>
-        <target state="new">Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਾਂ</target>
         <note>The migration's name field.</note>
       </trans-unit>
       <trans-unit id="NameNote">
@@ -694,12 +694,12 @@
       </trans-unit>
       <trans-unit id="FromLabel">
         <source>From</source>
-        <target state="new">From</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੋਂ</target>
         <note>The migration a script starts from.</note>
       </trans-unit>
       <trans-unit id="ToLabel">
         <source>To</source>
-        <target state="new">To</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿੱਥੇ</target>
         <note>The migration a script ends at.</note>
       </trans-unit>
       <trans-unit id="Script">

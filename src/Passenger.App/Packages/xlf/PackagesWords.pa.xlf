@@ -54,22 +54,22 @@
       </trans-unit>
       <trans-unit id="FeedName">
         <source>Name</source>
-        <target state="new">Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਾਂ</target>
         <note>A NuGet feed's name field.</note>
       </trans-unit>
       <trans-unit id="FeedUrl">
         <source>URL</source>
-        <target state="new">URL</target>
+        <target state="translated" state-qualifier="leveraged-mt">URL</target>
         <note>A NuGet feed's address field.</note>
       </trans-unit>
       <trans-unit id="FeedUser">
         <source>User</source>
-        <target state="new">User</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਯੂਜ਼ਰ</target>
         <note>A NuGet feed's user name field.</note>
       </trans-unit>
       <trans-unit id="FeedPassword">
         <source>Password</source>
-        <target state="new">Password</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਾਸਵਰਡ</target>
         <note>A NuGet feed's password field.</note>
       </trans-unit>
       <trans-unit id="CredentialsTo">
