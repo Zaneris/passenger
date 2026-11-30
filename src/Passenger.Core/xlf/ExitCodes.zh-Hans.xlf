@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="Code">
         <source>exit code {code}</source>
-        <target state="new">exit code {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">退出代码 {code}</target>
         <note>How a program ended: its exit code ({code}, the number as the system writes it), said after "ended with".</note>
       </trans-unit>
       <trans-unit id="CodeNoted">
         <source>exit code {code} ({noted})</source>
-        <target state="new">exit code {code} ({noted})</target>
+        <target state="translated" state-qualifier="leveraged-mt">退出代码 {code}（{noted}）</target>
         <note>A program's exit code and what stands for it: the signal's name (SIGKILL) or a Windows status code's hex (0xC0000005), as written.</note>
       </trans-unit>
       <trans-unit id="CodeSignal">
         <source>exit code {code} (signal {signal})</source>
-        <target state="new">exit code {code} (signal {signal})</target>
+        <target state="translated" state-qualifier="leveraged-mt">退出代码 {code}（信号 {signal}）</target>
         <note>A program's exit code and the number of the signal that ended it, where the signal has no name on every system.</note>
       </trans-unit>
     </body>

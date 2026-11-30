@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="NoneNamedThere">
         <source>{where} names {program} as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)</source>
-        <target state="new">{where} names {program} as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} 将 {program} 指定为用于调试的浏览器，但该位置没有程序：请指定一个存在的 Chromium 浏览器，或安装 Google Chrome (google.com/chrome) 或 Microsoft Edge (microsoft.com/edge)</target>
         <note>Why a web app's code in the browser cannot be debugged: the browser a setting names is not there; {where} the setting's place ("Settings | Run"), {program} the path it names; the browsers' names and addresses stay as written.</note>
       </trans-unit>
       <trans-unit id="NoneFound">
         <source>No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge), or name one in {where}</source>
-        <target state="new">No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge), or name one in {where}</target>
+        <target state="translated" state-qualifier="leveraged-mt">未找到用于调试的 Chromium 浏览器（Chrome、Edge、Chromium 或 Brave）：请安装 Google Chrome (google.com/chrome) 或 Microsoft Edge (microsoft.com/edge)，或在 {where} 中指定一个</target>
         <note>Why a web app's code in the browser cannot be debugged: no browser was found; {where} the setting's place ("Settings | Run"); the browsers' names and addresses stay as written.</note>
       </trans-unit>
       <trans-unit id="SandboxRefused">
         <source>{browser} ({program}) ended as it started: the system refused it its sandbox ("No usable sandbox!"), as Ubuntu 23.10 and later do for a Chromium browser with no AppArmor profile of its own. Install Google Chrome or Microsoft Edge from their own packages (google.com/chrome, microsoft.com/edge), which carry their profile, or give this browser an AppArmor profile that allows it user namespaces: {page}</source>
-        <target state="new">{browser} ({program}) ended as it started: the system refused it its sandbox ("No usable sandbox!"), as Ubuntu 23.10 and later do for a Chromium browser with no AppArmor profile of its own. Install Google Chrome or Microsoft Edge from their own packages (google.com/chrome, microsoft.com/edge), which carry their profile, or give this browser an AppArmor profile that allows it user namespaces: {page}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser}（{program}）在启动时即已结束：系统拒绝为其提供沙盒（“No usable sandbox!”），Ubuntu 23.10 及更高版本对没有自身 AppArmor 配置文件的 Chromium 浏览器都会如此。请从 Google Chrome 或 Microsoft Edge 各自的软件包（google.com/chrome、microsoft.com/edge）安装它们，这些软件包自带配置文件；或者为此浏览器提供允许其使用用户命名空间的 AppArmor 配置文件：{page}</target>
         <note>Why a browser started for debugging ended at once on Linux; {browser} its name, {program} its path, {page} the address of Chromium's page on it; "No usable sandbox!" is the browser's own words, AppArmor a name.</note>
       </trans-unit>
     </body>
