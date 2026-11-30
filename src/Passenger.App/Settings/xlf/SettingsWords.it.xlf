@@ -134,12 +134,12 @@
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
         <source>Colors of states</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Colori degli stati</target>
+        <target state="translated" state-qualifier="leveraged-mt">Colori degli stati</target>
         <note>Settings row label: StatePalette.</note>
       </trans-unit>
       <trans-unit id="StatePaletteNote">
         <source>The colors tests' results, changes (in a diff, the gutter and the lists of changed files) and signatures take. Color-blind safe: passed and added in blue, changed and running in orange, failed and conflicts in vermilion, new files in purple, told apart without red and green, each as clear on its ground as the theme's own. Each state has a shape, sign or letter of its own as well.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">I colori di risultati dei test, modifiche (in un diff, nel margine e negli elenchi di file modificati) e firme. Adatti al daltonismo: superato e aggiunto in blu, modificato e in esecuzione in arancione, non riuscito e conflitti in vermiglio, nuovi file in viola, distinguibili senza rosso né verde, ciascuno chiaro sul suo sfondo quanto quelli del tema. Ogni stato ha anche una forma, un segno o una lettera propri.</target>
+        <target state="translated" state-qualifier="leveraged-mt">I colori di risultati dei test, modifiche (in un diff, nel margine e negli elenchi di file modificati) e firme. Adatti al daltonismo: superato e aggiunto in blu, modificato e in esecuzione in arancione, non riuscito e conflitti in vermiglio, nuovi file in viola, distinguibili senza rosso né verde, ciascuno chiaro sul suo sfondo quanto quelli del tema. Ogni stato ha anche una forma, un segno o una lettera propri.</target>
         <note>Settings row note: StatePalette.</note>
       </trans-unit>
       <trans-unit id="SoundCuesLabel">
@@ -219,12 +219,12 @@
       </trans-unit>
       <trans-unit id="ColourSchemeLabel">
         <source>Color scheme</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Combinazione di colori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Combinazione di colori</target>
         <note>Settings row label: ColourScheme.</note>
       </trans-unit>
       <trans-unit id="ColourSchemeNote">
         <source>The colors the code is drawn in: the theme's own, or a code color scheme's, Dark or Light as the theme is. The editor keeps the theme's background.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">I colori con cui viene disegnato il codice: quelli del tema o quelli di una combinazione di colori del codice, scura o chiara come il tema. L’editor mantiene lo sfondo del tema.</target>
+        <target state="translated" state-qualifier="leveraged-mt">I colori con cui viene disegnato il codice: quelli del tema o quelli di una combinazione di colori del codice, scura o chiara come il tema. L’editor mantiene lo sfondo del tema.</target>
         <note>Settings row note: ColourScheme.</note>
       </trans-unit>
       <trans-unit id="EditorFontFamilyLabel">
@@ -344,7 +344,7 @@
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisNote">
         <source>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyzes the whole solution for it, which in a large solution takes more processor time and memory; off, it analyzes the open files alone. The status bar's analysis icon turns it on and off too.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Gli errori e gli avvisi di ogni file C#, aperto o no, vengono elencati nella scheda Soluzione di Problemi man mano che il codice cambia, senza una build. Per questo il server di linguaggio analizza l’intera soluzione, il che in una soluzione grande richiede più tempo di processore e memoria; se disattivato, analizza solo i file aperti. Anche l’icona di analisi della barra di stato lo attiva e disattiva.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gli errori e gli avvisi di ogni file C#, aperto o no, vengono elencati nella scheda Soluzione di Problemi man mano che il codice cambia, senza una build. Per questo il server di linguaggio analizza l’intera soluzione, il che in una soluzione grande richiede più tempo di processore e memoria; se disattivato, analizza solo i file aperti. Anche l’icona di analisi della barra di stato lo attiva e disattiva.</target>
         <note>Settings row note: SolutionWideAnalysis.</note>
       </trans-unit>
       <trans-unit id="ParameterHintsLabel">
@@ -389,7 +389,7 @@
       </trans-unit>
       <trans-unit id="SignpostComplexityNote">
         <source>How hard each C# function's control flow is to follow, its branches and loops counting more the deeper they nest, beside a dot of its color; a press shows what each of its lines adds, at the line's end.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Quanto è difficile seguire il flusso di controllo di ogni funzione C#, i cui rami e cicli contano di più quanto più sono annidati, accanto a un punto del suo colore; premendolo mostra cosa aggiunge ciascuna delle sue righe, alla fine della riga.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Quanto è difficile seguire il flusso di controllo di ogni funzione C#, i cui rami e cicli contano di più quanto più sono annidati, accanto a un punto del suo colore; premendolo mostra cosa aggiunge ciascuna delle sue righe, alla fine della riga.</target>
         <note>Settings row note: SignpostComplexity.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityMinimumLabel">
@@ -444,7 +444,7 @@
       </trans-unit>
       <trans-unit id="OptimizeImportsOnSaveNote">
         <source>File | Save and File | Save All first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">File, Salva e Salva tutto rimuovono prima le direttive using inutilizzate di un file C# modificato e ordinano le altre, come fa Ottimizza import, prima di Riformatta al salvataggio; il salvataggio automatico non lo fa mai.</target>
+        <target state="translated" state-qualifier="leveraged-mt">File | Salva e File | Salva tutto rimuovono prima le direttive using inutilizzate di un file C# modificato e ordinano le altre, come fa Ottimizza import, prima di Riformatta al salvataggio; il salvataggio automatico non lo fa mai.</target>
         <note>Settings row note: OptimizeImportsOnSave.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterLabel">
@@ -659,7 +659,7 @@
       </trans-unit>
       <trans-unit id="GDScriptFormatOnSaveNote">
         <source>File | Save and File | Save All reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">File, Salva e Salva tutto riformattano prima ogni script modificato, come fa Riformatta codice, come una sola modifica annullabile. Il salvataggio automatico non lo fa mai.</target>
+        <target state="translated" state-qualifier="leveraged-mt">File | Salva e File | Salva tutto riformattano prima ogni script modificato, come fa Riformatta codice, come una sola modifica annullabile. Il salvataggio automatico non lo fa mai.</target>
         <note>Settings row note: GDScriptFormatOnSave.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsLabel">
@@ -729,7 +729,7 @@
       </trans-unit>
       <trans-unit id="GreyCodeAheadLabel">
         <source>Gray the code a stop won't run</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Attenua il codice che un arresto non eseguirà</target>
+        <target state="translated" state-qualifier="leveraged-mt">Attenua il codice che un arresto non eseguirà</target>
         <note>Settings row label: GreyCodeAhead.</note>
       </trans-unit>
       <trans-unit id="GreyCodeAheadNote">
@@ -799,7 +799,7 @@
       </trans-unit>
       <trans-unit id="EslintFixOnSaveNote">
         <source>File | Save and File | Save All fix what ESLint can fix in each file it checks first.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">File, Salva e Salva tutto correggono prima ciò che ESLint può correggere in ogni file che verifica.</target>
+        <target state="translated" state-qualifier="leveraged-mt">File | Salva e File | Salva tutto correggono prima ciò che ESLint può correggere in ogni file che verifica.</target>
         <note>Settings row note: EslintFixOnSave.</note>
       </trans-unit>
       <trans-unit id="PrettierOnReformatLabel">
@@ -814,7 +814,7 @@
       </trans-unit>
       <trans-unit id="PrettierOnSaveNote">
         <source>File | Save and File | Save All format each file the glob covers with Prettier first.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">File, Salva e Salva tutto formattano prima con Prettier ogni file coperto dal glob.</target>
+        <target state="translated" state-qualifier="leveraged-mt">File | Salva e File | Salva tutto formattano prima con Prettier ogni file coperto dal glob.</target>
         <note>Settings row note: PrettierOnSave.</note>
       </trans-unit>
       <trans-unit id="DownloadJsonSchemasLabel">
@@ -969,7 +969,7 @@
       </trans-unit>
       <trans-unit id="McpServerLabel">
         <source>Enable MCP server</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Abilita server MCP</target>
+        <target state="translated" state-qualifier="leveraged-mt">Abilita server MCP</target>
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
@@ -984,7 +984,7 @@
       </trans-unit>
       <trans-unit id="TraceProtocolsNote">
         <source>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder (Help | Show Log in {fileManager}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Ogni messaggio da e verso il server di linguaggio C#, il debugger e lo strumento di esecuzione dei test viene scritto in lsp.log, dap.log e vstest.log nella cartella dei log (Guida, Mostra log), e ogni chiamata MCP di un agente, con ciò che ha atteso e per quanto, in mcp.log.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni messaggio da e verso il server di linguaggio C#, il debugger e lo strumento di esecuzione dei test viene scritto in lsp.log, dap.log e vstest.log nella cartella dei log (Guida | Mostra log in {fileManager}), e ogni chiamata MCP di un agente, con ciò che ha atteso e per quanto, in mcp.log.</target>
         <note>Settings row note: TraceProtocols; Help | Show Log in {fileManager} is the menu path to the action that shows the logs, {fileManager} the system's file manager: Finder, Explorer, File Manager.</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramLabel">
@@ -1059,7 +1059,7 @@
       </trans-unit>
       <trans-unit id="FollowSystemContrastNote">
         <source>While the system asks for high contrast (a Windows contrast theme, macOS's Increase contrast, GNOME's High Contrast), {theme} shows in the chosen theme's and color scheme's place, dark or light as the system is, and they come back once it no longer asks.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Mentre il sistema richiede il contrasto elevato (un tema a contrasto di Windows, Aumenta contrasto di macOS, Contrasto elevato di GNOME), {theme} viene mostrato al posto del tema e della combinazione di colori scelti, scuro o chiaro come il sistema, che tornano quando non lo richiede più.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mentre il sistema richiede il contrasto elevato (un tema a contrasto di Windows, Aumenta contrasto di macOS, Contrasto elevato di GNOME), {theme} viene mostrato al posto del tema e della combinazione di colori scelti, scuro o chiaro come il sistema, che tornano quando non lo richiede più.</target>
         <note>Settings row note: FollowSystemContrast; {theme} is the high-contrast theme's name.</note>
       </trans-unit>
       <trans-unit id="WideLayoutNote">
@@ -1104,7 +1104,7 @@
       </trans-unit>
       <trans-unit id="ReformatOnSaveNote">
         <source>File | Save and File | Save All reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">File, Salva e Salva tutto riformattano prima ogni file modificato, come fa Riformatta codice, come una sola modifica annullabile; il salvataggio automatico non lo fa mai. Un file web la cui cartella indica Oxfmt o Biome viene disposto da esso, uno coperto da Esegui al salvataggio di Prettier solo da Prettier, e Riformatta al salvataggio di GDScript ({page}) lo attiva solo per gli script.</target>
+        <target state="translated" state-qualifier="leveraged-mt">File | Salva e File | Salva tutto riformattano prima ogni file modificato, come fa Riformatta codice, come una sola modifica annullabile; il salvataggio automatico non lo fa mai. Un file web la cui cartella indica Oxfmt o Biome viene disposto da esso, uno coperto da Esegui al salvataggio di Prettier solo da Prettier, e Riformatta al salvataggio di GDScript ({page}) lo attiva solo per gli script.</target>
         <note>Settings row note: ReformatOnSave; {page} is GDScript's code style page.</note>
       </trans-unit>
       <trans-unit id="AttributeOrderLabel">
@@ -2024,7 +2024,7 @@
       </trans-unit>
       <trans-unit id="StatePaletteColourBlindSafeChoice">
         <source>Color-blind safe</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Adatti al daltonismo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Adatti al daltonismo</target>
         <note>Settings › Colours of states: the name of the choice ColourBlindSafe.</note>
       </trans-unit>
       <trans-unit id="SoundCuesWithScreenReaderChoice">
@@ -2554,7 +2554,7 @@
       </trans-unit>
       <trans-unit id="NodeInterpreterNote">
         <source>The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, it is the first on the PATH, as the login shell finds it. Without one, those files keep their colors only.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Il Node.js su cui vengono eseguiti i server di linguaggio JavaScript, TypeScript, HTML, CSS e JSON quando vengono eseguiti su Node.js. Se vuoto, è il primo nel PATH, come lo trova la shell di accesso. Senza, quei file mantengono solo i loro colori.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il Node.js su cui vengono eseguiti i server di linguaggio JavaScript, TypeScript, HTML, CSS e JSON quando vengono eseguiti su Node.js. Se vuoto, è il primo nel PATH, come lo trova la shell di accesso. Senza, quei file mantengono solo i loro colori.</target>
         <note>Settings row note: Node interpreter.</note>
       </trans-unit>
       <trans-unit id="NotOnPath">
@@ -3259,7 +3259,7 @@
       </trans-unit>
       <trans-unit id="VsCodeThemesNote">
         <source>Color themes made for VS Code, from Open VSX, most downloaded first. Passenger reaches Open VSX only while this is open; a theme you choose is shown at once, kept so it works offline, and follows the window and the code's colors at AA contrast.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Temi di colori creati per VS Code, da Open VSX, prima i più scaricati. Passenger accede a Open VSX solo mentre questo è aperto; un tema scelto viene mostrato subito, conservato per funzionare offline, e adatta la finestra e i colori del codice con contrasto AA.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Temi di colori creati per VS Code, da Open VSX, prima i più scaricati. Passenger accede a Open VSX solo mentre questo è aperto; un tema scelto viene mostrato subito, conservato per funzionare offline, e adatta la finestra e i colori del codice con contrasto AA.</target>
         <note>Settings row note: VS Code themes.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcesLabel">
@@ -3279,7 +3279,7 @@
       </trans-unit>
       <trans-unit id="ThemeSourcesNote">
         <source>Where themes and code color schemes come from. Passenger reads a source only when you look at its themes, choose one or refresh. A theme you choose is kept, so it works offline; Refresh takes a newer copy.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Da dove provengono i temi e le combinazioni di colori del codice. Passenger legge un’origine solo quando se ne guardano i temi, se ne sceglie uno o si aggiorna. Un tema scelto viene conservato, per funzionare offline; Aggiorna ne prende una copia più recente.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Da dove provengono i temi e le combinazioni di colori del codice. Passenger legge un’origine solo quando se ne guardano i temi, se ne sceglie uno o si aggiorna. Un tema scelto viene conservato, per funzionare offline; Aggiorna ne prende una copia più recente.</target>
         <note>Settings row note: Theme sources.</note>
       </trans-unit>
       <trans-unit id="SourceNotAdded">
@@ -3431,12 +3431,12 @@
       </trans-unit>
       <trans-unit id="OpenVsxNone">
         <source>Open VSX lists no color theme for these words</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Open VSX non elenca alcun tema di colori per queste parole</target>
+        <target state="translated" state-qualifier="leveraged-mt">Open VSX non elenca alcun tema di colori per queste parole</target>
         <note>Settings › VS Code themes: a search that found nothing.</note>
       </trans-unit>
       <trans-unit id="OpenVsxFound">
         <source>{themes, plural, one {# color theme} other {# color themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{themes, plural, one {# tema di colori} many {# di temi di colori} other {# temi di colori}} da {extensions, plural, one {# estensione} many {# di estensioni} other {# estensioni}} su Open VSX</target>
+        <target state="translated" state-qualifier="leveraged-mt">{themes, plural, one {# tema di colori} many {# di temi di colori} other {# temi di colori}} da {extensions, plural, one {# estensione} many {# di estensioni} other {# estensioni}} su Open VSX</target>
         <note>Settings › VS Code themes: what a search found.</note>
       </trans-unit>
       <trans-unit id="FetchingTheme">
@@ -3491,7 +3491,7 @@
       </trans-unit>
       <trans-unit id="AddCodeColourScheme">
         <source>Add Code Color Scheme</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Aggiungi combinazione di colori del codice</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aggiungi combinazione di colori del codice</target>
         <note>Settings › Appearance › Add from File…: the file picker's title for a code colour scheme.</note>
       </trans-unit>
       <trans-unit id="AddTheme">

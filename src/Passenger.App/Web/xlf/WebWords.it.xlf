@@ -179,12 +179,12 @@
       </trans-unit>
       <trans-unit id="ColoursOnly">
         <source>{language} has its colors only: {problem}.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{language} ha solo i suoi colori: {problem}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{language} ha solo i suoi colori: {problem}.</target>
         <note>A web file's banner where its server cannot run; {language} is the file's language (TypeScript), {problem} why.</note>
       </trans-unit>
       <trans-unit id="DockerfileColoursOnly">
         <source>A Dockerfile has its colors only: {problem}.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Un Dockerfile ha solo i suoi colori: {problem}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un Dockerfile ha solo i suoi colori: {problem}.</target>
         <note>A Dockerfile's banner where its server cannot run; {problem} is why.</note>
       </trans-unit>
       <trans-unit id="StartItAgain">

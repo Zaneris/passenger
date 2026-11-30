@@ -739,7 +739,7 @@
       </trans-unit>
       <trans-unit id="NoExportPresets">
         <source>No {file}: Godot's editor makes it (Project | Export)</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Nessun {file}: l’editor di Godot lo crea (Project, Export)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun {file}: l’editor di Godot lo crea (Project | Export)</target>
         <note>A Godot project's page over its project.godot: the export presets' section where the project has none; {file} is export_presets.cfg; Project | Export is Godot's menu.</note>
       </trans-unit>
       <trans-unit id="Preset">
@@ -1039,7 +1039,7 @@
       </trans-unit>
       <trans-unit id="ByHandQuestion">
         <source>{why}. In Godot's editor, open Editor | Editor Settings, turn on Advanced Settings, and set these:</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{why}. Nell’editor di Godot, aprire Editor, Editor Settings, attivare Advanced Settings e impostare questi valori:</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Nell’editor di Godot, aprire Editor | Editor Settings, attivare Advanced Settings e impostare questi valori:</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; Editor, Editor Settings and Advanced Settings are Godot's.</note>
       </trans-unit>
       <trans-unit id="CopyValues">
@@ -1989,12 +1989,12 @@
       </trans-unit>
       <trans-unit id="PickColourGame">
         <source>Pick a color: the game takes each one as the pointer moves</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Scegliere un colore: il gioco li applica man mano che il puntatore si sposta</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegliere un colore: il gioco li applica man mano che il puntatore si sposta</target>
         <note>A Godot value's editor in the properties pane: a colour swatch's tip in a running game.</note>
       </trans-unit>
       <trans-unit id="PickColourScene">
         <source>Pick a color: the scene is written once one is chosen</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Scegliere un colore: la scena viene scritta quando ne viene scelto uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegliere un colore: la scena viene scritta quando ne viene scelto uno</target>
         <note>A Godot value's editor in the properties pane: a colour swatch's tip in a scene.</note>
       </trans-unit>
       <trans-unit id="Properties">

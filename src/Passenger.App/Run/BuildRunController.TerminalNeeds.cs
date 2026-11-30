@@ -12,8 +12,8 @@ public sealed record TerminalNeed(string Configuration, Words Call, bool Debugge
     /// <summary>Whether Profile started it, writing to the Run window's console.</summary>
     public bool Profiled { get; init; }
 
-    /// <summary>The window whose console gave it pipes.</summary>
-    public string Window => Debugged ? "Debug" : "Run";
+    /// <summary>The title of the window whose console gave it pipes.</summary>
+    public Words Window => Debugged ? ToolWindowTitles.Debug : ToolWindowTitles.Run;
 
     /// <summary>What it needs, in Refusals' words.</summary>
     public Words Said => Refusals.NeedsTerminal(Configuration, Call, Window);
