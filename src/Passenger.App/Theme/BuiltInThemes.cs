@@ -1,4 +1,6 @@
 using Avalonia.Platform;
+using Passenger.App.Theme;
+using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -40,7 +42,7 @@ public static class BuiltInThemes
     /// <summary>A theme or scheme laid over the carried theme it names as its base (<see cref="ThemeFile.BuiltInBase"/>), a
     /// scheme over that theme's code alone (<see cref="ThemeFiles.CodeOf"/>); the file as it is where it names none; why
     /// not where the base is not carried or does not read.</summary>
-    public static (ThemeFile? Whole, string? Why) Under(ThemeFile file, bool code)
+    public static (ThemeFile? Whole, Words? Why) Under(ThemeFile file, bool code)
     {
         if (file.BuiltInBase is not { } named)
         {
@@ -50,7 +52,7 @@ public static class BuiltInThemes
         if (named == file.Name || Listed(ThemeResources.Kinds).Listed.FirstOrDefault(l => !l.Code && l.Read.Read?.Name == named)?.Read.Read is not { } carried
             || carried.BuiltInBase is not null)
         {
-            return (null, $"{file.Name}'s base {named} is no theme Passenger carries whole");
+            return (null, ThemeWords.BaseNotCarriedWhole(file.Name, named));
         }
         return (ThemeFiles.Over(code ? ThemeFiles.CodeOf(carried) : carried, file), null);
     }

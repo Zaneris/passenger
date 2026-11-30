@@ -183,7 +183,7 @@ public class VsCodeColoursTests
         string json = $$"""{"format": 1, "name": "Mine", {{member[1..^1]}}}""";
         ThemeRead<ThemeFile> read = ThemeFiles.ReadTheme("Mine.json", Encoding.UTF8.GetBytes(json), new Dictionary<string, ThemeTokenKind>());
         Assert.Null(read.Read);
-        Assert.Contains(why, read.Refused, StringComparison.Ordinal);
+        Assert.Contains(why, read.Refused?.English, StringComparison.Ordinal);
     }
 
     /// <summary>The window's words and marks and what they are drawn on, as the window's rule tests hold every theme to them.</summary>

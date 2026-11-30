@@ -1,7 +1,15 @@
 using System.Text.Json;
+using Passenger.App.Theme;
 using Passenger.Core;
 
 namespace Passenger.App;
+
+/// <summary>A theme file refused while it is read, its words kept (<see cref="IWordedFailure"/>): what the file does wrong,
+/// said after its name, in the person's language where the window says it and in English to an agent and a log.</summary>
+public sealed class ThemeRefusedException(Words why) : FormatException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
 
 /// <summary>A theme file's JSON read one way, Passenger's format (<see cref="ThemeFiles"/>) or VS Code's
 /// (<see cref="VsCodeThemes"/>): held to <see cref="ThemeFiles.MostBytes"/>, a byte order mark passed over, read with its
@@ -11,15 +19,15 @@ public static class ThemeJson
 {
     /// <summary>A file read: <paramref name="readAs"/> names the reader in what a refusal says ("format 1"), and
     /// <paramref name="shape"/> says what a file of it is, where it is no object; <paramref name="read"/> may refuse the file
-    /// by throwing a <see cref="FormatException"/> whose words follow its name.</summary>
-    public static ThemeRead<T> Read<T>(string file, ReadOnlyMemory<byte> bytes, JsonDocumentOptions options, string readAs, string? shape,
-        Func<JsonElement, List<string>, T> read) where T : class
+    /// by throwing a <see cref="ThemeRefusedException"/> whose words follow its name.</summary>
+    public static ThemeRead<T> Read<T>(Words file, ReadOnlyMemory<byte> bytes, JsonDocumentOptions options, Words readAs, Words? shape,
+        Func<JsonElement, List<Words>, T> read) where T : class
     {
         if (bytes.Length > ThemeFiles.MostBytes)
         {
-            return new ThemeRead<T>(null, $"{file} is {Sizes.Said(bytes.Length)}, more than the {Sizes.Said(ThemeFiles.MostBytes)} a theme file may hold", []);
+            return new ThemeRead<T>(null, ThemeWords.FileTooLarge(file, Sizes.Words(bytes.Length), Sizes.Words(ThemeFiles.MostBytes)), []);
         }
-        List<string> problems = [];
+        List<Words> problems = [];
         try
         {
             // A byte order mark, as Windows' editors may save one, is no JSON of its own.
@@ -27,17 +35,17 @@ public static class ThemeJson
             using JsonDocument document = JsonDocument.Parse(text, options);
             if (document.RootElement.ValueKind != JsonValueKind.Object)
             {
-                throw new FormatException(shape is null ? "is no JSON object" : $"is no JSON object: {shape}");
+                throw new ThemeRefusedException(shape is null ? ThemeWords.NoJsonObject : ThemeWords.NoJsonObjectShaped(shape));
             }
             return new ThemeRead<T>(read(document.RootElement, problems), null, problems);
         }
         catch (JsonException e)
         {
-            return new ThemeRead<T>(null, $"{file} is not JSON as {readAs} reads it: {e.Message}", []);
+            return new ThemeRead<T>(null, ThemeWords.NotJson(file, readAs, e.Message), []);
         }
         catch (FormatException e)
         {
-            return new ThemeRead<T>(null, $"{file} {e.Message}", []);
+            return new ThemeRead<T>(null, ThemeWords.FileRefused(file, e is IWordedFailure worded ? worded.Why : Words.Verbatim(e.Message)), []);
         }
     }
 

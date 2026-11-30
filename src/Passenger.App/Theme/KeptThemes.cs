@@ -1,3 +1,4 @@
+using Passenger.App.Theme;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -60,7 +61,7 @@ public static class KeptThemes
 
     /// <summary>Keeps a theme's file as read, with the pictures it names beside it (each by its path there), over any copy kept
     /// before; why not where it cannot be written.</summary>
-    public static string? Keep(ThemeSource source, bool code, string name, byte[] bytes, IReadOnlyDictionary<string, byte[]>? images = null)
+    public static Words? Keep(ThemeSource source, bool code, string name, byte[] bytes, IReadOnlyDictionary<string, byte[]>? images = null)
     {
         string path = PathOf(source, code, name);
         try
@@ -79,7 +80,7 @@ public static class KeptThemes
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return $"{name} could not be kept in {Path.GetDirectoryName(path)}: {error.Message}";
+            return ThemeWords.NotKept(name, Path.GetDirectoryName(path)!, error.Message);
         }
     }
 
@@ -125,17 +126,17 @@ public static class KeptThemes
             {
                 if (!PathNames.IsUnder(file, folder) || !File.Exists(file))
                 {
-                    return (null, $"{name}'s VS Code theme is not kept here ({path})");
+                    return (null, ThemeWords.BaseNotKept(name, path));
                 }
                 if (new FileInfo(file).Length is var length && length > ThemeFiles.MostBytes)
                 {
-                    return (null, $"the kept {file} is {Sizes.Said(length)}, more than the {Sizes.Said(ThemeFiles.MostBytes)} a theme file may hold");
+                    return (null, ThemeWords.KeptTooLarge(file, Sizes.Words(length), Sizes.Words(ThemeFiles.MostBytes)));
                 }
                 return (File.ReadAllBytes(file), null);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return (null, $"the kept {file} could not be read: {error.Message}");
+                return (null, ThemeWords.KeptUnread(file, error.Message));
             }
         };
     }
@@ -146,12 +147,12 @@ public static class KeptThemes
 
     /// <summary>Keeps a theme's VS Code base beside it, each file by its path in the extension, the manifest last, so a kept
     /// manifest never names a theme not kept yet; why not where it cannot be written.</summary>
-    public static string? KeepBase(ThemeSource source, bool code, string name, IReadOnlyDictionary<string, byte[]> files) =>
+    public static Words? KeepBase(ThemeSource source, bool code, string name, IReadOnlyDictionary<string, byte[]> files) =>
         KeepUnder(source, code, name, BaseFolder, files);
 
     /// <summary>Keeps an extension's files under a folder beside a theme (<paramref name="under"/>, its folders joined by /),
     /// each by its path in the extension, the manifest last; why not where it cannot be written.</summary>
-    public static string? KeepUnder(ThemeSource source, bool code, string name, string under, IReadOnlyDictionary<string, byte[]> files)
+    public static Words? KeepUnder(ThemeSource source, bool code, string name, string under, IReadOnlyDictionary<string, byte[]> files)
     {
         string folder = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(PathOf(source, code, name))!, under.Replace('/', Path.DirectorySeparatorChar)));
         try
@@ -161,7 +162,7 @@ public static class KeptThemes
                 string file = Path.GetFullPath(Path.Combine(folder, path.Replace('/', Path.DirectorySeparatorChar)));
                 if (!PathNames.IsUnder(file, folder))
                 {
-                    return $"{name}'s VS Code theme names {path}, outside its extension";
+                    return ThemeWords.BaseNamesOutside(name, path);
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(file)!);
                 AtomicFile.Write(file, bytes);
@@ -170,14 +171,14 @@ public static class KeptThemes
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return $"{name}'s VS Code theme could not be kept in {folder}: {error.Message}";
+            return ThemeWords.BaseNotKeptIn(name, folder, error.Message);
         }
     }
 
     /// <summary>Keeps a theme laid over a VS Code theme and giving nothing of its own (<see cref="ThemeFiles.Wrapping"/>), with
     /// its base's files under <see cref="BaseFolder"/>: by their paths in its extension for a base by id, beside the base's
     /// file for one by file; why not where it cannot be written. Its name is one <see cref="ThemeFiles.NameOf"/> made.</summary>
-    public static string? KeepOver(ThemeSource source, bool code, string name, VsCodeBase based, IReadOnlyDictionary<string, byte[]> files) =>
+    public static Words? KeepOver(ThemeSource source, bool code, string name, VsCodeBase based, IReadOnlyDictionary<string, byte[]> files) =>
         based.File is null
             ? KeepBase(source, code, name, files) ?? Keep(source, code, name, ThemeFiles.Wrapping(name, based))
             : Keep(source, code, name, ThemeFiles.Wrapping(name, based), BaseBeside(files));

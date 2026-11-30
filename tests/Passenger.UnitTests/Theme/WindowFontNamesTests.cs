@@ -41,7 +41,7 @@ public class WindowFontNamesTests
 
     private void The_system_choice_names_its_family_unless_the_system_hides_it()
     {
-        Assert.Equal("System font (Segoe UI)", WindowFontNames.SystemShown("Segoe UI"));
-        Assert.Equal("System font", WindowFontNames.SystemShown(WindowFontNames.MacSystem));
+        Assert.Equal("System font (Segoe UI)", WindowFontNames.SystemShown("Segoe UI").English);
+        Assert.Equal("System font", WindowFontNames.SystemShown(WindowFontNames.MacSystem).English);
     }
 }

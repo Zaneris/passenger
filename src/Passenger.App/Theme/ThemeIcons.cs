@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Passenger.App.Editors;
+using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -44,13 +45,13 @@ public static class ThemeIcons
             }
             if (theme.IconThemeOf(dark) is { } wanted)
             {
-                if (VsCodeIconSets.Kept(wanted, read, out string? why) is { } kept)
+                if (VsCodeIconSets.Kept(wanted, read, out Words? why) is { } kept)
                 {
                     icons[IconThemeIcons.Key] = new IconThemeIcons(kept.Theme, kept.Svg, dark);
                 }
                 else
                 {
-                    IdeErrors.Write($"Themes: {theme.Name}'s file icon theme {wanted.File ?? $"{wanted.Theme} ({wanted.Id})"} is not kept beside it{(why is null ? string.Empty : $": {why}")}, so Passenger's own icons show in its place");
+                    IdeErrors.Write($"Themes: {theme.Name}'s file icon theme {wanted.File ?? $"{wanted.Theme} ({wanted.Id})"} is not kept beside it{(why is null ? string.Empty : $": {why.English}")}, so Passenger's own icons show in its place");
                 }
             }
             laid.ThemeDictionaries[variant] = icons;

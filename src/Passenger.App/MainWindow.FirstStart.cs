@@ -88,7 +88,7 @@ public partial class MainWindow
         }
         ToolbarStart.IsVisible = true;
         ToolbarEnd.IsVisible = true;
-        IdeErrors.Write($"First start: {settings.Look?.Shown ?? "Passenger"}, {settings.Theme}, {DefaultKeymaps.NameOf(settings.Keymap)}{(settings.VimMode ? " with Vim mode" : "")}");
+        IdeErrors.Write($"First start: {settings.Look?.Shown.English ?? ThemeSource.Own}, {settings.Theme}, {DefaultKeymaps.NameOf(settings.Keymap)}{(settings.VimMode ? " with Vim mode" : "")}");
         if (Editors.Active is not null)
         {
             FocusEditor();

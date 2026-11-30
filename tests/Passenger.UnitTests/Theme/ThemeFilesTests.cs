@@ -29,7 +29,7 @@ public class ThemeFilesTests
     private static ThemeFile Read(string json)
     {
         ThemeRead<ThemeFile> read = Theme(json);
-        Assert.True(read.Read is not null, read.Refused);
+        Assert.True(read.Read is not null, read.Refused?.English);
         return read.Read;
     }
 
@@ -37,7 +37,7 @@ public class ThemeFilesTests
     {
         ThemeRead<ThemeFile> read = Theme(json);
         Assert.Null(read.Read);
-        return read.Refused!;
+        return read.Refused!.English;
     }
 
     private static string Dark(string token, string value) => $$$"""{"format": 1, "name": "Mine", "dark": {"{{{token}}}": {{{value}}}}}""";
@@ -137,7 +137,7 @@ public class ThemeFilesTests
         Assert.NotNull(read.Read);
         Assert.Equal(["Frame"], read.Read.Dark.Keys);
         Assert.Equal(["Mine.json: Fram in dark is no token this Passenger knows, so it was passed over",
-            "Mine.json: Passenger.Frame in dark is no token this Passenger knows (a token is named without \"Passenger.\"), so it was passed over"], read.Problems);
+            "Mine.json: Passenger.Frame in dark is no token this Passenger knows (a token is named without \"Passenger.\"), so it was passed over"], read.Problems.Select(p => p.English));
     }
 
     private void A_file_that_is_no_theme_is_refused_whole_saying_why(string json, string why)
@@ -157,7 +157,7 @@ public class ThemeFilesTests
     {
         ThemeRead<ThemeFile> read = ThemeFiles.ReadTheme("Mine.json", new byte[1_300_000], Tokens);
         Assert.Null(read.Read);
-        Assert.Equal("Mine.json is 1.2 MB, more than the 1 MB a theme file may hold", read.Refused);
+        Assert.Equal("Mine.json is 1.2 MB, more than the 1 MB a theme file may hold", read.Refused?.English);
     }
 
     private void A_code_colour_scheme_gives_the_codes_colours_for_either_variant()
@@ -174,7 +174,7 @@ public class ThemeFilesTests
     {
         ThemeRead<ThemeFile> read = ThemeFiles.ReadCodeColours("Code.json", Encoding.UTF8.GetBytes("""{"format": 1, "name": "Code", "light": {"Frame": "#FFFFFF"}}"""), Tokens);
         Assert.Null(read.Read);
-        Assert.StartsWith("Code.json gives Frame, which is not the code's", read.Refused, StringComparison.Ordinal);
+        Assert.StartsWith("Code.json gives Frame, which is not the code's", read.Refused?.English, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -197,13 +197,13 @@ public class ThemeFilesTests
             """));
         Assert.Equal(["Harbour.json", "anime/Sakura/theme.json"], read.Read!.Themes);
         Assert.Equal(["Code.json"], read.Read.CodeColours);
-        Assert.Equal(["passenger-themes.json: extra is no member of an index this Passenger knows, so it was passed over"], read.Problems);
+        Assert.Equal(["passenger-themes.json: extra is no member of an index this Passenger knows, so it was passed over"], read.Problems.Select(p => p.English));
     }
 
     private void An_index_entry_that_is_no_path_inside_the_source_refuses_the_index(string path)
     {
         ThemeRead<ThemeIndex> read = ThemeFiles.ReadIndex(ThemeFiles.IndexFile, Encoding.UTF8.GetBytes($$"""{"format": 1, "themes": ["{{path}}"]}"""));
         Assert.Null(read.Read);
-        Assert.Contains("each is a path inside the source", read.Refused, StringComparison.Ordinal);
+        Assert.Contains("each is a path inside the source", read.Refused?.English, StringComparison.Ordinal);
     }
 }

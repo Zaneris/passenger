@@ -53,7 +53,7 @@ public sealed partial class SettingsDialog
 
         void List()
         {
-            ThemeSourceList.ItemsSource = (string[])[ThemeSource.Repository.Shown, .. Working.ThemeSources];
+            ThemeSourceList.ItemsSource = (string[])[ThemeSource.Repository.Shown.Shown, .. Working.ThemeSources];
             RemoveThemeSourceButton.IsEnabled = ThemeSourceList.SelectedIndex > 0;
         }
         ThemeSourceList.SelectionChanged += (_, _) => RemoveThemeSourceButton.IsEnabled = ThemeSourceList.SelectedIndex > 0;
@@ -119,9 +119,9 @@ public sealed partial class SettingsDialog
     /// <summary>A source added from the words naming it, once read; why not where it names none or cannot be read.</summary>
     private async Task<Words?> ThemeSourceAdded(string words)
     {
-        if (ThemeSource.Of(words, out string? why) is not { } source)
+        if (ThemeSource.Of(words, out Words? why) is not { } source)
         {
-            return SettingsWords.SourceNotAdded(Words.Verbatim(why ?? string.Empty));
+            return SettingsWords.SourceNotAdded(why ?? Words.Verbatim(string.Empty));
         }
         if (source.Kind is not (ThemeSourceKind.Folder or ThemeSourceKind.GitHub or ThemeSourceKind.Web))
         {
@@ -138,7 +138,7 @@ public sealed partial class SettingsDialog
         SourceRead read = await ThemeListing.ReadAsync(source);
         if (read.Refused is { } refused)
         {
-            return SettingsWords.NamedSourceNotAdded(source.Shown, Words.Verbatim(refused));
+            return SettingsWords.NamedSourceNotAdded(source.Shown, refused);
         }
         Change(s => s with { ThemeSources = [.. s.ThemeSources, source.Name] });
         return null;
@@ -152,7 +152,7 @@ public sealed partial class SettingsDialog
             ThemeSource[] sources = [ThemeSource.Repository, .. Working.ThemeSources.Select(s => ThemeSource.Of(s, out _)).OfType<ThemeSource>()];
             int taken = await ThemeListing.RefreshAsync(sources);
             Words[] refused = [.. sources.Select(ThemeListing.Read).OfType<SourceRead>().Where(r => r.Refused is not null)
-                .Select(r => SettingsWords.SourceUnread(r.Source.Shown, Words.Verbatim(r.Refused!)))];
+                .Select(r => SettingsWords.SourceUnread(r.Source.Shown, r.Refused!))];
             SayOfSources(refused.Length > 0 ? refused.Aggregate(SettingsWords.LineThenLine) : taken == 0 ? SettingsWords.EveryThemeKept : SettingsWords.ThemesTakenAnew(taken),
                 problem: refused.Length > 0);
         }

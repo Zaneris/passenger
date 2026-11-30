@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Passenger.App;
+using Passenger.Core;
 
 namespace Passenger.UnitTests.Theme;
 
@@ -8,12 +9,12 @@ namespace Passenger.UnitTests.Theme;
 /// from every other; and a theme chosen in 0.3 by name, moved to Passenger's themes repository.</summary>
 public class ThemeSourceTests
 {
-    private static ThemeSource Source(string words) => ThemeSource.Of(words, out string? why) ?? throw new InvalidOperationException(why);
+    private static ThemeSource Source(string words) => ThemeSource.Of(words, out Words? why) ?? throw new InvalidOperationException(why?.English);
 
     private static string Refused(string words)
     {
-        Assert.Null(ThemeSource.Of(words, out string? why));
-        return why!;
+        Assert.Null(ThemeSource.Of(words, out Words? why));
+        return why!.English;
     }
 
     [Fact]
@@ -60,7 +61,7 @@ public class ThemeSourceTests
         Assert.Same(ThemeSource.BuiltIn, Source("built-in"));
         Assert.Same(ThemeSource.Added, Source("added"));
         Assert.Null(ThemeSource.Added.Place);
-        Assert.Equal("Harbour (Zaneris/passenger-themes)", SourcedTheme.Repository("Harbour").Shown);
+        Assert.Equal("Harbour (Zaneris/passenger-themes)", SourcedTheme.Repository("Harbour").Shown.English);
     }
 
     private void Each_source_and_each_name_is_kept_in_a_folder_of_its_own_whose_name_a_file_system_takes()

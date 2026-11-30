@@ -77,7 +77,7 @@ public static class ThemeBackdrops
 
     private static Bitmap? Decode(string name, byte[]? bytes)
     {
-        string? why = bytes is null ? "it is not kept beside the theme" : ThemeImages.WhyNot(name, bytes);
+        string? why = bytes is null ? "it is not kept beside the theme" : ThemeImages.WhyNot(name, bytes)?.English;
         if (bytes is null || why is not null)
         {
             IdeErrors.Write($"Themes: the background {name} is not drawn: {why}");

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Passenger.App.Theme;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -142,7 +143,7 @@ public sealed record ThemeIndex(IReadOnlyList<string> Themes, IReadOnlyList<stri
 
 /// <summary>What reading a file came to: what it gives, or why it was refused whole (<see cref="Read"/> null), and what it
 /// passed over, each saying the file and where in it.</summary>
-public sealed record ThemeRead<T>(T? Read, string? Refused, IReadOnlyList<string> Problems) where T : class;
+public sealed record ThemeRead<T>(T? Read, Words? Refused, IReadOnlyList<Words> Problems) where T : class;
 
 /// <summary>Reads theme files, format 1 (docs/themes.md): a source's index, a theme and a code colour scheme, as data and
 /// against the tokens the default theme gives, never more than <see cref="MostBytes"/> or nested deeper than JSON's few
@@ -198,47 +199,50 @@ public static partial class ThemeFiles
     public static bool IsCode(string token) => CodePrefixes.Any(p => token.StartsWith(p, StringComparison.Ordinal));
 
     /// <summary>A source's index, <paramref name="file"/> naming it in what the read says.</summary>
-    public static ThemeRead<ThemeIndex> ReadIndex(string file, ReadOnlyMemory<byte> bytes) => Read(file, bytes, (root, problems) =>
+    public static ThemeRead<ThemeIndex> ReadIndex(Words file, ReadOnlyMemory<byte> bytes) => Read(file, bytes, (root, problems) =>
     {
-        PassOver(file, root, [Member.Format, "themes", "codeColours"], "an index", problems);
+        PassOver(file, root, [Member.Format, "themes", "codeColours"], ThemeWords.AnIndex, problems);
         return new ThemeIndex(Paths(root, "themes"), Paths(root, "codeColours"));
     });
 
     /// <summary>A theme, its tokens read against <paramref name="tokens"/>: every token's name and the kind it takes.</summary>
-    public static ThemeRead<ThemeFile> ReadTheme(string file, ReadOnlyMemory<byte> bytes, IReadOnlyDictionary<string, ThemeTokenKind> tokens) =>
+    public static ThemeRead<ThemeFile> ReadTheme(Words file, ReadOnlyMemory<byte> bytes, IReadOnlyDictionary<string, ThemeTokenKind> tokens) =>
         Read(file, bytes, (root, problems) => Theme(file, root, tokens, code: false, problems));
 
     /// <summary>A code colour scheme, as <see cref="ReadTheme"/> but refused where it gives a token that is not the code's.</summary>
-    public static ThemeRead<ThemeFile> ReadCodeColours(string file, ReadOnlyMemory<byte> bytes, IReadOnlyDictionary<string, ThemeTokenKind> tokens) =>
+    public static ThemeRead<ThemeFile> ReadCodeColours(Words file, ReadOnlyMemory<byte> bytes, IReadOnlyDictionary<string, ThemeTokenKind> tokens) =>
         Read(file, bytes, (root, problems) => Theme(file, root, tokens, code: true, problems));
 
-    private static ThemeRead<T> Read<T>(string file, ReadOnlyMemory<byte> bytes, Func<JsonElement, List<string>, T> read) where T : class =>
-        ThemeJson.Read(file, bytes, new JsonDocumentOptions { MaxDepth = Deepest, AllowDuplicateProperties = false }, $"format {Format}",
-            $"a theme file is {{\"{Member.Format}\": {Format}, …}}", (root, problems) =>
+    private static ThemeRead<T> Read<T>(Words file, ReadOnlyMemory<byte> bytes, Func<JsonElement, List<Words>, T> read) where T : class =>
+        ThemeJson.Read(file, bytes, new JsonDocumentOptions { MaxDepth = Deepest, AllowDuplicateProperties = false }, ThemeWords.ReadAsFormat(Format),
+            ThemeWords.ThemeFileShape(Beginning), (root, problems) =>
             {
                 CheckFormat(root);
                 return read(root, problems);
             });
+
+    /// <summary>How a theme file begins, as JSON writes it.</summary>
+    private static string Beginning => $"{{\"{Member.Format}\": {Format}, …}}";
 
     private static void CheckFormat(JsonElement root)
     {
         JsonElement? format = JsonMembers.Value(root, Member.Format);
         if (format is null)
         {
-            throw new FormatException($"names no format: a theme file begins {{\"format\": {Format}, …}}");
+            throw new ThemeRefusedException(ThemeWords.NamesNoFormat(Beginning));
         }
         if (format is not { ValueKind: JsonValueKind.Number } number || !number.TryGetInt32(out int which) || which != Format)
         {
-            throw new FormatException($"is format {ThemeJson.Shown(format.Value)}, which this Passenger does not read: it reads format {Format}");
+            throw new ThemeRefusedException(ThemeWords.OtherFormat(ThemeJson.Shown(format.Value), Format));
         }
     }
 
-    private static ThemeFile Theme(string file, JsonElement root, IReadOnlyDictionary<string, ThemeTokenKind> tokens, bool code, List<string> problems)
+    private static ThemeFile Theme(Words file, JsonElement root, IReadOnlyDictionary<string, ThemeTokenKind> tokens, bool code, List<Words> problems)
     {
-        string what = code ? "a code colour scheme" : "a theme";
+        Words what = code ? ThemeWords.ACodeColourScheme : ThemeWords.ATheme;
         PassOver(file, root, code ? [Member.Format, Member.Name, "description", .. Sections, "languages", Member.VsCode, Member.Base] : [Member.Format, Member.Name, "description", .. Sections, .. Beyond], what, problems);
-        string name = Words(root, Member.Name, LongestName, needed: true);
-        string description = Words(root, "description", LongestDescription, needed: false);
+        string name = OneLine(root, Member.Name, LongestName, needed: true);
+        string description = OneLine(root, "description", LongestDescription, needed: false);
         string? carried = BuiltInBase(root);
         // Over a VS Code theme or one Passenger carries, the plain kinds a file leaves out are the base's own.
         bool plain = JsonMembers.Value(root, Member.VsCode) is null && carried is null;
@@ -270,11 +274,10 @@ public static partial class ThemeFiles
     /// the language a theme's <c>languages</c> gives them for, whose tokens are the code's alone; with
     /// <paramref name="plain"/>, the plain kinds it leaves out take its plain words (<see cref="PlainKinds"/>) and a
     /// documentation comment's markup its words' colour (<see cref="DocCommentParts"/>).</summary>
-    private static Dictionary<string, TokenValue>[] TokenSections(string file, JsonElement root, IReadOnlyDictionary<string, ThemeTokenKind> tokens, bool code,
-        string? language, bool plain, List<string> problems)
+    private static Dictionary<string, TokenValue>[] TokenSections(Words file, JsonElement root, IReadOnlyDictionary<string, ThemeTokenKind> tokens, bool code,
+        string? language, bool plain, List<Words> problems)
     {
         Dictionary<string, TokenValue>[] sections = [new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal)];
-        string inLanguage = language is null ? string.Empty : $" of languages' {language}";
         for (int i = 0; i < Sections.Length; i++)
         {
             JsonElement? section = JsonMembers.Value(root, Sections[i]);
@@ -282,31 +285,30 @@ public static partial class ThemeFiles
             {
                 continue;
             }
+            Words where = language is null ? Words.Verbatim(Sections[i]) : ThemeWords.SectionOfLanguage(Sections[i], language);
             if (section.Value.ValueKind != JsonValueKind.Object)
             {
-                throw new FormatException($"gives {Sections[i]}{inLanguage} as {ThemeJson.Shown(section.Value)}: {Sections[i]} is an object of tokens and their values");
+                throw new ThemeRefusedException(ThemeWords.SectionNoObject(where, ThemeJson.Shown(section.Value), Sections[i]));
             }
             foreach (JsonProperty token in section.Value.EnumerateObject())
             {
                 if (!tokens.TryGetValue(token.Name, out ThemeTokenKind kind))
                 {
-                    string hint = token.Name.StartsWith("Passenger.", StringComparison.Ordinal) ? " (a token is named without \"Passenger.\")" : string.Empty;
-                    problems.Add($"{file}: {token.Name} in {Sections[i]}{inLanguage} is no token this Passenger knows{hint}, so it was passed over");
+                    problems.Add(token.Name.StartsWith("Passenger.", StringComparison.Ordinal) ? ThemeWords.UnknownTokenPrefixed(file, token.Name, where)
+                        : ThemeWords.UnknownToken(file, token.Name, where));
                     continue;
                 }
                 if (code && !IsCode(token.Name))
                 {
-                    throw new FormatException(language is null
-                        ? $"gives {token.Name}, which is not the code's: a code colour scheme gives only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*"
-                        : $"gives {token.Name} for {language}, which is not the code's: a language's tokens are only Editor.*, Syntax.*, SyntaxStyle.* and Diff.*");
+                    throw new ThemeRefusedException(language is null ? ThemeWords.NotTheCodes(token.Name) : ThemeWords.NotTheCodesFor(token.Name, language));
                 }
                 // Both variants' value and one variant's would leave which wins to the reader.
                 int before = i == 0 ? Array.FindIndex(sections, 1, s => s.ContainsKey(token.Name)) : sections[0].ContainsKey(token.Name) ? 0 : -1;
                 if (before >= 0)
                 {
-                    throw new FormatException($"gives {token.Name} in {Sections[before]} and in {Sections[i]}{inLanguage}: a token is given once, in tokens for both variants or in dark or light for one");
+                    throw new ThemeRefusedException(ThemeWords.TokenGivenTwice(token.Name, Sections[before], where));
                 }
-                sections[i][token.Name] = Value(file, $"{token.Name} in {Sections[i]}{inLanguage}", kind, token.Value, problems);
+                sections[i][token.Name] = Value(file, ThemeWords.TokenIn(token.Name, where), kind, token.Value, problems);
             }
         }
         TakeLeftOut(PlainKinds, "Editor.Text");
@@ -359,7 +361,7 @@ public static partial class ThemeFiles
         }
     }
 
-    private static TokenValue Value(string file, string where, ThemeTokenKind kind, JsonElement value, List<string> problems)
+    private static TokenValue Value(Words file, Words where, ThemeTokenKind kind, JsonElement value, List<Words> problems)
     {
         TokenValue? read = kind switch
         {
@@ -372,10 +374,10 @@ public static partial class ThemeFiles
             ThemeTokenKind.TextStyle => value.ValueKind == JsonValueKind.String && Styles.Contains(value.GetString(), StringComparer.Ordinal) ? new TextStyleValue(value.GetString()!) : null,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "a token kind format 1 does not read"),
         };
-        return read ?? throw new FormatException($"gives {where} as {ThemeJson.Shown(value)}, where it takes {Expected(kind)}");
+        return read ?? throw new ThemeRefusedException(ThemeWords.GivenAsOtherKind(where, ThemeJson.Shown(value), Expected(kind)));
     }
 
-    private static ColourValue? Colour(string file, string where, JsonElement value, List<string> problems)
+    private static ColourValue? Colour(Words file, Words where, JsonElement value, List<Words> problems)
     {
         if (value.ValueKind == JsonValueKind.String)
         {
@@ -385,15 +387,15 @@ public static partial class ThemeFiles
         {
             return null;
         }
-        PassOver(file, value, ["colour", "opacity"], $"{where}, a colour", problems);
+        PassOver(file, value, ["colour", "opacity"], ThemeWords.WhereAColour(where), problems);
         return JsonMembers.Text(value, "colour") is { } colour && Hex(colour) is { } shade
             && (JsonMembers.Value(value, "opacity") is not { } opacity ? 1 : Number(opacity, 0, 1)) is { } drawn
             ? new ColourValue(shade, drawn) : null;
     }
 
-    private static GradientValue? Gradient(string file, string where, JsonElement value, List<string> problems)
+    private static GradientValue? Gradient(Words file, Words where, JsonElement value, List<Words> problems)
     {
-        PassOver(file, value, ["start", "end", "stops"], $"{where}, a gradient", problems);
+        PassOver(file, value, ["start", "end", "stops"], ThemeWords.WhereAGradient(where), problems);
         if (Point(JsonMembers.Value(value, "start")) is not { } start || Point(JsonMembers.Value(value, "end")) is not { } end)
         {
             return null;
@@ -406,7 +408,7 @@ public static partial class ThemeFiles
         List<GradientStopValue> stops = [];
         foreach (JsonElement item in items)
         {
-            PassOver(file, item, ["offset", "colour"], $"{where}, a gradient's stop", problems);
+            PassOver(file, item, ["offset", "colour"], ThemeWords.WhereAGradientStop(where), problems);
             if (JsonMembers.Value(item, "offset") is not { } at || Number(at, stops.Count == 0 ? 0 : stops[^1].Offset, 1) is not { } offset
                 || JsonMembers.Text(item, "colour") is not { } colour || Hex(colour) is not { } argb)
             {
@@ -474,7 +476,7 @@ public static partial class ThemeFiles
         });
     }
 
-    private static string Words(JsonElement root, string member, int longest, bool needed)
+    private static string OneLine(JsonElement root, string member, int longest, bool needed)
     {
         JsonElement? value = JsonMembers.Value(root, member);
         if (value is null && !needed)
@@ -484,7 +486,7 @@ public static partial class ThemeFiles
         if (value is not { ValueKind: JsonValueKind.String } text || text.GetString() is not { } words || words.Trim().Length == 0
             || words.Length > longest || words.Any(char.IsControl))
         {
-            throw new FormatException($"gives {(value is null ? "no " + member : $"{member} as {ThemeJson.Shown(value.Value)}")}: its {member} is words on one line, at most {Numbers.Said(longest)} characters");
+            throw new ThemeRefusedException(value is null ? ThemeWords.GivesNoWords(member, longest) : ThemeWords.GivesOtherWords(member, ThemeJson.Shown(value.Value), longest));
         }
         return words;
     }
@@ -498,21 +500,21 @@ public static partial class ThemeFiles
         }
         if (value.Value.ValueKind != JsonValueKind.Array || value.Value.GetArrayLength() > MostEntries)
         {
-            throw new FormatException($"gives {member} as {ThemeJson.Shown(value.Value)}: {member} is a list of paths inside the source, at most {Numbers.Said(MostEntries)}");
+            throw new ThemeRefusedException(ThemeWords.PathsNoList(member, ThemeJson.Shown(value.Value), MostEntries));
         }
         List<string> paths = [];
         foreach (JsonElement item in value.Value.EnumerateArray())
         {
             if (item.ValueKind != JsonValueKind.String || !Inside(item.GetString()!, [".json"]))
             {
-                throw new FormatException($"lists {ThemeJson.Shown(item)} in {member}: each is a path inside the source, its folders joined by /, with no .. and ending .json");
+                throw new ThemeRefusedException(ThemeWords.PathNotInside(ThemeJson.Shown(item), member));
             }
             paths.Add(item.GetString()!);
         }
         return paths;
     }
 
-    private static void PassOver(string file, JsonElement holder, string[] known, string what, List<string> problems)
+    private static void PassOver(Words file, JsonElement holder, string[] known, Words what, List<Words> problems)
     {
         if (holder.ValueKind != JsonValueKind.Object)
         {
@@ -522,22 +524,24 @@ public static partial class ThemeFiles
         {
             if (!known.Contains(member.Name, StringComparer.Ordinal))
             {
-                problems.Add($"{file}: {member.Name} is no member of {what} this Passenger knows, so it was passed over");
+                problems.Add(ThemeWords.MemberPassedOver(file, member.Name, what));
             }
         }
     }
 
-    private static string Expected(ThemeTokenKind kind) => kind switch
+    private static Words Expected(ThemeTokenKind kind) => kind switch
     {
-        ThemeTokenKind.Colour => "a colour: \"#RRGGBB\", \"#AARRGGBB\" or {\"colour\": \"#RRGGBB\", \"opacity\": 0 to 1}",
-        ThemeTokenKind.Gradient => $"a gradient, {{\"start\": [x, y], \"end\": [x, y], \"stops\": [{{\"offset\": 0, \"colour\": \"#RRGGBB\"}}, …]}} "
-            + $"with 2 to {Numbers.Said(MostStops)} stops in order from 0 to 1, or a colour: \"#RRGGBB\", \"#AARRGGBB\" or {{\"colour\": \"#RRGGBB\", \"opacity\": 0 to 1}}",
-        ThemeTokenKind.Shadow => $"shadows: \"X Y BLUR SPREAD #AARRGGBB\" each (BLUR and SPREAD may be left out, \"inset\" may lead), up to {Numbers.Said(MostShadows)} joined by commas, or \"none\"",
-        ThemeTokenKind.Radius => string.Create(CultureInfo.InvariantCulture, $"a radius: a number for every corner, or four [top left, top right, bottom right, bottom left], each 0 to {Farthest}"),
-        ThemeTokenKind.Thickness => string.Create(CultureInfo.InvariantCulture, $"a thickness: a number for every side, or four [left, top, right, bottom], each -{Farthest} to {Farthest}"),
-        ThemeTokenKind.Number => string.Create(CultureInfo.InvariantCulture, $"a number, 0 to {Farthest}"),
+        ThemeTokenKind.Colour => ThemeWords.TakesColour,
+        ThemeTokenKind.Gradient => ThemeWords.TakesGradient(MostStops),
+        ThemeTokenKind.Shadow => ThemeWords.TakesShadows(MostShadows),
+        ThemeTokenKind.Radius => ThemeWords.TakesRadius(Written(Farthest)),
+        ThemeTokenKind.Thickness => ThemeWords.TakesThickness(Written(Farthest)),
+        ThemeTokenKind.Number => ThemeWords.TakesNumber(Written(Farthest)),
         ThemeTokenKind.TextStyle => Listed(Styles),
-        _ => kind.ToString(),
+        _ => Words.Verbatim(kind.ToString()),
     };
+
+    /// <summary>A number as a theme file's JSON writes it.</summary>
+    private static string Written(double number) => number.ToString(CultureInfo.InvariantCulture);
 
 }

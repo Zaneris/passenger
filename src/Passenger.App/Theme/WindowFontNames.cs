@@ -1,3 +1,6 @@
+using Passenger.App.Theme;
+using Passenger.Core;
+
 namespace Passenger.App;
 
 /// <summary>What a setting of the window's typeface may be, as it names it.</summary>
@@ -66,5 +69,5 @@ public static class WindowFontNames
             .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>How Settings names the system's own choice: with its family, unless the system hides that family's name.</summary>
-    public static string SystemShown(string family) => family.StartsWith('.') ? "System font" : $"System font ({family})";
+    public static Words SystemShown(string family) => family.StartsWith('.') ? ThemeWords.SystemFont : ThemeWords.SystemFontOf(family);
 }

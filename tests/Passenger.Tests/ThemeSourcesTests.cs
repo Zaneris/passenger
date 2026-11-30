@@ -291,9 +291,9 @@ public sealed class ThemeSourcesTests : IDisposable
                 $"The address's file past the most a theme file holds is not said in the sizes the IDE says: {picker.Problems}");
 
             SourcedTheme? before = dialog.Working.Look;
-            string? why = Ui.Await(picker.AddFileAsync(notJson), "a file that is no JSON added");
-            Assert.True(why?.Contains("is not JSON as format 1 reads it", StringComparison.Ordinal) == true, $"A file that is no JSON is not refused for it: {why}");
-            Assert.StartsWith(why!, picker.Problems, StringComparison.Ordinal);
+            Words? why = Ui.Await(picker.AddFileAsync(notJson), "a file that is no JSON added");
+            Assert.True(why?.English.Contains("is not JSON as format 1 reads it", StringComparison.Ordinal) == true, $"A file that is no JSON is not refused for it: {why?.English}");
+            Assert.StartsWith(why!.Shown, picker.Problems, StringComparison.Ordinal);
             Assert.Equal(before, dialog.Working.Look);
 
             Assert.Null(Ui.Await(picker.AddFileAsync(mine), "a theme file added"));
@@ -329,7 +329,7 @@ public sealed class ThemeSourcesTests : IDisposable
             Assert.Equal(SourcedTheme.Repository(ThemeSource.FormerScheme), window.Settings.ColourScheme);
             Assert.Equal(14, window.Settings.EditorFontSize);
             string fetching = $"Orbit is being fetched from {ThemeSource.RepositoryName}";
-            Assert.True(Themes.Said?.StartsWith(fetching, StringComparison.Ordinal) == true, $"The window does not say Orbit is fetched as it comes from its new home: {Themes.Said}");
+            Assert.True(Themes.Said?.English.StartsWith(fetching, StringComparison.Ordinal) == true, $"The window does not say Orbit is fetched as it comes from its new home: {Themes.Said?.English}");
             Assert.StartsWith(fetching, window.Status);
             Ui.Settle();
             Assert.Equal(Frame("Orbit", window.ActualThemeVariant), Drawn(window));
@@ -344,8 +344,8 @@ public sealed class ThemeSourcesTests : IDisposable
             window.KeepSettings();
             Ui.Settle();
             Assert.Equal(new SourcedTheme("http://127.0.0.1:9/gone/", "Gone"), window.Settings.Look);
-            Assert.True(Themes.SaidProblem && Themes.Said?.StartsWith("Gone could not be fetched from http://127.0.0.1:9/gone/", StringComparison.Ordinal) == true,
-                $"A theme out of reach is not said as one: {Themes.Said}");
+            Assert.True(Themes.SaidProblem && Themes.Said?.English.StartsWith("Gone could not be fetched from http://127.0.0.1:9/gone/", StringComparison.Ordinal) == true,
+                $"A theme out of reach is not said as one: {Themes.Said?.English}");
             Assert.StartsWith("Gone could not be fetched", window.Status);
             Assert.Equal(Token(TokenKeys.Frame, window), Drawn(window));
         }

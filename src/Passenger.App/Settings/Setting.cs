@@ -615,7 +615,7 @@ public abstract class FontChoices
         public override FontFamily Face => WindowFonts.Carried;
 
         public override IReadOnlyList<(string Name, string Shown, FontFamily Face)> Own() =>
-            [(WindowFontNames.SystemUi, WindowFonts.SystemShown(), WindowFonts.Named(WindowFontNames.SystemUi) ?? FontFamily.Default)];
+            [(WindowFontNames.SystemUi, WindowFonts.SystemShown().Shown, WindowFonts.Named(WindowFontNames.SystemUi) ?? FontFamily.Default)];
 
         public override Task<IReadOnlyList<string>> InstalledAsync() => WindowFonts.InstalledAsync();
 

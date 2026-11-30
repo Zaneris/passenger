@@ -1,3 +1,4 @@
+using Passenger.App.Theme;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -25,56 +26,56 @@ public static class VsCodeIconSets
 
     /// <summary>An icon theme fetched from Open VSX: its extension at the version pinned (else its newest), its <c>.vsix</c>
     /// and the theme in it with its SVGs; why not, saying which.</summary>
-    public static async Task<(VsCodeIconTaken? Taken, string? Why)> FetchAsync(VsCodeBase wanted, CancellationToken cancel)
+    public static async Task<(VsCodeIconTaken? Taken, Words? Why)> FetchAsync(VsCodeBase wanted, CancellationToken cancel)
     {
         if (wanted is not { Id: { } id, Theme: { } label })
         {
-            return (null, $"{wanted.File} is a file beside its theme's, fetched with it rather than from Open VSX");
+            return (null, ThemeWords.BesideNotFetched(wanted.File ?? string.Empty));
         }
-        (OpenVsxEntry? entry, string? missing) = await OpenVsx.ExtensionAsync(id, wanted.Version, cancel);
+        (OpenVsxEntry? entry, Words? missing) = await OpenVsx.ExtensionAsync(id, wanted.Version, cancel);
         if (entry is null)
         {
-            return (null, $"{id} could not be had from Open VSX: {missing}");
+            return (null, ThemeWords.NotFromOpenVsx(id, missing ?? Words.Verbatim(string.Empty)));
         }
-        (byte[]? vsix, string? why) = await OpenVsx.VsixAsync(entry, cancel);
+        (byte[]? vsix, Words? why) = await OpenVsx.VsixAsync(entry, cancel);
         if (vsix is null)
         {
-            return (null, $"{id} could not be had from Open VSX: {why}");
+            return (null, ThemeWords.NotFromOpenVsx(id, why ?? Words.Verbatim(string.Empty)));
         }
-        (VsCodeIconTaken? taken, string? refused) = VsCodeIconThemes.FromVsix(vsix, label);
-        return taken is null ? (null, $"{id} {entry.Version}'s file icon theme {label} is refused: {refused}") : (taken, null);
+        (VsCodeIconTaken? taken, Words? refused) = VsCodeIconThemes.FromVsix(vsix, label);
+        return taken is null ? (null, ThemeWords.ExtensionIconThemeRefused(id, entry.Version, label, refused ?? Words.Verbatim(string.Empty))) : (taken, null);
     }
 
     /// <summary>The files of each icon theme a theme names as a file beside it, its JSON and every SVG it draws, each read by
     /// its path there through <paramref name="read"/> and named by where it is kept beside the theme's file (an SVG that
     /// cannot be read passed over, its files keeping Passenger's icons); why not where a JSON cannot be read or is refused.</summary>
-    public static async Task<(Dictionary<string, byte[]> Files, string? Why)> BesideAsync(ThemeFile theme, Func<string, Task<(byte[]? Bytes, string? Why)>> read)
+    public static async Task<(Dictionary<string, byte[]> Files, Words? Why)> BesideAsync(ThemeFile theme, Func<string, Task<(byte[]? Bytes, Words? Why)>> read)
     {
         Dictionary<string, byte[]> files = new(StringComparer.Ordinal);
         foreach (VsCodeBase wanted in theme.IconThemes.Where(t => t.File is not null))
         {
             string json = wanted.File!;
-            (byte[]? bytes, string? why) = await read(json);
+            (byte[]? bytes, Words? why) = await read(json);
             if (bytes is null)
             {
-                return (files, $"{theme.Name}'s file icon theme {json} could not be read: {why}");
+                return (files, ThemeWords.IconThemeFileUnread(theme.Name, json, why ?? Words.Verbatim(string.Empty)));
             }
             ThemeRead<VsCodeIconTheme> whole = VsCodeIconThemes.ReadTheme(json, NameOf(json), bytes);
             if (whole.Read is not { } icons)
             {
-                return (files, $"{theme.Name}'s file icon theme is refused: {whole.Refused}");
+                return (files, ThemeWords.IconThemeRefused(theme.Name, whole.Refused ?? Words.Verbatim(string.Empty)));
             }
             files[$"{KeptUnder(wanted)}/{json}"] = bytes;
             foreach (string svg in icons.Icons.Values.Distinct(StringComparer.Ordinal))
             {
-                (byte[]? drawn, string? unread) = await read(svg);
+                (byte[]? drawn, Words? unread) = await read(svg);
                 if (drawn is not null && ThemeImages.IconWhyNot(svg, drawn) is null)
                 {
                     files[$"{KeptUnder(wanted)}/{svg}"] = drawn;
                 }
                 else
                 {
-                    IdeErrors.Write($"Themes: {theme.Name}'s icon {svg} is passed over, so the files it stands for keep Passenger's icon: {unread ?? ThemeImages.IconWhyNot(svg, drawn!)}");
+                    IdeErrors.Write($"Themes: {theme.Name}'s icon {svg} is passed over, so the files it stands for keep Passenger's icon: {(unread ?? ThemeImages.IconWhyNot(svg, drawn!))?.English}");
                 }
             }
         }
@@ -83,7 +84,7 @@ public static class VsCodeIconSets
 
     /// <summary>Each icon theme a theme names by its extension's id fetched and kept beside it where it is not kept as named;
     /// why not.</summary>
-    public static async Task<string?> KeepAsync(ThemeSource source, bool code, string name, ThemeFile theme, CancellationToken cancel)
+    public static async Task<Words?> KeepAsync(ThemeSource source, bool code, string name, ThemeFile theme, CancellationToken cancel)
     {
         foreach (VsCodeBase wanted in theme.IconThemes.Where(t => t.Id is not null))
         {
@@ -91,7 +92,7 @@ public static class VsCodeIconSets
             {
                 continue;
             }
-            (VsCodeIconTaken? taken, string? why) = await FetchAsync(wanted, cancel);
+            (VsCodeIconTaken? taken, Words? why) = await FetchAsync(wanted, cancel);
             if ((taken is null ? why : KeptThemes.KeepUnder(source, code, name, KeptUnder(wanted), taken.Files)) is { } refused)
             {
                 return refused;
@@ -120,7 +121,7 @@ public static class VsCodeIconSets
     /// <summary>An icon theme as kept beside its theme, its files read through <paramref name="beside"/> by their paths beside
     /// the theme's file, and what reads each SVG it draws by its path in the extension: null with no why where none is kept
     /// as named (another extension, label or version), and with why where what is kept does not read.</summary>
-    public static (VsCodeIconTheme Theme, Func<string, byte[]?> Svg)? Kept(VsCodeBase wanted, Func<string, byte[]?> beside, out string? why)
+    public static (VsCodeIconTheme Theme, Func<string, byte[]?> Svg)? Kept(VsCodeBase wanted, Func<string, byte[]?> beside, out Words? why)
     {
         why = null;
         string under = KeptUnder(wanted);

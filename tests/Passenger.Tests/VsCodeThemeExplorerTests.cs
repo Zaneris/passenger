@@ -298,10 +298,10 @@ public sealed class VsCodeThemeExplorerTests : IDisposable
             Assert.Equal(ThemeVariant.Light, window.ActualThemeVariant);
             Assert.Equal(Token(CarriedThemes.Theme(CarriedThemes.VsCodePrefix + "Paper")!, "Editor.Background"), Drawn(window, TokenKeys.Editor_Background));
 
-            string? refused = Ui.Await(dialog.ThemePicker.AddFileAsync(broken), "a broken .vsix refused");
+            string? refused = Ui.Await(dialog.ThemePicker.AddFileAsync(broken), "a broken .vsix refused")?.English;
             Assert.Contains("no zip Passenger reads", refused, StringComparison.Ordinal);
             Assert.Equal(new SourcedTheme(ThemeSource.Added.Name, "Paper"), dialog.Working.Look);
-            Assert.EndsWith("huge.vsix is 33 MB, more than the 32 MB it may hold", Ui.Await(dialog.ThemePicker.AddFileAsync(huge), "a .vsix past the most refused"));
+            Assert.EndsWith("huge.vsix is 33 MB, more than the 32 MB it may hold", Ui.Await(dialog.ThemePicker.AddFileAsync(huge), "a .vsix past the most refused")?.English);
             Assert.Equal(new SourcedTheme(ThemeSource.Added.Name, "Paper"), dialog.Working.Look);
 
             // As a code colour scheme under Passenger's own theme: Lantern's code colours in Dark, moved to read in Light.

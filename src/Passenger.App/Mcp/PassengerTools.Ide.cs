@@ -83,7 +83,7 @@ public sealed partial class PassengerTools
         {
             if (theme is not null && theme != worn && await ThemeListing.TakeAsync(theme, code) is { } unlisted)
             {
-                throw new ArgumentException($"{unlisted}; nothing changed");
+                throw new ArgumentException($"{unlisted.English}; nothing changed");
             }
         }
         AppSettings before = window.Settings;

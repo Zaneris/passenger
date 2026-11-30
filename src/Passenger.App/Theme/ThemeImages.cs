@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Xml;
+using Passenger.App.Theme;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -30,36 +32,37 @@ public static class ThemeImages
     }
 
     /// <summary>Why a picture's file cannot be a background, naming it; null where it can.</summary>
-    public static string? WhyNot(string name, ReadOnlySpan<byte> bytes)
+    public static Words? WhyNot(Words name, ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length > ThemeFiles.MostImageBytes)
         {
-            return $"{name} is {Sizes.Said(bytes.Length)}, more than the {Sizes.Said(ThemeFiles.MostImageBytes)} a background picture may hold";
+            return ThemeWords.PictureTooLarge(name, Sizes.Words(bytes.Length), Sizes.Words(ThemeFiles.MostImageBytes));
         }
         if (SizeOf(bytes) is not (int width, int height))
         {
-            return $"{name} is no PNG, JPEG or WebP picture";
+            return ThemeWords.NoPicture(name);
         }
         if (width > ThemeFiles.MostImageSide || height > ThemeFiles.MostImageSide || (long)width * height > ThemeFiles.MostImagePixels)
         {
-            return $"{name} is {width}×{height} pixels, more than a background picture may be: at most {ThemeFiles.MostImageSide} along a side "
-                + $"and {ThemeFiles.MostImagePixels / 1_000_000} million in all";
+            return ThemeWords.PictureTooBig(name, Pixels(width), Pixels(height), Pixels(ThemeFiles.MostImageSide), Pixels(ThemeFiles.MostImagePixels / 1_000_000));
         }
         return null;
+
+        static string Pixels(long count) => count.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>Every picture and icon a theme names, each read through <paramref name="read"/> by its path beside the theme's
     /// file and checked; why not, naming the first that cannot be.</summary>
-    public static async Task<(Dictionary<string, byte[]> Images, string? Why)> ReadAsync(ThemeFile theme, Func<string, Task<(byte[]? Bytes, string? Why)>> read)
+    public static async Task<(Dictionary<string, byte[]> Images, Words? Why)> ReadAsync(ThemeFile theme, Func<string, Task<(byte[]? Bytes, Words? Why)>> read)
     {
         Dictionary<string, byte[]> images = new(StringComparer.Ordinal);
         foreach ((string image, bool icon) in theme.Images.Select(i => (i, false)).Concat(theme.IconFiles.Select(i => (i, true))))
         {
-            string named = icon ? $"{theme.Name}'s icon {image}" : $"{theme.Name}'s background {image}";
-            (byte[]? bytes, string? why) = await read(image);
+            Words named = icon ? ThemeWords.ThemesIcon(theme.Name, image) : ThemeWords.ThemesBackground(theme.Name, image);
+            (byte[]? bytes, Words? why) = await read(image);
             if (bytes is null)
             {
-                return (images, $"{named} could not be read: {why}");
+                return (images, ThemeWords.Unread(named, why ?? Words.Verbatim(string.Empty)));
             }
             if ((icon ? IconWhyNot(named, bytes) : WhyNot(named, bytes)) is { } refused)
             {
@@ -72,20 +75,20 @@ public static class ThemeImages
 
     /// <summary>Why an icon's file cannot stand in for one of Passenger's, naming it: more than an icon may hold, or no
     /// SVG, read as far as its first element; null where it can. What it draws is read as it is first drawn.</summary>
-    public static string? IconWhyNot(string name, byte[] bytes)
+    public static Words? IconWhyNot(Words name, byte[] bytes)
     {
         if (bytes.Length > ThemeFiles.MostIconBytes)
         {
-            return $"{name} is {Sizes.Said(bytes.Length)}, more than the {Sizes.Said(ThemeFiles.MostIconBytes)} an icon may hold";
+            return ThemeWords.IconTooLarge(name, Sizes.Words(bytes.Length), Sizes.Words(ThemeFiles.MostIconBytes));
         }
         try
         {
             using XmlReader reader = XmlReader.Create(new MemoryStream(bytes), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
-            return reader.MoveToContent() == XmlNodeType.Element && reader.LocalName == "svg" ? null : $"{name} is no SVG: its first element is <{reader.LocalName}>";
+            return reader.MoveToContent() == XmlNodeType.Element && reader.LocalName == "svg" ? null : ThemeWords.SvgElementOther(name, reader.LocalName);
         }
         catch (XmlException error)
         {
-            return $"{name} is no SVG: {error.Message}";
+            return ThemeWords.NoSvg(name, error.Message);
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Passenger.App.Theme;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -59,7 +60,7 @@ public sealed record VsCodeIconTheme(string Name, IReadOnlyDictionary<string, st
 
 /// <summary>A VS Code file icon theme's files taken from its extension, by their paths there (the manifest, the theme's
 /// JSON and every icon's SVG it draws), its extension's version, and the theme as read.</summary>
-public sealed record VsCodeIconTaken(IReadOnlyDictionary<string, byte[]> Files, string Version, VsCodeIconTheme Theme, IReadOnlyList<string> Problems);
+public sealed record VsCodeIconTaken(IReadOnlyDictionary<string, byte[]> Files, string Version, VsCodeIconTheme Theme, IReadOnlyList<Words> Problems);
 
 /// <summary>Reads VS Code file icon themes (an extension's <c>iconThemes</c>) as data: a theme's JSON as VS Code reads it,
 /// comments and trailing commas allowed, its icons' definitions (an SVG's path beside the theme's file inside the
@@ -84,12 +85,12 @@ public static class VsCodeIconThemes
 
     /// <summary>The file icon themes a manifest's <c>contributes.iconThemes</c> names, each with an id, a label and a JSON
     /// file inside the extension; another is passed over and named.</summary>
-    public static IReadOnlyList<VsCodeIconContribution> Contributed(string file, JsonElement manifest, List<string> problems)
+    public static IReadOnlyList<VsCodeIconContribution> Contributed(Words file, JsonElement manifest, List<Words> problems)
     {
         IReadOnlyList<JsonElement> contributed = JsonMembers.Items(JsonMembers.Value(manifest, "contributes"), "iconThemes");
         if (contributed.Count > VsCodeThemes.MostThemes)
         {
-            throw new FormatException($"contributes {Numbers.Said(contributed.Count)} file icon themes, more than the {Numbers.Said(VsCodeThemes.MostThemes)} Passenger reads of one extension");
+            throw new ThemeRefusedException(ThemeWords.TooManyIconThemes(contributed.Count, VsCodeThemes.MostThemes));
         }
         List<VsCodeIconContribution> themes = [];
         foreach (JsonElement theme in contributed)
@@ -100,7 +101,7 @@ public static class VsCodeIconThemes
             if (id is not { Length: > 0 and <= VsCodeThemes.LongestLabel } || id.Any(char.IsControl) || label is not { Length: > 0 and <= VsCodeThemes.LongestLabel }
                 || label.Any(char.IsControl) || path is null || VsCodeThemes.Inside(path, ".") is not { } inside)
             {
-                problems.Add($"{file}: a file icon theme it contributes ({ThemeJson.Shown(theme)}) names no id, label or path inside the extension Passenger reads, so it was passed over");
+                problems.Add(ThemeWords.ContributedIconThemePassedOver(file, ThemeJson.Shown(theme)));
                 continue;
             }
             themes.Add(new VsCodeIconContribution(id, label, inside));
@@ -114,14 +115,14 @@ public static class VsCodeIconThemes
     {
         foreach (JsonProperty member in root.EnumerateObject().Where(m => !Members.Contains(m.Name, StringComparer.Ordinal)))
         {
-            problems.Add($"{path}: {member.Name} is no member of a file icon theme Passenger reads, so it was passed over");
+            problems.Add(ThemeWords.IconThemeMemberPassedOver(path, member.Name));
         }
         Dictionary<string, string> icons = Icons(path, root, problems);
         VsCodeIconAssociations dark = Associations(path, root, null, icons, problems);
         VsCodeIconAssociations light = JsonMembers.Object(root, "light") is { } over ? Associations(path, over, dark, icons, problems) : dark;
         if (icons.Count == 0)
         {
-            throw new FormatException("defines no icon Passenger draws: it is no file icon theme of SVGs");
+            throw new ThemeRefusedException(ThemeWords.NoIconDrawn);
         }
         return new VsCodeIconTheme(name, icons, dark, light);
     });
@@ -129,9 +130,9 @@ public static class VsCodeIconThemes
     /// <summary>A file icon theme of a <c>.vsix</c> by its label or id, with its manifest, its JSON and every SVG it draws
     /// (an SVG that is missing or no SVG passed over and named, so its files and folders keep Passenger's icons); why not
     /// where the <c>.vsix</c>, its manifest or the theme cannot be read, or it contributes no such theme.</summary>
-    public static (VsCodeIconTaken? Taken, string? Why) FromVsix(byte[] vsix, string named)
+    public static (VsCodeIconTaken? Taken, Words? Why) FromVsix(byte[] vsix, string named)
     {
-        if (VsCodeThemes.Vsix(vsix, out string? unzipped) is not { } files)
+        if (VsCodeThemes.Vsix(vsix, out Words? unzipped) is not { } files)
         {
             return (null, unzipped);
         }
@@ -139,24 +140,24 @@ public static class VsCodeIconThemes
     }
 
     /// <summary>A file icon theme of an extension's files by its label or id, as <see cref="FromVsix"/> takes it.</summary>
-    public static (VsCodeIconTaken? Taken, string? Why) FromFiles(VsCodeThemes.ExtensionFile files, string named)
+    public static (VsCodeIconTaken? Taken, Words? Why) FromFiles(VsCodeThemes.ExtensionFile files, string named)
     {
-        (byte[]? manifest, string? unread) = files(VsCodeThemes.Manifest);
+        (byte[]? manifest, Words? unread) = files(VsCodeThemes.Manifest);
         if (manifest is null)
         {
             return (null, unread);
         }
-        ThemeRead<VsCodeExtension> extension = VsCodeThemes.ReadManifest(VsCodeThemes.Manifest, manifest);
+        ThemeRead<VsCodeExtension> extension = VsCodeThemes.ReadManifest(Words.Verbatim(VsCodeThemes.Manifest), manifest);
         if (extension.Read is not { } read)
         {
             return (null, extension.Refused);
         }
         if ((read.IconThemes.FirstOrDefault(t => t.Label == named) ?? read.IconThemes.FirstOrDefault(t => t.Id == named)) is not { } contributed)
         {
-            return (null, $"{read.Id} {read.Version} contributes no file icon theme labelled {named}"
-                + (read.IconThemes.Count == 0 ? string.Empty : $": it contributes {string.Join(", ", read.IconThemes.Select(t => t.Label))}"));
+            return (null, read.IconThemes.Count == 0 ? ThemeWords.NoIconThemeLabelled(read.Id, read.Version, named)
+                : ThemeWords.NoIconThemeLabelledOf(read.Id, read.Version, named, string.Join(", ", read.IconThemes.Select(t => t.Label))));
         }
-        (byte[]? json, string? missing) = files(contributed.Path);
+        (byte[]? json, Words? missing) = files(contributed.Path);
         if (json is null)
         {
             return (null, missing);
@@ -167,8 +168,8 @@ public static class VsCodeIconThemes
             return (null, theme.Refused);
         }
         Dictionary<string, byte[]> taken = new(StringComparer.Ordinal) { [VsCodeThemes.Manifest] = manifest, [contributed.Path] = json };
-        List<string> problems = [.. extension.Problems, .. theme.Problems];
-        (Dictionary<string, byte[]> svgs, IReadOnlyList<string> passed) = Svgs(whole, files);
+        List<Words> problems = [.. extension.Problems, .. theme.Problems];
+        (Dictionary<string, byte[]> svgs, IReadOnlyList<Words> passed) = Svgs(whole, files);
         foreach ((string path, byte[] bytes) in svgs)
         {
             taken[path] = bytes;
@@ -179,17 +180,17 @@ public static class VsCodeIconThemes
 
     /// <summary>Every SVG a theme draws, each read once through <paramref name="files"/> and checked as a theme's own icon is
     /// (<see cref="ThemeImages.IconWhyNot"/>); one that cannot be is passed over and named.</summary>
-    public static (Dictionary<string, byte[]> Svgs, IReadOnlyList<string> Passed) Svgs(VsCodeIconTheme theme, VsCodeThemes.ExtensionFile files)
+    public static (Dictionary<string, byte[]> Svgs, IReadOnlyList<Words> Passed) Svgs(VsCodeIconTheme theme, VsCodeThemes.ExtensionFile files)
     {
         Dictionary<string, byte[]> svgs = new(StringComparer.Ordinal);
-        List<string> passed = [];
+        List<Words> passed = [];
         foreach (string path in theme.Icons.Values.Distinct(StringComparer.Ordinal))
         {
-            (byte[]? bytes, string? why) = files(path);
-            string? refused = bytes is null ? why : ThemeImages.IconWhyNot($"{theme.Name}'s icon {path}", bytes);
+            (byte[]? bytes, Words? why) = files(path);
+            Words? refused = bytes is null ? why : ThemeImages.IconWhyNot(ThemeWords.ThemesIcon(theme.Name, path), bytes);
             if (refused is not null)
             {
-                passed.Add($"{refused}, so the files it stands for keep Passenger's icon");
+                passed.Add(ThemeWords.IconKeepsOwn(refused));
                 continue;
             }
             svgs[path] = bytes!;
@@ -199,12 +200,12 @@ public static class VsCodeIconThemes
 
     /// <summary>Each icon a theme defines as an SVG's path inside the extension, beside the theme's file; a font's character
     /// or another kind of picture is passed over, named once for all.</summary>
-    private static Dictionary<string, string> Icons(string path, JsonElement root, List<string> problems)
+    private static Dictionary<string, string> Icons(string path, JsonElement root, List<Words> problems)
     {
         IReadOnlyList<JsonProperty> defined = JsonMembers.Properties(root, "iconDefinitions");
         if (defined.Count > MostIcons)
         {
-            throw new FormatException($"defines {Numbers.Said(defined.Count)} icons, more than the {Numbers.Said(MostIcons)} Passenger reads of one file icon theme");
+            throw new ThemeRefusedException(ThemeWords.TooManyIcons(defined.Count, MostIcons));
         }
         Dictionary<string, string> icons = new(StringComparer.Ordinal);
         List<string> undrawn = [];
@@ -222,9 +223,7 @@ public static class VsCodeIconThemes
         }
         if (undrawn.Count > 0)
         {
-            problems.Add($"{path}: {(undrawn.Count == 1 ? "its icon" : $"{Numbers.Said(undrawn.Count)} of its icons")} {string.Join(", ", undrawn.Take(5))}{(undrawn.Count > 5 ? ", …" : string.Empty)} "
-                + $"{Plural.Agreeing(undrawn.Count, "is", "are")} no SVG inside the extension (a font's character or another kind of picture, which Passenger does not draw), "
-                + "so the files and folders they stand for keep Passenger's icons");
+            problems.Add(ThemeWords.IconsUndrawn(path, undrawn.Count, string.Join(", ", undrawn.Take(5)) + (undrawn.Count > 5 ? ", …" : string.Empty)));
         }
         return icons;
     }
@@ -232,9 +231,8 @@ public static class VsCodeIconThemes
     /// <summary>What a section of a theme draws, each name, extension, language and icon an icon it defines, laid over
     /// <paramref name="under"/> where it is the <c>light</c> section.</summary>
     private static VsCodeIconAssociations Associations(string path, JsonElement section, VsCodeIconAssociations? under, Dictionary<string, string> icons,
-        List<string> problems)
+        List<Words> problems)
     {
-        string within = under is null ? string.Empty : "light's ";
         int unknown = 0;
         string? Single(string member)
         {
@@ -255,7 +253,7 @@ public static class VsCodeIconThemes
             IReadOnlyList<JsonProperty> given = JsonMembers.Properties(section, member);
             if (given.Count > MostNamed)
             {
-                throw new FormatException($"gives {within}{member} {Numbers.Said(given.Count)} icons, more than the {Numbers.Said(MostNamed)} Passenger reads");
+                throw new ThemeRefusedException(under is null ? ThemeWords.TooManyNamed(member, given.Count, MostNamed) : ThemeWords.TooManyNamedLight(member, given.Count, MostNamed));
             }
             foreach (JsonProperty entry in given)
             {
@@ -273,8 +271,7 @@ public static class VsCodeIconThemes
             Named("folderNames", under?.FolderNames), Named("folderNamesExpanded", under?.FolderNamesExpanded));
         if (unknown > 0)
         {
-            problems.Add($"{path}: {within}{Plural.Of(unknown, "file or folder", "files or folders")} {Plural.Agreeing(unknown, "names", "name")} an icon it does not define as an SVG, "
-                + "so each keeps Passenger's icon");
+            problems.Add(under is null ? ThemeWords.UnknownIcons(path, unknown) : ThemeWords.UnknownIconsLight(path, unknown));
         }
         return read;
     }

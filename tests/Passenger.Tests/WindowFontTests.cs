@@ -51,7 +51,7 @@ public sealed partial class WindowFontTests : IDisposable
             Ui.Settle();
             ComboBox family = SettingsTests.Editor<ComboBox>(dialog, "Font family");
             Assert.Equal(WindowFontNames.Carried, family.SelectedItem?.ToString());
-            SettingsTests.ChooseRow(family, WindowFonts.SystemShown());
+            SettingsTests.ChooseRow(family, WindowFonts.SystemShown().Shown);
             dialog.Apply();
             Ui.Settle();
             Assert.Equal(WindowFontNames.SystemUi, window.Settings.WindowFontFamily);
@@ -67,7 +67,7 @@ public sealed partial class WindowFontTests : IDisposable
             dialog.Page = SettingsDialog.Appearance;
             Ui.Settle();
             family = SettingsTests.Editor<ComboBox>(dialog, "Font family");
-            Assert.Equal(WindowFonts.SystemShown(), family.SelectedItem?.ToString());
+            Assert.Equal(WindowFonts.SystemShown().Shown, family.SelectedItem?.ToString());
             SettingsTests.ChooseRow(family, WindowFontNames.Carried);
             dialog.Ok();
             Ui.Settle();

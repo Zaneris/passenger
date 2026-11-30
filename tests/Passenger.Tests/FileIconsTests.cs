@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Settings;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.Tests;
@@ -134,9 +135,9 @@ public sealed class FileIconsTests : IDisposable
         }
         byte[] json = System.Text.Encoding.UTF8.GetBytes("{\"format\": 1, \"name\": \"" + name + "\", \"iconTheme\": {\"file\": \"icons/theme.json\"}}");
         ThemeFile theme = ThemeFiles.ReadTheme(name, json, ThemeResources.Kinds).Read ?? throw new InvalidOperationException("The theme naming its file icon theme is refused");
-        (Dictionary<string, byte[]> files, string? unread) = Ui.Await(VsCodeIconSets.BesideAsync(theme, path =>
-            Task.FromResult<(byte[]?, string?)>(beside.TryGetValue(path, out string? text) ? (System.Text.Encoding.UTF8.GetBytes(text), null) : (null, $"no {path}"))), "the icon theme read beside its theme");
-        Assert.True(unread is null, unread);
+        (Dictionary<string, byte[]> files, Words? unread) = Ui.Await(VsCodeIconSets.BesideAsync(theme, path =>
+            Task.FromResult<(byte[]?, Words?)>(beside.TryGetValue(path, out string? text) ? (System.Text.Encoding.UTF8.GetBytes(text), null) : (null, Words.Verbatim($"no {path}")))), "the icon theme read beside its theme");
+        Assert.True(unread is null, unread?.English);
         Assert.Null(KeptThemes.Keep(ThemeSource.Added, false, name, json, files));
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Passenger.App.Theme;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -55,12 +56,12 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
     public static readonly ThemeSource Repository = new(ThemeSourceKind.GitHub, RepositoryName);
 
     /// <summary>How a person sees it named.</summary>
-    public string Shown => Kind switch
+    public Words Shown => Kind switch
     {
-        ThemeSourceKind.BuiltIn => "Passenger",
-        ThemeSourceKind.Added => "added from a file",
-        ThemeSourceKind.OpenVsx => "Open VSX",
-        _ => Name,
+        ThemeSourceKind.BuiltIn => Words.Verbatim(Own),
+        ThemeSourceKind.Added => ThemeWords.AddedFromFile,
+        ThemeSourceKind.OpenVsx => Words.Verbatim("Open VSX"),
+        _ => Words.Verbatim(Name),
     };
 
     /// <summary>Where its files are read: a folder, or an address ending in <c>/</c>; none for the built-in and added
@@ -76,9 +77,9 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
     /// <summary>The source read in this one's place: <see cref="Variable"/>'s for Passenger's themes repository where it
     /// names one, else itself. A value there that names no source is fatal.</summary>
     public ThemeSource Reached => this == Repository && Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } named
-        ? Of(named, out string? why) is { Kind: ThemeSourceKind.Folder or ThemeSourceKind.GitHub or ThemeSourceKind.Web } instead
+        ? Of(named, out Words? why) is { Kind: ThemeSourceKind.Folder or ThemeSourceKind.GitHub or ThemeSourceKind.Web } instead
             ? instead
-            : throw new FormatException($"{Variable} takes a folder, a GitHub repository (owner/name) or an https address, not '{named}': {why}")
+            : throw new ThemeRefusedException(ThemeWords.ThemesVariableOther(Variable, named, why ?? Words.Verbatim(string.Empty)))
         : this;
 
     /// <summary>Passenger's own theme, Tokens.axaml, by the name Settings lists it under and a theme names it as its base.</summary>
@@ -130,7 +131,7 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
     /// <summary>The source some words name, or null with why not: a full path (or one under <c>~/</c>) for a folder,
     /// <c>owner/name</c> or a github.com address for a repository, an https address (http on this machine) for the rest, its
     /// index's name at its end left out; <c>built-in</c>, <c>added</c> and <c>open-vsx</c> for Passenger's own three.</summary>
-    public static ThemeSource? Of(string words, out string? why)
+    public static ThemeSource? Of(string words, out Words? why)
     {
         why = null;
         string text = words.Trim();
@@ -148,7 +149,7 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
         }
         if (text.Length == 0)
         {
-            why = "it names nothing: give a folder, a GitHub repository (owner/name) or an https address";
+            why = ThemeWords.SourceNamesNothing;
             return null;
         }
         if (text.Contains("://", StringComparison.Ordinal))
@@ -167,21 +168,21 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
         {
             return new ThemeSource(ThemeSourceKind.GitHub, text);
         }
-        why = $"'{text}' is no full path to a folder, no GitHub repository (owner/name) and no https address";
+        why = ThemeWords.SourceNamesNone(text);
         return null;
     }
 
-    private static ThemeSource? Address(string text, out string? why)
+    private static ThemeSource? Address(string text, out Words? why)
     {
         why = null;
         if (WebAddress.Of(text) is not { } address)
         {
-            why = $"'{text}' is no http or https address";
+            why = ThemeWords.SourceNoAddress(text);
             return null;
         }
         if (address.Query.Length > 0 || address.Fragment.Length > 0 || address.UserInfo.Length > 0)
         {
-            why = $"{address} carries a query, a fragment or a name and password: a source is the address its files sit under";
+            why = ThemeWords.SourceAddressCarries(address.ToString());
             return null;
         }
         if (address.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
@@ -192,12 +193,12 @@ public sealed partial record ThemeSource(ThemeSourceKind Kind, string Name)
             {
                 return new ThemeSource(ThemeSourceKind.GitHub, path);
             }
-            why = $"{address} is no repository's own address on GitHub (https://github.com/owner/name)";
+            why = ThemeWords.SourceNoRepository(address.ToString());
             return null;
         }
         if (!WebAddress.Secure(address))
         {
-            why = $"{address} is not https: themes are read from https addresses, and from http on this machine alone";
+            why = ThemeWords.SourceNotHttps(address.ToString());
             return null;
         }
         string place = address.AbsoluteUri;
@@ -253,5 +254,5 @@ public sealed record SourcedTheme(string Source, string Name)
 
     /// <summary>How a person sees it named: the name, then its source.</summary>
     [JsonIgnore]
-    public string Shown => From is { } source && source != ThemeSource.BuiltIn ? $"{Name} ({source.Shown})" : Name;
+    public Words Shown => From is { } source && source != ThemeSource.BuiltIn ? ThemeWords.NamedFrom(Name, source.Shown) : Words.Verbatim(Name);
 }

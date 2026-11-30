@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Passenger.App.Theme;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -73,14 +74,14 @@ public static class OpenVsx
     }
 
     /// <summary>A page of its themes for some words, in an order, or why not.</summary>
-    public static async Task<(OpenVsxPage? Page, string? Why)> SearchAsync(string words, OpenVsxOrder order, int offset, CancellationToken cancel)
+    public static async Task<(OpenVsxPage? Page, Words? Why)> SearchAsync(string words, OpenVsxOrder order, int offset, CancellationToken cancel)
     {
-        (byte[]? bytes, string? why) = await BytesAsync(SearchAddress(words, order, offset), MostAnswerBytes, cancel);
+        (byte[]? bytes, Words? why) = await BytesAsync(SearchAddress(words, order, offset), MostAnswerBytes, cancel);
         if (bytes is null)
         {
             return (null, why);
         }
-        OpenVsxPage? page = ReadPage(bytes, out string? unread);
+        OpenVsxPage? page = ReadPage(bytes, out Words? unread);
         if (page is not null && order == OpenVsxOrder.Name)
         {
             page = page with { Extensions = [.. page.Extensions.OrderBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase)] };
@@ -89,7 +90,7 @@ public static class OpenVsx
     }
 
     /// <summary>A search's answer as data, or null with why where it is not one.</summary>
-    public static OpenVsxPage? ReadPage(byte[] json, out string? why)
+    public static OpenVsxPage? ReadPage(byte[] json, out Words? why)
     {
         why = null;
         try
@@ -98,7 +99,7 @@ public static class OpenVsx
             JsonElement root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || JsonMembers.Value(root, "extensions") is not { ValueKind: JsonValueKind.Array } found)
             {
-                why = "Open VSX answered no list of extensions";
+                why = ThemeWords.OpenVsxNoList;
                 return null;
             }
             List<OpenVsxEntry> entries = [];
@@ -113,13 +114,13 @@ public static class OpenVsx
         }
         catch (JsonException error)
         {
-            why = $"Open VSX answered what is not JSON: {error.Message}";
+            why = ThemeWords.OpenVsxNotJson(error.Message);
             return null;
         }
     }
 
     /// <summary>An extension's metadata as data: its newest version (or the one asked for) and where its <c>.vsix</c> is.</summary>
-    public static OpenVsxEntry? ReadExtension(byte[] json, out string? why)
+    public static OpenVsxEntry? ReadExtension(byte[] json, out Words? why)
     {
         why = null;
         try
@@ -129,50 +130,50 @@ public static class OpenVsx
             {
                 return entry;
             }
-            why = $"Open VSX answered no extension: {JsonMembers.Text(document.RootElement, "error") ?? "it names none"}";
+            why = JsonMembers.Text(document.RootElement, "error") is { } error ? ThemeWords.OpenVsxNoExtension(error) : ThemeWords.OpenVsxNoExtensionNamed;
             return null;
         }
         catch (JsonException error)
         {
-            why = $"Open VSX answered what is not JSON: {error.Message}";
+            why = ThemeWords.OpenVsxNotJson(error.Message);
             return null;
         }
     }
 
     /// <summary>An extension's manifest, at the version a search found, or why not.</summary>
-    public static async Task<(VsCodeExtension? Extension, string? Why)> ManifestAsync(OpenVsxEntry entry, CancellationToken cancel)
+    public static async Task<(VsCodeExtension? Extension, Words? Why)> ManifestAsync(OpenVsxEntry entry, CancellationToken cancel)
     {
         Uri address = new(Registry, $"api/{Uri.EscapeDataString(entry.Namespace)}/{Uri.EscapeDataString(entry.Name)}/{Uri.EscapeDataString(entry.Version)}/file/{VsCodeThemes.Manifest}");
-        (byte[]? bytes, string? why) = await BytesAsync(address, ThemeFiles.MostBytes, cancel);
+        (byte[]? bytes, Words? why) = await BytesAsync(address, ThemeFiles.MostBytes, cancel);
         if (bytes is null)
         {
             return (null, why);
         }
-        ThemeRead<VsCodeExtension> read = VsCodeThemes.ReadManifest($"{entry.Id}'s {VsCodeThemes.Manifest}", bytes);
+        ThemeRead<VsCodeExtension> read = VsCodeThemes.ReadManifest(ThemeWords.FileOf(entry.Id, VsCodeThemes.Manifest), bytes);
         return (read.Read, read.Refused);
     }
 
     /// <summary>An extension by its id, at a version (its newest for none), or why not.</summary>
-    public static async Task<(OpenVsxEntry? Entry, string? Why)> ExtensionAsync(string id, string? version, CancellationToken cancel)
+    public static async Task<(OpenVsxEntry? Entry, Words? Why)> ExtensionAsync(string id, string? version, CancellationToken cancel)
     {
         int dot = id.IndexOf('.', StringComparison.Ordinal);
         if (dot <= 0 || dot == id.Length - 1)
         {
-            return (null, $"{id} is no extension's id (publisher.name)");
+            return (null, ThemeWords.NoExtensionId(id));
         }
         string path = $"api/{Uri.EscapeDataString(id[..dot])}/{Uri.EscapeDataString(id[(dot + 1)..])}" + (version is null ? string.Empty : $"/{Uri.EscapeDataString(version)}");
-        (byte[]? bytes, string? why) = await BytesAsync(new Uri(Registry, path), MostAnswerBytes, cancel);
+        (byte[]? bytes, Words? why) = await BytesAsync(new Uri(Registry, path), MostAnswerBytes, cancel);
         if (bytes is null)
         {
             return (null, why);
         }
-        OpenVsxEntry? entry = ReadExtension(bytes, out string? unread);
+        OpenVsxEntry? entry = ReadExtension(bytes, out Words? unread);
         return (entry, unread);
     }
 
     /// <summary>An extension's <c>.vsix</c>, refused unread where its size is past the most Passenger reads.</summary>
-    public static Task<(byte[]? Bytes, string? Why)> VsixAsync(OpenVsxEntry entry, CancellationToken cancel) =>
-        entry.Download is { } download ? BytesAsync(download, VsCodeThemes.MostVsixBytes, cancel) : Task.FromResult<(byte[]?, string?)>((null, $"Open VSX names no .vsix for {entry.Id} {entry.Version}"));
+    public static Task<(byte[]? Bytes, Words? Why)> VsixAsync(OpenVsxEntry entry, CancellationToken cancel) =>
+        entry.Download is { } download ? BytesAsync(download, VsCodeThemes.MostVsixBytes, cancel) : Task.FromResult<(byte[]?, Words?)>((null, ThemeWords.OpenVsxNoVsix(entry.Id, entry.Version)));
 
     private static OpenVsxEntry? Entry(JsonElement entry)
     {
@@ -189,9 +190,6 @@ public static class OpenVsx
     }
 
     /// <summary>What an address answers, at most <paramref name="most"/> bytes, or why not.</summary>
-    private static async Task<(byte[]? Bytes, string? Why)> BytesAsync(Uri address, long most, CancellationToken cancel)
-    {
-        (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(Http, address, most, address.ToString(), $"Open VSX has no {address.AbsolutePath}", cancel);
-        return (bytes, why?.Shown);
-    }
+    private static Task<(byte[]? Bytes, Words? Why)> BytesAsync(Uri address, long most, CancellationToken cancel) =>
+        OutboundHttp.ReadAsync(Http, address, most, address.ToString(), ThemeWords.OpenVsxHasNo(address.AbsolutePath), cancel);
 }

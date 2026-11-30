@@ -174,9 +174,9 @@ public sealed class ThemeExplorer : StackPanel
         int offset = more ? found : 0;
         Say(SettingsWords.SearchingOpenVsx, problem: false);
         MoreButton.IsEnabled = false;
-        (List<ExplorerRow>? read, OpenVsxPage? page, string? why) = await BackgroundWork.Run(async () =>
+        (List<ExplorerRow>? read, OpenVsxPage? page, Words? why) = await BackgroundWork.Run(async () =>
         {
-            (OpenVsxPage? listed, string? unread) = await OpenVsx.SearchAsync(words, order, offset, cancel.Token);
+            (OpenVsxPage? listed, Words? unread) = await OpenVsx.SearchAsync(words, order, offset, cancel.Token);
             if (listed is null)
             {
                 return ((List<ExplorerRow>?)null, (OpenVsxPage?)null, unread);
@@ -196,7 +196,7 @@ public sealed class ThemeExplorer : StackPanel
                     turns.Release();
                 }
             }));
-            return ([.. each.SelectMany(r => r)], listed, null);
+            return ([.. each.SelectMany(r => r)], listed, (Words?)null);
         }, cancel.Token);
         if (cancel.IsCancellationRequested)
         {
@@ -205,7 +205,7 @@ public sealed class ThemeExplorer : StackPanel
         MoreButton.IsEnabled = true;
         if (read is null || page is null)
         {
-            Say(SettingsWords.OpenVsxUnsearched(Words.Verbatim(why ?? string.Empty)), problem: true);
+            Say(SettingsWords.OpenVsxUnsearched(why ?? Words.Verbatim(string.Empty)), problem: true);
             return;
         }
         filling = true;
@@ -238,21 +238,21 @@ public sealed class ThemeExplorer : StackPanel
         Say(SettingsWords.FetchingTheme(row.Theme.Label), problem: false);
         string key = $"{row.Entry.Id} {row.Entry.Version}";
         byte[]? had = fetched.GetValueOrDefault(key);
-        (string? name, byte[]? vsix, string? why) = await BackgroundWork.Run(async () =>
+        (string? name, byte[]? vsix, Words? why) = await BackgroundWork.Run(async () =>
         {
-            (byte[]? bytes, string? unread) = had is null ? await OpenVsx.VsixAsync(row.Entry, cancel.Token) : (had, null);
+            (byte[]? bytes, Words? unread) = had is null ? await OpenVsx.VsixAsync(row.Entry, cancel.Token) : (had, null);
             if (bytes is null)
             {
                 return ((string?)null, (byte[]?)null, unread);
             }
-            (VsCodeTaken? taken, string? refused) = VsCodeThemes.FromVsix(bytes, row.Theme.Label);
+            (VsCodeTaken? taken, Words? refused) = VsCodeThemes.FromVsix(bytes, row.Theme.Label);
             if (taken is null)
             {
                 return (null, bytes, refused);
             }
             string named = KeptName(row);
             // No version pinned, so Refresh takes Open VSX's newest.
-            string? unkept = KeptThemes.KeepOver(ThemeSource.OpenVsx, false, named, new VsCodeBase(row.Entry.Id, row.Theme.Label, null), taken.Files);
+            Words? unkept = KeptThemes.KeepOver(ThemeSource.OpenVsx, false, named, new VsCodeBase(row.Entry.Id, row.Theme.Label, null), taken.Files);
             return (unkept is null ? named : null, bytes, unkept);
         }, cancel.Token);
         if (vsix is not null)
@@ -265,7 +265,7 @@ public sealed class ThemeExplorer : StackPanel
         }
         if (name is null)
         {
-            Say(SettingsWords.ThemeNotUsed(row.Theme.Label, row.Entry.DisplayName, Words.Verbatim(why ?? string.Empty)), problem: true);
+            Say(SettingsWords.ThemeNotUsed(row.Theme.Label, row.Entry.DisplayName, why ?? Words.Verbatim(string.Empty)), problem: true);
             return;
         }
         Themes.Reload();

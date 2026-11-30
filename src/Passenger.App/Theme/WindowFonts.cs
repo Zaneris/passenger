@@ -64,7 +64,7 @@ public static class WindowFonts
         : FontWords.NotInstalled;
 
     /// <summary>How Settings names the system's own choice here: "System font (Segoe UI)".</summary>
-    public static string SystemShown() => WindowFontNames.SystemShown(SystemFamily());
+    public static Words SystemShown() => WindowFontNames.SystemShown(SystemFamily());
 
     /// <summary>Puts a family in force as the window's typeface, for every window and popup, with its own tracking where macOS
     /// would set it (<see cref="WindowTracking"/>).</summary>

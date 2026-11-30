@@ -15,7 +15,7 @@ public class ThemeLayoutTests
     private static ThemeLayout Read(string layout)
     {
         ThemeRead<ThemeFile> read = Theme($"\"layout\": {layout}");
-        Assert.True(read.Read?.Layout is not null, read.Refused);
+        Assert.True(read.Read?.Layout is not null, read.Refused?.English);
         return read.Read.Layout;
     }
 
@@ -69,7 +69,7 @@ public class ThemeLayoutTests
     {
         ThemeRead<ThemeFile> read = Theme(members);
         Assert.Null(read.Read);
-        Assert.Contains(why, read.Refused, StringComparison.Ordinal);
+        Assert.Contains(why, read.Refused?.English, StringComparison.Ordinal);
     }
 
     private void A_layout_places_tool_windows_among_the_editors_each_in_one_place()
@@ -78,7 +78,7 @@ public class ThemeLayoutTests
         ThemeRead<ThemeFile> twice = Theme("""
             "layout": {"places": {"bottomLeft": ["tests"], "editor": ["tests"]}}
             """);
-        Assert.Contains("places tests in layout's bottomLeft and in editor", twice.Refused, StringComparison.Ordinal);
+        Assert.Contains("places tests in layout's bottomLeft and in editor", twice.Refused?.English, StringComparison.Ordinal);
     }
 
     private void A_layout_gives_where_the_editors_tabs_stand_and_one_that_gives_none_keeps_Passengers_own()
@@ -92,14 +92,14 @@ public class ThemeLayoutTests
     {
         ThemeRead<ThemeFile> read = Theme(members);
         Assert.Null(read.Read);
-        Assert.Contains(why, read.Refused, StringComparison.Ordinal);
+        Assert.Contains(why, read.Refused?.English, StringComparison.Ordinal);
     }
 
     private void A_code_colour_scheme_has_no_layout_and_passes_one_over()
     {
         ThemeRead<ThemeFile> read = ThemeFiles.ReadCodeColours("Mine.json", Encoding.UTF8.GetBytes("""{"format": 1, "name": "Mine", "layout": {"places": {}}}"""),
             new Dictionary<string, ThemeTokenKind>());
-        Assert.True(read.Read is { Layout: null }, read.Refused);
-        Assert.Contains(read.Problems, p => p.Contains("layout is no member of a code colour scheme", StringComparison.Ordinal));
+        Assert.True(read.Read is { Layout: null }, read.Refused?.English);
+        Assert.Contains(read.Problems, p => p.English.Contains("layout is no member of a code colour scheme", StringComparison.Ordinal));
     }
 }

@@ -32,8 +32,8 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         {
             throw new FormatException($"{flag} takes SOURCE::NAME, a source and a theme's name, not '{text}'");
         }
-        ThemeSource source = ThemeSource.Of(text[..split], out string? why)
-            ?? throw new FormatException($"{flag} '{text}' names no source Passenger reads: {why}");
+        ThemeSource source = ThemeSource.Of(text[..split], out Words? why)
+            ?? throw new FormatException($"{flag} '{text}' names no source Passenger reads: {why?.English}");
         return new NamedTheme(new SourcedTheme(source.Name, name));
     }
 

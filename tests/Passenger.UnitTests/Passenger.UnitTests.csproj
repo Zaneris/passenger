@@ -548,6 +548,8 @@
     <EmbeddedResource Include="../../src/Passenger.App/SharedWords.resx" LogicalName="Passenger.App.SharedWords.resources" WordsNamespace="Passenger.App" />
     <AdditionalFiles Include="../../src/Passenger.App/Templates/TemplateWords.resx" WordsNamespace="Passenger.App.Templates" />
     <EmbeddedResource Include="../../src/Passenger.App/Templates/TemplateWords.resx" LogicalName="Passenger.App.Templates.TemplateWords.resources" WordsNamespace="Passenger.App.Templates" />
+    <AdditionalFiles Include="../../src/Passenger.App/Theme/ThemeWords.resx" WordsNamespace="Passenger.App.Theme" />
+    <EmbeddedResource Include="../../src/Passenger.App/Theme/ThemeWords.resx" LogicalName="Passenger.App.Theme.ThemeWords.resources" WordsNamespace="Passenger.App.Theme" />
   </ItemGroup>
 
   <!-- Whether a plan starts a project's apphost and with which variable of its .NET, from an evaluation's properties alone,

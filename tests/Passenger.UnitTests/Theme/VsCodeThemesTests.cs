@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using Passenger.App;
+using Passenger.Core;
 
 namespace Passenger.UnitTests.Theme;
 
@@ -38,7 +39,7 @@ public class VsCodeThemesTests
     private static VsCodeTheme Read(string json, string path = "theme.json")
     {
         ThemeRead<VsCodeTheme> read = VsCodeThemes.ReadTheme(path, null, null, Files((path, json)));
-        Assert.True(read.Read is not null, read.Refused);
+        Assert.True(read.Read is not null, read.Refused?.English);
         return read.Read;
     }
 
@@ -111,10 +112,10 @@ public class VsCodeThemesTests
         Assert.Equal(("csharp", "csharpDay"), (theme.Dark.FileExtensions["cs"], theme.Light.FileExtensions["cs"]));
         Assert.Equal("npm", theme.Light.FileNames["package.json"]);
         Assert.False(theme.Dark.FileNames.ContainsKey("ghost") || theme.Dark.FileExtensions.ContainsKey("glyph"), "A name kept an icon the theme draws no SVG for");
-        Assert.Contains(read.Problems, p => p.Contains("glyph, picture are no SVG", StringComparison.Ordinal));
-        Assert.Contains(read.Problems, p => p.Contains("2 files or folders name an icon it does not define as an SVG", StringComparison.Ordinal));
-        Assert.Contains(read.Problems, p => p.Contains("somethingNew", StringComparison.Ordinal));
-        Assert.DoesNotContain(read.Problems, p => p.Contains("hidesExplorerArrows", StringComparison.Ordinal));
+        Assert.Contains(read.Problems, p => p.English.Contains("glyph, picture are no SVG", StringComparison.Ordinal));
+        Assert.Contains(read.Problems, p => p.English.Contains("2 files or folders name an icon it does not define as an SVG", StringComparison.Ordinal));
+        Assert.Contains(read.Problems, p => p.English.Contains("somethingNew", StringComparison.Ordinal));
+        Assert.DoesNotContain(read.Problems, p => p.English.Contains("hidesExplorerArrows", StringComparison.Ordinal));
     }
 
     private void A_file_finds_its_icon_by_its_whole_name_then_its_extensions_longest_first_each_under_its_folder_first_then_its_language(string name, string? folder,
@@ -134,15 +135,15 @@ public class VsCodeThemesTests
             """), ("extension/dist/theme.json", Icons), ("extension/dist/icons/ts.svg", "<html/>"), .. drawn.Select(d => ($"extension/dist/icons/{d}.svg", svg))]);
         ThemeRead<VsCodeExtension> manifest = VsCodeThemes.ReadManifest("package.json", VsCodeThemes.Vsix(vsix, out _)!(VsCodeThemes.Manifest).Bytes);
         Assert.Equal([new VsCodeIconContribution("lantern-icons", "Lantern Icons", "dist/theme.json")], manifest.Read!.IconThemes);
-        Assert.Contains(manifest.Problems, p => p.Contains("a file icon theme it contributes", StringComparison.Ordinal));
-        (VsCodeIconTaken? taken, string? why) = VsCodeIconThemes.FromVsix(vsix, "lantern-icons");
-        Assert.True(taken is not null, why);
+        Assert.Contains(manifest.Problems, p => p.English.Contains("a file icon theme it contributes", StringComparison.Ordinal));
+        (VsCodeIconTaken? taken, Words? why) = VsCodeIconThemes.FromVsix(vsix, "lantern-icons");
+        Assert.True(taken is not null, why?.English);
         Assert.Equal(((string[])[VsCodeThemes.Manifest, "dist/theme.json", .. drawn.Select(d => $"dist/icons/{d}.svg")]).Order(StringComparer.Ordinal), taken.Files.Keys.Order(StringComparer.Ordinal));
         Assert.Equal("2.0.0", taken.Version);
-        Assert.Contains(taken.Problems, p => p.Contains("dist/icons/ts.svg is no SVG", StringComparison.Ordinal));
-        (VsCodeIconTaken? none, string? refused) = VsCodeIconThemes.FromVsix(vsix, "Lantern Night");
+        Assert.Contains(taken.Problems, p => p.English.Contains("dist/icons/ts.svg is no SVG", StringComparison.Ordinal));
+        (VsCodeIconTaken? none, Words? refused) = VsCodeIconThemes.FromVsix(vsix, "Lantern Night");
         Assert.Null(none);
-        Assert.Equal("lantern.lantern-icons 2.0.0 contributes no file icon theme labelled Lantern Night: it contributes Lantern Icons", refused);
+        Assert.Equal("lantern.lantern-icons 2.0.0 contributes no file icon theme labelled Lantern Night: it contributes Lantern Icons", refused?.English);
     }
 
     private void A_theme_reads_with_comments_and_trailing_commas_its_colours_rules_and_semantic_colours_and_names_what_it_passed_over()
@@ -156,7 +157,7 @@ public class VsCodeThemesTests
         Assert.Equal(0xFFDDDDDDu, theme.Colors["editor.foreground"]);
         Assert.Equal(0x10FFFFFFu, theme.Colors["editor.lineHighlightBackground"]);
         Assert.False(theme.Colors.ContainsKey("sideBar.background"));
-        Assert.Contains(read.Problems, p => p.Contains("sideBar.background", StringComparison.Ordinal));
+        Assert.Contains(read.Problems, p => p.English.Contains("sideBar.background", StringComparison.Ordinal));
         Assert.Equal(["string", "constant.numeric"], theme.TokenColors[3].Selectors);
         Assert.Equal(["keyword", "storage.modifier"], theme.TokenColors[2].Selectors);
         Assert.Empty(theme.TokenColors[0].Selectors);
@@ -205,14 +206,14 @@ public class VsCodeThemesTests
     {
         ThemeRead<VsCodeIconTheme> read = VsCodeIconThemes.ReadTheme("theme.json", "Lantern Icons", Encoding.UTF8.GetBytes(json));
         Assert.Null(read.Read);
-        Assert.Contains(why, read.Refused, StringComparison.Ordinal);
+        Assert.Contains(why, read.Refused?.English, StringComparison.Ordinal);
     }
 
     private void A_theme_that_cannot_be_read_is_refused_saying_why(string json, string why)
     {
         ThemeRead<VsCodeTheme> read = VsCodeThemes.ReadTheme("theme.json", null, null, Files(("theme.json", json)));
         Assert.Null(read.Read);
-        Assert.Contains(why, read.Refused, StringComparison.Ordinal);
+        Assert.Contains(why, read.Refused?.English, StringComparison.Ordinal);
     }
 
     private void A_theme_file_past_the_most_a_theme_file_holds_is_refused_unread()
@@ -220,7 +221,7 @@ public class VsCodeThemesTests
         string big = $$"""{"colors": {"a": "#FFF"}, "name": "{{new string('x', 1_300_000)}}"}""";
         ThemeRead<VsCodeTheme> read = VsCodeThemes.ReadTheme("theme.json", null, null, Files(("theme.json", big)));
         Assert.Null(read.Read);
-        Assert.Equal("theme.json is 1.2 MB, more than the 1 MB a theme file may hold", read.Refused);
+        Assert.Equal("theme.json is 1.2 MB, more than the 1 MB a theme file may hold", read.Refused?.English);
     }
 
     private void A_path_a_file_names_is_taken_inside_the_extension_or_refused(string path, string folder, string? inside) =>
@@ -237,39 +238,39 @@ public class VsCodeThemesTests
                {"label": "Lantern Day", "uiTheme": "vs", "path": "./themes/day.json"},
                {"label": "Broken", "uiTheme": "vs-dark"}]}}
             """), ("extension/themes/lantern.json", Dark), ("extension/themes/day.json", """{"colors": {"editor.background": "#FFFFFF"}}"""));
-        VsCodeThemes.ExtensionFile files = VsCodeThemes.Vsix(vsix, out string? why)!;
+        VsCodeThemes.ExtensionFile files = VsCodeThemes.Vsix(vsix, out Words? why)!;
         Assert.Null(why);
         ThemeRead<VsCodeExtension> manifest = VsCodeThemes.ReadManifest("package.json", files(VsCodeThemes.Manifest).Bytes);
         VsCodeExtension extension = manifest.Read!;
         Assert.Equal(("lantern.lantern-theme", "1.2.3", "Lantern Themes"), (extension.Id, extension.Version, extension.DisplayName));
         Assert.Equal(["Lantern", "Lantern Day"], extension.Themes.Select(t => t.Label));
-        Assert.Contains(manifest.Problems, p => p.Contains("passed over", StringComparison.Ordinal));
+        Assert.Contains(manifest.Problems, p => p.English.Contains("passed over", StringComparison.Ordinal));
         VsCodeTheme day = VsCodeThemes.ReadContributed(extension.Themes[1], files).Read!;
         Assert.Equal(("Lantern Day", false), (day.Name, day.Dark));
 
-        (VsCodeTaken? taken, string? refused) = VsCodeThemes.FromVsix(vsix, "Lantern");
+        (VsCodeTaken? taken, Words? refused) = VsCodeThemes.FromVsix(vsix, "Lantern");
         Assert.Null(refused);
         Assert.Equal(["package.json", "themes/lantern.json"], taken!.Files.Keys.Order(StringComparer.Ordinal));
     }
 
     private void A_vsix_that_is_no_zip_holds_no_manifest_or_is_past_a_limit_is_refused_saying_why()
     {
-        Assert.Null(VsCodeThemes.Vsix(Encoding.UTF8.GetBytes("no zip"), out string? notZip));
-        Assert.Contains("no zip Passenger reads", notZip, StringComparison.Ordinal);
-        Assert.Null(VsCodeThemes.Vsix(Vsix(("extension/readme.md", "hi")), out string? noManifest));
-        Assert.Contains("holds no extension/package.json", noManifest, StringComparison.Ordinal);
-        Assert.Null(VsCodeThemes.Vsix(Vsix([.. Enumerable.Range(0, VsCodeThemes.MostEntries + 1).Select(i => ($"extension/{i}.txt", string.Empty))]), out string? many));
-        Assert.Contains($"more than the {Passenger.Core.Numbers.Said(VsCodeThemes.MostEntries)} Passenger reads", many, StringComparison.Ordinal);
+        Assert.Null(VsCodeThemes.Vsix(Encoding.UTF8.GetBytes("no zip"), out Words? notZip));
+        Assert.Contains("no zip Passenger reads", notZip?.English, StringComparison.Ordinal);
+        Assert.Null(VsCodeThemes.Vsix(Vsix(("extension/readme.md", "hi")), out Words? noManifest));
+        Assert.Contains("holds no extension/package.json", noManifest?.English, StringComparison.Ordinal);
+        Assert.Null(VsCodeThemes.Vsix(Vsix([.. Enumerable.Range(0, VsCodeThemes.MostEntries + 1).Select(i => ($"extension/{i}.txt", string.Empty))]), out Words? many));
+        Assert.Contains($"more than the {Passenger.Core.Numbers.Said(VsCodeThemes.MostEntries)} Passenger reads", many?.English, StringComparison.Ordinal);
         VsCodeThemes.ExtensionFile files = VsCodeThemes.Vsix(Vsix(("extension/package.json", "{}"), ("extension/big.json", new string(' ', 1_300_000))), out _)!;
-        Assert.Equal("the .vsix's big.json is 1.2 MB, more than the 1 MB a theme file may hold", files("big.json").Why);
-        Assert.Contains("holds no gone.json", files("gone.json").Why, StringComparison.Ordinal);
+        Assert.Equal("the .vsix's big.json is 1.2 MB, more than the 1 MB a theme file may hold", files("big.json").Why?.English);
+        Assert.Contains("holds no gone.json", files("gone.json").Why?.English, StringComparison.Ordinal);
     }
 
     private void A_manifest_naming_no_publisher_and_name_is_refused()
     {
         ThemeRead<VsCodeExtension> read = VsCodeThemes.ReadManifest("package.json", Encoding.UTF8.GetBytes("""{"name": "x", "contributes": {}}"""));
         Assert.Null(read.Read);
-        Assert.Contains("names no publisher and name", read.Refused, StringComparison.Ordinal);
+        Assert.Contains("names no publisher and name", read.Refused?.English, StringComparison.Ordinal);
     }
 
     private void The_innermost_scope_a_rule_colours_wins_then_the_longer_selector_then_more_parents_then_the_later_rule()
@@ -301,7 +302,7 @@ public class VsCodeThemesTests
                "files": {"download": "https://open-vsx.org/api/dracula-theme/theme-dracula/2.25.1/file/x.vsix"}},
               {"namespace": "someone", "name": "unrated", "version": "0.1.0", "downloadCount": 12, "files": {"download": "http://example.com/x.vsix"}},
               {"name": "no-namespace"}]}
-            """), out string? why)!;
+            """), out Words? why)!;
         Assert.Null(why);
         Assert.Equal(2083, page.Total);
         Assert.Equal(["dracula-theme.theme-dracula", "someone.unrated"], page.Extensions.Select(e => e.Id));
@@ -310,8 +311,8 @@ public class VsCodeThemesTests
         Assert.Equal("https://open-vsx.org/api/dracula-theme/theme-dracula/2.25.1/file/x.vsix", dracula.Download!.AbsoluteUri);
         Assert.Equal(("unrated", (double?)null), (page.Extensions[1].DisplayName, page.Extensions[1].Rating));
         Assert.Null(page.Extensions[1].Download);
-        Assert.Null(OpenVsx.ReadPage(Encoding.UTF8.GetBytes("""{"error": "down"}"""), out string? none));
-        Assert.Contains("no list of extensions", none, StringComparison.Ordinal);
+        Assert.Null(OpenVsx.ReadPage(Encoding.UTF8.GetBytes("""{"error": "down"}"""), out Words? none));
+        Assert.Contains("no list of extensions", none?.English, StringComparison.Ordinal);
     }
 
     /// <summary>A zip of files by their paths and texts, as a .vsix is.</summary>

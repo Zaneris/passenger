@@ -25,7 +25,7 @@ public class ThemeBeyondTests
     private static ThemeFile Read(string members)
     {
         ThemeRead<ThemeFile> read = Theme(members);
-        Assert.True(read.Read is not null, read.Refused);
+        Assert.True(read.Read is not null, read.Refused?.English);
         return read.Read;
     }
 
@@ -33,7 +33,7 @@ public class ThemeBeyondTests
     {
         ThemeRead<ThemeFile> read = Theme(members);
         Assert.Null(read.Read);
-        return read.Refused!;
+        return read.Refused!.English;
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public class ThemeBeyondTests
         Assert.Equal(new ColourValue(0xFFFF7AB8, 1), csharp.Dark["Syntax.Keyword"]);
         Assert.Empty(csharp.Light);
         Assert.False(read.Read.Languages.ContainsKey("cobol"));
-        Assert.Equal(["Mine.json: cobol in languages is no language this Passenger knows, so it was passed over"], read.Problems);
+        Assert.Equal(["Mine.json: cobol in languages is no language this Passenger knows, so it was passed over"], read.Problems.Select(p => p.English));
     }
 
     private void A_language_whose_tokens_are_not_the_codes_or_of_the_wrong_kind_refuses_the_theme(string members, string why) =>
@@ -213,7 +213,7 @@ public class ThemeBeyondTests
         Assert.Equal(new Dictionary<string, string> { ["FileIcon.CSharp"] = "icons/cs.svg", ["Icon.Lantern"] = "icons/lantern-dark.svg" }, own.DarkIcons);
         Assert.Equal(new Dictionary<string, string> { ["FileIcon.CSharp"] = "icons/cs.svg", ["Icon.Lantern"] = "icons/lantern-light.svg", ["Icon.Kettle"] = "icons/kettle.svg" }, own.LightIcons);
         Assert.Equal(["icons/cs.svg", "icons/kettle.svg", "icons/lantern-dark.svg", "icons/lantern-light.svg"], own.IconFiles.Order(StringComparer.Ordinal));
-        Assert.Equal(["Mine.json: Wand in icons is no icon this Passenger draws, so it was passed over"], read.Problems);
+        Assert.Equal(["Mine.json: Wand in icons is no icon this Passenger draws, so it was passed over"], read.Problems.Select(p => p.English));
         ThemeFile under = Read("""
             "icons": {"FileIcon.CSharp": "base/cs.svg", "FileIcon.Npm": "base/npm.svg"}
             """);
@@ -221,8 +221,8 @@ public class ThemeBeyondTests
         Assert.Equal("icons/cs.svg", laid.DarkIcons["FileIcon.CSharp"]);
         Assert.Equal("base/npm.svg", laid.LightIcons["FileIcon.Npm"]);
         Assert.Null(ThemeImages.IconWhyNot("cs.svg", Encoding.UTF8.GetBytes("""<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>""")));
-        Assert.Equal("cs.svg is no SVG: its first element is <html>", ThemeImages.IconWhyNot("cs.svg", Encoding.UTF8.GetBytes("<html></html>")));
-        Assert.Contains("more than the 256 KB an icon may hold", ThemeImages.IconWhyNot("big.svg", new byte[300_000]), StringComparison.Ordinal);
+        Assert.Equal("cs.svg is no SVG: its first element is <html>", ThemeImages.IconWhyNot("cs.svg", Encoding.UTF8.GetBytes("<html></html>"))?.English);
+        Assert.Contains("more than the 256 KB an icon may hold", ThemeImages.IconWhyNot("big.svg", new byte[300_000])?.English, StringComparison.Ordinal);
     }
 
     private void An_icon_that_is_no_SVG_beside_the_themes_file_refuses_the_theme(string members, string why) => Assert.Contains(why, Refused(members), StringComparison.Ordinal);
@@ -240,7 +240,7 @@ public class ThemeBeyondTests
             """);
         Assert.Equal((new VsCodeBase(null, null, null, "icons/night.json"), new VsCodeBase("Catppuccin.catppuccin-vsc-icons", "catppuccin-latte", null)),
             (each.Read!.DarkIconTheme, each.Read.LightIconTheme));
-        Assert.Contains(each.Problems, p => p.Contains("dim", StringComparison.Ordinal));
+        Assert.Contains(each.Problems, p => p.English.Contains("dim", StringComparison.Ordinal));
         ThemeFile laid = ThemeFiles.Over(both, Read("""
             "iconTheme": {"dark": {"file": "icons/night.json"}}
             """));
@@ -275,10 +275,10 @@ public class ThemeBeyondTests
     {
         Assert.Null(ThemeImages.WhyNot("dusk.png", Png(3840, 2160)));
         Assert.Equal("huge.png is 8193×10 pixels, more than a background picture may be: at most 8192 along a side and 16 million in all",
-            ThemeImages.WhyNot("huge.png", Png(8193, 10)));
-        Assert.Contains("is 5000×5000 pixels", ThemeImages.WhyNot("bomb.webp", WebP("VP8X", 5000, 5000)), StringComparison.Ordinal);
-        Assert.Equal("a.gif is no PNG, JPEG or WebP picture", ThemeImages.WhyNot("a.gif", "GIF89a"u8));
-        Assert.Equal("big.png is 9.1 MB, more than the 8 MB a background picture may hold", ThemeImages.WhyNot("big.png", new byte[9_500_000]));
+            ThemeImages.WhyNot("huge.png", Png(8193, 10))?.English);
+        Assert.Contains("is 5000×5000 pixels", ThemeImages.WhyNot("bomb.webp", WebP("VP8X", 5000, 5000))?.English, StringComparison.Ordinal);
+        Assert.Equal("a.gif is no PNG, JPEG or WebP picture", ThemeImages.WhyNot("a.gif", "GIF89a"u8)?.English);
+        Assert.Equal("big.png is 9.1 MB, more than the 8 MB a background picture may hold", ThemeImages.WhyNot("big.png", new byte[9_500_000])?.English);
     }
 
     private void A_picture_is_read_beside_its_themes_file_in_the_source(string theme, string image, string path) =>
