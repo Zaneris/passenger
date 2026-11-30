@@ -290,7 +290,7 @@ public partial class MainWindow
         // Over what another program holds (Godot's editor's unsaved scene) only as the person lets it, asked before any file changes.
         if (files.Count > 0 && await Editors.ClearAsync([.. files.Select(f => f.Path)]) is { } held)
         {
-            return new FilesReplaced([], [.. refused, .. files.Select(f => (f.Path, Words.Verbatim(held)))]);
+            return new FilesReplaced([], [.. refused, .. files.Select(f => (f.Path, held))]);
         }
         List<FileSearch.Replacing> planned = await BackgroundWork.Run(() => files.Select(f => FileSearch.Plan(f.Path, f.Open, pattern, replacement)).ToList());
         List<(string Path, Words? Note)> written = [];
@@ -353,7 +353,7 @@ public partial class MainWindow
                     written.Add((write.Path, write.Converted));
                 }
             }
-            unlanded = await EditorArea.LandedAsync(written.Select(w => w.Path), waiting => status.Text = waiting);
+            unlanded = await EditorArea.LandedAsync(written.Select(w => w.Path), waiting => status.Text = waiting.Shown);
             foreach ((string path, _) in unlanded)
             {
                 recording.Unwritten(path);

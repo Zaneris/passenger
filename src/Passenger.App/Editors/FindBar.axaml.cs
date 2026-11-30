@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -48,8 +49,6 @@ public partial class FindBar : UserControl
         row.Children.Add(flow);
     }
 
-    private const string Searching = "Searching…";
-
     private CodeEditor? editor;
 
     /// <summary>An editor beside the one searched whose own matches are marked too (a diff's other side), or null.</summary>
@@ -70,7 +69,7 @@ public partial class FindBar : UserControl
     private CellGrid? grid;
 
     /// <summary>Why the file shown takes no replacement (it is read-only), or null.</summary>
-    private string? unchangeable;
+    private Words? unchangeable;
     private TableSearch cells = TableSearch.None;
     private CancellationTokenSource? searching;
 
@@ -82,16 +81,22 @@ public partial class FindBar : UserControl
 
     /// <summary>What Replace All came to, said in the count's place while the text is the one it left (<see cref="toldOf"/>)
     /// and the search the one it ran, so the search its own edits bring does not wipe it; null when it stands no longer.</summary>
-    private string? told;
+    private Words? told;
     private TextSnapshot? toldOf;
 
     public FindBar()
     {
         InitializeComponent();
         // The bar is one the keys go through, from the query to its buttons.
-        ToolButtons.Give(PreviousButton, IconKeys.ArrowUp, "Previous occurrence", keys: true);
-        ToolButtons.Give(NextButton, IconKeys.ArrowDown, "Next occurrence", keys: true);
-        ToolButtons.Give(CloseButton, IconKeys.Close, "Close", keys: true, glyph: true);
+        ToolButtons.Give(PreviousButton, IconKeys.ArrowUp, EditorWords.PreviousOccurrence, keys: true);
+        ToolButtons.Give(NextButton, IconKeys.ArrowDown, EditorWords.NextOccurrence, keys: true);
+        ToolButtons.Give(CloseButton, IconKeys.Close, SharedWords.Close, keys: true, glyph: true);
+        ShownWords.Set(Query, TextBox.PlaceholderTextProperty, EditorWords.FindField);
+        ShownWords.Set(Query, AutomationProperties.NameProperty, EditorWords.FindField);
+        ShownWords.Set(ReplaceWith, TextBox.PlaceholderTextProperty, EditorWords.ReplaceField);
+        ShownWords.Set(ReplaceWith, AutomationProperties.NameProperty, EditorWords.ReplaceField);
+        ShownWords.Set(ReplaceButton, ContentControl.ContentProperty, EditorWords.ReplaceOne);
+        ShownWords.Set(ReplaceAllButton, ContentControl.ContentProperty, EditorWords.ReplaceAll);
         // In a narrow pane (a console, a diff) each field keeps room to type in, what follows it taking a row below.
         Flowing(QueryRow, QueryRoom, QueryPadding.Left + TypingRoom + QueryPadding.Right, CountRow, ToolWindows.ToolFlow.Spring(), CloseButton);
         Flowing(ReplaceRow, ReplaceWith, FieldInsets.Padding.Left + TypingRoom + FieldInsets.Padding.Right, ReplaceButtons);
@@ -101,8 +106,8 @@ public partial class FindBar : UserControl
         OptionToggles.Give(UseRegex, OptionToggles.Regex);
         OptionToggles.Give(InSelection, OptionToggles.InSelection);
         // The arrows do what Find Previous and Find Next do, so their tips name those actions' keys.
-        ActionTips.Set(PreviousButton, AppActions.FindPrevious, "Previous occurrence");
-        ActionTips.Set(NextButton, AppActions.FindNext, "Next occurrence");
+        ActionTips.Set(PreviousButton, AppActions.FindPrevious, EditorWords.PreviousOccurrence);
+        ActionTips.Set(NextButton, AppActions.FindNext, EditorWords.NextOccurrence);
         // On the way down, so an option's key never types into the field it is pressed in.
         AddHandler(KeyDownEvent, (_, e) => OptionToggles.Hear(e, (OptionToggles.MatchCase, MatchCase), (OptionToggles.Words, WholeWords), (OptionToggles.Regex, UseRegex),
             (OptionToggles.InSelection, InSelection)), RoutingStrategies.Tunnel);
@@ -130,11 +135,11 @@ public partial class FindBar : UserControl
     /// <summary>Follows whichever document the editor shows, or the table over it when there is one; called when a tab is
     /// activated and when a table file switches between its table and its text. A file shown read-only says why
     /// (<paramref name="readOnly"/>) on its replace row, greyed.</summary>
-    public void Attach(CodeEditor shown, CellGrid? table = null, string? readOnly = null) => Attach(shown, null, table, readOnly);
+    public void Attach(CodeEditor shown, CellGrid? table = null, Words? readOnly = null) => Attach(shown, null, table, readOnly);
 
-    /// <summary>Follows an editor as <see cref="Attach(CodeEditor, CellGrid?, string?)"/> does, the query's matches in
+    /// <summary>Follows an editor as <see cref="Attach(CodeEditor, CellGrid?, Words?)"/> does, the query's matches in
     /// <paramref name="next"/> (a diff's other side) marked too, unsearched.</summary>
-    public void Attach(CodeEditor shown, CodeEditor? next, CellGrid? table = null, string? readOnly = null)
+    public void Attach(CodeEditor shown, CodeEditor? next, CellGrid? table = null, Words? readOnly = null)
     {
         beside?.SetHighlights([], -1);
         beside = next;
@@ -193,7 +198,7 @@ public partial class FindBar : UserControl
             grid.TableChanged += OnTableChanged;
         }
         ReplaceWith.IsEnabled = ReplaceButton.IsEnabled = ReplaceAllButton.IsEnabled = Replaces;
-        ToolTip.SetTip(ReplaceRow, unchangeable ?? (grid is null ? null : "Show the file's Text to replace in it"));
+        ShownWords.Set(ReplaceRow, ToolTip.TipProperty, unchangeable ?? (grid is null ? null : EditorWords.ShowTextToReplace));
     }
 
     /// <summary>Opens the bar (with the replace row if <paramref name="replace"/>), its query the
@@ -438,7 +443,7 @@ public partial class FindBar : UserControl
     private void ShowCells()
     {
         grid?.SetMatches(cells.Matches, current);
-        Count.Text = Counted(cells.Problem, cells.Matches.Count, cells.Truncated);
+        Count.Text = Counted(cells.Problem, cells.Matches.Count, cells.Truncated).Shown;
     }
 
     private void OnTableChanged(object? sender, EventArgs e)
@@ -519,21 +524,21 @@ public partial class FindBar : UserControl
             IdeErrors.Observe(ReplaceAllApartAsync(editor, text, query, replacement));
             return;
         }
-        (IReadOnlyList<TextEdit> edits, string? why) = Replacing(found, replacement);
+        (IReadOnlyList<TextEdit> edits, Words? why) = Replacing(found, replacement);
         Replace(editor, edits, why);
     }
 
     /// <summary>Every match's replacement as an edit, or why none is made: the text it makes would be too long, said
     /// before any is made.</summary>
-    private static (IReadOnlyList<TextEdit> Edits, string? Why) Replacing(SearchResult found, string replacement) =>
-        Refusals.TooLongReplaced(found, replacement) is { } why ? ([], why.Shown) : (found.Replacements(replacement), null);
+    private static (IReadOnlyList<TextEdit> Edits, Words? Why) Replacing(SearchResult found, string replacement) =>
+        Refusals.TooLongReplaced(found, replacement) is { } why ? ([], why) : (found.Replacements(replacement), null);
 
     private async Task ReplaceAllApartAsync(CodeEditor shown, TextSnapshot text, SearchQuery query, string replacement)
     {
-        Count.Text = Searching;
+        Count.Text = EditorWords.Searching.Shown;
         TextRange? within = scope?.Range;
         // Each match's groups are found again where it stood, as long as the search took: off the UI thread too.
-        (SearchResult found, (IReadOnlyList<TextEdit> edits, string? why)) = await BackgroundWork.Run(() =>
+        (SearchResult found, (IReadOnlyList<TextEdit> edits, Words? why)) = await BackgroundWork.Run(() =>
         {
             SearchResult all = TextSearch.FindAll(text, query, TextSearch.Apart, int.MaxValue);
             SearchResult searched = within is { } stretch ? all.Within(stretch) : all;
@@ -551,35 +556,35 @@ public partial class FindBar : UserControl
         }
         if (found.Stopped)
         {
-            Tell($"{found.Problem} Nothing was replaced.", shown, Urgency.Assertive);
+            Tell(EditorWords.StoppedNothingReplaced(found.Problem ?? Words.Verbatim(string.Empty)), shown, Urgency.Assertive);
             return;
         }
         Replace(shown, edits, why);
     }
 
-    private void Replace(CodeEditor shown, IReadOnlyList<TextEdit> edits, string? why)
+    private void Replace(CodeEditor shown, IReadOnlyList<TextEdit> edits, Words? why)
     {
         if (why is not null)
         {
-            Tell($"Nothing was replaced: {why}.", shown, Urgency.Assertive);
+            Tell(EditorWords.NothingReplaced(why), shown, Urgency.Assertive);
             return;
         }
         shown.ApplyEdits(edits);
-        Tell($"Replaced {Numbers.Said(edits.Count)}", shown, Urgency.Polite);
+        Tell(EditorWords.Replaced(edits.Count), shown, Urgency.Polite);
     }
 
     /// <summary>Says what Replace All came to in the count's place, where it stays until the search or the text changes,
     /// and tells a screen reader, a refusal at once.</summary>
-    private void Tell(string said, CodeEditor shown, Urgency urgency)
+    private void Tell(Words said, CodeEditor shown, Urgency urgency)
     {
         told = said;
         toldOf = shown.Document.Snapshot;
-        Count.Text = said;
-        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said, urgency);
+        Count.Text = said.Shown;
+        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said.Shown, urgency);
     }
 
     /// <summary>What Replace All came to while it stands, or null once the text it left is no longer the one shown.</summary>
-    private string? Told()
+    private Words? Told()
     {
         if (told is not null && !ReferenceEquals(editor?.Document.Snapshot, toldOf))
         {
@@ -607,12 +612,12 @@ public partial class FindBar : UserControl
     /// <summary>The count, what Replace All came to while it stands, or that a regex too slow for the UI thread is being
     /// searched off it.</summary>
     private void ShowCount() =>
-        Count.Text = Told() ?? (result.Stopped && finding ? Searching : Counted(result.Problem?.Shown, result.Matches.Count, result.Truncated));
+        Count.Text = (Told() ?? (result.Stopped && finding ? EditorWords.Searching : Counted(result.Problem, result.Matches.Count, result.Truncated))).Shown;
 
-    private string Counted(string? problem, int count, bool truncated) =>
-        problem ?? (string.IsNullOrEmpty(Query.Text) ? string.Empty
-            : count == 0 ? "0 results"
-            : $"{current + 1}/{Numbers.Said(count)}{(truncated ? "+" : string.Empty)}");
+    private Words Counted(Words? problem, int count, bool truncated) =>
+        problem ?? (string.IsNullOrEmpty(Query.Text) ? Words.Verbatim(string.Empty)
+            : count == 0 ? EditorWords.NoResults
+            : truncated ? EditorWords.MatchOfMore(current + 1, count) : EditorWords.MatchOf(current + 1, count));
 
     /// <summary>The text changed under an open bar: its matches move with the edit (the editor's highlights are carried by
     /// the text), and the text as it stands is searched off the UI thread, since a search reads the whole file and a key

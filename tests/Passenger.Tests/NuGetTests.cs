@@ -841,7 +841,7 @@ public sealed class NuGetTests : IDisposable
         Assert.Contains("9.0.0", File.ReadAllText(props), StringComparison.Ordinal);
         Passenger.App.Editors.CommandHistory.Command command = window.EditorArea.Commands.ToUndo(null)
             ?? throw new Xunit.Sdk.XunitException("Update All recorded no Undo command");
-        string? blocked = Ui.Landed(window.EditorArea.Commands.BlockedAsync(command, redo: false), "whether Undo preserves the later user save");
+        Passenger.Core.Words? blocked = Ui.Landed(window.EditorArea.Commands.BlockedAsync(command, redo: false), "whether Undo preserves the later user save");
         Assert.NotNull(blocked);
         window.Close();
     }

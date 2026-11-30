@@ -380,7 +380,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     {
         if (opened || Find.IsVisible)
         {
-            Find.Attach(side, side == Left ? Right : Left, null, (side == Right && IsEditable ? null : Refusals.ReadOnly(Core.Words.Verbatim(side == Left ? named.Left : named.Right)))?.Shown);
+            Find.Attach(side, side == Left ? Right : Left, null, (side == Right && IsEditable ? null : Refusals.ReadOnly(Core.Words.Verbatim(side == Left ? named.Left : named.Right))));
         }
     }
 

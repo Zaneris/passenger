@@ -22,7 +22,7 @@ public sealed class LandedFiles(string kept)
     /// those in <paramref name="undoneElsewhere"/> (an open file's text, with an undo of its own) are written with nothing
     /// kept. <paramref name="wrote"/> told of each. Why the first the disk refused was, null once each is; those before it
     /// stay landed, for Undo's put to take back.</summary>
-    public string? Land(IReadOnlyList<(string From, string To)> files, IReadOnlySet<string> undoneElsewhere, Action<string> wrote)
+    public Words? Land(IReadOnlyList<(string From, string To)> files, IReadOnlySet<string> undoneElsewhere, Action<string> wrote)
     {
         foreach ((string from, string to) in files)
         {
@@ -33,7 +33,7 @@ public sealed class LandedFiles(string kept)
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return error.Message;
+                return error is IWordedFailure worded ? worded.Why : Words.Verbatim(error.Message);
             }
         }
         return null;
@@ -66,7 +66,7 @@ public sealed class LandedFiles(string kept)
 
     /// <summary>Why they cannot be taken back (or made again, given true) now, naming the first file not as that needs it;
     /// null when each is.</summary>
-    public string? Unlike(bool redo)
+    public Words? Unlike(bool redo)
     {
         foreach (Landed file in landed)
         {
@@ -78,21 +78,21 @@ public sealed class LandedFiles(string kept)
                 {
                     if (File.Exists(file.Path))
                     {
-                        return $"{name} is already there";
+                        return EditorWords.AlreadyThere(name);
                     }
                 }
                 else if (!File.Exists(file.Path))
                 {
-                    return $"{name} is no longer there";
+                    return EditorWords.NoLongerThere(name);
                 }
                 else if (!FileText.Read(file.Path).AsSpan().SequenceEqual(File.ReadAllBytes(held)))
                 {
-                    return $"{name} has been changed since";
+                    return EditorWords.ChangedSince(name);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return $"{name} could not be read: {error.Message}";
+                return EditorWords.CouldNotBeRead(name, error.Message);
             }
         }
         return null;
@@ -100,14 +100,14 @@ public sealed class LandedFiles(string kept)
 
     /// <summary>Puts each file as it was before the command (or after it, given true), <paramref name="wrote"/> told of each.
     /// Why the disk refused one, those put before it put back first; null once each is.</summary>
-    public string? Put(bool redo, Action<string> wrote)
+    public Words? Put(bool redo, Action<string> wrote)
     {
         List<Landed> put = [];
         foreach (Landed file in redo ? landed : Enumerable.Reverse(landed))
         {
             if (Placed(file, redo) is { } refused)
             {
-                List<string> left = [refused];
+                List<Words> left = [refused];
                 foreach (Landed back in Enumerable.Reverse(put))
                 {
                     if (Placed(back, !redo) is { } unput)
@@ -115,7 +115,7 @@ public sealed class LandedFiles(string kept)
                         left.Add(unput);
                     }
                 }
-                return string.Join("; ", left);
+                return left.Skip(1).Aggregate(left[0], EditorWords.ThenAlso);
             }
             put.Add(file);
             wrote(file.Path);
@@ -125,7 +125,7 @@ public sealed class LandedFiles(string kept)
 
     /// <summary>A file given the bytes it held before the command or after it, or deleted where it was none: why the disk
     /// refused that, null once done.</summary>
-    private static string? Placed(Landed file, bool redo)
+    private static Words? Placed(Landed file, bool redo)
     {
         string? held = redo ? file.After : file.Before;
         try
@@ -142,7 +142,8 @@ public sealed class LandedFiles(string kept)
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return $"{Path.GetFileName(file.Path)} could not be {(held is null ? "deleted" : "written")}: {error.Message}";
+            return held is null ? EditorWords.CouldNotBeDeleted(Path.GetFileName(file.Path), error.Message)
+                : EditorWords.CouldNotBeWritten(Path.GetFileName(file.Path), error.Message);
         }
     }
 }

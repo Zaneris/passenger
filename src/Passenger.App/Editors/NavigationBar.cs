@@ -17,7 +17,7 @@ namespace Passenger.App.Editors;
 
 /// <summary>A list a navigation bar's part opens: what it is called, the rows it offers to go to, the one chosen as it
 /// opens, and the group whose bar asked and what it opens under.</summary>
-public sealed record NavigationList(EditorGroup Group, string Title, IReadOnlyList<SymbolRow> Rows, int Chosen, Control Under);
+public sealed record NavigationList(EditorGroup Group, Words Title, IReadOnlyList<SymbolRow> Rows, int Chosen, Control Under);
 
 /// <summary>The bar over a group's editor naming where its caret is in the file's outline, outermost first (a C# file's
 /// namespace, type and member; a Markdown file's headings; a JSON file's keys), each part a button listing what stands
@@ -30,7 +30,7 @@ public sealed record NavigationList(EditorGroup Group, string Title, IReadOnlyLi
 public sealed class NavigationBar
 {
     /// <summary>What a screen reader and the window's regions call the bar.</summary>
-    public const string Said = "Navigation bar";
+    public static Words Said => EditorWords.NavigationBar;
 
     private readonly EditorArea area;
     private readonly EditorGroup group;
@@ -64,7 +64,7 @@ public sealed class NavigationBar
         this.group = group;
         Bar = ToolWindows.ToolBars.OverEditor(crumbs);
         Bar.IsVisible = false;
-        AutomationProperties.SetName(Bar, Said);
+        ShownWords.Set(Bar, AutomationProperties.NameProperty, Said);
         Bar.AddHandler(InputElement.KeyDownEvent, (_, _) => keyed = true, RoutingStrategies.Tunnel, handledEventsToo: true);
         Bar.AddHandler(InputElement.PointerPressedEvent, (_, _) => keyed = false, RoutingStrategies.Tunnel, handledEventsToo: true);
         Bar.AddHandler(InputElement.KeyDownEvent, OnKeyDown);
@@ -285,14 +285,14 @@ public sealed class NavigationBar
 
     /// <summary>What the list of a row's own rows is called: a type's members, else what is in it; the file's top level by
     /// the file's name.</summary>
-    private string ListTitle(Outline<SymbolRow> from, int parent)
+    private Words ListTitle(Outline<SymbolRow> from, int parent)
     {
         if (parent < 0)
         {
-            return document?.Name ?? string.Empty;
+            return Words.Verbatim(document?.Name ?? string.Empty);
         }
         SymbolRow row = from.Rows[parent];
-        return row.Kind is SymbolKind.Class or SymbolKind.Struct or SymbolKind.Interface or SymbolKind.Enum ? $"Members of {row.Name}" : $"In {row.Name}";
+        return row.Kind is SymbolKind.Class or SymbolKind.Struct or SymbolKind.Interface or SymbolKind.Enum ? EditorWords.MembersOf(row.Name) : EditorWords.InPart(row.Name);
     }
 
     /// <summary>A part of the bar, made as the longest path shown needs it, with the mark before it.</summary>
@@ -441,7 +441,7 @@ public sealed class NavigationBar
 
         public Button Button { get; }
 
-        public void Show(SymbolRow row, string list, bool first)
+        public void Show(SymbolRow row, Words list, bool first)
         {
             (string kind, string brush) = SymbolPopup.Badge(row.Kind);
             letter.Text = kind;
@@ -451,12 +451,12 @@ public sealed class NavigationBar
             Mark.IsVisible = !first;
             Button.IsVisible = true;
             Button.Margin = default;
-            AutomationProperties.SetName(Button, $"{row.Name}, {KindWords(row.Kind)}");
-            AutomationProperties.SetHelpText(Button, list);
-            ToolTip.SetTip(Button, list);
+            ShownWords.Set(Button, AutomationProperties.NameProperty, EditorWords.NamedKind(row.Name, KindWords(row.Kind)));
+            ShownWords.Set(Button, AutomationProperties.HelpTextProperty, list);
+            ShownWords.Set(Button, ToolTip.TipProperty, list);
         }
 
-        public void ShowMore(string list, bool after)
+        public void ShowMore(Words list, bool after)
         {
             badge.IsVisible = false;
             name.Text = "›";
@@ -464,9 +464,9 @@ public sealed class NavigationBar
             Mark.IsVisible = false;
             Button.IsVisible = true;
             Button.Margin = after ? new Thickness(Gaps.Tight, 0, 0, 0) : default;
-            AutomationProperties.SetName(Button, list);
-            AutomationProperties.SetHelpText(Button, list);
-            ToolTip.SetTip(Button, list);
+            ShownWords.Set(Button, AutomationProperties.NameProperty, list);
+            ShownWords.Set(Button, AutomationProperties.HelpTextProperty, list);
+            ShownWords.Set(Button, ToolTip.TipProperty, list);
         }
 
         public void Hide()

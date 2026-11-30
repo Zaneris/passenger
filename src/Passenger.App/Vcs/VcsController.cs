@@ -2602,7 +2602,7 @@ public sealed class VcsController : IDisposable
                 return Report(false, Words.Verbatim(refused.Message));
             }
             // Marked resolved only once it holds the result: git stages what the disk has.
-            if (await Editors.EditorArea.LandedAsync([path], waiting => Message?.Invoke(this, Words.Verbatim(waiting))) is [(_, Exception unlanded), ..])
+            if (await Editors.EditorArea.LandedAsync([path], waiting => Message?.Invoke(this, waiting)) is [(_, Exception unlanded), ..])
             {
                 return Report(false, Words.Verbatim(unlanded.Message));
             }

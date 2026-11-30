@@ -61,7 +61,7 @@ public partial class MainWindow
         string file = Path.Combine(folder, GodotProject.FileName);
         if (OpenFile(file) is { } refused)
         {
-            return refused;
+            return refused.English;
         }
         if (Editors.Find(file) is { } document && Editors.GodotPages?.For(document) is { } page)
         {

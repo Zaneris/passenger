@@ -644,7 +644,7 @@ public sealed class ConflictsTests : IDisposable
         EditorGroup group = window.EditorArea.ActiveGroup;
         Assert.True(group.BannerText is null && !group.MergeLink.IsEffectivelyVisible, $"Shop.cs, in no conflict, has a banner saying \"{group.BannerText}\"");
         window.OpenFile(prices);
-        Ui.WaitFor(() => group.BannerText == EditorGroup.Conflicted && group.MergeLink.IsEffectivelyVisible,
+        Ui.WaitFor(() => group.BannerText == EditorWords.Conflicted.English && group.MergeLink.IsEffectivelyVisible,
             () => $"Prices.cs's banner saying it has conflicts, with Merge… (it says \"{group.BannerText}\")");
 
         Ui.Click(group.MergeLink);
@@ -654,7 +654,7 @@ public sealed class ConflictsTests : IDisposable
         Ui.Landed(() => !merge.IsVisible, "the merge window closed by Cancel");
         Assert.Equal(conflicted, File.ReadAllBytes(prices));
         Assert.Equal(["Prices.cs"], Unmerged());
-        Assert.Equal(EditorGroup.Conflicted, group.BannerText);
+        Assert.Equal(EditorWords.Conflicted.English, group.BannerText);
 
         Ui.Click(group.MergeLink);
         merge = Merging(window);

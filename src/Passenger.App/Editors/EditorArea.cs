@@ -46,13 +46,13 @@ public sealed partial class EditorArea : UserControl
         emptyTitle = new TextBlock
         {
             Classes = { StyleClasses.HeroTitle },
-            Text = "Passenger",
+            [ShownWords.TextProperty] = Words.Verbatim("Passenger"),
             HorizontalAlignment = HorizontalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(Gaps.Group, 0),
         };
         emptyTitle.Bind(TextBlock.ForegroundProperty, emptyTitle.GetResourceObservable(TokenKeys.Text));
-        emptyHint = new EmptyState("Open a solution, project or folder to start.");
+        emptyHint = new EmptyState(EditorWords.OpenToStart);
         folderHint = new StackPanel { Spacing = Gaps.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { emptyTitle, emptyHint } };
         emptyState.Content = folderHint;
         main = NewFrame(new EditorFrame.Leaf(activeGroup), activeGroup, emptyState);
@@ -80,11 +80,11 @@ public sealed partial class EditorArea : UserControl
     public event EventHandler? CaretMoved;
 
     /// <summary>A file that could not be written, and why: it stays open with its edits.</summary>
-    public event EventHandler<string>? SaveFailed;
+    public event EventHandler<Words>? SaveFailed;
 
     /// <summary>An image or font whose first decode, off the UI thread, failed, and why: its tabs have closed, as a file
     /// <see cref="Open"/> could not read never opens.</summary>
-    public event EventHandler<string>? OpenFailed;
+    public event EventHandler<Words>? OpenFailed;
 
     /// <summary>Raised with why a change asked of a view in a group's place (a table's cell written) was not made.</summary>
     public event EventHandler<Words>? Refused;
@@ -452,8 +452,8 @@ public sealed partial class EditorArea : UserControl
     public void ShowFolderHint(string folder)
     {
         folderName = Path.GetFileName(folder);
-        emptyTitle.Text = folderName;
-        emptyHint.SayWithKeys(AppActions.GoToFile, keys => $"Open a file from the Explorer or with {ActionTips.Named("Go to File", keys)}.");
+        ShownWords.Set(emptyTitle, TextBlock.TextProperty, Words.Verbatim(folderName));
+        emptyHint.SayWithKeys(AppActions.GoToFile, keys => EditorWords.OpenAFile(ActionTips.Named(ActionTitles.GoToFile, keys)));
         emptyState.Content = folderHint;
         TitleWindows();
     }
@@ -461,11 +461,11 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Opens text, a read-only asset, or a binary file with no view of its own as its bytes' text, read-only
     /// (<see cref="FileText.Bytes"/>), in the active group (or shows its tab if open), returning why not when the file
     /// cannot be read; an asset whose decode fails once its tab shows it loading says so through <see cref="OpenFailed"/>.</summary>
-    public string? Open(string path) => Open(path, focus: true);
+    public Words? Open(string path) => Open(path, focus: true);
 
     /// <summary>Opens a file as <see cref="Open(string)"/> does, its editor given the keys only with <paramref name="focus"/>:
     /// without, shown for what another program said (Godot's editor's selection), the keys staying where they are.</summary>
-    public string? Open(string path, bool focus)
+    public Words? Open(string path, bool focus)
     {
         string full = PathNames.Canonical(path);
         if (Find(full) is { } open)
@@ -480,7 +480,7 @@ public sealed partial class EditorArea : UserControl
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return error.Message;
+            return RefusedException.Of(error);
         }
         document.PreviewFailed += OnPreviewFailed;
         Opened?.Invoke(this, document);
@@ -586,12 +586,12 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>The window's answer to a write of files held elsewhere (<see cref="HeldElsewhere"/>): null where the person
     /// lets it go over them, else why not, an agent's always refused (<see cref="Refusals.HeldInGodot"/>).</summary>
-    public Func<IReadOnlyList<string>, Task<string?>> WritingOver { get; set; } = _ => Task.FromResult<string?>(null);
+    public Func<IReadOnlyList<string>, Task<Words?>> WritingOver { get; set; } = _ => Task.FromResult<Words?>(null);
 
     /// <summary>The one gate every write of files takes first (a command's files, open or not, Undo's and Redo's, the IDE's
     /// own writes, a save asked for), where an autosave, a build's save and a close pass a held file by unwritten: null to
     /// write them, else why not. An open file the person lets a write go over is saved over it once.</summary>
-    public async Task<string?> ClearAsync(IReadOnlyCollection<string> paths)
+    public async Task<Words?> ClearAsync(IReadOnlyCollection<string> paths)
     {
         List<string> holding = [.. paths.Distinct(PathNames.Comparer).Where(p => HeldElsewhere(p) is not null)];
         if (holding.Count == 0)
@@ -612,7 +612,7 @@ public sealed partial class EditorArea : UserControl
         {
             if (HeldElsewhere(document.Path) is not null)
             {
-                SaveFailed?.Invoke(this, $"{document.Name} stays open, unsaved: {unsaved}");
+                SaveFailed?.Invoke(this, EditorWords.StaysUnsaved(document.Name, unsaved));
             }
             return false;
         }
@@ -660,7 +660,7 @@ public sealed partial class EditorArea : UserControl
                 Activate(document);
                 if (why is not null)
                 {
-                    SaveFailed?.Invoke(this, why.Shown);
+                    SaveFailed?.Invoke(this, why);
                 }
             }
         }
@@ -831,7 +831,7 @@ public sealed partial class EditorArea : UserControl
     /// (else the active one), pinned if it was, its caret and scroll as they were; a diff's opened afresh, at the versions as
     /// they are now (<see cref="ReopenDiff"/>). Null once one is open, else why not:
     /// none was closed, or none of those closed can be read any more.</summary>
-    public string? ReopenClosedTab()
+    public Words? ReopenClosedTab()
     {
         while (closedTabs.Count > 0)
         {
@@ -864,7 +864,7 @@ public sealed partial class EditorArea : UserControl
             ActiveChanged?.Invoke(this, EventArgs.Empty);
             return null;
         }
-        return "No closed tab can be opened again";
+        return EditorWords.NoClosedTab;
     }
 
     /// <summary>Opens a file in a new group beside one (right for horizontal, below for vertical); with
@@ -992,7 +992,7 @@ public sealed partial class EditorArea : UserControl
         {
             if (TrySave(document) is { } why)
             {
-                unsaved ??= EditorWords.CouldNotBeSaved(document.Name, Words.Verbatim(why));
+                unsaved ??= EditorWords.CouldNotBeSaved(document.Name, why);
             }
         }
         return unsaved;
@@ -1043,7 +1043,7 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Waits for the saves still landing of the files a change of several wrote (<see cref="FileText.Landed(string)"/>),
     /// so what the change then says it did is what the disk holds: <paramref name="waiting"/> is told meanwhile which, in
     /// <see cref="Waiting"/>'s words. Each file whose save never landed, with why; none once every one has.</summary>
-    public static async Task<IReadOnlyList<(string Path, Exception Refused)>> LandedAsync(IEnumerable<string> paths, Action<string>? waiting)
+    public static async Task<IReadOnlyList<(string Path, Exception Refused)>> LandedAsync(IEnumerable<string> paths, Action<Words>? waiting)
     {
         List<(string Path, Task<Exception?> Last)> landing = [];
         foreach (string path in paths.Distinct(PathNames.Comparer))
@@ -1055,7 +1055,7 @@ public sealed partial class EditorArea : UserControl
         }
         if (landing.Where(l => !l.Last.IsCompleted).Select(l => l.Path).ToList() is { Count: > 0 } held)
         {
-            waiting?.Invoke(Waiting(held).Shown);
+            waiting?.Invoke(Waiting(held));
         }
         List<(string Path, Exception Refused)> refused = [];
         foreach ((string path, Task<Exception?> last) in landing)
@@ -1078,16 +1078,16 @@ public sealed partial class EditorArea : UserControl
     public bool Save(OpenDocument document) => TrySave(document) is null;
 
     /// <summary>Writes a file as <see cref="Save"/> does: null once it was written, else why not.</summary>
-    public string? SaveSaying(OpenDocument document) => TrySave(document);
+    public Words? SaveSaying(OpenDocument document) => TrySave(document);
 
     /// <summary>Moves a file or folder on disk with its open files, which keep their tabs in every split, their undo
     /// and carets: each is saved first, so what moves is what the editor shows. Null when it moved, else why not, with
     /// nothing moved.</summary>
-    public string? MoveFile(string from, string to) => MoveFile(from, to, out _);
+    public Words? MoveFile(string from, string to) => MoveFile(from, to, out _);
 
     /// <summary>Moves a file or folder as <see cref="MoveFile(string, string)"/> does, <paramref name="made"/> the move as
     /// <see cref="Moved"/> told it, null when nothing moved.</summary>
-    public string? MoveFile(string from, string to, out FileMove? made)
+    public Words? MoveFile(string from, string to, out FileMove? made)
     {
         made = null;
         string source = PathNames.Canonical(from);
@@ -1096,7 +1096,7 @@ public sealed partial class EditorArea : UserControl
         {
             if (document.IsModified && TrySave(document) is not null)
             {
-                return $"{document.Name} could not be saved before it moved";
+                return EditorWords.SavedBeforeMove(document.Name);
             }
         }
         try
@@ -1112,7 +1112,7 @@ public sealed partial class EditorArea : UserControl
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return error.Message;
+            return RefusedException.Of(error);
         }
         made = new FileMove(source, PathNames.Canonical(to), moving);
         Relocate(made, Moved);
@@ -1147,7 +1147,7 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Saves text, keeping edits on failure or a disk conflict: null once written, else why not. Assets need no
     /// save and never reach serialization.</summary>
     /// <param name="asked">The person's own Save, which makes a folder moved or deleted elsewhere again.</param>
-    private string? TrySave(OpenDocument document, bool overDisk = false, bool asked = false)
+    private Words? TrySave(OpenDocument document, bool overDisk = false, bool asked = false)
     {
         if (document.Asset is not null)
         {
@@ -1156,12 +1156,12 @@ public sealed partial class EditorArea : UserControl
         // Over what another program holds only as the person asked, or let it (ClearAsync).
         if (!writtenOver.Remove(document.Path) && !asked && HeldElsewhere(document.Path) is { } elsewhere)
         {
-            return elsewhere;
+            return Words.Verbatim(elsewhere);
         }
         if (!overDisk && document.ChangedOnDisk())
         {
             SaveConflicted?.Invoke(this, document);
-            return "it changed on disk since it was last loaded or saved";
+            return EditorWords.ChangedOnDisk;
         }
         try
         {
@@ -1172,8 +1172,8 @@ public sealed partial class EditorArea : UserControl
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            SaveFailed?.Invoke(this, $"{document.Name} could not be saved: {error.Message}");
-            return error.Message;
+            SaveFailed?.Invoke(this, EditorWords.CouldNotBeSaved(document.Name, RefusedException.Of(error)));
+            return RefusedException.Of(error);
         }
     }
 
@@ -1337,7 +1337,7 @@ public sealed partial class EditorArea : UserControl
         if (sender is OpenDocument document && documents.Contains(document))
         {
             Close(document, forGood: true);
-            OpenFailed?.Invoke(this, why.Shown);
+            OpenFailed?.Invoke(this, why);
         }
     }
 

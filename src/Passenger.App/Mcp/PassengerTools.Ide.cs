@@ -294,7 +294,7 @@ public sealed partial class PassengerTools
         List<string> files = [.. searched.Replaceable.Select(m => m.Path).Distinct()];
         if (await Editors.ClearAsync(files) is { } held)
         {
-            throw new InvalidOperationException(held);
+            throw new InvalidOperationException(held.English);
         }
         FilesReplaced done = await window.ReplaceInFilesAsync(query, replacement, searched);
         List<string> said = [.. done.Converted.Select(c => c.English), .. outside is null ? [] : new[] { outside }];
@@ -356,7 +356,7 @@ public sealed partial class PassengerTools
         }
         if (await Editors.ClearAsync([document.Path]) is { } held)
         {
-            throw new InvalidOperationException(held);
+            throw new InvalidOperationException(held.English);
         }
         if (found.Count == 0)
         {
@@ -379,7 +379,7 @@ public sealed partial class PassengerTools
         string saved;
         try
         {
-            saved = Editors.SaveSaying(document) is { } refused ? $"not saved: {refused}" : "saved";
+            saved = Editors.SaveSaying(document) is { } refused ? $"not saved: {refused.English}" : "saved";
         }
         finally
         {

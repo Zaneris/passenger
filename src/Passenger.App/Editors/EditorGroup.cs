@@ -68,9 +68,6 @@ public sealed class EditorGroup : DockPanel
     /// <summary>Editor and Preview's mark, turned a quarter while the preview stands under the editor.</summary>
     private readonly PathIcon splitMark = new();
 
-    private const string EditorOnly = "Editor Only";
-    private const string EditorAndPreview = "Editor and Preview";
-    private const string PreviewOnly = "Preview Only";
 
     private readonly ItemsControl strip;
     private readonly ScrollViewer stripView;
@@ -115,7 +112,7 @@ public sealed class EditorGroup : DockPanel
             ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal }),
         };
         ReusedRows.Use(strip, Tab);
-        PreviewToggle = ToolButtons.Toggle(IconKeys.Preview, "Preview");
+        PreviewToggle = ToolButtons.Toggle(IconKeys.Preview, EditorWords.Preview);
         PreviewToggle.Classes.Add(StyleClasses.TabStripTool);
         PreviewToggle.IsVisible = false;
         PreviewToggle[DockProperty] = Dock.Right;
@@ -126,9 +123,9 @@ public sealed class EditorGroup : DockPanel
             FollowPreviewToggle();
         };
         splitMark.Bind(PathIcon.DataProperty, splitMark.GetResourceObservable(IconKeys.Diff));
-        markdownEditor = MarkdownButton(ToolButtons.Toggle(IconKeys.DocumentText, EditorOnly), PaneView.Editor);
-        markdownSplit = MarkdownButton(ToolButtons.Give(new ToggleButton(), splitMark, EditorAndPreview), PaneView.Split);
-        markdownOnly = MarkdownButton(ToolButtons.Toggle(IconKeys.Preview, PreviewOnly), PaneView.Preview);
+        markdownEditor = MarkdownButton(ToolButtons.Toggle(IconKeys.DocumentText, ActionTitles.MarkdownEditorOnly), PaneView.Editor);
+        markdownSplit = MarkdownButton(ToolButtons.Give(new ToggleButton(), splitMark, ActionTitles.MarkdownEditorAndPreview), PaneView.Split);
+        markdownOnly = MarkdownButton(ToolButtons.Toggle(IconKeys.Preview, ActionTitles.MarkdownPreviewOnly), PaneView.Preview);
         markdownModes = new StackPanel
         {
             Orientation = Orientation.Horizontal, IsVisible = false, [DockProperty] = Dock.Right,
@@ -137,7 +134,7 @@ public sealed class EditorGroup : DockPanel
         stripView = TabStrips.ScrollingAcross(strip);
         // A narrower strip may leave the active tab out of sight.
         stripView.SizeChanged += (_, _) => RevealActive();
-        hiddenTabs = ToolButtons.Of(IconKeys.ChevronDown, "Hidden Tabs", () => area.HiddenTabsAsked(this));
+        hiddenTabs = ToolButtons.Of(IconKeys.ChevronDown, EditorWords.HiddenTabs, () => area.HiddenTabsAsked(this));
         hiddenTabs.Classes.Add(StyleClasses.TabStripTool);
         hiddenTabs.Name = "HiddenTabs";
         hiddenTabs.IsVisible = false;
@@ -160,7 +157,7 @@ public sealed class EditorGroup : DockPanel
         bannerLink = banner.Link(null, () => active?.Document.NoticeAction?.Run());
         bannerLink.Name = "BannerLink";
         bannerLink.IsVisible = false;
-        mergeLink = banner.Link(Merge, () =>
+        mergeLink = banner.Link(Vcs.VcsWords.MergeEllipsis, () =>
         {
             if (active?.Document is { InConflict: true } conflicted)
             {
@@ -232,19 +229,15 @@ public sealed class EditorGroup : DockPanel
     private bool ShowsForm => active?.Document is { } shown && InEditor(shown) && area.Designs(shown);
 
     /// <summary>A layout's action and title for the kind of file shown: a form's code and design, else a Markdown file's.</summary>
-    private (string Action, string Title) PaneActions(PaneView view) => (ShowsForm, view) switch
+    private (string Action, Words Title) PaneActions(PaneView view) => (ShowsForm, view) switch
     {
-        (true, PaneView.Editor) => (AppActions.FormCodeOnly, CodeOnly),
-        (true, PaneView.Split) => (AppActions.FormCodeAndDesign, CodeAndDesign),
-        (true, _) => (AppActions.FormDesignOnly, DesignOnly),
-        (false, PaneView.Editor) => (AppActions.MarkdownEditorOnly, EditorOnly),
-        (false, PaneView.Split) => (AppActions.MarkdownEditorAndPreview, EditorAndPreview),
-        _ => (AppActions.MarkdownPreviewOnly, PreviewOnly),
+        (true, PaneView.Editor) => (AppActions.FormCodeOnly, EditorWords.CodeOnly),
+        (true, PaneView.Split) => (AppActions.FormCodeAndDesign, EditorWords.CodeAndDesign),
+        (true, _) => (AppActions.FormDesignOnly, EditorWords.DesignOnly),
+        (false, PaneView.Editor) => (AppActions.MarkdownEditorOnly, ActionTitles.MarkdownEditorOnly),
+        (false, PaneView.Split) => (AppActions.MarkdownEditorAndPreview, ActionTitles.MarkdownEditorAndPreview),
+        _ => (AppActions.MarkdownPreviewOnly, ActionTitles.MarkdownPreviewOnly),
     };
-
-    private const string CodeOnly = "Code Only";
-    private const string CodeAndDesign = "Code and Design";
-    private const string DesignOnly = "Design Only";
 
     /// <summary>The layout buttons' words: what a press does, which for both shown is to turn them.</summary>
     private void FollowSplitWords()
@@ -252,14 +245,14 @@ public sealed class EditorGroup : DockPanel
         bool form = ShowsForm;
         foreach ((ToggleButton button, PaneView view) in (ReadOnlySpan<(ToggleButton, PaneView)>)[(markdownEditor, PaneView.Editor), (markdownOnly, PaneView.Preview)])
         {
-            (string action, string title) = PaneActions(view);
+            (string action, Words title) = PaneActions(view);
             ActionTips.Set(button, action, title);
         }
         PaneView shown = form ? area.FormLayout.View : area.MarkdownLayout.View;
-        (string split, string both) = PaneActions(PaneView.Split);
+        (string split, Words both) = PaneActions(PaneView.Split);
         ActionTips.Set(markdownSplit, split, shown != PaneView.Split ? both
-            : form ? SideUnder ? "Design Beside the Code" : "Design Under the Code"
-            : SideUnder ? "Preview Beside the Editor" : "Preview Under the Editor");
+            : form ? SideUnder ? EditorWords.DesignBesideCode : EditorWords.DesignUnderCode
+            : SideUnder ? EditorWords.PreviewBesideEditor : EditorWords.PreviewUnderEditor);
     }
 
     /// <summary>The way Editor and Preview pressed again stands the preview: under the editor (true) or beside it (false),
@@ -444,10 +437,10 @@ public sealed class EditorGroup : DockPanel
         markdownSplit.IsChecked = view == PaneView.Split;
         markdownOnly.IsChecked = view == PaneView.Preview;
         FollowSplitWords();
-        (string Action, string Title, bool On)? toggle = document is null ? null
-            : EditorArea.IsSvg(document) ? (AppActions.SvgPreview, "SVG Preview", area.ShowsSvgPreview)
-            : document.Language == Languages.Language.Html ? (AppActions.HtmlPreview, "HTML Preview", area.ShowsHtmlPreview)
-            : area.HasXamlPreview(document) ? (AppActions.XamlPreview, "XAML Preview", area.ShowsXamlPreview)
+        (string Action, Words Title, bool On)? toggle = document is null ? null
+            : EditorArea.IsSvg(document) ? (AppActions.SvgPreview, ActionTitles.SvgPreview, area.ShowsSvgPreview)
+            : document.Language == Languages.Language.Html ? (AppActions.HtmlPreview, ActionTitles.HtmlPreview, area.ShowsHtmlPreview)
+            : area.HasXamlPreview(document) ? (AppActions.XamlPreview, ActionTitles.XamlPreview, area.ShowsXamlPreview)
             : null;
         PreviewAction = toggle?.Action;
         PreviewToggle.IsVisible = toggle is not null;
@@ -639,7 +632,7 @@ public sealed class EditorGroup : DockPanel
     private void FollowReadOnly(OpenDocument document)
     {
         Editor.IsReadOnly = document.IsReadOnly;
-        Editor.ReadOnlyWhy = document.ReadOnlyWhy?.Shown;
+        Editor.ReadOnlyWhy = document.ReadOnlyWhy;
     }
 
     /// <summary>Whether the editor shows the file, rather than a view of its own in the editor's place.</summary>
@@ -740,7 +733,7 @@ public sealed class EditorGroup : DockPanel
     /// <summary>The find bar on the file shown: its text, or its table while one lies over it; a read-only file's replace row
     /// greyed, saying why.</summary>
     private void AttachFind() =>
-        Find.Attach(Editor, Table, (Active?.ReadOnlyWhy)?.Shown);
+        Find.Attach(Editor, Table, Active?.ReadOnlyWhy);
 
     /// <summary>The table of the file shown, while it is a CSV, a workbook or a resource, null otherwise.</summary>
     public CellGrid? Table => tables is { ShowsTable: true } ? tables.View : null;
@@ -809,11 +802,6 @@ public sealed class EditorGroup : DockPanel
     /// <summary>The Godot project page this group shows, null while it shows a project.godot's text or another file.</summary>
     public Godot.GodotPageViewer? GodotPage => godotPage is { ShowsPage: true } ? godotPage : null;
 
-    /// <summary>What the banner over a file Git has in conflict says, before its way to the merge window.</summary>
-    public const string Conflicted = "This file has merge conflicts";
-
-    private const string Merge = "Merge…";
-
     /// <summary>The banner over the file: where a read-only file comes from, that Git has it in conflict, what its notice
     /// says, and what its next save does to how it is stored.</summary>
     private void ShowBanner(OpenDocument document)
@@ -821,10 +809,10 @@ public sealed class EditorGroup : DockPanel
         // A diff's own bar says what it is, and a tool window is no file.
         bool file = document is { Diff: null, Tool: null, DatabaseTab: null };
         bool conflicted = file && document.InConflict;
-        string[] said = [.. new[] { document.IsReadOnly && file ? document.Origin.Shown : null, conflicted ? Conflicted : null, document.Notice, document.EncodingWarning?.Shown }.OfType<string>()];
-        banner.Say(said.Length > 0 ? string.Join("  ·  ", said) : null);
+        Words[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? EditorWords.Conflicted : null, document.Notice, document.EncodingWarning }.OfType<Words>()];
+        banner.Say(said.Length > 0 ? said.Skip(1).Aggregate(said[0], EditorWords.BannerApart) : null);
         bannerLink.IsVisible = document.Notice is not null && document.NoticeAction is not null;
-        bannerLink.Content = document.NoticeAction?.Text;
+        ShownWords.Set(bannerLink, ContentControl.ContentProperty, document.NoticeAction?.Text);
         mergeLink.IsVisible = conflicted;
     }
 
@@ -1035,11 +1023,11 @@ public sealed class EditorGroup : DockPanel
         RowIcon icon = new();
         TextBlock name = new() { Classes = { StyleClasses.TabName }, VerticalAlignment = VerticalAlignment.Center };
         Ellipse modified = new() { Classes = { StyleClasses.Modified }, Width = 7, Height = 7 };
-        Button close = ToolButtons.Small(IconKeys.Close, "Close");
+        Button close = ToolButtons.Small(IconKeys.Close, SharedWords.Close);
         close.Classes.Add(StyleClasses.TabClose);
-        Button pin = ToolButtons.Small(IconKeys.Pin, "Unpin Tab");
-        Border production = Tags.Of("production", TokenKeys.Error);
-        Border readOnly = Tags.Of("read-only");
+        Button pin = ToolButtons.Small(IconKeys.Pin, ActionTitles.UnpinTab);
+        Border production = Tags.Said(Database.DatabaseWords.ProductionTag, TokenKeys.Error);
+        Border readOnly = Tags.Said(Database.DatabaseWords.ReadOnlyTag);
         Panel ends = new() { Width = 16, Height = 16, Children = { modified, close } };
         bool down = tabsPlace != EditorTabsPlace.Top;
         Border border = new() { Classes = { StyleClasses.Tab } };

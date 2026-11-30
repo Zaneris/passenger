@@ -491,7 +491,7 @@ internal static partial class Markdown
                     case "details" when depth < DeepestNesting && RuntimeHelpers.TryEnsureSufficientExecutionStack():
                         Flush();
                         HtmlElement? summary = element.Children.OfType<HtmlElement>().FirstOrDefault(e => e.Name == "summary");
-                        IReadOnlyList<Inline> title = summary is null ? [new Words("Details")] : Trimmed(WordsOf(summary.Children));
+                        IReadOnlyList<Inline> title = summary is null ? [new Words(EditorWords.DetailsSummary.Shown)] : Trimmed(WordsOf(summary.Children));
                         blocks.Add(new Details(title, [.. HtmlBlocks([.. element.Children.Where(c => c != summary)], depth + 1), .. element.Taken], element.Attributes.ContainsKey("open")));
                         break;
                     case "summary":

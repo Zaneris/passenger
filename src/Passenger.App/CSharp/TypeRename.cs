@@ -316,7 +316,7 @@ public static class TypeRename
     public sealed record Applied(int Files, IReadOnlyList<(string From, string To)> Moved, string? Unmoved);
 
     /// <summary>Applies a rename's edit and then moves the files it renames, within the caller's command, which writes the
-    /// files not open and waits for them before it ends, a move refused or not (<see cref="WorkspaceEdits.LandedAsync(CommandHistory.Recording, Action{string}?)"/>),
+    /// files not open and waits for them before it ends, a move refused or not (<see cref="WorkspaceEdits.LandedAsync(CommandHistory.Recording, Action{Words}?)"/>),
     /// with what else the command does once they have moved (the projects following the moves made). A move to where another
     /// file is, or of a file the disk will not let go (<see cref="Unmovable"/>), stops the whole before anything changes, with
     /// why (<see cref="WorkspaceEditFailed"/>), as does the edit's own refusal; a move refused all the same is said.</summary>

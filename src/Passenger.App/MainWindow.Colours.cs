@@ -135,7 +135,7 @@ public partial class MainWindow
                 status.Text = $"The colour could not be set: {failed.Message}";
                 return;
             }
-            if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unwritten, Exception refused), ..])
+            if (await recording.LandedAsync(waiting => status.Text = waiting.Shown) is [(string unwritten, Exception refused), ..])
             {
                 status.Text = $"The colour could not be set: {WorkspaceEdits.Unwritten(unwritten, refused)}";
                 return;

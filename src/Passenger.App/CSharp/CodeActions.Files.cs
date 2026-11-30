@@ -323,7 +323,7 @@ internal sealed partial class CodeActions
         string what = TitleOf(kind);
         if (await context.Editors.ClearAsync([document.Path]) is { } held)
         {
-            return Reformatted.Refused(what, held);
+            return Reformatted.Refused(what, held.Shown);
         }
         using LocalHistory.Activity? named = context.History()?.Over(what, [document.Path]);
         using IDisposable? own = named?.Own();

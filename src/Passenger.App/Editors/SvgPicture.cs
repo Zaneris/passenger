@@ -35,7 +35,7 @@ public sealed class SvgPicture : IImage
         Svg.SvgDocument.ResolveExternalElements = Svg.ExternalType.Local;
     }
 
-    private SvgPicture(SKSvg svg, SKPicture picture, string? leftOut)
+    private SvgPicture(SKSvg svg, SKPicture picture, Words? leftOut)
     {
         this.svg = svg;
         this.picture = picture;
@@ -47,24 +47,24 @@ public sealed class SvgPicture : IImage
     public Size Size { get; }
 
     /// <summary>What the picture leaves out of what its text names, and why; null where it leaves out nothing.</summary>
-    public string? LeftOut { get; }
+    public Words? LeftOut { get; }
 
     /// <summary>An SVG's text drawn, what it names read from <paramref name="file"/>'s folder, or why it cannot be: XML that
     /// does not read, another root than <c>&lt;svg&gt;</c>, nesting past what is drawn, or nothing of a size to draw.</summary>
-    public static (SvgPicture? Picture, string? Problem) Read(string text, string? file) => DeepText.Read(text.Length, () => Reading(text, file));
+    public static (SvgPicture? Picture, Words? Problem) Read(string text, string? file) => DeepText.Read(text.Length, () => Reading(text, file));
 
-    private static (SvgPicture? Picture, string? Problem) Reading(string text, string? file)
+    private static (SvgPicture? Picture, Words? Problem) Reading(string text, string? file)
     {
         SKSvg svg;
         try
         {
             if (RootOf(text) is not "svg" and var root)
             {
-                return (null, root is null ? "The file holds no SVG to draw" : $"The file's root is <{root}>, where an SVG's is <svg>");
+                return (null, root is null ? EditorWords.SvgNone : EditorWords.SvgRoot(root));
             }
             if (DeepText.TooDeep(text) || ElementsTooDeep(text))
             {
-                return (null, "The SVG is nested too deeply to draw");
+                return (null, EditorWords.SvgTooDeep);
             }
             svg = new SKSvg();
             using MemoryStream bytes = new(Encoding.UTF8.GetBytes(text));
@@ -73,22 +73,22 @@ public sealed class SvgPicture : IImage
         }
         catch (XmlException error)
         {
-            return (null, $"The SVG's XML does not read: {error.Message}");
+            return (null, EditorWords.SvgXmlUnread(error.Message));
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or FormatException)
         {
-            return (null, $"The SVG could not be drawn: {error.Message}");
+            return (null, EditorWords.SvgUndrawn(error.Message));
         }
         if (svg.Picture is not { } drawn || drawn.CullRect.Width <= 0 || drawn.CullRect.Height <= 0 || drawn.CullRect.Width > Largest || drawn.CullRect.Height > Largest)
         {
-            return (null, "The SVG has nothing of a size to draw");
+            return (null, EditorWords.SvgSizeless);
         }
         return (new SvgPicture(svg, drawn, svg.SourceDocument is { } document ? LeftOutOf(document) : null), null);
     }
 
     /// <summary>The addresses a document names that its file's folder does not hold, as written, with why each is left out;
     /// null for none.</summary>
-    private static string? LeftOutOf(SvgDocument document)
+    private static Words? LeftOutOf(SvgDocument document)
     {
         List<string> outside = [];
         List<string> web = [];
@@ -104,16 +104,16 @@ public sealed class SvgPicture : IImage
                 }
             }
         }
-        List<string> said = [];
+        List<Words> said = [];
         if (outside.Count > 0)
         {
-            said.Add($"{Plural.Listed(outside)}, outside the SVG's folder");
+            said.Add(EditorWords.SvgOutsideFolder(Plural.Listed(Words.Names(outside))));
         }
         if (web.Count > 0)
         {
-            said.Add($"{Plural.Listed(web)}, on the web");
+            said.Add(EditorWords.SvgOnTheWeb(Plural.Listed(Words.Names(web))));
         }
-        return said.Count == 0 ? null : $"Not drawn: {string.Join("; ", said)}";
+        return said.Count == 0 ? null : EditorWords.SvgNotDrawn(said.Skip(1).Aggregate(said[0], EditorWords.ThenAlso));
     }
 
     /// <summary>The local name of a text's first element, null for none; its document type read past, never followed.</summary>

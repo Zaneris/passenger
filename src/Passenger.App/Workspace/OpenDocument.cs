@@ -273,7 +273,7 @@ public sealed class OpenDocument : Observable
         }
         else if (!shown.IsPending)
         {
-            Notice = WorkspaceWords.PreviewReloadFailed(failed ?? Words.Verbatim(string.Empty)).Shown;
+            Notice = WorkspaceWords.PreviewReloadFailed(failed ?? Words.Verbatim(string.Empty));
         }
         else
         {
@@ -533,11 +533,11 @@ public sealed class OpenDocument : Observable
         }
     }
 
-    private string? notice;
+    private Words? notice;
 
     /// <summary>What the editor's banner says of the file beyond where it comes from: why its language server cannot
     /// run for it (no Node.js); null for nothing.</summary>
-    public string? Notice
+    public Words? Notice
     {
         get => notice;
         set => Set(ref notice, value);
@@ -1850,7 +1850,7 @@ public sealed class FileRefusedException(Words why, Exception? inner = null) : I
 }
 
 /// <summary>A link the editor's banner offers after its notice: its words and what it does.</summary>
-public sealed record NoticeAction(string Text, Action Run);
+public sealed record NoticeAction(Words Text, Action Run);
 
 /// <summary>A file's length and last write time on disk, and when they were found.</summary>
 public readonly record struct DiskStamp(long Length, DateTime Written, DateTime Found)

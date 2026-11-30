@@ -153,7 +153,7 @@ internal static partial class Markdown
                 tick.Bind(PathIcon.DataProperty, tick.GetResourceObservable(IconKeys.Check));
                 mark = new Border { Classes = { StyleClasses.Box, StyleClasses.MdTask }, Child = tick };
                 mark.Classes.Set(StyleClasses.Done, done);
-                Avalonia.Automation.AutomationProperties.SetName(mark, done ? "Done" : "Not done");
+                ShownWords.Set(mark, Avalonia.Automation.AutomationProperties.NameProperty, done ? EditorWords.TaskDone : EditorWords.TaskNotDone);
                 number++;
             }
             else

@@ -26,7 +26,7 @@ public partial class MainWindow
         Editors.Moved += (_, move) => OnFileMoved(move);
         // The watcher that saw the move reads the Explorer, the index and Git again itself.
         Editors.Followed += (_, move) => session.Followed(move);
-        Editors.Commands.LetGo = LetGoForCommandAsync;
+        Editors.Commands.LetGo = (folders, redo) => LetGoForCommandAsync(folders, redo ? "Redo" : "Undo");
     }
 
     /// <summary>File Nesting, over the window: its "Show files with the same names as nested" is the setting every
@@ -387,7 +387,7 @@ public partial class MainWindow
             List<string> left = [];
             string? ungodot = applied is { Moved.Count: > 0 } done ? await FollowGodotAsync([.. done.Moved.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) : null;
             Explorer.Reveal(PathNames.Canonical(applied?.Moved.Any(m => PathNames.Same(m.From, path)) == true ? target : path));
-            await WorkspaceEdits.LandedAsync(recording, waiting => status.Text = waiting);
+            await WorkspaceEdits.LandedAsync(recording, waiting => status.Text = waiting.Shown);
             string unfollowed = ungodot is not null || left.Count > 0 ? $"; {ungodot ?? string.Join("; ", left)}" : string.Empty;
             // The code renamed with a file left unmoved is said as made: the box closes, and Undo takes it back whole.
             status.Text = applied?.Unmoved is { } unmoved
@@ -457,15 +457,15 @@ public partial class MainWindow
                 if (recording.Move(from, to) is { } refused)
                 {
                     unmoved = from;
-                    string why = $"{Path.GetFileName(from)} could not be renamed: {refused}";
-                    (IReadOnlyList<(string From, string To)> kept, string? stuck) = recording.MoveBack();
+                    string why = $"{Path.GetFileName(from)} could not be renamed: {refused.English}";
+                    (IReadOnlyList<(string From, string To)> kept, Words? stuck) = recording.MoveBack();
                     if (stuck is null)
                     {
                         return $"{why}, so nothing was renamed";
                     }
                     // Those that could not go back stay renamed, with what names them following them.
                     string? unnamed = FollowMoved(kept, recording);
-                    return $"{why}; {stuck}{(unnamed is null ? string.Empty : $"; {unnamed}")}";
+                    return $"{why}; {stuck.English}{(unnamed is null ? string.Empty : $"; {unnamed}")}";
                 }
             }
             if (FollowMoved([.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording) is { } unfollowed)
@@ -488,7 +488,7 @@ public partial class MainWindow
             status.Text = string.Join("; ", left);
         }
         Explorer.Reveal(PathNames.Canonical(target));
-        if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unfollowed, Exception refused), ..])
+        if (await recording.LandedAsync(waiting => status.Text = waiting.Shown) is [(string unfollowed, Exception refused), ..])
         {
             status.Text = $"{Path.GetFileName(unfollowed)} could not follow the files moved: {refused.Message}";
         }
@@ -787,7 +787,7 @@ public partial class MainWindow
         // Through the command's recording, so its writes of the open ones among them are not asked about again.
         if (await (into is null ? Editors.ClearAsync(paths) : into.ClearAsync(paths)) is { } held)
         {
-            return held;
+            return held.English;
         }
         if (SaveBeforeWriting(paths) is { } unsaved)
         {
@@ -830,7 +830,7 @@ public partial class MainWindow
             return await ChangeFileAsync(paths, write, into);
         }
         using CommandHistory.Recording made = Editors.Commands.Record(title);
-        return await ChangeFileAsync(paths, write, made) is { } problem ? await made.TakenBackAsync(problem) : null;
+        return await ChangeFileAsync(paths, write, made) is { } problem ? (await made.TakenBackAsync(problem)).English : null;
     }
 
     /// <summary>As <see cref="Following{T}"/>, a change made within a command's recording, followed only once the recording

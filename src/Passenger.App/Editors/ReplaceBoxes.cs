@@ -13,12 +13,12 @@ public static class ReplaceBoxes
     private static readonly Keystroke BreakKey = new(Key.Enter, KeyModifiers.Shift);
 
     /// <summary>What the box's tooltip says of what it takes.</summary>
-    public static string Tip { get; } = $"{KeyWords.Of(BreakKey)} puts a line break in here, never Find Previous. With Regex on, \\n, \\t and \\\\ are a line break, a tab and a backslash, and $1 or ${{name}} a group";
+    public static Core.Words Tip { get; } = EditorWords.ReplaceBoxTip(KeyWords.Of(BreakKey));
 
     /// <summary>Gives a box its Shift+Enter and its tooltip, taken there before the box's own keys.</summary>
     public static void Take(TextBox box)
     {
-        ToolTip.SetTip(box, Tip);
+        ShownWords.Set(box, ToolTip.TipProperty, Tip);
         box.AddHandler(InputElement.KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
     }
 

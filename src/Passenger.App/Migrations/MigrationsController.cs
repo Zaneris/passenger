@@ -29,7 +29,7 @@ public sealed record MigrationsParts(
     Func<ProjectModel, IReadOnlyList<(string Id, string Version)>, CommandHistory.Recording, IReadOnlyList<(string Id, string Version)>?, Task<PackageOutcome>> InstallSet,
     Func<Task<IPackageFeed>> Feed,
     Action<IReadOnlyList<string>> FollowWritten,
-    Func<string, string?> OpenFile,
+    Func<string, Words?> OpenFile,
     Func<string> StateFolder,
     Action<IReadOnlyList<Problem>> ShowPending)
 {

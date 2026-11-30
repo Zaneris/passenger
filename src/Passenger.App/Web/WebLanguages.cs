@@ -390,8 +390,8 @@ public sealed class WebLanguages : IAsyncDisposable
         if (ServerOf(document) is { Problem: { } problem } server)
         {
             ServerPlace place = PlaceOf(features);
-            document.Notice = Notice(Language.ForPath(document.Path), problem).Shown;
-            document.NoticeAction = server.LeftStopped ? new NoticeAction(WebWords.StartItAgain.Shown, () => StartAgain(place)) : null;
+            document.Notice = Notice(Language.ForPath(document.Path), problem);
+            document.NoticeAction = server.LeftStopped ? new NoticeAction(WebWords.StartItAgain, () => StartAgain(place)) : null;
             return;
         }
         List<string> tools = [];
@@ -422,15 +422,15 @@ public sealed class WebLanguages : IAsyncDisposable
         string install = $"{NodeProjects.ProgramOf(ManagerOf(where))} install";
         if (installing.Contains(where))
         {
-            document.Notice = WebWords.RunningInstall(install, Shown(where)).Shown;
+            document.Notice = WebWords.RunningInstall(install, Shown(where));
             document.NoticeAction = null;
             return;
         }
         string holder = YarnPnp.ManifestFor(where) is null ? "node_modules" : YarnPnp.ManifestName;
         document.Notice = (tools.Count == 1
             ? WebWords.ToolNotInstalled(tools[0], Shown(manifest), packages[0], holder)
-            : WebWords.ToolsNotInstalled(Plural.Listed(Words.Names(tools)), Shown(manifest), Plural.Listed(Words.Names(packages)), holder)).Shown;
-        document.NoticeAction = new NoticeAction(WebWords.RunInstall(install).Shown, () => IdeErrors.Observe(InstallAsync(where)));
+            : WebWords.ToolsNotInstalled(Plural.Listed(Words.Names(tools)), Shown(manifest), Plural.Listed(Words.Names(packages)), holder));
+        document.NoticeAction = new NoticeAction(WebWords.RunInstall(install), () => IdeErrors.Observe(InstallAsync(where)));
     }
 
     /// <summary>The package manager that installs a package's folder, as its lockfile or packageManager field says.</summary>

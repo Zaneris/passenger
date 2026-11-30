@@ -1,4 +1,5 @@
 using System.Text;
+using Passenger.App.Editors;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -311,7 +312,7 @@ public sealed class GeneratedCode
             }
             else if (open.Contains(followed[i]))
             {
-                followed[i].Notice = Refusals.GeneratedNoLonger(followed[i].Name).Shown;
+                followed[i].Notice = Refusals.GeneratedNoLonger(followed[i].Name);
             }
         }
     }
@@ -377,9 +378,9 @@ public sealed class GeneratedCode
     }
 
     /// <summary>What a copy's banner says beside its origin: the generator and project it comes from while it is followed.</summary>
-    private string NoticeOf(OpenDocument document) => sources.TryGetValue(document.Path, out Source? source)
-        ? $"Made by {Maker(source)}"
-        : "Copied in an earlier run and followed no longer: shown as its generator made it then";
+    private Words NoticeOf(OpenDocument document) => sources.TryGetValue(document.Path, out Source? source)
+        ? EditorWords.MadeByGenerator(TypeNames.Short(source.Generator), source.Asked.ProjectName ?? string.Empty)
+        : EditorWords.CopiedEarlier;
 
     /// <summary>A copy's generator by its type's own name, and its project.</summary>
     private static string Maker(Source source) => $"{TypeNames.Short(source.Generator)} for {source.Asked.ProjectName}";
