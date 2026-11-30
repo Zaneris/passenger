@@ -615,7 +615,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// folder's C# where its C# and XAML use it.</summary>
     private async Task XamlUsages(XamlDocument xaml, int offset, bool inPopup)
     {
-        if (await ExpressionUsagesAsync(xaml, offset, inPopup))
+        if (await ExpressionUsagesAsync(xaml, offset, inPopup) || await CodeUsagesAsync(xaml, offset, inPopup))
         {
             return;
         }
@@ -735,7 +735,8 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return [];
         }
-        return [.. (await xaml.UsesAsync(projects, symbol)).Concat(await xaml.ExpressionUsesAsync(projects, symbol, id)).SelectMany(file =>
+        return [.. (await xaml.UsesAsync(projects, symbol)).Concat(await xaml.ExpressionUsesAsync(projects, symbol, id)).Concat(await xaml.CodeBlockUsesAsync(projects, symbol, id))
+            .SelectMany(file =>
         {
             ServerLines lines = ServerLines.Of(file.Text);
             string uri = DocumentUris.FromPath(file.Path);
@@ -775,7 +776,10 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return ([], unfollowed);
         }
-        return ([.. files.Concat(reads).GroupBy(f => f.Path, PathNames.Comparer).Select(file =>
+        // An x:Code block's uses and declaration are C#'s own names, renamed as written.
+        IEnumerable<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> blocks = (await xaml.CodeBlockUsesAsync(projects, symbol, id, Texts))
+            .Select(f => (f.Path, f.Text, (IReadOnlyList<TextEdit>)[.. f.Uses.Select(u => new TextEdit(u.Start, u.Length, name))]));
+        return ([.. files.Concat(reads).Concat(blocks).GroupBy(f => f.Path, PathNames.Comparer).Select(file =>
         {
             ServerLines lines = ServerLines.Of(file.First().Text);
             IEnumerable<TextEdit> edits = file.SelectMany(f => f.Edits).DistinctBy(e => e.Start);
@@ -921,6 +925,13 @@ internal sealed partial class XamlAssist : LanguageAssist
             actions.AskRename(xaml.Document, context.WordStart(caret), read, async (_, name, patience) => declared is not null
                 ? await actions.RenameDeclaredAsync(declared, read, name, actions.RenameSettings.RenameFiles, patience)
                 : await XamlRenameAsync(xaml.Document.Path, read, name, patience) ?? RefactorOutcome.Refused(Unread(xaml.Document.Path)));
+            return;
+        }
+        if (await CodeRenamedAsync(xaml, caret) is ({ } coded, var declaring))
+        {
+            actions.AskRename(xaml.Document, context.WordStart(caret), coded, async (at, name, patience) => declaring is not null
+                ? await actions.RenameDeclaredAsync(declaring, coded, name, actions.RenameSettings.RenameFiles, patience)
+                : await CodeRenameAsync(xaml, at.Offset, coded, name));
             return;
         }
         if (await XamlSymbolAt(xaml, caret, XamlRenamesWhat) is not { } found)

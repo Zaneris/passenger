@@ -166,7 +166,7 @@ public sealed class MauiExpressionUses : IExtensionWorkspaceMessageHandler<MauiU
     }
 
     /// <summary>Whether a symbol, a method made from a generic or extension one, or a type's constructor is the one asked.</summary>
-    private static bool Named(ISymbol symbol, string id) =>
+    internal static bool Named(ISymbol symbol, string id) =>
         symbol.OriginalDefinition.GetDocumentationCommentId() == id
         || (symbol is IMethodSymbol { ReducedFrom: { } reduced } && reduced.OriginalDefinition.GetDocumentationCommentId() == id)
         || (symbol is IMethodSymbol { MethodKind: MethodKind.Constructor } made && made.ContainingType.OriginalDefinition.GetDocumentationCommentId() == id);

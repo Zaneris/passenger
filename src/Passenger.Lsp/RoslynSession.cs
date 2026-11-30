@@ -578,6 +578,24 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             ? (await ExtensionAsync<Roslyn.Extension.MauiHover>(Roslyn.Extension.Handlers.XamlCodeHover, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel).ConfigureAwait(false)).Markdown
             : null;
 
+    /// <summary>Where a XAML page's x:Code names a C# symbol, by its documentation id, as offsets of the file, and with
+    /// <paramref name="elsewhere"/> where the solution's own files name it (Passenger's extension's
+    /// <see cref="Roslyn.Extension.XamlCodeUses"/>); null when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.XamlCodeUsesFound?> XamlCodeUsesAsync(string path, Roslyn.Extension.XamlCode code, string id, bool elsewhere = false,
+        CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeUsesFound>(Roslyn.Extension.Handlers.XamlCodeUses, new Roslyn.Extension.XamlCodeUsesAsked(path, code, id, elsewhere), cancel).ConfigureAwait(false)
+            : null;
+
+    /// <summary>The symbol at a place in a XAML page's x:Code renamed to <paramref name="name"/>: its edits in the x:Code and in
+    /// the solution's files (Passenger's extension's <see cref="Roslyn.Extension.XamlCodeRename"/>); null when the server has
+    /// no extension to ask.</summary>
+    public async Task<Roslyn.Extension.XamlCodeRenamed?> XamlCodeRenameAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, string name, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.XamlCodeRenamed>(Roslyn.Extension.Handlers.XamlCodeRename,
+                new Roslyn.Extension.XamlCodeRenameAsked(new Roslyn.Extension.XamlCodeAsked(path, text, code, at), name), cancel).ConfigureAwait(false)
+            : null;
+
     /// <summary>The problems C# finds in a XAML page's x:Code, and its colours (Passenger's extension's <see cref="Roslyn.Extension.XamlCodeChecks"/>);
     /// null when the server has no extension to ask.</summary>
     public async Task<Roslyn.Extension.XamlCodeChecksFound?> XamlCodeChecksAsync(string path, Roslyn.Extension.XamlCode code, CancellationToken cancel = default) =>

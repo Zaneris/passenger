@@ -896,6 +896,67 @@ public sealed class XamlService : IDisposable
         return found;
     }
 
+    /// <summary>Where the x:Code of the XAML of the projects that can use a C# symbol names it, its declarations there among
+    /// them, as the language server reads each page's blocks in its class: the files whose blocks write one of the symbol's
+    /// names, asked of the server a file at a time, each open file's in the text <paramref name="texts"/> gives (a rename's
+    /// request's), else as the editor has it now. None with no server loaded.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> CodeBlockUsesAsync(IEnumerable<string> projectFiles,
+        CodeSymbol symbol, string id, Func<string, TextSnapshot?>? texts = null)
+    {
+        if (Server?.Invoke() is not { IsLoaded: true } server)
+        {
+            return [];
+        }
+        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol);
+        Func<string, TextSnapshot?> open = texts ?? OpenSnapshots();
+        List<(string Path, TextSnapshot Text, Roslyn.Extension.XamlCode Code)> written = await BackgroundWork.Run(() => BlocksNaming(read, symbol, open));
+        List<(string, TextSnapshot, IReadOnlyList<TextRange>)> found = [];
+        foreach ((string path, TextSnapshot text, Roslyn.Extension.XamlCode code) in written)
+        {
+            IReadOnlyList<Roslyn.Extension.XamlCodeEdit>? uses;
+            try
+            {
+                uses = (await server.XamlCodeUsesAsync(path, code, id))?.Uses;
+            }
+            catch (Passenger.Lsp.LanguageServerFailed)
+            {
+                continue;
+            }
+            if (uses is { Count: > 0 })
+            {
+                found.Add((path, text, [.. uses.Select(u => TextRange.FromBounds(u.Start, u.End))]));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Each XAML file of the projects whose x:Code writes one of a symbol's names, with its blocks as the extension
+    /// is asked of them.</summary>
+    private static List<(string Path, TextSnapshot Text, Roslyn.Extension.XamlCode Code)> BlocksNaming(IReadOnlyList<XamlProject> read, CodeSymbol symbol,
+        Func<string, TextSnapshot?> open)
+    {
+        List<(string, TextSnapshot, Roslyn.Extension.XamlCode)> found = [];
+        HashSet<string> seen = new(PathNames.Comparer);
+        foreach (XamlProject project in read)
+        {
+            IReadOnlyList<string> names = symbol.NamesIn(project.Types);
+            foreach (string path in project.Files.Keys.Order(StringComparer.Ordinal))
+            {
+                if (!seen.Add(path) || (open(path) ?? EditorArea.Read(path)) is not { } text || !text.ToString().Contains(":Code", StringComparison.Ordinal)
+                    || !names.Any(n => text.ToString().Contains(n, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+                if (CSharp.XamlAssist.Asked(XamlDocument.Read(path, text.ToString(), project, null)) is { } code
+                    && code.Blocks.Any(b => names.Any(n => b.Code.Contains(n, StringComparison.Ordinal))))
+                {
+                    found.Add((path, text, code));
+                }
+            }
+        }
+        return found;
+    }
+
     /// <summary>Each XAML file of the projects reading expressions whose expressions write one of a symbol's names, with those.</summary>
     private static List<(string Path, TextSnapshot Text, IReadOnlyList<XamlExpression> Expressions)> ExpressionsNaming(IReadOnlyList<XamlProject> read, CodeSymbol symbol,
         Func<string, TextSnapshot?> open)

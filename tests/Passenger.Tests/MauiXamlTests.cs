@@ -60,7 +60,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.Prefixed_types_attached_properties_and_char_arguments_read_as_mauis_generator_writes_them_and_find_usages_from_csharp_lists_expressions());
         Flow.StepApart("hover in a C# expression shows the card of the element or member a name reads", () => new MauiXamlTests(app),
             t => t.Hover_in_a_csharp_expression_shows_the_card_of_the_element_or_member_a_name_reads());
-        Flow.StepApart("an x:Code block's C# completes the page's members, is checked where it is written, coloured and carded as C# and leads to its declarations", () => new MauiXamlTests(app),
+        Flow.StepApart("an x:Code block's C# completes the page's members, is checked where it is written, coloured and carded as C#, leads to its declarations and finds and renames with them", () => new MauiXamlTests(app),
             t => t.An_x_code_blocks_csharp_completes_the_pages_members_is_checked_where_it_is_written_and_leads_to_its_declarations());
         Flow.StepApart("from the code-behind an element's field goes to the element, and its usages list the element and the expressions reading it", () => new MauiXamlTests(app),
             t => t.From_the_code_behind_an_elements_field_goes_to_the_element_and_its_usages_list_the_element_and_the_expressions_reading_it());
@@ -366,8 +366,9 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
 
     /// <summary>An x:Code block's C#, which the page's compiler puts in its class, served as C# at its places in the XAML:
     /// completion offers the page's members, a member it names that is not there, a using of no namespace and a method it
-    /// declares twice are marked where they are written, its names coloured and the hover card of a method it calls C#'s, and
-    /// Go to Declaration leads to a method the block declares, in the block, and to a field of the code-behind's.</summary>
+    /// declares twice are marked where they are written, its names coloured and the hover card of a method it calls C#'s,
+    /// Go to Declaration leads to a method the block declares, in the block, and to a field of the code-behind's, whose
+    /// usages list the block's and whose rename renames it; a method the block declares renames from it, call and all.</summary>
     private void An_x_code_blocks_csharp_completes_the_pages_members_is_checked_where_it_is_written_and_leads_to_its_declarations()
     {
         MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
@@ -425,6 +426,24 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.Settle();
         Assert.True(window.EditorArea.Active?.Name == "MainPage.xaml.cs" && CaretLine(window.EditorArea.CodeEditor).Contains("int |count", StringComparison.Ordinal),
             $"Go to Declaration from the code-behind's field went to {window.EditorArea.Active?.Name}: {CaretLine(window.EditorArea.CodeEditor)}");
+
+        IReadOnlyList<string> fieldUses = FoundUsages(window);
+        Assert.True(fieldUses.Any(u => u.StartsWith("MainPage.xaml:", StringComparison.Ordinal) && u.Contains("count * 2", StringComparison.Ordinal)),
+            $"Find Usages of the code-behind's field does not list the x:Code's use: {string.Join("; ", fieldUses)}");
+        RenameInCode(window, "int cou", "clicks");
+        Ui.WaitFor(() => document.Text.Snapshot.ToString().Contains("=> clicks * 2 +", StringComparison.Ordinal),
+            () => $"the x:Code's use of the code-behind's field renamed with it: {document.Text.Snapshot}");
+
+        window.OpenFile(app.PathOf("MainPage.xaml"));
+        Ui.Settle();
+        RenameInCode(window, "private string Sho", "Yell");
+        Ui.WaitFor(() => document.Text.Snapshot.ToString() is { } renamed && renamed.Contains("private string Yell() =>", StringComparison.Ordinal)
+            && renamed.Contains("+ Yell().Length", StringComparison.Ordinal) && !renamed.Contains("Shout", StringComparison.Ordinal),
+            () => $"the x:Code's own method renamed from the block where it declares and calls it: {document.Text.Snapshot}");
+        Ui.PlaceAfter(editor, "private string Ye");
+        IReadOnlyList<string> methodUses = FoundUsages(window);
+        Assert.True(methodUses.Any(u => u.StartsWith("MainPage.xaml:", StringComparison.Ordinal) && u.Contains("+ Yell().Length", StringComparison.Ordinal)),
+            $"Find Usages of the x:Code's own method does not list its call in the block: {string.Join("; ", methodUses)}");
         window.Close();
     }
 

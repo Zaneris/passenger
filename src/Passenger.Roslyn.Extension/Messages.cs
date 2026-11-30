@@ -64,6 +64,8 @@ public static class Handlers
     public const string XamlCodeSymbol = "Passenger.Roslyn.Extension.XamlCodeSymbol";
     public const string XamlCodeChecks = "Passenger.Roslyn.Extension.XamlCodeChecks";
     public const string XamlCodeHover = "Passenger.Roslyn.Extension.XamlCodeHover";
+    public const string XamlCodeUses = "Passenger.Roslyn.Extension.XamlCodeUses";
+    public const string XamlCodeRename = "Passenger.Roslyn.Extension.XamlCodeRename";
     public const string CompletionCall = "Passenger.Roslyn.Extension.CompletionCall";
     public const string StepBindings = "Passenger.Roslyn.Extension.StepBindings";
     public const string EditorConfigKeys = "Passenger.Roslyn.Extension.EditorConfigKeys";
@@ -92,7 +94,8 @@ public static class Handlers
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
-        MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover,
+        MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
+        XamlCodeRename,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection,
     ];
@@ -467,6 +470,44 @@ public sealed record XamlCodeAsked(
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("code")] XamlCode Code,
     [property: JsonPropertyName("at")] int At);
+
+/// <summary>A XAML file's x:Code, in which the uses of a C# symbol, by its documentation id, are asked for, and with
+/// <paramref name="Elsewhere"/> those in the solution's own files too.</summary>
+public sealed record XamlCodeUsesAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("code")] XamlCode Code,
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("elsewhere")] bool Elsewhere = false);
+
+/// <summary>Where a XAML file's x:Code names the symbol asked of, its declarations there among them: each name's span,
+/// offsets of the file; and, where asked, where the solution's own files name it (<paramref name="Elsewhere"/>).</summary>
+public sealed record XamlCodeUsesFound(
+    [property: JsonPropertyName("uses")] IReadOnlyList<XamlCodeEdit> Uses,
+    [property: JsonPropertyName("elsewhere")] IReadOnlyList<CodePlace>? Elsewhere = null);
+
+/// <summary>A span of a file of the solution's own, in the server's lines.</summary>
+public sealed record CodePlace(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("start")] Place Start,
+    [property: JsonPropertyName("end")] Place End);
+
+/// <summary>The symbol at a place in a XAML file's x:Code (<paramref name="Asked"/>), to be renamed to <paramref name="Name"/>.</summary>
+public sealed record XamlCodeRenameAsked(
+    [property: JsonPropertyName("asked")] XamlCodeAsked Asked,
+    [property: JsonPropertyName("name")] string Name);
+
+/// <summary>A rename at a place in a XAML file's x:Code: its edits in the file's x:Code (<paramref name="Written"/>) and in
+/// the solution's own files (<paramref name="Files"/>); none where no symbol of the solution's own is named there.</summary>
+public sealed record XamlCodeRenamed(
+    [property: JsonPropertyName("written")] IReadOnlyList<XamlCodeEdit> Written,
+    [property: JsonPropertyName("files")] IReadOnlyList<FileChange> Files);
+
+/// <summary>A stretch of a XAML file's x:Code from <paramref name="Start"/> to <paramref name="End"/> (offsets of the file),
+/// and what it is to be written as (empty for a use found).</summary>
+public sealed record XamlCodeEdit(
+    [property: JsonPropertyName("start")] int Start,
+    [property: JsonPropertyName("end")] int End,
+    [property: JsonPropertyName("text")] string Text);
 
 /// <summary>A XAML file's x:Code, whose C#'s problems are asked for.</summary>
 public sealed record XamlCodeChecked(
