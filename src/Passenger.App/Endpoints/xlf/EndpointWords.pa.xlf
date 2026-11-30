@@ -564,7 +564,7 @@
       </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
-        <target state="new">Remove</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਟਾਓ</target>
         <note>The tip of a table row's ×.</note>
       </trans-unit>
       <trans-unit id="OpenCommand">
