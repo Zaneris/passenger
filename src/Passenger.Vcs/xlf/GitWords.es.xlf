@@ -4,947 +4,947 @@
     <body>
       <trans-unit id="BinarySame">
         <source>{name} is binary, and as the last commit has it</source>
-        <target state="new">{name} is binary, and as the last commit has it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} es binario, y está como lo tiene la última confirmación</target>
         <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name; it is as the last commit has it.</note>
       </trans-unit>
       <trans-unit id="BinaryNew">
         <source>{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</source>
-        <target state="new">{name} is a new binary file of {bytes, plural, one {# byte} other {# bytes}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} es un archivo binario nuevo de {bytes, plural, one {# byte} many {# de bytes} other {# bytes}}</target>
         <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size; the last commit has none.</note>
       </trans-unit>
       <trans-unit id="BinaryDeleted">
         <source>{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</source>
-        <target state="new">{name}, a binary file of {bytes, plural, one {# byte} other {# bytes}} in the last commit, is deleted</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, un archivo binario de {bytes, plural, one {# byte} many {# de bytes} other {# bytes}} en la última confirmación, se eliminó</target>
         <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {bytes} its size in the last commit.</note>
       </trans-unit>
       <trans-unit id="BinaryDiffers">
         <source>Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</source>
-        <target state="new">Binary files differ: {name} is {now, plural, one {# byte} other {# bytes}} now and {before, plural, one {# byte} other {# bytes}} in the last commit</target>
+        <target state="translated" state-qualifier="leveraged-mt">Los archivos binarios son distintos: {name} ocupa ahora {now, plural, one {# byte} many {# de bytes} other {# bytes}} y {before, plural, one {# byte} many {# de bytes} other {# bytes}} en la última confirmación</target>
         <note>A binary file's change, as the status bar says it of the file shown; {name} the file's name, {now} and {before} its sizes.</note>
       </trans-unit>
       <trans-unit id="NotCommittedYet">
         <source>Not committed yet</source>
-        <target state="new">Not committed yet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aún sin confirmar</target>
         <note>What the authors above a stretch of code say where none of its lines is committed.</note>
       </trans-unit>
       <trans-unit id="AuthorAndOthers">
         <source>{author} +{others, number}</source>
-        <target state="new">{author} +{others, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{author} +{others, number}</target>
         <note>The authors above a stretch of code: the author of most of its lines, and how many others changed any ("Jane Doe +1").</note>
       </trans-unit>
       <trans-unit id="SubmoduleOwnChanges">
         <source>{name} is a submodule: its own {changes, select, both {modified and untracked files} modified {modified files} other {untracked files}} are committed in it, not here</source>
-        <target state="new">{name} is a submodule: its own {changes, select, both {modified and untracked files} modified {modified files} other {untracked files}} are committed in it, not here</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} es un submódulo: sus propios {changes, select, both {archivos modificados y sin seguimiento} modified {archivos modificados} other {archivos sin seguimiento}} se confirman en él, no aquí</target>
         <note>Why a change cannot be committed, as the Commit window's tip says it; {name} the submodule's name; {changes} which of its own files changed (both, modified, untracked).</note>
       </trans-unit>
       <trans-unit id="Unfiltered">
         <source>The folder is not trusted: {name} is stored through Git's {filter} filter, which runs only once the folder is trusted</source>
-        <target state="new">The folder is not trusted: {name} is stored through Git's {filter} filter, which runs only once the folder is trusted</target>
+        <target state="translated" state-qualifier="leveraged-mt">La carpeta no es de confianza: {name} se almacena mediante el filtro {filter} de Git, que solo se ejecuta cuando la carpeta es de confianza</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {name} the file's name, {filter} the filter's name (lfs).</note>
       </trans-unit>
       <trans-unit id="ModeNowExecutable">
         <source>File mode changed from 100644 to 100755: now executable</source>
-        <target state="new">File mode changed from 100644 to 100755: now executable</target>
+        <target state="translated" state-qualifier="leveraged-mt">El modo del archivo cambió de 100644 a 100755: ahora es ejecutable</target>
         <note>A file's mode change, as the status bar says it of the file shown.</note>
       </trans-unit>
       <trans-unit id="ModeNoLongerExecutable">
         <source>File mode changed from 100755 to 100644: no longer executable</source>
-        <target state="new">File mode changed from 100755 to 100644: no longer executable</target>
+        <target state="translated" state-qualifier="leveraged-mt">El modo del archivo cambió de 100755 a 100644: ya no es ejecutable</target>
         <note>A file's mode change, as the status bar says it of the file shown.</note>
       </trans-unit>
       <trans-unit id="ModeChanged">
         <source>File mode changed from {before} to {after}</source>
-        <target state="new">File mode changed from {before} to {after}</target>
+        <target state="translated" state-qualifier="leveraged-mt">El modo del archivo cambió de {before} a {after}</target>
         <note>A file's mode change, as the status bar says it of the file shown; {before} and {after} the modes as git writes them (100644).</note>
       </trans-unit>
       <trans-unit id="RepositoryRefused">
         <source>Git refuses this folder's repository: {why}</source>
-        <target state="new">Git refuses this folder's repository: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git rechaza el repositorio de esta carpeta: {why}</target>
         <note>Why the folder's Git repository is not read, as the window says it; {why} git's own words, on one line.</note>
       </trans-unit>
       <trans-unit id="IndexUnread">
         <source>git could not read the index</source>
-        <target state="new">git could not read the index</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no pudo leer el índice</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; git's index could not be listed.</note>
       </trans-unit>
       <trans-unit id="MergeCommitsWhole">
         <source>A merge commits whole files: choose whole files while it is under way</source>
-        <target state="new">A merge commits whole files: choose whole files while it is under way</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una combinación confirma archivos completos: elija archivos completos mientras está en curso</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; some of a file's lines were chosen while a merge is under way.</note>
       </trans-unit>
       <trans-unit id="ChangedSinceChosen">
         <source>{file} changed since its changes were chosen: stage them again</source>
-        <target state="new">{file} changed since its changes were chosen: stage them again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} cambió después de elegir sus cambios: vuelva a almacenarlos provisionalmente</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name.</note>
       </trans-unit>
       <trans-unit id="IndexNoTextStage">
         <source>Git's index has no text of {file}: stage it whole</source>
-        <target state="new">Git's index has no text of {file}: stage it whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">El índice de Git no tiene texto de {file}: almacénelo provisionalmente completo</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; staging some of its lines.</note>
       </trans-unit>
       <trans-unit id="IndexHoldsNoText">
         <source>Git's index holds {file} as no text: stage it whole</source>
-        <target state="new">Git's index holds {file} as no text: stage it whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">El índice de Git contiene {file} sin texto: almacénelo provisionalmente completo</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; staging some of its lines.</note>
       </trans-unit>
       <trans-unit id="IndexNoTextUnstage">
         <source>Git's index has no text of {file}: unstage it whole</source>
-        <target state="new">Git's index has no text of {file}: unstage it whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">El índice de Git no tiene texto de {file}: quítelo completo del almacenamiento provisional</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; unstaging some of its lines.</note>
       </trans-unit>
       <trans-unit id="CannotTakeOut">
         <source>Passenger can't take part of what Git's index holds of {file} out: unstage it whole</source>
-        <target state="new">Passenger can't take part of what Git's index holds of {file} out: unstage it whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger no puede sacar parte de lo que contiene el índice de Git de {file}: quítelo completo del almacenamiento provisional</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; unstaging some of its lines.</note>
       </trans-unit>
       <trans-unit id="MovedNoneInLastCommit">
         <source>The last commit has none of the moved files where they were</source>
-        <target state="new">The last commit has none of the moved files where they were</target>
+        <target state="translated" state-qualifier="leveraged-mt">La última confirmación no tiene ninguno de los archivos movidos donde estaban</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; committing files moved.</note>
       </trans-unit>
       <trans-unit id="ChangedSinceSelected">
         <source>{file} changed since its changes were selected; review its diff again</source>
-        <target state="new">{file} changed since its changes were selected; review its diff again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} cambió después de seleccionar sus cambios; revise de nuevo sus diferencias</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</note>
       </trans-unit>
       <trans-unit id="OnlyTextPartial">
         <source>Only regular text files support partial commits</source>
-        <target state="new">Only regular text files support partial commits</target>
+        <target state="translated" state-qualifier="leveraged-mt">Solo los archivos de texto normales admiten confirmaciones parciales</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; committing some of a file's lines.</note>
       </trans-unit>
       <trans-unit id="StagedCannotKeep">
         <source>{file} has staged changes Passenger can't keep beside the ones chosen: commit it whole, or unstage it first</source>
-        <target state="new">{file} has staged changes Passenger can't keep beside the ones chosen: commit it whole, or unstage it first</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} tiene cambios almacenados provisionalmente que Passenger no puede conservar junto a los elegidos: confírmelo completo, o quítelo antes del almacenamiento provisional</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</note>
       </trans-unit>
       <trans-unit id="DetachedNoBranch">
         <source>A detached head has no branch to push</source>
-        <target state="new">A detached head has no branch to push</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un HEAD desasociado no tiene ninguna rama que enviar</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; Push with no branch checked out.</note>
       </trans-unit>
       <trans-unit id="NoLocalChanges">
         <source>No local changes to save</source>
-        <target state="new">No local changes to save</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay cambios locales que guardar</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; Stash Changes with nothing changed.</note>
       </trans-unit>
       <trans-unit id="StashGone">
         <source>The stash "{stash}" is no longer in the list: it was popped or dropped since the list was read</source>
-        <target state="new">The stash "{stash}" is no longer in the list: it was popped or dropped since the list was read</target>
+        <target state="translated" state-qualifier="leveraged-mt">El stash "{stash}" ya no está en la lista: se aplicó y quitó, o se descartó, después de leer la lista</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {stash} the stash's message.</note>
       </trans-unit>
       <trans-unit id="SubmoduleLeft">
         <source>{name} was left as it is: a submodule's own changes are rolled back in it</source>
-        <target state="new">{name} was left as it is: a submodule's own changes are rolled back in it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se dejó como está: los cambios propios de un submódulo se revierten en él</target>
         <note>What Rollback left, as the status bar says it; {name} the submodule's name.</note>
       </trans-unit>
       <trans-unit id="SubmoduleLeftCheckedOut">
         <source>{name} was left checked out as it is: a submodule is checked out at the commit recorded only in a trusted folder</source>
-        <target state="new">{name} was left checked out as it is: a submodule is checked out at the commit recorded only in a trusted folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} se dejó como está en el checkout: un submódulo se extrae en la confirmación registrada solo en una carpeta de confianza</target>
         <note>What Rollback left, as the status bar says it; {name} the submodule's name.</note>
       </trans-unit>
       <trans-unit id="OutputUnread">
         <source>git's output could not be read: {why}</source>
-        <target state="new">git's output could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer la salida de git: {why}</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="NotInstalledWhy">
         <source>git is not installed: {why}</source>
-        <target state="new">git is not installed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no está instalado: {why}</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>git could not be started: {why}</source>
-        <target state="new">git could not be started: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo iniciar git: {why}</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="NotRunInGone">
         <source>git was not run in {folder}, which is not there</source>
-        <target state="new">git was not run in {folder}, which is not there</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no se ejecutó en {folder}, que no existe</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {folder} the folder, deleted.</note>
       </trans-unit>
       <trans-unit id="NotInstalledInstalls">
         <source>git is not installed: {command} installs it</source>
-        <target state="new">git is not installed: {command} installs it</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no está instalado: {command} lo instala</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; on macOS; {command} the command that installs it.</note>
       </trans-unit>
       <trans-unit id="NotInstalled">
         <source>git is not installed</source>
-        <target state="new">git is not installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no está instalado</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; no git found.</note>
       </trans-unit>
       <trans-unit id="FilterUnsaid">
         <source>The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</source>
-        <target state="new">The folder is not trusted, and git could not say which of the files it stores through a filter, which runs only once the folder is trusted</target>
+        <target state="translated" state-qualifier="leveraged-mt">La carpeta no es de confianza, y git no pudo indicar cuáles de los archivos almacena mediante un filtro, que solo se ejecuta cuando la carpeta es de confianza</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; in a folder not trusted.</note>
       </trans-unit>
       <trans-unit id="UntrustedManySubmodules">
         <source>git was not run: the folder is not trusted, and it has more than {most, plural, one {# submodule} other {# submodules}} checked out, whose configurations are each read first</source>
-        <target state="new">git was not run: the folder is not trusted, and it has more than {most, plural, one {# submodule} other {# submodules}} checked out, whose configurations are each read first</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no se ejecutó: la carpeta no es de confianza, y tiene más de {most, plural, one {# submódulo extraído} many {# de submódulos extraídos} other {# submódulos extraídos}}, cuyas configuraciones se leen primero una a una</target>
         <note>Why git was not run in a folder not trusted, as a sentence the window shows; {most} how many it reads at most.</note>
       </trans-unit>
       <trans-unit id="UntrustedSubmoduleTree">
         <source>git was not run: the folder is not trusted, and its submodule {repository} names its working tree at {named}</source>
-        <target state="new">git was not run: the folder is not trusted, and its submodule {repository} names its working tree at {named}</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no se ejecutó: la carpeta no es de confianza, y su submódulo {repository} designa su árbol de trabajo en {named}</target>
         <note>Why git was not run in a folder not trusted, as a sentence the window shows; {repository} the submodule's folder, {named} the folder its settings name.</note>
       </trans-unit>
       <trans-unit id="UntrustedOldGit">
         <source>git was not run: the folder is not trusted, and this git (one before 2.31) takes no settings from its environment, which keep the programs the repository names from running</source>
-        <target state="new">git was not run: the folder is not trusted, and this git (one before 2.31) takes no settings from its environment, which keep the programs the repository names from running</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no se ejecutó: la carpeta no es de confianza, y este git (anterior a 2.31) no toma ninguna configuración de su entorno, que es lo que impide que se ejecuten los programas que designa el repositorio</target>
         <note>Why git was not run in a folder not trusted, as a sentence the window shows; git is older than 2.31.</note>
       </trans-unit>
       <trans-unit id="UntrustedConfigUnread">
         <source>git was not run: the folder is not trusted, and the configuration of {repository} could not be read: {why}</source>
-        <target state="new">git was not run: the folder is not trusted, and the configuration of {repository} could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">git no se ejecutó: la carpeta no es de confianza, y no se pudo leer la configuración de {repository}: {why}</target>
         <note>Why git was not run in a folder not trusted, as a sentence the window shows; {repository} the repository's folder, {why} git's or the system's words.</note>
       </trans-unit>
       <trans-unit id="PlaceKey">
         <source>the key</source>
-        <target state="new">the key</target>
+        <target state="translated" state-qualifier="leveraged-mt">la clave</target>
         <note>What Git's question asks of, where it names no key: as "Passphrase for the key".</note>
       </trans-unit>
       <trans-unit id="PlaceRemote">
         <source>the remote</source>
-        <target state="new">the remote</target>
+        <target state="translated" state-qualifier="leveraged-mt">el remoto</target>
         <note>What Git's question asks of, where it names no address: as "Sign in to the remote".</note>
       </trans-unit>
       <trans-unit id="AsksLogin">
         <source>the login to {place}</source>
-        <target state="new">the login to {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">el inicio de sesión en {place}</target>
         <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</note>
       </trans-unit>
       <trans-unit id="AsksPasswordOf">
         <source>the password of {user} at {place}</source>
-        <target state="new">the password of {user} at {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">la contraseña de {user} en {place}</target>
         <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {user} the user, {place} the host.</note>
       </trans-unit>
       <trans-unit id="AsksPasswordFor">
         <source>the password for {place}</source>
-        <target state="new">the password for {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">la contraseña de {place}</target>
         <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</note>
       </trans-unit>
       <trans-unit id="AsksPassphrase">
         <source>the passphrase of key {place}</source>
-        <target state="new">the passphrase of key {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">la frase de contraseña de la clave {place}</target>
         <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the key's file or id.</note>
       </trans-unit>
       <trans-unit id="AsksTrust">
         <source>whether to trust {place}</source>
-        <target state="new">whether to trust {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">si se confía en {place}</target>
         <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {place} the host.</note>
       </trans-unit>
       <trans-unit id="AsksAnswer">
         <source>an answer to "{prompt}"</source>
-        <target state="new">an answer to "{prompt}"</target>
+        <target state="translated" state-qualifier="leveraged-mt">una respuesta a "{prompt}"</target>
         <note>What Git asks the person for, as a noun phrase a sentence names ("… was not given"); {prompt} git's own question.</note>
       </trans-unit>
       <trans-unit id="NotGiven">
         <source>{asks} was not given</source>
-        <target state="new">{asks} was not given</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se dio {asks}</target>
         <note>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com").</note>
       </trans-unit>
       <trans-unit id="NotGivenBeforeEnd">
         <source>{asks} was not given before git ended</source>
-        <target state="new">{asks} was not given before git ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se dio {asks} antes de que terminara git</target>
         <note>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com"); git ended first.</note>
       </trans-unit>
       <trans-unit id="NotGivenFolderClosed">
         <source>{asks} was not given: its folder was closed first</source>
-        <target state="new">{asks} was not given: its folder was closed first</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se dio {asks}: su carpeta se cerró antes</target>
         <note>Why Git's operation failed, as a sentence; {asks} what git asked for ("the login to github.com"); the window left the folder.</note>
       </trans-unit>
       <trans-unit id="WorktreeFolderGone">
         <source>its folder is gone</source>
-        <target state="new">its folder is gone</target>
+        <target state="translated" state-qualifier="leveraged-mt">su carpeta ya no existe</target>
         <note>Why a Git worktree cannot be opened, as a clause after its name ("… cannot be opened: …").</note>
       </trans-unit>
       <trans-unit id="KeyFromCommand">
         <source>the {kind} key {setting} gives</source>
-        <target state="new">the {kind} key {setting} gives</target>
+        <target state="translated" state-qualifier="leveraged-mt">la clave {kind} que da {setting}</target>
         <note>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (SSH), {setting} the git setting whose command gives it.</note>
       </trans-unit>
       <trans-unit id="NoKey">
         <source>no key</source>
-        <target state="new">no key</target>
+        <target state="translated" state-qualifier="leveraged-mt">ninguna clave</target>
         <note>The key commits are signed with, as the Commit window names it after "Sign with"; none is set.</note>
       </trans-unit>
       <trans-unit id="CommittersKey">
         <source>the committer's {kind} key</source>
-        <target state="new">the committer's {kind} key</target>
+        <target state="translated" state-qualifier="leveraged-mt">la clave {kind} del autor de la confirmación</target>
         <note>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (GPG, X.509); the committer's own.</note>
       </trans-unit>
       <trans-unit id="KeyNamed">
         <source>{kind} key {key}</source>
-        <target state="new">{kind} key {key}</target>
+        <target state="translated" state-qualifier="leveraged-mt">clave {kind} {key}</target>
         <note>The key commits are signed with, as the Commit window names it after "Sign with"; {kind} its format (GPG, SSH, X.509), {key} its file's name, comment or id.</note>
       </trans-unit>
       <trans-unit id="CommitSigningSetUp">
         <source>Commit Signing…</source>
-        <target state="new">Commit Signing…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma de confirmaciones…</target>
         <note>The Git menu's Commit Signing… action, which sets up how commits are signed, as a signing failure names it; as the action's title.</note>
       </trans-unit>
       <trans-unit id="NotSigned">
         <source>The commit was not signed: {why}</source>
-        <target state="new">The commit was not signed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">La confirmación no se firmó: {why}</target>
         <note>Why a commit was not made, as the Commit window says it; {why} why it was not signed.</note>
       </trans-unit>
       <trans-unit id="SignWrongPassphrase">
         <source>the passphrase given is not that of {key}. Commit again and give its passphrase</source>
-        <target state="new">the passphrase given is not that of {key}. Commit again and give its passphrase</target>
+        <target state="translated" state-qualifier="leveraged-mt">la frase de contraseña dada no es la de {key}. Vuelva a confirmar e indique su frase de contraseña</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key ("SSH key id_ed25519").</note>
       </trans-unit>
       <trans-unit id="SignKeyMissing">
         <source>{key} is not there ({setting}). Choose a key in {setUp}</source>
-        <target state="new">{key} is not there ({setting}). Choose a key in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} no existe ({setting}). Elija una clave en {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setting} the git setting naming it, {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignNoSshKey">
         <source>git signs with SSH, but no key is set to sign with. Choose one in {setUp}</source>
-        <target state="new">git signs with SSH, but no key is set to sign with. Choose one in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">git firma con SSH, pero no hay ninguna clave establecida con la que firmar. Elija una en {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignNoAgent">
         <source>{key} is to come from an SSH agent, and no agent holds it. Add it to the agent (ssh-add), or choose its file in {setUp}</source>
-        <target state="new">{key} is to come from an SSH agent, and no agent holds it. Add it to the agent (ssh-add), or choose its file in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} debe venir de un agente SSH, y ningún agente la contiene. Agréguela al agente (ssh-add), o elija su archivo en {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignNoGpgsm">
         <source>gpgsm, which signs with X.509 certificates, is not installed. Install GnuPG's gpgsm, or sign with SSH in {setUp}</source>
-        <target state="new">gpgsm, which signs with X.509 certificates, is not installed. Install GnuPG's gpgsm, or sign with SSH in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">gpgsm, que firma con certificados X.509, no está instalado. Instale gpgsm de GnuPG, o firme con SSH en {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignNoGpg">
         <source>gpg is not installed. Install GnuPG, or sign with SSH in {setUp}</source>
-        <target state="new">gpg is not installed. Install GnuPG, or sign with SSH in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">gpg no está instalado. Instale GnuPG, o firme con SSH en {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignProgramUnrun">
         <source>the program git signs with could not be run: {said}</source>
-        <target state="new">the program git signs with could not be run: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">no se pudo ejecutar el programa con el que firma git: {said}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {said} git's own words.</note>
       </trans-unit>
       <trans-unit id="SignNoSecretKey">
         <source>there is no secret key for {key}. Import it, or choose another in {setUp}</source>
-        <target state="new">there is no secret key for {key}. Import it, or choose another in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">no hay ninguna clave secreta para {key}. Impórtela, o elija otra en {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignPassphraseUnasked">
         <source>the passphrase of {key} could not be asked for. Commit again from Passenger, which asks for it</source>
-        <target state="new">the passphrase of {key} could not be asked for. Commit again from Passenger, which asks for it</target>
+        <target state="translated" state-qualifier="leveraged-mt">no se pudo pedir la frase de contraseña de {key}. Vuelva a confirmar desde Passenger, que la pide</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key.</note>
       </trans-unit>
       <trans-unit id="SignatureGood">
         <source>Good {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</source>
-        <target state="new">Good {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} válida{signed, select, true { de {signer}} other {}}{keyed, select, true {, clave {key}} other {}}</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); good, by a signer git trusts.</note>
       </trans-unit>
       <trans-unit id="SignatureSignerUnlisted">
         <source>Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: no allowed signers file lists its signer</source>
-        <target state="new">Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: no allowed signers file lists its signer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} sin comprobar{signed, select, true { de {signer}} other {}}{keyed, select, true {, clave {key}} other {}}: ningún archivo de firmantes permitidos incluye a su firmante</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); SSH, its signer not listed.</note>
       </trans-unit>
       <trans-unit id="SignatureKeyUntrusted">
         <source>Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key is not trusted</source>
-        <target state="new">Unverified {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key is not trusted</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} sin comprobar{signed, select, true { de {signer}} other {}}{keyed, select, true {, clave {key}} other {}}: la clave no es de confianza</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); GPG or X.509, its key not trusted.</note>
       </trans-unit>
       <trans-unit id="SignatureUncheckable">
         <source>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked</source>
-        <target state="new">Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} sin comprobar{keyed, select, true {, clave {key}} other {}}: no se puede comprobar</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it.</note>
       </trans-unit>
       <trans-unit id="SignatureUncheckableAs">
         <source>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked, as {why}</source>
-        <target state="new">Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked, as {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} sin comprobar{keyed, select, true {, clave {key}} other {}}: no se puede comprobar, ya que {why}</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it, {why} why (git's words, or that the key is not in the keyring).</note>
       </trans-unit>
       <trans-unit id="KeyNotInKeyring">
         <source>the key is not in the keyring</source>
-        <target state="new">the key is not in the keyring</target>
+        <target state="translated" state-qualifier="leveraged-mt">la clave no está en el conjunto de claves</target>
         <note>Why git cannot check a signature, as a clause after "it cannot be checked, as".</note>
       </trans-unit>
       <trans-unit id="SignatureBad">
         <source>Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the commit is not what was signed</source>
-        <target state="new">Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the commit is not what was signed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} no válida{signed, select, true { de {signer}} other {}}{keyed, select, true {, clave {key}} other {}}: la confirmación no es lo que se firmó</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); bad.</note>
       </trans-unit>
       <trans-unit id="SignatureExpired">
         <source>Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</source>
-        <target state="new">Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} expirada{signed, select, true { de {signer}} other {}}{keyed, select, true {, clave {key}} other {}}</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); expired.</note>
       </trans-unit>
       <trans-unit id="SignatureKeyExpired">
         <source>Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key has expired</source>
-        <target state="new">Expired {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key has expired</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} expirada{signed, select, true { de {signer}} other {}}{keyed, select, true {, clave {key}} other {}}: la clave expiró</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); made by an expired key.</note>
       </trans-unit>
       <trans-unit id="SignatureRevoked">
         <source>Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key was revoked</source>
-        <target state="new">Bad {kind} signature{signed, select, true { by {signer}} other {}}{keyed, select, true {, key {key}} other {}}: the key was revoked</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} no válida{signed, select, true { de {signer}} other {}}{keyed, select, true {, clave {key}} other {}}: la clave se revocó</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); made by a revoked key.</note>
       </trans-unit>
       <trans-unit id="SignatureUnchecked">
         <source>Unverified {kind} signature: git could not check it</source>
-        <target state="new">Unverified {kind} signature: git could not check it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} sin comprobar: git no pudo comprobarla</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git could not check it at all.</note>
       </trans-unit>
       <trans-unit id="SignatureUncheckedAs">
         <source>Unverified {kind} signature: git could not check it, as {why}</source>
-        <target state="new">Unverified {kind} signature: git could not check it, as {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Firma {kind} sin comprobar: git no pudo comprobarla, ya que {why}</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git could not check it at all, {why} git's words.</note>
       </trans-unit>
       <trans-unit id="RefNameEmpty">
         <source>{kind, select, branch {Name the branch} remote {Name the remote} other {Name the tag}}</source>
-        <target state="new">{kind, select, branch {Name the branch} remote {Name the remote} other {Name the tag}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {Indique el nombre de la rama} remote {Indique el nombre del remoto} other {Indique el nombre de la etiqueta}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag); nothing is typed.</note>
       </trans-unit>
       <trans-unit id="RefNameDash">
         <source>{kind, select, branch {A branch's name cannot begin with a dash} remote {A remote's name cannot begin with a dash} other {A tag's name cannot begin with a dash}}</source>
-        <target state="new">{kind, select, branch {A branch's name cannot begin with a dash} remote {A remote's name cannot begin with a dash} other {A tag's name cannot begin with a dash}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {El nombre de una rama no puede empezar con un guion} remote {El nombre de un remoto no puede empezar con un guion} other {El nombre de una etiqueta no puede empezar con un guion}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
       </trans-unit>
       <trans-unit id="BranchNamedHead">
         <source>A branch cannot be named HEAD</source>
-        <target state="new">A branch cannot be named HEAD</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una rama no puede llamarse HEAD</target>
         <note>Why git takes no branch of the name typed, as a dialog's refusal.</note>
       </trans-unit>
       <trans-unit id="RefNameControl">
         <source>{kind, select, branch {A branch's name cannot hold a control character} remote {A remote's name cannot hold a control character} other {A tag's name cannot hold a control character}}</source>
-        <target state="new">{kind, select, branch {A branch's name cannot hold a control character} remote {A remote's name cannot hold a control character} other {A tag's name cannot hold a control character}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {El nombre de una rama no puede contener un carácter de control} remote {El nombre de un remoto no puede contener un carácter de control} other {El nombre de una etiqueta no puede contener un carácter de control}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
       </trans-unit>
       <trans-unit id="RefNameSpace">
         <source>{kind, select, branch {A branch's name cannot hold a space} remote {A remote's name cannot hold a space} other {A tag's name cannot hold a space}}</source>
-        <target state="new">{kind, select, branch {A branch's name cannot hold a space} remote {A remote's name cannot hold a space} other {A tag's name cannot hold a space}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {El nombre de una rama no puede contener un espacio} remote {El nombre de un remoto no puede contener un espacio} other {El nombre de una etiqueta no puede contener un espacio}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
       </trans-unit>
       <trans-unit id="RefNameCharacter">
         <source>{kind, select, branch {A branch's name cannot hold {character}} remote {A remote's name cannot hold {character}} other {A tag's name cannot hold {character}}}</source>
-        <target state="new">{kind, select, branch {A branch's name cannot hold {character}} remote {A remote's name cannot hold {character}} other {A tag's name cannot hold {character}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {El nombre de una rama no puede contener {character}} remote {El nombre de un remoto no puede contener {character}} other {El nombre de una etiqueta no puede contener {character}}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag); {character} what it cannot hold (~, ^, :, ?, *, [, \, @{).</note>
       </trans-unit>
       <trans-unit id="RefNameTwoDots">
         <source>{kind, select, branch {A branch's name cannot hold two dots together} remote {A remote's name cannot hold two dots together} other {A tag's name cannot hold two dots together}}</source>
-        <target state="new">{kind, select, branch {A branch's name cannot hold two dots together} remote {A remote's name cannot hold two dots together} other {A tag's name cannot hold two dots together}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {El nombre de una rama no puede contener dos puntos seguidos} remote {El nombre de un remoto no puede contener dos puntos seguidos} other {El nombre de una etiqueta no puede contener dos puntos seguidos}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
       </trans-unit>
       <trans-unit id="RefNameSlash">
         <source>{kind, select, branch {A branch's name cannot begin or end with a slash, nor hold two together} remote {A remote's name cannot begin or end with a slash, nor hold two together} other {A tag's name cannot begin or end with a slash, nor hold two together}}</source>
-        <target state="new">{kind, select, branch {A branch's name cannot begin or end with a slash, nor hold two together} remote {A remote's name cannot begin or end with a slash, nor hold two together} other {A tag's name cannot begin or end with a slash, nor hold two together}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {El nombre de una rama no puede empezar ni terminar con una barra, ni contener dos seguidas} remote {El nombre de un remoto no puede empezar ni terminar con una barra, ni contener dos seguidas} other {El nombre de una etiqueta no puede empezar ni terminar con una barra, ni contener dos seguidas}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
       </trans-unit>
       <trans-unit id="RefNameEndDot">
         <source>{kind, select, branch {A branch's name cannot end with a dot} remote {A remote's name cannot end with a dot} other {A tag's name cannot end with a dot}}</source>
-        <target state="new">{kind, select, branch {A branch's name cannot end with a dot} remote {A remote's name cannot end with a dot} other {A tag's name cannot end with a dot}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {El nombre de una rama no puede terminar con un punto} remote {El nombre de un remoto no puede terminar con un punto} other {El nombre de una etiqueta no puede terminar con un punto}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
       </trans-unit>
       <trans-unit id="RefPartDot">
         <source>{kind, select, branch {No part of a branch's name between slashes can begin with a dot} remote {No part of a remote's name between slashes can begin with a dot} other {No part of a tag's name between slashes can begin with a dot}}</source>
-        <target state="new">{kind, select, branch {No part of a branch's name between slashes can begin with a dot} remote {No part of a remote's name between slashes can begin with a dot} other {No part of a tag's name between slashes can begin with a dot}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {Ninguna parte del nombre de una rama entre barras puede empezar con un punto} remote {Ninguna parte del nombre de un remoto entre barras puede empezar con un punto} other {Ninguna parte del nombre de una etiqueta entre barras puede empezar con un punto}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
       </trans-unit>
       <trans-unit id="RefPartLock">
         <source>{kind, select, branch {No part of a branch's name between slashes can end with .lock} remote {No part of a remote's name between slashes can end with .lock} other {No part of a tag's name between slashes can end with .lock}}</source>
-        <target state="new">{kind, select, branch {No part of a branch's name between slashes can end with .lock} remote {No part of a remote's name between slashes can end with .lock} other {No part of a tag's name between slashes can end with .lock}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {Ninguna parte del nombre de una rama entre barras puede terminar con .lock} remote {Ninguna parte del nombre de un remoto entre barras puede terminar con .lock} other {Ninguna parte del nombre de una etiqueta entre barras puede terminar con .lock}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag).</note>
       </trans-unit>
       <trans-unit id="RemoteNameTaken">
         <source>There is a remote named {name} already</source>
-        <target state="new">There is a remote named {name} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ya hay un remoto llamado {name}</target>
         <note>Why git takes no remote of the name typed, as the remote dialog's refusal; {name} the name.</note>
       </trans-unit>
       <trans-unit id="RemoteUrlEmpty">
         <source>Give the URL of the repository: an https:// or ssh:// address, git@host:path, or a folder</source>
-        <target state="new">Give the URL of the repository: an https:// or ssh:// address, git@host:path, or a folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indique la URL del repositorio: una dirección https:// o ssh://, git@host:ruta o una carpeta</target>
         <note>Why the remote dialog's URL is refused: none is typed.</note>
       </trans-unit>
       <trans-unit id="RemoteUrlSpace">
         <source>A URL cannot begin or end with a space</source>
-        <target state="new">A URL cannot begin or end with a space</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una URL no puede empezar ni terminar con un espacio</target>
         <note>Why the remote dialog's URL is refused.</note>
       </trans-unit>
       <trans-unit id="RemoteUrlControl">
         <source>A URL cannot hold a control character</source>
-        <target state="new">A URL cannot hold a control character</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una URL no puede contener un carácter de control</target>
         <note>Why the remote dialog's URL is refused.</note>
       </trans-unit>
       <trans-unit id="MergingInto">
         <source>Merging {theirs} into {ours}</source>
-        <target state="new">Merging {theirs} into {ours}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Combinando {theirs} en {ours}</target>
         <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch merged, {ours} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="RebasingStoppedEdit">
         <source>Rebasing {theirs} onto {ours}, stopped to edit {commit}</source>
-        <target state="new">Rebasing {theirs} onto {ours}, stopped to edit {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de {theirs} sobre {ours}, detenido para editar {commit}</target>
         <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash.</note>
       </trans-unit>
       <trans-unit id="RebasingStoppedBreak">
         <source>Rebasing {theirs} onto {ours}, stopped at a break</source>
-        <target state="new">Rebasing {theirs} onto {ours}, stopped at a break</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de {theirs} sobre {ours}, detenido en una pausa</target>
         <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto.</note>
       </trans-unit>
       <trans-unit id="RebasingStoppedExec">
         <source>Rebasing {theirs} onto {ours}, stopped after exec {command}</source>
-        <target state="new">Rebasing {theirs} onto {ours}, stopped after exec {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de {theirs} sobre {ours}, detenido después de exec {command}</target>
         <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {command} the step's command.</note>
       </trans-unit>
       <trans-unit id="RebasingOnto">
         <source>Rebasing {theirs} onto {ours}</source>
-        <target state="new">Rebasing {theirs} onto {ours}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de {theirs} sobre {ours}</target>
         <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto.</note>
       </trans-unit>
       <trans-unit id="RebasingStoppedAt">
         <source>Rebasing {theirs} onto {ours}, stopped at {commit}</source>
-        <target state="new">Rebasing {theirs} onto {ours}, stopped at {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de {theirs} sobre {ours}, detenido en {commit}</target>
         <note>What git is in the middle of, as the Commit window's banner says it; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash.</note>
       </trans-unit>
       <trans-unit id="CherryPicking">
         <source>Cherry-picking {commit}</source>
-        <target state="new">Cherry-picking {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo cherry-pick de {commit}</target>
         <note>What git is in the middle of, as the Commit window's banner says it; {commit} the commit's hash.</note>
       </trans-unit>
       <trans-unit id="Reverting">
         <source>Reverting {commit}</source>
-        <target state="new">Reverting {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Revirtiendo {commit}</target>
         <note>What git is in the middle of, as the Commit window's banner says it; {commit} the commit's hash.</note>
       </trans-unit>
       <trans-unit id="SidesMerge">
         <source>Merging branch {theirs} into branch {ours}</source>
-        <target state="new">Merging branch {theirs} into branch {ours}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Combinando la rama {theirs} en la rama {ours}</target>
         <note>What is under way, over the Conflicts dialog's list of files; {theirs} the branch merged, {ours} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="SideYoursBranch">
         <source>Your version, branch {ours}</source>
-        <target state="new">Your version, branch {ours}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Su versión, rama {ours}</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; {ours} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="SideChangesFromBranch">
         <source>Changes from branch {theirs}</source>
-        <target state="new">Changes from branch {theirs}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios de la rama {theirs}</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; {theirs} the branch merged.</note>
       </trans-unit>
       <trans-unit id="SidesRebase">
         <source>Rebasing branch {theirs} onto branch {ours}</source>
-        <target state="new">Rebasing branch {theirs} onto branch {ours}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de la rama {theirs} sobre la rama {ours}</target>
         <note>What is under way, over the Conflicts dialog's list of files; {theirs} the branch rebased, {ours} the one it goes onto.</note>
       </trans-unit>
       <trans-unit id="SidesRebaseStopped">
         <source>Rebasing branch {theirs} onto branch {ours}, stopped at {commit}</source>
-        <target state="new">Rebasing branch {theirs} onto branch {ours}, stopped at {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de la rama {theirs} sobre la rama {ours}, detenido en {commit}</target>
         <note>What is under way, over the Conflicts dialog's list of files; {theirs} the branch rebased, {ours} the one it goes onto, {commit} the commit's hash and subject.</note>
       </trans-unit>
       <trans-unit id="SideRebasing">
         <source>Rebasing {theirs}</source>
-        <target state="new">Rebasing {theirs}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de {theirs}</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; {theirs} the branch rebased.</note>
       </trans-unit>
       <trans-unit id="SideRebasingCommit">
         <source>Rebasing {commit} from {theirs}</source>
-        <target state="new">Rebasing {commit} from {theirs}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Haciendo rebase de {commit} de {theirs}</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit's hash, {theirs} the branch rebased.</note>
       </trans-unit>
       <trans-unit id="SideRebasedAndFrom">
         <source>Already rebased commits and commits from {ours}</source>
-        <target state="new">Already rebased commits and commits from {ours}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Confirmaciones a las que ya se hizo rebase y confirmaciones de {ours}</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; {ours} the branch rebased onto.</note>
       </trans-unit>
       <trans-unit id="SidesCherryPick">
         <source>Conflicts during cherry-picking commit {commit}</source>
-        <target state="new">Conflicts during cherry-picking commit {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conflictos durante el cherry-pick de la confirmación {commit}</target>
         <note>What is under way, over the Conflicts dialog's list of files; {commit} the commit's hash.</note>
       </trans-unit>
       <trans-unit id="SideLocalChanges">
         <source>Local Changes</source>
-        <target state="new">Local Changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios locales</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's, during a cherry-pick or a revert.</note>
       </trans-unit>
       <trans-unit id="SideFromCherryPick">
         <source>Changes from cherry-pick {commit}</source>
-        <target state="new">Changes from cherry-pick {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios del cherry-pick {commit}</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit's hash.</note>
       </trans-unit>
       <trans-unit id="SidesRevert">
         <source>Conflicts during revert of commit {commit}</source>
-        <target state="new">Conflicts during revert of commit {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conflictos durante la reversión de la confirmación {commit}</target>
         <note>What is under way, over the Conflicts dialog's list of files; {commit} the commit's hash.</note>
       </trans-unit>
       <trans-unit id="SideChangesFrom">
         <source>Changes from {commit}</source>
-        <target state="new">Changes from {commit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios de {commit}</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; {commit} the commit reverted, by its hash.</note>
       </trans-unit>
       <trans-unit id="SidesUnstash">
         <source>Conflicts during unstashing {stash}</source>
-        <target state="new">Conflicts during unstashing {stash}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conflictos al aplicar el stash {stash}</target>
         <note>What is under way, over the Conflicts dialog's list of files; {stash} the stash.</note>
       </trans-unit>
       <trans-unit id="SideLocalChangesUnstash">
         <source>Local changes</source>
-        <target state="new">Local changes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios locales</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's, during an unstash.</note>
       </trans-unit>
       <trans-unit id="SideFromStash">
         <source>Changes from stash</source>
-        <target state="new">Changes from stash</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios del stash</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; the stash's.</note>
       </trans-unit>
       <trans-unit id="SidesConflicts">
         <source>The following files have conflicts:</source>
-        <target state="new">The following files have conflicts:</target>
+        <target state="translated" state-qualifier="leveraged-mt">Los siguientes archivos tienen conflictos:</target>
         <note>What is under way, over the Conflicts dialog's list of files; nothing named is under way.</note>
       </trans-unit>
       <trans-unit id="SideYourVersion">
         <source>Your version</source>
-        <target state="new">Your version</target>
+        <target state="translated" state-qualifier="leveraged-mt">Su versión</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; the working tree's.</note>
       </trans-unit>
       <trans-unit id="SideTheirVersion">
         <source>Their version</source>
-        <target state="new">Their version</target>
+        <target state="translated" state-qualifier="leveraged-mt">Su versión entrante</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; the side brought in.</note>
       </trans-unit>
       <trans-unit id="ColumnYours">
         <source>Yours</source>
-        <target state="new">Yours</target>
+        <target state="translated" state-qualifier="leveraged-mt">Suya</target>
         <note>The Conflicts dialog's column of your side.</note>
       </trans-unit>
       <trans-unit id="ColumnYoursOf">
         <source>Yours ({branch})</source>
-        <target state="new">Yours ({branch})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Suya ({branch})</target>
         <note>The Conflicts dialog's column of your side; {branch} its branch.</note>
       </trans-unit>
       <trans-unit id="ColumnTheirs">
         <source>Theirs</source>
-        <target state="new">Theirs</target>
+        <target state="translated" state-qualifier="leveraged-mt">Entrante</target>
         <note>The Conflicts dialog's column of the side brought in.</note>
       </trans-unit>
       <trans-unit id="ColumnTheirsOf">
         <source>Theirs ({branch})</source>
-        <target state="new">Theirs ({branch})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Entrante ({branch})</target>
         <note>The Conflicts dialog's column of the side brought in; {branch} its branch.</note>
       </trans-unit>
       <trans-unit id="RebaseFoldsFirst">
         <source>{commit} cannot be {command, select, squash {squashed} other {fixed up}}: no commit kept comes before it to fold it into</source>
-        <target state="new">{commit} cannot be {command, select, squash {squashed} other {fixed up}}: no commit kept comes before it to fold it into</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se puede {command, select, squash {hacer squash de} other {hacer fixup de}} {commit}: ninguna confirmación conservada va antes para incorporarla</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit's hash, {command} squash or fixup.</note>
       </trans-unit>
       <trans-unit id="RebaseNeedsMessage">
         <source>The commit made of {commit} needs a message</source>
-        <target state="new">The commit made of {commit} needs a message</target>
+        <target state="translated" state-qualifier="leveraged-mt">La confirmación creada a partir de {commit} necesita un mensaje</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the first commit folded into it, by its hash.</note>
       </trans-unit>
       <trans-unit id="RebaseNothingChanges">
         <source>Nothing changes yet: move a commit, or choose another action for one</source>
-        <target state="new">Nothing changes yet: move a commit, or choose another action for one</target>
+        <target state="translated" state-qualifier="leveraged-mt">Todavía no cambia nada: mueva una confirmación, o elija otra acción para una</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; nothing is changed.</note>
       </trans-unit>
       <trans-unit id="RebaseNoCommit">
         <source>{commit} is no commit here</source>
-        <target state="new">{commit} is no commit here</target>
+        <target state="translated" state-qualifier="leveraged-mt">{commit} no es ninguna confirmación de aquí</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, by its hash.</note>
       </trans-unit>
       <trans-unit id="RebaseNotInHistory">
         <source>{commit} is not in the history of {branch}, which a rebase rewrites</source>
-        <target state="new">{commit} is not in the history of {branch}, which a rebase rewrites</target>
+        <target state="translated" state-qualifier="leveraged-mt">{commit} no está en el historial de {branch}, que reescribe un rebase</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, {branch} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="RebaseHoldsMerge">
         <source>The commits from {commit} hold a merge, {merge}, which a rebase of commits one by one leaves out</source>
-        <target state="new">The commits from {commit} hold a merge, {merge}, which a rebase of commits one by one leaves out</target>
+        <target state="translated" state-qualifier="leveraged-mt">Las confirmaciones desde {commit} contienen una combinación, {merge}, que un rebase de confirmaciones una a una omite</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit chosen, {merge} the merge commit, by their hashes.</note>
       </trans-unit>
       <trans-unit id="RebaseMovedSince">
         <source>The branch moved since the rebase was planned, so it did not run: plan it again</source>
-        <target state="new">The branch moved since the rebase was planned, so it did not run: plan it again</target>
+        <target state="translated" state-qualifier="leveraged-mt">La rama cambió desde que se planeó el rebase, así que no se ejecutó: vuelva a planearlo</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; the branch changed after the dialog read it.</note>
       </trans-unit>
       <trans-unit id="RebaseNoTwin">
         <source>Git made no commit of {commit} under its new message</source>
-        <target state="new">Git made no commit of {commit} under its new message</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git no creó ninguna confirmación de {commit} con su nuevo mensaje</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {commit} the commit reworded, by its hash.</note>
       </trans-unit>
       <trans-unit id="RebaseStepsUnwritten">
         <source>The rebase's steps could not be written: {why}</source>
-        <target state="new">The rebase's steps could not be written: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudieron escribir los pasos del rebase: {why}</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="DriverBash">
         <source>Bash and POSIX shell</source>
-        <target state="new">Bash and POSIX shell</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bash y shell POSIX</target>
         <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
       </trans-unit>
       <trans-unit id="DriverBibtex">
         <source>BibTeX references</source>
-        <target state="new">BibTeX references</target>
+        <target state="translated" state-qualifier="leveraged-mt">referencias de BibTeX</target>
         <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
       </trans-unit>
       <trans-unit id="DriverCpp">
         <source>C and C++</source>
-        <target state="new">C and C++</target>
+        <target state="translated" state-qualifier="leveraged-mt">C y C++</target>
         <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
       </trans-unit>
       <trans-unit id="DriverDevicetree">
         <source>devicetree sources</source>
-        <target state="new">devicetree sources</target>
+        <target state="translated" state-qualifier="leveraged-mt">fuentes de devicetree</target>
         <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
       </trans-unit>
       <trans-unit id="DriverFountain">
         <source>Fountain screenplays</source>
-        <target state="new">Fountain screenplays</target>
+        <target state="translated" state-qualifier="leveraged-mt">guiones de Fountain</target>
         <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
       </trans-unit>
       <trans-unit id="DriverHtml">
         <source>HTML and XHTML</source>
-        <target state="new">HTML and XHTML</target>
+        <target state="translated" state-qualifier="leveraged-mt">HTML y XHTML</target>
         <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
       </trans-unit>
       <trans-unit id="DriverMatlab">
         <source>MATLAB and Octave</source>
-        <target state="new">MATLAB and Octave</target>
+        <target state="translated" state-qualifier="leveraged-mt">MATLAB y Octave</target>
         <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
       </trans-unit>
       <trans-unit id="DriverPascal">
         <source>Pascal and Delphi</source>
-        <target state="new">Pascal and Delphi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pascal y Delphi</target>
         <note>The files a diff driver git has built in finds functions and sections in, as completion says it after diff= in a .gitattributes.</note>
       </trans-unit>
       <trans-unit id="MergeText">
         <source>a three-way merge of lines, conflicts marked in the file</source>
-        <target state="new">a three-way merge of lines, conflicts marked in the file</target>
+        <target state="translated" state-qualifier="leveraged-mt">una combinación de líneas a tres bandas, con los conflictos marcados en el archivo</target>
         <note>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (text)</note>
       </trans-unit>
       <trans-unit id="MergeBinary">
         <source>the branch's own version kept, the merge marked a conflict</source>
-        <target state="new">the branch's own version kept, the merge marked a conflict</target>
+        <target state="translated" state-qualifier="leveraged-mt">se conserva la versión propia de la rama, y la combinación se marca como conflicto</target>
         <note>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (binary)</note>
       </trans-unit>
       <trans-unit id="MergeUnion">
         <source>both sides' lines kept, no conflict marked</source>
-        <target state="new">both sides' lines kept, no conflict marked</target>
+        <target state="translated" state-qualifier="leveraged-mt">se conservan las líneas de ambos lados, sin marcar ningún conflicto</target>
         <note>What a merge driver git has built in does, as completion says it after merge= in a .gitattributes. (union)</note>
       </trans-unit>
       <trans-unit id="AttrText">
         <source>Whether Git keeps the file's line breaks as LF in the repository: set, it does; unset, never; auto, where Git takes the file for text.</source>
-        <target state="new">Whether Git keeps the file's line breaks as LF in the repository: set, it does; unset, never; auto, where Git takes the file for text.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Si Git guarda los saltos de línea del archivo como LF en el repositorio: con set, sí; con unset, nunca; con auto, donde Git considera que el archivo es texto.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (text); set, unset and auto are written as in the file.</note>
       </trans-unit>
       <trans-unit id="TextAuto">
         <source>Git decides by the file's content whether it is text</source>
-        <target state="new">Git decides by the file's content whether it is text</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git decide por el contenido del archivo si es texto</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; text=auto.</note>
       </trans-unit>
       <trans-unit id="AttrEol">
         <source>The line break Git writes the file with in the working tree; the file is text.</source>
-        <target state="new">The line break Git writes the file with in the working tree; the file is text.</target>
+        <target state="translated" state-qualifier="leveraged-mt">El salto de línea con el que Git escribe el archivo en el árbol de trabajo; el archivo es texto.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (eol).</note>
       </trans-unit>
       <trans-unit id="LfBreaks">
         <source>LF line breaks</source>
-        <target state="new">LF line breaks</target>
+        <target state="translated" state-qualifier="leveraged-mt">saltos de línea LF</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; eol=lf, crlf=input.</note>
       </trans-unit>
       <trans-unit id="CrlfBreaks">
         <source>CRLF line breaks</source>
-        <target state="new">CRLF line breaks</target>
+        <target state="translated" state-qualifier="leveraged-mt">saltos de línea CRLF</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; eol=crlf.</note>
       </trans-unit>
       <trans-unit id="AttrBinary">
         <source>Git's own macro: the file is neither text, nor shown as a diff of lines, nor merged as text (-text -diff -merge).</source>
-        <target state="new">Git's own macro: the file is neither text, nor shown as a diff of lines, nor merged as text (-text -diff -merge).</target>
+        <target state="translated" state-qualifier="leveraged-mt">La macro propia de Git: el archivo no es texto, ni se muestra como diferencias de líneas, ni se combina como texto (-text -diff -merge).</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (binary); -text -diff -merge written as in the file.</note>
       </trans-unit>
       <trans-unit id="AttrDiff">
         <source>How Git shows the file's changes: set, as lines; unset, as a binary file; a driver, by that driver's hunk headers or conversion.</source>
-        <target state="new">How Git shows the file's changes: set, as lines; unset, as a binary file; a driver, by that driver's hunk headers or conversion.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cómo muestra Git los cambios del archivo: con set, como líneas; con unset, como un archivo binario; con un controlador, por los encabezados de fragmento o la conversión de ese controlador.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (diff).</note>
       </trans-unit>
       <trans-unit id="AttrMerge">
         <source>How Git merges the file: set, as text; unset, as a binary file kept as the branch has it; a driver, by that driver.</source>
-        <target state="new">How Git merges the file: set, as text; unset, as a binary file kept as the branch has it; a driver, by that driver.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cómo combina Git el archivo: con set, como texto; con unset, como un archivo binario conservado como lo tiene la rama; con un controlador, mediante ese controlador.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (merge).</note>
       </trans-unit>
       <trans-unit id="AttrFilter">
         <source>A driver git's configuration declares that changes the file as it is checked in and out (Git LFS's lfs).</source>
-        <target state="new">A driver git's configuration declares that changes the file as it is checked in and out (Git LFS's lfs).</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un controlador que declara la configuración de git y que cambia el archivo al insertarlo y extraerlo (el lfs de Git LFS).</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (filter).</note>
       </trans-unit>
       <trans-unit id="AttrTreeEncoding">
         <source>The encoding Git writes the file in in the working tree, the repository keeping it UTF-8.</source>
-        <target state="new">The encoding Git writes the file in in the working tree, the repository keeping it UTF-8.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La codificación con la que Git escribe el archivo en el árbol de trabajo, mientras el repositorio lo guarda en UTF-8.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (working-tree-encoding).</note>
       </trans-unit>
       <trans-unit id="Utf16Bom">
         <source>UTF-16 with a byte order mark</source>
-        <target state="new">UTF-16 with a byte order mark</target>
+        <target state="translated" state-qualifier="leveraged-mt">UTF-16 con marca de orden de bytes</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16.</note>
       </trans-unit>
       <trans-unit id="Utf16LeBom">
         <source>UTF-16, little-endian, with a byte order mark</source>
-        <target state="new">UTF-16, little-endian, with a byte order mark</target>
+        <target state="translated" state-qualifier="leveraged-mt">UTF-16, little-endian, con marca de orden de bytes</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16LE-BOM.</note>
       </trans-unit>
       <trans-unit id="Utf16Be">
         <source>UTF-16, big-endian</source>
-        <target state="new">UTF-16, big-endian</target>
+        <target state="translated" state-qualifier="leveraged-mt">UTF-16, big-endian</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16BE.</note>
       </trans-unit>
       <trans-unit id="Utf16Le">
         <source>UTF-16, little-endian</source>
-        <target state="new">UTF-16, little-endian</target>
+        <target state="translated" state-qualifier="leveraged-mt">UTF-16, little-endian</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; working-tree-encoding=UTF-16LE.</note>
       </trans-unit>
       <trans-unit id="AttrIdent">
         <source>Git writes the file's object name into $Id$ as it checks the file out.</source>
-        <target state="new">Git writes the file's object name into $Id$ as it checks the file out.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git escribe el nombre del objeto del archivo en $Id$ al extraerlo.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (ident); $Id$ written as in the file.</note>
       </trans-unit>
       <trans-unit id="AttrWhitespace">
         <source>Which white space problems git diff and git apply point out in the file, as core.whitespace names them.</source>
-        <target state="new">Which white space problems git diff and git apply point out in the file, as core.whitespace names them.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Qué problemas de espacios en blanco señalan git diff y git apply en el archivo, como los designa core.whitespace.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (whitespace).</note>
       </trans-unit>
       <trans-unit id="BlankAtEol">
         <source>white space at a line's end</source>
-        <target state="new">white space at a line's end</target>
+        <target state="translated" state-qualifier="leveraged-mt">espacios en blanco al final de una línea</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=blank-at-eol.</note>
       </trans-unit>
       <trans-unit id="SpaceBeforeTab">
         <source>a space before a tab in the indent</source>
-        <target state="new">a space before a tab in the indent</target>
+        <target state="translated" state-qualifier="leveraged-mt">un espacio antes de una tabulación en la sangría</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=space-before-tab.</note>
       </trans-unit>
       <trans-unit id="IndentWithNonTab">
         <source>an indent of eight spaces or more</source>
-        <target state="new">an indent of eight spaces or more</target>
+        <target state="translated" state-qualifier="leveraged-mt">una sangría de ocho espacios o más</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=indent-with-non-tab.</note>
       </trans-unit>
       <trans-unit id="TabInIndent">
         <source>a tab in the indent</source>
-        <target state="new">a tab in the indent</target>
+        <target state="translated" state-qualifier="leveraged-mt">una tabulación en la sangría</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=tab-in-indent.</note>
       </trans-unit>
       <trans-unit id="BlankAtEof">
         <source>blank lines at the file's end</source>
-        <target state="new">blank lines at the file's end</target>
+        <target state="translated" state-qualifier="leveraged-mt">líneas en blanco al final del archivo</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=blank-at-eof.</note>
       </trans-unit>
       <trans-unit id="TrailingSpace">
         <source>both blank-at-eol and blank-at-eof</source>
-        <target state="new">both blank-at-eol and blank-at-eof</target>
+        <target state="translated" state-qualifier="leveraged-mt">tanto blank-at-eol como blank-at-eof</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=trailing-space; blank-at-eol and blank-at-eof are values, written as in the file.</note>
       </trans-unit>
       <trans-unit id="CrAtEol">
         <source>a CR at a line's end is no problem</source>
-        <target state="new">a CR at a line's end is no problem</target>
+        <target state="translated" state-qualifier="leveraged-mt">un CR al final de una línea no es un problema</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; whitespace=cr-at-eol.</note>
       </trans-unit>
       <trans-unit id="AttrConflictMarkerSize">
         <source>How long the conflict markers are that a merge writes in the file.</source>
-        <target state="new">How long the conflict markers are that a merge writes in the file.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La longitud de los marcadores de conflicto que escribe una combinación en el archivo.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (conflict-marker-size).</note>
       </trans-unit>
       <trans-unit id="AttrExportIgnore">
         <source>git archive leaves the file out.</source>
-        <target state="new">git archive leaves the file out.</target>
+        <target state="translated" state-qualifier="leveraged-mt">git archive omite el archivo.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (export-ignore).</note>
       </trans-unit>
       <trans-unit id="AttrExportSubst">
         <source>git archive expands $Format:…$ placeholders in the file.</source>
-        <target state="new">git archive expands $Format:…$ placeholders in the file.</target>
+        <target state="translated" state-qualifier="leveraged-mt">git archive expande los marcadores de posición $Format:…$ del archivo.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (export-subst); $Format:…$ written as in the file.</note>
       </trans-unit>
       <trans-unit id="AttrDelta">
         <source>Unset, Git stores the file whole rather than as a change of another.</source>
-        <target state="new">Unset, Git stores the file whole rather than as a change of another.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Con unset, Git guarda el archivo completo en lugar de como un cambio de otro.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (delta).</note>
       </trans-unit>
       <trans-unit id="AttrEncoding">
         <source>The encoding gitk and git gui show the file's text in.</source>
-        <target state="new">The encoding gitk and git gui show the file's text in.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La codificación en la que gitk y git gui muestran el texto del archivo.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (encoding).</note>
       </trans-unit>
       <trans-unit id="AttrCrlf">
         <source>Older form of text and eol: set, as text; unset, as -text; input, as eol=lf.</source>
-        <target state="new">Older form of text and eol: set, as text; unset, as -text; input, as eol=lf.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Forma antigua de text y eol: con set, como text; con unset, como -text; con input, como eol=lf.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (crlf); text, eol, -text and eol=lf written as in the file.</note>
       </trans-unit>
       <trans-unit id="AttrVendored">
         <source>GitHub counts the file as vendored code, left out of the repository's languages.</source>
-        <target state="new">GitHub counts the file as vendored code, left out of the repository's languages.</target>
+        <target state="translated" state-qualifier="leveraged-mt">GitHub considera el archivo código de terceros, omitido de los lenguajes del repositorio.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-vendored).</note>
       </trans-unit>
       <trans-unit id="Vendored">
         <source>vendored</source>
-        <target state="new">vendored</target>
+        <target state="translated" state-qualifier="leveraged-mt">de terceros</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-vendored=true.</note>
       </trans-unit>
       <trans-unit id="NotVendored">
         <source>not vendored</source>
-        <target state="new">not vendored</target>
+        <target state="translated" state-qualifier="leveraged-mt">no de terceros</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-vendored=false.</note>
       </trans-unit>
       <trans-unit id="AttrGenerated">
         <source>GitHub counts the file as generated: left out of the languages and folded in diffs.</source>
-        <target state="new">GitHub counts the file as generated: left out of the languages and folded in diffs.</target>
+        <target state="translated" state-qualifier="leveraged-mt">GitHub considera el archivo generado: omitido de los lenguajes y contraído en las diferencias.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-generated).</note>
       </trans-unit>
       <trans-unit id="Generated">
         <source>generated</source>
-        <target state="new">generated</target>
+        <target state="translated" state-qualifier="leveraged-mt">generado</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-generated=true.</note>
       </trans-unit>
       <trans-unit id="NotGenerated">
         <source>not generated</source>
-        <target state="new">not generated</target>
+        <target state="translated" state-qualifier="leveraged-mt">no generado</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-generated=false.</note>
       </trans-unit>
       <trans-unit id="AttrDocumentation">
         <source>GitHub counts the file as documentation, left out of the repository's languages.</source>
-        <target state="new">GitHub counts the file as documentation, left out of the repository's languages.</target>
+        <target state="translated" state-qualifier="leveraged-mt">GitHub considera el archivo documentación, omitida de los lenguajes del repositorio.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-documentation).</note>
       </trans-unit>
       <trans-unit id="Documentation">
         <source>documentation</source>
-        <target state="new">documentation</target>
+        <target state="translated" state-qualifier="leveraged-mt">documentación</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-documentation=true.</note>
       </trans-unit>
       <trans-unit id="NotDocumentation">
         <source>not documentation</source>
-        <target state="new">not documentation</target>
+        <target state="translated" state-qualifier="leveraged-mt">no documentación</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-documentation=false.</note>
       </trans-unit>
       <trans-unit id="AttrDetectable">
         <source>Whether GitHub counts the file among the repository's languages.</source>
-        <target state="new">Whether GitHub counts the file among the repository's languages.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Si GitHub cuenta el archivo entre los lenguajes del repositorio.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-detectable).</note>
       </trans-unit>
       <trans-unit id="Counted">
         <source>counted</source>
-        <target state="new">counted</target>
+        <target state="translated" state-qualifier="leveraged-mt">contado</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-detectable=true.</note>
       </trans-unit>
       <trans-unit id="NotCounted">
         <source>not counted</source>
-        <target state="new">not counted</target>
+        <target state="translated" state-qualifier="leveraged-mt">no contado</target>
         <note>What a .gitattributes attribute's value means, as its hover card and completion say it; linguist-detectable=false.</note>
       </trans-unit>
       <trans-unit id="AttrLanguage">
         <source>The language GitHub colours and counts the file as, by Linguist's name for it.</source>
-        <target state="new">The language GitHub colours and counts the file as, by Linguist's name for it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">El lenguaje como el que GitHub colorea y cuenta el archivo, por el nombre que le da Linguist.</target>
         <note>What a .gitattributes attribute does, as its hover card and completion say it (linguist-language).</note>
       </trans-unit>
       <trans-unit id="EolTakes">
         <source>eol takes lf or crlf, not {value}</source>
-        <target state="new">eol takes lf or crlf, not {value}</target>
+        <target state="translated" state-qualifier="leveraged-mt">eol toma lf o crlf, no {value}</target>
         <note>A .gitattributes problem, as its mark and hover card say it; {value} the value written; eol, lf and crlf written as in the file.</note>
       </trans-unit>
       <trans-unit id="NoDriver">
         <source>No {kind} driver {value}: git has none built in, and its configuration declares no [{kind} "{value}"]</source>
-        <target state="new">No {kind} driver {value}: git has none built in, and its configuration declares no [{kind} "{value}"]</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún controlador {kind} {value}: git no tiene ninguno integrado y su configuración no declara ningún [{kind} "{value}"]</target>
         <note>A .gitattributes problem, as its mark and hover card say it; {kind} diff, merge or filter, {value} the driver named.</note>
       </trans-unit>
       <trans-unit id="DetachedHead">
         <source>detached HEAD</source>
-        <target state="new">detached HEAD</target>
+        <target state="translated" state-qualifier="leveraged-mt">HEAD desasociado</target>
         <note>A side of a merge or rebase that is no branch (a rebase of a detached HEAD), as the conflict's words name it; HEAD is git's own word.</note>
       </trans-unit>
     </body>
