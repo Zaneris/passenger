@@ -70,11 +70,11 @@ public sealed class TestingPlatformRunner : ITestRunner
     /// program fails to start or answer is said in the log and told unfound; canceled, every one is ended.</summary>
     public async Task<FoundTests> DiscoverAsync(IReadOnlyList<TestAssembly> assemblies, Action<string>? log = null, CancellationToken cancel = default)
     {
-        (TestAssembly Assembly, IReadOnlyList<PlatformNode> Nodes, string? Failed)[] asked =
+        (TestAssembly Assembly, IReadOnlyList<PlatformNode> Nodes, TestHostFailed? Failed)[] asked =
             await Task.WhenAll(assemblies.Select(a => DiscoverIn(a, log, HoldsConnectionsUntilEnded, Devices, cancel)));
         cancel.ThrowIfCancellationRequested();
         IReadOnlyList<TestItem> tests = await BackgroundWork.Run(() => Tell([.. asked.Select(a => (a.Assembly, a.Nodes))]));
-        return new FoundTests(tests, [.. asked.Where(a => a.Failed is not null).Select(a => UnfoundTests.Of(a.Assembly, a.Failed!))]);
+        return new FoundTests(tests, [.. asked.Where(a => a.Failed is not null).Select(a => UnfoundTests.Of(a.Assembly, a.Failed!.Alone, a.Failed.Said))]);
     }
 
     /// <summary>What a test host of an assembly starts with (<see cref="PlatformRunSettings.Given"/>), its project's run settings
@@ -82,7 +82,7 @@ public sealed class TestingPlatformRunner : ITestRunner
     private static IReadOnlyDictionary<string, string>? HostEnvironment(TestAssembly assembly, bool looking, IReadOnlyDictionary<string, string>? environment, Action<string>? log) =>
         PlatformRunSettings.Given(assembly.RunSettings is { } file ? TestAssemblies.ReadRunSettings(file, log) : null, looking, environment, Environment.GetEnvironmentVariable);
 
-    private static async Task<(TestAssembly, IReadOnlyList<PlatformNode>, string?)> DiscoverIn(TestAssembly assembly, Action<string>? log, bool held, DeviceTestHosts? devices,
+    private static async Task<(TestAssembly, IReadOnlyList<PlatformNode>, TestHostFailed?)> DiscoverIn(TestAssembly assembly, Action<string>? log, bool held, DeviceTestHosts? devices,
         CancellationToken cancel)
     {
         List<PlatformNode> nodes = [];
@@ -106,7 +106,7 @@ public sealed class TestingPlatformRunner : ITestRunner
         {
             IdeLog.Write(IdeLog.Tests, $"Discovery failed: {failed.Message}");
             log?.Invoke(failed.Message);
-            return (assembly, [], failed.Message);
+            return (assembly, [], failed);
         }
         lock (nodes)
         {
@@ -182,7 +182,7 @@ public sealed class TestingPlatformRunner : ITestRunner
             catch (TestHostFailed failed)
             {
                 log?.Invoke(failed.Message);
-                part = Ended(cancel.IsCancellationRequested, failed.Message);
+                part = Ended(cancel.IsCancellationRequested, failed.Why);
             }
             summary = summary.And(part);
             if (part.Canceled || part.Aborted)
@@ -190,7 +190,7 @@ public sealed class TestingPlatformRunner : ITestRunner
                 break;
             }
 
-            RunSummary Ended(bool canceled, string? error)
+            RunSummary Ended(bool canceled, Words? error)
             {
                 lock (all)
                 {
@@ -283,10 +283,10 @@ public sealed class TestingPlatformRunner : ITestRunner
         catch (TestHostFailed failed)
         {
             log?.Invoke(failed.Message);
-            return Summary(cancel.IsCancellationRequested, failed.Message);
+            return Summary(cancel.IsCancellationRequested, failed.Why);
         }
 
-        RunSummary Summary(bool canceled, string? error)
+        RunSummary Summary(bool canceled, Words? error)
         {
             lock (all)
             {
@@ -384,8 +384,20 @@ public sealed class TestingPlatformRunner : ITestRunner
         }
     }
 
-    /// <summary>A test host that could not be started or asked, in words for the person.</summary>
-    private sealed class TestHostFailed(string message) : Exception(message);
+    /// <summary>A test host that could not be started or asked: why, in each reader's language, and what its program wrote
+    /// (nothing where it wrote nothing).</summary>
+    private sealed class TestHostFailed(Words why, string said = "") : Exception(Written(why, said).English), IWordedFailure
+    {
+        public Words Why { get; } = Written(why, said);
+
+        /// <summary>Why it failed, before what its program wrote.</summary>
+        public Words Alone { get; } = why;
+
+        public string Said { get; } = said;
+
+        /// <summary>Why a host failed with what its program wrote after it, where it wrote anything.</summary>
+        private static Words Written(Words why, string said) => said.Length == 0 ? why : TestingWords.HostFailedSaying(why, said);
+    }
 
     /// <summary>One test host: its program started by the runner (or by the debugger), connected back, initialized, asked
     /// one thing, then told to exit; ended if it does not. What it writes is kept, the last of it, to say why it failed.</summary>
@@ -439,7 +451,7 @@ public sealed class TestingPlatformRunner : ITestRunner
                 cancel.ThrowIfCancellationRequested();
                 if (onDevice is null)
                 {
-                    throw new TestHostFailed($"{name} could not start: {unready?.English}");
+                    throw new TestHostFailed(TestingWords.HostCouldNotStart(name, unready ?? Words.Verbatim(string.Empty)));
                 }
             }
             using TcpListener listener = new(IPAddress.Loopback, 0);
@@ -489,7 +501,7 @@ public sealed class TestingPlatformRunner : ITestRunner
                 }
                 catch (Exception failed) when (failed is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
                 {
-                    throw new TestHostFailed($"{name} could not start: {failed.Message}");
+                    throw new TestHostFailed(TestingWords.HostCouldNotStart(name, RefusedException.Of(failed)));
                 }
                 heard = ChildProcesses.Hear(process, line => Keep(said, line), line => Keep(said, line));
                 IdeErrors.Observe(heard);
@@ -508,7 +520,7 @@ public sealed class TestingPlatformRunner : ITestRunner
                 }
                 catch (InvalidOperationException undebugged)
                 {
-                    throw new TestHostFailed($"{name} could not be debugged: {undebugged.Message}");
+                    throw new TestHostFailed(TestingWords.HostNotDebugged(name, RefusedException.Of(undebugged)));
                 }
             }
             else
@@ -622,7 +634,7 @@ public sealed class TestingPlatformRunner : ITestRunner
             }
             catch (JsonRpcFailed failed)
             {
-                throw await FailedAsync(failed.Refused ? $"{name} refused {method}: {failed.Message}" : $"{name} ended before it answered {method}");
+                throw await FailedAsync(failed.Refused ? TestingWords.HostRefused(name, method, failed.Message) : TestingWords.HostEndedUnanswered(name, method));
             }
         }
 
@@ -642,14 +654,14 @@ public sealed class TestingPlatformRunner : ITestRunner
 
         /// <summary>Why the host failed, with what its program wrote last, once it has had a moment to end and what it wrote
         /// has been read to its end.</summary>
-        private async Task<TestHostFailed> FailedAsync(string why)
+        private async Task<TestHostFailed> FailedAsync(Words why)
         {
             if (process is not null && await Exited(TimeSpan.FromSeconds(1)))
             {
                 await heard.WaitAsync(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
-                why += $" ({ExitCodes.Said(process.ExitCode)})";
+                why = TestingWords.HostFailedWithCode(why, ExitCodes.Words(process.ExitCode));
             }
-            return new TestHostFailed(Written(why, said));
+            return new TestHostFailed(why, Written(said));
         }
 
         /// <summary>The test host's connection, once its program makes it; failed if the program ends without having made it
@@ -680,18 +692,18 @@ public sealed class TestingPlatformRunner : ITestRunner
                         {
                             return made;
                         }
-                        string exit = string.Empty;
+                        Words gone = TestingWords.HostEndedUnconnected(name);
                         if (process is not null)
                         {
                             // What it wrote last is read to its end before it is quoted.
                             await Task.WhenAll(process.WaitForExitAsync(CancellationToken.None), heard).WaitAsync(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
-                            exit = $" with {ExitCodes.Said(process.ExitCode)}";
+                            gone = TestingWords.HostEndedWithCodeUnconnected(name, ExitCodes.Words(process.ExitCode));
                         }
-                        throw new TestHostFailed(Written($"{name} ended{exit} before it connected", said));
+                        throw new TestHostFailed(gone, Written(said));
                     }
                     if (!accepting.IsCompleted && process is not null && Stopwatch.GetElapsedTime(began) > ConnectLimit)
                     {
-                        throw new TestHostFailed(Written($"{name} had not connected after {Durations.Said(ConnectLimit)}", said));
+                        throw new TestHostFailed(TestingWords.HostUnconnected(name, Durations.Words(ConnectLimit)), Written(said));
                     }
                 }
                 return await accepting;
@@ -766,12 +778,12 @@ public sealed class TestingPlatformRunner : ITestRunner
             }
         }
 
-        private static string Written(string why, StringBuilder said)
+        /// <summary>What the host's program wrote, as far as it was read.</summary>
+        private static string Written(StringBuilder said)
         {
             lock (said)
             {
-                string output = said.ToString().Trim();
-                return output.Length == 0 ? why : $"{why}:\n{output}";
+                return said.ToString().Trim();
             }
         }
     }
