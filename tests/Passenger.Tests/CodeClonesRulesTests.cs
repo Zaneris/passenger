@@ -7,7 +7,7 @@ namespace Passenger.Tests;
 
 /// <summary>Passenger's own code says each thing once: Find Code Clones' finding (<see cref="CloneFinding"/>) over src finds
 /// no run of statements written again elsewhere, generated code aside, unless the member holding one of its copies, or a type
-/// around it, says why they are kept apart. Passenger.App joins the rule once its sweep is done.</summary>
+/// around it, says why they are kept apart.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class CodeClonesRulesTests
@@ -15,9 +15,6 @@ public sealed class CodeClonesRulesTests
     /// <summary>The fewest tokens a repeat holds to count: below it, statements alike only in their shape (a menu's items made
     /// one after another, a check and its message written for each of two tables) read as repeats.</summary>
     private const int LeastTokens = 80;
-
-    /// <summary>The projects whose repeats the rule does not read yet, each with its sweep to come.</summary>
-    private static readonly string[] NotYet = ["Passenger.App"];
 
     [Fact]
     public void Each_thing_is_written_once_or_says_why_its_copies_are_kept_apart()
@@ -31,7 +28,6 @@ public sealed class CodeClonesRulesTests
             string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
             string text = File.ReadAllText(file);
             if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal)
-                || NotYet.Any(project => relative.StartsWith($"src/{project}/", StringComparison.Ordinal))
                 || generated.Any(folder => relative.StartsWith(folder, StringComparison.Ordinal)) || Generated(text))
             {
                 continue;

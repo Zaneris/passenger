@@ -187,8 +187,8 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
   as `.bad`, a change still waiting written as Passenger ends, `StateStore.LandWaiting`), read off the UI thread, never a file of its own; per-folder state under `workspaces/<name>-<hash>/`, held
   by each window with it open; reads and writes hold a lock every process honours (`StateFile.Hold`, a read through `StateFile.ReadHeld`); a renamed key moves in
   `IStateDocument.Renamed`; a value of the wrong kind is passed over alone. A Settings row is an `OptionRow` (its label above its editor on a narrow page), an editor narrowing by `MaxWidth` (`OptionRow.EditorWidth`, a number box `OptionRow.NumberWidth`; a note wraps where `OptionRow` lays it) and a field with what follows it (a button, a unit) through `NarrowingField`, never a fixed `Width` (UiRulesTests). A process nobody sees reads PASSENGER_SETTINGS's settings once as it starts (`SettingsStore.KeptWhereNamed`, any thread), their logs' switches in force before anything begins (`SettingsStore.LogsInForce`), and its window opens on that read. A new setting: an `AppSettings` property,
-  its row and range in `Declared` (refused values `Refused`, which Settings and `settings_set` ask), `Add`ed in
-  `SettingsDialog`, a line in `MainWindow.Follow` or `SettingsStore.InForce`, a look's in `SettingsPreview.Over` and
+  its row and range in `Declared` at its place among its page's rows, which Settings adds in `Declared`'s order (a row
+  the dialog builds itself through `AddOptions`' one table) (refused values `Refused`, which Settings and `settings_set` ask), a line in `MainWindow.Follow` or `SettingsStore.InForce`, a look's in `SettingsPreview.Over` and
   `MainWindow.OnPreviewChanged` (`VisualsInForce`) instead, so Settings shows it before Apply; a row another setting
   voids says so (`SettingRow.When`); a row a file's .editorconfig says over declares its keys (`SettingRow.Over`), from which its note's words, the live line under it (`FolderEditorConfigs`) and `settings`' `editorConfig` come, never words of its own. A setting a theme may default is a `ThemedChoiceSetting`, its `AppSettings` value
   nullable and read through an in-force method (as `CodeSize()`).
@@ -893,7 +893,7 @@ to the window's tests.
 - A comment speaks only of what it sits on, never how something else works, and says why, never what the next lines do.
   A file's or type's comment is at most 10 lines, a member's 5, and one inside a body 1 line, there only for a reason
   the code can't show (`just comments`).
-- Code is written once: a run Find Code Clones finds again elsewhere (`CodeClonesRulesTests`, 80 tokens, App not yet)
+- Code is written once: a run Find Code Clones finds again elsewhere (`CodeClonesRulesTests`, 80 tokens)
   is made one, or a copy's member says in its documentation why they are kept apart.
 - XAML: four spaces; one style per selector in `Theme/Shell.axaml`, restyling Fluent's states on its
   `PART_ContentPresenter`. Shell.axaml's base styles give every Button, TextBox, ComboBox, NumericUpDown, CheckBox and
