@@ -84,14 +84,16 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
     }
 
     /// <summary>Projects reach the language server as what they read arrives: packages landing during a first build, an
-    /// .editorconfig made or deleted above them, a file another project has yet to load; and a folder deleted under its
-    /// design-time build leaves another window's project built, never held.</summary>
+    /// .editorconfig made or deleted above them, a file another project has yet to load, whatever links a project's obj
+    /// holds; and a folder deleted under its design-time build leaves another window's project built, never held (a step
+    /// Windows skips, so last).</summary>
     [AvaloniaFact]
     public void Projects_reach_the_server_as_their_packages_editorconfigs_and_loads_arrive_and_a_folder_gone_holds_no_other_window()
     {
         Flow.StepApart("a project whose packages arrive during its first build is built again as the server hears of them", () => new LanguageServerProjectsTests(folders), t => t.A_project_whose_packages_arrive_during_its_first_build_is_built_again_as_the_server_hears_of_them());
         Flow.StepApart("an .editorconfig made or deleted above the projects reaches the language server's formatting, with the folder closed or open", () => new LanguageServerProjectsTests(folders), t => t.An_editorconfig_made_or_deleted_above_the_projects_reaches_the_language_servers_formatting_with_the_folder_closed_or_open());
         Flow.StepApart("Find Usages answers at once without a file another project has yet to load, and a rename waits for it", () => new LanguageServerProjectsTests(folders), t => t.Find_usages_answers_at_once_without_a_file_another_project_has_yet_to_load_and_a_rename_waits_for_it());
+        Flow.StepApart("a link under a project's obj to a target rooted on no drive holds no load, built afresh or from the builds kept", () => new LanguageServerProjectsTests(folders), t => t.A_link_under_a_projects_obj_to_a_target_rooted_on_no_drive_holds_no_load_built_afresh_or_from_the_builds_kept());
         Flow.StepApart("a folder deleted under its design-time build leaves another window's project to be built and loaded", () => new LanguageServerProjectsTests(folders), t => t.A_folder_deleted_under_its_design_time_build_leaves_another_windows_project_to_be_built_and_loaded());
         Flow.StepApart("a folder deleted under its design-time build never holds another window's project while its window stays open", () => new LanguageServerProjectsTests(folders), t => t.A_folder_deleted_under_its_design_time_build_never_holds_another_windows_project_while_its_window_stays_open());
     }
@@ -226,6 +228,43 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         Assert.True(second.Session.DesignTimeBuilds.Builds == 0,
             $"Opened again with nothing changed, the folder had {second.Session.DesignTimeBuilds.Builds} project(s) built again rather than loaded from the builds kept");
         second.Close();
+    }
+
+    /// <summary>A link under Lib's obj whose target is rooted on no drive, as an extracted Linux root holds var/run to /run
+    /// (on Windows, \run): every project loads with it there, the folder opened with no builds kept and opened again from
+    /// those kept.</summary>
+    private void A_link_under_a_projects_obj_to_a_target_rooted_on_no_drive_holds_no_load_built_afresh_or_from_the_builds_kept()
+    {
+        string run = Path.Combine(folder, "Lib", "obj", "rootfs", "var", "run");
+        Directory.CreateDirectory(Path.GetDirectoryName(run)!);
+        try
+        {
+            File.CreateSymbolicLink(run, Path.DirectorySeparatorChar + "run");
+        }
+        catch (Exception refused) when (OperatingSystem.IsWindows() && refused is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip($"Windows lets this user make no symlink: {refused.Message}");
+        }
+        string program = Path.Combine(folder, "App", "Program.cs");
+        MainWindow first = Keeping();
+        first.OpenFile(program);
+        WaitForLoaded(first, program, "built afresh");
+        Assert.True(first.Session.DesignTimeBuilds.Builds == 2, $"Opened with no builds kept, the folder had {first.Session.DesignTimeBuilds.Builds} project(s) built, not both");
+        first.Close();
+
+        MainWindow second = Keeping();
+        second.OpenFile(program);
+        WaitForLoaded(second, program, "from the builds kept");
+        Assert.True(second.Session.DesignTimeBuilds.Builds == 0 && second.CSharpService!.Session!.Fed,
+            $"Opened again, the folder had {second.Session.DesignTimeBuilds.Builds} project(s) built again, where the language server was to load both from the builds kept");
+        second.Close();
+
+        static void WaitForLoaded(MainWindow window, string program, string how)
+        {
+            WaitForAbsent(window, program);
+            Ui.WaitFor(() => window.CSharpService?.IsReady == true,
+                () => $"the language server to have loaded every project {how}, Lib's obj holding a link to {Path.DirectorySeparatorChar}run: {window.CSharpService?.State}", TimeSpan.FromMinutes(2));
+        }
     }
 
     private void A_directory_build_file_made_above_the_projects_reaches_the_language_server_made_while_the_folder_was_closed_or_open()

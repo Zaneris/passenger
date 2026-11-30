@@ -64,6 +64,10 @@ public sealed class WatchedFiles
     /// <summary>The most files kept as given (<see cref="Given"/>): past it, the rest are told as a walk finds them.</summary>
     private const int GivenLimit = 20_000;
 
+    /// <summary>The latest walk of the folders the builds given write (<see cref="Given"/>), each run after the one
+    /// before.</summary>
+    private Task givenWalks = Task.CompletedTask;
+
     internal WatchedFiles(LanguageServer server) => this.server = server;
 
     /// <summary>Whether the server has Passenger's project loader, which takes files gone from disk once the projects holding
@@ -204,10 +208,10 @@ public sealed class WatchedFiles
     }
 
     /// <summary>The server is given a project's design-time builds (<paramref name="infos"/>, Roslyn's ProjectFileInfo for
-    /// each of its frameworks), which it reads what they name from as it loads them: each file of the folders they and the
-    /// restore before them write (where the project's assets file and its intermediate assembly lie) is kept as the builds
-    /// read it (<paramref name="inputs"/>), else as it stands now, the first time it is given, so a watcher's first walk
-    /// tells the server of none that stands so still (<see cref="StandsAsGiven"/>).</summary>
+    /// each of its frameworks): each file of the folders they and the restore before them write (those of its assets file
+    /// and intermediate assembly) is kept as the builds read it (<paramref name="inputs"/>), else as it stands, the first time
+    /// it is given, so a watcher's first walk tells the server of none that stands so still (<see cref="StandsAsGiven"/>);
+    /// those folders walked apart (<see cref="GivenWalked"/>), so the builds reach the server whatever the disk holds.</summary>
     internal void Given(string infos, IReadOnlyList<InputRead> inputs)
     {
         // Builds the server cannot read either: it loads nothing of them, so nothing it read is left untold.
@@ -215,6 +219,7 @@ public sealed class WatchedFiles
         {
             return;
         }
+        DateTime handed = DateTime.UtcNow;
         lock (gate)
         {
             foreach (InputRead input in inputs)
@@ -224,7 +229,34 @@ public sealed class WatchedFiles
                     given.TryAdd(input.Path, input.Stamp);
                 }
             }
+            if (folders.Count > 0)
+            {
+                givenWalks = WalkGivenAsync(givenWalks, folders, handed);
+                UnawaitedWork.Observe(givenWalks);
+            }
         }
+    }
+
+    /// <summary>Done once the folders of every build given so far are walked (<see cref="Given"/>), however the walks
+    /// ended.</summary>
+    public Task GivenWalked
+    {
+        get
+        {
+            lock (gate)
+            {
+                return givenWalks.Ended();
+            }
+        }
+    }
+
+    /// <summary>Each file of the folders a build given writes kept as it stands, on the thread pool once the walks before
+    /// have ended, but one written since the build was <paramref name="handed"/> over, which the server may have read
+    /// before.</summary>
+    private async Task WalkGivenAsync(Task before, List<string> folders, DateTime handed)
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        await before.ConfigureAwait(ConfigureAwaitOptions.ForceYielding | ConfigureAwaitOptions.SuppressThrowing);
         foreach (string folder in folders)
         {
             try
@@ -232,6 +264,10 @@ public sealed class WatchedFiles
                 foreach (string file in Directory.EnumerateFiles(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 }))
                 {
                     FileStamp? stamp = FileStamp.Of(file);
+                    if (stamp is { } now && now.Written >= handed)
+                    {
+                        continue;
+                    }
                     lock (gate)
                     {
                         if (given.Count >= GivenLimit)
