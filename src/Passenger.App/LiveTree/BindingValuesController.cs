@@ -362,7 +362,7 @@ public sealed class BindingValuesController
                 }
                 catch (DapException error)
                 {
-                    why = error.Reason;
+                    why = error.Why;
                     continue;
                 }
                 if (answer.VariablesReference == 0)
@@ -388,7 +388,7 @@ public sealed class BindingValuesController
         }
         catch (DapException error)
         {
-            why = error.Reason;
+            why = error.Why;
         }
         catch (JsonException error)
         {

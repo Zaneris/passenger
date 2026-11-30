@@ -1019,7 +1019,7 @@ public sealed partial class LiveTreeController
             {
                 // Asked again once the app runs, should it have paused while asked.
                 stale = true;
-                ShowStatus(null, error.Message);
+                ShowStatus(null, error.Why);
             }
             return;
         }
@@ -1150,7 +1150,7 @@ public sealed partial class LiveTreeController
         {
             if (ask == detailAsks && app == live)
             {
-                ShowDetails(null, error.Message);
+                ShowDetails(null, error.Why);
             }
         }
     }

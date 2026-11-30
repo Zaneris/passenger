@@ -1307,4 +1307,12 @@
     <value>Exception breakpoint is currently inactive because all ''{options}'' options are disabled</value>
     <comment>Under an exception breakpoint's Suspend If, where no box of a row is checked, so it never stops: the row's heading (Exception thrown in, Exception handler).</comment>
   </data>
+  <data name="NoThreadPaused" xml:space="preserve">
+    <value>No thread is paused</value>
+    <comment>Why Set Next Statement did nothing: no thread of the program is paused.</comment>
+  </data>
+  <data name="LineNotInPausedMethod" xml:space="preserve">
+    <value>Line {line} is not in the method the program is paused in</value>
+    <comment>Why Set Next Statement did nothing: the caret's line, {line} (counted from 1), is outside the paused method.</comment>
+  </data>
 </root>

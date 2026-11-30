@@ -53,7 +53,7 @@ public sealed partial class DebugController : IDisposable
     private (string Text, int FrameId)? stopException;
 
     /// <summary>Why the exception the program stopped on could not be described, when it could not.</summary>
-    private string? undescribed;
+    private Words? undescribed;
 
     /// <summary>What a property breakpoint's stop changed and what changed it, as the inspector in the app said it.</summary>
     private string? propertyChange;
@@ -2405,20 +2405,20 @@ public sealed partial class DebugController : IDisposable
     public async Task<Words?> SetNextStatementAsync(DebugSession session, string path, int line)
     {
         UiThread.Check();
-        string? problem = null;
+        Words? problem = null;
         try
         {
             if (session.StoppedThread is not int thread)
             {
-                problem = "No thread is paused";
+                problem = DebuggingWords.NoThreadPaused;
             }
             else if (!session.MovesNextStatement)
             {
-                problem = Refusals.NoNextStatement.Shown;
+                problem = Refusals.NoNextStatement;
             }
             else if (await session.GotoTargetAsync(path, line) is not { } target)
             {
-                problem = $"Line {line + 1} is not in the method the program is paused in";
+                problem = DebuggingWords.LineNotInPausedMethod((line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
             else
             {
@@ -2427,7 +2427,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            problem = error.Reason;
+            problem = error.Why;
         }
         if (problem is not null)
         {
@@ -3153,7 +3153,7 @@ public sealed partial class DebugController : IDisposable
             }
             catch (DapException error)
             {
-                undescribed = error.Reason;
+                undescribed = error.Why;
             }
             if (stop != shown)
             {

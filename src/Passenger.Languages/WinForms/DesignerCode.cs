@@ -18,7 +18,7 @@ public sealed record DesignerEdit(string Class, DesignerSource Source, IReadOnly
 {
     public IReadOnlyList<DesignerStatement> Unhooked { get; init; } = [];
 
-    public string? Unapplied { get; init; }
+    public Words? Unapplied { get; init; }
 }
 
 public sealed record DesignerSource(string? Namespace, IReadOnlyList<string> Usings, IReadOnlyList<DesignerField> Fields, int Method,
@@ -49,7 +49,7 @@ public sealed record DesignerLayout(IReadOnlyList<(int Start, int End)> Statemen
 /// <summary>Windows Forms designer code read as its designer writes it, from the file's parse (<see cref="CSharpParsing"/>):
 /// the class's fields, and each statement of its InitializeComponent by what it does to which of them, whether it qualifies
 /// them with <c>this.</c> or not, with each value as the code writes it, its names left for the designer to resolve.</summary>
-public static class DesignerCode
+public static partial class DesignerCode
 {
     /// <summary>The designer code of a class, by its full name (its namespace's and its own, a nested class's after a '+'),
     /// in a file's text; null where the file declares no InitializeComponent of that class.</summary>
@@ -115,11 +115,9 @@ public static class DesignerCode
                 .Where(i => !writes.Contains(wasTexts[i]) && (DesignerKeys.Of(was.Statements[i]) is not { } key || !keys.Contains(key)) && !gone.Any(g => Names(wasTexts[i], g)))
                 .Select(i => was.Statements[i])];
             List<DesignerStatement> unhooked = [.. dropped.Where(s => s.Act == DesignerAct.Hook)];
-            string? unapplied = dropped.Any(s => s.Act != DesignerAct.Hook)
-                ? "a statement taken out of InitializeComponent is not undone in the running form"
-                : !wasTexts.Where(writes.Contains).SequenceEqual(nowTexts.Where(written.Contains))
-                    ? "statements moved in InitializeComponent (a control's place among its siblings) keep their first order in the running form"
-                    : null;
+            Words? unapplied = dropped.Any(s => s.Act != DesignerAct.Hook) ? StatementTakenOut
+                : !wasTexts.Where(writes.Contains).SequenceEqual(nowTexts.Where(written.Contains)) ? StatementsMoved
+                : null;
             if (changed.Count > 0 || gone.Count > 0 || unhooked.Count > 0 || unapplied is not null)
             {
                 edits.Add(new DesignerEdit(designed, now, [.. changed.Select(i => now.Statements[i])],
