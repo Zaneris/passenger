@@ -1750,6 +1750,76 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(found.Length == 0, $"Words that trail off in three dots, where every one ends in the one ellipsis, '…':\n{string.Join("\n", found)}");
     }
 
+    /// <summary>Every empty state reads in one form: words with no full stop, a second clause after a colon, never two
+    /// sentences. Its words are those an EmptyState is given where it is made or told them (its constructor, Say, SayWithKeys),
+    /// read from the resources the code names there (a words class's member), every branch of a message alike; an empty
+    /// state is known by its declaration's type, in its file.</summary>
+    [Fact]
+    public void Every_empty_state_reads_as_words_with_no_full_stop_a_second_clause_after_a_colon()
+    {
+        string src = Path.Combine(Passenger.Tests.Debugging.Helpers.Debuggees.Root, "src");
+        Dictionary<string, string> words = new(StringComparer.Ordinal);
+        foreach (string resx in Directory.EnumerateFiles(src, "*.resx", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
+        {
+            foreach (XElement data in XDocument.Load(resx).Root!.Elements("data"))
+            {
+                words[$"{Path.GetFileNameWithoutExtension(resx)}.{(string?)data.Attribute("name")}"] = (string?)data.Element("value") ?? string.Empty;
+            }
+        }
+        // A full stop that ends the words, a sentence before another, or a message's branch.
+        Regex stop = new(@"\.(?=\s|\}|$)");
+        HashSet<string> read = [];
+        List<string> found = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal)))
+        {
+            Microsoft.CodeAnalysis.SyntaxNode root = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text, cancellationToken: TestContext.Current.CancellationToken)
+                .GetRoot(TestContext.Current.CancellationToken);
+            HashSet<string> states = [.. root.DescendantNodes().OfType<Syntax.VariableDeclarationSyntax>().Where(v => Last(v.Type) == "EmptyState")
+                .SelectMany(v => v.Variables.Select(d => d.Identifier.ValueText))];
+            foreach (Microsoft.CodeAnalysis.SyntaxNode told in root.DescendantNodes().Where(n => n switch
+            {
+                Syntax.ObjectCreationExpressionSyntax made => Last(made.Type) == "EmptyState",
+                Syntax.ImplicitObjectCreationExpressionSyntax made => made.Parent switch
+                {
+                    Syntax.EqualsValueClauseSyntax { Parent: Syntax.VariableDeclaratorSyntax { Parent: Syntax.VariableDeclarationSyntax declared } } => Last(declared.Type) == "EmptyState",
+                    Syntax.AssignmentExpressionSyntax { Left: var to } => states.Contains(Last(to)),
+                    _ => false,
+                },
+                Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Say" or "SayWithKeys", Expression: var on } } => states.Contains(Last(on)),
+                _ => false,
+            }))
+            {
+                Syntax.ArgumentListSyntax? given = told switch
+                {
+                    Syntax.BaseObjectCreationExpressionSyntax made => made.ArgumentList,
+                    Syntax.InvocationExpressionSyntax call => call.ArgumentList,
+                    _ => null,
+                };
+                foreach (Syntax.MemberAccessExpressionSyntax named in given?.DescendantNodes().OfType<Syntax.MemberAccessExpressionSyntax>() ?? [])
+                {
+                    string key = $"{Last(named.Expression)}.{named.Name.Identifier.ValueText}";
+                    if (words.TryGetValue(key, out string? said) && read.Add(key) && stop.IsMatch(said))
+                    {
+                        found.Add($"{path}:{told.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {key} \"{said}\"");
+                    }
+                }
+            }
+        }
+        Assert.True(read.Count >= 60, $"Only {read.Count} empty states' words were found: the search no longer reads them");
+        Assert.True(found.Count == 0, $"{found.Count} empty states end in a full stop or run two sentences, where every one reads as words with no full stop, "
+            + $"a second clause after a colon (\"No tests found: Run All Tests finds them\"):\n{string.Join("\n", found)}");
+
+        static string Last(Microsoft.CodeAnalysis.SyntaxNode node) => node switch
+        {
+            Syntax.MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
+            Syntax.QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+            Syntax.SimpleNameSyntax name => name.Identifier.ValueText,
+            Syntax.NullableTypeSyntax nullable => Last(nullable.ElementType),
+            _ => node.ToString(),
+        };
+    }
+
     /// <summary>No words a person reads are written in a XAML file of Passenger's: a control's text, content, header, title,
     /// placeholder, tip or accessible name, as an attribute, a style's setter, a binding's format or fallback or an element's
     /// own text, is given through ShownWords in markup (<c>editor:ShownWords.Tip="{x:Static app:WindowWords.Minimize}"</c>), so
