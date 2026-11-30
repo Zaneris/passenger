@@ -27,16 +27,13 @@ public static class Declared
             When = new(s => !(s.FollowSystemContrast && SystemContrast.InForce.High), SettingsWords.HighContrastInstead(ThemeSource.HighContrast)),
         });
 
-    public static readonly ToggleSetting FollowSystemContrast = new(s => s.FollowSystemContrast, (s, v) => s with { FollowSystemContrast = v },
-        new(D.AccessibilityPage, SettingsWords.FollowSystemContrastLabel, SettingsWords.FollowSystemContrastWords,
-            SettingsWords.FollowSystemContrastNote(ThemeSource.HighContrast)));
-
     public static readonly ChoiceSetting<ThemeChoice> Theme = new(s => s.Theme, (s, v) => s with { Theme = v },
         [(ThemeChoice.System, SettingsWords.ThemeSystemChoice), (ThemeChoice.Dark, SettingsWords.ThemeDarkChoice), (ThemeChoice.Light, SettingsWords.ThemeLightChoice)],
         new(D.Appearance, SettingsWords.ThemeLabel, SettingsWords.ThemeWords));
 
-    public static readonly LanguageSetting DisplayLanguage = new(s => s.DisplayLanguage, (s, v) => s with { DisplayLanguage = v },
-        new(D.GeneralPage, SettingsWords.Language, SettingsWords.LanguageWords, SettingsWords.LanguageNote));
+    public static readonly ThemeSetting ColourScheme = new(code: true, s => s.ColourScheme, (s, v) => s with { ColourScheme = v },
+        new(D.Appearance, SettingsWords.ColourSchemeLabel, SettingsWords.ColourSchemeWords(Words.Verbatim(ThemeSource.FormerScheme.ToLowerInvariant())),
+            SettingsWords.ColourSchemeNote));
 
     public static readonly FontSetting WindowFontFamily = new(nameof(AppSettings.WindowFontFamily), s => s.WindowFontFamily, (s, v) => s with { WindowFontFamily = v }, null,
         FontChoices.Window, new(D.Appearance, SettingsWords.WindowFontFamilyLabel, SettingsWords.WindowFontFamilyWords,
@@ -76,9 +73,9 @@ public static class Declared
         new(D.LayoutPage, SettingsWords.FindResultsLabel, SettingsWords.FindResultsWords,
             SettingsWords.FindResultsNote));
 
-    public static readonly ToggleSetting PlainFolderIcons = new(s => s.PlainFolderIcons, (s, v) => s with { PlainFolderIcons = v },
-        new(D.ExplorerPage, SettingsWords.PlainFolderIconsLabel, SettingsWords.PlainFolderIconsWords,
-            SettingsWords.PlainFolderIconsNote));
+    public static readonly ToggleSetting FollowSystemContrast = new(s => s.FollowSystemContrast, (s, v) => s with { FollowSystemContrast = v },
+        new(D.AccessibilityPage, SettingsWords.FollowSystemContrastLabel, SettingsWords.FollowSystemContrastWords,
+            SettingsWords.FollowSystemContrastNote(ThemeSource.HighContrast)));
 
     public static readonly ChoiceSetting<StatePalette> StatePalette = new(s => s.StatePalette, (s, v) => s with { StatePalette = v },
         [(Passenger.App.StatePalette.Theme, SettingsWords.StatePaletteThemeChoice), (Passenger.App.StatePalette.ColourBlindSafe, SettingsWords.StatePaletteColourBlindSafeChoice)],
@@ -127,6 +124,9 @@ public static class Declared
             When = new(s => s.SoundCues != SoundCuesPlayed.Never, SettingsWords.SoundCuesNever),
         });
 
+    public static readonly LanguageSetting DisplayLanguage = new(s => s.DisplayLanguage, (s, v) => s with { DisplayLanguage = v },
+        new(D.GeneralPage, SettingsWords.Language, SettingsWords.LanguageWords, SettingsWords.LanguageNote));
+
     public static readonly ToggleSetting ReopenProjectsOnStartup = new(s => s.ReopenProjectsOnStartup, (s, v) => s with { ReopenProjectsOnStartup = v },
         new(D.GeneralPage, SettingsWords.ReopenProjectsOnStartupLabel, SettingsWords.ReopenProjectsOnStartupWords));
 
@@ -137,39 +137,23 @@ public static class Declared
         new(D.GeneralPage, SettingsWords.ConfirmBeforeClosingLabel, SettingsWords.ConfirmBeforeClosingWords,
             SettingsWords.ConfirmBeforeClosingNote(OperatingSystem.IsMacOS() ? "mac" : "other")));
 
-    public static readonly ToggleSetting SaveOnDeactivation = new(s => s.SaveOnDeactivation, (s, v) => s with { SaveOnDeactivation = v },
-        new(D.SavingPage, SettingsWords.SaveOnDeactivationLabel, SettingsWords.SaveOnDeactivationWords));
-
-    public static readonly NumberSetting IdleSeconds = new(s => s.IdleSeconds, (s, v) => s with { IdleSeconds = (int)v }, 1, 3600, 1);
-
-    public static readonly NumberSetting ChordWaitSeconds = new(s => s.ChordWaitSeconds, (s, v) => s with { ChordWaitSeconds = v }, 1, 60, 1,
-        new(D.KeymapPage, SettingsWords.ChordWaitSecondsLabel, SettingsWords.ChordWaitSecondsWords,
-            SettingsWords.ChordWaitSecondsNote),
-        SettingsWords.UnitSeconds);
-
     public static readonly ToggleSetting CheckForUpdates = new(s => s.CheckForUpdates, (s, v) => s with { CheckForUpdates = v },
         new(D.GeneralPage, SettingsWords.CheckForUpdatesLabel, SettingsWords.CheckForUpdatesWords,
             SettingsWords.CheckForUpdatesNote));
 
-    public static readonly ToggleSetting AlwaysSelectOpenedFile = new(s => s.AlwaysSelectOpenedFile, (s, v) => s with { AlwaysSelectOpenedFile = v },
-        new(D.ExplorerPage, SettingsWords.AlwaysSelectOpenedFileLabel, SettingsWords.AlwaysSelectOpenedFileWords,
-            SettingsWords.AlwaysSelectOpenedFileNote));
+    public static readonly ChoiceSetting<DiscordShown> DiscordShows = new(s => s.DiscordShows, (s, v) => s with { DiscordShows = v },
+        Named<DiscordShown>(D.DiscordChoices));
 
-    public static readonly ToggleSetting OpenFilesWithSingleClick = new(s => s.OpenFilesWithSingleClick, (s, v) => s with { OpenFilesWithSingleClick = v },
-        new(D.ExplorerPage, SettingsWords.OpenFilesWithSingleClickLabel, SettingsWords.OpenFilesWithSingleClickWords,
-            SettingsWords.OpenFilesWithSingleClickNote(KeyWords.Of(ListKeys.OpenKey))));
+    public static readonly NumberSetting DiscordIdleMinutes = new(s => s.DiscordIdleMinutes, (s, v) => s with { DiscordIdleMinutes = (int)v }, 1, 24 * 60, 1);
 
-    public static readonly ToggleSetting OpenProjectFileOnDoubleClick = new(s => s.OpenProjectFileOnDoubleClick, (s, v) => s with { OpenProjectFileOnDoubleClick = v },
-        new(D.ExplorerPage, SettingsWords.OpenProjectFileOnDoubleClickLabel, SettingsWords.OpenProjectFileOnDoubleClickWords,
-            SettingsWords.OpenProjectFileOnDoubleClickNote(KeyWords.Of(ListKeys.OpenKey))));
+    public static readonly ToggleSetting TraceProtocols = new(s => s.TraceProtocols, (s, v) => s with { TraceProtocols = v },
+        new(D.DiagnosticsPage, SettingsWords.TraceProtocolsLabel,
+            SettingsWords.TraceProtocolsWords,
+            SettingsWords.TraceProtocolsNote));
 
-    public static readonly ToggleSetting NestFiles = new(s => s.NestFiles, (s, v) => s with { NestFiles = v },
-        new(D.ExplorerPage, SettingsWords.NestFilesLabel, SettingsWords.NestFilesWords,
-            SettingsWords.NestFilesNote));
-
-    public static readonly ThemeSetting ColourScheme = new(code: true, s => s.ColourScheme, (s, v) => s with { ColourScheme = v },
-        new(D.Appearance, SettingsWords.ColourSchemeLabel, SettingsWords.ColourSchemeWords(Words.Verbatim(ThemeSource.FormerScheme.ToLowerInvariant())),
-            SettingsWords.ColourSchemeNote));
+    public static readonly ToggleSetting LogEveryProgram = new(s => s.LogEveryProgram, (s, v) => s with { LogEveryProgram = v },
+        new(D.DiagnosticsPage, SettingsWords.LogEveryProgramLabel, SettingsWords.LogEveryProgramWords,
+            SettingsWords.LogEveryProgramNote));
 
     public static readonly FontSetting EditorFontFamily = new(nameof(AppSettings.EditorFontFamily), s => s.EditorFontFamily, (s, v) => s with { EditorFontFamily = v }, null,
         FontChoices.Code, new(D.EditorPage, SettingsWords.EditorFontFamilyLabel, SettingsWords.EditorFontFamilyWords,
@@ -183,11 +167,15 @@ public static class Declared
     public static readonly NumberSetting EditorLineSpacing = new(s => s.EditorLineSpacing, (s, v) => s with { EditorLineSpacing = v }, 0.8, 3, 0.1,
         new(D.EditorPage, SettingsWords.EditorLineSpacingLabel, SettingsWords.EditorLineSpacingWords));
 
+    public static readonly ToggleSetting Ligatures = new(s => s.Ligatures, (s, v) => s with { Ligatures = v }, new(D.EditorPage, SettingsWords.LigaturesLabel, SettingsWords.LigaturesWords));
+
+    public static readonly ToggleSetting WheelZoom = new(s => s.WheelZoom, (s, v) => s with { WheelZoom = v },
+        new(D.EditorPage, SettingsWords.WheelZoomLabel(KeyWords.Held(Editor.Keystroke.Command, SettingsWords.MouseWheel.Shown)),
+            SettingsWords.WheelZoomWords));
+
     public static readonly NumberSetting CaretWidth = new(s => s.CaretWidth, (s, v) => s with { CaretWidth = v }, 1, 8, 1,
         new(D.EditorPage, SettingsWords.CaretWidthLabel, SettingsWords.CaretWidthWords,
             SettingsWords.CaretWidthNote), SettingsWords.UnitPixels);
-
-    public static readonly ToggleSetting Ligatures = new(s => s.Ligatures, (s, v) => s with { Ligatures = v }, new(D.EditorPage, SettingsWords.LigaturesLabel, SettingsWords.LigaturesWords));
 
     public static readonly ToggleSetting ShowLineNumbers = new(s => s.ShowLineNumbers, (s, v) => s with { ShowLineNumbers = v },
         new(D.EditorPage, SettingsWords.ShowLineNumbersLabel, SettingsWords.ShowLineNumbersWords));
@@ -196,8 +184,19 @@ public static class Declared
         new(D.EditorPage, SettingsWords.ShowNavigationBarLabel, SettingsWords.ShowNavigationBarWords,
             SettingsWords.ShowNavigationBarNote));
 
+    public static readonly ToggleSetting ShowWhitespaces = new(s => s.ShowWhitespaces, (s, v) => s with { ShowWhitespaces = v },
+        new(D.EditorPage, SettingsWords.ShowWhitespacesLabel, SettingsWords.ShowWhitespacesWords));
+
     public static readonly ToggleSetting RainbowBraces = new(s => s.RainbowBraces, (s, v) => s with { RainbowBraces = v },
         new(D.EditorPage, SettingsWords.RainbowBracesLabel, SettingsWords.RainbowBracesWords));
+
+    public static readonly ToggleSetting SoftWrapIndent = new(s => s.SoftWrapIndent, (s, v) => s with { SoftWrapIndent = v },
+        new(D.EditorPage, SettingsWords.SoftWrapIndentLabel, SettingsWords.SoftWrapIndentWords));
+
+    public static readonly ToggleSetting XamlWorkspace = new(s => s.XamlWorkspace, (s, v) => s with { XamlWorkspace = v },
+        new(D.EditorPage, SettingsWords.XamlWorkspaceLabel,
+            SettingsWords.XamlWorkspaceWords,
+            SettingsWords.XamlWorkspaceNote));
 
     public static readonly ToggleSetting VimMode = new(s => s.VimMode, (s, v) => s with { VimMode = v },
         new(D.TypingPage, SettingsWords.VimModeLabel, SettingsWords.VimModeWords));
@@ -216,15 +215,6 @@ public static class Declared
     public static readonly ToggleSetting CompletionParentheses = new(s => s.CompletionParentheses, (s, v) => s with { CompletionParentheses = v },
         new(D.TypingPage, SettingsWords.CompletionParenthesesLabel, SettingsWords.CompletionParenthesesWords,
             SettingsWords.CompletionParenthesesNote(KeyWords.Of(Avalonia.Input.Key.Enter), KeyWords.Of(Avalonia.Input.Key.Tab))));
-
-    public static readonly ToggleSetting FormatOnType = new(s => s.FormatOnType, (s, v) => s with { FormatOnType = v },
-        new(D.CSharpCodeStylePage, SettingsWords.FormatOnTypeLabel, SettingsWords.FormatOnTypeWords,
-            SettingsWords.FormatOnTypeNote(KeyWords.Of(Avalonia.Input.Key.Enter))));
-
-    public static readonly ToggleSetting XamlWorkspace = new(s => s.XamlWorkspace, (s, v) => s with { XamlWorkspace = v },
-        new(D.EditorPage, SettingsWords.XamlWorkspaceLabel,
-            SettingsWords.XamlWorkspaceWords,
-            SettingsWords.XamlWorkspaceNote));
 
     public static readonly ToggleSetting SolutionWideAnalysis = new(s => s.SolutionWideAnalysis, (s, v) => s with { SolutionWideAnalysis = v },
         new(D.AnalysisPage, SettingsWords.SolutionWideAnalysisLabel, SettingsWords.SolutionWideAnalysisWords,
@@ -280,36 +270,6 @@ public static class Declared
         ? $"would have yellow from {s.SignpostComplexityYellowFrom}, above red from {s.SignpostComplexityRedFrom}"
         : null;
 
-    public static readonly ToggleSetting SoftWrapIndent = new(s => s.SoftWrapIndent, (s, v) => s with { SoftWrapIndent = v },
-        new(D.EditorPage, SettingsWords.SoftWrapIndentLabel, SettingsWords.SoftWrapIndentWords));
-
-    public static readonly ToggleSetting ShowWhitespaces = new(s => s.ShowWhitespaces, (s, v) => s with { ShowWhitespaces = v },
-        new(D.EditorPage, SettingsWords.ShowWhitespacesLabel, SettingsWords.ShowWhitespacesWords));
-
-    public static readonly ToggleSetting WheelZoom = new(s => s.WheelZoom, (s, v) => s with { WheelZoom = v },
-        new(D.EditorPage, SettingsWords.WheelZoomLabel(KeyWords.Held(Editor.Keystroke.Command, SettingsWords.MouseWheel.Shown)),
-            SettingsWords.WheelZoomWords));
-
-    public static readonly ToggleSetting ReformatOnSave = new(s => s.ReformatOnSave, (s, v) => s with { ReformatOnSave = v },
-        new(D.SavingPage, SettingsWords.ReformatOnSaveLabel, SettingsWords.ReformatOnSaveWords,
-            SettingsWords.ReformatOnSaveNote(SettingsDialog.PlaceOf(SettingsDialog.GDScriptCodeStylePage))));
-
-    public static readonly ToggleSetting OptimizeImportsOnSave = new(s => s.OptimizeImportsOnSave, (s, v) => s with { OptimizeImportsOnSave = v },
-        new(D.SavingPage, SettingsWords.OptimizeImportsOnSaveLabel, SettingsWords.OptimizeImportsOnSaveWords,
-            SettingsWords.OptimizeImportsOnSaveNote));
-
-    public static readonly ChoiceSetting<CSharpFormatter> CSharpFormatter = new(s => s.CSharpFormatter, (s, v) => s with { CSharpFormatter = v },
-        [(Settings.CSharpFormatter.Passenger, SettingsWords.CSharpFormatterPassengerChoice), (Settings.CSharpFormatter.DotnetFormat, SettingsWords.CSharpFormatterDotnetFormatChoice)],
-        new(D.CSharpCodeStylePage, SettingsWords.CSharpFormatterLabel, SettingsWords.CSharpFormatterWords,
-            SettingsWords.CSharpFormatterNote));
-
-    public static readonly ToggleSetting EnsureFinalLineBreak = new(s => s.EnsureFinalLineBreak, (s, v) => s with { EnsureFinalLineBreak = v },
-        new(D.SavingPage, SettingsWords.EnsureFinalLineBreakLabel, SettingsWords.EnsureFinalLineBreakWords,
-            SettingsWords.EnsureFinalLineBreakNote)
-        {
-            Over = new(["insert_final_newline"]),
-        });
-
     public static readonly ToggleSetting FoldFileHeader = new(s => s.FoldFileHeader, (s, v) => s with { FoldFileHeader = v },
         new(D.CodeFoldingPage, SettingsWords.FoldFileHeaderLabel, SettingsWords.FoldFileHeaderWords(SettingsWords.FoldingWords),
             SettingsWords.FoldFileHeaderNote));
@@ -331,6 +291,35 @@ public static class Declared
 
     public static readonly ToggleSetting FoldXmlTags = new(s => s.FoldXmlTags, (s, v) => s with { FoldXmlTags = v },
         new(D.CodeFoldingPage, SettingsWords.FoldXmlTagsLabel, SettingsWords.FoldXmlTagsWords(SettingsWords.FoldingWords)));
+
+    public static readonly ToggleSetting SaveOnDeactivation = new(s => s.SaveOnDeactivation, (s, v) => s with { SaveOnDeactivation = v },
+        new(D.SavingPage, SettingsWords.SaveOnDeactivationLabel, SettingsWords.SaveOnDeactivationWords));
+
+    public static readonly NumberSetting IdleSeconds = new(s => s.IdleSeconds, (s, v) => s with { IdleSeconds = (int)v }, 1, 3600, 1);
+
+    public static readonly ToggleSetting ReformatOnSave = new(s => s.ReformatOnSave, (s, v) => s with { ReformatOnSave = v },
+        new(D.SavingPage, SettingsWords.ReformatOnSaveLabel, SettingsWords.ReformatOnSaveWords,
+            SettingsWords.ReformatOnSaveNote(SettingsDialog.PlaceOf(SettingsDialog.GDScriptCodeStylePage))));
+
+    public static readonly ToggleSetting OptimizeImportsOnSave = new(s => s.OptimizeImportsOnSave, (s, v) => s with { OptimizeImportsOnSave = v },
+        new(D.SavingPage, SettingsWords.OptimizeImportsOnSaveLabel, SettingsWords.OptimizeImportsOnSaveWords,
+            SettingsWords.OptimizeImportsOnSaveNote));
+
+    public static readonly ToggleSetting EnsureFinalLineBreak = new(s => s.EnsureFinalLineBreak, (s, v) => s with { EnsureFinalLineBreak = v },
+        new(D.SavingPage, SettingsWords.EnsureFinalLineBreakLabel, SettingsWords.EnsureFinalLineBreakWords,
+            SettingsWords.EnsureFinalLineBreakNote)
+        {
+            Over = new(["insert_final_newline"]),
+        });
+
+    public static readonly ChoiceSetting<CSharpFormatter> CSharpFormatter = new(s => s.CSharpFormatter, (s, v) => s with { CSharpFormatter = v },
+        [(Settings.CSharpFormatter.Passenger, SettingsWords.CSharpFormatterPassengerChoice), (Settings.CSharpFormatter.DotnetFormat, SettingsWords.CSharpFormatterDotnetFormatChoice)],
+        new(D.CSharpCodeStylePage, SettingsWords.CSharpFormatterLabel, SettingsWords.CSharpFormatterWords,
+            SettingsWords.CSharpFormatterNote));
+
+    public static readonly ToggleSetting FormatOnType = new(s => s.FormatOnType, (s, v) => s with { FormatOnType = v },
+        new(D.CSharpCodeStylePage, SettingsWords.FormatOnTypeLabel, SettingsWords.FormatOnTypeWords,
+            SettingsWords.FormatOnTypeNote(KeyWords.Of(Avalonia.Input.Key.Enter))));
 
     public static readonly ChoiceSetting<XamlAttributeStyle> AttributeStyle = new(s => s.XamlFormat.AttributeStyle, (s, v) => s with { XamlFormat = s.XamlFormat with { AttributeStyle = v } },
         Named<XamlAttributeStyle>(D.AttributeStyles),
@@ -484,20 +473,122 @@ public static class Declared
         new(D.SqlCodeStylePage, SettingsWords.SqlKeywordsLabel, SettingsWords.SqlKeywordsWords,
             SettingsWords.SqlKeywordsNote));
 
+    public static readonly ToggleSetting AlwaysSelectOpenedFile = new(s => s.AlwaysSelectOpenedFile, (s, v) => s with { AlwaysSelectOpenedFile = v },
+        new(D.ExplorerPage, SettingsWords.AlwaysSelectOpenedFileLabel, SettingsWords.AlwaysSelectOpenedFileWords,
+            SettingsWords.AlwaysSelectOpenedFileNote));
+
+    public static readonly ToggleSetting OpenFilesWithSingleClick = new(s => s.OpenFilesWithSingleClick, (s, v) => s with { OpenFilesWithSingleClick = v },
+        new(D.ExplorerPage, SettingsWords.OpenFilesWithSingleClickLabel, SettingsWords.OpenFilesWithSingleClickWords,
+            SettingsWords.OpenFilesWithSingleClickNote(KeyWords.Of(ListKeys.OpenKey))));
+
+    public static readonly ToggleSetting OpenProjectFileOnDoubleClick = new(s => s.OpenProjectFileOnDoubleClick, (s, v) => s with { OpenProjectFileOnDoubleClick = v },
+        new(D.ExplorerPage, SettingsWords.OpenProjectFileOnDoubleClickLabel, SettingsWords.OpenProjectFileOnDoubleClickWords,
+            SettingsWords.OpenProjectFileOnDoubleClickNote(KeyWords.Of(ListKeys.OpenKey))));
+
+    public static readonly ToggleSetting NestFiles = new(s => s.NestFiles, (s, v) => s with { NestFiles = v },
+        new(D.ExplorerPage, SettingsWords.NestFilesLabel, SettingsWords.NestFilesWords,
+            SettingsWords.NestFilesNote));
+
+    public static readonly ToggleSetting PlainFolderIcons = new(s => s.PlainFolderIcons, (s, v) => s with { PlainFolderIcons = v },
+        new(D.ExplorerPage, SettingsWords.PlainFolderIconsLabel, SettingsWords.PlainFolderIconsWords,
+            SettingsWords.PlainFolderIconsNote));
+
+    public static readonly ProgramSetting TerminalShell = new(s => s.TerminalShell, (s, v) => s with { TerminalShell = v },
+        () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords));
+
+    public static readonly FontSetting TerminalFontFamily = new(nameof(AppSettings.TerminalFontFamily), s => s.TerminalFontFamily, (s, v) => s with { TerminalFontFamily = v },
+        SettingsWords.SameAsEditor, FontChoices.Code, new(D.TerminalPage, SettingsWords.TerminalFontFamilyLabel, SettingsWords.TerminalFontFamilyWords));
+
+    public static readonly NumberSetting TerminalFontSize = new(s => s.TerminalFontSize, (s, v) => s with { TerminalFontSize = v },
+        AppSettings.MinFontSize, AppSettings.MaxFontSize, 1, new(D.TerminalPage, SettingsWords.TerminalFontSizeLabel, SettingsWords.TerminalFontSizeWords));
+
+    public static readonly ChoiceSetting<Passenger.Terminal.CursorShape> TerminalCursorStyle = new(s => s.TerminalCursorStyle, (s, v) => s with { TerminalCursorStyle = v },
+        [(Passenger.Terminal.CursorShape.Block, SettingsWords.TerminalCursorStyleBlockChoice), (Passenger.Terminal.CursorShape.Bar, SettingsWords.TerminalCursorStyleBarChoice), (Passenger.Terminal.CursorShape.Underline, SettingsWords.TerminalCursorStyleUnderlineChoice)],
+        new(D.TerminalPage, SettingsWords.TerminalCursorStyleLabel, SettingsWords.TerminalCursorStyleWords, SettingsWords.TerminalCursorStyleNote));
+
+    public static readonly ToggleSetting TerminalCursorBlinking = new(s => s.TerminalCursorBlinking, (s, v) => s with { TerminalCursorBlinking = v },
+        new(D.TerminalPage, SettingsWords.TerminalCursorBlinkingLabel, SettingsWords.TerminalCursorBlinkingWords, SettingsWords.TerminalCursorBlinkingNote));
+
+    public static readonly ToggleSetting TerminalCopyOnSelection = new(s => s.TerminalCopyOnSelection, (s, v) => s with { TerminalCopyOnSelection = v },
+        new(D.TerminalPage, SettingsWords.TerminalCopyOnSelectionLabel, SettingsWords.TerminalCopyOnSelectionWords));
+
+    public static readonly ChoiceSetting<DiffPlace> OpenDiffsIn = new(s => s.OpenDiffsIn, (s, v) => s with { OpenDiffsIn = v },
+        [(DiffPlace.Tab, SettingsWords.OpenDiffsInTabChoice), (DiffPlace.Window, SettingsWords.OpenDiffsInWindowChoice)],
+        new(D.VersionControlPage, SettingsWords.OpenDiffsInLabel, SettingsWords.OpenDiffsInWords,
+            SettingsWords.OpenDiffsInNote));
+
+    public static readonly ChoiceSetting<DiffHighlighting> DiffHighlighting = new(s => s.DiffHighlighting, (s, v) => s with { DiffHighlighting = v },
+        [.. Vcs.DiffView.HighlightingWays.Select(w => (w.Value, (Words)w.Name))],
+        new(D.VersionControlPage, SettingsWords.DiffHighlightingLabel, SettingsWords.DiffHighlightingWords,
+            SettingsWords.DiffHighlightingNote));
+
+    public static readonly ChoiceSetting<CheckoutChanges> ChangesAtCheckout = new(s => s.ChangesAtCheckout, (s, v) => s with { ChangesAtCheckout = v },
+        [(CheckoutChanges.Ask, SettingsWords.ChangesAtCheckoutAskChoice), (CheckoutChanges.Bring, SettingsWords.ChangesAtCheckoutBringChoice), (CheckoutChanges.StashAndReturn, SettingsWords.ChangesAtCheckoutStashAndReturnChoice),
+            (CheckoutChanges.Stash, SettingsWords.ChangesAtCheckoutStashChoice)],
+        new(D.VersionControlPage, SettingsWords.ChangesAtCheckoutLabel,
+            SettingsWords.ChangesAtCheckoutWords,
+            SettingsWords.ChangesAtCheckoutNote));
+
     public static readonly ChoiceSetting<BuildResultsMode> ShowBuildResults = new(s => s.ShowBuildResults, (s, v) => s with { ShowBuildResults = v },
         Named<BuildResultsMode>(D.BuildResultsChoices),
         new(D.BuildPage, SettingsWords.ShowBuildResultsLabel,
             SettingsWords.ShowBuildResultsWords));
 
-    /// <summary>Whether a repository's tests run continuously (<see cref="Testing.ContinuousTests"/>): off until the person says,
-    /// asked the first time they run tests in it.</summary>
-    public static readonly FirstTimeQuestion ContinuousTesting = new("continuousTesting", QuestionScope.Repository,
-        SettingsWords.ContinuousTestingTitle, SettingsWords.ContinuousTestingAsked(SettingsDialog.PlaceOf(SettingsDialog.TestsPage)), SettingsWords.TurnOn, SettingsWords.NotNow)
-    {
-        Default = false,
-        Row = new(D.TestsPage, SettingsWords.ContinuousTestingLabel, SettingsWords.ContinuousTestingWords,
-            SettingsWords.ContinuousTestingNote),
-    };
+    public static readonly ToggleSetting AskBeforeRerun = new(s => s.AskBeforeRerun, (s, v) => s with { AskBeforeRerun = v },
+        new(D.RunPage, SettingsWords.AskBeforeRerunLabel,
+            SettingsWords.AskBeforeRerunWords,
+            SettingsWords.AskBeforeRerunNote));
+
+    public static readonly ProgramSetting Browser = new(s => s.Browser, (s, v) => s with { Browser = v },
+        () => Run.PageBrowsers.SystemDefault,
+        new(D.RunPage, SettingsWords.BrowserLabel, SettingsWords.BrowserWords,
+            SettingsWords.BrowserNote));
+
+    public static readonly NumberSetting ConsoleBufferKb = new(s => s.ConsoleBufferKb, (s, v) => s with { ConsoleBufferKb = (int)v }, 16, 102_400, 64,
+        new(D.RunPage, SettingsWords.ConsoleBufferKbLabel, SettingsWords.ConsoleBufferKbWords), SettingsWords.UnitKilobytes);
+
+    public static readonly NumberSetting ConsoleFontSize = new(s => s.ConsoleSize(), (s, v) => s with { ConsoleFontSize = v },
+        AppSettings.MinFontSize, AppSettings.MaxFontSize, 1, new(D.RunPage, SettingsWords.ConsoleFontSizeLabel,
+            SettingsWords.ConsoleFontSizeWords,
+            SettingsWords.ConsoleFontSizeNote),
+        given: s => s.ConsoleFontSize is not null, same: (SettingsWords.SameAsEditor, s => s with { ConsoleFontSize = null }));
+
+    public static readonly ChoiceSetting<DebuggerStop> WhenDebuggerStops = new(s => s.WhenDebuggerStops, (s, v) => s with { WhenDebuggerStops = v },
+        [(DebuggerStop.ComeForward, SettingsWords.WhenDebuggerStopsComeForwardChoice), (DebuggerStop.AskForAttention, SettingsWords.WhenDebuggerStopsAskForAttentionChoice), (DebuggerStop.Nothing, SettingsWords.WhenDebuggerStopsNothingChoice)],
+        new(D.DebuggerPage, SettingsWords.WhenDebuggerStopsLabel, SettingsWords.WhenDebuggerStopsWords,
+            SettingsWords.WhenDebuggerStopsNote(OperatingSystem.IsMacOS() ? "mac" : "other")));
+
+    public static readonly ToggleSetting JustMyCode = new(s => s.JustMyCode, (s, v) => s with { JustMyCode = v },
+        new(D.DebuggerPage, SettingsWords.JustMyCodeLabel,
+            SettingsWords.JustMyCodeWords,
+            SettingsWords.JustMyCodeNote));
+
+    public static readonly ToggleSetting SymbolServers = new(s => s.SymbolServers, (s, v) => s with { SymbolServers = v },
+        new(D.DebuggerPage, SettingsWords.SymbolServersLabel,
+            SettingsWords.SymbolServersWords,
+            SettingsWords.SymbolServersNote));
+
+    public static readonly LinesSetting SymbolServerAddresses = new(s => s.SymbolServerAddresses, (s, v) => s with { SymbolServerAddresses = v },
+        ';', 64, new(D.DebuggerPage, SettingsWords.SymbolServerAddressesLabel, SettingsWords.SymbolServerAddressesWords)
+        {
+            When = new(s => s.SymbolServers, SettingsWords.SymbolServersOff),
+        }, refused: UnreachedSymbolServer);
+
+    /// <summary>Why a symbol server listed will not do: one that is neither HTTPS nor http on this machine.</summary>
+    private static string? UnreachedSymbolServer(AppSettings s) =>
+        s.SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .FirstOrDefault(a => SymbolKey.Server(a) is null) is { } insecure
+            ? $"lists {insecure}, which is no HTTPS address" : null;
+
+    public static readonly ToggleSetting ShowElapsedAtStops = new(s => s.ShowElapsedAtStops, (s, v) => s with { ShowElapsedAtStops = v },
+        new(D.DebuggerPage, SettingsWords.ShowElapsedAtStopsLabel,
+            SettingsWords.ShowElapsedAtStopsWords,
+            SettingsWords.ShowElapsedAtStopsNote));
+
+    public static readonly ToggleSetting GreyCodeAhead = new(s => s.GreyCodeAhead, (s, v) => s with { GreyCodeAhead = v },
+        new(D.DebuggerPage, SettingsWords.GreyCodeAheadLabel,
+            SettingsWords.GreyCodeAheadWords,
+            SettingsWords.GreyCodeAheadNote));
 
     public static readonly ToggleSetting HotReloadWhileDebugging = new(s => s.HotReloadWhileDebugging, (s, v) => s with { HotReloadWhileDebugging = v },
         new(D.HotReloadPage, SettingsWords.HotReloadWhileDebuggingLabel, SettingsWords.HotReloadWhileDebuggingWords));
@@ -514,6 +605,95 @@ public static class Declared
 
     public static readonly ToggleSetting RestartOnRudeEdit = new(s => s.RestartOnRudeEdit, (s, v) => s with { RestartOnRudeEdit = v },
         new(D.HotReloadPage, SettingsWords.RestartOnRudeEditLabel, SettingsWords.RestartOnRudeEditWords));
+
+    /// <summary>Whether a repository's tests run continuously (<see cref="Testing.ContinuousTests"/>): off until the person says,
+    /// asked the first time they run tests in it.</summary>
+    public static readonly FirstTimeQuestion ContinuousTesting = new("continuousTesting", QuestionScope.Repository,
+        SettingsWords.ContinuousTestingTitle, SettingsWords.ContinuousTestingAsked(SettingsDialog.PlaceOf(SettingsDialog.TestsPage)), SettingsWords.TurnOn, SettingsWords.NotNow)
+    {
+        Default = false,
+        Row = new(D.TestsPage, SettingsWords.ContinuousTestingLabel, SettingsWords.ContinuousTestingWords,
+            SettingsWords.ContinuousTestingNote),
+    };
+
+    public static readonly ChoiceSetting<Containers.EngineCli> ContainerEngine = new(s => s.ContainerEngine, (s, v) => s with { ContainerEngine = v },
+        [(Containers.EngineCli.Automatic, SettingsWords.ContainerEngineAutomaticChoice), (Containers.EngineCli.Docker, SettingsWords.ContainerEngineDockerChoice),
+            (Containers.EngineCli.Wslc, SettingsWords.ContainerEngineWslcChoice)],
+        new(D.DockerPage, SettingsWords.ContainerEngineLabel, SettingsWords.ContainerEngineWords,
+            SettingsWords.ContainerEngineNote));
+
+    public static readonly ToggleSetting DockerHubTags = new(s => s.DockerHubTags, (s, v) => s with { DockerHubTags = v },
+        new(D.DockerPage, SettingsWords.DockerHubTagsLabel,
+            SettingsWords.DockerHubTagsWords,
+            SettingsWords.DockerHubTagsNote));
+
+    public static readonly ToggleSetting BuildKitChecks = new(s => s.BuildKitChecks, (s, v) => s with { BuildKitChecks = v },
+        new(D.DockerPage, SettingsWords.BuildKitChecksLabel,
+            SettingsWords.BuildKitChecksWords,
+            SettingsWords.BuildKitChecksNote));
+
+    public static readonly ProgramSetting GodotExecutable = new(s => s.GodotExecutable, (s, v) => s with { GodotExecutable = v },
+        () => Run.GodotLaunch.Found(null) is { Exists: true } found ? Words.Verbatim(found.Executable) : SettingsWords.NotFound,
+        new(D.GodotPage, SettingsWords.GodotExecutableLabel, SettingsWords.GodotExecutableWords,
+            SettingsWords.GodotExecutableNote(Core.GodotExecutables.Variable, Core.GodotExecutables.Variable4)),
+        Run.GodotLaunch.DescribedAsync);
+
+    public static readonly ToggleSetting GodotLiveValues = new(s => s.GodotLiveValues, (s, v) => s with { GodotLiveValues = v },
+        new(D.GodotPage, SettingsWords.GodotLiveValuesLabel, SettingsWords.GodotLiveValuesWords,
+            SettingsWords.GodotLiveValuesNote));
+
+    public static readonly ToggleSetting GodotTestsWindowed = new(s => s.GodotTestsWindowed, (s, v) => s with { GodotTestsWindowed = v },
+        new(D.GodotPage, SettingsWords.GodotTestsWindowedLabel, SettingsWords.GodotTestsWindowedWords,
+            SettingsWords.GodotTestsWindowedNote));
+
+    public static readonly ToggleSetting GodotDebugPlays = new(s => s.GodotDebugPlays, (s, v) => s with { GodotDebugPlays = v },
+        new(D.GodotPage, SettingsWords.GodotDebugPlaysLabel, SettingsWords.GodotDebugPlaysWords,
+            SettingsWords.GodotDebugPlaysNote));
+
+    public static readonly ToggleSetting GodotSelectionFollows = new(s => s.GodotSelectionFollows, (s, v) => s with { GodotSelectionFollows = v },
+        new(D.GodotPage, SettingsWords.GodotSelectionFollowsLabel, SettingsWords.GodotSelectionFollowsWords,
+            SettingsWords.GodotSelectionFollowsNote));
+
+    public static readonly ChoiceSetting<RuntimeChoice> WebRuntime = new(s => s.WebRuntime, (s, v) => s with { WebRuntime = v },
+        [(RuntimeChoice.FromLockfile, SettingsWords.WebRuntimeFromLockfileChoice), (RuntimeChoice.Node, SettingsWords.WebRuntimeNodeChoice), (RuntimeChoice.Bun, SettingsWords.WebRuntimeBunChoice), (RuntimeChoice.Deno, SettingsWords.WebRuntimeDenoChoice)],
+        new(D.WebPage, SettingsWords.WebRuntimeLabel, SettingsWords.WebRuntimeWords,
+            SettingsWords.WebRuntimeNote));
+
+    public static readonly ToggleSetting DownloadJsonSchemas = new(s => s.DownloadJsonSchemas, (s, v) => s with { DownloadJsonSchemas = v },
+        new(D.WebPage, SettingsWords.DownloadJsonSchemasLabel,
+            SettingsWords.DownloadJsonSchemasWords,
+            SettingsWords.DownloadJsonSchemasNote));
+
+    public static readonly ToggleSetting DownloadStylesheets = new(s => s.DownloadStylesheets, (s, v) => s with { DownloadStylesheets = v },
+        new(D.WebPage, SettingsWords.DownloadStylesheetsLabel,
+            SettingsWords.DownloadStylesheetsWords,
+            SettingsWords.DownloadStylesheetsNote));
+
+    public static readonly ChoiceSetting<ToolConfiguration> Eslint = new(s => s.Eslint, (s, v) => s with { Eslint = v });
+
+    public static readonly ToggleSetting EslintFixOnSave = new(s => s.EslintFixOnSave, (s, v) => s with { EslintFixOnSave = v },
+        new(D.EslintPage, SettingsWords.EslintFixOnSaveLabel, SettingsWords.EslintFixOnSaveWords(SettingsWords.EslintWords),
+            SettingsWords.EslintFixOnSaveNote));
+
+    public static readonly ChoiceSetting<ToolConfiguration> Prettier = new(s => s.Prettier, (s, v) => s with { Prettier = v });
+
+    public static readonly ToggleSetting PrettierOnReformat = new(s => s.PrettierOnReformat, (s, v) => s with { PrettierOnReformat = v },
+        new(D.PrettierPage, SettingsWords.PrettierOnReformatLabel, SettingsWords.PrettierOnReformatWords(SettingsWords.PrettierWords)));
+
+    public static readonly ToggleSetting PrettierOnSave = new(s => s.PrettierOnSave, (s, v) => s with { PrettierOnSave = v },
+        new(D.PrettierPage, SettingsWords.PrettierOnSaveLabel, SettingsWords.PrettierOnSaveWords(SettingsWords.PrettierWords),
+            SettingsWords.PrettierOnSaveNote));
+
+    public static readonly ToggleSetting McpServer = new(s => s.McpServer, (s, v) => s with { McpServer = v },
+        new(D.AgentsPage, SettingsWords.McpServerLabel, SettingsWords.McpWords,
+            SettingsWords.McpServerNote));
+
+    public static readonly NumberSetting ChordWaitSeconds = new(s => s.ChordWaitSeconds, (s, v) => s with { ChordWaitSeconds = v }, 1, 60, 1,
+        new(D.KeymapPage, SettingsWords.ChordWaitSecondsLabel, SettingsWords.ChordWaitSecondsWords,
+            SettingsWords.ChordWaitSecondsNote),
+        SettingsWords.UnitSeconds);
+
+    public static readonly ChoiceSetting<Passenger.Editor.KeymapPreset> Keymap = new(s => s.Keymap, (s, v) => s with { Keymap = v });
 
     /// <summary>Whether a save tidies C# files, asked at the person's first save of one in a repository: Reformat on save,
     /// Optimize imports on save and a final line break, each as its box says, one an .editorconfig decides left to it.</summary>
@@ -545,186 +725,6 @@ public static class Declared
 
     /// <summary>Every first-time question.</summary>
     public static IReadOnlyList<FirstTimeQuestion> Questions { get; } = [ContinuousTesting, SaveFormatting, RunWithHotReload, CommitSigning, GodotScriptEditor];
-
-    public static readonly ChoiceSetting<DebuggerStop> WhenDebuggerStops = new(s => s.WhenDebuggerStops, (s, v) => s with { WhenDebuggerStops = v },
-        [(DebuggerStop.ComeForward, SettingsWords.WhenDebuggerStopsComeForwardChoice), (DebuggerStop.AskForAttention, SettingsWords.WhenDebuggerStopsAskForAttentionChoice), (DebuggerStop.Nothing, SettingsWords.WhenDebuggerStopsNothingChoice)],
-        new(D.DebuggerPage, SettingsWords.WhenDebuggerStopsLabel, SettingsWords.WhenDebuggerStopsWords,
-            SettingsWords.WhenDebuggerStopsNote(OperatingSystem.IsMacOS() ? "mac" : "other")));
-
-    public static readonly ToggleSetting ShowElapsedAtStops = new(s => s.ShowElapsedAtStops, (s, v) => s with { ShowElapsedAtStops = v },
-        new(D.DebuggerPage, SettingsWords.ShowElapsedAtStopsLabel,
-            SettingsWords.ShowElapsedAtStopsWords,
-            SettingsWords.ShowElapsedAtStopsNote));
-
-    public static readonly ToggleSetting GreyCodeAhead = new(s => s.GreyCodeAhead, (s, v) => s with { GreyCodeAhead = v },
-        new(D.DebuggerPage, SettingsWords.GreyCodeAheadLabel,
-            SettingsWords.GreyCodeAheadWords,
-            SettingsWords.GreyCodeAheadNote));
-
-    public static readonly ToggleSetting JustMyCode = new(s => s.JustMyCode, (s, v) => s with { JustMyCode = v },
-        new(D.DebuggerPage, SettingsWords.JustMyCodeLabel,
-            SettingsWords.JustMyCodeWords,
-            SettingsWords.JustMyCodeNote));
-
-    public static readonly ToggleSetting SymbolServers = new(s => s.SymbolServers, (s, v) => s with { SymbolServers = v },
-        new(D.DebuggerPage, SettingsWords.SymbolServersLabel,
-            SettingsWords.SymbolServersWords,
-            SettingsWords.SymbolServersNote));
-
-    public static readonly LinesSetting SymbolServerAddresses = new(s => s.SymbolServerAddresses, (s, v) => s with { SymbolServerAddresses = v },
-        ';', 64, new(D.DebuggerPage, SettingsWords.SymbolServerAddressesLabel, SettingsWords.SymbolServerAddressesWords)
-        {
-            When = new(s => s.SymbolServers, SettingsWords.SymbolServersOff),
-        }, refused: UnreachedSymbolServer);
-
-    /// <summary>Why a symbol server listed will not do: one that is neither HTTPS nor http on this machine.</summary>
-    private static string? UnreachedSymbolServer(AppSettings s) =>
-        s.SymbolServerAddresses.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .FirstOrDefault(a => SymbolKey.Server(a) is null) is { } insecure
-            ? $"lists {insecure}, which is no HTTPS address" : null;
-
-    public static readonly ToggleSetting AskBeforeRerun = new(s => s.AskBeforeRerun, (s, v) => s with { AskBeforeRerun = v },
-        new(D.RunPage, SettingsWords.AskBeforeRerunLabel,
-            SettingsWords.AskBeforeRerunWords,
-            SettingsWords.AskBeforeRerunNote));
-
-    public static readonly NumberSetting ConsoleBufferKb = new(s => s.ConsoleBufferKb, (s, v) => s with { ConsoleBufferKb = (int)v }, 16, 102_400, 64,
-        new(D.RunPage, SettingsWords.ConsoleBufferKbLabel, SettingsWords.ConsoleBufferKbWords), SettingsWords.UnitKilobytes);
-
-    public static readonly NumberSetting ConsoleFontSize = new(s => s.ConsoleSize(), (s, v) => s with { ConsoleFontSize = v },
-        AppSettings.MinFontSize, AppSettings.MaxFontSize, 1, new(D.RunPage, SettingsWords.ConsoleFontSizeLabel,
-            SettingsWords.ConsoleFontSizeWords,
-            SettingsWords.ConsoleFontSizeNote),
-        given: s => s.ConsoleFontSize is not null, same: (SettingsWords.SameAsEditor, s => s with { ConsoleFontSize = null }));
-
-    public static readonly ChoiceSetting<ToolConfiguration> Eslint = new(s => s.Eslint, (s, v) => s with { Eslint = v });
-
-    public static readonly ToggleSetting EslintFixOnSave = new(s => s.EslintFixOnSave, (s, v) => s with { EslintFixOnSave = v },
-        new(D.EslintPage, SettingsWords.EslintFixOnSaveLabel, SettingsWords.EslintFixOnSaveWords(SettingsWords.EslintWords),
-            SettingsWords.EslintFixOnSaveNote));
-
-    public static readonly ChoiceSetting<ToolConfiguration> Prettier = new(s => s.Prettier, (s, v) => s with { Prettier = v });
-
-    public static readonly ToggleSetting PrettierOnReformat = new(s => s.PrettierOnReformat, (s, v) => s with { PrettierOnReformat = v },
-        new(D.PrettierPage, SettingsWords.PrettierOnReformatLabel, SettingsWords.PrettierOnReformatWords(SettingsWords.PrettierWords)));
-
-    public static readonly ToggleSetting PrettierOnSave = new(s => s.PrettierOnSave, (s, v) => s with { PrettierOnSave = v },
-        new(D.PrettierPage, SettingsWords.PrettierOnSaveLabel, SettingsWords.PrettierOnSaveWords(SettingsWords.PrettierWords),
-            SettingsWords.PrettierOnSaveNote));
-
-    public static readonly ToggleSetting DownloadJsonSchemas = new(s => s.DownloadJsonSchemas, (s, v) => s with { DownloadJsonSchemas = v },
-        new(D.WebPage, SettingsWords.DownloadJsonSchemasLabel,
-            SettingsWords.DownloadJsonSchemasWords,
-            SettingsWords.DownloadJsonSchemasNote));
-
-    public static readonly ToggleSetting DownloadStylesheets = new(s => s.DownloadStylesheets, (s, v) => s with { DownloadStylesheets = v },
-        new(D.WebPage, SettingsWords.DownloadStylesheetsLabel,
-            SettingsWords.DownloadStylesheetsWords,
-            SettingsWords.DownloadStylesheetsNote));
-
-    public static readonly ChoiceSetting<RuntimeChoice> WebRuntime = new(s => s.WebRuntime, (s, v) => s with { WebRuntime = v },
-        [(RuntimeChoice.FromLockfile, SettingsWords.WebRuntimeFromLockfileChoice), (RuntimeChoice.Node, SettingsWords.WebRuntimeNodeChoice), (RuntimeChoice.Bun, SettingsWords.WebRuntimeBunChoice), (RuntimeChoice.Deno, SettingsWords.WebRuntimeDenoChoice)],
-        new(D.WebPage, SettingsWords.WebRuntimeLabel, SettingsWords.WebRuntimeWords,
-            SettingsWords.WebRuntimeNote));
-
-    public static readonly ChoiceSetting<Containers.EngineCli> ContainerEngine = new(s => s.ContainerEngine, (s, v) => s with { ContainerEngine = v },
-        [(Containers.EngineCli.Automatic, SettingsWords.ContainerEngineAutomaticChoice), (Containers.EngineCli.Docker, SettingsWords.ContainerEngineDockerChoice),
-            (Containers.EngineCli.Wslc, SettingsWords.ContainerEngineWslcChoice)],
-        new(D.DockerPage, SettingsWords.ContainerEngineLabel, SettingsWords.ContainerEngineWords,
-            SettingsWords.ContainerEngineNote));
-
-    public static readonly ToggleSetting DockerHubTags = new(s => s.DockerHubTags, (s, v) => s with { DockerHubTags = v },
-        new(D.DockerPage, SettingsWords.DockerHubTagsLabel,
-            SettingsWords.DockerHubTagsWords,
-            SettingsWords.DockerHubTagsNote));
-
-    public static readonly ToggleSetting BuildKitChecks = new(s => s.BuildKitChecks, (s, v) => s with { BuildKitChecks = v },
-        new(D.DockerPage, SettingsWords.BuildKitChecksLabel,
-            SettingsWords.BuildKitChecksWords,
-            SettingsWords.BuildKitChecksNote));
-
-    public static readonly NumberSetting TerminalFontSize = new(s => s.TerminalFontSize, (s, v) => s with { TerminalFontSize = v },
-        AppSettings.MinFontSize, AppSettings.MaxFontSize, 1, new(D.TerminalPage, SettingsWords.TerminalFontSizeLabel, SettingsWords.TerminalFontSizeWords));
-
-    public static readonly FontSetting TerminalFontFamily = new(nameof(AppSettings.TerminalFontFamily), s => s.TerminalFontFamily, (s, v) => s with { TerminalFontFamily = v },
-        SettingsWords.SameAsEditor, FontChoices.Code, new(D.TerminalPage, SettingsWords.TerminalFontFamilyLabel, SettingsWords.TerminalFontFamilyWords));
-
-    public static readonly ProgramSetting TerminalShell = new(s => s.TerminalShell, (s, v) => s with { TerminalShell = v },
-        () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords));
-
-    public static readonly ProgramSetting Browser = new(s => s.Browser, (s, v) => s with { Browser = v },
-        () => Run.PageBrowsers.SystemDefault,
-        new(D.RunPage, SettingsWords.BrowserLabel, SettingsWords.BrowserWords,
-            SettingsWords.BrowserNote));
-
-    public static readonly ProgramSetting GodotExecutable = new(s => s.GodotExecutable, (s, v) => s with { GodotExecutable = v },
-        () => Run.GodotLaunch.Found(null) is { Exists: true } found ? Words.Verbatim(found.Executable) : SettingsWords.NotFound,
-        new(D.GodotPage, SettingsWords.GodotExecutableLabel, SettingsWords.GodotExecutableWords,
-            SettingsWords.GodotExecutableNote(Core.GodotExecutables.Variable, Core.GodotExecutables.Variable4)),
-        Run.GodotLaunch.DescribedAsync);
-
-    public static readonly ToggleSetting GodotLiveValues = new(s => s.GodotLiveValues, (s, v) => s with { GodotLiveValues = v },
-        new(D.GodotPage, SettingsWords.GodotLiveValuesLabel, SettingsWords.GodotLiveValuesWords,
-            SettingsWords.GodotLiveValuesNote));
-
-    public static readonly ToggleSetting GodotTestsWindowed = new(s => s.GodotTestsWindowed, (s, v) => s with { GodotTestsWindowed = v },
-        new(D.GodotPage, SettingsWords.GodotTestsWindowedLabel, SettingsWords.GodotTestsWindowedWords,
-            SettingsWords.GodotTestsWindowedNote));
-
-    public static readonly ToggleSetting GodotDebugPlays = new(s => s.GodotDebugPlays, (s, v) => s with { GodotDebugPlays = v },
-        new(D.GodotPage, SettingsWords.GodotDebugPlaysLabel, SettingsWords.GodotDebugPlaysWords,
-            SettingsWords.GodotDebugPlaysNote));
-
-    public static readonly ToggleSetting GodotSelectionFollows = new(s => s.GodotSelectionFollows, (s, v) => s with { GodotSelectionFollows = v },
-        new(D.GodotPage, SettingsWords.GodotSelectionFollowsLabel, SettingsWords.GodotSelectionFollowsWords,
-            SettingsWords.GodotSelectionFollowsNote));
-
-    public static readonly ToggleSetting TerminalCopyOnSelection = new(s => s.TerminalCopyOnSelection, (s, v) => s with { TerminalCopyOnSelection = v },
-        new(D.TerminalPage, SettingsWords.TerminalCopyOnSelectionLabel, SettingsWords.TerminalCopyOnSelectionWords));
-
-    public static readonly ToggleSetting TerminalCursorBlinking = new(s => s.TerminalCursorBlinking, (s, v) => s with { TerminalCursorBlinking = v },
-        new(D.TerminalPage, SettingsWords.TerminalCursorBlinkingLabel, SettingsWords.TerminalCursorBlinkingWords, SettingsWords.TerminalCursorBlinkingNote));
-
-    public static readonly ChoiceSetting<Passenger.Terminal.CursorShape> TerminalCursorStyle = new(s => s.TerminalCursorStyle, (s, v) => s with { TerminalCursorStyle = v },
-        [(Passenger.Terminal.CursorShape.Block, SettingsWords.TerminalCursorStyleBlockChoice), (Passenger.Terminal.CursorShape.Bar, SettingsWords.TerminalCursorStyleBarChoice), (Passenger.Terminal.CursorShape.Underline, SettingsWords.TerminalCursorStyleUnderlineChoice)],
-        new(D.TerminalPage, SettingsWords.TerminalCursorStyleLabel, SettingsWords.TerminalCursorStyleWords, SettingsWords.TerminalCursorStyleNote));
-
-    public static readonly ToggleSetting McpServer = new(s => s.McpServer, (s, v) => s with { McpServer = v },
-        new(D.AgentsPage, SettingsWords.McpServerLabel, SettingsWords.McpWords,
-            SettingsWords.McpServerNote));
-
-    public static readonly ChoiceSetting<DiscordShown> DiscordShows = new(s => s.DiscordShows, (s, v) => s with { DiscordShows = v },
-        Named<DiscordShown>(D.DiscordChoices));
-
-    public static readonly NumberSetting DiscordIdleMinutes = new(s => s.DiscordIdleMinutes, (s, v) => s with { DiscordIdleMinutes = (int)v }, 1, 24 * 60, 1);
-
-    public static readonly ToggleSetting TraceProtocols = new(s => s.TraceProtocols, (s, v) => s with { TraceProtocols = v },
-        new(D.DiagnosticsPage, SettingsWords.TraceProtocolsLabel,
-            SettingsWords.TraceProtocolsWords,
-            SettingsWords.TraceProtocolsNote));
-
-    public static readonly ToggleSetting LogEveryProgram = new(s => s.LogEveryProgram, (s, v) => s with { LogEveryProgram = v },
-        new(D.DiagnosticsPage, SettingsWords.LogEveryProgramLabel, SettingsWords.LogEveryProgramWords,
-            SettingsWords.LogEveryProgramNote));
-
-    public static readonly ChoiceSetting<Passenger.Editor.KeymapPreset> Keymap = new(s => s.Keymap, (s, v) => s with { Keymap = v });
-
-    public static readonly ChoiceSetting<DiffPlace> OpenDiffsIn = new(s => s.OpenDiffsIn, (s, v) => s with { OpenDiffsIn = v },
-        [(DiffPlace.Tab, SettingsWords.OpenDiffsInTabChoice), (DiffPlace.Window, SettingsWords.OpenDiffsInWindowChoice)],
-        new(D.VersionControlPage, SettingsWords.OpenDiffsInLabel, SettingsWords.OpenDiffsInWords,
-            SettingsWords.OpenDiffsInNote));
-
-    public static readonly ChoiceSetting<DiffHighlighting> DiffHighlighting = new(s => s.DiffHighlighting, (s, v) => s with { DiffHighlighting = v },
-        [.. Vcs.DiffView.HighlightingWays.Select(w => (w.Value, (Words)w.Name))],
-        new(D.VersionControlPage, SettingsWords.DiffHighlightingLabel, SettingsWords.DiffHighlightingWords,
-            SettingsWords.DiffHighlightingNote));
-
-    public static readonly ChoiceSetting<CheckoutChanges> ChangesAtCheckout = new(s => s.ChangesAtCheckout, (s, v) => s with { ChangesAtCheckout = v },
-        [(CheckoutChanges.Ask, SettingsWords.ChangesAtCheckoutAskChoice), (CheckoutChanges.Bring, SettingsWords.ChangesAtCheckoutBringChoice), (CheckoutChanges.StashAndReturn, SettingsWords.ChangesAtCheckoutStashAndReturnChoice),
-            (CheckoutChanges.Stash, SettingsWords.ChangesAtCheckoutStashChoice)],
-        new(D.VersionControlPage, SettingsWords.ChangesAtCheckoutLabel,
-            SettingsWords.ChangesAtCheckoutWords,
-            SettingsWords.ChangesAtCheckoutNote));
 
     /// <summary>The keys XAML's layout is said over by: the XML formatter's (<c>xml_</c>, read under <c>resharper_xml_</c>
     /// too), and any <paramref name="more"/> after it.</summary>

@@ -508,12 +508,92 @@ public sealed partial class SettingsDialog : IdeWindow
         }
     }
 
+    /// <summary>Every declared setting's row, in the order <see cref="Declared"/> makes them, each page's rows in its order:
+    /// where the dialog adds a row itself in a setting's place (an editor of its own, a row it builds round a setting with
+    /// none of its own, rows beside it, a row only some systems offer), that instead. Then the first-time questions' rows,
+    /// each after its page's settings, and the pages that are one control.</summary>
     private void AddOptions(Mcp.AgentSetup agents)
     {
-        AddThemes();
-        Add(Declared.WindowFontFamily);
-        Add(Declared.DisplayScale);
+        ThemePicker = new ThemePicker(Declared.Look, () => Working, Change);
+        SchemePicker = new ThemePicker(Declared.ColourScheme, () => Working, Change);
+        Dictionary<Setting, Action> own = new()
+        {
+            [Declared.Look] = () => Add(Declared.Look, ThemePicker),
+            [Declared.ColourScheme] = () =>
+            {
+                Add(Declared.ColourScheme, SchemePicker);
+                AddThemeSources();
+            },
+            [Declared.MainMenuBar] = () =>
+            {
+                AddMergedTitleBar();
+                if (!OperatingSystem.IsMacOS())
+                {
+                    Add(Declared.MainMenuBar);
+                }
+            },
+            [Declared.OpenProjectIn] = AddOpenProjectIn,
+            [Declared.CheckForUpdates] = () =>
+            {
+                Add(Declared.CheckForUpdates);
+                AddTrust();
+            },
+            [Declared.DiscordShows] = AddDiscord,
+            [Declared.SoftWrapIndent] = () =>
+            {
+                AddSoftWrapFiles();
+                Add(Declared.SoftWrapIndent);
+            },
+            [Declared.VimKeysToKeymap] = () => Add(Declared.VimKeysToKeymap, () => Declared.VimKeysToKeymap.Box(Working, Change, stroke => KeymapDoes(actions, stroke))),
+            [Declared.IdleSeconds] = AddSaveWhenIdle,
+            [Declared.ShowBuildResults] = () =>
+            {
+                AddBuildWindow();
+                Add(Declared.ShowBuildResults);
+            },
+            // WSL Containers is Windows' alone, so elsewhere the engine is always docker's.
+            [Declared.ContainerEngine] = () =>
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    Add(Declared.ContainerEngine);
+                }
+            },
+            [Declared.WebRuntime] = () =>
+            {
+                Add(Declared.WebRuntime);
+                AddNodeInterpreter();
+            },
+            [Declared.Eslint] = AddEslint,
+            [Declared.Prettier] = AddPrettier,
+            [Declared.McpServer] = () => AddAgents(agents),
+            [Declared.Keymap] = AddKeymap,
+        };
+        foreach (Setting setting in Declared.Every)
+        {
+            if (own.TryGetValue(setting, out Action? add))
+            {
+                add();
+            }
+            else if (setting.Row is not null)
+            {
+                Add(setting);
+            }
+        }
+        foreach (FirstTimeQuestion question in Declared.Questions)
+        {
+            Add(question);
+        }
+        AddPage(PostfixPage, () => Postfix,
+            [SettingsWords.PostfixWords, .. Languages.CSharp.PostfixTemplates.All.SelectMany(t => (Words[])[Words.Verbatim(t.Name), t.Description, Words.Verbatim(t.Example)])]);
+        AddPage(LiveTemplatesPage, () => Templates,
+            [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), t.Described])]);
+    }
 
+    /// <summary>Whether the main menu merges with the window's title, where the system's title bars let it: greyed, saying
+    /// why, on a desktop whose title bars Passenger can't draw.</summary>
+    private void AddMergedTitleBar()
+    {
         if (TitleBars.Offered)
         {
             CheckBox merge = Check(Working.MergeMainMenuWithWindowTitle, v => Change(s => s with { MergeMainMenuWithWindowTitle = v }));
@@ -521,52 +601,31 @@ public sealed partial class SettingsDialog : IdeWindow
             Add(LayoutPage, SettingsWords.MergeMainMenuWithWindowTitleLabel, merge, SettingsWords.MergeMainMenuWithWindowTitleWords,
                 TitleBars.NotOnThisDesktop ?? TitleBars.OwnFrame);
         }
-        if (!OperatingSystem.IsMacOS())
-        {
-            Add(Declared.MainMenuBar);
-        }
-        Add(Declared.EditorTabs);
-        Add(Declared.ToolWindowLook);
-        Add(Declared.ClosedToolWindows);
-        Add(Declared.WideLayout);
-        Add(Declared.FindResults);
+    }
 
-        Add(Declared.FollowSystemContrast);
-        Add(Declared.StatePalette);
-        Add(Declared.SoundCues);
-        Add(Declared.SoundOnErrorLine);
-        Add(Declared.SoundOnWarningLine);
-        Add(Declared.SoundOnBreakpointLine);
-        Add(Declared.SoundOnFoldedLine);
-        Add(Declared.SoundOnChangedLine);
-        Add(Declared.SoundOnBuildEnd);
-        Add(Declared.SoundOnTestsEnd);
-        Add(Declared.SoundOnDebuggerStop);
-        Add(Declared.SoundOnTerminalFailure);
-        Add(Declared.SoundOnSaveRefused);
-
-        Add(Declared.DisplayLanguage);
-        Add(Declared.ReopenProjectsOnStartup);
-        Add(GeneralPage, SettingsWords.OpenProjectInLabel, () =>
+    /// <summary>Where a project opens, a choice of each place.</summary>
+    private void AddOpenProjectIn() => Add(GeneralPage, SettingsWords.OpenProjectInLabel, () =>
+    {
+        StackPanel openIn = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Group };
+        foreach ((OpenProjectIn choice, Words name) in OpenProjectChoices)
         {
-            StackPanel openIn = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Group };
-            foreach ((OpenProjectIn choice, Words name) in OpenProjectChoices)
+            RadioButton radio = new() { [ShownWords.ContentProperty] = name, GroupName = "openProjectIn", IsChecked = Working.OpenProjectIn == choice };
+            radio.IsCheckedChanged += (_, _) =>
             {
-                RadioButton radio = new() { [ShownWords.ContentProperty] = name, GroupName = "openProjectIn", IsChecked = Working.OpenProjectIn == choice };
-                radio.IsCheckedChanged += (_, _) =>
+                if (radio.IsChecked == true)
                 {
-                    if (radio.IsChecked == true)
-                    {
-                        Change(s => s with { OpenProjectIn = choice });
-                    }
-                };
-                openIn.Children.Add(radio);
-            }
-            return openIn;
-        }, SettingsWords.OpenProjectInWords);
-        Add(Declared.ConfirmBeforeClosing);
-        Add(Declared.CheckForUpdates);
-        AddTrust();
+                    Change(s => s with { OpenProjectIn = choice });
+                }
+            };
+            openIn.Children.Add(radio);
+        }
+        return openIn;
+    }, SettingsWords.OpenProjectInWords);
+
+    /// <summary>The Discord page: whether the folder shows in Discord, what it shows, and whether it says so while idle, each
+    /// greyed while what it follows is off.</summary>
+    private void AddDiscord()
+    {
         Lazy<(CheckBox Discord, ComboBox Shows, Control Idle)> discordRows = new(() =>
         {
             ComboBox shows = Declared.DiscordShows.Box(Working, Change);
@@ -591,109 +650,39 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => discordRows.Value.Discord, SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote);
         Add(DiscordPage, SettingsWords.DiscordShowsLabel, () => discordRows.Value.Shows, SettingsWords.DiscordShowsWords(SettingsWords.DiscordWords), SettingsWords.DiscordShowsNote);
         Add(DiscordPage, SettingsWords.DiscordIdleLabel, () => discordRows.Value.Idle, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords));
-        Add(Declared.TraceProtocols);
-        Add(Declared.LogEveryProgram);
+    }
 
-        Add(Declared.EditorFontFamily);
-        Add(Declared.EditorFontSize);
-        Add(Declared.EditorLineSpacing);
-        Add(Declared.Ligatures);
-        Add(Declared.WheelZoom);
-        Add(Declared.CaretWidth);
-        Add(Declared.ShowLineNumbers);
-        Add(Declared.ShowNavigationBar);
-        Add(Declared.ShowWhitespaces);
-        Add(Declared.RainbowBraces);
-        Add(EditorPage, SettingsWords.SoftWrapFilesLabel, () =>
+    /// <summary>Which files wrap their lines, greyed while wrapping is off.</summary>
+    private void AddSoftWrapFiles() => Add(EditorPage, SettingsWords.SoftWrapFilesLabel, () =>
+    {
+        TextBox masks = new() { Text = Working.SoftWrapFiles, [ShownWords.PlaceholderTextProperty] = SettingsWords.NoFiles, IsEnabled = Working.SoftWrap };
+        ShownWords.Set(masks, ToolTip.TipProperty, SettingsWords.MasksTip);
+        TypedText.Hear(masks, () => Change(s => s with { SoftWrapFiles = masks.Text ?? string.Empty }));
+        CheckBox wrapFiles = Check(Working.SoftWrap, v =>
         {
-            TextBox masks = new() { Text = Working.SoftWrapFiles, [ShownWords.PlaceholderTextProperty] = SettingsWords.NoFiles, IsEnabled = Working.SoftWrap };
-            ShownWords.Set(masks, ToolTip.TipProperty, SettingsWords.MasksTip);
-            TypedText.Hear(masks, () => Change(s => s with { SoftWrapFiles = masks.Text ?? string.Empty }));
-            CheckBox wrapFiles = Check(Working.SoftWrap, v =>
-            {
-                Change(s => s with { SoftWrap = v });
-                masks.IsEnabled = v;
-            });
-            DockPanel.SetDock(wrapFiles, Dock.Left);
-            return new DockPanel { HorizontalSpacing = 8, MaxWidth = OptionRow.EditorWidth, Children = { wrapFiles, masks } };
-        }, SettingsWords.SoftWrapFilesWords);
-        Add(Declared.SoftWrapIndent);
-        Add(Declared.XamlWorkspace);
+            Change(s => s with { SoftWrap = v });
+            masks.IsEnabled = v;
+        });
+        DockPanel.SetDock(wrapFiles, Dock.Left);
+        return new DockPanel { HorizontalSpacing = 8, MaxWidth = OptionRow.EditorWidth, Children = { wrapFiles, masks } };
+    }, SettingsWords.SoftWrapFilesWords);
 
-        Add(Declared.VimMode);
-        Add(Declared.VimKeysToKeymap, () => Declared.VimKeysToKeymap.Box(Working, Change, stroke => KeymapDoes(actions, stroke)));
-        Add(Declared.CloseTags);
-        Add(Declared.TabStepsOverClosers);
-        Add(Declared.CompletionParentheses);
-
-        Add(Declared.SolutionWideAnalysis);
-        Add(Declared.ParameterHints);
-        Add(Declared.TypeHints);
-        Add(Declared.Signposts);
-        Add(Declared.SignpostUsages);
-        Add(Declared.SignpostInheriting);
-        Add(Declared.SignpostAuthors);
-        Add(Declared.SignpostComplexity);
-        Add(Declared.SignpostComplexityMinimum);
-        Add(Declared.SignpostComplexityYellowFrom);
-        Add(Declared.SignpostComplexityRedFrom);
-
-        Add(Declared.FoldFileHeader);
-        Add(Declared.FoldImports);
-        Add(Declared.FoldDocComments);
-        Add(Declared.FoldMethodBodies);
-        Add(Declared.FoldPreprocessorRegions);
-        Add(Declared.FoldComments);
-        Add(Declared.FoldXmlTags);
-
-        Add(Declared.SaveOnDeactivation);
-        Add(SavingPage, SettingsWords.SaveWhenIdleLabel, () =>
+    /// <summary>Whether files save once the person is idle, and after how many seconds, greyed while it is off.</summary>
+    private void AddSaveWhenIdle() => Add(SavingPage, SettingsWords.SaveWhenIdleLabel, () =>
+    {
+        NumericUpDown seconds = Declared.IdleSeconds.Box(Working, Change);
+        seconds.IsEnabled = Working.SaveWhenIdle;
+        CheckBox idle = Check(Working.SaveWhenIdle, v =>
         {
-            NumericUpDown seconds = Declared.IdleSeconds.Box(Working, Change);
-            seconds.IsEnabled = Working.SaveWhenIdle;
-            CheckBox idle = Check(Working.SaveWhenIdle, v =>
-            {
-                Change(s => s with { SaveWhenIdle = v });
-                seconds.IsEnabled = v;
-            });
-            return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { idle, NumberSetting.WithUnit(seconds, SettingsWords.UnitSeconds) } };
-        }, SettingsWords.SaveWhenIdleWords);
-        Add(Declared.ReformatOnSave);
-        Add(Declared.OptimizeImportsOnSave);
-        Add(Declared.EnsureFinalLineBreak);
+            Change(s => s with { SaveWhenIdle = v });
+            seconds.IsEnabled = v;
+        });
+        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { idle, NumberSetting.WithUnit(seconds, SettingsWords.UnitSeconds) } };
+    }, SettingsWords.SaveWhenIdleWords);
 
-        Add(Declared.CSharpFormatter);
-        Add(Declared.FormatOnType);
-        AddXamlCodeStyle();
-        Add(Declared.GDScriptWrapLongLines);
-        Add(Declared.GDScriptLineLength);
-        Add(Declared.GDScriptBlankLines);
-        Add(Declared.GDScriptTrailingCommas);
-        Add(Declared.GDScriptFormatOnSave);
-        Add(Declared.SqlKeywords);
-
-        AddPage(PostfixPage, () => Postfix,
-            [SettingsWords.PostfixWords, .. Languages.CSharp.PostfixTemplates.All.SelectMany(t => (Words[])[Words.Verbatim(t.Name), t.Description, Words.Verbatim(t.Example)])]);
-        AddPage(LiveTemplatesPage, () => Templates,
-            [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), t.Described])]);
-
-        Add(Declared.AlwaysSelectOpenedFile);
-        Add(Declared.OpenFilesWithSingleClick);
-        Add(Declared.OpenProjectFileOnDoubleClick);
-        Add(Declared.NestFiles);
-        Add(Declared.PlainFolderIcons);
-
-        Add(Declared.TerminalShell);
-        Add(Declared.TerminalFontFamily);
-        Add(Declared.TerminalFontSize);
-        Add(Declared.TerminalCursorStyle);
-        Add(Declared.TerminalCursorBlinking);
-        Add(Declared.TerminalCopyOnSelection);
-
-        Add(Declared.OpenDiffsIn);
-        Add(Declared.DiffHighlighting);
-        Add(Declared.ChangesAtCheckout);
-
+    /// <summary>Whether the Build window opens on a build, and on one another action asks for, greyed while the first is off.</summary>
+    private void AddBuildWindow()
+    {
         Lazy<(CheckBox Explicitly, CheckBox Implicitly)> buildWindow = new(() =>
         {
             CheckBox implicitly = Check(Working.OpenBuildWindowOnImplicitBuild, v => Change(s => s with { OpenBuildWindowOnImplicitBuild = v }));
@@ -707,60 +696,19 @@ public sealed partial class SettingsDialog : IdeWindow
         });
         Add(BuildPage, SettingsWords.OpenBuildWindowOnBuildLabel, () => buildWindow.Value.Explicitly, SettingsWords.OpenBuildWindowOnBuildWords);
         Add(BuildPage, SettingsWords.OpenBuildWindowOnImplicitBuildLabel, () => buildWindow.Value.Implicitly, SettingsWords.OpenBuildWindowOnImplicitBuildWords);
-        Add(Declared.ShowBuildResults);
-
-        Add(Declared.AskBeforeRerun);
-        Add(Declared.Browser);
-        Add(Declared.ConsoleBufferKb);
-        Add(Declared.ConsoleFontSize);
-
-        Add(Declared.WhenDebuggerStops);
-        Add(Declared.JustMyCode);
-        Add(Declared.SymbolServers);
-        Add(Declared.SymbolServerAddresses);
-        Add(Declared.ShowElapsedAtStops);
-        Add(Declared.GreyCodeAhead);
-
-        Add(Declared.HotReloadWhileDebugging);
-        Add(Declared.HotReload);
-        Add(Declared.HotReloadOnSave);
-        Add(Declared.XamlHotReloadOnSave);
-        Add(Declared.RestartOnRudeEdit);
-
-        Add(Declared.ContinuousTesting);
-
-        // WSL Containers is Windows' alone, so elsewhere the engine is always docker's.
-        if (OperatingSystem.IsWindows())
-        {
-            Add(Declared.ContainerEngine);
-        }
-        Add(Declared.DockerHubTags);
-        Add(Declared.BuildKitChecks);
-        Add(Declared.GodotExecutable);
-        Add(Declared.GodotLiveValues);
-        Add(Declared.GodotTestsWindowed);
-        Add(Declared.GodotDebugPlays);
-        Add(Declared.GodotSelectionFollows);
-        Add(Declared.WebRuntime);
-        Add(WebPage, SettingsWords.NodeInterpreterLabel, () =>
-        {
-            TextBox node = new()
-            {
-                Text = Working.NodeInterpreter ?? string.Empty, [ShownWords.PlaceholderTextProperty] = Passenger.Core.Programs.Node() ?? SettingsWords.NotOnPath,
-                MaxWidth = OptionRow.EditorWidth,
-            };
-            TypedText.Hear(node, () => Change(s => s with { NodeInterpreter = string.IsNullOrWhiteSpace(node.Text) ? null : node.Text.Trim() }));
-            return node;
-        }, SettingsWords.NodeInterpreterWords, SettingsWords.NodeInterpreterNote);
-        Add(Declared.DownloadJsonSchemas);
-        Add(Declared.DownloadStylesheets);
-        AddCodeQualityTools();
-
-        AddAgents(agents);
-
-        Add(Declared.ChordWaitSeconds);
-        AddKeymap();
     }
+
+    /// <summary>The Node.js the web languages' servers and scripts run on, else the PATH's.</summary>
+    private void AddNodeInterpreter() => Add(WebPage, SettingsWords.NodeInterpreterLabel, () =>
+    {
+        TextBox node = new()
+        {
+            Text = Working.NodeInterpreter ?? string.Empty, [ShownWords.PlaceholderTextProperty] = Passenger.Core.Programs.Node() ?? SettingsWords.NotOnPath,
+            MaxWidth = OptionRow.EditorWidth,
+        };
+        TypedText.Hear(node, () => Change(s => s with { NodeInterpreter = string.IsNullOrWhiteSpace(node.Text) ? null : node.Text.Trim() }));
+        return node;
+    }, SettingsWords.NodeInterpreterWords, SettingsWords.NodeInterpreterNote);
 
     /// <summary>A declared setting's own row, on its page, its editor made from the declaration as the page is first shown.</summary>
     private void Add(Setting setting) => Add(setting, () => setting.Editor(Working, Change));

@@ -14,34 +14,31 @@ public sealed partial class SettingsDialog
     public static Words[] ConfigurationChoices(string tool) =>
         [SettingsWords.ToolDisabledChoice(tool), SettingsWords.ToolAutomaticChoice(tool), SettingsWords.ToolManualChoice(tool)];
 
-    private void AddCodeQualityTools()
-    {
-        TextBox eslintPackage = Text(Working.EslintPackage ?? string.Empty, "…/node_modules/eslint", Working.Eslint == ToolConfiguration.Manual,
-            text => Change(s => s with { EslintPackage = text.Length == 0 ? null : text }));
-        Add(EslintPage, SettingsWords.ToolConfigurationLabel, Configuration("ESLint", Working.Eslint, v =>
-        {
-            Change(s => s with { Eslint = v });
-            eslintPackage.IsEnabled = v == ToolConfiguration.Manual;
-        }), SettingsWords.ToolConfigurationWords(SettingsWords.EslintWords), SettingsWords.EslintConfigurationNote);
-        Add(EslintPage, SettingsWords.EslintPackageLabel, eslintPackage, SettingsWords.ToolPackageWords(SettingsWords.EslintWords));
-        Add(EslintPage, SettingsWords.ToolFilesLabel, Text(Working.EslintFiles, AppSettings.DefaultEslintFiles, true,
-            text => Change(s => s with { EslintFiles = text.Length == 0 ? AppSettings.DefaultEslintFiles : text })),
-            SettingsWords.ToolFilesWords(SettingsWords.EslintWords), SettingsWords.ToolFilesNote);
-        Add(Declared.EslintFixOnSave);
+    private void AddEslint() => AddTool(EslintPage, "ESLint", SettingsWords.EslintWords, SettingsWords.EslintConfigurationNote, SettingsWords.EslintPackageLabel,
+        "…/node_modules/eslint", AppSettings.DefaultEslintFiles, (s => s.Eslint, (s, v) => s with { Eslint = v }),
+        (s => s.EslintPackage, (s, v) => s with { EslintPackage = v }), (s => s.EslintFiles, (s, v) => s with { EslintFiles = v }));
 
-        TextBox prettierPackage = Text(Working.PrettierPackage ?? string.Empty, "…/node_modules/prettier", Working.Prettier == ToolConfiguration.Manual,
-            text => Change(s => s with { PrettierPackage = text.Length == 0 ? null : text }));
-        Add(PrettierPage, SettingsWords.ToolConfigurationLabel, Configuration("Prettier", Working.Prettier, v =>
+    private void AddPrettier() => AddTool(PrettierPage, "Prettier", SettingsWords.PrettierWords, SettingsWords.PrettierConfigurationNote, SettingsWords.PrettierPackageLabel,
+        "…/node_modules/prettier", AppSettings.DefaultPrettierFiles, (s => s.Prettier, (s, v) => s with { Prettier = v }),
+        (s => s.PrettierPackage, (s, v) => s with { PrettierPackage = v }), (s => s.PrettierFiles, (s, v) => s with { PrettierFiles = v }));
+
+    /// <summary>A tool's first rows on its page: how it is configured, the package a Manual one names (greyed otherwise), and
+    /// the files it works on, its default where none are written; each read and set through its pair.</summary>
+    private void AddTool(string page, string tool, Words named, Words note, Words packageLabel, string packagePlaceholder, string defaultFiles,
+        (Func<AppSettings, ToolConfiguration> Get, Func<AppSettings, ToolConfiguration, AppSettings> Set) configuration,
+        (Func<AppSettings, string?> Get, Func<AppSettings, string?, AppSettings> Set) package,
+        (Func<AppSettings, string> Get, Func<AppSettings, string, AppSettings> Set) files)
+    {
+        TextBox packageBox = Text(package.Get(Working) ?? string.Empty, packagePlaceholder, configuration.Get(Working) == ToolConfiguration.Manual,
+            text => Change(s => package.Set(s, text.Length == 0 ? null : text)));
+        Add(page, SettingsWords.ToolConfigurationLabel, Configuration(tool, configuration.Get(Working), v =>
         {
-            Change(s => s with { Prettier = v });
-            prettierPackage.IsEnabled = v == ToolConfiguration.Manual;
-        }), SettingsWords.ToolConfigurationWords(SettingsWords.PrettierWords), SettingsWords.PrettierConfigurationNote);
-        Add(PrettierPage, SettingsWords.PrettierPackageLabel, prettierPackage, SettingsWords.ToolPackageWords(SettingsWords.PrettierWords));
-        Add(PrettierPage, SettingsWords.ToolFilesLabel, Text(Working.PrettierFiles, AppSettings.DefaultPrettierFiles, true,
-            text => Change(s => s with { PrettierFiles = text.Length == 0 ? AppSettings.DefaultPrettierFiles : text })),
-            SettingsWords.ToolFilesWords(SettingsWords.PrettierWords), SettingsWords.ToolFilesNote);
-        Add(Declared.PrettierOnReformat);
-        Add(Declared.PrettierOnSave);
+            Change(s => configuration.Set(s, v));
+            packageBox.IsEnabled = v == ToolConfiguration.Manual;
+        }), SettingsWords.ToolConfigurationWords(named), note);
+        Add(page, packageLabel, packageBox, SettingsWords.ToolPackageWords(named));
+        Add(page, SettingsWords.ToolFilesLabel, Text(files.Get(Working), defaultFiles, true, text => Change(s => files.Set(s, text.Length == 0 ? defaultFiles : text))),
+            SettingsWords.ToolFilesWords(named), SettingsWords.ToolFilesNote);
     }
 
     /// <summary>The three radio buttons for how a tool is configured.</summary>

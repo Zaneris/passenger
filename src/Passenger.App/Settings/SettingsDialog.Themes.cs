@@ -40,13 +40,9 @@ public sealed partial class SettingsDialog
     /// <summary>Why the last source asked for was not added, or what a refresh came to.</summary>
     public TextBlock ThemeSourceWords { get; } = new() { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
 
-    private void AddThemes()
+    /// <summary>The rows after the colour scheme's: the explorer of VS Code themes, then the theme sources.</summary>
+    private void AddThemeSources()
     {
-        ThemePicker = new ThemePicker(Declared.Look, () => Working, Change);
-        SchemePicker = new ThemePicker(Declared.ColourScheme, () => Working, Change);
-        Add(Declared.Look, ThemePicker);
-        Add(Declared.Theme);
-        Add(Declared.ColourScheme, SchemePicker);
         ThemeExplorer = new ThemeExplorer(() => Working, Change, () => ThemePicker.Refill());
         ThemeExplorer.Under(ThemePicker.Box, ThemePicker.AddFile);
         Add(Appearance, SettingsWords.VsCodeThemesLabel, ThemeExplorer, SettingsWords.VsCodeThemesWords, SettingsWords.VsCodeThemesNote);
