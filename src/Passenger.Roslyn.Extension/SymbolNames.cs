@@ -22,14 +22,7 @@ public sealed class SymbolAt : IExtensionDocumentMessageHandler<Caret, SymbolsFo
 {
     public async Task<SymbolsFound> ExecuteAsync(Caret message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken)
     {
-        Document document = context.Document();
-        SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        int position = text.Lines.GetPosition(new LinePosition(message.At.Line, message.At.Character));
-        ISymbol? symbol = await SymbolFinder.FindSymbolAtPositionAsync(document, position, cancellationToken).ConfigureAwait(false);
-        if (symbol is not null && await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is { } tree)
-        {
-            symbol = SymbolNames.PositionalPropertyAt(symbol, tree, position) ?? symbol;
-        }
+        ISymbol? symbol = await SymbolNames.AtAsync(context.Document(), message.At, cancellationToken).ConfigureAwait(false);
         return new SymbolsFound(symbol is null ? [] : [SymbolNames.Named(context.Solution, symbol)], 0);
     }
 }
@@ -47,14 +40,7 @@ public sealed class SymbolReference : IExtensionDocumentMessageHandler<Caret, Sy
 
     public async Task<SymbolReferenced> ExecuteAsync(Caret message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken)
     {
-        Document document = context.Document();
-        SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        int position = text.Lines.GetPosition(new LinePosition(message.At.Line, message.At.Character));
-        ISymbol? symbol = await SymbolFinder.FindSymbolAtPositionAsync(document, position, cancellationToken).ConfigureAwait(false);
-        if (symbol is not null && await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is { } tree)
-        {
-            symbol = SymbolNames.PositionalPropertyAt(symbol, tree, position) ?? symbol;
-        }
+        ISymbol? symbol = await SymbolNames.AtAsync(context.Document(), message.At, cancellationToken).ConfigureAwait(false);
         return new SymbolReferenced(symbol is null or ILocalSymbol or IParameterSymbol or ILabelSymbol or IRangeVariableSymbol or IDiscardSymbol
             ? null
             : symbol.OriginalDefinition.ToDisplayString(Whole));
@@ -216,6 +202,25 @@ internal static class SymbolNames
             return named;
         }
         return named with { Generated = made.Uri, At = made.At, MadeOf = ToolkitRenames.MakerOf(symbol, solution) is { } maker ? Named(solution, maker) : null };
+    }
+
+    /// <summary>The symbol a name at an offset refers to, else the one it ends just before, as a caret at a name's end
+    /// stands after it.</summary>
+    public static async Task<ISymbol?> AtOrBeforeAsync(Document document, int position, CancellationToken cancel) =>
+        await SymbolFinder.FindSymbolAtPositionAsync(document, position, cancel).ConfigureAwait(false)
+        ?? (position > 0 ? await SymbolFinder.FindSymbolAtPositionAsync(document, position - 1, cancel).ConfigureAwait(false) : null);
+
+    /// <summary>The symbol at a caret, the one a name there refers to or a declaration there declares, at a record's
+    /// positional parameter the property it declares (<see cref="PositionalPropertyAt"/>).</summary>
+    public static async Task<ISymbol?> AtAsync(Document document, Place at, CancellationToken cancel)
+    {
+        int position = await Changes.OffsetAsync(document, at, cancel).ConfigureAwait(false);
+        ISymbol? symbol = await SymbolFinder.FindSymbolAtPositionAsync(document, position, cancel).ConfigureAwait(false);
+        if (symbol is not null && await document.GetSyntaxTreeAsync(cancel).ConfigureAwait(false) is { } tree)
+        {
+            symbol = PositionalPropertyAt(symbol, tree, position) ?? symbol;
+        }
+        return symbol;
     }
 
     /// <summary>The property a record's positional parameter declares, where a place is on the parameter's declaration, which

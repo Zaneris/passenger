@@ -60,19 +60,8 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
         part.Equals("plus", StringComparison.OrdinalIgnoreCase) ? Typing("+")
         : part.Length == 1 && !char.IsAsciiLetterOrDigit(part[0]) && UsKeyboard.Value.TryGetValue(part[0], out Keystroke typed) ? typed : null;
 
-    /// <summary>Each of Avalonia's keys by where it is on a US keyboard, the first place for a key on two.</summary>
-    private static readonly Lazy<Dictionary<Key, PhysicalKey>> UsKeys = new(() =>
-    {
-        Dictionary<Key, PhysicalKey> keys = [];
-        foreach (PhysicalKey physical in Enum.GetValues<PhysicalKey>())
-        {
-            if (physical != PhysicalKey.None)
-            {
-                keys.TryAdd(physical.ToQwertyKey(), physical);
-            }
-        }
-        return keys;
-    });
+    /// <summary>Each of Avalonia's keys by where it is on a US keyboard.</summary>
+    private static readonly Lazy<Dictionary<Key, PhysicalKey>> UsKeys = new(QwertyKeys.Places);
 
     /// <summary>Each character the main keys of a US keyboard type but its letters and digits, by the key and whether Shift
     /// is held, as Avalonia's keys are laid out on one (what a key typed on it gives as text, read the other way).</summary>

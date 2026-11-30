@@ -1,7 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -16,8 +15,7 @@ public sealed class ParameterAliases : IExtensionDocumentMessageHandler<Caret, A
     public async Task<AliasesFound> ExecuteAsync(Caret message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken)
     {
         Document document = context.Document();
-        SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        int position = text.Lines.GetPosition(new LinePosition(message.At.Line, message.At.Character));
+        int position = await Changes.OffsetAsync(document, message.At, cancellationToken).ConfigureAwait(false);
         if (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root
             || root.FindToken(position).Parent?.FirstAncestorOrSelf<ParameterListSyntax>() is not { } parameters
             || await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model)

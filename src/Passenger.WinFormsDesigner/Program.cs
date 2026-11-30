@@ -20,14 +20,10 @@ public static class Program
         Assembly? project = null;
         if (args is ["--assembly", { } path])
         {
-            try
+            project = PreviewWire.Project(path, PreviewWire.ByName);
+            if (project is null)
             {
-                project = ProjectAssembly(path);
-            }
-            catch (Exception error) when (error is IOException or BadImageFormatException or ArgumentException)
-            {
-                Console.Error.WriteLine($"The project's assembly {path} did not load: {error.Message}");
-                return 3;
+                return PreviewWire.ProjectUnloaded;
             }
         }
         else if (args.Length > 0)
@@ -48,19 +44,5 @@ public static class Program
             FormDesignWire.Answer(protocol, designer.Draw(request));
         }
         return 0;
-    }
-
-    /// <summary>The project's assembly by its name, as its dependencies list it, so it is the one the runtime binds its types
-    /// to; from its path when they do not.</summary>
-    private static Assembly ProjectAssembly(string path)
-    {
-        try
-        {
-            return Assembly.Load(new AssemblyName(Path.GetFileNameWithoutExtension(path)));
-        }
-        catch (FileNotFoundException)
-        {
-            return Assembly.LoadFrom(path);
-        }
     }
 }

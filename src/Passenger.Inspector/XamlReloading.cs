@@ -104,6 +104,31 @@ internal static class XamlReloading
         }
     }
 
+    /// <summary>The handlers a text before named on a root, taken off while a text is applied and put back after it.</summary>
+    public sealed class Unhooked
+    {
+        private readonly List<(EventInfo Event, Delegate Handler)> handlers = [];
+
+        /// <summary>Takes off the root the handlers the text before named, keeping each.</summary>
+        public void Off(object made, XamlRoot was)
+        {
+            foreach ((EventInfo handled, Delegate handler) in Handlers(made, was))
+            {
+                handled.RemoveEventHandler(made, handler);
+                handlers.Add((handled, handler));
+            }
+        }
+
+        /// <summary>Puts back on the root every handler taken off.</summary>
+        public void Back(object made)
+        {
+            foreach ((EventInfo handled, Delegate handler) in handlers)
+            {
+                handled.AddEventHandler(made, handler);
+            }
+        }
+    }
+
     /// <summary>The event handlers a text names on a root, as its XAML makes them: equal to them, so they can be taken off.</summary>
     public static IEnumerable<(EventInfo Event, Delegate Handler)> Handlers(object made, XamlRoot text)
     {

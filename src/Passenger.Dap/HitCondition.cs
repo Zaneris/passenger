@@ -67,6 +67,11 @@ public readonly record struct HitCondition(HitConditionMode Mode, int Count)
         return false;
     }
 
+    /// <summary>A breakpoint's hit count from its words, null where it has none; where they read as none, the exception
+    /// <paramref name="refused"/> makes of why.</summary>
+    public static HitCondition? Of(string? text, Func<string, Exception> refused) =>
+        text is not { Length: > 0 } ? null : TryParse(text, out HitCondition read, out string? problem) ? read : throw refused(problem);
+
     /// <summary>Whether the breakpoint stops on this hit of it, counting from 1.</summary>
     public bool IsMet(int hits) => Mode switch
     {

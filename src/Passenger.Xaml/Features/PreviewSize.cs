@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Syntax;
 
@@ -58,12 +59,7 @@ public sealed record PreviewSize(string Name, double Width, double Height)
         {
             edits.Add((root.NameEnd, root.NameEnd, added));
         }
-        string sized = xaml;
-        foreach ((int start, int end, string text) in edits.OrderByDescending(e => e.Start))
-        {
-            sized = string.Concat(sized.AsSpan(0, start), text, sized.AsSpan(end));
-        }
-        return sized;
+        return TextEdit.Applied(xaml, edits.Select(e => new TextEdit(e.Start, e.End - e.Start, e.Text)));
     }
 
     private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);

@@ -68,13 +68,7 @@ public sealed class FoldList : IReadOnlyList<FoldRegion>
         {
             return this;
         }
-        int from = edits[0].Start;
-        int to = edits[^1].Start + edits[^1].Length;
-        int shift = 0;
-        foreach (TextEdit edit in edits)
-        {
-            shift += edit.Text.Length - edit.Length;
-        }
+        (int from, int to, int shift) = TextEdit.Reach(edits);
         Run[] moved = new Run[runs.Length];
         for (int k = 0; k < runs.Length; k++)
         {

@@ -137,7 +137,7 @@ internal static class StackTraceText
             foreach (CustomAttributeHandle handle in reader.GetMethodDefinition(candidate).GetCustomAttributes())
             {
                 CustomAttribute attribute = reader.GetCustomAttribute(handle);
-                string? attributeName = ModuleMetadataReader.AttributeTypeName(reader, attribute);
+                string? attributeName = AssemblyFacts.TypeOf(reader, attribute);
                 if (attributeName is not (AsyncMachine or IteratorMachine or AsyncIteratorMachine))
                 {
                     continue;

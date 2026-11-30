@@ -268,6 +268,28 @@ public readonly record struct TextEdit(int Start, int Length, string Text)
 {
     public int End => Start + Length;
 
+    /// <summary>Where sorted edits apart reach in the text before them, from the first's start to the last's end, and how
+    /// much longer they make it.</summary>
+    public static (int From, int To, int Grown) Reach(IReadOnlyList<TextEdit> edits)
+    {
+        int grown = 0;
+        foreach (TextEdit edit in edits)
+        {
+            grown += edit.Text.Length - edit.Length;
+        }
+        return (edits[0].Start, edits[^1].End, grown);
+    }
+
+    /// <summary>A text with edits made in it, each placed in the text as given and none overlapping another.</summary>
+    public static string Applied(string text, IEnumerable<TextEdit> edits)
+    {
+        foreach (TextEdit edit in edits.OrderByDescending(e => e.Start))
+        {
+            text = string.Concat(text.AsSpan(0, edit.Start), edit.Text, text.AsSpan(edit.End));
+        }
+        return text;
+    }
+
     /// <summary>The one edit that makes one text another: what lies between their common start and their common end.</summary>
     public static TextEdit Between(string was, string now)
     {

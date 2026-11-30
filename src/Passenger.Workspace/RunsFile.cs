@@ -366,17 +366,8 @@ public static class RunsFile
     /// <paramref name="folder"/>, every other character as it was. Null for a text that does not read as an object of runs.</summary>
     public static string? Moved(string text, string folder, IReadOnlyList<(string From, string To)> moves)
     {
-        string Now(string path) => moves.FirstOrDefault(m => PathNames.Within(path, m.From)) is { From: not null } move ? PathNames.Moved(path, move.From, move.To) : path;
-        JsonText.Node root;
-        try
-        {
-            root = new JsonText.Reader(text).Document();
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-        if (root.Kind != JsonText.Kind.Object)
+        string Now(string path) => PathNames.AfterMoves(path, moves);
+        if (JsonText.Read(text) is not { Kind: JsonText.Kind.Object } root)
         {
             return null;
         }
@@ -402,11 +393,7 @@ public static class RunsFile
                 }
             }
         }
-        foreach ((int start, int end, string value) in changes.OrderByDescending(c => c.Start))
-        {
-            text = string.Concat(text.AsSpan(0, start), value, text.AsSpan(end));
-        }
-        return text;
+        return TextEdit.Applied(text, changes.Select(c => new TextEdit(c.Start, c.End - c.Start, c.Written)));
     }
 
     /// <summary>A run as its file is to hold it: what it was read as, with its name and parts as they are now.</summary>

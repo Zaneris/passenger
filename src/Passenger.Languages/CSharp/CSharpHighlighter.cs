@@ -416,13 +416,7 @@ public sealed class CSharpHighlighter : IHighlighter, IBraceMatcher, IFoldFinder
     /// <summary>Lines' colours carried through an edit into another set, those it reaches left out.</summary>
     private static void Carry(Dictionary<int, (int Length, SyntaxSpan[] Spans)> from, Dictionary<int, (int Length, SyntaxSpan[] Spans)> into, IReadOnlyList<TextEdit> edits)
     {
-        int first = edits[0].Start;
-        int last = edits[^1].Start + edits[^1].Length;
-        int shift = 0;
-        foreach (TextEdit edit in edits)
-        {
-            shift += edit.Text.Length - edit.Length;
-        }
+        (int first, int last, int shift) = TextEdit.Reach(edits);
         into.Clear();
         foreach ((int start, (int Length, SyntaxSpan[] Spans) kept) in from)
         {

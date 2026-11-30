@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.VisualTree;
+using Passenger.Editor;
 
 namespace Passenger.Inspector;
 
@@ -20,7 +21,7 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
     private static readonly PropertyInfo? InputRoot = typeof(TopLevel).GetProperty("InputRoot", BindingFlags.NonPublic | BindingFlags.Instance);
 
     /// <summary>The physical key each key is on, on a QWERTY keyboard.</summary>
-    private static readonly Dictionary<Key, PhysicalKey> Physical = PhysicalKeys();
+    private static readonly Dictionary<Key, PhysicalKey> Physical = QwertyKeys.Places();
 
     private readonly MouseDevice mouse = new(new Avalonia.Input.Pointer(Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, true));
     private readonly Stopwatch clock = Stopwatch.StartNew();
@@ -131,11 +132,7 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
         (Visual? focused, _) = Focus(element);
         foreach (Chord chord in action.Keys ?? [])
         {
-            if (!Enum.TryParse(chord.Key, ignoreCase: true, out Key key) || int.TryParse(chord.Key, out _))
-            {
-                throw new Refusal($"No key '{chord.Key}'");
-            }
-            Press(top, (key, Held(chord.Modifiers)), chord.Text);
+            Press(top, (Serving.Key(chord, Key.None), Held(chord.Modifiers)), chord.Text);
         }
         return Into(top, focused);
     }
@@ -249,22 +246,8 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
         Shown.Focused() is Visual focused ? Inspector.Named(focused) : null);
 
     /// <summary>The modifiers held, Primary as the system's command key (<see cref="HeldModifiers.Held"/>).</summary>
-    private static RawInputModifiers Held(IReadOnlyList<Modifier>? modifiers)
-    {
-        RawInputModifiers held = RawInputModifiers.None;
-        foreach (Modifier modifier in modifiers ?? [])
-        {
-            held |= modifier.Held() switch
-            {
-                Modifier.Control => RawInputModifiers.Control,
-                Modifier.Shift => RawInputModifiers.Shift,
-                Modifier.Alt => RawInputModifiers.Alt,
-                Modifier.Meta => RawInputModifiers.Meta,
-                _ => throw new Refusal($"No modifier {modifier}"),
-            };
-        }
-        return held;
-    }
+    private static RawInputModifiers Held(IReadOnlyList<Modifier>? modifiers) =>
+        Serving.Held(modifiers, RawInputModifiers.Control, RawInputModifiers.Shift, RawInputModifiers.Alt, RawInputModifiers.Meta);
 
     private static RawInputModifiers Raw(KeyModifiers modifiers) =>
         (modifiers.HasFlag(KeyModifiers.Control) ? RawInputModifiers.Control : 0)
@@ -307,19 +290,6 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
         {
             throw new Refusal(why);
         }
-    }
-
-    private static Dictionary<Key, PhysicalKey> PhysicalKeys()
-    {
-        Dictionary<Key, PhysicalKey> keys = [];
-        foreach (PhysicalKey physical in Enum.GetValues<PhysicalKey>())
-        {
-            if (physical != PhysicalKey.None)
-            {
-                keys.TryAdd(physical.ToQwertyKey(), physical);
-            }
-        }
-        return keys;
     }
 
     /// <summary>The platform's own keys for what typing needs, from the app's hotkey configuration (Avalonia's platform

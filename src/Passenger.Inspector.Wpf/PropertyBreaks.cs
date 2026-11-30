@@ -19,11 +19,7 @@ internal sealed class PropertyBreaks
     public void Watch(int breakpoint, DependencyObject element, string name, string? hitCondition)
     {
         DependencyProperty property = Properties.Find(element, name) ?? throw new Refusal($"{Words.TypeName(element.GetType())} has no property {name}");
-        HitCondition? hits = null;
-        if (hitCondition is { Length: > 0 })
-        {
-            hits = HitCondition.TryParse(hitCondition, out HitCondition read, out string? problem) ? read : throw new Refusal(problem);
-        }
+        HitCondition? hits = HitCondition.Of(hitCondition, problem => new Refusal(problem));
         Unwatch(breakpoint);
         DependencyPropertyDescriptor descriptor = DependencyPropertyDescriptor.FromProperty(property, element.GetType())
             ?? throw new Refusal($"WPF cannot watch {name} on {Words.TypeName(element.GetType())}");

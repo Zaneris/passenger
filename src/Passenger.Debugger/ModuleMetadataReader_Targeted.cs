@@ -65,7 +65,7 @@ public partial class ModuleMetadataReader
         foreach (CustomAttributeHandle handle in reader.GetAssemblyDefinition().GetCustomAttributes())
         {
             CustomAttribute attribute = reader.GetCustomAttribute(handle);
-            if (AttributeTypeName(reader, attribute) is not ((DisplayAttribute or ProxyAttribute) and { } kind))
+            if (Core.AssemblyFacts.TypeOf(reader, attribute) is not ((DisplayAttribute or ProxyAttribute) and { } kind))
             {
                 continue;
             }

@@ -1,6 +1,9 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Editing;
+using Microsoft.CodeAnalysis.Formatting;
+using Microsoft.CodeAnalysis.Simplification;
 using Microsoft.CodeAnalysis.Text;
 using static Passenger.Roslyn.Extension.SyntaxReads;
 
@@ -8,13 +11,58 @@ namespace Passenger.Roslyn.Extension;
 
 /// <summary>What every refactoring shares: a place as an offset and back, the answer that says why not, and the changed
 /// solution as each file's edits, since a handler may read the server's workspace but never change it.</summary>
+/// <summary>One editor for each document a change edits, made as the change first reaches the document, so each of its
+/// edits there lands in the one editor.</summary>
+internal sealed class DocumentEditors(CancellationToken cancel)
+{
+    private readonly Dictionary<DocumentId, DocumentEditor> editors = [];
+
+    /// <summary>Each document edited, with its editor.</summary>
+    public IReadOnlyDictionary<DocumentId, DocumentEditor> Edited => editors;
+
+    public async Task<DocumentEditor> OfAsync(Document document)
+    {
+        if (!editors.TryGetValue(document.Id, out DocumentEditor? editor))
+        {
+            editors[document.Id] = editor = await DocumentEditor.CreateAsync(document, cancel).ConfigureAwait(false);
+        }
+        return editor;
+    }
+
+    /// <summary>A solution with each edited document's root as its editor changed it.</summary>
+    public Solution Into(Solution solution)
+    {
+        foreach ((DocumentId id, DocumentEditor editor) in editors)
+        {
+            solution = solution.WithDocumentSyntaxRoot(id, editor.GetChangedRoot());
+        }
+        return solution;
+    }
+}
+
 internal static class Changes
 {
+    /// <summary>A document made or rewritten given the usings its names need, those names shortened by them, and formatted:
+    /// whole, or where <paramref name="formatted"/> marks it.</summary>
+    public static async Task<Document> TidiedAsync(Document document, CancellationToken cancel, SyntaxAnnotation? formatted = null)
+    {
+        document = await ImportAdder.AddImportsAsync(document, Simplifier.AddImportsAnnotation, cancellationToken: cancel).ConfigureAwait(false);
+        document = await Simplifier.ReduceAsync(document, Simplifier.Annotation, cancellationToken: cancel).ConfigureAwait(false);
+        return formatted is null
+            ? await Formatter.FormatAsync(document, cancellationToken: cancel).ConfigureAwait(false)
+            : await Formatter.FormatAsync(document, formatted, cancellationToken: cancel).ConfigureAwait(false);
+    }
+
     public static Refactored Refused(Wording problem) => new(problem, []);
 
-    public static async Task<int> OffsetAsync(Document document, Place at, CancellationToken cancel)
+    /// <summary>A place a message names in a document, as an offset into the text the server holds of it (<see cref="OffsetIn"/>).</summary>
+    public static async Task<int> OffsetAsync(Document document, Place at, CancellationToken cancel) =>
+        OffsetIn(await document.GetTextAsync(cancel).ConfigureAwait(false), at);
+
+    /// <summary>A place as an offset into a text, held to the text: a line past its last is its last, a character past a
+    /// line's end that end, as a caret sent before the server read the text's last change can be.</summary>
+    public static int OffsetIn(SourceText text, Place at)
     {
-        SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
         int line = Math.Clamp(at.Line, 0, text.Lines.Count - 1);
         TextLine row = text.Lines[line];
         return Math.Min(row.Start + Math.Max(0, at.Character), row.End);

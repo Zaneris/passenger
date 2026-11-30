@@ -29,15 +29,9 @@ public static class Program
             Console.Error.WriteLine("Usage: Passenger.WpfPreview --assembly PROJECT.dll");
             return 2;
         }
-        Assembly project;
-        try
+        if (PreviewWire.Project(path, PreviewWire.ByName) is not { } project)
         {
-            project = ProjectAssembly(path);
-        }
-        catch (Exception error) when (error is IOException or BadImageFormatException or ArgumentException)
-        {
-            Console.Error.WriteLine($"The project's assembly {path} did not load: {error.Message}");
-            return 3;
+            return PreviewWire.ProjectUnloaded;
         }
         ProjectAssemblies.Take(project, Path.GetDirectoryName(Path.GetFullPath(path))!);
         Application app = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -85,19 +79,5 @@ public static class Program
         }
         application.SetValue(null, project);
         uris.SetValue(null, project);
-    }
-
-    /// <summary>The project's assembly by its name, as its dependencies list it, so it is the one the runtime binds the
-    /// XAML's types to; from its path when they do not.</summary>
-    private static Assembly ProjectAssembly(string path)
-    {
-        try
-        {
-            return Assembly.Load(new AssemblyName(Path.GetFileNameWithoutExtension(path)));
-        }
-        catch (FileNotFoundException)
-        {
-            return Assembly.LoadFrom(path);
-        }
     }
 }

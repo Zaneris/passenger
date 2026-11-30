@@ -341,16 +341,7 @@ internal static class Signatures
     private static async Task<(Solution Solution, IReadOnlyList<UseLeft> Left)> RestructureAsync(Solution before, Solution solution, IReadOnlyList<MethodId> members,
         MethodId main, IReadOnlyList<Parameter> original, SignatureChange change, SyntaxAnnotation marker, CancellationToken cancel)
     {
-        Dictionary<DocumentId, DocumentEditor> editors = [];
-        async Task<DocumentEditor> EditorOf(Document document)
-        {
-            if (!editors.TryGetValue(document.Id, out DocumentEditor? editor))
-            {
-                editor = await DocumentEditor.CreateAsync(document, cancel).ConfigureAwait(false);
-                editors[document.Id] = editor;
-            }
-            return editor;
-        }
+        DocumentEditors editors = new(cancel);
 
         HashSet<(DocumentId, TextSpan)> seen = [];
         List<(Document Document, BaseMethodDeclarationSyntax Declaration, bool Marked)> declarations = [];
@@ -441,7 +432,7 @@ internal static class Signatures
         // Marked first, so a call made after whose argument holds one carries the mark, or drops it with the argument.
         foreach (Held use in held)
         {
-            (await EditorOf(use.Document).ConfigureAwait(false)).ReplaceNode(use.Node, (current, _) => current.WithAdditionalAnnotations(use.Mark));
+            (await editors.OfAsync(use.Document).ConfigureAwait(false)).ReplaceNode(use.Node, (current, _) => current.WithAdditionalAnnotations(use.Mark));
         }
         HashSet<DocumentId> edited = [.. declarations.Select(d => d.Document.Id), .. calls.Select(c => c.Document.Id)];
         foreach ((Document document, NameMemberCrefSyntax cref, IMethodSymbol method) in crefs)
@@ -449,7 +440,7 @@ internal static class Signatures
             if (CrefParameters(cref.Parameters!, change) is { } made)
             {
                 edited.Add(document.Id);
-                (await EditorOf(document).ConfigureAwait(false)).ReplaceNode(cref, (current, _) => ((NameMemberCrefSyntax)current).WithParameters(made));
+                (await editors.OfAsync(document).ConfigureAwait(false)).ReplaceNode(cref, (current, _) => ((NameMemberCrefSyntax)current).WithParameters(made));
             }
             else
             {
@@ -458,7 +449,7 @@ internal static class Signatures
         }
         foreach ((Document document, BaseMethodDeclarationSyntax declaration, bool marked) in declarations)
         {
-            (await EditorOf(document).ConfigureAwait(false)).ReplaceNode(declaration, (current, _) =>
+            (await editors.OfAsync(document).ConfigureAwait(false)).ReplaceNode(declaration, (current, _) =>
             {
                 BaseMethodDeclarationSyntax now = (BaseMethodDeclarationSyntax)current;
                 now = now.WithParameterList(Parameters(now.ParameterList, original, change));
@@ -472,11 +463,11 @@ internal static class Signatures
         // The last first, so a call inside another's argument is changed before the argument is moved or dropped.
         foreach ((Document document, SyntaxNode call, List<Passed> plan) in calls.OrderByDescending(c => c.Call.SpanStart))
         {
-            (await EditorOf(document).ConfigureAwait(false)).ReplaceNode(call, (current, _) => WithArguments(current, plan));
+            (await editors.OfAsync(document).ConfigureAwait(false)).ReplaceNode(call, (current, _) => WithArguments(current, plan));
         }
         // A file only marked is checked as changed but answered as it was, so it is no file the change makes.
         Solution checking = solution;
-        foreach ((DocumentId id, DocumentEditor editor) in editors)
+        foreach ((DocumentId id, DocumentEditor editor) in editors.Edited)
         {
             SyntaxNode root = editor.GetChangedRoot();
             checking = checking.WithDocumentSyntaxRoot(id, root);

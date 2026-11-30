@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.LanguageService;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -17,8 +16,7 @@ public sealed class TypeFits : IExtensionDocumentMessageHandler<Caret, FittingNa
     public async Task<FittingNames> ExecuteAsync(Caret message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken)
     {
         Document document = context.Document();
-        SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        int position = text.Lines.GetPosition(new LinePosition(message.At.Line, message.At.Character));
+        int position = await Changes.OffsetAsync(document, message.At, cancellationToken).ConfigureAwait(false);
         if (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root
             || await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model
             || document.Project.Services.GetService<ITypeInferenceService>() is not { } inference)

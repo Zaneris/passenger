@@ -201,7 +201,7 @@ internal sealed class XamlReloads(Func<IReadOnlyList<Visual>> tops) : XamlReload
         private readonly List<System.Windows.Input.InputBinding> inputs;
         private readonly List<System.Windows.Input.CommandBinding> commands;
         private readonly Dictionary<DependencyProperty, object?> locals;
-        private readonly List<(EventInfo Event, Delegate Handler)> unhooked = [];
+        private readonly XamlReloading.Unhooked unhooked = new();
 
         /// <summary>The app's own resources, lent to the dictionary a text fills so what it looks up as it loads finds them.</summary>
         private readonly ResourceDictionary lent = new();
@@ -262,11 +262,7 @@ internal sealed class XamlReloads(Func<IReadOnlyList<Visual>> tops) : XamlReload
             {
                 return;
             }
-            foreach ((EventInfo handled, Delegate handler) in XamlReloading.Handlers(made, was))
-            {
-                handled.RemoveEventHandler(made, handler);
-                unhooked.Add((handled, handler));
-            }
+            unhooked.Off(made, was);
             foreach (string dropped in was.Dropped(now))
             {
                 if (made is DependencyObject root && Properties.Find(root, dropped) is { ReadOnly: false } property)
@@ -354,10 +350,7 @@ internal sealed class XamlReloads(Func<IReadOnlyList<Visual>> tops) : XamlReload
             {
                 Restore(property, value);
             }
-            foreach ((EventInfo handled, Delegate handler) in unhooked)
-            {
-                handled.AddEventHandler(made, handler);
-            }
+            unhooked.Back(made);
         }
 
         /// <summary>The text applied: what the app put in the root's collections goes back where it stood, and a root property

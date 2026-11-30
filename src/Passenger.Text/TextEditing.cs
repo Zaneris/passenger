@@ -1292,7 +1292,7 @@ public static class TextEditing
     /// <paramref name="folded"/> hides behind its first and last.</summary>
     private static List<(int First, int Last)> Blocks(TextSnapshot text, SelectionSet selections, IReadOnlyList<(int First, int Last)>? folded = null)
     {
-        List<(int First, int Last)> runs = Runs(TouchedLines(text, selections));
+        List<(int First, int Last)> runs = TouchedRuns(text, selections);
         if (folded is null || folded.Count == 0)
         {
             return runs;
@@ -1300,15 +1300,7 @@ public static class TextEditing
         List<(int First, int Last)> shown = [];
         foreach ((int first, int last) in runs)
         {
-            (int from, int to) = (ShownLine(first, folded).First, ShownLine(last, folded).Last);
-            if (shown.Count > 0 && from <= shown[^1].Last + 1)
-            {
-                shown[^1] = (shown[^1].First, Math.Max(shown[^1].Last, to));
-            }
-            else
-            {
-                shown.Add((from, to));
-            }
+            Join(shown, ShownLine(first, folded).First, ShownLine(last, folded).Last);
         }
         return shown;
     }
@@ -1325,6 +1317,22 @@ public static class TextEditing
         int low = Sorted.FirstAfter(folded, static f => f.First, line + 1);
         return low > 0 && line <= folded[low - 1].Last ? (Math.Min(line, folded[low - 1].First - 1), folded[low - 1].Last) : (line, line);
     }
+
+    /// <summary>A run of lines added to runs in order, joined to the last where it overlaps or follows it at once.</summary>
+    public static void Join(List<(int First, int Last)> runs, int first, int last)
+    {
+        if (runs.Count > 0 && first <= runs[^1].Last + 1)
+        {
+            runs[^1] = (runs[^1].First, Math.Max(runs[^1].Last, last));
+        }
+        else
+        {
+            runs.Add((first, last));
+        }
+    }
+
+    /// <summary>The lines selections touch as runs of consecutive lines.</summary>
+    public static List<(int First, int Last)> TouchedRuns(TextSnapshot text, SelectionSet selections) => Runs(TouchedLines(text, selections));
 
     /// <summary>Sorted line numbers as runs of consecutive lines.</summary>
     private static List<(int First, int Last)> Runs(IEnumerable<int> lines)

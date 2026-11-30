@@ -172,14 +172,9 @@ public static class SolutionLaunch
         {
             return (JsonText.Laid(new JsonArray([.. values]), Unit, eol), null);
         }
-        JsonText.Node root;
-        try
+        if (!JsonText.TryRead(text, out JsonText.Node? root, out string? unread))
         {
-            root = new JsonText.Reader(text).Document();
-        }
-        catch (FormatException unreadable)
-        {
-            return (null, RunFileWords.FileNotJson(fileName, unreadable.Message));
+            return (null, RunFileWords.FileNotJson(fileName, unread));
         }
         if (root.Kind != JsonText.Kind.Array)
         {
@@ -209,17 +204,8 @@ public static class SolutionLaunch
     /// does not read as a list of profiles.</summary>
     public static string? Moved(string text, string before, string after, IReadOnlyList<(string From, string To)> moves)
     {
-        string Now(string path) => moves.FirstOrDefault(m => PathNames.Within(path, m.From)) is { From: not null } move ? PathNames.Moved(path, move.From, move.To) : path;
-        JsonText.Node root;
-        try
-        {
-            root = new JsonText.Reader(text).Document();
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-        if (root.Kind != JsonText.Kind.Array)
+        string Now(string path) => PathNames.AfterMoves(path, moves);
+        if (JsonText.Read(text) is not { Kind: JsonText.Kind.Array } root)
         {
             return null;
         }
@@ -245,11 +231,7 @@ public static class SolutionLaunch
                 changes.Add((value.Start, value.End, JsonSerializer.Serialize(relative, JsonText.Written)));
             }
         }
-        foreach ((int start, int end, string value) in changes.OrderByDescending(c => c.Start))
-        {
-            text = string.Concat(text.AsSpan(0, start), value, text.AsSpan(end));
-        }
-        return text;
+        return TextEdit.Applied(text, changes.Select(c => new TextEdit(c.Start, c.End - c.Start, c.Written)));
     }
 
     /// <summary>An object's member as Visual Studio's reader takes it, its letter case aside: the last of the name.</summary>

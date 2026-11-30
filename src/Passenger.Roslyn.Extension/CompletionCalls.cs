@@ -27,7 +27,7 @@ internal static class CompletionCalls
         {
             return CallFound.None;
         }
-        int nameEnd = text.Lines.GetPosition(new LinePosition(asked.End.Line, asked.End.Character));
+        int nameEnd = Changes.OffsetIn(text, asked.End);
         SyntaxNode root = await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) ?? throw new InvalidOperationException($"{document.FilePath} has no syntax tree");
         if (nameEnd == 0 || root.FindToken(nameEnd - 1) is not { RawKind: (int)SyntaxKind.IdentifierToken } token || token.Span.End != nameEnd
             || token.Parent is not IdentifierNameSyntax name)

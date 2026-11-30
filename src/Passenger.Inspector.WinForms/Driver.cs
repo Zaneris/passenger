@@ -180,10 +180,7 @@ internal sealed class Driver(Inspector inspector) : Driving<Component, Control>
         Control target = KeyTarget(top, element);
         foreach (Chord chord in action.Keys ?? [])
         {
-            if (!Enum.TryParse(chord.Key, ignoreCase: true, out FormsKeys key) || int.TryParse(chord.Key, out _) || key == FormsKeys.None)
-            {
-                throw new Refusal($"No key '{chord.Key}'");
-            }
+            FormsKeys key = Serving.Key(chord, FormsKeys.None);
             Held held = Hold(chord.Modifiers);
             Keyboard.Post(held, down: true);
             Press(target, key, chord.Modifiers.Any(m => m.Held() == Modifier.Alt));

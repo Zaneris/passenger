@@ -86,19 +86,7 @@ public sealed class GodotTreeNode
     public GodotTreeNode? Child(string name) => children.FirstOrDefault(c => c.Name == name);
 
     /// <summary>It and every node below it, in the scene's order.</summary>
-    public IEnumerable<GodotTreeNode> Below()
-    {
-        Stack<GodotTreeNode> left = new();
-        left.Push(this);
-        while (left.TryPop(out GodotTreeNode? node))
-        {
-            yield return node;
-            for (int child = node.children.Count - 1; child >= 0; child--)
-            {
-                left.Push(node.children[child]);
-            }
-        }
-    }
+    public IEnumerable<GodotTreeNode> Below() => Trees.DepthFirst([this], n => n.children);
 
     /// <summary>The unique nodes it finds by <c>%Name</c>: those it owns, else its owner's.</summary>
     public GodotTreeNode? UniqueNamed(string name) =>

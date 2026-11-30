@@ -171,32 +171,15 @@ public sealed partial class GodotShaderLanguage
                     }
                 }
 
-                tk = GetToken();
-                if (tk.Type == Tk.Comma)
+                an.Initializer.Add(n);
+                bool? another = AnotherElement(autoSize);
+                if (another is null)
                 {
-                    an.Initializer.Add(n);
-                }
-                else if (!autoSize && tk.Type == Tk.ParenthesisClose)
-                {
-                    an.Initializer.Add(n);
-                    break;
-                }
-                else if (autoSize && tk.Type == Tk.CurlyBracketClose)
-                {
-                    an.Initializer.Add(n);
-                    break;
-                }
-                else
-                {
-                    if (autoSize)
-                    {
-                        SetExpectedError("}", ",");
-                    }
-                    else
-                    {
-                        SetExpectedError(")", ",");
-                    }
                     return null;
+                }
+                if (another == false)
+                {
+                    break;
                 }
                 idx++;
             }
@@ -332,32 +315,15 @@ public sealed partial class GodotShaderLanguage
                     return null;
                 }
 
-                tk = GetToken();
-                if (tk.Type == Tk.Comma)
+                an.Initializer.Add(n);
+                bool? another = AnotherElement(autoSize);
+                if (another is null)
                 {
-                    an.Initializer.Add(n);
-                }
-                else if (!autoSize && tk.Type == Tk.ParenthesisClose)
-                {
-                    an.Initializer.Add(n);
-                    break;
-                }
-                else if (autoSize && tk.Type == Tk.CurlyBracketClose)
-                {
-                    an.Initializer.Add(n);
-                    break;
-                }
-                else
-                {
-                    if (autoSize)
-                    {
-                        SetExpectedError("}", ",");
-                    }
-                    else
-                    {
-                        SetExpectedError(")", ",");
-                    }
                     return null;
+                }
+                if (another == false)
+                {
+                    break;
                 }
             }
             if (an.Initializer.Count != pArraySize)
@@ -373,6 +339,105 @@ public sealed partial class GodotShaderLanguage
         }
 
         return an;
+    }
+
+    /// <summary>Reads what follows an element of an array's initializer: true where another comes, false where the bracket
+    /// that ends it closes, null (the error set) for anything else.</summary>
+    private bool? AnotherElement(bool autoSize)
+    {
+        Token tk = GetToken();
+        if (tk.Type == Tk.Comma)
+        {
+            return true;
+        }
+        if (tk.Type == (autoSize ? Tk.CurlyBracketClose : Tk.ParenthesisClose))
+        {
+            return false;
+        }
+        SetExpectedError(autoSize ? "}" : ")", ",");
+        return null;
+    }
+
+    /// <summary>Reads an index, null (the error set) where it is no integer.</summary>
+    private Node? ParseIndex(BlockNode? pBlock, FunctionInfo pFunctionInfo)
+    {
+        Node? index = ParseAndReduceExpression(pBlock, pFunctionInfo);
+        if (index == null)
+        {
+            return null;
+        }
+
+        if (index.GetArraySize() != 0 || (index.GetDatatype() != DataType.Int && index.GetDatatype() != DataType.Uint))
+        {
+            SetError(("Only integer expressions are allowed for indexing."));
+            return null;
+        }
+        return index;
+    }
+
+    /// <summary>Reads an array's index and the bracket closing it, null (the error set) where a constant is out of the
+    /// array's range.</summary>
+    private Node? ParseArrayIndex(BlockNode? pBlock, FunctionInfo pFunctionInfo, int arraySize)
+    {
+        Node? indexExpression = ParseIndex(pBlock, pFunctionInfo);
+        if (indexExpression == null)
+        {
+            return null;
+        }
+
+        if (indexExpression is ConstantNode { Values.Count: > 0 } cnode)
+        {
+            int value = cnode.Values[0].Sint;
+            if (value < 0 || value >= arraySize)
+            {
+                SetError(Format(("Index [%d] out of range [%d..%d]."), value, 0, arraySize - 1));
+                return null;
+            }
+        }
+
+        if (GetToken().Type != Tk.BracketClose)
+        {
+            SetExpectedError("]");
+            return null;
+        }
+        return indexExpression;
+    }
+
+    /// <summary>What indexing a vector or matrix gives, a vector's part or a matrix's column, and how many it holds; null for
+    /// any other type.</summary>
+    private static (DataType Part, int Count)? IndexedPart(DataType type) => type switch
+    {
+        DataType.Bvec2 or DataType.Bvec3 or DataType.Bvec4 => (DataType.Bool, (int)GetDatatypeComponentCount(type)),
+        DataType.Ivec2 or DataType.Ivec3 or DataType.Ivec4 => (DataType.Int, (int)GetDatatypeComponentCount(type)),
+        DataType.Uvec2 or DataType.Uvec3 or DataType.Uvec4 => (DataType.Uint, (int)GetDatatypeComponentCount(type)),
+        DataType.Vec2 or DataType.Vec3 or DataType.Vec4 => (DataType.Float, (int)GetDatatypeComponentCount(type)),
+        DataType.Mat2 => (DataType.Vec2, 2),
+        DataType.Mat3 => (DataType.Vec3, 3),
+        DataType.Mat4 => (DataType.Vec4, 4),
+        _ => null,
+    };
+
+    /// <summary>The types of an operator's operands, as its error names them: a struct by its name where structNames, an
+    /// array with its size.</summary>
+    private static string OperandsSaid(OperatorNode op, bool structNames)
+    {
+        string at = "";
+        for (int i = 0; i < op.Arguments.Count; i++)
+        {
+            if (i > 0)
+            {
+                at += ", ";
+            }
+            DataType dt = op.Arguments[i].GetDatatype();
+            at += structNames && dt == DataType.Struct ? op.Arguments[i].GetDatatypeName() : GetDatatypeName(dt);
+            if (ArraySize(op.Arguments[i]) > 0)
+            {
+                at += "[";
+                at += Itos(op.Arguments[i].GetArraySize());
+                at += "]";
+            }
+        }
+        return at;
     }
 
     private Node? ParseExpression(BlockNode? pBlock, FunctionInfo pFunctionInfo, ExpressionInfo? pPreviousExpressionInfo = null)
@@ -1305,39 +1370,9 @@ public sealed partial class GodotShaderLanguage
                         }
                         else if (tk.Type == Tk.BracketOpen)
                         { // indexing
-                            indexExpression = ParseAndReduceExpression(pBlock, pFunctionInfo);
+                            indexExpression = ParseArrayIndex(pBlock, pFunctionInfo, arraySize);
                             if (indexExpression == null)
                             {
-                                return null;
-                            }
-
-                            if (indexExpression.GetArraySize() != 0 || (indexExpression.GetDatatype() != DataType.Int && indexExpression.GetDatatype() != DataType.Uint))
-                            {
-                                SetError(("Only integer expressions are allowed for indexing."));
-                                return null;
-                            }
-
-                            if (indexExpression.Type == NodeType.Constant)
-                            {
-                                ConstantNode cnode = ((ConstantNode)indexExpression);
-                                if (cnode != null)
-                                {
-                                    if (cnode.Values.Count > 0)
-                                    {
-                                        int value = cnode.Values[0].Sint;
-                                        if (value < 0 || value >= arraySize)
-                                        {
-                                            SetError(Format(("Index [%d] out of range [%d..%d]."), value, 0, arraySize - 1));
-                                            return null;
-                                        }
-                                    }
-                                }
-                            }
-
-                            tk = GetToken();
-                            if (tk.Type != Tk.BracketClose)
-                            {
-                                SetExpectedError("]");
                                 return null;
                             }
                         }
@@ -1545,273 +1580,51 @@ public sealed partial class GodotShaderLanguage
                         case DataType.Ivec2:
                         case DataType.Uvec2:
                         case DataType.Vec2:
-                            {
-                                int l = ident.Length;
-                                if (l == 1)
-                                {
-                                    memberType = (dt - 1);
-                                }
-                                else if (l == 2)
-                                {
-                                    memberType = dt;
-                                }
-                                else if (l == 3)
-                                {
-                                    memberType = (dt + 1);
-                                }
-                                else if (l == 4)
-                                {
-                                    memberType = (dt + 2);
-                                }
-                                else
-                                {
-                                    ok = false;
-                                    break;
-                                }
-
-                                string c = ident;
-                                for (int i = 0; i < l; i++)
-                                {
-                                    switch (c[i])
-                                    {
-                                        case 'r':
-                                        case 'g':
-                                            if (positionSymbols.Count > 0 || textureSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!colorSymbols.Contains(c[i]))
-                                            {
-                                                colorSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        case 'x':
-                                        case 'y':
-                                            if (colorSymbols.Count > 0 || textureSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!positionSymbols.Contains(c[i]))
-                                            {
-                                                positionSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        case 's':
-                                        case 't':
-                                            if (colorSymbols.Count > 0 || positionSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!textureSymbols.Contains(c[i]))
-                                            {
-                                                textureSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        default:
-                                            ok = false;
-                                            break;
-                                    }
-                                }
-
-                            }
-                            break;
                         case DataType.Bvec3:
                         case DataType.Ivec3:
                         case DataType.Uvec3:
                         case DataType.Vec3:
-                            {
-                                int l = ident.Length;
-                                if (l == 1)
-                                {
-                                    memberType = (dt - 2);
-                                }
-                                else if (l == 2)
-                                {
-                                    memberType = (dt - 1);
-                                }
-                                else if (l == 3)
-                                {
-                                    memberType = dt;
-                                }
-                                else if (l == 4)
-                                {
-                                    memberType = (dt + 1);
-                                }
-                                else
-                                {
-                                    ok = false;
-                                    break;
-                                }
-
-                                string c = ident;
-                                for (int i = 0; i < l; i++)
-                                {
-                                    switch (c[i])
-                                    {
-                                        case 'r':
-                                        case 'g':
-                                        case 'b':
-                                            if (positionSymbols.Count > 0 || textureSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!colorSymbols.Contains(c[i]))
-                                            {
-                                                colorSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        case 'x':
-                                        case 'y':
-                                        case 'z':
-                                            if (colorSymbols.Count > 0 || textureSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!positionSymbols.Contains(c[i]))
-                                            {
-                                                positionSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        case 's':
-                                        case 't':
-                                        case 'p':
-                                            if (colorSymbols.Count > 0 || positionSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!textureSymbols.Contains(c[i]))
-                                            {
-                                                textureSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        default:
-                                            ok = false;
-                                            break;
-                                    }
-                                }
-
-                            }
-                            break;
                         case DataType.Bvec4:
                         case DataType.Ivec4:
                         case DataType.Uvec4:
                         case DataType.Vec4:
                             {
                                 int l = ident.Length;
-                                if (l == 1)
-                                {
-                                    memberType = (dt - 3);
-                                }
-                                else if (l == 2)
-                                {
-                                    memberType = (dt - 2);
-                                }
-                                else if (l == 3)
-                                {
-                                    memberType = (dt - 1);
-                                }
-                                else if (l == 4)
-                                {
-                                    memberType = dt;
-                                }
-                                else
+                                if (l > 4)
                                 {
                                     ok = false;
                                     break;
                                 }
 
-                                string c = ident;
-                                for (int i = 0; i < l; i++)
+                                int size = (int)GetDatatypeComponentCount(dt);
+                                memberType = dt + (l - size);
+                                foreach (char symbol in ident)
                                 {
-                                    switch (c[i])
+                                    // Each set names as many parts as the vector has, in order: rgba, xyzw, stpq.
+                                    SortedSet<char> set = colorSymbols;
+                                    int part = "rgba".IndexOf(symbol);
+                                    if (part < 0)
                                     {
-                                        case 'r':
-                                        case 'g':
-                                        case 'b':
-                                        case 'a':
-                                            if (positionSymbols.Count > 0 || textureSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!colorSymbols.Contains(c[i]))
-                                            {
-                                                colorSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        case 'x':
-                                        case 'y':
-                                        case 'z':
-                                        case 'w':
-                                            if (colorSymbols.Count > 0 || textureSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!positionSymbols.Contains(c[i]))
-                                            {
-                                                positionSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        case 's':
-                                        case 't':
-                                        case 'p':
-                                        case 'q':
-                                            if (colorSymbols.Count > 0 || positionSymbols.Count > 0)
-                                            {
-                                                mixError = true;
-                                                break;
-                                            }
-                                            if (!textureSymbols.Contains(c[i]))
-                                            {
-                                                textureSymbols.Add(c[i]);
-                                            }
-                                            else
-                                            {
-                                                repeated = true;
-                                            }
-                                            break;
-                                        default:
-                                            ok = false;
-                                            break;
+                                        set = positionSymbols;
+                                        part = "xyzw".IndexOf(symbol);
+                                    }
+                                    if (part < 0)
+                                    {
+                                        set = textureSymbols;
+                                        part = "stpq".IndexOf(symbol);
+                                    }
+
+                                    if (part < 0 || part >= size)
+                                    {
+                                        ok = false;
+                                    }
+                                    else if (colorSymbols.Count + positionSymbols.Count + textureSymbols.Count > set.Count)
+                                    {
+                                        mixError = true;
+                                    }
+                                    else if (!set.Add(symbol))
+                                    {
+                                        repeated = true;
                                     }
                                 }
 
@@ -1884,39 +1697,9 @@ public sealed partial class GodotShaderLanguage
                         }
                         else if (tk.Type == Tk.BracketOpen)
                         {
-                            Node? indexExpression = ParseAndReduceExpression(pBlock, pFunctionInfo);
+                            Node? indexExpression = ParseArrayIndex(pBlock, pFunctionInfo, arraySize);
                             if (indexExpression == null)
                             {
-                                return null;
-                            }
-
-                            if (indexExpression.GetArraySize() != 0 || (indexExpression.GetDatatype() != DataType.Int && indexExpression.GetDatatype() != DataType.Uint))
-                            {
-                                SetError(("Only integer expressions are allowed for indexing."));
-                                return null;
-                            }
-
-                            if (indexExpression.Type == NodeType.Constant)
-                            {
-                                ConstantNode cnode = ((ConstantNode)indexExpression);
-                                if (cnode != null)
-                                {
-                                    if (cnode.Values.Count > 0)
-                                    {
-                                        int value = cnode.Values[0].Sint;
-                                        if (value < 0 || value >= arraySize)
-                                        {
-                                            SetError(Format(("Index [%d] out of range [%d..%d]."), value, 0, arraySize - 1));
-                                            return null;
-                                        }
-                                    }
-                                }
-                            }
-
-                            tk = GetToken();
-                            if (tk.Type != Tk.BracketClose)
-                            {
-                                SetExpectedError("]");
                                 return null;
                             }
                             mn.IndexExpression = indexExpression;
@@ -1933,15 +1716,9 @@ public sealed partial class GodotShaderLanguage
                 }
                 else if (tk.Type == Tk.BracketOpen)
                 {
-                    Node? index = ParseAndReduceExpression(pBlock, pFunctionInfo);
+                    Node? index = ParseIndex(pBlock, pFunctionInfo);
                     if (index == null)
                     {
-                        return null;
-                    }
-
-                    if (index.GetArraySize() != 0 || (index.GetDatatype() != DataType.Int && index.GetDatatype() != DataType.Uint))
-                    {
-                        SetError(("Only integer expressions are allowed for indexing."));
                         return null;
                     }
 
@@ -1967,123 +1744,21 @@ public sealed partial class GodotShaderLanguage
                     }
                     else
                     {
-                        switch (expr.GetDatatype())
+                        if (IndexedPart(expr.GetDatatype()) is not (DataType part, int count))
                         {
-                            case DataType.Bvec2:
-                            case DataType.Vec2:
-                            case DataType.Ivec2:
-                            case DataType.Uvec2:
-                            case DataType.Mat2:
-                                if (index.Type == NodeType.Constant)
-                                {
-                                    uint indexConstant = ((ConstantNode)index).Values[0].Uint;
-                                    if (indexConstant >= 2)
-                                    {
-                                        SetError(Format(("Index [%d] out of range [%d..%d]."), indexConstant, 0, 1));
-                                        return null;
-                                    }
-                                }
-
-                                switch (expr.GetDatatype())
-                                {
-                                    case DataType.Bvec2:
-                                        memberType = DataType.Bool;
-                                        break;
-                                    case DataType.Vec2:
-                                        memberType = DataType.Float;
-                                        break;
-                                    case DataType.Ivec2:
-                                        memberType = DataType.Int;
-                                        break;
-                                    case DataType.Uvec2:
-                                        memberType = DataType.Uint;
-                                        break;
-                                    case DataType.Mat2:
-                                        memberType = DataType.Vec2;
-                                        break;
-                                    default:
-                                        break;
-                                }
-
-                                break;
-                            case DataType.Bvec3:
-                            case DataType.Vec3:
-                            case DataType.Ivec3:
-                            case DataType.Uvec3:
-                            case DataType.Mat3:
-                                if (index.Type == NodeType.Constant)
-                                {
-                                    uint indexConstant = ((ConstantNode)index).Values[0].Uint;
-                                    if (indexConstant >= 3)
-                                    {
-                                        SetError(Format(("Index [%d] out of range [%d..%d]."), indexConstant, 0, 2));
-                                        return null;
-                                    }
-                                }
-
-                                switch (expr.GetDatatype())
-                                {
-                                    case DataType.Bvec3:
-                                        memberType = DataType.Bool;
-                                        break;
-                                    case DataType.Vec3:
-                                        memberType = DataType.Float;
-                                        break;
-                                    case DataType.Ivec3:
-                                        memberType = DataType.Int;
-                                        break;
-                                    case DataType.Uvec3:
-                                        memberType = DataType.Uint;
-                                        break;
-                                    case DataType.Mat3:
-                                        memberType = DataType.Vec3;
-                                        break;
-                                    default:
-                                        break;
-                                }
-                                break;
-                            case DataType.Bvec4:
-                            case DataType.Vec4:
-                            case DataType.Ivec4:
-                            case DataType.Uvec4:
-                            case DataType.Mat4:
-                                if (index.Type == NodeType.Constant)
-                                {
-                                    uint indexConstant = ((ConstantNode)index).Values[0].Uint;
-                                    if (indexConstant >= 4)
-                                    {
-                                        SetError(Format(("Index [%d] out of range [%d..%d]."), indexConstant, 0, 3));
-                                        return null;
-                                    }
-                                }
-
-                                switch (expr.GetDatatype())
-                                {
-                                    case DataType.Bvec4:
-                                        memberType = DataType.Bool;
-                                        break;
-                                    case DataType.Vec4:
-                                        memberType = DataType.Float;
-                                        break;
-                                    case DataType.Ivec4:
-                                        memberType = DataType.Int;
-                                        break;
-                                    case DataType.Uvec4:
-                                        memberType = DataType.Uint;
-                                        break;
-                                    case DataType.Mat4:
-                                        memberType = DataType.Vec4;
-                                        break;
-                                    default:
-                                        break;
-                                }
-                                break;
-                            default:
-                                {
-                                    SetError(Format(("An object of type '%s' can't be indexed."), (expr.GetDatatype() == DataType.Struct ? expr.GetDatatypeName() : GetDatatypeName(expr.GetDatatype()))));
-                                    return null;
-                                }
+                            SetError(Format(("An object of type '%s' can't be indexed."), (expr.GetDatatype() == DataType.Struct ? expr.GetDatatypeName() : GetDatatypeName(expr.GetDatatype()))));
+                            return null;
                         }
+                        if (index.Type == NodeType.Constant)
+                        {
+                            uint indexConstant = ((ConstantNode)index).Values[0].Uint;
+                            if (indexConstant >= count)
+                            {
+                                SetError(Format(("Index [%d] out of range [%d..%d]."), indexConstant, 0, count - 1));
+                                return null;
+                            }
+                        }
+                        memberType = part;
                     }
                     OperatorNode op = new OperatorNode();
                     op.Op = Operator.Index;
@@ -2493,21 +2168,7 @@ public sealed partial class GodotShaderLanguage
                             return null;
                         }
 
-                        string at = "";
-                        for (int j = 0; j < op.Arguments.Count; j++)
-                        {
-                            if (j > 0)
-                            {
-                                at += ", ";
-                            }
-                            at += GetDatatypeName(op.Arguments[j].GetDatatype());
-                            if (!op.Arguments[j].IsIndexed() && op.Arguments[j].GetArraySize() > 0)
-                            {
-                                at += "[";
-                                at += Itos(op.Arguments[j].GetArraySize());
-                                at += "]";
-                            }
-                        }
+                        string at = OperandsSaid(op, false);
                         SetError(Format(("Invalid arguments to unary operator '%s': %s."), GetOperatorText(op.Op), at));
                         return null;
                     }
@@ -2548,29 +2209,7 @@ public sealed partial class GodotShaderLanguage
                         return null;
                     }
 
-                    string at = "";
-                    for (int i = 0; i < op.Arguments.Count; i++)
-                    {
-                        if (i > 0)
-                        {
-                            at += ", ";
-                        }
-                        DataType dt = op.Arguments[i].GetDatatype();
-                        if (dt == DataType.Struct)
-                        {
-                            at += op.Arguments[i].GetDatatypeName();
-                        }
-                        else
-                        {
-                            at += GetDatatypeName(dt);
-                        }
-                        if (!op.Arguments[i].IsIndexed() && op.Arguments[i].GetArraySize() > 0)
-                        {
-                            at += "[";
-                            at += Itos(op.Arguments[i].GetArraySize());
-                            at += "]";
-                        }
-                    }
+                    string at = OperandsSaid(op, true);
                     SetError(Format(("Invalid argument to ternary operator: '%s'."), at));
                     return null;
                 }
@@ -2634,28 +2273,7 @@ public sealed partial class GodotShaderLanguage
                         return null;
                     }
 
-                    string at = "";
-                    for (int i = 0; i < op.Arguments.Count; i++)
-                    {
-                        if (i > 0)
-                        {
-                            at += ", ";
-                        }
-                        if (op.Arguments[i].GetDatatype() == DataType.Struct)
-                        {
-                            at += op.Arguments[i].GetDatatypeName();
-                        }
-                        else
-                        {
-                            at += GetDatatypeName(op.Arguments[i].GetDatatype());
-                        }
-                        if (!op.Arguments[i].IsIndexed() && op.Arguments[i].GetArraySize() > 0)
-                        {
-                            at += "[";
-                            at += Itos(op.Arguments[i].GetArraySize());
-                            at += "]";
-                        }
-                    }
+                    string at = OperandsSaid(op, true);
                     SetError(Format(("Invalid arguments to operator '%s': '%s'."), GetOperatorText(op.Op), at));
                     return null;
                 }

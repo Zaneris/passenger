@@ -188,16 +188,8 @@ internal static class CloneExtraction
             .WithLeadingTrivia(SyntaxFactory.EndOfLine("\n"))
             .WithTrailingTrivia(first.Member.GetTrailingTrivia())
             .WithAdditionalAnnotations(Formatter.Annotation);
-        Dictionary<DocumentId, DocumentEditor> editors = [];
-        async Task<DocumentEditor> EditorOf(Document document)
-        {
-            if (!editors.TryGetValue(document.Id, out DocumentEditor? editor))
-            {
-                editors[document.Id] = editor = await DocumentEditor.CreateAsync(document, cancel).ConfigureAwait(false);
-            }
-            return editor;
-        }
-        (await EditorOf(first.Document).ConfigureAwait(false)).InsertAfter(first.Member, method);
+        DocumentEditors editors = new(cancel);
+        (await editors.OfAsync(first.Document).ConfigureAwait(false)).InsertAfter(first.Member, method);
         for (int k = 0; k < regions.Count; k++)
         {
             Region region = regions[k];
@@ -207,7 +199,7 @@ internal static class CloneExtraction
                 : returned is null || !Leaves(region, maps[k][returned]) ? $"{call};"
                 : region.Declares(maps[k][returned]) ? $"{DeclaredAs(region, maps[k][returned])} {Escaped(maps[k][returned].Name)} = {call};"
                 : $"{Escaped(maps[k][returned].Name)} = {call};";
-            DocumentEditor editor = await EditorOf(region.Document).ConfigureAwait(false);
+            DocumentEditor editor = await editors.OfAsync(region.Document).ConfigureAwait(false);
             editor.ReplaceNode(region.Statements[0], SyntaxFactory.ParseStatement(statement)
                 .WithLeadingTrivia(region.Statements[0].GetLeadingTrivia()).WithTrailingTrivia(region.Statements[^1].GetTrailingTrivia()));
             foreach (StatementSyntax rest in region.Statements.Skip(1))
@@ -215,12 +207,8 @@ internal static class CloneExtraction
                 editor.RemoveNode(rest, SyntaxRemoveOptions.KeepNoTrivia);
             }
         }
-        Solution changed = solution;
-        foreach ((DocumentId id, DocumentEditor editor) in editors)
-        {
-            changed = changed.WithDocumentSyntaxRoot(id, editor.GetChangedRoot());
-        }
-        foreach (DocumentId id in editors.Keys)
+        Solution changed = editors.Into(solution);
+        foreach (DocumentId id in editors.Edited.Keys)
         {
             changed = (await Formatter.FormatAsync(changed.GetDocument(id)!, Formatter.Annotation, cancellationToken: cancel).ConfigureAwait(false)).Project.Solution;
         }

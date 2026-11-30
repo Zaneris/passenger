@@ -230,18 +230,7 @@ public sealed record GodotNode(ulong Id, string Name, string Type, string SceneF
     }
 
     /// <summary>The nodes from this one down, depth first.</summary>
-    public IEnumerable<GodotNode> All()
-    {
-        Stack<GodotNode> left = new([this]);
-        while (left.TryPop(out GodotNode? node))
-        {
-            yield return node;
-            for (int i = node.Children.Count - 1; i >= 0; i--)
-            {
-                left.Push(node.Children[i]);
-            }
-        }
-    }
+    public IEnumerable<GodotNode> All() => Trees.DepthFirst([this], n => n.Children);
 }
 
 /// <summary>A property of an object a game sent: its name, Variant type, hint and hint's words, usage flags, value, and the

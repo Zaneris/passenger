@@ -69,13 +69,7 @@ public sealed class HintList : IReadOnlyList<InlayHint>
         {
             return this;
         }
-        int from = edits[0].Start;
-        int to = edits[^1].Start + edits[^1].Length;
-        int shift = 0;
-        foreach (TextEdit edit in edits)
-        {
-            shift += edit.Text.Length - edit.Length;
-        }
+        (int from, int to, int shift) = TextEdit.Reach(edits);
         // The hints are in order, so the runs the edits reach lie side by side, those before and after them untouched.
         int first = -1;
         int last = -1;

@@ -39,7 +39,7 @@ internal static class GodotGenerated
     public static async Task<GodotNamesFound> AtAsync(Solution solution, Document document, GodotNamesAsked asked, CancellationToken cancel)
     {
         SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
-        int position = text.Lines.GetPosition(new LinePosition(asked.At.Line, asked.At.Character));
+        int position = Changes.OffsetIn(text, asked.At);
         if (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
             || GodotSharp.ObjectIn(model.Compilation) is not { } godotObject)
         {

@@ -253,7 +253,7 @@ internal sealed class XamlReloads(Func<IReadOnlyList<TopLevel>> tops) : XamlRelo
         private readonly List<KeyBinding> heldKeys;
         private readonly List<string> heldClasses;
         private readonly Dictionary<AvaloniaProperty, object?> locals;
-        private readonly List<(EventInfo Event, Delegate Handler)> unhooked = [];
+        private readonly XamlReloading.Unhooked unhooked = new();
 
         /// <summary>The app's own resources, lent to the dictionary a text fills so what it looks up as it loads finds them.</summary>
         private readonly ResourceDictionary lent = new();
@@ -308,11 +308,7 @@ internal sealed class XamlReloads(Func<IReadOnlyList<TopLevel>> tops) : XamlRelo
             {
                 return;
             }
-            foreach ((EventInfo handled, Delegate handler) in XamlReloading.Handlers(made, was))
-            {
-                handled.RemoveEventHandler(made, handler);
-                unhooked.Add((handled, handler));
-            }
+            unhooked.Off(made, was);
             foreach (string dropped in was.Dropped(now))
             {
                 if (Property(made, dropped) is { IsReadOnly: false } property)
@@ -396,10 +392,7 @@ internal sealed class XamlReloads(Func<IReadOnlyList<TopLevel>> tops) : XamlRelo
             {
                 made.SetValue(property, value);
             }
-            foreach ((EventInfo handled, Delegate handler) in unhooked)
-            {
-                handled.AddEventHandler(made, handler);
-            }
+            unhooked.Back(made);
         }
 
         /// <summary>The text applied: what the app put in the root's collections goes back where it stood, and a root property

@@ -178,12 +178,7 @@ public static partial class ConfigurationFiles
         {
             return [];
         }
-        JsonText.Node root;
-        try
-        {
-            root = new JsonText.Reader(text).Document();
-        }
-        catch (FormatException)
+        if (JsonText.Read(text) is not { } root)
         {
             return [];
         }
@@ -225,16 +220,7 @@ public static partial class ConfigurationFiles
         {
             yield break;
         }
-        JsonText.Node root;
-        try
-        {
-            root = new JsonText.Reader(text).Document();
-        }
-        catch (FormatException)
-        {
-            yield break;
-        }
-        if (root.Member("profiles")?.Value is not { Kind: JsonText.Kind.Object } profiles)
+        if (JsonText.Read(text)?.Member("profiles")?.Value is not { Kind: JsonText.Kind.Object } profiles)
         {
             yield break;
         }

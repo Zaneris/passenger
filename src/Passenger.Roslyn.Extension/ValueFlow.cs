@@ -17,7 +17,7 @@ public sealed class InspectAt : IExtensionDocumentMessageHandler<Caret, Inspecte
     {
         Document document = context.Document();
         SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
-        int position = text.Lines.GetPosition(new LinePosition(message.At.Line, message.At.Character));
+        int position = Changes.OffsetIn(text, message.At);
         if (await SymbolFinder.FindSymbolAtPositionAsync(document, position, cancellationToken).ConfigureAwait(false) is not { } symbol
             || await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root)
         {

@@ -42,18 +42,13 @@ internal static class Pictures
             }
             return new Reply { Id = request.Id, Picture = Cropped(bytes, width, height, plan) };
         }
-        catch (Refusal refused)
-        {
-            return new Reply { Id = request.Id, Error = refused.Message };
-        }
         catch (TimeoutException)
         {
             return new Reply { Id = request.Id, Error = $"WinUI drew no picture of the window within {Patience.TotalSeconds:0} s" };
         }
         catch (Exception error)
         {
-            InspectorTrace.Step($"{request.Method} {request.Id} failed in the app: {error}");
-            return new Reply { Id = request.Id, Error = $"{error.GetType().Name}: {error.Message}" };
+            return Serving.Failed(request, error);
         }
     }
 

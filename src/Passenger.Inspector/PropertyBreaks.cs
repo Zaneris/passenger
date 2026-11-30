@@ -22,11 +22,7 @@ internal sealed class PropertyBreaks
     public void Watch(int breakpoint, AvaloniaObject element, string name, string? hitCondition)
     {
         AvaloniaProperty property = Find(element, name) ?? throw new Refusal($"{Words.TypeName(element.GetType())} has no property {name}");
-        HitCondition? hits = null;
-        if (hitCondition is { Length: > 0 })
-        {
-            hits = HitCondition.TryParse(hitCondition, out HitCondition read, out string? problem) ? read : throw new Refusal(problem);
-        }
+        HitCondition? hits = HitCondition.Of(hitCondition, problem => new Refusal(problem));
         Unwatch(breakpoint);
         Watched watch = new(breakpoint, element, property, hits);
         watches[breakpoint] = watch;

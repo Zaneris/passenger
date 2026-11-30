@@ -1043,18 +1043,7 @@ public sealed class TestTree
     }
 
     /// <summary>Every row of the tree, shown or not.</summary>
-    private IEnumerable<TestNode> Every()
-    {
-        Stack<TestNode> left = new(Roots.Reverse());
-        while (left.TryPop(out TestNode? node))
-        {
-            yield return node;
-            for (int child = node.Children.Count - 1; child >= 0; child--)
-            {
-                left.Push(node.Children[child]);
-            }
-        }
-    }
+    private IEnumerable<TestNode> Every() => Trees.DepthFirst(Roots, n => n.Children);
 
     private void ShowRows()
     {

@@ -74,15 +74,20 @@ public sealed record AssemblyFacts(
         return value.ReadBoolean() ? DebuggableAttribute.DebuggingModes.DisableOptimizations : DebuggableAttribute.DebuggingModes.None;
     }
 
-    /// <summary>The full name of an attribute's type, declared in another assembly or in this one.</summary>
-    private static string? TypeOf(MetadataReader metadata, CustomAttribute attribute)
+    /// <summary>An attribute's type, the type its constructor is declared in: a reference to another assembly's, a definition
+    /// of this one's, or no handle where the constructor names none.</summary>
+    public static EntityHandle AttributeType(MetadataReader metadata, CustomAttribute attribute) => attribute.Constructor.Kind switch
     {
-        EntityHandle owner = attribute.Constructor.Kind switch
-        {
-            HandleKind.MemberReference => metadata.GetMemberReference((MemberReferenceHandle)attribute.Constructor).Parent,
-            HandleKind.MethodDefinition => metadata.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).GetDeclaringType(),
-            _ => default,
-        };
+        HandleKind.MemberReference => metadata.GetMemberReference((MemberReferenceHandle)attribute.Constructor).Parent,
+        HandleKind.MethodDefinition => metadata.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).GetDeclaringType(),
+        _ => default,
+    };
+
+    /// <summary>The full name of an attribute's type (namespace and name), declared in another assembly or in this one; null
+    /// where its constructor names none.</summary>
+    public static string? TypeOf(MetadataReader metadata, CustomAttribute attribute)
+    {
+        EntityHandle owner = AttributeType(metadata, attribute);
         return owner.Kind switch
         {
             HandleKind.TypeReference when metadata.GetTypeReference((TypeReferenceHandle)owner) is var type => $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}",

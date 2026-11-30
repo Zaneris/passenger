@@ -82,13 +82,7 @@ public sealed class RowAboveList : IReadOnlyList<RowAbove>
         {
             return this;
         }
-        int from = edits[0].Start;
-        int to = edits[^1].End;
-        int shift = 0;
-        foreach (TextEdit edit in edits)
-        {
-            shift += edit.Text.Length - edit.Length;
-        }
+        (int from, int to, int shift) = TextEdit.Reach(edits);
         int first = -1;
         int last = -1;
         for (int k = 0; k < chunks.Length; k++)

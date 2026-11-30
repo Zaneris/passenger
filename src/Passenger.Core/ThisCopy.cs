@@ -70,12 +70,7 @@ public static partial class ThisCopy
                 : null;
         }
         string canonical = PathNames.Canonical(data);
-        try
-        {
-            using FileStream probe = new(Path.Combine(canonical, $".{Guid.NewGuid():N}{AtomicFile.Temporary}"), FileMode.CreateNew, FileAccess.Write,
-                FileShare.None, 1, FileOptions.DeleteOnClose);
-        }
-        catch (Exception refused) when (refused is UnauthorizedAccessException or IOException)
+        if (AtomicFile.Unwritable(canonical) is { } refused)
         {
             throw new FormatException($"{canonical}, the folder this portable Passenger keeps its state in, cannot be written: {refused.Message}", refused);
         }

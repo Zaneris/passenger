@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Reflection;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Passenger.Inspector.WinUI;
@@ -113,8 +112,7 @@ internal static partial class Bindings
             && inspecting.Named(targeted.Groups["type"].Value, name) is { } element ? inspecting.ObjectOf(element) : null;
         object? property = control?.GetType().GetProperty($"{failure.Property}Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)?.GetValue(null);
         object? dataContext = control is null ? null : Projected.Get(control, "DataContext");
-        failure = failure with { DataContext = dataContext is null ? null : Words.TypeName(dataContext.GetType()) };
-        Breaks.BindingFailed(new BindingError(control, property, dataContext, failure, JsonSerializer.Serialize(failure, WireJson.Default.BindingFailure)));
+        Breaks.BindingFailed(new BindingError(control, property, dataContext, failure));
     }
 
     /// <summary>A failure recorded, as it happened (where the app is <paramref name="debugged"/>, each one made to stop at)
