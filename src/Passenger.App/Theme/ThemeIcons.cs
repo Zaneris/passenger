@@ -140,10 +140,10 @@ public sealed class IconPicture : StreamGeometry
         if (!drawn.TryGetValue(colour, out SvgPicture? picture))
         {
             string text = System.Text.Encoding.UTF8.GetString(svg).Replace("currentColor", $"#{colour & 0xFFFFFF:X6}", StringComparison.OrdinalIgnoreCase);
-            (picture, string? problem) = SvgPicture.Read(text, null);
+            (picture, Passenger.Core.Words? problem) = SvgPicture.Read(text, null);
             if (problem is not null)
             {
-                IdeErrors.Write($"Themes: the icon {Name} is not drawn: {problem}");
+                IdeErrors.Write($"Themes: the icon {Name} is not drawn: {problem.English}");
             }
             drawn[colour] = picture;
         }

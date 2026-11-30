@@ -149,7 +149,7 @@ public partial class MainWindow
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    return status.Text = await recording.TakenBackAsync(NotMade(Path.GetFileName(own.Path), error));
+                    return status.Text = (await recording.TakenBackAsync(NotMade(Path.GetFileName(own.Path), error))).Shown;
                 }
                 files.Add(PathNames.Canonical(own.Path));
             }

@@ -149,12 +149,12 @@ public partial class MainWindow
         }
         RunConfiguration? now = configurations.Rebase(name, edited);
         JsonObject? after = configurations.EditOf(name);
-        made.Also(new CommandHistory.Part($"the run configuration {name}",
-            redo => JsonNode.DeepEquals(configurations.EditOf(name), redo ? before : after) ? null : $"{name} has been changed since",
+        made.Also(new CommandHistory.Part(LaunchWords.TheRunConfiguration(name),
+            redo => JsonNode.DeepEquals(configurations.EditOf(name), redo ? before : after) ? null : EditorWords.ChangedSince(name),
             redo =>
             {
                 configurations.SetEdit(name, redo ? after : before);
-                return Task.FromResult<string?>(null);
+                return Task.FromResult<Words?>(null);
             }));
         return (now, null);
     }
@@ -267,10 +267,10 @@ public partial class MainWindow
             IReadOnlyList<RunConfiguration> ownAfter = [.. configurations.Own.Where(c => c.IsMultiple)];
             if (ownAfter.Count != ownBefore.Count || ownAfter.Zip(ownBefore).Any(p => !ConfigurationEdit.Same(p.First, p.Second)))
             {
-                made!.Also(new CommandHistory.Part("your own runs of several parts", _ => null, redo =>
+                made!.Also(new CommandHistory.Part(LaunchWords.OwnRunsOfParts, _ => null, redo =>
                 {
                     configurations.SetOwnRuns(redo ? ownAfter : ownBefore);
-                    return Task.FromResult<string?>(null);
+                    return Task.FromResult<Words?>(null);
                 }));
             }
         }
@@ -410,7 +410,7 @@ public partial class MainWindow
         if (madeFolder)
         {
             // Redo makes it again with the file; Undo, the file gone, takes it away if nothing else is in it.
-            made.Also(new CommandHistory.Part("the Properties folder", _ => null, redo =>
+            made.Also(new CommandHistory.Part(LaunchWords.ThePropertiesFolder, _ => null, redo =>
             {
                 try
                 {
@@ -418,11 +418,11 @@ public partial class MainWindow
                     {
                         Directory.Delete(properties);
                     }
-                    return Task.FromResult<string?>(null);
+                    return Task.FromResult<Words?>(null);
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    return Task.FromResult<string?>($"the Properties folder could not be deleted: {error.Message}");
+                    return Task.FromResult<Words?>(LaunchWords.PropertiesFolderUndeleted(error.Message));
                 }
             }));
         }
@@ -431,21 +431,21 @@ public partial class MainWindow
             return (null, LaunchWords.ProfileMakesNone(profile));
         }
         JsonObject? after = configurations.EditOf(now.Name);
-        made.Also(new CommandHistory.Part($"the run configuration {mine.Name}",
+        made.Also(new CommandHistory.Part(LaunchWords.TheRunConfiguration(mine.Name),
             redo => redo
                 ? configurations.Own.FirstOrDefault(c => string.Equals(c.Name, mine.Name, StringComparison.OrdinalIgnoreCase)) is not { } back || !ConfigurationEdit.Same(back, mine)
-                    ? $"{mine.Name} has been changed since" : null
-                : !JsonNode.DeepEquals(configurations.EditOf(now.Name), after) ? $"{now.Name} has been changed since"
-                : configurations.Own.Any(c => string.Equals(c.Name, mine.Name, StringComparison.OrdinalIgnoreCase)) ? $"A configuration is named {mine.Name} again"
+                    ? EditorWords.ChangedSince(mine.Name) : null
+                : !JsonNode.DeepEquals(configurations.EditOf(now.Name), after) ? EditorWords.ChangedSince(now.Name)
+                : configurations.Own.Any(c => string.Equals(c.Name, mine.Name, StringComparison.OrdinalIgnoreCase)) ? LaunchWords.ConfigurationNamedAgain(mine.Name)
                 : null,
             redo =>
             {
                 if (redo)
                 {
-                    return Task.FromResult(configurations.Share(mine.Name, project.Path, profile) is null ? $"The launch profile {profile} makes no run configuration" : null);
+                    return Task.FromResult(configurations.Share(mine.Name, project.Path, profile) is null ? LaunchWords.ProfileMakesNoRun(profile) : null);
                 }
                 configurations.Unshare(mine, at, now.Name, before, chosen);
-                return Task.FromResult<string?>(null);
+                return Task.FromResult<Words?>(null);
             }));
         return (now, LaunchWords.SavedAsProfile(profile, project.Name, LaunchProfile.SettingsShown(project.Path), madeFile ? "true" : "false", now.Name));
     }

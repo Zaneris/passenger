@@ -13,7 +13,7 @@ public sealed class HiddenTabsPopup : SearchPopup<HiddenTab>
     private readonly IReadOnlyList<HiddenTab> hidden;
 
     public HiddenTabsPopup(IReadOnlyList<OpenDocument> documents, string? root)
-        : base(Core.Plural.Of(documents.Count, "Hidden Tab"), "A file's name", PopupFrame.Medium)
+        : base(EditorWords.HiddenTabsCounted(documents.Count), EditorWords.AFilesName, PopupFrame.Medium)
     {
         hidden = [.. documents.Select(d => new HiddenTab(d, root is null ? string.Empty : Path.GetDirectoryName(Core.PathNames.Shown(d.Path, root)) ?? string.Empty))];
         QueryChanged();
@@ -22,7 +22,7 @@ public sealed class HiddenTabsPopup : SearchPopup<HiddenTab>
     protected override void QueryChanged()
     {
         string typed = Query.Trim();
-        Show([.. hidden.Where(h => h.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))], "No hidden tab's name holds it");
+        Show([.. hidden.Where(h => h.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))], EditorWords.NoHiddenTabHolds);
     }
 
     /// <summary>A tab's row: its icon, its title and its file's folder, muted.</summary>

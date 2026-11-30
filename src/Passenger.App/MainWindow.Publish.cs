@@ -269,7 +269,7 @@ public partial class MainWindow
         using CommandHistory.Recording made = Editors.Commands.RecordWrites(title);
         if (await made.ClearAsync(paths) is { } held)
         {
-            return held;
+            return held.English;
         }
         if (SaveBeforeWriting(paths) is { } unsaved)
         {
@@ -284,13 +284,13 @@ public partial class MainWindow
         string aside = MadeFolders.Aside(state, to);
         LandedFiles landed = new(aside);
         Dictionary<string, bool> stood = Standing(paths);
-        string? refused = await Editors.Commands.InTurnAsync(title, paths, wrote =>
+        Words? refused = await Editors.Commands.InTurnAsync(title, paths, wrote =>
         {
             MadeFolders.Sweep(state);
             return landed.Land(files, shown, wrote);
         });
         FollowWritten(paths);
-        refused ??= (await UnlandedAsync(paths))?.Message;
+        refused ??= await UnlandedAsync(paths) is { } unlanded ? RefusedException.Of(unlanded) : null;
         Followed(stood, [], paths);
         if (landed.Paths.Count > 0)
         {
@@ -300,15 +300,15 @@ public partial class MainWindow
         {
             return null;
         }
-        string said = await made.TakenBackAsync(refused);
+        string said = (await made.TakenBackAsync(refused)).English;
         MadeFolders.Forget(aside);
         return said;
     }
 
     /// <summary>What Undo and Redo put of files landed whole, while each is as the command left it and none open holds edits.</summary>
     private CommandHistory.Part LandedPart(LandedFiles landed, string aside, string title) =>
-        new(Plural.Listed([.. landed.Paths.Select(Path.GetFileName).OfType<string>()]),
-            _ => landed.Paths.Select(Editors.Find).FirstOrDefault(open => open is { IsModified: true }) is { } edited ? $"{edited.Name} has edits not saved" : null,
+        new(Plural.Listed(Words.Names(landed.Paths.Select(Path.GetFileName).OfType<string>())),
+            _ => landed.Paths.Select(Editors.Find).FirstOrDefault(open => open is { IsModified: true }) is { } edited ? EditorWords.EditsNotSaved(edited.Name) : null,
             redo => PutLandedAsync(landed, title, redo))
         {
             Read = redo => BackgroundWork.Run(() => landed.Unlike(redo)),
@@ -319,7 +319,7 @@ public partial class MainWindow
     /// <summary>Files landed whole put as they were before their command (or after it, given true), off the window's thread
     /// in their turn, then followed: what came or went, a tab taking what it now holds, or closing with a file gone. Null
     /// once put, else why not, none of them changed.</summary>
-    private async Task<string?> PutLandedAsync(LandedFiles landed, string title, bool redo)
+    private async Task<Words?> PutLandedAsync(LandedFiles landed, string title, bool redo)
     {
         IReadOnlyList<string> paths = landed.Paths;
         if (await Editors.ClearAsync(paths) is { } held)
@@ -327,8 +327,8 @@ public partial class MainWindow
             return held;
         }
         Dictionary<string, bool> stood = Standing(paths);
-        string? refused = await Editors.Commands.InTurnAsync($"{(redo ? "Redo" : "Undo")} {title}", paths, wrote => landed.Put(redo, wrote));
-        refused ??= (await UnlandedAsync(paths))?.Message;
+        Words? refused = await Editors.Commands.InTurnAsync(redo ? EditorWords.RedoNamed(title) : EditorWords.UndoNamed(title), paths, wrote => landed.Put(redo, wrote));
+        refused ??= await UnlandedAsync(paths) is { } unlanded ? RefusedException.Of(unlanded) : null;
         FollowWritten(paths);
         foreach (Passenger.App.Workspace.OpenDocument gone in paths.Where(path => !File.Exists(path)).Select(Editors.Find).OfType<Passenger.App.Workspace.OpenDocument>().ToList())
         {

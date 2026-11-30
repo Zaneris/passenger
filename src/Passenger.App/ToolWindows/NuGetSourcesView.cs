@@ -278,9 +278,9 @@ public sealed class NuGetSourcesView : Panel
         owner.Packages.Wrote(paths);
         await owner.ReloadSourcesAsync();
 
-        void Waiting(string said)
+        void Waiting(Words said)
         {
-            problem.Text = said;
+            problem.Text = said.Shown;
             problem.IsVisible = true;
         }
     }

@@ -29,7 +29,7 @@ public sealed class LandedFilesTests : IDisposable
 
     private LandedFiles Landing() => new(Path.Combine(folder, "kept"));
 
-    private static string? Land(LandedFiles landed, params (string From, string To)[] files) => landed.Land(files, new HashSet<string>(), _ => { });
+    private static string? Land(LandedFiles landed, params (string From, string To)[] files) => landed.Land(files, new HashSet<string>(), _ => { })?.English;
 
     [Fact]
     public void A_landed_file_is_put_and_taken_back_byte_for_byte_by_undo_and_redo() => Cases.AllApart<LandedFilesTests>(
@@ -90,9 +90,9 @@ public sealed class LandedFilesTests : IDisposable
         Assert.Null(Land(landed, (Staged("server.pfx", Binary), target)));
         byte[] changed = [.. Binary, 0x01];
         File.WriteAllBytes(target, changed);
-        Assert.Equal("server.pfx has been changed since", landed.Unlike(redo: false));
+        Assert.Equal("server.pfx has been changed since", landed.Unlike(redo: false)?.English);
         File.Delete(target);
-        Assert.Equal("server.pfx is no longer there", landed.Unlike(redo: false));
+        Assert.Equal("server.pfx is no longer there", landed.Unlike(redo: false)?.English);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class LandedFilesTests : IDisposable
         Assert.Null(Land(landed, (Staged("server.pfx", Binary), target)));
         Assert.Null(landed.Put(redo: false, _ => { }));
         File.WriteAllBytes(target, [0x01]);
-        Assert.Equal("server.pfx is already there", landed.Unlike(redo: true));
+        Assert.Equal("server.pfx is already there", landed.Unlike(redo: true)?.English);
     }
 
     private void A_file_with_its_own_undo_is_written_and_kept_out_of_what_undo_puts_back()

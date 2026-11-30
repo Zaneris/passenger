@@ -41,7 +41,7 @@ public sealed class SvgPreview : DockPanel, IOwnKeys
         size.Margin = new Thickness(Gaps.Normal, 0);
         size.HorizontalAlignment = HorizontalAlignment.Right;
         problem.Margin = new Thickness(Gaps.Group, Gaps.Normal);
-        AutomationProperties.SetName(picture, "SVG preview");
+        ShownWords.Set(picture, AutomationProperties.NameProperty, EditorWords.SvgPreviewName);
         SetDock(picture.Tools, Dock.Left);
         Border bar = ToolWindows.ToolBars.OverEditor(new DockPanel { Children = { picture.Tools, size } });
         SetDock(bar, Dock.Top);
@@ -112,13 +112,13 @@ public sealed class SvgPreview : DockPanel, IOwnKeys
         TextSnapshot text = shown.Text.Snapshot;
         string file = shown.Path;
         int mine = ++drawings;
-        (SvgPicture? read, string? why) = await BackgroundWork.Run(() => SvgPicture.Read(text.ToString(), file));
+        (SvgPicture? read, Words? why) = await BackgroundWork.Run(() => SvgPicture.Read(text.ToString(), file));
         if (mine != drawings || followed.Document != shown)
         {
             return;
         }
         drawn = text;
-        problem.Text = why;
+        problem.Say(why);
         problem.IsVisible = why is not null;
         if (read is not null)
         {

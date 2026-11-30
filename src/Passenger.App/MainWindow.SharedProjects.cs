@@ -76,15 +76,15 @@ public partial class MainWindow
         List<string> items = [.. paths.Select(SharedItemsOf).OfType<string>().Distinct(PathNames.Comparer)];
         if (await recording.ClearAsync(items) is { } held)
         {
-            return status.Text = held;
+            return status.Text = held.Shown;
         }
         if ((include ? IntoShared(paths, recording) : ExcludedFromShared(paths, recording)) is { } refused)
         {
-            return status.Text = await recording.TakenBackAsync(refused);
+            return status.Text = (await recording.TakenBackAsync(refused)).Shown;
         }
         if (await UnlandedAsync(recording) is { } unlanded)
         {
-            return status.Text = await recording.TakenBackAsync(unlanded.Message);
+            return status.Text = (await recording.TakenBackAsync(unlanded.Message)).Shown;
         }
         // At once, rather than once the watcher hears the items file written.
         Explorer.UpdateProjects(session.Workspace!, [.. Solution?.Projects.Where(p => items.Any(i => PathNames.Same(SharedProjects.ItemsFileOf(p.Path), i))) ?? []]);

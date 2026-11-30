@@ -93,7 +93,7 @@ public partial class MainWindow
         {
             if (Editors.ReopenClosedTab() is { } why)
             {
-                status.Text = why;
+                status.Text = why.Shown;
             }
         }, _ => Editors.CanReopen ? null : "No tab has been closed", (2, 0));
         // Found by older names too.

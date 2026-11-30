@@ -35,7 +35,7 @@ public sealed class ServedPage
 
     /// <summary>A file the page asked for and was refused, with why, as a sentence's words; raised as the request is
     /// answered.</summary>
-    public event EventHandler<string>? Refused;
+    public event EventHandler<Words>? Refused;
 
     /// <summary>The file in the page's folder an address on the host names, whether or not it is there; null for an
     /// address elsewhere, the folder itself, or a place outside it.</summary>
@@ -56,18 +56,17 @@ public sealed class ServedPage
     }
 
     /// <summary>Why a file below the page's folder is never served, as words after its name; null for one that is.</summary>
-    public string? WhyNotServed(string file)
+    public Words? WhyNotServed(string file)
     {
         string[] names = PathNames.Below(file, folder).ToString().Split(Path.DirectorySeparatorChar);
         for (int i = 0; i < names.Length; i++)
         {
             if (names[i].StartsWith('.'))
             {
-                return i == names.Length - 1 ? "as its name begins with a dot"
-                    : $"as it is in {string.Join('/', names[..(i + 1)])}, whose name begins with a dot";
+                return i == names.Length - 1 ? EditorWords.NameBeginsWithDot : EditorWords.InFolderBeginningWithDot(string.Join('/', names[..(i + 1)]));
             }
         }
-        return leftOut.Any(left => PathNames.Same(file, left) || PathNames.IsUnder(file, left)) ? "as .gitignore leaves it out" : null;
+        return leftOut.Any(left => PathNames.Same(file, left) || PathNames.IsUnder(file, left)) ? EditorWords.GitIgnoreLeavesOut : null;
     }
 
     /// <summary>What a request of an address is answered with: the page's own text for the page, a file below its folder
@@ -84,7 +83,7 @@ public sealed class ServedPage
         }
         if (WhyNotServed(file) is { } why)
         {
-            Refused?.Invoke(this, $"{PathNames.Below(file, folder).ToString().Replace(Path.DirectorySeparatorChar, '/')} {why}");
+            Refused?.Invoke(this, EditorWords.NotServedBecause(PathNames.Below(file, folder).ToString().Replace(Path.DirectorySeparatorChar, '/'), why));
             return PageAnswer.Forbidden;
         }
         return File.Exists(file) ? new PageAnswer(200, file, null, TypeOf(file)) : PageAnswer.Missing;

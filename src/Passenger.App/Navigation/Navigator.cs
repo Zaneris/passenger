@@ -16,7 +16,7 @@ public sealed record NavigatorParts(
     Func<ProjectSession> Session,
     PopupHost Popups,
     StatusBar Status,
-    Func<string, string?> OpenFile,
+    Func<string, Words?> OpenFile,
     Func<string, TextSnapshot?> TextOf)
 {
     /// <summary>Go to Declaration from the active editor's caret.</summary>

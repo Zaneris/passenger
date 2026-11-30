@@ -2584,4 +2584,28 @@
     <value>Windows shows {name}'s windows on the desktop, where it starts a package's, though nobody sees this Passenger</value>
     <comment>A run's note: a packaged Windows app's windows show though the run is one nobody sees (an agent's).</comment>
   </data>
+  <data name="TheRunConfiguration" xml:space="preserve">
+    <value>the run configuration {name}</value>
+    <comment>What else a command changes besides files, as the question before its Undo names it: a run configuration's changes kept with the folder.</comment>
+  </data>
+  <data name="OwnRunsOfParts" xml:space="preserve">
+    <value>your own runs of several parts</value>
+    <comment>What else a command changes besides files, as the question before its Undo names it: the person's own run configurations of several parts.</comment>
+  </data>
+  <data name="ThePropertiesFolder" xml:space="preserve">
+    <value>the Properties folder</value>
+    <comment>What else a command changes besides files, as the question before its Undo names it: a project's Properties folder it made.</comment>
+  </data>
+  <data name="PropertiesFolderUndeleted" xml:space="preserve">
+    <value>the Properties folder could not be deleted: {why}</value>
+    <comment>Why Undo could not take away the Properties folder a command made; {why} is the system's words.</comment>
+  </data>
+  <data name="ConfigurationNamedAgain" xml:space="preserve">
+    <value>A configuration is named {name} again</value>
+    <comment>Why Undo of Save as Launch Profile cannot bring back the run configuration it replaced: another has its name now.</comment>
+  </data>
+  <data name="ProfileMakesNoRun" xml:space="preserve">
+    <value>The launch profile {profile} makes no run configuration</value>
+    <comment>Why Redo of Save as Launch Profile could not make the run configuration again.</comment>
+  </data>
 </root>

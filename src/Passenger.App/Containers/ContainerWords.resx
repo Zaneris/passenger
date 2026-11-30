@@ -284,4 +284,20 @@
     <value>Add Docker Compose</value>
     <comment>The name Undo and Local History give Add Docker Compose's change of a solution's files.</comment>
   </data>
+  <data name="TheFolder" xml:space="preserve">
+    <value>the folder {name}</value>
+    <comment>What else a command changes besides files, as the question before its Undo names it: a folder a new service's setup made.</comment>
+  </data>
+  <data name="FolderNotKept" xml:space="preserve">
+    <value>{name} was not kept to be made again</value>
+    <comment>Why Redo cannot make a new service's folder again: what Undo set aside of it is gone.</comment>
+  </data>
+  <data name="FolderNotPutBack" xml:space="preserve">
+    <value>{name} could not be put back: {why}</value>
+    <comment>Why Redo could not put a new service's folder back; {why} is the system's words.</comment>
+  </data>
+  <data name="FolderNotSetAside" xml:space="preserve">
+    <value>{name} could not be set aside: {why}</value>
+    <comment>Why Undo could not set a new service's folder aside; {why} is the system's words.</comment>
+  </data>
 </root>

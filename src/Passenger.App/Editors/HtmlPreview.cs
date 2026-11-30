@@ -19,10 +19,7 @@ namespace Passenger.App.Editors;
 /// 4.1 says so in the page's place; a window nobody sees is given the page with no web view to show it.</summary>
 public sealed class HtmlPreview : DockPanel
 {
-    /// <summary>What a Linux without WebKitGTK 4.1 says in the page's place.</summary>
-    public const string NoWebKitGtk = "The HTML preview needs WebKitGTK 4.1, which this system lacks: install it (libwebkit2gtk-4.1-0 on Ubuntu and Debian, webkit2gtk4.1 on Fedora) and open the file again";
-
-    private static readonly Lazy<string?> Lacking = new(() => OperatingSystem.IsLinux() && !Present("libwebkit2gtk-4.1.so.0") ? NoWebKitGtk : null);
+    private static readonly Lazy<Words?> Lacking = new(() => OperatingSystem.IsLinux() && !Present("libwebkit2gtk-4.1.so.0") ? EditorWords.NoWebKitGtk : null);
 
     private readonly EditorArea area;
     private readonly Debounce typing;
@@ -31,11 +28,11 @@ public sealed class HtmlPreview : DockPanel
     private readonly Button open;
 
     /// <summary>What the page asked for since it was last given and was not served, each with why.</summary>
-    private readonly List<string> notServed = [];
+    private readonly List<Words> notServed = [];
 
     /// <summary>Where the page last went that it was kept from since it was last given, what opening it does, or why it is
     /// never opened; null for nowhere.</summary>
-    private (Uri To, Action? Open, string? Never)? wentAway;
+    private (Uri To, Action? Open, bool Never)? wentAway;
     private NativeWebView? view;
     private readonly FollowedDocument followed;
 
@@ -67,18 +64,18 @@ public sealed class HtmlPreview : DockPanel
         typing = new Debounce(TypingPauses.Previews, GiveAsync);
         followed = FollowedDocument.OfText(OnChanged);
         Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Editor_Background));
-        open = banner.Link("Open", () => wentAway?.Open?.Invoke());
+        open = banner.Link(EditorWords.OpenWhereWent, () => wentAway?.Open?.Invoke());
         Children.Add(banner);
         if (WhyNone() is { } why)
         {
-            said.Text = why;
+            said.Say(why);
             said.Margin = new Avalonia.Thickness(16);
             Children.Add(said);
         }
     }
 
     /// <summary>Why this system shows no page, null where its web view shows one; a test stands in for the system.</summary>
-    public static Func<string?> WhyNone { get; set; } = () => Lacking.Value;
+    public static Func<Words?> WhyNone { get; set; } = () => Lacking.Value;
 
     /// <summary>What the page shows instead, null while it shows the file.</summary>
     public string? Said => said.Parent is null ? null : said.Text;
@@ -334,37 +331,37 @@ public sealed class HtmlPreview : DockPanel
     private void KeptFrom(Uri to)
     {
         Action? opens = null;
-        string? opening = null;
-        string? never = null;
+        Words? opening = null;
+        bool never = false;
         if (string.Equals(to.Host, ServedPage.Host, StringComparison.OrdinalIgnoreCase))
         {
             if (serving?.FileOf(to) is { } file)
             {
-                (opens, opening) = (() => area.OpenLinked(file), "Open in Editor");
+                (opens, opening) = (() => area.OpenLinked(file), EditorWords.OpenInEditor);
             }
         }
         else if (to.Scheme is "http" or "https")
         {
-            (opens, opening) = (() => area.Browse(to), "Open in Browser");
+            (opens, opening) = (() => area.Browse(to), ActionTitles.OpenInBrowser);
         }
         else if (to.IsFile)
         {
             if (FoundPaths.OfFileAddress(to) is { } local)
             {
-                (opens, opening) = (() => area.OpenLinked(local), "Open in Editor");
+                (opens, opening) = (() => area.OpenLinked(local), EditorWords.OpenInEditor);
             }
             else
             {
-                never = "another machine's or a device's, which is never opened";
+                never = true;
             }
         }
         wentAway = (to, opens, never);
-        open.Content = opening;
+        ShownWords.Set(open, ContentControl.ContentProperty, opening);
         Tell();
     }
 
     /// <summary>A file a page served asked for and was refused, said over the page while that page is the one shown.</summary>
-    private void NotServed(ServedPage page, string file)
+    private void NotServed(ServedPage page, Words file)
     {
         if (page == serving && !notServed.Contains(file))
         {
@@ -377,16 +374,16 @@ public sealed class HtmlPreview : DockPanel
     /// not served to it; hidden for neither.</summary>
     private void Tell()
     {
-        List<string> parts = [];
+        List<Words> parts = [];
         if (wentAway is { } went)
         {
-            parts.Add($"The page was kept from going to {went.To.OriginalString}{(went.Never is { } never ? $", {never}" : string.Empty)}");
+            parts.Add(went.Never ? EditorWords.KeptFromGoingNever(went.To.OriginalString) : EditorWords.KeptFromGoing(went.To.OriginalString));
         }
         if (notServed.Count > 0)
         {
-            parts.Add($"Not served to the page: {string.Join("; ", notServed)}");
+            parts.Add(EditorWords.NotServed(notServed.Skip(1).Aggregate(notServed[0], EditorWords.ThenAlso)));
         }
-        banner.Say(parts.Count == 0 ? null : string.Join(". ", parts));
+        banner.Say(parts.Count == 0 ? null : parts.Skip(1).Aggregate(parts[0], SharedWords.Sentences));
         open.IsVisible = wentAway is { Open: not null };
     }
 

@@ -50,26 +50,26 @@ public static class MadeFolders
 
     /// <summary>Why a folder (or a file) is no longer as it was stamped, naming the first file changed, gone or made in it
     /// since; null when it is.</summary>
-    public static string? Unlike(string folder, IReadOnlyDictionary<string, (long Length, DateTime Written)> made)
+    public static Words? Unlike(string folder, IReadOnlyDictionary<string, (long Length, DateTime Written)> made)
     {
         string name = Path.GetFileName(folder);
         if (!Directory.Exists(folder) && !File.Exists(folder))
         {
-            return $"{name} is no longer there";
+            return EditorWords.NoLongerThere(name);
         }
         Dictionary<string, (long Length, DateTime Written)> now = Stamps(folder);
         foreach ((string file, (long Length, DateTime Written) stamp) in made)
         {
             if (!now.TryGetValue(file, out (long Length, DateTime Written) found))
             {
-                return $"{Path.Join(name, file)} is no longer there";
+                return EditorWords.NoLongerThere(Path.Join(name, file));
             }
             if (found != stamp)
             {
-                return $"{Path.Join(name, file)} has been changed since";
+                return EditorWords.ChangedSince(Path.Join(name, file));
             }
         }
-        return now.Keys.FirstOrDefault(f => !made.ContainsKey(f)) is { } added ? $"{Path.Join(name, added)} has been made since" : null;
+        return now.Keys.FirstOrDefault(f => !made.ContainsKey(f)) is { } added ? EditorWords.MadeSince(Path.Join(name, added)) : null;
     }
 
     /// <summary>Where a folder Undo takes away is set aside: a place of its own under the state's folder, named for this

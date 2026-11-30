@@ -41,7 +41,7 @@ public partial class MainWindow
             status.Text = $"Passenger {Notes.Version} carries no release notes";
             return status.Text;
         }
-        return OpenFile(Notes.File);
+        return OpenFile(Notes.File)?.English;
     }
 
     /// <summary>The person's window as it starts (App, never a headless or agent's window): the notes of the version it

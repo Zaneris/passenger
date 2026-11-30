@@ -196,13 +196,13 @@ public partial class MainWindow
         });
         string name = Path.GetFileName(folder);
         string aside = MadeFolders.Aside(state, folder);
-        return new CommandHistory.Part($"the folder {name}", redo =>
-            redo ? Directory.Exists(folder) || File.Exists(folder) ? $"{name} is already there" : Directory.Exists(aside) ? null : $"{name} was not kept to be made again"
-            : !Directory.Exists(folder) ? $"{name} is no longer there"
-            : Editors.Documents.FirstOrDefault(d => d.IsModified && PathNames.IsUnder(d.Path, folder)) is { } edited ? $"{edited.Name} has edits not saved"
+        return new CommandHistory.Part(Containers.ContainerWords.TheFolder(name), redo =>
+            redo ? Directory.Exists(folder) || File.Exists(folder) ? EditorWords.AlreadyThere(name) : Directory.Exists(aside) ? null : Containers.ContainerWords.FolderNotKept(name)
+            : !Directory.Exists(folder) ? EditorWords.NoLongerThere(name)
+            : Editors.Documents.FirstOrDefault(d => d.IsModified && PathNames.IsUnder(d.Path, folder)) is { } edited ? EditorWords.EditsNotSaved(edited.Name)
             : null, redo => MoveMadeAsync(folder, aside, redo))
         {
-            Read = redo => redo ? Task.FromResult<string?>(null) : BackgroundWork.Run(() => MadeFolders.Unlike(folder, made)),
+            Read = redo => redo ? Task.FromResult<Words?>(null) : BackgroundWork.Run(() => MadeFolders.Unlike(folder, made)),
             Dropped = () => MadeFolders.Forget(aside),
             First = true,
             Folder = folder,
@@ -212,7 +212,7 @@ public partial class MainWindow
     /// <summary>A folder a command made moved aside (or back, given true) and followed: renamed at once on one volume, else
     /// carried off the window's thread while the window's work says so, its tabs closed first, as nothing can be saved into
     /// it meanwhile. Why the disk refused it, the folder left where it was; null once moved.</summary>
-    private async Task<string?> MoveMadeAsync(string folder, string aside, bool redo)
+    private async Task<Words?> MoveMadeAsync(string folder, string aside, bool redo)
     {
         string name = Path.GetFileName(folder);
         Dictionary<string, bool> stood = Standing([folder]);
@@ -235,7 +235,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return $"{name} could not be {(redo ? "put back" : "set aside")}: {error.Message}";
+            return redo ? Containers.ContainerWords.FolderNotPutBack(name, error.Message) : Containers.ContainerWords.FolderNotSetAside(name, error.Message);
         }
         finally
         {

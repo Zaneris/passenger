@@ -175,7 +175,7 @@ public sealed partial class FileTests : IDisposable
         }
         MainWindow window = Ui.OpenFolder(folder);
         long before = GC.GetAllocatedBytesForCurrentThread();
-        string? why = window.OpenFile("huge.log");
+        string? why = window.OpenFile("huge.log")?.English;
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Ui.Settle();
         Assert.Equal("huge.log is 65 MB: the editor opens a file of up to 64 MB as text", why);

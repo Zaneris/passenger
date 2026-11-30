@@ -50,4 +50,504 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>Waiting for {files} to be saved…</value>
     <comment>The status bar while saves still land before files are handed to another program; {files} names the files, apart by commas.</comment>
   </data>
+  <data name="OpenToStart" xml:space="preserve">
+    <value>Open a solution, project or folder to start.</value>
+    <comment>The editors' words while no folder is open, under Passenger's name.</comment>
+  </data>
+  <data name="OpenAFile" xml:space="preserve">
+    <value>Open a file from the Explorer or with {goToFile}.</value>
+    <comment>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</comment>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>{folder} – {file}</value>
+    <comment>An editor window's title: the open folder's name, then the name of the file its editors last worked in.</comment>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview</value>
+    <comment>The tip of the button over a file's tabs that shows or hides its preview (an SVG's, an HTML page's, a XAML view's).</comment>
+  </data>
+  <data name="HiddenTabs" xml:space="preserve">
+    <value>Hidden Tabs</value>
+    <comment>The tip of the button over the tabs listing those the strip has no room to show.</comment>
+  </data>
+  <data name="CodeOnly" xml:space="preserve">
+    <value>Code Only</value>
+    <comment>The tip of a Windows Forms file's layout button showing its code alone.</comment>
+  </data>
+  <data name="CodeAndDesign" xml:space="preserve">
+    <value>Code and Design</value>
+    <comment>The tip of a Windows Forms file's layout button showing its code and its design together.</comment>
+  </data>
+  <data name="DesignOnly" xml:space="preserve">
+    <value>Design Only</value>
+    <comment>The tip of a Windows Forms file's layout button showing its design alone.</comment>
+  </data>
+  <data name="DesignBesideCode" xml:space="preserve">
+    <value>Design Beside the Code</value>
+    <comment>The tip of a Windows Forms file's layout button while both show: pressed, it stands the design beside the code.</comment>
+  </data>
+  <data name="DesignUnderCode" xml:space="preserve">
+    <value>Design Under the Code</value>
+    <comment>The tip of a Windows Forms file's layout button while both show: pressed, it stands the design under the code.</comment>
+  </data>
+  <data name="PreviewBesideEditor" xml:space="preserve">
+    <value>Preview Beside the Editor</value>
+    <comment>The tip of a Markdown file's layout button while both show: pressed, it stands the preview beside the editor.</comment>
+  </data>
+  <data name="PreviewUnderEditor" xml:space="preserve">
+    <value>Preview Under the Editor</value>
+    <comment>The tip of a Markdown file's layout button while both show: pressed, it stands the preview under the editor.</comment>
+  </data>
+  <data name="Conflicted" xml:space="preserve">
+    <value>This file has merge conflicts</value>
+    <comment>The banner over a file Git has in conflict, before its Merge… link.</comment>
+  </data>
+  <data name="BannerApart" xml:space="preserve">
+    <value>{first}  ·  {then}</value>
+    <comment>The banner over a file saying more than one thing of it: where it comes from, its conflict, a notice, its encoding.</comment>
+  </data>
+  <data name="PreviousOccurrence" xml:space="preserve">
+    <value>Previous occurrence</value>
+    <comment>The tip of the Find bar's up arrow.</comment>
+  </data>
+  <data name="NextOccurrence" xml:space="preserve">
+    <value>Next occurrence</value>
+    <comment>The tip of the Find bar's down arrow.</comment>
+  </data>
+  <data name="FindField" xml:space="preserve">
+    <value>Find</value>
+    <comment>The Find bar's field for what to find, while empty, and its name for a screen reader.</comment>
+  </data>
+  <data name="ReplaceField" xml:space="preserve">
+    <value>Replace</value>
+    <comment>The Find bar's field for what replaces each match, while empty, and its name for a screen reader.</comment>
+  </data>
+  <data name="ReplaceOne" xml:space="preserve">
+    <value>Replace</value>
+    <comment>The Find bar's button replacing the match shown.</comment>
+  </data>
+  <data name="ReplaceAll" xml:space="preserve">
+    <value>Replace All</value>
+    <comment>The Find bar's button replacing every match.</comment>
+  </data>
+  <data name="ShowTextToReplace" xml:space="preserve">
+    <value>Show the file's Text to replace in it</value>
+    <comment>The tip of the Find bar's replace row over a table, where it replaces nothing: the file's Text tab is where it does.</comment>
+  </data>
+  <data name="Searching" xml:space="preserve">
+    <value>Searching…</value>
+    <comment>The Find bar's count while a search runs off the window's thread.</comment>
+  </data>
+  <data name="NoResults" xml:space="preserve">
+    <value>0 results</value>
+    <comment>The Find bar's count when nothing matches.</comment>
+  </data>
+  <data name="MatchOf" xml:space="preserve">
+    <value>{at, number}/{count, number}</value>
+    <comment>The Find bar's count: the match shown and how many there are (2/5).</comment>
+  </data>
+  <data name="MatchOfMore" xml:space="preserve">
+    <value>{at, number}/{count, number}+</value>
+    <comment>The Find bar's count where it stopped counting: the match shown and how many it found, with more past them.</comment>
+  </data>
+  <data name="Replaced" xml:space="preserve">
+    <value>Replaced {count, number}</value>
+    <comment>What the Find bar's Replace All came to, in its count's place: how many matches it replaced.</comment>
+  </data>
+  <data name="NothingReplaced" xml:space="preserve">
+    <value>Nothing was replaced: {why}.</value>
+    <comment>What the Find bar's Replace All came to when it replaced nothing, and why (the text it would make is too long).</comment>
+  </data>
+  <data name="StoppedNothingReplaced" xml:space="preserve">
+    <value>{why} Nothing was replaced.</value>
+    <comment>What the Find bar's Replace All came to when its search stopped first; {why} is why it stopped, a sentence.</comment>
+  </data>
+  <data name="HiddenTabsCounted" xml:space="preserve">
+    <value>{count, plural, one {# Hidden Tab} other {# Hidden Tabs}}</value>
+    <comment>The title of the list of tabs the strip has no room to show.</comment>
+  </data>
+  <data name="AFilesName" xml:space="preserve">
+    <value>A file's name</value>
+    <comment>The field of the list of hidden tabs while empty: what to type to narrow it.</comment>
+  </data>
+  <data name="NoHiddenTabHolds" xml:space="preserve">
+    <value>No hidden tab's name holds it</value>
+    <comment>The list of hidden tabs when no tab's name holds what is typed.</comment>
+  </data>
+  <data name="LoadingFont" xml:space="preserve">
+    <value>Loading the font…</value>
+    <comment>A font file's tab while its font is read.</comment>
+  </data>
+  <data name="LoadingImage" xml:space="preserve">
+    <value>Loading the image…</value>
+    <comment>An image file's tab while its picture is read.</comment>
+  </data>
+  <data name="Pixels" xml:space="preserve">
+    <value>{width} × {height} pixels</value>
+    <comment>An image's size in pixels, over its preview.</comment>
+  </data>
+  <data name="PixelsOfFrames" xml:space="preserve">
+    <value>{width} × {height} pixels · the first of its {frames, number} frames</value>
+    <comment>An animated image's size in pixels, over its preview, which shows its first frame.</comment>
+  </data>
+  <data name="ImagePreview" xml:space="preserve">
+    <value>Image preview</value>
+    <comment>An image's preview's name for a screen reader.</comment>
+  </data>
+  <data name="LocalFont" xml:space="preserve">
+    <value>{family} · Local font</value>
+    <comment>The first line of a font file's preview: the font's family and where it is.</comment>
+  </data>
+  <data name="FontUppercase" xml:space="preserve">
+    <value>Uppercase A–Z</value>
+    <comment>A font file's preview: the sample of its capital letters.</comment>
+  </data>
+  <data name="FontLowercase" xml:space="preserve">
+    <value>Lowercase a–z</value>
+    <comment>A font file's preview: the sample of its small letters.</comment>
+  </data>
+  <data name="FontDigits" xml:space="preserve">
+    <value>Digits 0–9</value>
+    <comment>A font file's preview: the sample of its digits.</comment>
+  </data>
+  <data name="FontSymbols" xml:space="preserve">
+    <value>Printable ASCII punctuation and symbols</value>
+    <comment>A font file's preview: the sample of its punctuation and symbols.</comment>
+  </data>
+  <data name="AllGlyphsPresent" xml:space="preserve">
+    <value>All printable ASCII glyphs are present.</value>
+    <comment>A font file's preview when the font draws every printable ASCII character itself.</comment>
+  </data>
+  <data name="MissingGlyphs" xml:space="preserve">
+    <value>Missing glyphs (no substitution): {glyphs}</value>
+    <comment>A font file's preview: the characters the font lacks, by code point (U+0041), none drawn by another font.</comment>
+  </data>
+  <data name="NoWebKitGtk" xml:space="preserve">
+    <value>The HTML preview needs WebKitGTK 4.1, which this system lacks: install it (libwebkit2gtk-4.1-0 on Ubuntu and Debian, webkit2gtk4.1 on Fedora) and open the file again</value>
+    <comment>An HTML file's preview on a Linux without the web view it needs, in the page's place.</comment>
+  </data>
+  <data name="OpenWhereWent" xml:space="preserve">
+    <value>Open</value>
+    <comment>The link in the banner over an HTML preview opening where its page would have gone.</comment>
+  </data>
+  <data name="OpenInEditor" xml:space="preserve">
+    <value>Open in Editor</value>
+    <comment>The link in the banner over an HTML preview opening the file of this machine its page would have gone to.</comment>
+  </data>
+  <data name="KeptFromGoing" xml:space="preserve">
+    <value>The page was kept from going to {address}</value>
+    <comment>The banner over an HTML preview whose page would have left itself, by a link or its own script; {address} is where it would have gone.</comment>
+  </data>
+  <data name="KeptFromGoingNever" xml:space="preserve">
+    <value>The page was kept from going to {address}, another machine's or a device's, which is never opened</value>
+    <comment>The banner over an HTML preview whose page would have gone to a file of another machine or a device, which Passenger never opens.</comment>
+  </data>
+  <data name="NotServed" xml:space="preserve">
+    <value>Not served to the page: {files}</value>
+    <comment>The banner over an HTML preview: the files its page asked for that were refused, each with why.</comment>
+  </data>
+  <data name="NotServedBecause" xml:space="preserve">
+    <value>{file} {why}</value>
+    <comment>A file an HTML preview's page asked for that was refused, and why (secrets.json as .gitignore leaves it out).</comment>
+  </data>
+  <data name="NameBeginsWithDot" xml:space="preserve">
+    <value>as its name begins with a dot</value>
+    <comment>Why an HTML preview's page is not given a file of its folder, after the file's name.</comment>
+  </data>
+  <data name="InFolderBeginningWithDot" xml:space="preserve">
+    <value>as it is in {folder}, whose name begins with a dot</value>
+    <comment>Why an HTML preview's page is not given a file of its folder, after the file's name: a folder it is in is one whose name begins with a dot.</comment>
+  </data>
+  <data name="GitIgnoreLeavesOut" xml:space="preserve">
+    <value>as .gitignore leaves it out</value>
+    <comment>Why an HTML preview's page is not given a file of its folder, after the file's name.</comment>
+  </data>
+  <data name="ThenAlso" xml:space="preserve">
+    <value>{before}; {next}</value>
+    <comment>One more in a list of things a banner or a refusal says, after those before it.</comment>
+  </data>
+  <data name="NotesShownAgain" xml:space="preserve">
+    <value>Help, What's New shows these notes again.</value>
+    <comment>Under the title of the release notes shown after an update.</comment>
+  </data>
+  <data name="NotesFollow" xml:space="preserve">
+    <value>{versions} notes follow. Help, What's New shows these notes again.</value>
+    <comment>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</comment>
+  </data>
+  <data name="VersionsOwn" xml:space="preserve">
+    <value>{version}'s</value>
+    <comment>A version whose release notes follow those of the version shown first, in a list of them (0.4.4's).</comment>
+  </data>
+  <data name="TaskDone" xml:space="preserve">
+    <value>Done</value>
+    <comment>A Markdown task's mark, for a screen reader: the task is ticked.</comment>
+  </data>
+  <data name="TaskNotDone" xml:space="preserve">
+    <value>Not done</value>
+    <comment>A Markdown task's mark, for a screen reader: the task is not ticked.</comment>
+  </data>
+  <data name="SvgNone" xml:space="preserve">
+    <value>The file holds no SVG to draw</value>
+    <comment>Why an SVG file's preview draws nothing: it holds no element.</comment>
+  </data>
+  <data name="SvgRoot" xml:space="preserve">
+    <value>The file's root is &lt;{root}&gt;, where an SVG's is &lt;svg&gt;</value>
+    <comment>Why an SVG file's preview draws nothing: its first element is another than svg.</comment>
+  </data>
+  <data name="SvgTooDeep" xml:space="preserve">
+    <value>The SVG is nested too deeply to draw</value>
+    <comment>Why an SVG file's preview draws nothing.</comment>
+  </data>
+  <data name="SvgXmlUnread" xml:space="preserve">
+    <value>The SVG's XML does not read: {why}</value>
+    <comment>Why an SVG file's preview draws nothing; {why} is the XML reader's words.</comment>
+  </data>
+  <data name="SvgUndrawn" xml:space="preserve">
+    <value>The SVG could not be drawn: {why}</value>
+    <comment>Why an SVG file's preview draws nothing; {why} is the drawing library's words.</comment>
+  </data>
+  <data name="SvgSizeless" xml:space="preserve">
+    <value>The SVG has nothing of a size to draw</value>
+    <comment>Why an SVG file's preview draws nothing: it is no wider or taller than nothing, or past the largest drawn.</comment>
+  </data>
+  <data name="SvgOutsideFolder" xml:space="preserve">
+    <value>{files}, outside the SVG's folder</value>
+    <comment>What an SVG's preview leaves out: the files it names outside its own folder.</comment>
+  </data>
+  <data name="SvgOnTheWeb" xml:space="preserve">
+    <value>{addresses}, on the web</value>
+    <comment>What an SVG's preview leaves out: the web addresses it names.</comment>
+  </data>
+  <data name="SvgNotDrawn" xml:space="preserve">
+    <value>Not drawn: {what}</value>
+    <comment>The banner over an SVG's preview: what it names that is not drawn, and why.</comment>
+  </data>
+  <data name="SvgPreviewName" xml:space="preserve">
+    <value>SVG preview</value>
+    <comment>An SVG file's preview's name for a screen reader.</comment>
+  </data>
+  <data name="NavigationBar" xml:space="preserve">
+    <value>Navigation bar</value>
+    <comment>What a screen reader and Next Region call the bar over an editor naming where its caret is in the file's outline.</comment>
+  </data>
+  <data name="MembersOf" xml:space="preserve">
+    <value>Members of {type}</value>
+    <comment>The title of the list a navigation bar's part opens on a type: its members.</comment>
+  </data>
+  <data name="InPart" xml:space="preserve">
+    <value>In {part}</value>
+    <comment>The title of the list a navigation bar's part opens: what stands in the part named (a namespace, a member, a heading).</comment>
+  </data>
+  <data name="NamedKind" xml:space="preserve">
+    <value>{name}, {kind}</value>
+    <comment>A navigation bar's part for a screen reader: its name, then its kind (Cart, class).</comment>
+  </data>
+  <data name="ReplaceBoxTip" xml:space="preserve">
+    <value>{keys} puts a line break in here, never Find Previous. With Regex on, \n, \t and \\ are a line break, a tab and a backslash, and $1 or $'{name}' a group</value>
+    <comment>The tip of a replacement's field (the Find bar's, Find in Files'); {keys} is the key that puts a line break in it (Shift+Enter). Keep \n, \t, \\, $1 and ${name} as written: they are what is typed.</comment>
+  </data>
+  <data name="PinThousands" xml:space="preserve">
+    <value>{thousands, number}k</value>
+    <comment>An error pin's count in the gutter past 999, in thousands (12k).</comment>
+  </data>
+  <data name="PinMany" xml:space="preserve">
+    <value>99k+</value>
+    <comment>An error pin's count in the gutter past 99,999.</comment>
+  </data>
+  <data name="MadeByGenerator" xml:space="preserve">
+    <value>Made by {generator} for {project}</value>
+    <comment>The banner over a generator's code copied for reading, while it is followed: the generator's type and the project it ran for.</comment>
+  </data>
+  <data name="CopiedEarlier" xml:space="preserve">
+    <value>Copied in an earlier run and followed no longer: shown as its generator made it then</value>
+    <comment>The banner over a generator's code copied for reading in an earlier run, which this run no longer follows.</comment>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+    <comment>The title and the answer of the question before Undo takes back a command of several files.</comment>
+  </data>
+  <data name="Redo" xml:space="preserve">
+    <value>Redo</value>
+    <comment>The title and the answer of the question before Redo makes a command of several files again.</comment>
+  </data>
+  <data name="UndoAsks" xml:space="preserve">
+    <value>Undo {command}?</value>
+    <comment>The question before Undo takes back a command of several files; {command} is its name (Rename Widget to Gadget).</comment>
+  </data>
+  <data name="RedoAsks" xml:space="preserve">
+    <value>Redo {command}?</value>
+    <comment>The question before Redo makes a command of several files again; {command} is its name.</comment>
+  </data>
+  <data name="UndoAsksOne" xml:space="preserve">
+    <value>Undo {command}? It {does}.</value>
+    <comment>The question before Undo takes back a command of several files, saying what it does; {does} is one of the clauses that follow (changes Uses.cs).</comment>
+  </data>
+  <data name="RedoAsksOne" xml:space="preserve">
+    <value>Redo {command}? It {does}.</value>
+    <comment>The question before Redo makes a command of several files again, saying what it does; {does} is one of the clauses that follow.</comment>
+  </data>
+  <data name="UndoAsksMany" xml:space="preserve">
+    <value>Undo {command}? It {does}, and {last}.</value>
+    <comment>The question before Undo takes back a command of several files, saying all it does; {does} is all but the last of the clauses that follow, {last} the last.</comment>
+  </data>
+  <data name="RedoAsksMany" xml:space="preserve">
+    <value>Redo {command}? It {does}, and {last}.</value>
+    <comment>The question before Redo makes a command of several files again, saying all it does; {does} is all but the last of the clauses that follow, {last} the last.</comment>
+  </data>
+  <data name="ClauseThen" xml:space="preserve">
+    <value>{before}, {next}</value>
+    <comment>One more of what Undo or Redo does, in its question, after those before it.</comment>
+  </data>
+  <data name="ItChanges" xml:space="preserve">
+    <value>changes {files}</value>
+    <comment>What Undo or Redo does, in its question after "It": the files whose text it changes, and what else it changes (Uses.cs and run configurations).</comment>
+  </data>
+  <data name="ItRenamesBack" xml:space="preserve">
+    <value>renames {file} back to {name}</value>
+    <comment>What Undo does, in its question after "It": a file or folder it renames to the name it had.</comment>
+  </data>
+  <data name="ItRenames" xml:space="preserve">
+    <value>renames {file} to {name}</value>
+    <comment>What Redo does, in its question after "It": a file or folder it renames again.</comment>
+  </data>
+  <data name="ItMovesBack" xml:space="preserve">
+    <value>moves {file} back to {folder}/{name}</value>
+    <comment>What Undo does, in its question after "It": a file or folder it moves back to the folder it was in.</comment>
+  </data>
+  <data name="ItMoves" xml:space="preserve">
+    <value>moves {file} to {folder}/{name}</value>
+    <comment>What Redo does, in its question after "It": a file or folder it moves again.</comment>
+  </data>
+  <data name="ItBringsBack" xml:space="preserve">
+    <value>brings back {files}</value>
+    <comment>What Undo or Redo does, in its question after "It": the files it brings back from the Trash.</comment>
+  </data>
+  <data name="ItDeletes" xml:space="preserve">
+    <value>deletes {files}</value>
+    <comment>What Undo or Redo does, in its question after "It": the files it moves to the Trash.</comment>
+  </data>
+  <data name="TheCopies" xml:space="preserve">
+    <value>{count, plural, one {the copy {names}} other {the copies {names}}}</value>
+    <comment>Copies a command made, among the files Undo deletes or Redo brings back, told from files of the same names it replaced.</comment>
+  </data>
+  <data name="TakenItsPlace" xml:space="preserve">
+    <value>commands made since have taken its place</value>
+    <comment>Why Undo or Redo cannot take a command back or make it again: the history let it go.</comment>
+  </data>
+  <data name="NoLongerThere" xml:space="preserve">
+    <value>{file} is no longer there</value>
+    <comment>Why Undo or Redo cannot put a command's files as they were: a file is gone.</comment>
+  </data>
+  <data name="AlreadyThere" xml:space="preserve">
+    <value>{file} is already there</value>
+    <comment>Why Undo or Redo cannot put a command's files as they were: a file stands where it would put one.</comment>
+  </data>
+  <data name="EditsNotSaved" xml:space="preserve">
+    <value>{file} has edits not saved</value>
+    <comment>Why Undo or Redo cannot move a command's file to the Trash: it is open with edits not saved.</comment>
+  </data>
+  <data name="DeletedOutright" xml:space="preserve">
+    <value>{file} was deleted outright, not kept in the Trash</value>
+    <comment>Why Undo or Redo cannot bring a command's file back: the Trash did not keep it.</comment>
+  </data>
+  <data name="NoLongerInTrash" xml:space="preserve">
+    <value>{file} is no longer in the Trash</value>
+    <comment>Why Undo or Redo cannot bring a command's file back from the Trash.</comment>
+  </data>
+  <data name="ChangedSince" xml:space="preserve">
+    <value>{file} has been changed since</value>
+    <comment>Why Undo or Redo cannot put a command's file as it was: it changed after the command.</comment>
+  </data>
+  <data name="SeveralChangedSince" xml:space="preserve">
+    <value>{count, plural, one {{files} has been changed since} other {{files} have been changed since}}</value>
+    <comment>Why a command's open files could not all take their undo steps back; {files} names them, apart by commas.</comment>
+  </data>
+  <data name="MadeSince" xml:space="preserve">
+    <value>{file} has been made since</value>
+    <comment>Why Undo or Redo cannot move a command's folder: a file was made in it after the command.</comment>
+  </data>
+  <data name="CouldNotBeRead" xml:space="preserve">
+    <value>{file} could not be read: {why}</value>
+    <comment>Why Undo or Redo cannot look at a command's file; {why} is the system's words.</comment>
+  </data>
+  <data name="CouldNotBePutBack" xml:space="preserve">
+    <value>{file} could not be put back: {why}</value>
+    <comment>Why a command's file could not come back from the Trash; {why} is the system's words.</comment>
+  </data>
+  <data name="CouldNotGoToTrash" xml:space="preserve">
+    <value>{file} could not be moved to the Trash: {why}</value>
+    <comment>Why a command's file could not go to the Trash; {why} is the system's words.</comment>
+  </data>
+  <data name="CouldNotBeWritten" xml:space="preserve">
+    <value>{file} could not be written: {why}</value>
+    <comment>Why a command's file could not be written; {why} is the system's words.</comment>
+  </data>
+  <data name="CouldNotBeDeleted" xml:space="preserve">
+    <value>{file} could not be deleted: {why}</value>
+    <comment>Why a command's file could not be deleted; {why} is the system's words.</comment>
+  </data>
+  <data name="NotAllPutBack" xml:space="preserve">
+    <value>{refused}; what it had done could not all be put back: {left}</value>
+    <comment>Why a command (or its Undo or Redo) stopped partway, and what of what it had done by then could not be taken back.</comment>
+  </data>
+  <data name="CouldNotGoBack" xml:space="preserve">
+    <value>{file} could not go back to {name}: {why}</value>
+    <comment>Why a command's move could not be taken back.</comment>
+  </data>
+  <data name="NotMovedToTrash" xml:space="preserve">
+    <value>{file} was not moved to the Trash</value>
+    <comment>Why a command cannot bring back a file it did not move to the Trash.</comment>
+  </data>
+  <data name="SavedBeforeMove" xml:space="preserve">
+    <value>{file} could not be saved before it moved</value>
+    <comment>Why a file or folder was not moved: an open file in it could not be saved first.</comment>
+  </data>
+  <data name="ChangedOnDisk" xml:space="preserve">
+    <value>it changed on disk since it was last loaded or saved</value>
+    <comment>Why a file was not saved, after its name: another program changed it.</comment>
+  </data>
+  <data name="StaysUnsaved" xml:space="preserve">
+    <value>{file} stays open, unsaved: {why}</value>
+    <comment>Why a file's tab did not close: it could not be saved.</comment>
+  </data>
+  <data name="NoClosedTab" xml:space="preserve">
+    <value>No closed tab can be opened again</value>
+    <comment>Why Reopen Closed Tab opened nothing.</comment>
+  </data>
+  <data name="UndoWaits" xml:space="preserve">
+    <value>Undo waits for the one under way…</value>
+    <comment>The status bar while an Undo waits for an Undo or Redo under way.</comment>
+  </data>
+  <data name="RedoWaits" xml:space="preserve">
+    <value>Redo waits for the one under way…</value>
+    <comment>The status bar while a Redo waits for an Undo or Redo under way.</comment>
+  </data>
+  <data name="UndoWaitsFor" xml:space="preserve">
+    <value>Undo waits for {command} to be made…</value>
+    <comment>The status bar while an Undo waits for the command it would take back to be made.</comment>
+  </data>
+  <data name="RedoWaitsFor" xml:space="preserve">
+    <value>Redo waits for {command} to be made…</value>
+    <comment>The status bar while a Redo waits for the command it would make again to be made.</comment>
+  </data>
+  <data name="CannotUndo" xml:space="preserve">
+    <value>Cannot undo {command}: {why}</value>
+    <comment>The status bar when Undo could not take a command back, and why.</comment>
+  </data>
+  <data name="CannotRedo" xml:space="preserve">
+    <value>Cannot redo {command}: {why}</value>
+    <comment>The status bar when Redo could not make a command again, and why.</comment>
+  </data>
+  <data name="Undone" xml:space="preserve">
+    <value>Undone: {command}</value>
+    <comment>The status bar once Undo took a command back.</comment>
+  </data>
+  <data name="Redone" xml:space="preserve">
+    <value>Redone: {command}</value>
+    <comment>The status bar once Redo made a command again.</comment>
+  </data>
+  <data name="DetailsSummary" xml:space="preserve">
+    <value>Details</value>
+    <comment>What a Markdown file's &lt;details&gt; element with no &lt;summary&gt; shows as its title, as a browser does.</comment>
+  </data>
 </root>

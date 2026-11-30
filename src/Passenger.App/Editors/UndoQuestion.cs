@@ -13,44 +13,46 @@ public static class UndoQuestion
     /// those it <paramref name="brought"/> back and <paramref name="deleted"/>; the <paramref name="copies"/> it made, which
     /// Undo deletes and Redo brings back; and the <paramref name="parts"/> it changes besides, by name. Redo's takes nothing
     /// back.</summary>
-    public static string Of(string command, bool redo, IReadOnlyList<string> changed, IReadOnlyList<(string Now, string Then)> moves,
-        IReadOnlyList<string> brought, IReadOnlyList<string> deleted, IReadOnlyList<string> parts, IReadOnlyList<string>? copies = null)
+    public static Words Of(Words command, bool redo, IReadOnlyList<string> changed, IReadOnlyList<(string Now, string Then)> moves,
+        IReadOnlyList<string> brought, IReadOnlyList<string> deleted, IReadOnlyList<Words> parts, IReadOnlyList<string>? copies = null)
     {
-        string back = redo ? string.Empty : " back";
         copies ??= [];
-        string[] edited = [.. changed.Where(c => !brought.Concat(deleted).Concat(copies).Contains(c, PathNames.Comparer)).Select(Name).Distinct(), .. parts];
-        List<string> said = [];
+        Words[] edited = [.. Words.Names(changed.Where(c => !brought.Concat(deleted).Concat(copies).Contains(c, PathNames.Comparer)).Select(Name).Distinct()), .. parts];
+        List<Words> said = [];
         if (edited.Length > 0)
         {
-            said.Add($"changes {Plural.Listed(edited)}");
+            said.Add(EditorWords.ItChanges(Plural.Listed(edited)));
         }
         foreach ((string now, string then) in moves)
         {
             said.Add(PathNames.Same(Path.GetDirectoryName(now) ?? now, Path.GetDirectoryName(then) ?? then)
-                ? $"renames {Name(now)}{back} to {Name(then)}"
-                : $"moves {Name(now)}{back} to {Name(Path.GetDirectoryName(then) ?? then)}/{Name(then)}");
+                ? redo ? EditorWords.ItRenames(Name(now), Name(then)) : EditorWords.ItRenamesBack(Name(now), Name(then))
+                : redo ? EditorWords.ItMoves(Name(now), Name(Path.GetDirectoryName(then) ?? then), Name(then))
+                : EditorWords.ItMovesBack(Name(now), Name(Path.GetDirectoryName(then) ?? then), Name(then)));
         }
         // Told from a file of its name that it replaced.
         List<string> copied = [.. copies.Select(Name).Distinct()];
-        string[] theCopies = copied.Count == 0 ? [] : [$"{Plural.Noun(copied.Count, "the copy", "the copies")} {Plural.Listed(copied)}"];
-        string[] comes = [.. brought.Select(Name).Distinct(), .. redo ? theCopies : []];
-        string[] goes = [.. deleted.Select(Name).Distinct(), .. redo ? [] : theCopies];
+        Words[] theCopies = copied.Count == 0 ? [] : [EditorWords.TheCopies(copied.Count, Plural.Listed(Words.Names(copied)))];
+        Words[] comes = [.. Words.Names(brought.Select(Name).Distinct()), .. redo ? theCopies : []];
+        Words[] goes = [.. Words.Names(deleted.Select(Name).Distinct()), .. redo ? [] : theCopies];
         if (comes.Length > 0)
         {
-            said.Add($"brings back {Plural.Listed(comes)}");
+            said.Add(EditorWords.ItBringsBack(Plural.Listed(comes)));
         }
         if (goes.Length > 0)
         {
-            said.Add($"deletes {Plural.Listed(goes)}");
+            said.Add(EditorWords.ItDeletes(Plural.Listed(goes)));
         }
-        string verb = redo ? "Redo" : "Undo";
         return said.Count switch
         {
-            0 => $"{verb} {command}?",
-            1 => $"{verb} {command}? It {said[0]}.",
-            _ => $"{verb} {command}? It {string.Join(", ", said[..^1])}, and {said[^1]}.",
+            0 => redo ? EditorWords.RedoAsks(command) : EditorWords.UndoAsks(command),
+            1 => redo ? EditorWords.RedoAsksOne(command, said[0]) : EditorWords.UndoAsksOne(command, said[0]),
+            _ => redo ? EditorWords.RedoAsksMany(command, Clauses(said[..^1]), said[^1]) : EditorWords.UndoAsksMany(command, Clauses(said[..^1]), said[^1]),
         };
     }
+
+    /// <summary>What the command does but its last, one after another.</summary>
+    private static Words Clauses(List<Words> said) => said.Skip(1).Aggregate(said[0], EditorWords.ClauseThen);
 
     /// <summary>A path's last name, a folder's too.</summary>
     private static string Name(string path) => Path.GetFileName(Path.TrimEndingDirectorySeparator(path));

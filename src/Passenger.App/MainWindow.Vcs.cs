@@ -1536,10 +1536,10 @@ public partial class MainWindow
         if (outcome.Succeeded && !before.SequenceEqual(after) && vcs == session.Vcs)
         {
             using CommandHistory.Recording made = Editors.Commands.Record(command);
-            made.Also(new CommandHistory.Part($"Git's index of {Plural.Listed([.. paths.Select(Path.GetFileName).OfType<string>().Distinct()])}", _ => null,
-                async redo => (await vcs.PutIndexEntriesAsync(redo ? after : before))?.Shown)
+            made.Also(new CommandHistory.Part(VcsWords.GitIndexOf(Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>().Distinct()))), _ => null,
+                async redo => await vcs.PutIndexEntriesAsync(redo ? after : before))
             {
-                Read = async redo => (await vcs.IndexEntriesAsync(paths)).SequenceEqual(redo ? before : after) ? null : "Git's index has changed since",
+                Read = async redo => (await vcs.IndexEntriesAsync(paths)).SequenceEqual(redo ? before : after) ? null : VcsWords.GitIndexChanged,
             });
         }
         return outcome;

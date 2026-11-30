@@ -742,7 +742,7 @@ public sealed class NewProjectDialog : IdeWindow
             }
             IReadOnlyList<string> takenOut = await writes.During(() => BackgroundWork.Run(() => DeveloperTools.TakeOut(plan.ProjectFolder), cancel.Token), plan.ProjectFolder);
             // The restore and the solution read the files once they hold what was taken out.
-            if (await Editors.EditorArea.LandedAsync(takenOut, said => progress.Text = said) is [(string unwritten, Exception notLanded), ..])
+            if (await Editors.EditorArea.LandedAsync(takenOut, said => progress.Text = said.Shown) is [(string unwritten, Exception notLanded), ..])
             {
                 await FailedAsync($"{NameGiven} could not be created: {CSharp.WorkspaceEdits.Unwritten(unwritten, notLanded)}", writes);
                 return;

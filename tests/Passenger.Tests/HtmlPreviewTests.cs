@@ -66,7 +66,7 @@ public sealed partial class HtmlPreviewTests : IDisposable
         Assert.True(group.Editor.IsEffectivelyVisible, "The HTML file's text went for its page, which stands beside it");
         if (HtmlPreview.WhyNone() is { } why)
         {
-            Assert.Equal(why, preview.Said);
+            Assert.Equal(why.English, preview.Said);
             window.Close();
             Assert.Skip($"This system shows no page: {why}");
         }

@@ -99,7 +99,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             bool theirs = Beside && Editors.Active == document;
             if (window.OpenFile(full) is { } problem)
             {
-                throw new InvalidOperationException(problem);
+                throw new InvalidOperationException(problem.English);
             }
             await Previewed(document, cancel);
             if (line is int l && !theirs)

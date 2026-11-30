@@ -46,7 +46,7 @@ public sealed class ErrorPinColumn : IGutterColumn
 
     /// <summary>A count as its badge says it: up to 999, then in thousands.</summary>
     public static string Counted(int count) => count < 1000 ? count.ToString(CultureInfo.InvariantCulture)
-        : count < 100_000 ? $"{count / 1000}k" : "99k+";
+        : count < 100_000 ? EditorWords.PinThousands(count / 1000).Shown : EditorWords.PinMany.Shown;
 
     public double Width(GutterFont font)
     {

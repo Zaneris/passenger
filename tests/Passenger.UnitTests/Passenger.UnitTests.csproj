@@ -264,10 +264,12 @@
   </ItemGroup>
 
   <!-- Files a command writes byte for byte, what its Undo puts back and asks first, compiled in since their project is the
-       app's. -->
+       app's, with the words they say (src/Words.targets' WordsNamespace), which an HTML preview's served page says too. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Editors/LandedFiles.cs" Link="App/LandedFiles.cs" />
     <Compile Include="../../src/Passenger.App/Editors/UndoQuestion.cs" Link="App/UndoQuestion.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Editors/EditorWords.resx" WordsNamespace="Passenger.App.Editors" />
+    <EmbeddedResource Include="../../src/Passenger.App/Editors/EditorWords.resx" LogicalName="Passenger.App.Editors.EditorWords.resources" WordsNamespace="Passenger.App.Editors" />
   </ItemGroup>
 
   <!-- What tells a program to send a dashboard its logs and traces over what it sets itself, compiled in since its project is

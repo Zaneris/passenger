@@ -23,7 +23,7 @@ internal static class ServerCommands
     /// (that it changed nothing, or is done after a file landed late), why not (all of it taken back), and where the server
     /// asked a name it wrote be renamed. A refusal for files the server had yet to read is told its command's <paramref name="patience"/>.</summary>
     public static async Task<RefactorOutcome> RunAsync(EditorArea editors, string title, string what, JsonElement? edit, Func<CommandRun, Task> run,
-        Asked? asked, Patience? patience, Action<string>? waiting)
+        Asked? asked, Patience? patience, Action<Words>? waiting)
     {
         UiThread.Check();
         List<RefactoredFile> files = [];

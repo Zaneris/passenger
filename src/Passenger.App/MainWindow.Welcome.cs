@@ -121,9 +121,9 @@ public partial class MainWindow
         }
         if (File.Exists(full) && !WorkspaceModel.Opens(full))
         {
-            string? problem = OpenFile(full);
-            SayOnWelcome(problem);
-            return problem;
+            Words? problem = OpenFile(full);
+            SayOnWelcome(problem?.Shown);
+            return problem?.English;
         }
         string? why = Directory.Exists(full) || File.Exists(full) ? null : $"{RecentRow.Home(full)} was not opened: it does not exist";
         SayOnWelcome(why);
@@ -187,7 +187,7 @@ public partial class MainWindow
             SayOnWelcome(gone);
             return;
         }
-        SayOnWelcome(OpenFile(full));
+        SayOnWelcome(OpenFile(full)?.Shown);
     }
 
     /// <summary>The project widget: New Solution, Open Solution, Open Folder, Open File and Clone Repository, then with

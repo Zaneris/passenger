@@ -228,8 +228,8 @@ public partial class MainWindow
         {
             if (await recording.ClearAsync([.. files.Select(f => f.Path)]) is { } held)
             {
-                status.Text = held;
-                return held;
+                status.Text = held.Shown;
+                return held.English;
             }
             List<(string Path, string Version, OpenDocument? Tab)> closed = [];
             foreach ((string path, string? version) in files)
@@ -297,7 +297,7 @@ public partial class MainWindow
                     FollowDisk(tab);
                 }
             }
-            refused.AddRange((await recording.LandedAsync(waiting => status.Text = waiting)).Select(u => $"{Path.GetFileName(u.Path)} ({u.Refused.Message})"));
+            refused.AddRange((await recording.LandedAsync(waiting => status.Text = waiting.Shown)).Select(u => $"{Path.GetFileName(u.Path)} ({u.Refused.Message})"));
         }
         Followed(stood, [], written);
         string? problem = refused.Count == 0 ? null : $"Cannot revert because {string.Join(", ", refused)} could not be written";

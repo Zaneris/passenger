@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.App.Tables;
@@ -6,7 +7,7 @@ namespace Passenger.App.Tables;
 /// <summary>The cells of a table a query finds, row by row and left to right, each cell's text as the grid shows it
 /// (a workbook's numbers formatted); a regex that does not parse says why, and one that runs past its time in a cell stops
 /// there and says so.</summary>
-public sealed record TableSearch(IReadOnlyList<(int Row, int Column)> Matches, bool Truncated, string? Problem)
+public sealed record TableSearch(IReadOnlyList<(int Row, int Column)> Matches, bool Truncated, Words? Problem)
 {
     public static readonly TableSearch None = new([], false, null);
 
@@ -26,7 +27,7 @@ public sealed record TableSearch(IReadOnlyList<(int Row, int Column)> Matches, b
         }
         catch (ArgumentException error)
         {
-            return new TableSearch([], false, error.Message);
+            return new TableSearch([], false, Words.Verbatim(error.Message));
         }
         List<(int Row, int Column)> matches = [];
         try
@@ -49,7 +50,7 @@ public sealed record TableSearch(IReadOnlyList<(int Row, int Column)> Matches, b
         }
         catch (RegexMatchTimeoutException)
         {
-            return new TableSearch(matches, true, Refusals.RegexStopped.Shown);
+            return new TableSearch(matches, true, Refusals.RegexStopped);
         }
         return new TableSearch(matches, false, null);
     }

@@ -230,7 +230,7 @@ public static class WorkspaceEdits
     /// <paramref name="waiting"/> told meanwhile which; one the disk refuses, or that never lands, throws
     /// <see cref="WorkspaceEditFailed"/> once all the command did is taken back (<see cref="CommandHistory.Recording.TakenBackAsync"/>).
     /// Whether any was landing.</summary>
-    public static async Task<bool> LandedAsync(CommandHistory.Recording recording, Action<string>? waiting)
+    public static async Task<bool> LandedAsync(CommandHistory.Recording recording, Action<Words>? waiting)
     {
         bool landing = false;
         if (await recording.LandedAsync(said =>
@@ -258,7 +258,7 @@ public static class WorkspaceEdits
     internal static string Unwritten(string path, Exception error) => $"{Path.GetFileName(path)} could not be written: {error.Message}";
 
     /// <summary>The edit applied within a command its caller records, which writes the files not open off the window's thread
-    /// and waits for them (<see cref="LandedAsync(CommandHistory.Recording, Action{string}?)"/>): the open files edited and
+    /// and waits for them (<see cref="LandedAsync(CommandHistory.Recording, Action{Words}?)"/>): the open files edited and
     /// the operations made now, each file not open queued (<see cref="CommandHistory.Recording.Change"/>), one step of Undo.
     /// The number of files changed. Throws <see cref="WorkspaceEditFailed"/> when its operations cannot all be made or a file
     /// not open was overtaken (<see cref="Overtaken"/>), before anything changed, or when the disk refuses an operation.</summary>
@@ -668,8 +668,11 @@ public sealed record PlacedEdits(string Path, IReadOnlyList<LspTextEdit> Edits, 
 
 /// <summary>A workspace edit that could not be made, and why: a file it renames onto is there already, one it renames
 /// or deletes is not, an open file it moves could not be saved first, or the disk refused. An MCP tool says it as its
-/// error.</summary>
-public sealed class WorkspaceEditFailed(string message) : InvalidOperationException(message);
+/// error, in English; the window in the person's language (<see cref="Why"/>).</summary>
+public sealed class WorkspaceEditFailed(Words why) : InvalidOperationException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}
 
 /// <summary>The open documents followed from a request's sending until its answer is applied.</summary>
 public sealed class Asked(Dictionary<OpenDocument, ChangeTracker> trackers) : IDisposable

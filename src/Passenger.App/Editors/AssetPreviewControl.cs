@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -6,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Editors;
 
@@ -35,7 +37,8 @@ public sealed class AssetPreviewControl : DockPanel, IDisposable, IOwnKeys
         Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Editor_Background));
         if (asset.IsPending)
         {
-            TextBlock loading = MutedText.Of(asset.Kind == AssetKind.Font ? "Loading the font…" : "Loading the image…");
+            Words loadingWords = asset.Kind == AssetKind.Font ? EditorWords.LoadingFont : EditorWords.LoadingImage;
+            TextBlock loading = MutedText.Of(loadingWords);
             loading.VerticalAlignment = VerticalAlignment.Center;
             StackPanel waiting = new()
             {
@@ -45,18 +48,19 @@ public sealed class AssetPreviewControl : DockPanel, IDisposable, IOwnKeys
                 VerticalAlignment = VerticalAlignment.Center,
                 Children = { new WorkingRing { Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center }, loading },
             };
-            AutomationProperties.SetName(waiting, loading.Text);
+            ShownWords.Set(waiting, AutomationProperties.NameProperty, loadingWords);
             Children.Add(waiting);
             return;
         }
         if (asset.Bitmap is { } bitmap)
         {
-            TextBlock dimensions = MutedText.Caption($"{bitmap.PixelSize.Width} × {bitmap.PixelSize.Height} pixels"
-                + (asset.Frames > 1 ? $" · the first of its {Numbers.Said(asset.Frames)} frames" : ""));
+            Words width = Words.Verbatim(bitmap.PixelSize.Width.ToString(CultureInfo.InvariantCulture));
+            Words height = Words.Verbatim(bitmap.PixelSize.Height.ToString(CultureInfo.InvariantCulture));
+            TextBlock dimensions = MutedText.Caption(asset.Frames > 1 ? EditorWords.PixelsOfFrames(width, height, asset.Frames) : EditorWords.Pixels(width, height));
             dimensions.Margin = new Thickness(Gaps.Normal, 0);
             dimensions.HorizontalAlignment = HorizontalAlignment.Right;
             picture = new ZoomedPicture { Picture = bitmap };
-            AutomationProperties.SetName(picture, "Image preview");
+            ShownWords.Set(picture, AutomationProperties.NameProperty, EditorWords.ImagePreview);
             SetDock(picture.Tools, Dock.Left);
             Children.Add(ToolWindows.ToolBars.OverEditor(new DockPanel { Children = { picture.Tools, dimensions } }));
             Children.Add(picture);
@@ -77,15 +81,15 @@ public sealed class AssetPreviewControl : DockPanel, IDisposable, IOwnKeys
             return;
         }
         StackPanel content = new() { Spacing = Gaps.Wide, Margin = new Thickness(Gaps.Group) };
-        content.Children.Add(Label($"{typeface.FamilyName} · Local font"));
-        AddSample(content, typeface, "Uppercase A–Z", Uppercase);
-        AddSample(content, typeface, "Lowercase a–z", Lowercase);
-        AddSample(content, typeface, "Digits 0–9", Digits);
-        AddSample(content, typeface, "Printable ASCII punctuation and symbols", Symbols);
+        content.Children.Add(Label(EditorWords.LocalFont(typeface.FamilyName)));
+        AddSample(content, typeface, EditorWords.FontUppercase, Uppercase);
+        AddSample(content, typeface, EditorWords.FontLowercase, Lowercase);
+        AddSample(content, typeface, EditorWords.FontDigits, Digits);
+        AddSample(content, typeface, EditorWords.FontSymbols, Symbols);
         string missing = string.Join(" ", (Uppercase + Lowercase + Digits + Symbols + " ")
             .Where(character => typeface.CharacterToGlyphMap.GetGlyph(character) == 0)
             .Select(character => $"U+{(int)character:X4}"));
-        content.Children.Add(Label(missing.Length == 0 ? "All printable ASCII glyphs are present." : $"Missing glyphs (no substitution): {missing}"));
+        content.Children.Add(Label(missing.Length == 0 ? EditorWords.AllGlyphsPresent : EditorWords.MissingGlyphs(missing)));
         Children.Add(new ScrollViewer
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -94,7 +98,7 @@ public sealed class AssetPreviewControl : DockPanel, IDisposable, IOwnKeys
         });
     }
 
-    private void AddSample(StackPanel content, GlyphTypeface typeface, string label, string text)
+    private void AddSample(StackPanel content, GlyphTypeface typeface, Words label, string text)
     {
         content.Children.Add(Label(label));
         FontSample sample = new(typeface, text);
@@ -102,9 +106,9 @@ public sealed class AssetPreviewControl : DockPanel, IDisposable, IOwnKeys
         content.Children.Add(sample);
     }
 
-    private static TextBlock Label(string text)
+    private static TextBlock Label(Words text)
     {
-        TextBlock label = new() { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gap) };
+        TextBlock label = new() { [ShownWords.TextProperty] = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gap) };
         label.Bind(TextBlock.ForegroundProperty, label.GetResourceObservable(TokenKeys.Text));
         return label;
     }

@@ -138,7 +138,7 @@ public sealed class ServedPageTests : IDisposable
         Write(Path.Join(Folder, below.Replace("%2E", ".", StringComparison.Ordinal)), "SECRET=1\n");
         ServedPage served = new(Index, Html);
         List<string> refused = [];
-        served.Refused += (_, why) => refused.Add(why);
+        served.Refused += (_, why) => refused.Add(why.English);
 
         PageAnswer answer = served.Answer(At(below));
         Assert.True(answer == PageAnswer.Forbidden && answer.Open() is null, $"The address {below} was answered {answer.Status} with {answer.File}");
@@ -154,7 +154,7 @@ public sealed class ServedPageTests : IDisposable
         string css = Write(Path.Join(Folder, "site.css"), "h1 { color: green; }\n");
         ServedPage served = new(Index, Html, [secrets, built]);
         List<string> refused = [];
-        served.Refused += (_, why) => refused.Add(why);
+        served.Refused += (_, why) => refused.Add(why.English);
 
         Assert.True(served.Answer(At("secrets.json")) == PageAnswer.Forbidden, "A file .gitignore leaves out was served");
         Assert.True(served.Answer(At("bin/Debug/app.js")) == PageAnswer.Forbidden, "A file in a folder .gitignore leaves out was served");

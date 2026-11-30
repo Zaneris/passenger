@@ -159,7 +159,7 @@ internal sealed partial class CodeActions
             return Words.Verbatim(refused);
         }
         return await recording.LandedAsync(said => context.Say(said)) is [(string path, Exception why), ..]
-            ? Words.Verbatim(await recording.TakenBackAsync(WorkspaceEdits.Unwritten(path, why))) : null;
+            ? await recording.TakenBackAsync(WorkspaceEdits.Unwritten(path, why)) : null;
     }
 
     /// <summary>The refactorings offered at the caret of a XAML file (Refactor This, and after the fixes in Show

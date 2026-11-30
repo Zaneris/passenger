@@ -1957,4 +1957,16 @@ Save changes and mark the conflict resolved anyway?</value>
     <value>Settings</value>
     <comment>A diff's settings button's tip: Highlighting Differences and the rest.</comment>
   </data>
+  <data name="GitIndexOf" xml:space="preserve">
+    <value>Git's index of {files}</value>
+    <comment>What else a command changes besides files, as the question before its Undo names it: Git's index entries of the files it moved.</comment>
+  </data>
+  <data name="GitIndexChanged" xml:space="preserve">
+    <value>Git's index has changed since</value>
+    <comment>Why Undo or Redo cannot put Git's index entries back: Git's index changed after the command.</comment>
+  </data>
+  <data name="TheStash" xml:space="preserve">
+    <value>the stash {name}</value>
+    <comment>What else Drop Stash changes, as the question before its Undo names it.</comment>
+  </data>
 </root>

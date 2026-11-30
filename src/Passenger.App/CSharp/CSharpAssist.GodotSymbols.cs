@@ -742,7 +742,7 @@ internal sealed partial class CSharpAssist
         }
         if (await recording.ClearAsync([.. binary.Select(b => b.Path)]) is { } held)
         {
-            return held;
+            return held.Shown;
         }
         foreach (GodotRewritten rewritten in binary)
         {
@@ -752,10 +752,10 @@ internal sealed partial class CSharpAssist
                 return $"{name} could not follow the files moved: {unwritten}";
             }
             recording.Also(new CommandHistory.Part(name, _ => null, async redo => await context.Editors.ClearAsync([redo ? rewritten.Path : rewritten.Was]) is { } unclear ? unclear
-                : await BackgroundWork.Run(() => redo ? Put(rewritten.Path, rewritten.After) : Put(rewritten.Was, rewritten.Before)))
+                : await BackgroundWork.Run(() => redo ? Put(rewritten.Path, rewritten.After) : Put(rewritten.Was, rewritten.Before)) is { } unput ? Words.Verbatim(unput) : null)
             {
                 // Before the moves go back, or are made again: where it stands then.
-                Read = redo => BackgroundWork.Run(() => Holds(redo ? rewritten.Was : rewritten.Path, redo ? rewritten.Before : rewritten.After) ? null : $"{name} has been changed since"),
+                Read = redo => BackgroundWork.Run(() => Holds(redo ? rewritten.Was : rewritten.Path, redo ? rewritten.Before : rewritten.After) ? null : EditorWords.ChangedSince(name)),
             });
         }
         return null;

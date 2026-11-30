@@ -158,11 +158,11 @@ public partial class MainWindow
         using Working underWay = work.Unseen(all ? AppActions.SaveAll : AppActions.Save);
         OpenDocument? pressed = all ? null : Editors.Active?.Saves;
         List<OpenDocument> saving = all ? [.. Editors.Documents.Where(d => d.IsModified)] : pressed is { IsModified: true } ? [pressed] : [];
-        string? held = await Editors.ClearAsync([.. saving.Select(d => d.Path)]);
+        Words? held = await Editors.ClearAsync([.. saving.Select(d => d.Path)]);
         if (held is not null)
         {
             // The rest are saved as asked, those held left as they are.
-            status.Text = held;
+            status.Text = held.Shown;
             saving.RemoveAll(d => Editors.HeldElsewhere(d.Path) is not null);
         }
         List<string> unformatted = [];

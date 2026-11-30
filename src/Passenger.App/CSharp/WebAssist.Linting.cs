@@ -134,7 +134,7 @@ internal sealed partial class WebAssist
     /// <summary>A linter's fix made, for the window and an agent alike: the edit its action carries (asked of the server
     /// where it left it for later), then its command, which hands the window its edit (<see cref="ServerCommands"/>); refused
     /// where the tool no longer serves the file.</summary>
-    internal static async Task<RefactorOutcome> MakeLintFixAsync(EditorArea editors, OpenDocument document, LintFix fix, string what, Action<string>? waiting)
+    internal static async Task<RefactorOutcome> MakeLintFixAsync(EditorArea editors, OpenDocument document, LintFix fix, string what, Action<Words>? waiting)
     {
         if (fix.From.Lsp is null || !fix.From.Web.Tools.Contains(fix.From))
         {

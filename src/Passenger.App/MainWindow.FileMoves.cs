@@ -204,7 +204,7 @@ public partial class MainWindow
         {
             refused.Add(unfollowed);
         }
-        else if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unwritten, Exception notLanded), ..])
+        else if (await recording.LandedAsync(waiting => status.Text = waiting.Shown) is [(string unwritten, Exception notLanded), ..])
         {
             refused.Add($"{Path.GetFileName(unwritten)} could not follow the files {(copy ? "copied" : "moved")}: {notLanded.Message}");
         }
@@ -244,7 +244,7 @@ public partial class MainWindow
         }
         if (!copy)
         {
-            return Gathering(came, () => recording.Move(source, target)) is { } unmoved ? $"{name} could not be moved: {unmoved}{await HeldByAsync(source)}" : null;
+            return Gathering(came, () => recording.Move(source, target)) is { } unmoved ? $"{name} could not be moved: {unmoved.English}{await HeldByAsync(source)}" : null;
         }
         if (CopyOnDisk(source, target) is { } uncopied)
         {
@@ -279,7 +279,7 @@ public partial class MainWindow
             came.Add(target);
             if (replaced && recording.PutBack(target) is { } kept)
             {
-                said.Add(kept);
+                said.Add(kept.English);
             }
             return string.Join("; ", said);
         }
@@ -556,15 +556,14 @@ public partial class MainWindow
     /// was being made: once those have ended, the command it reaches then, else the file's own step.</summary>
     private async Task UndoInTurnAsync(Task before, bool redo, OpenDocument? document, bool asks)
     {
-        string verb = redo ? "Redo" : "Undo";
         if (!before.IsCompleted)
         {
-            status.Text = $"{verb} waits for the one under way…";
+            status.Text = (redo ? EditorWords.RedoWaits : EditorWords.UndoWaits).Shown;
             await Task.WhenAny(before);
         }
         while (Editors.Commands.Making(document) is { } making)
         {
-            status.Text = $"{verb} waits for {making.Name} to be made…";
+            status.Text = (redo ? EditorWords.RedoWaitsFor(making.Name) : EditorWords.UndoWaitsFor(making.Name)).Shown;
             await making.Ended;
         }
         if (document is not null && !Editors.Documents.Contains(document))
@@ -583,19 +582,19 @@ public partial class MainWindow
 
     private async Task UndoCommandAsync(CommandHistory.Command command, bool redo, bool asks = true)
     {
-        string verb = redo ? "Redo" : "Undo";
+        Words verb = redo ? EditorWords.Redo : EditorWords.Undo;
         if (await Editors.Commands.BlockedAsync(command, redo) is { } changed)
         {
-            status.Text = $"Cannot {verb.ToLowerInvariant()} {command.Name}: {changed}";
+            status.Text = Cannot(command, redo, changed).Shown;
             return;
         }
         // Named as they are now: after the command's moves for an undo, before them for a redo.
-        string question = UndoQuestion.Of(command.Name.Shown, redo, [.. command.Texts.Select(t => t.Document?.Path ?? (redo ? t.Path : command.Moved(t.Path)))],
+        Words question = UndoQuestion.Of(command.Name, redo, [.. command.Texts.Select(t => t.Document?.Path ?? (redo ? t.Path : command.Moved(t.Path)))],
             [.. command.Moves.Select(m => redo ? (m.From, m.To) : (m.To, m.From))],
             [.. (redo ? command.Created.Select(c => c.Path) : command.Deleted.Select(d => d.Path))],
             [.. (redo ? command.Deleted.Select(d => d.Path) : command.Created.Select(c => c.Path))], [.. command.Parts.Select(p => p.Name)],
             [.. command.Copied.Select(c => c.Path)]);
-        if (asks && !await Confirm(verb, question, verb))
+        if (asks && !await ConfirmAsync(verb, question, verb, null))
         {
             return;
         }
@@ -607,16 +606,20 @@ public partial class MainWindow
         bool rereads = command.Texts.Any(t => WorkspaceModel.IsSolution(t.Path))
             || command.Moves.Any(m => (session.Workspace?.Projects ?? []).Any(p => PathNames.Within(p.Path, m.From) || PathNames.Within(p.Path, m.To)));
         // Asked again, as a file may have changed while the question was open; its moves followed with the rest once it is done.
-        (string? failed, bool began) = await Editors.Commands.PutAsync(command, redo, change => Gathering(moved, change));
-        if (failed is null && await EditorArea.LandedAsync(written, waiting => status.Text = waiting) is [(string path, Exception why), ..])
+        (Words? failed, bool began) = await Editors.Commands.PutAsync(command, redo, change => Gathering(moved, change));
+        if (failed is null && await EditorArea.LandedAsync(written, waiting => status.Text = waiting.Shown) is [(string path, Exception why), ..])
         {
-            failed = WorkspaceEdits.Unwritten(path, why);
+            failed = EditorWords.CouldNotBeWritten(Path.GetFileName(path), RefusedException.Of(why));
         }
         if (began)
         {
             // Once its moves and writes have both landed: a solution it changed, or that holds a project it moved, is read as they left it.
             Followed(stood, moved, [.. command.Texts.Select(t => t.Document?.Path ?? (redo ? command.Moved(t.Path) : t.Path))], readAgain: rereads);
         }
-        status.Text = failed is null ? $"{(redo ? "Redone" : "Undone")}: {command.Name}" : $"Cannot {verb.ToLowerInvariant()} {command.Name}: {failed}";
+        status.Text = (failed is null ? redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name) : Cannot(command, redo, failed)).Shown;
     }
+
+    /// <summary>Why Undo or Redo of a command did not take it back or make it again.</summary>
+    private static Words Cannot(CommandHistory.Command command, bool redo, Words why) =>
+        redo ? EditorWords.CannotRedo(command.Name, why) : EditorWords.CannotUndo(command.Name, why);
 }

@@ -61,9 +61,9 @@ public partial class MainWindow
         }
         string name = StashSaid.Of(stash.Message).Message;
         using CommandHistory.Recording made = Editors.Commands.Record($"Drop Stash {name}");
-        made.Also(new CommandHistory.Part($"the stash {name}", _ => null, async redo => redo
-            ? (await vcs.StashNowAsync(stash) is { } now ? (await vcs.DropStashAsync(now)).Problem?.Shown : null)
-            : await vcs.StashNowAsync(stash) is null ? (await vcs.RestoreStashAsync(stash))?.Shown : null));
+        made.Also(new CommandHistory.Part(VcsWords.TheStash(name), _ => null, async redo => redo
+            ? (await vcs.StashNowAsync(stash) is { } now ? (await vcs.DropStashAsync(now)).Problem : null)
+            : await vcs.StashNowAsync(stash) is null ? await vcs.RestoreStashAsync(stash) : null));
         return true;
     }
 }

@@ -231,8 +231,8 @@ public partial class MainWindow : IdeWindow
         Editors.ForEachEditor(editor => editor.VimCommandLineEnd = () => status.EndIn(editor));
         Editors.ForEachEditor(editor => editor.VimRegisters = vimRegisters);
         Editors.ForEachEditor(FollowVim);
-        Editors.SaveFailed += (_, problem) => status.Text = problem;
-        Editors.OpenFailed += (_, problem) => status.Text = problem;
+        Editors.SaveFailed += (_, problem) => status.Text = problem.Shown;
+        Editors.OpenFailed += (_, problem) => status.Text = problem.Shown;
         Editors.Refused += (_, problem) => Say(problem);
         Editors.Opened += (_, document) => session.Attach(document);
         Editors.Opened += (_, document) => document.EnsuresFinalLineBreak = () => settings.EnsureFinalLineBreak;
@@ -483,12 +483,12 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>Opens a file in the editor; null once it is open, else why not, which the status bar says too.</summary>
-    public string? OpenFile(string path)
+    public Words? OpenFile(string path)
     {
         string full = PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
         if (Editors.Open(full) is { } problem)
         {
-            status.Text = problem;
+            status.Text = problem.Shown;
             return problem;
         }
         session.Opened(full);
