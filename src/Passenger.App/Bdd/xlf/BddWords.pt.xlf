@@ -4,161 +4,161 @@
     <body>
       <trans-unit id="FilterSteps">
         <source>Filter steps</source>
-        <target state="new">Filter steps</target>
+        <target state="translated" state-qualifier="leveraged-mt">Filtrar etapas</target>
         <note>The Step Library's search field.</note>
       </trans-unit>
       <trans-unit id="FilterDefinitions">
         <source>Filter Step Definitions</source>
-        <target state="new">Filter Step Definitions</target>
+        <target state="translated" state-qualifier="leveraged-mt">Filtrar Definições de Etapa</target>
         <note>The Step Library's filter menu button.</note>
       </trans-unit>
       <trans-unit id="CopyPhrase">
         <source>Copy Phrase</source>
-        <target state="new">Copy Phrase</target>
+        <target state="translated" state-qualifier="leveraged-mt">Copiar Frase</target>
         <note>A step definition's row menu item copying its phrase.</note>
       </trans-unit>
       <trans-unit id="AnyStep">
         <source>Any step</source>
-        <target state="new">Any step</target>
+        <target state="translated" state-qualifier="leveraged-mt">Qualquer etapa</target>
         <note>The Step Library's heading over definitions that bind a step of any keyword.</note>
       </trans-unit>
       <trans-unit id="Hooks">
         <source>Hooks</source>
-        <target state="new">Hooks</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hooks</target>
         <note>The Step Library's heading over the hooks.</note>
       </trans-unit>
       <trans-unit id="NoDefinitions">
         <source>No step definitions yet: a [Given], [When] or [Then] method of a [Binding] class is listed here</source>
-        <target state="new">No step definitions yet: a [Given], [When] or [Then] method of a [Binding] class is listed here</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ainda não há definições de etapa: um método [Given], [When] ou [Then] de uma classe [Binding] é listado aqui</target>
         <note>The Step Library's words where the projects have no step definition.</note>
       </trans-unit>
       <trans-unit id="EveryUsed">
         <source>Every step definition is used by a feature step</source>
-        <target state="new">Every step definition is used by a feature step</target>
+        <target state="translated" state-qualifier="leveraged-mt">Todas as definições de etapa são usadas por uma etapa de funcionalidade</target>
         <note>The Step Library's words where Unused Only leaves nothing.</note>
       </trans-unit>
       <trans-unit id="NoneFits">
         <source>No step definition fits the filter</source>
-        <target state="new">No step definition fits the filter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma definição de etapa corresponde ao filtro</target>
         <note>The Step Library's words where the filter keeps nothing.</note>
       </trans-unit>
       <trans-unit id="UnusedOnly">
         <source>Unused Only</source>
-        <target state="new">Unused Only</target>
+        <target state="translated" state-qualifier="leveraged-mt">Somente Não Usadas</target>
         <note>The filter menu's item keeping the definitions no feature step uses.</note>
       </trans-unit>
       <trans-unit id="InsertIntoFeature">
         <source>Insert into Feature</source>
-        <target state="new">Insert into Feature</target>
+        <target state="translated" state-qualifier="leveraged-mt">Inserir na Funcionalidade</target>
         <note>A definition's button writing its phrase into the feature shown.</note>
       </trans-unit>
       <trans-unit id="Unused">
         <source>Unused</source>
-        <target state="new">Unused</target>
+        <target state="translated" state-qualifier="leveraged-mt">Não usada</target>
         <note>A definition's mark where no feature step uses it.</note>
       </trans-unit>
       <trans-unit id="Uses">
         <source>{count, plural, one {# use} other {# uses}}</source>
-        <target state="new">{count, plural, one {# use} other {# uses}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# uso} many {# de usos} other {# usos}}</target>
         <note>A definition's link to the feature steps it binds.</note>
       </trans-unit>
       <trans-unit id="FindUsagesOf">
         <source>Find Usages: the {count, plural, one {# feature step} other {# feature steps}} it binds</source>
-        <target state="new">Find Usages: the {count, plural, one {# feature step} other {# feature steps}} it binds</target>
+        <target state="translated" state-qualifier="leveraged-mt">Localizar Usos: {count, plural, one {a # etapa de funcionalidade} many {as # de etapas de funcionalidade} other {as # etapas de funcionalidade}} que ela associa</target>
         <note>The tip of a definition's link to its uses.</note>
       </trans-unit>
       <trans-unit id="TaggedOnly">
         <source>Runs only where a scenario is tagged {tags}</source>
-        <target state="new">Runs only where a scenario is tagged {tags}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Executado somente onde um cenário tem a tag {tags}</target>
         <note>A hook's tip: the tags its scope names, as a choice of them.</note>
       </trans-unit>
       <trans-unit id="OnlyWhere">
         <source>Only where {conditions}</source>
-        <target state="new">Only where {conditions}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Somente onde {conditions}</target>
         <note>A definition's tip: its scope's conditions, listed.</note>
       </trans-unit>
       <trans-unit id="TaggedScenario">
         <source>a scenario is tagged @{tag}</source>
-        <target state="new">a scenario is tagged @{tag}</target>
+        <target state="translated" state-qualifier="leveraged-mt">um cenário tem a tag @{tag}</target>
         <note>A scope's condition: a scenario's tag.</note>
       </trans-unit>
       <trans-unit id="NamedFeature">
         <source>the feature is "{feature}"</source>
-        <target state="new">the feature is "{feature}"</target>
+        <target state="translated" state-qualifier="leveraged-mt">a funcionalidade é “{feature}”</target>
         <note>A scope's condition: the feature's name.</note>
       </trans-unit>
       <trans-unit id="NamedScenario">
         <source>the scenario is "{scenario}"</source>
-        <target state="new">the scenario is "{scenario}"</target>
+        <target state="translated" state-qualifier="leveraged-mt">o cenário é “{scenario}”</target>
         <note>A scope's condition: the scenario's name.</note>
       </trans-unit>
       <trans-unit id="Listed">
         <source>{first}, {then}</source>
-        <target state="new">{first}, {then}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first}, {then}</target>
         <note>Conditions listed one after another.</note>
       </trans-unit>
       <trans-unit id="Lines">
         <source>{first}
 {then}</source>
-        <target state="new">{first}
+        <target state="translated" state-qualifier="leveraged-mt">{first}
 {then}</target>
         <note>A tip's lines, one under another.</note>
       </trans-unit>
       <trans-unit id="NoDefinitionBinds">
         <source>No step definition binds this step</source>
-        <target state="new">No step definition binds this step</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma definição de etapa se associa a esta etapa</target>
         <note>A .feature file's step's mark: no step definition binds it.</note>
       </trans-unit>
       <trans-unit id="NoDefinitionBindsWhy">
         <source>No step definition binds this step
 {why}</source>
-        <target state="new">No step definition binds this step
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma definição de etapa se associa a esta etapa
 {why}</target>
         <note>A .feature file's step's mark: no step definition binds it; {why} why the definitions whose expression fits it do not, a line each.</note>
       </trans-unit>
       <trans-unit id="SeveralDefinitionsBind">
         <source>Several step definitions bind this step: {definitions}</source>
-        <target state="new">Several step definitions bind this step: {definitions}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Várias definições de etapa se associam a esta etapa: {definitions}</target>
         <note>A .feature file's step's mark: it is ambiguous; {definitions} the definitions, apart by commas.</note>
       </trans-unit>
       <trans-unit id="StepCardBound">
         <source>The step definition that binds this {kind, select, Given {Given} When {When} other {Then}} step</source>
-        <target state="new">The step definition that binds this {kind, select, Given {Given} When {When} other {Then}} step</target>
+        <target state="translated" state-qualifier="leveraged-mt">A definição de etapa que se associa a esta etapa {kind, select, Given {Given} When {When} other {Then}}</target>
         <note>The hover card on a .feature file's step, under the step definition that binds it; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</note>
       </trans-unit>
       <trans-unit id="StepCardExamples">
         <source>Each example of the outline binds one of these</source>
-        <target state="new">Each example of the outline binds one of these</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cada exemplo do esquema se associa a uma destas</target>
         <note>The hover card on a .feature file's step of a scenario outline, under the step definitions its examples bind, one each.</note>
       </trans-unit>
       <trans-unit id="StepCardAmbiguous">
         <source>Several step definitions bind this step equally: Reqnroll refuses to run it</source>
-        <target state="new">Several step definitions bind this step equally: Reqnroll refuses to run it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Várias definições de etapa se associam igualmente a esta etapa: o Reqnroll se recusa a executá-la</target>
         <note>The hover card on a .feature file's step, under the step definitions that bind it equally; Reqnroll is a name.</note>
       </trans-unit>
       <trans-unit id="StepCardUnbound">
         <source>No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step</source>
-        <target state="new">No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma definição de etapa se associa a esta etapa {kind, select, Given {Given} When {When} other {Then}}</target>
         <note>The hover card on a .feature file's step no step definition binds; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</note>
       </trans-unit>
       <trans-unit id="StepCardUnboundWhy">
         <source>No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step: {why}</source>
-        <target state="new">No step definition binds this {kind, select, Given {Given} When {When} other {Then}} step: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhuma definição de etapa se associa a esta etapa {kind, select, Given {Given} When {When} other {Then}}: {why}</target>
         <note>The hover card on a .feature file's step no step definition binds, though one whose expression fits it would but for what {why} says; {kind} its keyword's kind, Given, When or Then as Gherkin names them in English.</note>
       </trans-unit>
       <trans-unit id="NoBddProject">
         <source>No Reqnroll or SpecFlow project is in the folder</source>
-        <target state="new">No Reqnroll or SpecFlow project is in the folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">Não há nenhum projeto Reqnroll ou SpecFlow na pasta</target>
         <note>The Step Library's empty page where the folder has no project using Reqnroll or SpecFlow (the names of the test frameworks).</note>
       </trans-unit>
       <trans-unit id="ReadingStepDefinitions">
         <source>Reading the step definitions…</source>
-        <target state="new">Reading the step definitions…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lendo as definições de etapa…</target>
         <note>The Step Library's empty page while it reads the projects' step definitions.</note>
       </trans-unit>
       <trans-unit id="StepDefinitionsAfterCSharp">
         <source>The step definitions are read once C# has loaded</source>
-        <target state="new">The step definitions are read once C# has loaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">As definições de etapa são lidas assim que o C# termina de carregar</target>
         <note>The Step Library's empty page while the C# language server still loads the projects, before which no step definition is read.</note>
       </trans-unit>
     </body>
