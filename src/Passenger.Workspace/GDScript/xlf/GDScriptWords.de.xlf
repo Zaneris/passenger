@@ -4,787 +4,787 @@
     <body>
       <trans-unit id="Quoted">
         <source>''{name}''</source>
-        <target state="new">''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“</target>
         <note>A name in quotes, as a list of them quotes each.</note>
       </trans-unit>
       <trans-unit id="ReadInPart">
         <source>{file} is nested too deeply for Passenger to read whole, so a use of what this changes could go unseen</source>
-        <target state="new">{file} is nested too deeply for Passenger to read whole, so a use of what this changes could go unseen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ist zu tief verschachtelt, als dass Passenger es ganz lesen könnte, daher könnte eine Verwendung dessen, was dies ändert, unbemerkt bleiben</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {file} the script's file name.</note>
       </trans-unit>
       <trans-unit id="NotAName">
         <source>''{name}'' is not a GDScript name</source>
-        <target state="new">''{name}'' is not a GDScript name</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ ist kein GDScript-Name</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the name asked.</note>
       </trans-unit>
       <trans-unit id="Keyword">
         <source>''{name}'' is a GDScript keyword</source>
-        <target state="new">''{name}'' is a GDScript keyword</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ ist ein GDScript-Schlüsselwort</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the name asked.</note>
       </trans-unit>
       <trans-unit id="ElifCondition">
         <source>an elif''s condition runs only as the conditions before it say</source>
-        <target state="new">an elif''s condition runs only as the conditions before it say</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Bedingung eines elif wird nur ausgeführt, wie die Bedingungen davor es bestimmen</target>
         <note>Why an expression can't move before its statement.</note>
       </trans-unit>
       <trans-unit id="WhenGuard">
         <source>a when guard runs only where its pattern matches</source>
-        <target state="new">a when guard runs only where its pattern matches</target>
+        <target state="translated" state-qualifier="leveraged-mt">ein when-Guard wird nur ausgeführt, wo sein Muster passt</target>
         <note>Why an expression can't move before its statement.</note>
       </trans-unit>
       <trans-unit id="AfterCondition">
         <source>it runs only as the condition before it says</source>
-        <target state="new">it runs only as the condition before it says</target>
+        <target state="translated" state-qualifier="leveraged-mt">es wird nur ausgeführt, wie die Bedingung davor es bestimmt</target>
         <note>Why an expression can't move before its statement.</note>
       </trans-unit>
       <trans-unit id="InConditional">
         <source>it runs only as the conditional''s condition says</source>
-        <target state="new">it runs only as the conditional''s condition says</target>
+        <target state="translated" state-qualifier="leveraged-mt">es wird nur ausgeführt, wie die Bedingung des bedingten Ausdrucks es bestimmt</target>
         <note>Why an expression can't move before its statement.</note>
       </trans-unit>
       <trans-unit id="InLambda">
         <source>it lies in a lambda</source>
-        <target state="new">it lies in a lambda</target>
+        <target state="translated" state-qualifier="leveraged-mt">es steht in einem Lambdaausdruck</target>
         <note>Why an expression can't move before its statement.</note>
       </trans-unit>
       <trans-unit id="LoopCondition">
         <source>the loop''s condition runs every time round</source>
-        <target state="new">the loop''s condition runs every time round</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Bedingung der Schleife wird bei jedem Durchlauf ausgeführt</target>
         <note>Why an expression can't move before its statement.</note>
       </trans-unit>
       <trans-unit id="InMatchPattern">
         <source>it lies in a match pattern</source>
-        <target state="new">it lies in a match pattern</target>
+        <target state="translated" state-qualifier="leveraged-mt">es steht in einem match-Muster</target>
         <note>Why an expression can't move before its statement.</note>
       </trans-unit>
       <trans-unit id="LocalAlready">
         <source>''{name}'' is already a local there</source>
-        <target state="new">''{name}'' is already a local there</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ ist dort bereits eine lokale Variable</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new variable's name.</note>
       </trans-unit>
       <trans-unit id="MemberAlready">
         <source>the script already has a member ''{name}''</source>
-        <target state="new">the script already has a member ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">das Skript hat bereits einen Member „{name}“</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new name.</note>
       </trans-unit>
       <trans-unit id="ScriptUnread">
         <source>the script does not read</source>
-        <target state="new">the script does not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">das Skript lässt sich nicht lesen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseExpressionInBody">
         <source>select an expression in a function''s body</source>
-        <target state="new">select an expression in a function''s body</target>
+        <target state="translated" state-qualifier="leveraged-mt">wählen Sie einen Ausdruck im Rumpf einer Funktion aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseWholeExpression">
         <source>select a whole expression</source>
-        <target state="new">select a whole expression</target>
+        <target state="translated" state-qualifier="leveraged-mt">wählen Sie einen ganzen Ausdruck aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseExpressionInStatement">
         <source>select an expression inside a statement</source>
-        <target state="new">select an expression inside a statement</target>
+        <target state="translated" state-qualifier="leveraged-mt">wählen Sie einen Ausdruck innerhalb einer Anweisung aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="CannotMoveBefore">
         <source>the expression can''t move before its statement: {why}</source>
-        <target state="new">the expression can''t move before its statement: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">der Ausdruck kann nicht vor seine Anweisung verschoben werden: {why}</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {why} why (it lies in a lambda).</note>
       </trans-unit>
       <trans-unit id="AssignedToStays">
         <source>what is assigned to can''t become a variable</source>
-        <target state="new">what is assigned to can''t become a variable</target>
+        <target state="translated" state-qualifier="leveraged-mt">was zugewiesen wird, kann keine Variable werden</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="SharesItsLine">
         <source>the expression can''t move before its statement: it shares its line with what comes before it, and a declaration goes on a line above</source>
-        <target state="new">the expression can''t move before its statement: it shares its line with what comes before it, and a declaration goes on a line above</target>
+        <target state="translated" state-qualifier="leveraged-mt">der Ausdruck kann nicht vor seine Anweisung verschoben werden: Er teilt seine Zeile mit dem, was davor steht, und eine Deklaration kommt in eine Zeile darüber</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="RunsFirst">
         <source>the expression can''t move before its statement: ''{earlier}'' runs first</source>
-        <target state="new">the expression can''t move before its statement: ''{earlier}'' runs first</target>
+        <target state="translated" state-qualifier="leveraged-mt">der Ausdruck kann nicht vor seine Anweisung verschoben werden: „{earlier}“ wird zuerst ausgeführt</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {earlier} the code that runs before it, as written.</note>
       </trans-unit>
       <trans-unit id="PlaceRunsFirst">
         <source>runs first</source>
-        <target state="new">runs first</target>
+        <target state="translated" state-qualifier="leveraged-mt">wird zuerst ausgeführt</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="ALambda">
         <source>a lambda</source>
-        <target state="new">a lambda</target>
+        <target state="translated" state-qualifier="leveraged-mt">einem Lambdaausdruck</target>
         <note>Where a use of a variable stands, after 'read anew in'.</note>
       </trans-unit>
       <trans-unit id="ALoop">
         <source>a loop</source>
-        <target state="new">a loop</target>
+        <target state="translated" state-qualifier="leveraged-mt">einer Schleife</target>
         <note>Where a use of a variable stands, after 'read anew in'.</note>
       </trans-unit>
       <trans-unit id="ABranch">
         <source>a branch</source>
-        <target state="new">a branch</target>
+        <target state="translated" state-qualifier="leveraged-mt">einem Zweig</target>
         <note>Where a use of a variable stands, after 'read anew in'.</note>
       </trans-unit>
       <trans-unit id="ChooseLocal">
         <source>put the caret on a local variable</source>
-        <target state="new">put the caret on a local variable</target>
+        <target state="translated" state-qualifier="leveraged-mt">setzen Sie den Cursor auf eine lokale Variable</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="OnlyLocalsInline">
         <source>only a local variable inlines</source>
-        <target state="new">only a local variable inlines</target>
+        <target state="translated" state-qualifier="leveraged-mt">nur eine lokale Variable kann inline eingefügt werden</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="NoValueToInline">
         <source>''{name}'' has no value to inline</source>
-        <target state="new">''{name}'' has no value to inline</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ hat keinen Wert zum Inline-Einfügen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable.</note>
       </trans-unit>
       <trans-unit id="AssignedAgain">
         <source>''{name}'' is assigned again</source>
-        <target state="new">''{name}'' is assigned again</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ wird erneut zugewiesen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable.</note>
       </trans-unit>
       <trans-unit id="PlaceAssigned">
         <source>assigned</source>
-        <target state="new">assigned</target>
+        <target state="translated" state-qualifier="leveraged-mt">zugewiesen</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="AssignedBeforeUse">
         <source>''{name}'', which its value reads, is assigned before a use</source>
-        <target state="new">''{name}'', which its value reads, is assigned before a use</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“, das sein Wert liest, wird vor einer Verwendung zugewiesen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} what the value reads.</note>
       </trans-unit>
       <trans-unit id="ChangedBeforeUse">
         <source>''{name}'', which its value reads, is changed before a use</source>
-        <target state="new">''{name}'', which its value reads, is changed before a use</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“, das sein Wert liest, wird vor einer Verwendung geändert</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} what the value reads.</note>
       </trans-unit>
       <trans-unit id="MayChangeBeforeUse">
         <source>what it reads may be changed before a use</source>
-        <target state="new">what it reads may be changed before a use</target>
+        <target state="translated" state-qualifier="leveraged-mt">was er liest, kann sich vor einer Verwendung ändern</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="NeverReadButCalls">
         <source>''{name}'' is never read, and its value calls</source>
-        <target state="new">''{name}'' is never read, and its value calls</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ wird nie gelesen, und sein Wert enthält einen Aufruf</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable.</note>
       </trans-unit>
       <trans-unit id="CalledTimes">
         <source>its value calls, and would be called {count, number} times</source>
-        <target state="new">its value calls, and would be called {count, number} times</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein Wert enthält einen Aufruf und würde {count, number}-mal aufgerufen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {count} how many times.</note>
       </trans-unit>
       <trans-unit id="NewEachRead">
         <source>its value makes a new one each time, and its {count, number} reads share one</source>
-        <target state="new">its value makes a new one each time, and its {count, number} reads share one</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein Wert erzeugt jedes Mal einen neuen, und seine {count, number} Lesevorgänge teilen sich einen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {count} how many reads.</note>
       </trans-unit>
       <trans-unit id="ReadAnew">
         <source>its value would be read anew in {where}, where it may give another answer</source>
-        <target state="new">its value would be read anew in {where}, where it may give another answer</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein Wert würde in {where} neu gelesen, wo er eine andere Antwort liefern kann</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {where} where (a loop).</note>
       </trans-unit>
       <trans-unit id="ReadAfterCall">
         <source>its value would be read after a call that may change what it reads</source>
-        <target state="new">its value would be read after a call that may change what it reads</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein Wert würde nach einem Aufruf gelesen, der ändern kann, was er liest</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="RunsAfterRead">
         <source>its value calls, and would run after ''{code}'' reads what it may change</source>
-        <target state="new">its value calls, and would run after ''{code}'' reads what it may change</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein Wert enthält einen Aufruf und würde ausgeführt, nachdem „{code}“ liest, was er ändern kann</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the code as written.</note>
       </trans-unit>
       <trans-unit id="PlaceCalledFirst">
         <source>called first</source>
-        <target state="new">called first</target>
+        <target state="translated" state-qualifier="leveraged-mt">zuerst aufgerufen</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="TakesRestNoMore">
         <source>the function takes the rest of its arguments, after which no parameter goes</source>
-        <target state="new">the function takes the rest of its arguments, after which no parameter goes</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Funktion nimmt die restlichen Argumente an, danach folgt kein Parameter mehr</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="OverriddenElsewhere">
         <source>{file} overrides ''{name}'', and Godot refuses an override of other parameters</source>
-        <target state="new">{file} overrides ''{name}'', and Godot refuses an override of other parameters</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} überschreibt „{name}“, und Godot lehnt eine Überschreibung mit anderen Parametern ab</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {file} the overriding script's file name, {name} the function.</note>
       </trans-unit>
       <trans-unit id="ReadAsCalled">
         <source>its value would be read as the function is called: choose an expression of constants and literals</source>
-        <target state="new">its value would be read as the function is called: choose an expression of constants and literals</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein Wert würde beim Aufruf der Funktion gelesen: Wählen Sie einen Ausdruck aus Konstanten und Literalen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="DefaultCannotRead">
         <source>it reads ''{name}'', which a default can''t</source>
-        <target state="new">it reads ''{name}'', which a default can''t</target>
+        <target state="translated" state-qualifier="leveraged-mt">es liest „{name}“, was ein Standardwert nicht kann</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} what it reads.</note>
       </trans-unit>
       <trans-unit id="DefaultReadsChanging">
         <source>it reads ''{code}'', which a default would read as the function is called</source>
-        <target state="new">it reads ''{code}'', which a default would read as the function is called</target>
+        <target state="translated" state-qualifier="leveraged-mt">es liest „{code}“, was ein Standardwert beim Aufruf der Funktion lesen würde</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the code as written.</note>
       </trans-unit>
       <trans-unit id="NewEachTimeRound">
         <source>it makes a new one each time round, and a default makes one for the call</source>
-        <target state="new">it makes a new one each time round, and a default makes one for the call</target>
+        <target state="translated" state-qualifier="leveraged-mt">es erzeugt bei jedem Durchlauf einen neuen, und ein Standardwert erzeugt einen pro Aufruf</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ParameterOrLocalAlready">
         <source>''{name}'' is already a parameter or local of the function</source>
-        <target state="new">''{name}'' is already a parameter or local of the function</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ ist bereits ein Parameter oder eine lokale Variable der Funktion</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new parameter's name.</note>
       </trans-unit>
       <trans-unit id="ReadWouldReadParameter">
         <source>''{name}'' is read in the function, and would read the parameter</source>
-        <target state="new">''{name}'' is read in the function, and would read the parameter</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ wird in der Funktion gelesen und würde den Parameter lesen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new parameter's name.</note>
       </trans-unit>
       <trans-unit id="PlaceReadsIt">
         <source>reads it</source>
-        <target state="new">reads it</target>
+        <target state="translated" state-qualifier="leveraged-mt">liest es</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="GodotsOwnAsDeclared">
         <source>''{name}'' is Godot''s own, which Godot calls as it declares it</source>
-        <target state="new">''{name}'' is Godot''s own, which Godot calls as it declares it</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ gehört zu Godot, das es so aufruft, wie es deklariert ist</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function.</note>
       </trans-unit>
       <trans-unit id="ChooseStatementsInBody">
         <source>select statements in a function''s body</source>
-        <target state="new">select statements in a function''s body</target>
+        <target state="translated" state-qualifier="leveraged-mt">wählen Sie Anweisungen im Rumpf einer Funktion aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseWholeStatements">
         <source>select whole statements</source>
-        <target state="new">select whole statements</target>
+        <target state="translated" state-qualifier="leveraged-mt">wählen Sie ganze Anweisungen aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="StatementsReturn">
         <source>the statements return</source>
-        <target state="new">the statements return</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Anweisungen kehren zurück (return)</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="PlaceReturn">
         <source>return</source>
-        <target state="new">return</target>
+        <target state="translated" state-qualifier="leveraged-mt">return</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …): a return statement.</note>
       </trans-unit>
       <trans-unit id="StatementsLeaveLoop">
         <source>the statements leave a loop around them</source>
-        <target state="new">the statements leave a loop around them</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Anweisungen verlassen eine sie umgebende Schleife</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="PlaceLoop">
         <source>loop</source>
-        <target state="new">loop</target>
+        <target state="translated" state-qualifier="leveraged-mt">Schleife</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …): a loop's break or continue.</note>
       </trans-unit>
       <trans-unit id="StatementsCallSuper">
         <source>the statements call super()</source>
-        <target state="new">the statements call super()</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Anweisungen rufen super() auf</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="StatementsSetMany">
         <source>the statements set {names}, which are read after them: one function returns one value</source>
-        <target state="new">the statements set {names}, which are read after them: one function returns one value</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Anweisungen setzen {names}, die danach gelesen werden: Eine Funktion gibt einen Wert zurück</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {names} the variables, listed.</note>
       </trans-unit>
       <trans-unit id="ChooseOwnFunction">
         <source>put the caret on a function of a script''s own class</source>
-        <target state="new">put the caret on a function of a script''s own class</target>
+        <target state="translated" state-qualifier="leveraged-mt">setzen Sie den Cursor auf eine Funktion der eigenen Klasse eines Skripts</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseAnotherScript">
         <source>choose another script</source>
-        <target state="new">choose another script</target>
+        <target state="translated" state-qualifier="leveraged-mt">wählen Sie ein anderes Skript aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="NotAScript">
         <source>{script} is not a script of the project</source>
-        <target state="new">{script} is not a script of the project</target>
+        <target state="translated" state-qualifier="leveraged-mt">{script} ist kein Skript des Projekts</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {script} the script's res:// path.</note>
       </trans-unit>
       <trans-unit id="GodotsOwnOnNode">
         <source>''{name}'' is Godot''s own, which Godot calls on the node it is declared for</source>
-        <target state="new">''{name}'' is Godot''s own, which Godot calls on the node it is declared for</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ gehört zu Godot, das es auf dem Knoten aufruft, für den es deklariert ist</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function.</note>
       </trans-unit>
       <trans-unit id="ScriptHasMember">
         <source>{script} already has a member ''{name}''</source>
-        <target state="new">{script} already has a member ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">{script} hat bereits einen Member „{name}“</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {script} the script's res:// path, {name} the name.</note>
       </trans-unit>
       <trans-unit id="ReadsSelf">
         <source>it reads self, which would be another object in its new script</source>
-        <target state="new">it reads self, which would be another object in its new script</target>
+        <target state="translated" state-qualifier="leveraged-mt">es liest self, was in seinem neuen Skript ein anderes Objekt wäre</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="PlaceReadsSelf">
         <source>reads self</source>
-        <target state="new">reads self</target>
+        <target state="translated" state-qualifier="leveraged-mt">liest self</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="ReadsLacking">
         <source>it reads ''{name}'', which {script} lacks</source>
-        <target state="new">it reads ''{name}'', which {script} lacks</target>
+        <target state="translated" state-qualifier="leveraged-mt">es liest „{name}“, das {script} fehlt</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} what it reads, {script} the script's res:// path.</note>
       </trans-unit>
       <trans-unit id="PlaceNamesOnOwn">
         <source>names it on an object of its own script</source>
-        <target state="new">names it on an object of its own script</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt es auf einem Objekt seines eigenen Skripts</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceUsesOnOwn">
         <source>uses it on an object of its own script, which {script}''s are not</source>
-        <target state="new">uses it on an object of its own script, which {script}''s are not</target>
+        <target state="translated" state-qualifier="leveraged-mt">verwendet es auf einem Objekt seines eigenen Skripts, was die von {script} nicht sind</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {script} the script's res:// path.</note>
       </trans-unit>
       <trans-unit id="PlaceCallsUnread">
         <source>calls it on an expression a move would leave unread</source>
-        <target state="new">calls it on an expression a move would leave unread</target>
+        <target state="translated" state-qualifier="leveraged-mt">ruft es auf einem Ausdruck auf, den ein Verschieben ungelesen ließe</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="MoveCannotFollow">
         <source>Move can''t follow every use ({places})</source>
-        <target state="new">Move can''t follow every use ({places})</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Verschieben“ kann nicht jeder Verwendung folgen ({places})</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {places} the uses (res://hero.gd: calls it).</note>
       </trans-unit>
       <trans-unit id="NameAlready">
         <source>''{name}'' is its name already</source>
-        <target state="new">''{name}'' is its name already</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ ist bereits sein Name</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the name.</note>
       </trans-unit>
       <trans-unit id="InnerClassDeclares">
         <source>the inner class {inner} declares a ''{name}'' too, which overrides it or it overrides</source>
-        <target state="new">the inner class {inner} declares a ''{name}'' too, which overrides it or it overrides</target>
+        <target state="translated" state-qualifier="leveraged-mt">die innere Klasse {inner} deklariert ebenfalls ein „{name}“, das es überschreibt oder das von ihm überschrieben wird</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {inner} the inner class, {name} the member.</note>
       </trans-unit>
       <trans-unit id="InnerClassHasMember">
         <source>the inner class {inner} already has a member ''{name}''</source>
-        <target state="new">the inner class {inner} already has a member ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">die innere Klasse {inner} hat bereits einen Member „{name}“</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {inner} the inner class, {name} the new name.</note>
       </trans-unit>
       <trans-unit id="DeclaresTooInFamily">
         <source>{script} declares a ''{name}'' too, in a class built on this one or that this one is built on</source>
-        <target state="new">{script} declares a ''{name}'' too, in a class built on this one or that this one is built on</target>
+        <target state="translated" state-qualifier="leveraged-mt">{script} deklariert ebenfalls ein „{name}“, in einer Klasse, die auf dieser aufbaut oder auf der diese aufbaut</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {script} the script's res:// path, {name} the new name.</note>
       </trans-unit>
       <trans-unit id="PlaceReadsWhereLocal">
         <source>reads it where a local ''{name}'' stands</source>
-        <target state="new">reads it where a local ''{name}'' stands</target>
+        <target state="translated" state-qualifier="leveraged-mt">liest es dort, wo eine lokale Variable „{name}“ steht</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {name} the local's name.</note>
       </trans-unit>
       <trans-unit id="WouldReadLocal">
         <source>''{name}'' would read the local, not the member ({places})</source>
-        <target state="new">''{name}'' would read the local, not the member ({places})</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ würde die lokale Variable lesen, nicht den Member ({places})</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new name, {places} the uses.</note>
       </trans-unit>
       <trans-unit id="RenameCannotSee">
         <source>Rename can''t see every use of ''{name}'' ({places})</source>
-        <target state="new">Rename can''t see every use of ''{name}'' ({places})</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Umbenennen“ kann nicht jede Verwendung von „{name}“ sehen ({places})</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the member, {places} the uses.</note>
       </trans-unit>
       <trans-unit id="FunctionUsesName">
         <source>the function already uses a ''{name}''</source>
-        <target state="new">the function already uses a ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Funktion verwendet bereits ein „{name}“</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the new name.</note>
       </trans-unit>
       <trans-unit id="PlaceNamesIt">
         <source>names it</source>
-        <target state="new">names it</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt es</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceTakesValue">
         <source>takes it as a value</source>
-        <target state="new">takes it as a value</target>
+        <target state="translated" state-qualifier="leveraged-mt">übernimmt es als Wert</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceCallsIt">
         <source>calls it</source>
-        <target state="new">calls it</target>
+        <target state="translated" state-qualifier="leveraged-mt">ruft es auf</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceNamesInString">
         <source>names it in a string</source>
-        <target state="new">names it in a string</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt es in einer Zeichenfolge</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceMayName">
         <source>may name it, on a value whose type is not read</source>
-        <target state="new">may name it, on a value whose type is not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt es möglicherweise, auf einem Wert, dessen Typ nicht gelesen wird</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceNamesProperty">
         <source>names a property by what it reads at run time</source>
-        <target state="new">names a property by what it reads at run time</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt eine Eigenschaft über das, was es zur Laufzeit liest</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceOnUnreadScript">
         <source>its ''{name}'' is on a value whose script is not read</source>
-        <target state="new">its ''{name}'' is on a value whose script is not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein „{name}“ liegt auf einem Wert, dessen Skript nicht gelesen wird</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {name} the member.</note>
       </trans-unit>
       <trans-unit id="PlaceNamesMethod">
         <source>names a method by what it reads at run time</source>
-        <target state="new">names a method by what it reads at run time</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt eine Methode über das, was es zur Laufzeit liest</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceNamesForGroup">
         <source>names it for the nodes of a group</source>
-        <target state="new">names it for the nodes of a group</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt es für die Knoten einer Gruppe</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceNamesSignal">
         <source>names a signal by what it reads at run time</source>
-        <target state="new">names a signal by what it reads at run time</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt ein Signal über das, was es zur Laufzeit liest</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceMayOverride">
         <source>declares a ''{name}'' too, which may override it</source>
-        <target state="new">declares a ''{name}'' too, which may override it</target>
+        <target state="translated" state-qualifier="leveraged-mt">deklariert ebenfalls ein „{name}“, das es möglicherweise überschreibt</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {name} the member.</note>
       </trans-unit>
       <trans-unit id="GodotsOwnByName">
         <source>''{name}'' is Godot''s own, which Godot calls by its name</source>
-        <target state="new">''{name}'' is Godot''s own, which Godot calls by its name</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ gehört zu Godot, das es über seinen Namen aufruft</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function.</note>
       </trans-unit>
       <trans-unit id="OverridesEngine">
         <source>''{name}'' overrides {engine}''s own</source>
-        <target state="new">''{name}'' overrides {engine}''s own</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ überschreibt das von {engine}</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function, {engine} the engine class.</note>
       </trans-unit>
       <trans-unit id="OverridesEngineCalled">
         <source>''{name}'' overrides {engine}''s own, which Godot calls by its name</source>
-        <target state="new">''{name}'' overrides {engine}''s own, which Godot calls by its name</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ überschreibt das von {engine}, das Godot über seinen Namen aufruft</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function, {engine} the engine class.</note>
       </trans-unit>
       <trans-unit id="ValueCallsNoLonger">
         <source>''{name}''''s value calls, which would no longer run: {code}</source>
-        <target state="new">''{name}''''s value calls, which would no longer run: {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">der Wert von „{name}“ enthält einen Aufruf, der nicht mehr ausgeführt würde: {code}</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable, {code} its value as written.</note>
       </trans-unit>
       <trans-unit id="PlaceRunsAsMade">
         <source>runs as its class is made</source>
-        <target state="new">runs as its class is made</target>
+        <target state="translated" state-qualifier="leveraged-mt">wird beim Erstellen seiner Klasse ausgeführt</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceDeclaresToo">
         <source>declares it too, which it overrides or that overrides it</source>
-        <target state="new">declares it too, which it overrides or that overrides it</target>
+        <target state="translated" state-qualifier="leveraged-mt">deklariert es ebenfalls, was es überschreibt oder was es überschreibt</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="StillUsed">
         <source>''{name}'' is still used ({places})</source>
-        <target state="new">''{name}'' is still used ({places})</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ wird noch verwendet ({places})</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the member, {places} the uses.</note>
       </trans-unit>
       <trans-unit id="PlaceIn">
         <source>{script}: {what}</source>
-        <target state="new">{script}: {what}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{script}: {what}</target>
         <note>A place a GDScript refactoring names, in its list; {script} the script's res:// path, {what} what is there.</note>
       </trans-unit>
       <trans-unit id="Apart">
         <source>{first}; {rest}</source>
-        <target state="new">{first}; {rest}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first}; {rest}</target>
         <note>Places one after the other; {first} the first, {rest} the rest.</note>
       </trans-unit>
       <trans-unit id="AndMore">
         <source>{first}; and {more, number} more</source>
-        <target state="new">{first}; and {more, number} more</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first}; und {more, number} weitere</target>
         <note>The first places named, and how many more there are.</note>
       </trans-unit>
       <trans-unit id="OnlyOneStatementInlines">
         <source>only a function of one statement inlines</source>
-        <target state="new">only a function of one statement inlines</target>
+        <target state="translated" state-qualifier="leveraged-mt">nur eine Funktion mit einer Anweisung kann inline eingefügt werden</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseFunction">
         <source>put the caret on a function</source>
-        <target state="new">put the caret on a function</target>
+        <target state="translated" state-qualifier="leveraged-mt">setzen Sie den Cursor auf eine Funktion</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="OnlyExpressionInlines">
         <source>only a function returning an expression, or of one call, inlines</source>
-        <target state="new">only a function returning an expression, or of one call, inlines</target>
+        <target state="translated" state-qualifier="leveraged-mt">nur eine Funktion, die einen Ausdruck zurückgibt oder aus einem Aufruf besteht, kann inline eingefügt werden</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="PlaceCallsOnOther">
         <source>calls it on another object</source>
-        <target state="new">calls it on another object</target>
+        <target state="translated" state-qualifier="leveraged-mt">ruft es auf einem anderen Objekt auf</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="UsedWhereNotInlined">
         <source>''{name}'' is used where it can''t be inlined ({places})</source>
-        <target state="new">''{name}'' is used where it can''t be inlined ({places})</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ wird dort verwendet, wo es nicht inline eingefügt werden kann ({places})</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function, {places} the uses.</note>
       </trans-unit>
       <trans-unit id="CallsNest">
         <source>its calls nest</source>
-        <target state="new">its calls nest</target>
+        <target state="translated" state-qualifier="leveraged-mt">seine Aufrufe sind verschachtelt</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="PlaceCallsInside">
         <source>calls it inside a call of it</source>
-        <target state="new">calls it inside a call of it</target>
+        <target state="translated" state-qualifier="leveraged-mt">ruft es innerhalb eines Aufrufs von ihm auf</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="ReturnsNothing">
         <source>it returns nothing, and a call reads its value</source>
-        <target state="new">it returns nothing, and a call reads its value</target>
+        <target state="translated" state-qualifier="leveraged-mt">es gibt nichts zurück, und ein Aufruf liest seinen Wert</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="PlaceReadsValue">
         <source>reads its value</source>
-        <target state="new">reads its value</target>
+        <target state="translated" state-qualifier="leveraged-mt">liest seinen Wert</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PassesNo">
         <source>a call passes no ''{name}''</source>
-        <target state="new">a call passes no ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">ein Aufruf übergibt kein „{name}“</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter.</note>
       </trans-unit>
       <trans-unit id="ReadTimes">
         <source>''{code}'' would be read {count, number} times</source>
-        <target state="new">''{code}'' would be read {count, number} times</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{code}“ würde {count, number}-mal gelesen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the argument as written, {count} how many times.</note>
       </trans-unit>
       <trans-unit id="RunsOnlyAs">
         <source>''{code}'' would run only as the function''s body says: {why}</source>
-        <target state="new">''{code}'' would run only as the function''s body says: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{code}“ würde nur ausgeführt, wie der Rumpf der Funktion es bestimmt: {why}</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the argument as written, {why} why (it lies in a lambda).</note>
       </trans-unit>
       <trans-unit id="WouldReadLocalNotMember">
         <source>''{name}'' would read the local where it is called, not the member</source>
-        <target state="new">''{name}'' would read the local where it is called, not the member</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ würde an der Aufrufstelle die lokale Variable lesen, nicht den Member</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the member.</note>
       </trans-unit>
       <trans-unit id="RunsAfterRan">
         <source>''{code}'' would run after ''{other}'', which ran after it</source>
-        <target state="new">''{code}'' would run after ''{other}'', which ran after it</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{code}“ würde nach „{other}“ ausgeführt, das danach ausgeführt wurde</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} and {other} the arguments as written.</note>
       </trans-unit>
       <trans-unit id="RunsAfterFunction">
         <source>''{code}'' would run after ''{other}'', which the function runs after it</source>
-        <target state="new">''{code}'' would run after ''{other}'', which the function runs after it</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{code}“ würde nach „{other}“ ausgeführt, das die Funktion danach ausführt</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {code} the argument as written, {other} the function's code.</note>
       </trans-unit>
       <trans-unit id="TakesRest">
         <source>the function takes the rest of its arguments</source>
-        <target state="new">the function takes the rest of its arguments</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Funktion nimmt die restlichen Argumente an</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="NoDefaultAfter">
         <source>''{name}'' has no default after a parameter with one, which GDScript refuses</source>
-        <target state="new">''{name}'' has no default after a parameter with one, which GDScript refuses</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ hat keinen Standardwert nach einem Parameter mit einem, was GDScript ablehnt</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter.</note>
       </trans-unit>
       <trans-unit id="ParametersNamedTwice">
         <source>two parameters are named ''{name}''</source>
-        <target state="new">two parameters are named ''{name}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">zwei Parameter heißen „{name}“</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the name.</note>
       </trans-unit>
       <trans-unit id="PlaceTakesValueUnfollowed">
         <source>takes it as a value, whose callers can''t be followed</source>
-        <target state="new">takes it as a value, whose callers can''t be followed</target>
+        <target state="translated" state-qualifier="leveraged-mt">übernimmt es als Wert, dessen Aufrufern nicht gefolgt werden kann</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceNamesForLater">
         <source>names it for a later call</source>
-        <target state="new">names it for a later call</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt es für einen späteren Aufruf</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="SignatureCannotFollow">
         <source>Change Signature can''t follow every use ({places})</source>
-        <target state="new">Change Signature can''t follow every use ({places})</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Signatur ändern“ kann nicht jeder Verwendung folgen ({places})</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {places} the uses.</note>
       </trans-unit>
       <trans-unit id="StillRead">
         <source>''{name}'' is still read in the function</source>
-        <target state="new">''{name}'' is still read in the function</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ wird in der Funktion noch gelesen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter taken out.</note>
       </trans-unit>
       <trans-unit id="NewParameterNeedsCall">
         <source>the new parameter ''{name}'' needs what each call passes, or a default</source>
-        <target state="new">the new parameter ''{name}'' needs what each call passes, or a default</target>
+        <target state="translated" state-qualifier="leveraged-mt">der neue Parameter „{name}“ braucht, was jeder Aufruf übergibt, oder einen Standardwert</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter.</note>
       </trans-unit>
       <trans-unit id="PassesNoLongerRuns">
         <source>passes ''{code}'', which would no longer run</source>
-        <target state="new">passes ''{code}'', which would no longer run</target>
+        <target state="translated" state-qualifier="leveraged-mt">übergibt „{code}“, was nicht mehr ausgeführt würde</target>
         <note>Why a call can't follow a change of signature, after 'a call'; {code} the argument as written.</note>
       </trans-unit>
       <trans-unit id="PassesOtherWay">
         <source>passes ''{code}'' and ''{other}'', which would run the other way round</source>
-        <target state="new">passes ''{code}'' and ''{other}'', which would run the other way round</target>
+        <target state="translated" state-qualifier="leveraged-mt">übergibt „{code}“ und „{other}“, die in umgekehrter Reihenfolge ausgeführt würden</target>
         <note>Why a call can't follow a change of signature; {code} and {other} the arguments as written.</note>
       </trans-unit>
       <trans-unit id="ChooseSignal">
         <source>put the caret on a signal</source>
-        <target state="new">put the caret on a signal</target>
+        <target state="translated" state-qualifier="leveraged-mt">setzen Sie den Cursor auf ein Signal</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="NewParameterNeedsEmit">
         <source>the new parameter ''{name}'' needs what each emit passes</source>
-        <target state="new">the new parameter ''{name}'' needs what each emit passes</target>
+        <target state="translated" state-qualifier="leveraged-mt">der neue Parameter „{name}“ braucht, was jedes emit übergibt</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the parameter.</note>
       </trans-unit>
       <trans-unit id="PlaceEmitsFewer">
         <source>emits it with fewer arguments than it declares</source>
-        <target state="new">emits it with fewer arguments than it declares</target>
+        <target state="translated" state-qualifier="leveraged-mt">sendet es mit weniger Argumenten, als es deklariert</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceConnectsUnfollowed">
         <source>connects a handler it can''t follow</source>
-        <target state="new">connects a handler it can''t follow</target>
+        <target state="translated" state-qualifier="leveraged-mt">verbindet einen Handler, dem es nicht folgen kann</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceConnectsUndeclared">
         <source>connects it to {name}, which no script it reads declares</source>
-        <target state="new">connects it to {name}, which no script it reads declares</target>
+        <target state="translated" state-qualifier="leveraged-mt">verbindet es mit {name}, das kein Skript deklariert, das es liest</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …); {name} the handler.</note>
       </trans-unit>
       <trans-unit id="HandlerTakes">
         <source>{function} takes {takes, number} parameters, but the signal gives {gives, number}</source>
-        <target state="new">{function} takes {takes, number} parameters, but the signal gives {gives, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{function} erwartet {takes, number} Parameter, aber das Signal liefert {gives, number}</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {function} the handler, {takes} and {gives} how many.</note>
       </trans-unit>
       <trans-unit id="PlaceHandlesIt">
         <source>handles it</source>
-        <target state="new">handles it</target>
+        <target state="translated" state-qualifier="leveraged-mt">behandelt es</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="HandlerCannotFollow">
         <source>its handler {function} can''t follow: {why}</source>
-        <target state="new">its handler {function} can''t follow: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein Handler {function} kann nicht folgen: {why}</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {function} the handler, {why} why.</note>
       </trans-unit>
       <trans-unit id="EditsOverlap">
         <source>its edits overlap</source>
-        <target state="new">its edits overlap</target>
+        <target state="translated" state-qualifier="leveraged-mt">seine Bearbeitungen überschneiden sich</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="PlaceEmitsInside">
         <source>emits it inside an emit of it</source>
-        <target state="new">emits it inside an emit of it</target>
+        <target state="translated" state-qualifier="leveraged-mt">sendet es innerhalb eines Sendens von ihm</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="FixAddAwait">
         <source>Add ''await''</source>
-        <target state="new">Add ''await''</target>
+        <target state="translated" state-qualifier="leveraged-mt">„await“ hinzufügen</target>
         <note>A quick fix's title: add await before a call.</note>
       </trans-unit>
       <trans-unit id="FixPrefixUnderscore">
         <source>Prefix ''{name}'' with an underscore</source>
-        <target state="new">Prefix ''{name}'' with an underscore</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ einen Unterstrich voranstellen</target>
         <note>A quick fix's title; {name} the unused name.</note>
       </trans-unit>
       <trans-unit id="FixAddType">
         <source>Add type annotation '': {type}''</source>
-        <target state="new">Add type annotation '': {type}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">Typanmerkung „: {type}“ hinzufügen</target>
         <note>A quick fix's title; {type} the type as written.</note>
       </trans-unit>
       <trans-unit id="FixAddReturn">
         <source>Add ''return {value}''</source>
-        <target state="new">Add ''return {value}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">„return {value}“ hinzufügen</target>
         <note>A quick fix's title; {value} the value returned, as written.</note>
       </trans-unit>
       <trans-unit id="FormatReadInPart">
         <source>the script is nested too deeply for Passenger to read whole</source>
-        <target state="new">the script is nested too deeply for Passenger to read whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">das Skript ist zu tief verschachtelt, als dass Passenger es ganz lesen könnte</target>
         <note>Why Reformat Code or Order Script Parts left a GDScript as it is: it is nested past what Passenger reads.</note>
       </trans-unit>
       <trans-unit id="FormatUnparsed">
         <source>the script does not parse: {why}</source>
-        <target state="new">the script does not parse: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">das Skript lässt sich nicht parsen: {why}</target>
         <note>Why Reformat Code or Order Script Parts left a GDScript as it is: Godot's parser's first error.</note>
       </trans-unit>
       <trans-unit id="FormatTokensUnread">
         <source>the script''s tokens do not read</source>
-        <target state="new">the script''s tokens do not read</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Token des Skripts lassen sich nicht lesen</target>
         <note>Why Reformat Code left a GDScript as it is: a token is an error.</note>
       </trans-unit>
       <trans-unit id="FormatWouldChange">
         <source>laying it out would change what it says ({what})</source>
-        <target state="new">laying it out would change what it says ({what})</target>
+        <target state="translated" state-qualifier="leveraged-mt">das Anordnen würde ändern, was es aussagt ({what})</target>
         <note>Why Reformat Code left a GDScript as it is: what of it the layout would change (ItsTokens, ItsComments, ItsTree).</note>
       </trans-unit>
       <trans-unit id="OrderWouldChange">
         <source>ordering it would change what it says ({what})</source>
-        <target state="new">ordering it would change what it says ({what})</target>
+        <target state="translated" state-qualifier="leveraged-mt">das Ordnen würde ändern, was es aussagt ({what})</target>
         <note>Why Order Script Parts left a GDScript as it is: what of it the new order would change (ItsMembers, ItsComments, WouldNotParse).</note>
       </trans-unit>
       <trans-unit id="ItsTokens">
         <source>its tokens</source>
-        <target state="new">its tokens</target>
+        <target state="translated" state-qualifier="leveraged-mt">seine Token</target>
         <note>What of a GDScript a layout would change (FormatWouldChange's {what}).</note>
       </trans-unit>
       <trans-unit id="ItsComments">
         <source>its comments</source>
-        <target state="new">its comments</target>
+        <target state="translated" state-qualifier="leveraged-mt">seine Kommentare</target>
         <note>What of a GDScript a layout or new order would change.</note>
       </trans-unit>
       <trans-unit id="ItsTree">
         <source>its tree</source>
-        <target state="new">its tree</target>
+        <target state="translated" state-qualifier="leveraged-mt">seinen Baum</target>
         <note>What of a GDScript a layout would change: the tree Godot's parser reads.</note>
       </trans-unit>
       <trans-unit id="ItsMembers">
         <source>its members</source>
-        <target state="new">its members</target>
+        <target state="translated" state-qualifier="leveraged-mt">seine Member</target>
         <note>What of a GDScript a new order would change: its members as written.</note>
       </trans-unit>
       <trans-unit id="TokenNoLongerReads">
         <source>a token no longer reads</source>
-        <target state="new">a token no longer reads</target>
+        <target state="translated" state-qualifier="leveraged-mt">ein Token lässt sich nicht mehr lesen</target>
         <note>What of a GDScript a layout would change: a token of it would be an error.</note>
       </trans-unit>
       <trans-unit id="WouldNotParse">
         <source>it would not parse</source>
-        <target state="new">it would not parse</target>
+        <target state="translated" state-qualifier="leveraged-mt">es ließe sich nicht parsen</target>
         <note>What of a GDScript a new order would change: it would no longer parse.</note>
       </trans-unit>
       <trans-unit id="OrderExportGroups">
         <source>its export groups hold the exports after them by place</source>
-        <target state="new">its export groups hold the exports after them by place</target>
+        <target state="translated" state-qualifier="leveraged-mt">seine Exportgruppen halten die Exporte nach ihnen anhand ihrer Position</target>
         <note>Why Order Script Parts left a GDScript as it is.</note>
       </trans-unit>
       <trans-unit id="OrderRegions">
         <source>its regions hold the members inside them by place</source>
-        <target state="new">its regions hold the members inside them by place</target>
+        <target state="translated" state-qualifier="leveraged-mt">seine Regionen halten die Member darin anhand ihrer Position</target>
         <note>Why Order Script Parts left a GDScript as it is.</note>
       </trans-unit>
       <trans-unit id="OrderSharedLine">
         <source>two of its members share a line</source>
-        <target state="new">two of its members share a line</target>
+        <target state="translated" state-qualifier="leveraged-mt">zwei seiner Member teilen sich eine Zeile</target>
         <note>Why Order Script Parts left a GDScript as it is.</note>
       </trans-unit>
       <trans-unit id="OrderBetweenMembers">
         <source>something stands between its members that belongs to none</source>
-        <target state="new">something stands between its members that belongs to none</target>
+        <target state="translated" state-qualifier="leveraged-mt">zwischen seinen Membern steht etwas, das zu keinem gehört</target>
         <note>Why Order Script Parts left a GDScript as it is.</note>
       </trans-unit>
       <trans-unit id="OrderAfterLast">
         <source>something after its last member belongs to none</source>
-        <target state="new">something after its last member belongs to none</target>
+        <target state="translated" state-qualifier="leveraged-mt">etwas nach seinem letzten Member gehört zu keinem</target>
         <note>Why Order Script Parts left a GDScript as it is.</note>
       </trans-unit>
       <trans-unit id="OrderReadsLater">
         <source>''{name}''''s value reads ''{read}'', which would come after it</source>
-        <target state="new">''{name}''''s value reads ''{read}'', which would come after it</target>
+        <target state="translated" state-qualifier="leveraged-mt">der Wert von „{name}“ liest „{read}“, das danach käme</target>
         <note>Why Order Script Parts left a GDScript as it is: a member's value reads a member the order puts after it.</note>
       </trans-unit>
       <trans-unit id="TheEnum">
         <source>the enum</source>
-        <target state="new">the enum</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Enumeration</target>
         <note>An enum with no name, as OrderReadsLater names it.</note>
       </trans-unit>
       <trans-unit id="OrderRunsBefore">
         <source>''{later}''''s value would run before ''{earlier}''''s, and one of them calls</source>
-        <target state="new">''{later}''''s value would run before ''{earlier}''''s, and one of them calls</target>
+        <target state="translated" state-qualifier="leveraged-mt">der Wert von „{later}“ würde vor dem von „{earlier}“ ausgeführt, und einer davon enthält einen Aufruf</target>
         <note>Why Order Script Parts left a GDScript as it is: two values, one of which calls, would run the other way round.</note>
       </trans-unit>
     </body>
