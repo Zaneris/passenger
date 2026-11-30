@@ -102,7 +102,7 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
         },
     };
 
-    public override string ToString() => ContainerSecrets.InSaid($"{Name} · {DatabaseKinds.Title(Kind)}");
+    public override string ToString() => ContainerSecrets.InSaid($"{Name} · {DatabaseKinds.Title(Kind).Shown}");
 }
 
 /// <summary>How a connection holds what runs on it: any change, none (every statement or edit that would change data or

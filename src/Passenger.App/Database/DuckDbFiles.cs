@@ -8,6 +8,7 @@ namespace Passenger.App.Database;
 public static class DuckDbFiles
 {
     /// <summary>The schema the folder's files are listed under, a name no DuckDB catalog gives its own.</summary>
+    [VerbatimWords("a name: the schema's, and the connection's that reads the files, which agents' tools name too")]
     public const string Schema = "Folder files";
 
     /// <summary>The most files listed, the nearest first.</summary>

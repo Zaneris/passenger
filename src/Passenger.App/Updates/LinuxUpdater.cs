@@ -261,6 +261,7 @@ public sealed partial class LinuxUpdater : InPlaceUpdater
     /// <summary>The command that installs a release's archive kept here for everyone, as a person types it: install.sh
     /// checks the archive against <paramref name="sha256"/> before it installs anything, and keeps the release it replaces
     /// for the new one's start to remove.</summary>
+    [VerbatimWords("a command line, as a shell takes it")]
     public string Command(string archive, string sha256) =>
         $"sudo {ShellWords.Quoted(Path.Combine(Folder, "install.sh"), ShellKind.Posix)} --system --archive {ShellWords.Quoted(archive, ShellKind.Posix)} --sha256 {sha256} --keep-replaced";
 

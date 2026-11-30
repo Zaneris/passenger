@@ -278,6 +278,7 @@ public sealed class PushDialog : IdeWindow
     }
 
     /// <summary>The plan in git's own words.</summary>
+    [VerbatimWords("git's command line, as a shell takes it")]
     private static string GitSaid(PushPlan plan) =>
         $"git push{(plan.Track ? " -u" : string.Empty)} {plan.Remote} {(plan.RemoteBranch == plan.Branch ? plan.Branch : $"{plan.Branch}:{plan.RemoteBranch}")}";
 

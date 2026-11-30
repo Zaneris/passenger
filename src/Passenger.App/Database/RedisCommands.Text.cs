@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Passenger.Core;
 
 namespace Passenger.App.Database;
 
@@ -10,54 +11,54 @@ namespace Passenger.App.Database;
 public static class RedisCommands
 {
     /// <summary>A command: its arguments as redis-cli's help writes them, what it does, and what it does to the database.</summary>
-    public readonly record struct Command(string Name, string Arguments, string Said, SqlEffect Effect);
+    public readonly record struct Command(string Name, [VerbatimWords("a command's arguments as redis-cli's help writes them")] string Arguments, Words Said, SqlEffect Effect);
 
-    /// <summary>The commands completion offers, the database's own words for each.</summary>
+    /// <summary>The commands completion offers, each with what it does.</summary>
     public static readonly IReadOnlyList<Command> Known =
     [
-        new("GET", "key", "a string's value", SqlEffect.Reads),
-        new("SET", "key value [EX seconds]", "sets a string", SqlEffect.ChangesData),
-        new("MGET", "key [key ...]", "strings' values", SqlEffect.Reads),
-        new("INCR", "key", "adds one to a number", SqlEffect.ChangesData),
-        new("DEL", "key [key ...]", "deletes keys", SqlEffect.ChangesData),
-        new("EXISTS", "key [key ...]", "how many of the keys exist", SqlEffect.Reads),
-        new("TYPE", "key", "a key's type", SqlEffect.Reads),
-        new("TTL", "key", "a key's time to live in seconds", SqlEffect.Reads),
-        new("EXPIRE", "key seconds", "sets a key's time to live", SqlEffect.ChangesData),
-        new("PERSIST", "key", "takes a key's time to live away", SqlEffect.ChangesData),
-        new("RENAME", "key newkey", "renames a key", SqlEffect.ChangesData),
-        new("SCAN", "cursor [MATCH pattern] [COUNT count] [TYPE type]", "keys a page at a time", SqlEffect.Reads),
-        new("KEYS", "pattern", "every key a pattern takes", SqlEffect.Reads),
-        new("DBSIZE", string.Empty, "how many keys the database holds", SqlEffect.Reads),
-        new("HGET", "key field", "a hash's field", SqlEffect.Reads),
-        new("HGETALL", "key", "a hash's fields and values", SqlEffect.Reads),
-        new("HSET", "key field value [field value ...]", "sets a hash's fields", SqlEffect.ChangesData),
-        new("HDEL", "key field [field ...]", "deletes a hash's fields", SqlEffect.ChangesData),
-        new("HKEYS", "key", "a hash's fields", SqlEffect.Reads),
-        new("HLEN", "key", "how many fields a hash holds", SqlEffect.Reads),
-        new("LRANGE", "key start stop", "a list's items", SqlEffect.Reads),
-        new("LPUSH", "key element [element ...]", "puts items at a list's head", SqlEffect.ChangesData),
-        new("RPUSH", "key element [element ...]", "puts items at a list's tail", SqlEffect.ChangesData),
-        new("LPOP", "key", "takes a list's first item", SqlEffect.ChangesData),
-        new("LSET", "key index element", "sets a list's item", SqlEffect.ChangesData),
-        new("LLEN", "key", "how many items a list holds", SqlEffect.Reads),
-        new("SMEMBERS", "key", "a set's members", SqlEffect.Reads),
-        new("SADD", "key member [member ...]", "adds a set's members", SqlEffect.ChangesData),
-        new("SREM", "key member [member ...]", "removes a set's members", SqlEffect.ChangesData),
-        new("SISMEMBER", "key member", "whether a set holds a member", SqlEffect.Reads),
-        new("SCARD", "key", "how many members a set holds", SqlEffect.Reads),
-        new("ZRANGE", "key start stop [WITHSCORES]", "a sorted set's members", SqlEffect.Reads),
-        new("ZADD", "key score member [score member ...]", "adds a sorted set's members", SqlEffect.ChangesData),
-        new("ZREM", "key member [member ...]", "removes a sorted set's members", SqlEffect.ChangesData),
-        new("ZSCORE", "key member", "a sorted set's member's score", SqlEffect.Reads),
-        new("ZCARD", "key", "how many members a sorted set holds", SqlEffect.Reads),
-        new("XADD", "key * field value [field value ...]", "adds a stream's entry", SqlEffect.ChangesData),
-        new("XRANGE", "key start end [COUNT count]", "a stream's entries", SqlEffect.Reads),
-        new("XLEN", "key", "how many entries a stream holds", SqlEffect.Reads),
-        new("XDEL", "key id [id ...]", "deletes a stream's entries", SqlEffect.ChangesData),
-        new("INFO", "[section]", "the server's state", SqlEffect.Reads),
-        new("PING", string.Empty, "whether the server answers", SqlEffect.Reads),
-        new("FLUSHDB", string.Empty, "deletes every key of the database", SqlEffect.ChangesSchema),
+        new("GET", "key", DatabaseWords.RedisGet, SqlEffect.Reads),
+        new("SET", "key value [EX seconds]", DatabaseWords.RedisSet, SqlEffect.ChangesData),
+        new("MGET", "key [key ...]", DatabaseWords.RedisMget, SqlEffect.Reads),
+        new("INCR", "key", DatabaseWords.RedisIncr, SqlEffect.ChangesData),
+        new("DEL", "key [key ...]", DatabaseWords.RedisDel, SqlEffect.ChangesData),
+        new("EXISTS", "key [key ...]", DatabaseWords.RedisExists, SqlEffect.Reads),
+        new("TYPE", "key", DatabaseWords.RedisType, SqlEffect.Reads),
+        new("TTL", "key", DatabaseWords.RedisTtl, SqlEffect.Reads),
+        new("EXPIRE", "key seconds", DatabaseWords.RedisExpire, SqlEffect.ChangesData),
+        new("PERSIST", "key", DatabaseWords.RedisPersist, SqlEffect.ChangesData),
+        new("RENAME", "key newkey", DatabaseWords.RedisRename, SqlEffect.ChangesData),
+        new("SCAN", "cursor [MATCH pattern] [COUNT count] [TYPE type]", DatabaseWords.RedisScan, SqlEffect.Reads),
+        new("KEYS", "pattern", DatabaseWords.RedisKeys, SqlEffect.Reads),
+        new("DBSIZE", string.Empty, DatabaseWords.RedisDbsize, SqlEffect.Reads),
+        new("HGET", "key field", DatabaseWords.RedisHget, SqlEffect.Reads),
+        new("HGETALL", "key", DatabaseWords.RedisHgetall, SqlEffect.Reads),
+        new("HSET", "key field value [field value ...]", DatabaseWords.RedisHset, SqlEffect.ChangesData),
+        new("HDEL", "key field [field ...]", DatabaseWords.RedisHdel, SqlEffect.ChangesData),
+        new("HKEYS", "key", DatabaseWords.RedisHkeys, SqlEffect.Reads),
+        new("HLEN", "key", DatabaseWords.RedisHlen, SqlEffect.Reads),
+        new("LRANGE", "key start stop", DatabaseWords.RedisLrange, SqlEffect.Reads),
+        new("LPUSH", "key element [element ...]", DatabaseWords.RedisLpush, SqlEffect.ChangesData),
+        new("RPUSH", "key element [element ...]", DatabaseWords.RedisRpush, SqlEffect.ChangesData),
+        new("LPOP", "key", DatabaseWords.RedisLpop, SqlEffect.ChangesData),
+        new("LSET", "key index element", DatabaseWords.RedisLset, SqlEffect.ChangesData),
+        new("LLEN", "key", DatabaseWords.RedisLlen, SqlEffect.Reads),
+        new("SMEMBERS", "key", DatabaseWords.RedisSmembers, SqlEffect.Reads),
+        new("SADD", "key member [member ...]", DatabaseWords.RedisSadd, SqlEffect.ChangesData),
+        new("SREM", "key member [member ...]", DatabaseWords.RedisSrem, SqlEffect.ChangesData),
+        new("SISMEMBER", "key member", DatabaseWords.RedisSismember, SqlEffect.Reads),
+        new("SCARD", "key", DatabaseWords.RedisScard, SqlEffect.Reads),
+        new("ZRANGE", "key start stop [WITHSCORES]", DatabaseWords.RedisZrange, SqlEffect.Reads),
+        new("ZADD", "key score member [score member ...]", DatabaseWords.RedisZadd, SqlEffect.ChangesData),
+        new("ZREM", "key member [member ...]", DatabaseWords.RedisZrem, SqlEffect.ChangesData),
+        new("ZSCORE", "key member", DatabaseWords.RedisZscore, SqlEffect.Reads),
+        new("ZCARD", "key", DatabaseWords.RedisZcard, SqlEffect.Reads),
+        new("XADD", "key * field value [field value ...]", DatabaseWords.RedisXadd, SqlEffect.ChangesData),
+        new("XRANGE", "key start end [COUNT count]", DatabaseWords.RedisXrange, SqlEffect.Reads),
+        new("XLEN", "key", DatabaseWords.RedisXlen, SqlEffect.Reads),
+        new("XDEL", "key id [id ...]", DatabaseWords.RedisXdel, SqlEffect.ChangesData),
+        new("INFO", "[section]", DatabaseWords.RedisInfo, SqlEffect.Reads),
+        new("PING", string.Empty, DatabaseWords.RedisPing, SqlEffect.Reads),
+        new("FLUSHDB", string.Empty, DatabaseWords.RedisFlushdb, SqlEffect.ChangesSchema),
     ];
 
     /// <summary>The commands beyond <see cref="Known"/> that only read.</summary>

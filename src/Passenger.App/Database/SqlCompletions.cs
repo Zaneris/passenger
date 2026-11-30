@@ -28,7 +28,7 @@ public static class SqlCompletions
         Keyword,
     }
 
-    public readonly record struct Candidate(string Label, string Insert, Kind Kind, Words Detail);
+    public readonly record struct Candidate([VerbatimWords("a name or keyword of the database's language, as a console writes it")] string Label, string Insert, Kind Kind, Words Detail);
 
     private static readonly string[] Common =
     [

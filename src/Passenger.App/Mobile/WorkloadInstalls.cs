@@ -36,9 +36,14 @@ public static class WorkloadInstalls
     /// <summary>dotnet workload install of <paramref name="ids"/> as an administrator runs it for the .NET in
     /// <paramref name="root"/>: through sudo, naming that .NET's dotnet by its path, as sudo's own PATH may find another;
     /// on Windows as written, in a terminal run as administrator, whose PowerShell and cmd quote a path apart.</summary>
+    [VerbatimWords("a command line, as a shell takes it")]
     public static string AsAdministrator(string root, IReadOnlyList<string> ids) => OperatingSystem.IsWindows()
-        ? $"dotnet workload install {string.Join(' ', ids)}"
+        ? Command(ids)
         : $"sudo {ShellWords.Quoted(Path.Combine(root, Dotnet.HostName), ShellKind.Posix)} workload install {string.Join(' ', ids)}";
+
+    /// <summary>dotnet workload install of <paramref name="ids"/> as a person types it.</summary>
+    [VerbatimWords("a command line, as a shell takes it")]
+    public static string Command(IEnumerable<string> ids) => $"dotnet workload install {string.Join(' ', ids)}";
 }
 
 /// <summary>What a test's workload install takes in place of the .NET it installs into: that .NET's folder, which is

@@ -62,7 +62,7 @@ public static class OwnTemplates
     /// Made on Windows alone, where it runs.</summary>
     public static ProjectTemplate WinUIApp(IReadOnlyList<string> frameworks, string? framework)
     {
-        TemplateOption packaging = new(Packaging, Packaging, "Packaging", "How Windows runs the app", TemplateOptionKind.Choice, Packaged,
+        TemplateOption packaging = new(Packaging, Packaging, "Packaging", TemplateWords.WinUIPackagingDescription, TemplateOptionKind.Choice, Packaged,
             [new(Packaged, "Packaged (MSIX)", "Registered from its build as a development package and started by Windows, as a Store app is"),
                 new("None", "Unpackaged", "Run as a plain program, the Windows App SDK carried in its output")], Inverted: false, Required: false, EnabledWhen: null)
         {

@@ -11,6 +11,7 @@ namespace Passenger.App.Mcp;
 /// real path (inside the app bundle on macOS) with --mcp-attach, and Claude Desktop's with the folder to work in after
 /// it, since it starts its servers in no folder. The commands run in a terminal are written for the shell they are run
 /// in (<see cref="Shell"/>).</summary>
+[VerbatimWords("command lines and configuration files, as each agent and shell reads them")]
 public sealed record AgentSetup(string Executable, string? Folder, ShellKind Shell)
 {
     /// <summary>What Claude Desktop's configuration names when no folder is open: the person's to fill in.</summary>

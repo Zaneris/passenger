@@ -313,6 +313,7 @@ public sealed class WorktreeDialog : IdeWindow
     }
 
     /// <summary>The plan in git's own words, a folder beside the main working tree named from it.</summary>
+    [VerbatimWords("git's command line, as a shell takes it")]
     private string GitSaid(WorktreePlan plan)
     {
         string place = IsBeside(plan.Folder) ? $"../{Path.GetFileName(plan.Folder)}" : plan.Folder;

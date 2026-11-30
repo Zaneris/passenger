@@ -32,7 +32,7 @@ public sealed partial class PassengerTools
         string[] names = [.. DatabaseController.NamesApart(sources).Select(n => n.English)];
         if (connection is null)
         {
-            return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), DatabaseKinds.Title(s.Kind), Masked(s.Database),
+            return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), DatabaseKinds.Title(s.Kind).English, Masked(s.Database),
                 s.Found ?? "made by hand", s.Mark == DatabaseMark.None ? null : s.Mark.ToString()))]);
         }
         int chosen = Array.IndexOf(names, connection) is >= 0 and int exact ? exact : Array.FindIndex(names, n => n.Equals(connection, StringComparison.OrdinalIgnoreCase));
