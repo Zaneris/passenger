@@ -4,87 +4,87 @@
     <body>
       <trans-unit id="CaretOnValue">
         <source>Put the caret on a property's value to extract it to a resource</source>
-        <target state="new">Put the caret on a property's value to extract it to a resource</target>
+        <target state="translated" state-qualifier="leveraged-mt">Posizionare il cursore sul valore di una proprietà per estrarlo in una risorsa</target>
         <note>Why Extract Resource does nothing: the caret is on no attribute's value.</note>
       </trans-unit>
       <trans-unit id="NoValue">
         <source>''{attribute}'' has no value to extract</source>
-        <target state="new">''{attribute}'' has no value to extract</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{attribute}» non ha alcun valore da estrarre</target>
         <note>Why Extract Resource does nothing: {attribute} is the attribute's name, whose value is empty.</note>
       </trans-unit>
       <trans-unit id="MarkupExtensionNoValue">
         <source>A markup extension is not a value to extract to a resource</source>
-        <target state="new">A markup extension is not a value to extract to a resource</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un’estensione di markup non è un valore da estrarre in una risorsa</target>
         <note>Why Extract Resource does nothing: the value is a markup extension ({Binding …}).</note>
       </trans-unit>
       <trans-unit id="NoPropertyForResource">
         <source>''{attribute}'' sets no property whose value a resource can hold</source>
-        <target state="new">''{attribute}'' sets no property whose value a resource can hold</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{attribute}» non imposta alcuna proprietà il cui valore possa essere contenuto in una risorsa</target>
         <note>Why Extract Resource does nothing: {attribute} is the attribute's name.</note>
       </trans-unit>
       <trans-unit id="NotWritableAsResource">
         <source>A {type} value cannot be written as a resource here</source>
-        <target state="new">A {type} value cannot be written as a resource here</target>
+        <target state="translated" state-qualifier="leveraged-mt">Qui non è possibile scrivere un valore {type} come risorsa</target>
         <note>Why Extract Resource does nothing: {type} is the property's type (Thickness).</note>
       </trans-unit>
       <trans-unit id="ResourceNameEmpty">
         <source>Resource name is empty</source>
-        <target state="new">Resource name is empty</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il nome della risorsa è vuoto</target>
         <note>Why Extract Resource cannot go on: its name field is empty.</note>
       </trans-unit>
       <trans-unit id="NotResourceName">
         <source>''{key}'' is not a valid resource name</source>
-        <target state="new">''{key}'' is not a valid resource name</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{key}» non è un nome di risorsa valido</target>
         <note>Why Extract Resource cannot go on: {key} is the name typed, which XAML cannot write as a key.</note>
       </trans-unit>
       <trans-unit id="ResourceNameTaken">
         <source>Resource with the same name already exists</source>
-        <target state="new">Resource with the same name already exists</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esiste già una risorsa con lo stesso nome</target>
         <note>Why Extract Resource cannot go on: a resource the file reaches has the key typed.</note>
       </trans-unit>
       <trans-unit id="NamesCodeBehindClass">
         <source>''{name}'' names the code-behind's class itself</source>
-        <target state="new">''{name}'' names the code-behind's class itself</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{name}» è il nome della classe del code-behind stessa</target>
         <note>Why an element cannot be renamed so: {name} is the new name, the class's own.</note>
       </trans-unit>
       <trans-unit id="NamesMemberAlready">
         <source>''{name}'' names {kind, select, property {a property} field {a field} method {a method} event {an event} other {a constructor}} of {type} already</source>
-        <target state="new">''{name}'' names {kind, select, property {a property} field {a field} method {a method} event {an event} other {a constructor}} of {type} already</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{name}» è già il nome di {kind, select, property {una proprietà} field {un campo} method {un metodo} event {un evento} other {un costruttore}} di {type}</target>
         <note>Why an element cannot be renamed so: {name} is the new name, which a member of the code-behind's class {type} has; {kind} is that member's kind.</note>
       </trans-unit>
       <trans-unit id="ToolkitMakesNoProperty">
         <source>the MVVM Toolkit would make no property of ''{name}'' for the {part} {file} uses on line {line}</source>
-        <target state="new">the MVVM Toolkit would make no property of ''{name}'' for the {part} {file} uses on line {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’MVVM Toolkit non creerebbe alcuna proprietà da «{name}» per {part} usato da {file} alla riga {line}</target>
         <note>Why a C# symbol's rename was not made, as a clause after it: {name} is the new name, {part} the name a XAML file {file} uses on line {line}, which the MVVM Toolkit makes from the field renamed.</note>
       </trans-unit>
       <trans-unit id="NamesAnotherMember">
         <source>''{name}'' names another {kind, select, property {property} field {field} method {method} event {event} other {constructor}} of {type}, which {file} would then use on line {line}</source>
-        <target state="new">''{name}'' names another {kind, select, property {property} field {field} method {method} event {event} other {constructor}} of {type}, which {file} would then use on line {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{name}» è il nome di {kind, select, property {un’altra proprietà} field {un altro campo} method {un altro metodo} event {un altro evento} other {un altro costruttore}} di {type}, che {file} userebbe poi alla riga {line}</target>
         <note>Why a C# symbol's rename was not made, as a clause after it: {name} is what a XAML file {file} would then write on line {line}, the name of another member of {type}; {kind} is that member's kind.</note>
       </trans-unit>
       <trans-unit id="TooDeepToChange">
         <source>{file} is nested too deeply for Passenger to read whole</source>
-        <target state="new">{file} is nested too deeply for Passenger to read whole</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} è annidato troppo in profondità perché Passenger lo legga per intero</target>
         <note>Why a XAML file's uses are not changed: {file} is its name, nested past what Passenger reads.</note>
       </trans-unit>
       <trans-unit id="CaretOnElement">
         <source>Put the caret on an element to extract its properties to a style</source>
-        <target state="new">Put the caret on an element to extract its properties to a style</target>
+        <target state="translated" state-qualifier="leveraged-mt">Posizionare il cursore su un elemento per estrarne le proprietà in uno stile</target>
         <note>Why Extract Style does nothing: the caret is on no element below the root.</note>
       </trans-unit>
       <trans-unit id="NoPropertyForStyle">
         <source>''{element}'' sets no property a style can set</source>
-        <target state="new">''{element}'' sets no property a style can set</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{element}» non imposta alcuna proprietà che uno stile possa impostare</target>
         <note>Why Extract Style does nothing: {element} is the element's name.</note>
       </trans-unit>
       <trans-unit id="StyleNameEmpty">
         <source>Style name is empty</source>
-        <target state="new">Style name is empty</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il nome dello stile è vuoto</target>
         <note>Why Extract Style cannot go on: its name field is empty.</note>
       </trans-unit>
       <trans-unit id="NotSelectorClass">
         <source>''{name}'' is not a class a selector can name</source>
-        <target state="new">''{name}'' is not a class a selector can name</target>
+        <target state="translated" state-qualifier="leveraged-mt">«{name}» non è una classe che un selettore possa indicare</target>
         <note>Why Extract Style cannot go on: {name} is the class typed for an Avalonia style.</note>
       </trans-unit>
     </body>
