@@ -26,7 +26,7 @@ public sealed class DebuggerRulesTests
             .Where(field => field.IsLiteral && field.FieldType == typeof(string)).Select(field => (string)field.GetRawConstantValue()!)];
         List<string> found = Written(["src"], "src/Passenger.Dap/DapNames.cs", node => node switch
         {
-            LiteralExpressionSyntax plain when plain.IsKind(SyntaxKind.StringLiteralExpression) && names.Contains(plain.Token.ValueText) && !XmlName(plain) && !LanguagesName(plain) => plain.Token.ValueText,
+            LiteralExpressionSyntax plain when plain.IsKind(SyntaxKind.StringLiteralExpression) && names.Contains(plain.Token.ValueText) && !XmlName(plain) && !LanguagesName(plain) && !PagesName(plain) => plain.Token.ValueText,
             // A name numbered after its row's ($ReturnValue1 on), made by a hole after the name.
             InterpolatedStringExpressionSyntax { Contents: [InterpolatedStringTextSyntax text, InterpolationSyntax, ..] } when names.Contains(text.TextToken.ValueText) =>
                 text.TextToken.ValueText + "{}",
@@ -41,6 +41,10 @@ public sealed class DebuggerRulesTests
             && list.Arguments.IndexOf(argument) == 1
             && list.Parent is ImplicitObjectCreationExpressionSyntax { Parent: EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Type: IdentifierNameSyntax { Identifier.ValueText: "Language" } } } } }
             && literal.Ancestors().OfType<ClassDeclarationSyntax>().Any(type => type.Identifier.ValueText == "Language");
+
+        // A Settings page's name as the dialog declares it (SqlCodeStylePage's "SQL"), the page's own word, never a row's.
+        static bool PagesName(LiteralExpressionSyntax literal) => literal.Parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: FieldDeclarationSyntax field } } }
+            && field.Modifiers.Any(SyntaxKind.ConstKeyword) && field.Parent is ClassDeclarationSyntax { Identifier.ValueText: "SettingsDialog" };
 
         // An element's or attribute's name in an XML namespace (ns + "Results"), another format's word, never a row's.
         static bool XmlName(LiteralExpressionSyntax literal) => literal.Parent is BinaryExpressionSyntax join && join.IsKind(SyntaxKind.AddExpression) && join.Right == literal
