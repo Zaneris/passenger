@@ -437,9 +437,10 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
 
 /// <summary>A text of parts with <paramref name="separator"/> between each (XAML's attribute groups), edited a part to a line
 /// in a box of several lines <paramref name="height"/> high, where a line longer than the box scrolls into view rather than
-/// being cut at its edge; kept with a space after each separator.</summary>
-public sealed class LinesSetting(Func<AppSettings, string> get, Func<AppSettings, string, AppSettings> set, char separator, double height, SettingRow row)
-    : Setting(row)
+/// being cut at its edge; kept with a space after each separator. A text <paramref name="refused"/> says why it will not
+/// do is refused.</summary>
+public sealed class LinesSetting(Func<AppSettings, string> get, Func<AppSettings, string, AppSettings> set, char separator, double height, SettingRow row,
+    Func<AppSettings, string?>? refused = null) : Setting(row)
 {
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
@@ -455,6 +456,11 @@ public sealed class LinesSetting(Func<AppSettings, string> get, Func<AppSettings
     public override AppSettings Clamp(AppSettings settings) => settings;
 
     public override AppSettings Other(AppSettings settings) => set(settings, $"{get(settings)}{separator} other");
+
+    /// <summary>Why the text the settings come to with it changed is refused (<paramref name="refused"/>), naming the
+    /// setting; null where it is left as it was or allowed.</summary>
+    public override string? Refused(AppSettings was, AppSettings now) =>
+        refused is not null && get(now) != get(was) && refused(now) is { } why ? $"{Row!.Label.English} ({SettingsDialog.PlaceOfPage(Row.Page)}) {why}" : null;
 
     private const StringSplitOptions Split = StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries;
 

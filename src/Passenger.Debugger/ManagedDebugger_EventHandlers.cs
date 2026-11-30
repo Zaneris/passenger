@@ -224,6 +224,11 @@ public partial class ManagedDebugger
             {
                 throw new DebuggerException(DebuggerWords.ModuleMetadataUnread);
             }
+            // A PDB a symbol server gave an earlier session is read as the library loads, so a breakpoint in its source binds.
+            if (!emitted && !metadataReader.HasSymbols)
+            {
+                LoadServedSymbols(metadataReader, Path.GetFileNameWithoutExtension(moduleName));
+            }
 
             _logger?.Invoke(metadataReader.HasSymbols ? $"  Symbols loaded for {moduleName}" : $"  No symbols found for {moduleName}");
         }

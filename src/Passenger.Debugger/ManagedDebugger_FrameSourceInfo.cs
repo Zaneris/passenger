@@ -14,8 +14,9 @@ public class DecompiledSourceInfo
 }
 public record struct AssemblyPathAndMvid(string AssemblyPath, Guid Mvid);
 
-/// <summary>An assembly to decompile symbols for: read under the engine's lock, decompiled off it.</summary>
-public sealed record SymbolsWanted(string AssemblyPath, string Name, Guid Mvid, IReadOnlyList<string> References);
+/// <summary>An assembly to make symbols for, its PDB fetched from a symbol server by its key where one is allowed, else
+/// decompiled: read under the engine's lock, made off it.</summary>
+public sealed record SymbolsWanted(string AssemblyPath, string Name, Guid Mvid, IReadOnlyList<string> References, Core.SymbolKey? Key);
 
 public partial class ManagedDebugger
 {
@@ -35,7 +36,7 @@ public partial class ManagedDebugger
         }
         if (decompiled)
         {
-            LoadDecompiledSymbols(module);
+            LoadKeptSymbols(module);
         }
 
         if (module.MetadataReader.HasSymbols && StoppedShortAt(frame) is { } placed)
@@ -105,10 +106,10 @@ public partial class ManagedDebugger
         };
     }
 
-    /// <summary>A module with no symbols of its own given its decompiled ones from the cache, read once; false while the cache
-    /// has none, which only <see cref="DecompileAsync"/> makes, off the engine's lock. One that does not load is deleted, to be
-    /// made again once.</summary>
-    private bool LoadDecompiledSymbols(ModuleInfo module)
+    /// <summary>A module with no symbols of its own given those the cache has, read once: a symbol server's first, else its
+    /// decompiled ones; false while the cache has none, which only <see cref="MakeSymbolsAsync"/> makes, off the engine's
+    /// lock. One that does not load is deleted, to be made again once.</summary>
+    private bool LoadKeptSymbols(ModuleInfo module)
     {
         if (module.SymbolsFromDecompiled)
         {
@@ -116,9 +117,14 @@ public partial class ManagedDebugger
         }
         if (_symbols is null || module.IsDynamic || module.MetadataReader.HasSymbols)
         {
-            return false;
+            return module.MetadataReader.HasSymbols;
         }
         string name = Path.GetFileNameWithoutExtension(module.ModuleName);
+        if (LoadServedSymbols(module.MetadataReader, name))
+        {
+            OnModuleChanged?.Invoke(Described(module));
+            return true;
+        }
         if (_symbols.Find(name, module.MetadataReader.Mvid) is not { } pdb)
         {
             return false;
@@ -134,13 +140,30 @@ public partial class ManagedDebugger
         return false;
     }
 
-    /// <summary>What a module needs decompiled before its frames can show source: null when it has symbols (its own, or
-    /// decompiled ones the cache has), when it cannot be decompiled, or when this session has decompiled it already (once
-    /// is enough: a second that would not load either leaves it without source). Under the engine's lock.</summary>
+    /// <summary>The PDB a symbol server gave of a module with no symbols of its own, where the cache has it, read into its
+    /// reader; false where it has none, or one that does not load, which is deleted.</summary>
+    private bool LoadServedSymbols(ModuleMetadataReader reader, string name)
+    {
+        if (_symbols?.FindServed(name, reader.Mvid) is not { } served)
+        {
+            return false;
+        }
+        if (reader.TryLoadSymbols(served))
+        {
+            return true;
+        }
+        _logger?.Invoke($"{served}, a symbol server's, did not load: deleted, to be fetched again");
+        _symbols.Discard(served);
+        return false;
+    }
+
+    /// <summary>What a module needs made before its frames can show source: null when it has symbols (its own, or those the
+    /// cache has), when it cannot be decompiled, or when this session has made them already (once is enough: a second that
+    /// would not load either leaves it without source). Under the engine's lock.</summary>
     private SymbolsWanted? WantedFor(ModuleInfo module)
     {
         if (_symbols is null || module.IsDynamic || module.MetadataReader.HasSymbols || string.IsNullOrEmpty(module.ModulePath)
-            || LoadDecompiledSymbols(module) || !File.Exists(module.ModulePath))
+            || LoadKeptSymbols(module) || !File.Exists(module.ModulePath))
         {
             return null;
         }
@@ -153,27 +176,35 @@ public partial class ManagedDebugger
             }
         }
         List<string> references = [.. _modules.Values.Select(m => m.ModulePath).Where(path => !string.IsNullOrEmpty(path))];
-        return new SymbolsWanted(module.ModulePath, Path.GetFileNameWithoutExtension(module.ModuleName), mvid, references);
+        return new SymbolsWanted(module.ModulePath, Path.GetFileNameWithoutExtension(module.ModuleName), mvid, references,
+            _symbolServers.Count > 0 ? module.MetadataReader.PdbKey : null);
     }
 
-    /// <summary>Decompiles an assembly's symbols into the cache, never under the engine's lock (CoreLib's takes many seconds,
-    /// and a disconnect meanwhile must be answered): one decompile per assembly a session, whoever asks, given up as the
-    /// session ends. True when the cache has them.</summary>
-    public Task<bool> DecompileAsync(SymbolsWanted wanted)
+    /// <summary>Makes an assembly's symbols into the cache, never under the engine's lock (CoreLib's decompile takes many
+    /// seconds, and a disconnect meanwhile must be answered): its PDB fetched from the symbol servers the session allows,
+    /// else decompiled; once per assembly a session, whoever asks, given up as the session ends. True when the cache has
+    /// them.</summary>
+    public Task<bool> MakeSymbolsAsync(SymbolsWanted wanted)
     {
         lock (_decompiling)
         {
             if (!_decompiling.TryGetValue(wanted.Mvid, out Task<bool>? decompiling))
             {
-                decompiling = DecompileOffTheLockAsync(wanted);
+                decompiling = MakeSymbolsOffTheLockAsync(wanted);
                 _decompiling[wanted.Mvid] = decompiling;
             }
             return decompiling;
         }
     }
 
-    private async Task<bool> DecompileOffTheLockAsync(SymbolsWanted wanted)
+    private async Task<bool> MakeSymbolsOffTheLockAsync(SymbolsWanted wanted)
     {
+        if (wanted.Key is { } key && _symbolServers.Count > 0
+            && await ProgressingAsync(DebuggerWords.FetchingSymbols(wanted.Name), () => _symbols!.FetchAsync(_symbolServers, key, wanted.Name, wanted.Mvid, _ending.Token))
+                .ConfigureAwait(false))
+        {
+            return true;
+        }
         _logger?.Invoke($"Decompiling {wanted.Name} ({wanted.Mvid}) for its symbols, off the engine's lock");
         long began = Stopwatch.GetTimestamp();
         bool made = await ProgressingAsync(DebuggerWords.Decompiling(wanted.Name),

@@ -36,6 +36,23 @@ public partial class ModuleMetadataReader : IDisposable
     /// <summary>What <see cref="SymbolsFrom"/> says of symbols embedded in the assembly.</summary>
     public const string Embedded = "embedded in the assembly";
 
+    /// <summary>The portable PDB the assembly names, as a symbol server keeps it; null for one naming none, or read from
+    /// metadata alone.</summary>
+    internal Core.SymbolKey? PdbKey
+    {
+        get
+        {
+            try
+            {
+                return _peReader is null ? null : Core.SymbolKey.Of(_peReader);
+            }
+            catch (Exception error) when (Failures.OfReading(error))
+            {
+                return null;
+            }
+        }
+    }
+
     /// <summary>The pointer size the module is built for: CoreLib's is its runtime's.</summary>
     internal int PointerSize => _peReader?.PEHeaders.PEHeader?.Magic == PEMagic.PE32Plus ? 8 : 4;
 

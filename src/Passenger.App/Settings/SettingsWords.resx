@@ -608,6 +608,22 @@
     <value>Steps and stops keep to your own code, passing over libraries and .NET's own. Off, Step Into goes into a library's code and a stop there shows it: its source where its symbols carry it or its Source Link points to it, else decompiled, which for a large assembly takes a while the first time. The Debug window's Just My Code turns it on and off while a program runs. On at first.</value>
     <comment>Settings row note: JustMyCode.</comment>
   </data>
+  <data name="SymbolServersLabel" xml:space="preserve">
+    <value>Download symbols from symbol servers</value>
+    <comment>Settings row label: SymbolServers, a check box.</comment>
+  </data>
+  <data name="SymbolServersNote" xml:space="preserve">
+    <value>A library that ships no symbols has them downloaded from the symbol servers below before a stop in its code is decompiled, so its own source is shown through its Source Link and a breakpoint there binds. Asking a server tells it the library's name. Off at first.</value>
+    <comment>Settings row note: SymbolServers.</comment>
+  </data>
+  <data name="SymbolServerAddressesLabel" xml:space="preserve">
+    <value>Symbol servers</value>
+    <comment>Settings row label: SymbolServerAddresses, a list of addresses, one to a line.</comment>
+  </data>
+  <data name="SymbolServersOff" xml:space="preserve">
+    <value>Downloading symbols is off</value>
+    <comment>Why the Symbol servers row is greyed.</comment>
+  </data>
   <data name="AskBeforeRerunLabel" xml:space="preserve">
     <value>Ask before stopping a running configuration to start it again</value>
     <comment>Settings row label: AskBeforeRerun.</comment>
@@ -1295,6 +1311,14 @@
   <data name="GreyCodeAheadWords" xml:space="preserve">
     <value>debugger stop branch branches ahead predict prediction dead unreachable grey gray fade faded if else switch condition values ahead inline</value>
     <comment>Settings' search: the words that find the row “Grey the code a stop won't run”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="SymbolServersWords" xml:space="preserve">
+    <value>debugger symbols pdb symbol server download library libraries package nuget microsoft source link decompile</value>
+    <comment>Settings' search: the words that find the row “Download symbols from symbol servers”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="SymbolServerAddressesWords" xml:space="preserve">
+    <value>debugger symbols pdb symbol server servers address url msdl nuget</value>
+    <comment>Settings' search: the words that find the row “Symbol servers”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="JustMyCodeWords" xml:space="preserve">
     <value>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</value>

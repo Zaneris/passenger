@@ -373,7 +373,7 @@ public sealed class DebugSession : IAsyncDisposable
     }
 
     public async Task<DebugSession> LaunchAsync(string program, bool stopAtEntry, bool justMyCode, IReadOnlyList<string>? arguments = null, string console = "internalConsole",
-        IReadOnlyDictionary<string, string>? environment = null, IReadOnlyList<DapTypePresentation>? presentations = null)
+        IReadOnlyDictionary<string, string>? environment = null, IReadOnlyList<DapTypePresentation>? presentations = null, IReadOnlyList<string>? symbolServers = null)
     {
         await RequestAsync(DapCommands.Launch, new LaunchArguments
         {
@@ -385,6 +385,7 @@ public sealed class DebugSession : IAsyncDisposable
             JustMyCode = justMyCode,
             StopAtEntry = stopAtEntry,
             Presentations = presentations,
+            SymbolServers = symbolServers,
         });
         return this;
     }
@@ -859,8 +860,8 @@ public static class DebugSessionChain
 
     public static async Task<DebugSession> LaunchAsync(this Task<DebugSession> chain, string program, bool stopAtEntry, bool justMyCode,
         IReadOnlyList<string>? arguments = null, string console = "internalConsole", IReadOnlyDictionary<string, string>? environment = null,
-        IReadOnlyList<DapTypePresentation>? presentations = null) =>
-        await (await chain).LaunchAsync(program, stopAtEntry, justMyCode, arguments, console, environment, presentations);
+        IReadOnlyList<DapTypePresentation>? presentations = null, IReadOnlyList<string>? symbolServers = null) =>
+        await (await chain).LaunchAsync(program, stopAtEntry, justMyCode, arguments, console, environment, presentations, symbolServers);
 
     public static async Task<DebugSession> BreakpointsAsync(this Task<DebugSession> chain) => await (await chain).BreakpointsAsync();
 

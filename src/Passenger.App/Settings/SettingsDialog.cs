@@ -716,6 +716,8 @@ public sealed partial class SettingsDialog : IdeWindow
 
         Add(Declared.WhenDebuggerStops);
         Add(Declared.JustMyCode);
+        Add(Declared.SymbolServers);
+        Add(Declared.SymbolServerAddresses);
         Add(Declared.ShowElapsedAtStops);
         Add(Declared.GreyCodeAhead);
 

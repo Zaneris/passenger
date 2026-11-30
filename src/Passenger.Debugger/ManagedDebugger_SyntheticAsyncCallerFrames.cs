@@ -170,7 +170,7 @@ public partial class ManagedDebugger
         ModuleInfo module = frame.Module;
         if (decompiled)
         {
-            LoadDecompiledSymbols(module);
+            LoadKeptSymbols(module);
         }
         if (module.MetadataReader.HasSymbols is false)
         {

@@ -211,9 +211,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
-        await Flow.StepApartLivedAsync<DebuggerTests>("forced steps and run to cursor pass breakpoints by and step into what just my code passes and just my code off steps into a library", () => new DebuggerTests(sum, sleeper, folders), t =>
+        await Flow.StepApartLivedAsync<DebuggerTests>("forced steps and run to cursor pass breakpoints by and step into what just my code passes and just my code off steps into a library and stops at a breakpoint set there", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
-            t.Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library();
+            t.Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library_and_stops_at_a_breakpoint_set_there();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -1668,12 +1668,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             ? editor.Document.Snapshot.GetText(range.Start, range.Length)
             : null;
 
-    /// <summary>The forced moves, on their keys: Force Step Over steps over a call past the breakpoint in it, Force Run to
-    /// Cursor runs past it on the loop's later turns to the caret's line, and Force Step Into steps into a method Just My Code
-    /// passes by as the debugger's code; Just My Code turned off as the program runs, Step Into a library's call stops in its
-    /// code, decompiled and shown read-only, the decompile said while it lasts; Remove All Breakpoints takes them all away,
-    /// and Exception Settings opens the Breakpoints window on the exceptions'.</summary>
-    private void Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library()
+    /// <summary>Force Step Over passes a call's breakpoint by, Force Run to Cursor runs past it to the caret's line, Force Step
+    /// Into steps into what Just My Code passes by; Just My Code turned off as the program runs, Step Into a library's call
+    /// stops in its decompiled code, read-only, the decompile said while it lasts, and a breakpoint set there binds and stops
+    /// the program; Remove All Breakpoints takes them all away; Exception Settings opens the exceptions' breakpoints.</summary>
+    private void Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library_and_stops_at_a_breakpoint_set_there()
     {
         Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += Calc.Twice(i);\n}\ntotal = Calc.Hidden(total);\n"
             + "Console.Write(\"total \"); Console.WriteLine(total);\n\nstatic class Calc\n{\n    public static int Twice(int value)\n    {\n        return value * 2;\n    }\n\n"
@@ -1736,6 +1735,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 $"Step Into Console.Write with Just My Code off showed {library?.Path ?? "no file"}{(library?.Text.IsReadOnly == true ? ", read-only" : "")}, "
                 + "where it stops in System.Console's code, decompiled and read-only, at its execution point");
             Assert.True(said.Contains("Decompiling System.Console…"), $"The status bar said {string.Join(", ", said)} while the step waited for System.Console's decompile");
+
+            // A breakpoint in the decompiled file binds where System.Console's code is, and the program stops at it.
+            string[] lines = library!.Text.Snapshot.ToString().Split('\n');
+            int signature = Array.FindIndex(lines, l => l.Contains("public static void WriteLine(int value)", StringComparison.Ordinal));
+            int call = signature < 0 ? -1 : Array.FindIndex(lines, signature, l => l.Contains("WriteLine(value);", StringComparison.Ordinal));
+            Assert.True(call > signature, $"The decompiled {library.Path} has no Console.WriteLine(int) to set a breakpoint in");
+            window.Debugger.Breakpoints.Toggle(library.Path, call);
+            LineBreakpoint inLibrary = Assert.Single(window.Debugger.Breakpoints.In(library.Path));
+            Ui.WaitFor(() => inLibrary.Status == BreakpointStatus.Bound, () => $"the breakpoint in decompiled Console.WriteLine(int) to bind, not to say {inLibrary.Message?.English}");
+            Ui.Run(window, AppActions.Resume);
+            WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 8 }, "the stop at the breakpoint in decompiled Console.WriteLine(int)");
+            Assert.True(window.EditorArea.Active?.Path == library.Path && Shown(window) == call,
+                $"The breakpoint in decompiled Console.WriteLine(int) at line {call + 1} stopped at line {Shown(window) + 1} of {window.EditorArea.Active?.Path ?? "no file"}");
         }
         finally
         {
