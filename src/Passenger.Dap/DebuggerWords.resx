@@ -1559,4 +1559,28 @@
     <value>{game} went on</value>
     <comment>Godot's GDScript debugger: why a stop's frames are not read: the game went on; {game} its name.</comment>
   </data>
+  <data name="ImageHeadersNotPe" xml:space="preserve">
+    <value>its headers are not a PE image's</value>
+    <comment>Why an in-memory module's image on a device was not read: a clause, after what was not read.</comment>
+  </data>
+  <data name="ImageLongerThanLaidOut" xml:space="preserve">
+    <value>it is said to take {length, number} bytes, past the {longest, number} its headers lay out</value>
+    <comment>Why an in-memory module's image on a device was not read: the app said it is longer than its headers lay out. A clause.</comment>
+  </data>
+  <data name="ImageReadCutShort" xml:space="preserve">
+    <value>its memory could not be read past {came, number} of its {length, number} bytes</value>
+    <comment>Why an in-memory module's image on a device was not read whole. A clause.</comment>
+  </data>
+  <data name="ReturnedNotShownOptimized" xml:space="preserve">
+    <value>Not shown: {module} is built optimized, and the runtime keeps no value a call returns in its code</value>
+    <comment>The value row of what a call returned, stepped over in a module built optimized.</comment>
+  </data>
+  <data name="ReturnedNotKept" xml:space="preserve">
+    <value>Not kept: {why}</value>
+    <comment>The value row of what a call returned that could not be kept: {why} the runtime's reason.</comment>
+  </data>
+  <data name="ReturnedBoxUnmade" xml:space="preserve">
+    <value>Not kept: the program could not make the box it is kept in. {why}</value>
+    <comment>The value row of a struct a call returned whose box the program could not make: {why} the reason.</comment>
+  </data>
 </root>

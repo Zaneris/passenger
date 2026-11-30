@@ -2704,4 +2704,12 @@
     <value>No project is chosen in the Explorer or open in the editor</value>
     <comment>Why Publish is greyed: several projects publish and none is chosen or open.</comment>
   </data>
+  <data name="CertificateExportEnded" xml:space="preserve">
+    <value>dotnet dev-certs https -ep ended with {ending}</value>
+    <comment>Why the HTTPS development certificate was not exported for a container: the command, as typed, ended so ({ending}: its exit code and first line).</comment>
+  </data>
+  <data name="CertificateExportTimedOut" xml:space="preserve">
+    <value>dotnet dev-certs https -ep did not end within {limit} (the system's certificate store may be asking for a password)</value>
+    <comment>Why the HTTPS development certificate was not exported for a container: the command, as typed, ran past {limit}.</comment>
+  </data>
 </root>

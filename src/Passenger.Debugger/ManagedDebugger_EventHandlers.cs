@@ -213,8 +213,8 @@ public partial class ManagedDebugger
                 // Its size is the program's word, so the image is read only as long as its headers lay it out, a piece at a time.
                 System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(corModule.TryGetSize(out uint size));
                 ICorDebugProcess process = _process ?? throw new UnreachableException("A module loaded before its process");
-                metadataReader = ModuleMetadataReader.TryLoadFromBytes(Relay.ModuleImages.Read(process, baseAddress.Value, size, out string? why)
-                    ?? throw new DebuggerException(DebuggerWords.ImageUnread(why ?? string.Empty)));
+                metadataReader = ModuleMetadataReader.TryLoadFromBytes(Relay.ModuleImages.Read(process, baseAddress.Value, size, out Words? why)
+                    ?? throw new DebuggerException(DebuggerWords.ImageUnread(why ?? Words.Verbatim(string.Empty))));
             }
             else
             {

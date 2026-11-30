@@ -285,9 +285,9 @@ public class RelayReferencesTests
         ICorDebugProcess process = (ICorDebugProcess)new StrategyBasedComWrappers().GetOrCreateObjectForComInstance(
             session.Take(new RemotePointer(0x8000, 0x8000), RemoteInterfaces.Of(typeof(ICorDebugProcess))), CreateObjectFlags.UniqueInstance);
         long before = GC.GetAllocatedBytesForCurrentThread();
-        byte[]? read = ModuleImages.Read(process, App.ImageAt, size, out string? said);
+        byte[]? read = ModuleImages.Read(process, App.ImageAt, size, out Passenger.Core.Words? said);
         long held = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True(read is null && said?.Contains(why, StringComparison.Ordinal) == true, $"An image of {image.Length:N0} bytes said to take {Claimed:N0} was not refused as {why}: {said}");
+        Assert.True(read is null && said?.English.Contains(why, StringComparison.Ordinal) == true, $"An image of {image.Length:N0} bytes said to take {Claimed:N0} was not refused as {why}: {said}");
         Assert.True(held < 1 << 20, $"Reading an image of {image.Length:N0} bytes said to take {Claimed:N0} took {held:N0} bytes, as if the app's word were its size");
         Assert.True(app.BrokenBy is null, $"The session did not go on past the refused module: {app.BrokenBy}");
     }

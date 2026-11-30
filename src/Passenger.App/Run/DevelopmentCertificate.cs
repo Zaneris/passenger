@@ -115,7 +115,7 @@ public static partial class DevelopmentCertificate
     /// <summary>The certificate exported into the state (once for the certificate dev-certs has, <paramref name="thumbprint"/>
     /// as its check named it: again once that is another, or after <see cref="TrustAsync"/>), or why it is not. Stopped, it
     /// throws <see cref="OperationCanceledException"/>.</summary>
-    public static async Task<(Exported? Certificate, string? Problem)> ExportAsync(DotnetWords dotnet, string state, string? thumbprint, CancellationToken cancel)
+    public static async Task<(Exported? Certificate, Words? Problem)> ExportAsync(DotnetWords dotnet, string state, string? thumbprint, CancellationToken cancel)
     {
         string folder = Path.Combine(state, "https");
         string file = Path.Combine(folder, CertificateFile);
@@ -140,7 +140,7 @@ public static partial class DevelopmentCertificate
                 limit: ExportLimit, cancel: cancel);
             if (!exported.Succeeded || !File.Exists(file) || !File.Exists(key))
             {
-                return (null, $"dotnet dev-certs https -ep ended with {exported.Ended}");
+                return (null, LaunchWords.CertificateExportEnded(exported.Ending));
             }
             // Whatever modes dev-certs gave them, in the folder no one else enters.
             OwnFiles.Keep(file);
@@ -153,11 +153,11 @@ public static partial class DevelopmentCertificate
         }
         catch (TimeoutException)
         {
-            return (null, $"dotnet dev-certs https -ep did not end within {Durations.Said(ExportLimit)} (the system's certificate store may be asking for a password)");
+            return (null, LaunchWords.CertificateExportTimedOut(Durations.Words(ExportLimit)));
         }
         catch (Exception failed) when (failed is UnauthorizedAccessException || ChildFailures.Of(failed))
         {
-            return (null, failed.Message);
+            return (null, RefusedException.Of(failed));
         }
         finally
         {

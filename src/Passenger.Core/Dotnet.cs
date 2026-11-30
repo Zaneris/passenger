@@ -116,7 +116,7 @@ public static partial class Dotnet
     /// <summary>The <c>dotnet</c> of the installation <see cref="Use"/> chose, else the one that runs this app
     /// (framework-dependent, its runtime three folders under the host), else one on DOTNET_ROOT or the PATH, else where the
     /// installers put it; for a folder, the one its projects take (<see cref="Find(string?)"/>).</summary>
-    public static string Host(string? folder = null) => HostSearch is { } standIn ? standIn() : Find(folder)?.Host ?? throw new FileNotFoundException(NotFound.English);
+    public static string Host(string? folder = null) => HostSearch is { } standIn ? standIn() : Find(folder)?.Host ?? throw new DotnetMissingException(NotFound);
 
     /// <summary>The <c>dotnet</c> <see cref="Host"/> runs and where it was found; null with none.</summary>
     public static DotnetFound? Find()
@@ -376,6 +376,12 @@ public enum DotnetPlace
 
     /// <summary>Installed in a folder a global.json's sdk paths name.</summary>
     GlobalJson,
+}
+
+/// <summary>No .NET installation was found to run a <c>dotnet</c> command: why, in each reader's language.</summary>
+public sealed class DotnetMissingException(Words why) : FileNotFoundException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
 }
 
 /// <summary>A <c>dotnet</c> found, and how.</summary>
