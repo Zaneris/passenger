@@ -561,9 +561,15 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         if (!OperatingSystem.IsWindows())
         {
             Assert.True(window.EditorArea.FormLayout.View == PaneView.Editor && group.Side is not FormDesignPane, "A form's code showed its design where nothing draws it");
+            window.ShowToolWindow(ToolWindowIds.Toolbox);
+            Ui.Settle();
+            Assert.Equal(Refusals.NoFormDesign.English, Said(window.ToolboxWindow));
             Ui.Click(Layout(group, AppActions.FormCodeAndDesign));
             FormDesignPane elsewhere = Assert.IsType<FormDesignPane>(group.Side);
             Assert.Equal(Refusals.FormsDrawOnWindows.English, elsewhere.Design.Status.English);
+            // Said in the design's place and the Toolbox's, where nothing is drawn.
+            Assert.Equal(Refusals.FormsDrawOnWindows.English, Said(elsewhere));
+            Assert.Equal(Refusals.FormsDrawOnWindows.English, Said(window.ToolboxWindow));
             Assert.Skip(OnlyOnWindows);
         }
         Assert.Equal(PaneView.Preview, window.EditorArea.FormLayout.View);
@@ -577,6 +583,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.True(window.EditorArea.FormLayout.View == PaneView.Preview && group.Side is FormDesignPane, "View Designer did not show the design");
         window.Close();
     }
+
+    /// <summary>What a view's empty state says in the place of what it shows none of.</summary>
+    private static string? Said(Control view) => view.GetVisualDescendants().OfType<EmptyState>().Single(e => e.IsEffectivelyVisible).Text;
 
     private void A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line()
     {

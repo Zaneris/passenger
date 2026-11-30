@@ -23,7 +23,7 @@ namespace Passenger.App;
 /// file show its design beside their code or alone in the editor's place, as the form layout on the tab strip and under View
 /// says (View Code, Code and Design, View Designer), the choice kept in the store's previews.json; the design follows the
 /// designer code as it is typed, saved or changed on disk, and the project's builds; each file's design lasts while it is
-/// open, its designer running while the design is shown. Its edits (a gesture, a key, the Toolbox, Delete, Bring to Front,
+/// open, its designer running while the design is shown or was the last hidden. Its edits (a gesture, a key, the Toolbox, Delete, Bring to Front,
 /// Send to Back) are written into the designer file as one command of global Undo each, which Undo in the design takes back.</summary>
 public partial class MainWindow
 {
@@ -43,8 +43,9 @@ public partial class MainWindow
     /// <summary>Each open form's design, by the file shown, while it lasts.</summary>
     private readonly Dictionary<OpenDocument, ShownDesign> designs = [];
 
-    /// <summary>The form each open file is one of the files of (none for any other), read once as it is first asked.</summary>
-    private readonly ConditionalWeakTable<OpenDocument, StrongBox<FormFiles?>> formsOf = [];
+    /// <summary>The form each open file is one of the files of (none for any other, and none while unread), read off the
+    /// window's thread as it is first asked and again as a file of it is written, comes or goes.</summary>
+    private readonly ConditionalWeakTable<OpenDocument, FormRead> formsOf = [];
 
     /// <summary>A file's design while it lasts.</summary>
     public FormDesignPane? DesignPaneOf(OpenDocument document) => designs.TryGetValue(document, out ShownDesign? shown) ? shown.Pane : null;
@@ -145,19 +146,38 @@ public partial class MainWindow
             Words = words,
         });
 
-    /// <summary>The form a file is one of the files of, read the first time it is asked; null for any other file.</summary>
+    /// <summary>The form a file is one of the files of, as last read (<see cref="ReadFormAsync"/>), its first read begun as it
+    /// is first asked; null for any other file, and while it is unread.</summary>
     private FormFiles? FormOf(OpenDocument document)
     {
         if (!document.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || document.Diff is not null || document.Tool is not null)
         {
             return null;
         }
-        if (!formsOf.TryGetValue(document, out StrongBox<FormFiles?>? known))
+        if (!formsOf.TryGetValue(document, out FormRead? known))
         {
-            known = new StrongBox<FormFiles?>(FormFiles.Of(document.Path, path => Editors.TextOf(path)?.ToString()));
+            known = new FormRead();
             formsOf.Add(document, known);
+            IdeErrors.Observe(ReadFormAsync(document, known));
         }
-        return known.Value;
+        return known.Files;
+    }
+
+    /// <summary>Reads which form a file is one of the files of off the window's thread, from the editor's texts where they
+    /// are open; where the last read asked finds it otherwise than it was, its group shows or leaves its design.</summary>
+    private async Task ReadFormAsync(OpenDocument document, FormRead known)
+    {
+        int asked = ++known.Asked;
+        OpenTexts texts = Editors.Texts();
+        string path = document.Path;
+        FormFiles? read = await BackgroundWork.Run(() => FormFiles.Of(path, texts.Text));
+        if (asked != known.Asked || read == known.Files)
+        {
+            return;
+        }
+        known.Files = read;
+        Editors.FollowSidePanes();
+        FollowDesigners();
     }
 
     /// <summary>A form's file's design, made as it is first asked for; null for any other file.</summary>
@@ -601,25 +621,16 @@ public partial class MainWindow
     /// <summary>A place or size of a design in units, as the screen reader is told it.</summary>
     private static Words Number(double units) => Words.Verbatim(units.ToString("0", CultureInfo.InvariantCulture));
 
-    /// <summary>The designers run for the designs shown; every other one rests, its last frame kept.</summary>
+    /// <summary>The designers run for the designs shown and the last hidden, as the previewers do (<see cref="FollowPreviewers"/>);
+    /// every other one rests, its last frame kept.</summary>
     private void FollowDesigners()
     {
         FollowToolbox();
-        foreach (ShownDesign shown in designs.Values)
-        {
-            if (Editors.Groups.Any(g => g.Side == shown.Pane))
-            {
-                IdeErrors.Observe(shown.Design.WakeAsync());
-            }
-            else
-            {
-                shown.Design.Rest();
-            }
-        }
+        FollowPreviewers();
     }
 
     /// <summary>Files changed on disk: the designs reading them draw them again, a .resx of the form's too (an open file's
-    /// change is its text's own).</summary>
+    /// change is its text's own), and an open file whose form files were written, came or went is read again for its form.</summary>
     private void FormFilesChanged(IReadOnlyCollection<string> paths, bool every)
     {
         foreach (ShownDesign shown in designs.Values)
@@ -627,6 +638,13 @@ public partial class MainWindow
             if (every || paths.Any(shown.Design.Files.Reads))
             {
                 shown.Typing.Restart();
+            }
+        }
+        foreach ((OpenDocument document, FormRead known) in formsOf)
+        {
+            if (Editors.Documents.Contains(document) && (every || paths.Any(p => FormFiles.ReadFor(document.Path, p))))
+            {
+                IdeErrors.Observe(ReadFormAsync(document, known));
             }
         }
     }
@@ -693,6 +711,14 @@ public partial class MainWindow
         }
         document.Text.Changed -= shown.Changed;
         shown.Design.Dispose();
+    }
+
+    /// <summary>The form an open file was last read to be one of the files of, and how many reads were asked of it.</summary>
+    private sealed class FormRead
+    {
+        public FormFiles? Files { get; set; }
+
+        public int Asked { get; set; }
     }
 
     /// <summary>A file's design while it lasts: the design, its pane, the pause typing waits for, and its handler of the files' changes.</summary>

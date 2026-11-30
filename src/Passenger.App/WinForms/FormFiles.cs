@@ -44,12 +44,10 @@ public sealed record FormFiles(string Code, string Designer, string Class)
     /// The texts are read as the editor has them, else from disk (<paramref name="text"/>, null for a file not there).</summary>
     public static FormFiles? Of(string path, Func<string, string?> text)
     {
-        if (!path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        if (Stem(path) is not { } stem)
         {
             return null;
         }
-        bool designer = path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase);
-        string stem = path[..^(designer ? ".Designer.cs".Length : ".cs".Length)];
         string code = stem + ".cs";
         string designerPath = stem + ".Designer.cs";
         if (text(designerPath) is not { } designed || text(code) is not { } coded)
@@ -58,4 +56,13 @@ public sealed record FormFiles(string Code, string Designer, string Class)
         }
         return DesignerCode.Designed(designed).FirstOrDefault(c => DesignerCode.Declares(coded, c)) is { } found ? new FormFiles(code, designerPath, found) : null;
     }
+
+    /// <summary>Whether <see cref="Of"/> a file reads <paramref name="other"/>: it is the file, or its code or designer file.</summary>
+    public static bool ReadFor(string path, string other) => Stem(path) is { } stem && Stem(other) is { } beside && PathNames.Same(stem, beside);
+
+    /// <summary>A C# file's path without .cs, or .Designer.cs for a designer file's; null for a file of no C#.</summary>
+    private static string? Stem(string path) =>
+        path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase) ? path[..^".Designer.cs".Length]
+        : path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? path[..^".cs".Length]
+        : null;
 }

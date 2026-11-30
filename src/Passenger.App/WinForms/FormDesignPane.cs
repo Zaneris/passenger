@@ -468,9 +468,11 @@ public sealed class FormDesignPane : DockPanel
             if (toggle.IsVisible)
             {
                 toggle.Tag = held[i].Field;
-                ((ToggleButton)toggle).Content = held[i].Field;
-                ToolTip.SetTip(toggle, $"{held[i].Field}: {held[i].Type}");
-                ShownWords.Set(toggle, AutomationProperties.NameProperty, FormWords.InTray(Words.Verbatim(held[i].Field), Words.Verbatim(held[i].Type)));
+                Words field = Words.Verbatim(held[i].Field);
+                Words type = Words.Verbatim(held[i].Type);
+                ShownWords.Set(toggle, ContentControl.ContentProperty, field);
+                ShownWords.Set(toggle, ToolTip.TipProperty, FormWords.TrayTip(field, type));
+                ShownWords.Set(toggle, AutomationProperties.NameProperty, FormWords.InTray(field, type));
             }
         }
         tray.IsVisible = held.Count > 0;

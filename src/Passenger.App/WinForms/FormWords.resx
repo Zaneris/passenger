@@ -73,6 +73,10 @@
     <value>Design</value>
     <comment>The title over a form's design.</comment>
   </data>
+  <data name="TrayTip" xml:space="preserve">
+    <value>{field}: {type}</value>
+    <comment>The tip of a component's button in a form's tray: its field and its type.</comment>
+  </data>
   <data name="InTray" xml:space="preserve">
     <value>{field}, {type}, in the component tray</value>
     <comment>What a screen reader is told of a component in a form's tray: its field and its type.</comment>

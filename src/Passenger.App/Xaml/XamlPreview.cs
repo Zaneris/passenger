@@ -17,7 +17,7 @@ namespace Passenger.App.Xaml;
 /// last frame, what the preview is doing, the error that kept the XAML from loading, and the file's elements with their
 /// boxes in the frame (WPF's), kept on their XAML as it is typed. Its previewer rests while the preview is not shown,
 /// the last frame kept, and starts again as it is shown. A UI-thread object.</summary>
-public sealed class XamlPreview : IDisposable
+public sealed class XamlPreview : Editors.IRestingView, IDisposable
 {
     /// <summary>How long an update waits for the previewer's answer before what it held is let go.</summary>
     private static readonly TimeSpan Answer = TimeSpan.FromSeconds(60);

@@ -14,7 +14,7 @@ namespace Passenger.App.WinForms;
 /// the pane shows, whatever draws it: the last frame, each component's box in it, what the designer could not make of a
 /// statement (at its line), or why nothing is drawn. The designer runs only on Windows, where Windows Forms draws, and only
 /// for a trusted folder, as it runs the project's code; it rests while the design is not shown. A UI-thread object.</summary>
-public sealed class FormDesign : IDisposable
+public sealed class FormDesign : Editors.IRestingView, IDisposable
 {
     /// <summary>The namespaces a Windows Forms project's code reads names in when it says none of its own: the SDK's implicit
     /// usings for one.</summary>

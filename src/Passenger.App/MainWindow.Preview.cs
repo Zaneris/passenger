@@ -20,18 +20,11 @@ public partial class MainWindow
     /// <summary>How long typing pauses before the previewer is sent the text.</summary>
     private static readonly TimeSpan PreviewSettle = TimeSpan.FromMilliseconds(400);
 
-    /// <summary>How many previews not shown keep their previewers, the last shown first, so a look at the code-behind and
-    /// back finds the preview live; each other one's previewer ends, to start again as it is shown.</summary>
-    private const int KeptHidden = 1;
-
     private readonly Dictionary<OpenDocument, ShownPreview> previews = [];
     private bool previewing;
 
     /// <summary>What the last MAUI page's preview was chosen to be drawn as, which each MAUI preview opened since starts as.</summary>
     private MauiLook mauiLook = MauiLook.AsBuilt;
-
-    /// <summary>Counts the times the previews shown were followed, which says the preview shown last.</summary>
-    private long previewsFollowed;
 
     /// <summary>The preview of a file while it is kept: shown, or hidden since.</summary>
     public XamlPreview? PreviewOf(OpenDocument document) => previews.TryGetValue(document, out ShownPreview? shown) ? shown.Preview : null;
@@ -143,20 +136,13 @@ public partial class MainWindow
         FollowPreviewers();
     }
 
-    /// <summary>The previewers run for the previews shown and the last <see cref="KeptHidden"/> hidden; every other one rests.</summary>
-    private void FollowPreviewers()
-    {
-        long now = ++previewsFollowed;
-        foreach (ShownPreview shown in previews.Values.Where(p => Shows(p.Pane)))
-        {
-            shown.Seen = now;
-            IdeErrors.Observe(shown.Preview.WakeAsync());
-        }
-        foreach (ShownPreview hidden in previews.Values.Where(p => p.Seen != now).OrderByDescending(p => p.Seen).Skip(KeptHidden))
-        {
-            hidden.Preview.Rest();
-        }
-    }
+    /// <summary>The previewers and designers run as the one policy of the views beside the editor says (<see cref="RestingViews"/>):
+    /// those of the previews and designs shown, and the last hidden; every other one rests.</summary>
+    private void FollowPreviewers() => restingViews.Follow([.. previews.Values.Select(p => ((IRestingView)p.Preview, Shows(p.Pane))),
+        .. designs.Values.Select(d => ((IRestingView)d.Design, Editors.Groups.Any(g => g.Side == d.Pane)))]);
+
+    /// <summary>Which previews and designs keep their programs while hidden.</summary>
+    private readonly RestingViews restingViews = new();
 
     /// <summary>Whether an editor group shows a preview's pane beside its file.</summary>
     private bool Shows(XamlPreviewPane pane) => Editors.Groups.Any(g => g.Side == pane);
@@ -306,9 +292,5 @@ public partial class MainWindow
 
     /// <summary>A file's preview while it is kept: its pane, the pause in typing that sends the previewer the text, and
     /// the handler of the text's changes that restarts it.</summary>
-    private sealed record ShownPreview(XamlPreview Preview, XamlPreviewPane Pane, Debounce Typing, EventHandler<DocumentChangedEventArgs> Changed)
-    {
-        /// <summary>When it was last shown, in <see cref="previewsFollowed"/>'s count.</summary>
-        public long Seen { get; set; }
-    }
+    private sealed record ShownPreview(XamlPreview Preview, XamlPreviewPane Pane, Debounce Typing, EventHandler<DocumentChangedEventArgs> Changed);
 }
