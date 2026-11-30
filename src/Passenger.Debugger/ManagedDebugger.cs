@@ -2039,10 +2039,8 @@ public partial class ManagedDebugger
     }
 }
 
-/// <summary>Where a stop is, when the debugger can say: the client need not ask before showing it. A data breakpoint's says
-/// what the write changed.</summary>
-/// <summary>A stop as the client is told it; <see cref="Text"/> says more of it in words (a data breakpoint's change, a failed
-/// event's why).</summary>
+/// <summary>A stop as the client is told it, with where it is when the debugger can say, so the client need not ask before
+/// showing it; <see cref="Text"/> says more of it in words (a data breakpoint's change, a failed event's why).</summary>
 public sealed record StopInfo(int ThreadId, string Reason, string? FilePath, int Line, int Column, IReadOnlyList<int>? HitBreakpointIds, Core.Words? Text = null);
 
 internal sealed class EvalStatus

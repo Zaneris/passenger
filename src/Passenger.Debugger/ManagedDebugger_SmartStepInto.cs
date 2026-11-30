@@ -454,14 +454,7 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.CallNotSteppable);
         }
-        if (!_threads.TryGetValue(threadId, out ThreadInfo? threadInfo))
-        {
-            throw new DebuggerException(DebuggerWords.NoThreadToStep(threadId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-        }
-        if (_process.TryIsRunning(out bool running) is Cor.S_OK && running)
-        {
-            throw new DebuggerException(DebuggerWords.RunningNoStep);
-        }
+        ThreadInfo threadInfo = SteppingThread(threadId);
         if (_stepper is not null || _stepAfterEvaluation is not null || EvalStatus.Abandoned.ContainsKey(threadId))
         {
             throw new DebuggerException(DebuggerWords.StepUnderWay);

@@ -302,6 +302,23 @@ internal abstract record ParameterType
             return at < text.Length && text[at] == c;
         }
 
+        /// <summary>Reads past a list's comma, where another of its parts comes, or its closer, where it ends; refused, in the
+        /// words <paramref name="notClosed"/> gives the whole text, for anything else.</summary>
+        private bool ListGoesOn(char closer, Func<Core.Words, Core.Words> notClosed)
+        {
+            if (at < text.Length && text[at] == ',')
+            {
+                at++;
+                return true;
+            }
+            if (at < text.Length && text[at] == closer)
+            {
+                at++;
+                return false;
+            }
+            throw new FunctionPatternException(notClosed(text.Trim()));
+        }
+
         public void SkipSpace()
         {
             while (at < text.Length && char.IsWhiteSpace(text[at]))
@@ -428,17 +445,10 @@ internal abstract record ParameterType
                 elements.Add(Type());
                 SkipName();
                 SkipSpace();
-                if (at < text.Length && text[at] == ',')
+                if (!ListGoesOn(')', DebuggerWords.TupleNotClosed))
                 {
-                    at++;
-                    continue;
-                }
-                if (at < text.Length && text[at] == ')')
-                {
-                    at++;
                     break;
                 }
-                throw new FunctionPatternException(DebuggerWords.TupleNotClosed(text.Trim()));
             }
             if (elements.Count < 2)
             {
@@ -508,17 +518,10 @@ internal abstract record ParameterType
                         arguments.Add(Type());
                         arity++;
                         SkipSpace();
-                        if (at < text.Length && text[at] == ',')
+                        if (!ListGoesOn('>', DebuggerWords.GenericTypeNotClosed))
                         {
-                            at++;
-                            continue;
-                        }
-                        if (at < text.Length && text[at] == '>')
-                        {
-                            at++;
                             break;
                         }
-                        throw new FunctionPatternException(DebuggerWords.GenericTypeNotClosed(text.Trim()));
                     }
                 }
                 parts.Add(arity > 0 ? $"{part}`{arity}" : part);

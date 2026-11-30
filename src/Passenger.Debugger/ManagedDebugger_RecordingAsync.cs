@@ -281,14 +281,8 @@ public partial class ManagedDebugger
         long came)
     {
         KeptMoment? called = call is null ? null : Find(call.Moment);
-        Capture capture = NewRecordingCapture(called?.Values);
-        List<VariableInfo> rows = [];
-        int returnedReference = value is not null
-            ? await ReadRecordedAsync(capture, rows, () => AddValueRow(rows, name, null, value, new ThreadId(thread.Id), new FrameStackDepth(0)))
-            : capture.Add([]);
-        IReadOnlyList<VariableInfo> returned = capture.Values[returnedReference];
-        IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
-        int topReference = capture.Add(top);
+        (Capture capture, IReadOnlyList<VariableInfo> returned, IReadOnlyList<VariableInfo> top, int topReference) =
+            await ReturnedRowsAsync(thread, called, value, name);
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, thread.Id, DateTimeOffset.Now, place, call?.Depth ?? 0,
             said(returned.Count > 0 ? Cut(returned[0].Value) : null)),
             ThreadNameOf(thread), call?.Callers ?? [], call?.Parent, capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, called?.Values.Count ?? 0),

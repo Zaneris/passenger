@@ -103,32 +103,23 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A module's line breakpoints bound once its symbols are made, as they would be had it loaded with them.</summary>
-    private async Task BindOnceMadeAsync(SymbolsWanted wanted, ModuleInfo module)
-    {
-        if (!await MakeSymbolsAsync(wanted).ConfigureAwait(false))
-        {
-            return;
-        }
-        using (await DapRequestAndRuntimeEventLock.LockAsync().ConfigureAwait(false))
-        {
-            if (!_exited.IsSet && _modules.ContainsValue(module) && LoadKeptSymbols(module))
-            {
-                BindLineBreakpoints(module);
-            }
-        }
-    }
+    private Task BindOnceMadeAsync(SymbolsWanted wanted, ModuleInfo module) => BindOnceAsync(MakeSymbolsAsync(wanted), module, LoadKeptSymbols);
 
     /// <summary>A module's line breakpoints in its decompiled documents bound once they are decompiled, read beside the
     /// symbols it has.</summary>
-    private async Task BindOnceDecompiledBesideAsync(SymbolsWanted wanted, ModuleInfo module)
+    private Task BindOnceDecompiledBesideAsync(SymbolsWanted wanted, ModuleInfo module) => BindOnceAsync(DecompileAsync(wanted), module, ReadDecompiledBeside);
+
+    /// <summary>A module's line breakpoints bound once what it waits for is made, under the engine's lock, where the program
+    /// still runs, the module is still loaded and what was made is read for it.</summary>
+    private async Task BindOnceAsync(Task<bool> made, ModuleInfo module, Func<ModuleInfo, bool> read)
     {
-        if (!await DecompileAsync(wanted).ConfigureAwait(false))
+        if (!await made.ConfigureAwait(false))
         {
             return;
         }
         using (await DapRequestAndRuntimeEventLock.LockAsync().ConfigureAwait(false))
         {
-            if (!_exited.IsSet && _modules.ContainsValue(module) && ReadDecompiledBeside(module))
+            if (!_exited.IsSet && _modules.ContainsValue(module) && read(module))
             {
                 BindLineBreakpoints(module);
             }

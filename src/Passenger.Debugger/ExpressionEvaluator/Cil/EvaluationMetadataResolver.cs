@@ -128,6 +128,15 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         return new ResolvedRuntimeType(moduleInfo, handle, typeParameters.Length == 0 ? default : typeParameters.Select(ResolveCorDebugType).ToImmutableArray());
     }
 
+    /// <summary>A member the evaluation's code references: the reference, the program's type declaring it, its name, and
+    /// the metadata of the module that type is in.</summary>
+    private (MemberReference Member, ResolvedRuntimeType Declaring, string Name, MetadataReader Reader) Referenced(EntityHandle handle)
+    {
+        MemberReference member = evaluationReader.GetMemberReference((MemberReferenceHandle)handle);
+        ResolvedRuntimeType declaring = ResolveType(member.Parent);
+        return (member, declaring, evaluationReader.GetString(member.Name), declaring.Module.MetadataReader.PeMetadataReader);
+    }
+
     public ResolvedRuntimeField ResolveField(int token)
     {
         if (_fieldCache.TryGetValue(token, out ResolvedRuntimeField cached))
@@ -141,10 +150,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             throw new UnsupportedException(DebuggerWords.FieldTokenUnsupported(handle.Kind.ToString()));
         }
 
-        MemberReference member = evaluationReader.GetMemberReference((MemberReferenceHandle)handle);
-        ResolvedRuntimeType declaringType = ResolveType(member.Parent);
-        string name = evaluationReader.GetString(member.Name);
-        MetadataReader reader = declaringType.Module.MetadataReader.PeMetadataReader;
+        (_, ResolvedRuntimeType declaringType, string name, MetadataReader reader) = Referenced(handle);
         TypeDefinition type = reader.GetTypeDefinition(declaringType.Handle);
         foreach (FieldDefinitionHandle fieldHandle in type.GetFields())
         {
@@ -180,11 +186,8 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             throw new UnsupportedException(DebuggerWords.MethodTokenUnsupported(handle.Kind.ToString()));
         }
 
-        MemberReference member = evaluationReader.GetMemberReference((MemberReferenceHandle)handle);
-        ResolvedRuntimeType declaringType = ResolveType(member.Parent);
-        string name = evaluationReader.GetString(member.Name);
+        (MemberReference member, ResolvedRuntimeType declaringType, string name, MetadataReader reader) = Referenced(handle);
         string expected = SignatureKeyProvider.Of(member.DecodeMethodSignature(SignatureKeyProvider.Instance, genericContext: null));
-        MetadataReader reader = declaringType.Module.MetadataReader.PeMetadataReader;
         foreach (MethodDefinitionHandle methodHandle in reader.GetTypeDefinition(declaringType.Handle).GetMethods())
         {
             MethodDefinition method = reader.GetMethodDefinition(methodHandle);

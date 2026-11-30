@@ -281,20 +281,28 @@ public partial class ManagedDebugger
         await KeepReturnAsync(thread, call, site.CallOffset is int offset ? Read(frame, offset) : ReturnedInRegister(frame, call), EndOf(call), at, came);
     }
 
-    /// <summary>A call's return kept: the value it returned (none where none was read), beside its arguments as they were at
-    /// its call, at <paramref name="place"/>, in the call's run.</summary>
-    private async Task KeepReturnAsync(ICorDebugThread thread, OpenCall call, ICorDebugValue? value, StackFrameInfo place, int depth, long came)
+    /// <summary>A returned value's row read into a capture of its own beside the values the call kept, and the call's top
+    /// rows with it first.</summary>
+    private async Task<(Capture Capture, IReadOnlyList<VariableInfo> Returned, IReadOnlyList<VariableInfo> Top, int TopReference)> ReturnedRowsAsync(
+        ICorDebugThread thread, KeptMoment? called, ICorDebugValue? value, string name)
     {
-        KeptMoment? called = Find(call.Moment);
         Capture capture = NewRecordingCapture(called?.Values);
         List<VariableInfo> rows = [];
-        string name = ReturnedRow(call.Label);
         int returnedReference = value is not null
             ? await ReadRecordedAsync(capture, rows, () => AddValueRow(rows, name, null, value, new ThreadId(thread.Id), new FrameStackDepth(0)))
             : capture.Add([]);
         IReadOnlyList<VariableInfo> returned = capture.Values[returnedReference];
         IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
-        int topReference = capture.Add(top);
+        return (capture, returned, top, capture.Add(top));
+    }
+
+    /// <summary>A call's return kept: the value it returned (none where none was read), beside its arguments as they were at
+    /// its call, at <paramref name="place"/>, in the call's run.</summary>
+    private async Task KeepReturnAsync(ICorDebugThread thread, OpenCall call, ICorDebugValue? value, StackFrameInfo place, int depth, long came)
+    {
+        KeptMoment? called = Find(call.Moment);
+        (Capture capture, IReadOnlyList<VariableInfo> returned, IReadOnlyList<VariableInfo> top, int topReference) =
+            await ReturnedRowsAsync(thread, called, value, ReturnedRow(call.Label));
         Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(call.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(call.Label);
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, thread.Id, DateTimeOffset.Now, place, called?.Moment.Depth ?? depth, said), ThreadNameOf(thread), call.Callers,
             call.Parent, capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, called?.Values.Count ?? 0), capture.Said, call.Flow));
