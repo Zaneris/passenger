@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="Untrusted">
         <source>The folder is not trusted: Passenger runs none of its code until it is</source>
-        <target state="new">The folder is not trusted: Passenger runs none of its code until it is</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਭਰੋਸੇਯੋਗ ਨਹੀਂ ਹੈ: ਜਦੋਂ ਤੱਕ ਇਹ ਭਰੋਸੇਯੋਗ ਨਾ ਹੋਵੇ, Passenger ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚਲਾਉਂਦਾ</target>
         <note>Why a folder's code does not run, in the one sentence every refusal of it says (Settings › Trusted Folders gives the trust).</note>
       </trans-unit>
     </body>
