@@ -469,12 +469,13 @@ public sealed partial class SettingsDialog : IdeWindow
         [.. body.Children.OfType<StackPanel>().Select(p => p.Children is [Button go, TextBlock said] && go.Classes.Contains(StyleClasses.Link) ? (go.Tag as string, said.Text) : (null, null))
             .Where(l => l.Item1 is not null).Select(l => (l.Item1!, l.Item2 ?? string.Empty))];
 
-    /// <summary>A page's row in the tree: its chevron where pages sit under it, and its name, indented by its level.</summary>
+    /// <summary>A page's row in the tree: its chevron where pages sit under it, and its name, indented by its level, ending in
+    /// an ellipsis where the column is too narrow for it, its whole words in its tip.</summary>
     private Control PageRowView()
     {
         RowExpander chevron = RowExpander.Of<PageRow>(Toggle);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
-        StackPanel row = new() { Orientation = Orientation.Horizontal, Height = ListRow.Height, Children = { chevron, name } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, name } };
         return row.Showing<PageRow>(page =>
         {
             row.Margin = new Thickness(page.Depth * Gaps.Indent, 0, 0, 0);
@@ -603,10 +604,11 @@ public sealed partial class SettingsDialog : IdeWindow
         }
     }
 
-    /// <summary>Where a project opens, a choice of each place.</summary>
+    /// <summary>Where a project opens, a choice of each place, side by side, wrapping onto another line where the page has
+    /// no room for them all.</summary>
     private void AddOpenProjectIn() => Add(GeneralPage, SettingsWords.OpenProjectInLabel, () =>
     {
-        StackPanel openIn = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Group };
+        WrapPanel openIn = new() { Orientation = Orientation.Horizontal, ItemSpacing = Gaps.Group, LineSpacing = Gaps.Tight };
         foreach ((OpenProjectIn choice, Words name) in OpenProjectChoices)
         {
             RadioButton radio = new() { [ShownWords.ContentProperty] = name, GroupName = "openProjectIn", IsChecked = Working.OpenProjectIn == choice };
