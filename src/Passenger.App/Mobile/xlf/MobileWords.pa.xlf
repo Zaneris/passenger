@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="LacksSimulators">
         <source>the {runtimes} simulator {count, plural, one {runtime} other {runtimes}}, which Xcode installs (Xcode | Settings | Components, or {commands})</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">{runtimes} ਸਿਮੂਲੇਟਰ {count, plural, one {ਰਨਟਾਈਮ} other {ਰਨਟਾਈਮ}}, ਜਿਨ੍ਹਾਂ ਨੂੰ Xcode ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ (Xcode › Settings › Components, ਜਾਂ {commands})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{runtimes} ਸਿਮੂਲੇਟਰ {count, plural, one {ਰਨਟਾਈਮ} other {ਰਨਟਾਈਮ}}, ਜਿਨ੍ਹਾਂ ਨੂੰ Xcode ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ (Xcode | Settings | Components, ਜਾਂ {commands})</target>
         <note>What an Apple project lacks, in the banner's sentence: simulator runtimes (iOS 27.0), and the commands that download them.</note>
       </trans-unit>
       <trans-unit id="Needs">
@@ -339,12 +339,12 @@
       </trans-unit>
       <trans-unit id="ReadingLicences">
         <source>Reading the Android SDK's licenses</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Android SDK ਦੇ ਲਾਇਸੈਂਸ ਪੜ੍ਹੇ ਜਾ ਰਹੇ ਹਨ</target>
+        <target state="translated" state-qualifier="leveraged-mt">Android SDK ਦੇ ਲਾਇਸੈਂਸ ਪੜ੍ਹੇ ਜਾ ਰਹੇ ਹਨ</target>
         <note>What Install Android SDK and Java is doing first.</note>
       </trans-unit>
       <trans-unit id="LicencesUnread">
         <source>Nothing was installed: Google's licenses of the Android SDK could not be read ({why})</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਕੁਝ ਵੀ ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ: Android SDK ਦੇ Google ਲਾਇਸੈਂਸ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਵੀ ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ: Android SDK ਦੇ Google ਲਾਇਸੈਂਸ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ ({why})</target>
         <note>What Install Android SDK and Java came to when the licences could not be fetched.</note>
       </trans-unit>
       <trans-unit id="OpenJdk">
@@ -359,27 +359,27 @@
       </trans-unit>
       <trans-unit id="AndroidInstallAsked">
         <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger {project} 'ਤੇ .NET android ਵਰਕਲੋਡ ਦਾ ਇੰਸਟਾਲਰ (InstallAndroidDependencies) ਚਲਾਉਂਦਾ ਹੈ, ਜੋ {what} ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ ਅਤੇ Android SDK ਦਾ ਹਿੱਸਾ {sdk} ਵਿੱਚ, ਸਿਰਫ਼ ਤੁਹਾਡੇ ਲਈ, ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ। ਇਨ੍ਹਾਂ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਤੁਸੀਂ ਹੇਠਾਂ ਦਿੱਤੇ Android SDK ਦੇ Google {count, plural, one {ਲਾਇਸੈਂਸ} other {ਲਾਇਸੈਂਸ}} {licences} ਸਵੀਕਾਰ ਕਰਦੇ ਹੋ।</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {project} 'ਤੇ .NET android ਵਰਕਲੋਡ ਦਾ ਇੰਸਟਾਲਰ (InstallAndroidDependencies) ਚਲਾਉਂਦਾ ਹੈ, ਜੋ {what} ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ ਅਤੇ Android SDK ਦਾ ਹਿੱਸਾ {sdk} ਵਿੱਚ, ਸਿਰਫ਼ ਤੁਹਾਡੇ ਲਈ, ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ। ਇਨ੍ਹਾਂ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਤੁਸੀਂ ਹੇਠਾਂ ਦਿੱਤੇ Android SDK ਦੇ Google {count, plural, one {ਲਾਇਸੈਂਸ} other {ਲਾਇਸੈਂਸ}} {licences} ਸਵੀਕਾਰ ਕਰਦੇ ਹੋ।</target>
         <note>Install Android SDK and Java's question, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AndroidInstallWithJdkAsked">
         <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger {project} 'ਤੇ .NET android ਵਰਕਲੋਡ ਦਾ ਇੰਸਟਾਲਰ (InstallAndroidDependencies) ਚਲਾਉਂਦਾ ਹੈ, ਜੋ {what} ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ ਅਤੇ Android SDK ਦਾ ਹਿੱਸਾ {sdk} ਵਿੱਚ ਅਤੇ JDK {jdk} ਵਿੱਚ, ਸਿਰਫ਼ ਤੁਹਾਡੇ ਲਈ, ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ। ਇਨ੍ਹਾਂ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਤੁਸੀਂ ਹੇਠਾਂ ਦਿੱਤੇ Android SDK ਦੇ Google {count, plural, one {ਲਾਇਸੈਂਸ} other {ਲਾਇਸੈਂਸ}} {licences} ਸਵੀਕਾਰ ਕਰਦੇ ਹੋ।</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {project} 'ਤੇ .NET android ਵਰਕਲੋਡ ਦਾ ਇੰਸਟਾਲਰ (InstallAndroidDependencies) ਚਲਾਉਂਦਾ ਹੈ, ਜੋ {what} ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ ਅਤੇ Android SDK ਦਾ ਹਿੱਸਾ {sdk} ਵਿੱਚ ਅਤੇ JDK {jdk} ਵਿੱਚ, ਸਿਰਫ਼ ਤੁਹਾਡੇ ਲਈ, ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ। ਇਨ੍ਹਾਂ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਤੁਸੀਂ ਹੇਠਾਂ ਦਿੱਤੇ Android SDK ਦੇ Google {count, plural, one {ਲਾਇਸੈਂਸ} other {ਲਾਇਸੈਂਸ}} {licences} ਸਵੀਕਾਰ ਕਰਦੇ ਹੋ।</target>
         <note>Install Android SDK and Java's question where it installs a JDK too, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AskingToAcceptLicences">
         <source>Asking to accept the Android SDK's licenses</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Android SDK ਦੇ ਲਾਇਸੈਂਸ ਸਵੀਕਾਰ ਕਰਨ ਲਈ ਪੁੱਛਿਆ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">Android SDK ਦੇ ਲਾਇਸੈਂਸ ਸਵੀਕਾਰ ਕਰਨ ਲਈ ਪੁੱਛਿਆ ਜਾ ਰਿਹਾ ਹੈ</target>
         <note>What Install Android SDK and Java is doing while it asks the person.</note>
       </trans-unit>
       <trans-unit id="AcceptLicencesTitle">
         <source>Accept the Android SDK's Licenses?</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Android SDK ਦੇ ਲਾਇਸੈਂਸ ਸਵੀਕਾਰ ਕਰੋ?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Android SDK ਦੇ ਲਾਇਸੈਂਸ ਸਵੀਕਾਰ ਕਰੋ?</target>
         <note>The title of Install Android SDK and Java's question.</note>
       </trans-unit>
       <trans-unit id="LicencesDeclined">
         <source>The Android SDK's licenses were not accepted, so nothing was installed</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Android SDK ਦੇ ਲਾਇਸੈਂਸ ਸਵੀਕਾਰ ਨਹੀਂ ਕੀਤੇ ਗਏ, ਇਸ ਲਈ ਕੁਝ ਵੀ ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ</target>
+        <target state="translated" state-qualifier="leveraged-mt">Android SDK ਦੇ ਲਾਇਸੈਂਸ ਸਵੀਕਾਰ ਨਹੀਂ ਕੀਤੇ ਗਏ, ਇਸ ਲਈ ਕੁਝ ਵੀ ਇੰਸਟਾਲ ਨਹੀਂ ਹੋਇਆ</target>
         <note>What Install Android SDK and Java came to when declined.</note>
       </trans-unit>
       <trans-unit id="Installing">
