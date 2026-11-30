@@ -54,7 +54,7 @@
       </trans-unit>
       <trans-unit id="XamlCompiledIntoApp">
         <source>XAML changes to {files} cannot reach {app} as it runs: WinUI compiles its XAML into the app, which shows a change once built and run again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{files} ਵਿੱਚ XAML ਬਦਲਾਅ ਚੱਲਦੇ ਹੋਏ {app} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦੇ: WinUI ਆਪਣਾ XAML ਐਪ ਵਿੱਚ ਕੰਪਾਈਲ ਕਰਦਾ ਹੈ, ਜੋ ਬਦਲਾਅ ਤਦ ਹੀ ਦਿਖਾਉਂਦਾ ਹੈ ਜਦੋਂ ਉਸ ਨੂੰ ਬਿਲਡ ਕਰਕੇ ਦੁਬਾਰਾ ਚਲਾਇਆ ਜਾਵੇ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਵਿੱਚ XAML ਤਬਦੀਲੀਆਂ ਚੱਲਦੇ ਹੋਏ {app} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦੀਆਂ: WinUI ਆਪਣਾ XAML ਐਪ ਵਿੱਚ ਕੰਪਾਈਲ ਕਰਦਾ ਹੈ, ਜੋ ਤਬਦੀਲੀ ਤਦ ਹੀ ਦਿਖਾਉਂਦਾ ਹੈ ਜਦੋਂ ਉਸ ਨੂੰ ਬਿਲਡ ਕਰਕੇ ਦੁਬਾਰਾ ਚਲਾਇਆ ਜਾਵੇ</target>
         <note>What XAML Hot Reload came to for a running WinUI app ({app}), whose build compiled the XAML files edited ({files}) into it.</note>
       </trans-unit>
       <trans-unit id="WinUIXamlStopsNowhere">
@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="MauiXamlNotOnWindows">
         <source>XAML changes to {files} cannot reach {app} as it runs: a .NET MAUI app takes its XAML's edits on Android, an iOS simulator or Mac Catalyst, not on Windows, where it runs as a WinUI app</source>
-        <target state="translated" state-qualifier="leveraged-mt">{files} ਵਿੱਚ XAML ਬਦਲਾਅ ਚੱਲਦੇ ਹੋਏ {app} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦੇ: .NET MAUI ਐਪ ਆਪਣੇ XAML ਦੀਆਂ ਸੋਧਾਂ Android, iOS ਸਿਮੂਲੇਟਰ ਜਾਂ Mac Catalyst 'ਤੇ ਲੈਂਦਾ ਹੈ, Windows 'ਤੇ ਨਹੀਂ, ਜਿੱਥੇ ਇਹ WinUI ਐਪ ਵਜੋਂ ਚੱਲਦਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਵਿੱਚ XAML ਤਬਦੀਲੀਆਂ ਚੱਲਦੇ ਹੋਏ {app} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦੀਆਂ: .NET MAUI ਐਪ ਆਪਣੇ XAML ਦੀਆਂ ਸੋਧਾਂ Android, iOS ਸਿਮੂਲੇਟਰ ਜਾਂ Mac Catalyst 'ਤੇ ਲੈਂਦਾ ਹੈ, Windows 'ਤੇ ਨਹੀਂ, ਜਿੱਥੇ ਇਹ WinUI ਐਪ ਵਜੋਂ ਚੱਲਦਾ ਹੈ</target>
         <note>What XAML Hot Reload came to for a .NET MAUI app ({app}) running on Windows, whose XAML files edited ({files}) reach it on its other platforms alone.</note>
       </trans-unit>
       <trans-unit id="NoFormDesign">
@@ -109,12 +109,12 @@
       </trans-unit>
       <trans-unit id="DesignerBusy">
         <source>The designer is still making the last change</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਡਿਜ਼ਾਈਨਰ ਅਜੇ ਪਿਛਲਾ ਬਦਲਾਅ ਕਰ ਰਿਹਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਜ਼ਾਈਨਰ ਅਜੇ ਪਿਛਲੀ ਤਬਦੀਲੀ ਕਰ ਰਿਹਾ ਹੈ</target>
         <note>An edit of a design asked for while the designer makes the last one.</note>
       </trans-unit>
       <trans-unit id="DesignChangedMeanwhile">
         <source>The form's code changed while the designer worked: make the change again</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਡਿਜ਼ਾਈਨਰ ਦੇ ਕੰਮ ਕਰਦੇ ਸਮੇਂ ਫ਼ਾਰਮ ਦਾ ਕੋਡ ਬਦਲ ਗਿਆ: ਬਦਲਾਅ ਦੁਬਾਰਾ ਕਰੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਜ਼ਾਈਨਰ ਦੇ ਕੰਮ ਕਰਦੇ ਸਮੇਂ ਫ਼ਾਰਮ ਦਾ ਕੋਡ ਬਦਲ ਗਿਆ: ਤਬਦੀਲੀ ਦੁਬਾਰਾ ਕਰੋ</target>
         <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
       </trans-unit>
       <trans-unit id="DesignChangesNothing">
@@ -729,7 +729,7 @@
       </trans-unit>
       <trans-unit id="BuiltUnlike">
         <source>{program} runs {project} built as {runs}, while the editor's code is read as the folder builds it, as {read}: Hot Reload would make its changes for code {program} does not run, so it applies none. Choose {runs} for the folder, or start {program} as the folder builds, to apply them</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program}, {runs} ਵਜੋਂ ਬਿਲਡ ਕੀਤਾ {project} ਚਲਾਉਂਦਾ ਹੈ, ਜਦਕਿ ਐਡੀਟਰ ਦਾ ਕੋਡ ਫੋਲਡਰ ਦੇ ਬਿਲਡ ਮੁਤਾਬਕ, {read} ਵਜੋਂ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ: Hot Reload ਆਪਣੇ ਬਦਲਾਅ ਅਜਿਹੇ ਕੋਡ ਲਈ ਬਣਾਏਗਾ ਜਿਸ ਨੂੰ {program} ਨਹੀਂ ਚਲਾਉਂਦਾ, ਇਸ ਲਈ ਉਹ ਕੋਈ ਲਾਗੂ ਨਹੀਂ ਕਰਦਾ। ਉਨ੍ਹਾਂ ਨੂੰ ਲਾਗੂ ਕਰਨ ਲਈ ਫੋਲਡਰ ਲਈ {runs} ਚੁਣੋ, ਜਾਂ {program} ਨੂੰ ਫੋਲਡਰ ਦੇ ਬਿਲਡ ਮੁਤਾਬਕ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program}, {runs} ਵਜੋਂ ਬਿਲਡ ਕੀਤਾ {project} ਚਲਾਉਂਦਾ ਹੈ, ਜਦਕਿ ਐਡੀਟਰ ਦਾ ਕੋਡ ਫੋਲਡਰ ਦੇ ਬਿਲਡ ਮੁਤਾਬਕ, {read} ਵਜੋਂ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ: Hot Reload ਆਪਣੀਆਂ ਤਬਦੀਲੀਆਂ ਅਜਿਹੇ ਕੋਡ ਲਈ ਬਣਾਏਗਾ ਜਿਸ ਨੂੰ {program} ਨਹੀਂ ਚਲਾਉਂਦਾ, ਇਸ ਲਈ ਉਹ ਕੋਈ ਲਾਗੂ ਨਹੀਂ ਕਰਦਾ। ਉਨ੍ਹਾਂ ਨੂੰ ਲਾਗੂ ਕਰਨ ਲਈ ਫੋਲਡਰ ਲਈ {runs} ਚੁਣੋ, ਜਾਂ {program} ਨੂੰ ਫੋਲਡਰ ਦੇ ਬਿਲਡ ਮੁਤਾਬਕ ਸ਼ੁਰੂ ਕਰੋ</target>
         <note>Hot Reload asked of a program whose build (its project, or one it references) is of another configuration or platform than the one the language server reads the code as, the folder's: its edits would be made for other code.</note>
       </trans-unit>
       <trans-unit id="EngineNotRunning">
@@ -799,7 +799,7 @@
       </trans-unit>
       <trans-unit id="NoPlan">
         <source>Only a query or a change of rows has a plan to explain</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕਵੇਰੀ ਜਾਂ ਕਤਾਰਾਂ ਦੇ ਬਦਲਾਅ ਦਾ ਪਲਾਨ ਸਮਝਾਇਆ ਜਾ ਸਕਦਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕਵੇਰੀ ਜਾਂ ਕਤਾਰਾਂ ਦੀ ਤਬਦੀਲੀ ਦਾ ਪਲਾਨ ਸਮਝਾਇਆ ਜਾ ਸਕਦਾ ਹੈ</target>
         <note>Explain Plan of a statement that is no query or change of rows (DDL, a session's SET), or an EXPLAIN already.</note>
       </trans-unit>
       <trans-unit id="NoSqlConsole">
@@ -879,7 +879,7 @@
       </trans-unit>
       <trans-unit id="NoCloudSignIn">
         <source>{kind} on AWS takes no IAM authentication: sign in by a Secrets Manager secret or a password</source>
-        <target state="translated" state-qualifier="leveraged-mt">AWS 'ਤੇ {kind} ਕੋਈ IAM ਔਥੈਂਟੀਕੇਸ਼ਨ ਨਹੀਂ ਲੈਂਦਾ: Secrets Manager ਦੇ secret ਜਾਂ ਪਾਸਵਰਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">AWS 'ਤੇ {kind} ਕੋਈ IAM ਔਥੈਂਟੀਕੇਸ਼ਨ ਨਹੀਂ ਲੈਂਦਾ: Secrets Manager ਦੇ ਸੀਕ੍ਰੇਟ ਜਾਂ ਪਾਸਵਰਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ</target>
         <note>A kind of database a cloud sign-in does not sign in to.</note>
       </trans-unit>
       <trans-unit id="NoEntraSignIn">
@@ -889,7 +889,7 @@
       </trans-unit>
       <trans-unit id="NoAwsRegion">
         <source>{host} names no AWS region, nor does the profile: give the region in the connection's settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} ਕੋਈ AWS region ਨਹੀਂ ਦੱਸਦਾ, ਨਾ ਹੀ ਪ੍ਰੋਫਾਈਲ: ਕਨੈਕਸ਼ਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ region ਦਿਓ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਕੋਈ AWS ਖੇਤਰ ਨਹੀਂ ਦੱਸਦਾ, ਨਾ ਹੀ ਪ੍ਰੋਫਾਈਲ: ਕਨੈਕਸ਼ਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਖੇਤਰ ਦਿਓ</target>
         <note>A cloud sign-in that names no region, to a host that names none either.</note>
       </trans-unit>
       <trans-unit id="NoIamUser">
@@ -899,17 +899,17 @@
       </trans-unit>
       <trans-unit id="NoRedshiftCluster">
         <source>{host} names no Redshift cluster or workgroup: give its name in the connection's cloud sign-in</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} ਕੋਈ Redshift cluster ਜਾਂ workgroup ਨਹੀਂ ਦੱਸਦਾ: ਕਨੈਕਸ਼ਨ ਦੇ ਕਲਾਊਡ ਸਾਈਨ-ਇਨ ਵਿੱਚ ਉਸ ਦਾ ਨਾਂ ਦਿਓ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਕੋਈ Redshift ਕਲੱਸਟਰ ਜਾਂ workgroup ਨਹੀਂ ਦੱਸਦਾ: ਕਨੈਕਸ਼ਨ ਦੇ ਕਲਾਊਡ ਸਾਈਨ-ਇਨ ਵਿੱਚ ਉਸ ਦਾ ਨਾਂ ਦਿਓ</target>
         <note>Redshift's IAM sign-in to a host that names no cluster or workgroup, with none given.</note>
       </trans-unit>
       <trans-unit id="RedshiftRefusedIam">
         <source>Redshift gave no credentials for {cluster}: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Redshift ਨੇ {cluster} ਲਈ ਕੋਈ credentials ਨਹੀਂ ਦਿੱਤੇ: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Redshift ਨੇ {cluster} ਲਈ ਕੋਈ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਨਹੀਂ ਦਿੱਤੇ: {said}</target>
         <note>Redshift refused the credentials an IAM sign-in asked of it.</note>
       </trans-unit>
       <trans-unit id="SecretUnread">
         <source>Secrets Manager's secret {secret} gave no sign-in: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Secrets Manager ਦੇ secret {secret} ਤੋਂ ਕੋਈ ਸਾਈਨ-ਇਨ ਨਹੀਂ ਮਿਲਿਆ: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Secrets Manager ਦੇ ਸੀਕ੍ਰੇਟ {secret} ਤੋਂ ਕੋਈ ਸਾਈਨ-ਇਨ ਨਹੀਂ ਮਿਲਿਆ: {said}</target>
         <note>A Secrets Manager secret that could not be read, or held no sign-in.</note>
       </trans-unit>
       <trans-unit id="AwsProfileUnusable">
@@ -919,7 +919,7 @@
       </trans-unit>
       <trans-unit id="AwsProcessFailed">
         <source>AWS profile {profile}'s credential_process gave no credentials: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">AWS ਪ੍ਰੋਫਾਈਲ {profile} ਦੀ credential_process ਨੇ ਕੋਈ credentials ਨਹੀਂ ਦਿੱਤੇ: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">AWS ਪ੍ਰੋਫਾਈਲ {profile} ਦੀ credential_process ਨੇ ਕੋਈ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਨਹੀਂ ਦਿੱਤੇ: {said}</target>
         <note>An AWS profile's credential_process failed or answered what AWS's credentials are not.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNeeded">
@@ -1019,17 +1019,17 @@
       </trans-unit>
       <trans-unit id="NoPendingChanges">
         <source>No changes are pending</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਬਦਲਾਅ ਬਾਕੀ ਨਹੀਂ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਤਬਦੀਲੀ ਬਾਕੀ ਨਹੀਂ ਹੈ</target>
         <note>Submit or Revert with a table's changes all written or reverted.</note>
       </trans-unit>
       <trans-unit id="NoPendingUndo">
         <source>No change of this table to undo</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਟੇਬਲ ਦਾ ਅਣਕੀਤਾ ਕਰਨ ਲਈ ਕੋਈ ਬਦਲਾਅ ਨਹੀਂ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਟੇਬਲ ਦੀ ਅਣਕੀਤਾ ਕਰਨ ਲਈ ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ</target>
         <note>A table's Undo with no change of it to take back.</note>
       </trans-unit>
       <trans-unit id="NoPendingRedo">
         <source>No change of this table to redo</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਟੇਬਲ ਦਾ ਦੁਬਾਰਾ ਕਰਨ ਲਈ ਕੋਈ ਬਦਲਾਅ ਨਹੀਂ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਟੇਬਲ ਦੀ ਦੁਬਾਰਾ ਕਰਨ ਲਈ ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ</target>
         <note>A table's Redo with no change of it taken back.</note>
       </trans-unit>
       <trans-unit id="NoRowChosen">
@@ -1084,12 +1084,12 @@
       </trans-unit>
       <trans-unit id="SshHostKeyUnknown">
         <source>{host}'s SSH host key is not trusted yet: edit the connection to see and trust it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} ਦੀ SSH host key ਅਜੇ ਭਰੋਸੇਯੋਗ ਨਹੀਂ ਹੈ: ਇਸ ਨੂੰ ਦੇਖਣ ਅਤੇ ਭਰੋਸਾ ਕਰਨ ਲਈ ਕਨੈਕਸ਼ਨ ਸੋਧੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਦੀ SSH ਹੋਸਟ ਕੁੰਜੀ ਅਜੇ ਭਰੋਸੇਯੋਗ ਨਹੀਂ ਹੈ: ਇਸ ਨੂੰ ਦੇਖਣ ਅਤੇ ਇਸ 'ਤੇ ਭਰੋਸਾ ਕਰਨ ਲਈ ਕਨੈਕਸ਼ਨ ਸੋਧੋ</target>
         <note>A connection's SSH tunnel whose bastion gave a host key the person has not trusted.</note>
       </trans-unit>
       <trans-unit id="SshHostKeyChanged">
         <source>{host}'s SSH host key changed to {seen} since it was trusted, so nothing was sent: edit the connection to trust the new key if its administrator changed it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} ਦੀ SSH host key ਭਰੋਸਾ ਕੀਤੇ ਜਾਣ ਤੋਂ ਬਾਅਦ {seen} ਵਿੱਚ ਬਦਲ ਗਈ, ਇਸ ਲਈ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: ਜੇ ਇਸ ਦੇ ਐਡਮਿਨਿਸਟ੍ਰੇਟਰ ਨੇ ਇਸ ਨੂੰ ਬਦਲਿਆ ਹੈ ਤਾਂ ਨਵੀਂ key 'ਤੇ ਭਰੋਸਾ ਕਰਨ ਲਈ ਕਨੈਕਸ਼ਨ ਸੋਧੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਦੀ SSH ਹੋਸਟ ਕੁੰਜੀ ਭਰੋਸਾ ਕੀਤੇ ਜਾਣ ਤੋਂ ਬਾਅਦ {seen} ਵਿੱਚ ਬਦਲ ਗਈ, ਇਸ ਲਈ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: ਜੇ ਇਸ ਦੇ ਐਡਮਿਨਿਸਟ੍ਰੇਟਰ ਨੇ ਇਸ ਨੂੰ ਬਦਲਿਆ ਹੈ ਤਾਂ ਨਵੀਂ ਕੁੰਜੀ 'ਤੇ ਭਰੋਸਾ ਕਰਨ ਲਈ ਕਨੈਕਸ਼ਨ ਸੋਧੋ</target>
         <note>A connection's SSH tunnel whose bastion gave another host key than the one the person trusted.</note>
       </trans-unit>
       <trans-unit id="SshUnreachable">
@@ -1099,7 +1099,7 @@
       </trans-unit>
       <trans-unit id="SshHostKeyByThePerson">
         <source>Only the person answers whether to trust an SSH host key: no agent's input reaches the question</source>
-        <target state="translated" state-qualifier="leveraged-mt">SSH host key 'ਤੇ ਭਰੋਸਾ ਕਰਨਾ ਹੈ ਜਾਂ ਨਹੀਂ, ਇਸ ਦਾ ਜਵਾਬ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਦਿੰਦਾ ਹੈ: ਕਿਸੇ ਏਜੰਟ ਦਾ ਇਨਪੁੱਟ ਉਸ ਸਵਾਲ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦਾ</target>
+        <target state="translated" state-qualifier="leveraged-mt">SSH ਹੋਸਟ ਕੁੰਜੀ 'ਤੇ ਭਰੋਸਾ ਕਰਨਾ ਹੈ ਜਾਂ ਨਹੀਂ, ਇਸ ਦਾ ਜਵਾਬ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਦਿੰਦਾ ਹੈ: ਕਿਸੇ ਏਜੰਟ ਦਾ ਇਨਪੁੱਟ ਉਸ ਸਵਾਲ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦਾ</target>
         <note>Why only the person answers whether to trust an SSH host key.</note>
       </trans-unit>
       <trans-unit id="NoSshHost">
@@ -1134,7 +1134,7 @@
       </trans-unit>
       <trans-unit id="UnsavedThere">
         <source>{name} is open with changes not saved: save or close it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ਬਿਨਾਂ ਸੰਭਾਲੇ ਬਦਲਾਵਾਂ ਨਾਲ ਖੁੱਲ੍ਹੀ ਹੈ: ਪਹਿਲਾਂ ਇਸ ਨੂੰ ਸੰਭਾਲੋ ਜਾਂ ਬੰਦ ਕਰੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਬਿਨਾਂ ਸੰਭਾਲੀਆਂ ਤਬਦੀਲੀਆਂ ਨਾਲ ਖੁੱਲ੍ਹੀ ਹੈ: ਪਹਿਲਾਂ ਇਸ ਨੂੰ ਸੰਭਾਲੋ ਜਾਂ ਬੰਦ ਕਰੋ</target>
         <note>Export Data over a file open with changes not saved, which the export would lose.</note>
       </trans-unit>
       <trans-unit id="NoEfCore">
@@ -1339,7 +1339,7 @@
       </trans-unit>
       <trans-unit id="UnreadStrings">
         <source>Passenger can't tell which lines of {name} begin inside a string, whose text a conversion would change</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਨਹੀਂ ਦੱਸ ਸਕਦਾ ਕਿ {name} ਦੀਆਂ ਕਿਹੜੀਆਂ ਲਾਈਨਾਂ ਕਿਸੇ ਸਟ੍ਰਿੰਗ ਦੇ ਅੰਦਰ ਸ਼ੁਰੂ ਹੁੰਦੀਆਂ ਹਨ, ਜਿਸ ਦਾ ਟੈਕਸਟ ਬਦਲਾਅ ਬਦਲ ਦੇਵੇਗਾ</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਨਹੀਂ ਦੱਸ ਸਕਦਾ ਕਿ {name} ਦੀਆਂ ਕਿਹੜੀਆਂ ਲਾਈਨਾਂ ਕਿਸੇ ਸਟ੍ਰਿੰਗ ਦੇ ਅੰਦਰ ਸ਼ੁਰੂ ਹੁੰਦੀਆਂ ਹਨ, ਜਿਸ ਦਾ ਟੈਕਸਟ ਤਬਦੀਲੀ ਬਦਲ ਦੇਵੇਗੀ</target>
         <note>A file in a language with no parse or grammar here, whose lines may begin inside a string that converting their indentation would change.</note>
       </trans-unit>
       <trans-unit id="NoRunTarget">
@@ -1434,7 +1434,7 @@
       </trans-unit>
       <trans-unit id="DiscardIsThePersons">
         <source>Only the person discards their uncommitted changes as a branch is checked out, which cannot be undone: ask them to</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਂਚ ਚੈੱਕ ਆਊਟ ਕਰਦੇ ਸਮੇਂ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ ਆਪਣੇ ਬਿਨਾਂ ਕਮਿਟ ਕੀਤੇ ਬਦਲਾਅ ਛੱਡਦਾ ਹੈ, ਜੋ ਅਣਕੀਤਾ ਨਹੀਂ ਹੋ ਸਕਦਾ: ਉਨ੍ਹਾਂ ਨੂੰ ਕਹੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਂਚ ਚੈੱਕ ਆਊਟ ਕਰਦੇ ਸਮੇਂ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ ਆਪਣੀਆਂ ਬਿਨਾਂ ਕਮਿਟ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ ਛੱਡਦਾ ਹੈ, ਜੋ ਅਣਕੀਤਾ ਨਹੀਂ ਹੋ ਸਕਦਾ: ਉਨ੍ਹਾਂ ਨੂੰ ਕਹੋ</target>
         <note>An agent's input answering whether a checkout discards the uncommitted changes: the person discards them.</note>
       </trans-unit>
       <trans-unit id="AgentInstallsMobile">
@@ -1499,7 +1499,7 @@
       </trans-unit>
       <trans-unit id="PackageChangeUnderWay">
         <source>A package change is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਪੈਕੇਜ ਬਦਲਾਅ ਚੱਲ ਰਿਹਾ ਹੈ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਪੈਕੇਜ ਤਬਦੀਲੀ ਚੱਲ ਰਹੀ ਹੈ</target>
         <note>A change of NuGet packages asked for while another of the folder's runs.</note>
       </trans-unit>
       <trans-unit id="VulnerabilitiesUnread">
@@ -2514,12 +2514,12 @@
       </trans-unit>
       <trans-unit id="DocumentChangesPending">
         <source>Submit or revert the changes first: another page's documents may hold other fields</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਬਦਲਾਅ ਸਬਮਿਟ ਕਰੋ ਜਾਂ ਵਾਪਸ ਲਓ: ਕਿਸੇ ਹੋਰ ਪੇਜ ਦੇ ਡੌਕਿਊਮੈਂਟਾਂ ਵਿੱਚ ਹੋਰ ਫੀਲਡ ਹੋ ਸਕਦੇ ਹਨ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਤਬਦੀਲੀਆਂ ਸਬਮਿਟ ਕਰੋ ਜਾਂ ਵਾਪਸ ਲਓ: ਕਿਸੇ ਹੋਰ ਪੇਜ ਦੇ ਡੌਕਯੂਮੈਂਟਾਂ ਵਿੱਚ ਹੋਰ ਫੀਲਡ ਹੋ ਸਕਦੇ ਹਨ</target>
         <note>Another page, filter or sort of a document database's table while its changes wait, which stand by the fields of the page shown.</note>
       </trans-unit>
       <trans-unit id="TooManyItemChangesAtOnce">
         <source>DynamoDB writes at most {most} changes in one transaction, and these are {changes}: submit them in parts, so none is written apart from the rest</source>
-        <target state="translated" state-qualifier="leveraged-mt">DynamoDB ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ {most} ਬਦਲਾਅ ਲਿਖਦਾ ਹੈ, ਅਤੇ ਇਹ {changes} ਹਨ: ਇਨ੍ਹਾਂ ਨੂੰ ਹਿੱਸਿਆਂ ਵਿੱਚ ਸਬਮਿਟ ਕਰੋ, ਤਾਂ ਜੋ ਕੋਈ ਬਾਕੀਆਂ ਤੋਂ ਵੱਖਰਾ ਨਾ ਲਿਖਿਆ ਜਾਵੇ</target>
+        <target state="translated" state-qualifier="leveraged-mt">DynamoDB ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ {most} ਤਬਦੀਲੀਆਂ ਲਿਖਦਾ ਹੈ, ਅਤੇ ਇਹ {changes} ਹਨ: ਇਨ੍ਹਾਂ ਨੂੰ ਹਿੱਸਿਆਂ ਵਿੱਚ ਸਬਮਿਟ ਕਰੋ, ਤਾਂ ਜੋ ਕੋਈ ਬਾਕੀਆਂ ਤੋਂ ਵੱਖਰੀ ਨਾ ਲਿਖੀ ਜਾਵੇ</target>
         <note>A DynamoDB table's changes past the most one transaction writes, refused before any is written.</note>
       </trans-unit>
       <trans-unit id="MaskedPartChanged">

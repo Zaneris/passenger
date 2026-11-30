@@ -39,7 +39,7 @@
       </trans-unit>
       <trans-unit id="Unchanged">
         <source>Unchanged</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਬਿਨਾਂ ਬਦਲਾਅ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਨਾਂ ਤਬਦੀਲੀ</target>
         <note>What a NuGet feed's password field says while the password kept stands.</note>
       </trans-unit>
       <trans-unit id="Enabled">
