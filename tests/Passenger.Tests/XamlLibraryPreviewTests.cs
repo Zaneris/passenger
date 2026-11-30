@@ -6,11 +6,9 @@ using Passenger.Core;
 
 namespace Passenger.Tests;
 
-/// <summary>A view of Avalonia's cross-platform solution (<c>dotnet new avalonia.xplat</c>, its desktop head and shared
-/// library as the template makes them), whose XAML lives in a library with no runtime configuration of its own, previews
-/// as an app's does: drawn in the desktop head that runs it. The preview says to build that head, Build for XAML Preview
-/// builds it, and the view is drawn at its design size, then at a phone's. A step of <see cref="XamlTests"/>' preview
-/// flow.</summary>
+/// <summary>A shared view from Avalonia's cross-platform template (<c>dotnet new avalonia.xplat</c>) previews in its
+/// desktop head even when the library emits a runtime configuration. Build for XAML Preview builds the head and the
+/// view renders at its design size and at a phone's size. A step of <see cref="XamlTests"/>' preview flow.</summary>
 internal static class XamlLibraryPreviewTests
 {
     public static void A_shared_librarys_view_previews_in_the_desktop_head_that_runs_it()
@@ -23,6 +21,12 @@ internal static class XamlLibraryPreviewTests
             Directory.Delete(Path.Combine(folder, head), recursive: true);
         }
         File.WriteAllText(Path.Combine(folder, "XApp.slnx"), "<Solution>\n  <Project Path=\"XApp.Desktop/XApp.Desktop.csproj\" />\n  <Project Path=\"XApp/XApp.csproj\" />\n</Solution>\n");
+        string library = Path.Combine(folder, "XApp", "XApp.csproj");
+        TimeSpan buildLimit = TimeSpan.FromMinutes(2);
+        ChildResult built = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
+            ["build", library, "-p:GenerateRuntimeConfigurationFiles=true"], folder), limit: buildLimit.Scaled())), "the shared library's build", buildLimit + TestFolders.Spare);
+        Assert.True(built.Succeeded, built.Output + built.Error);
+        Assert.True(File.Exists(Path.Combine(folder, "XApp", "bin", "Debug", TestProjects.Framework, "XApp.runtimeconfig.json")));
         MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
         try
         {
@@ -33,7 +37,8 @@ internal static class XamlLibraryPreviewTests
             Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
             Ui.Settle();
             Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
-            Ui.WaitFor(() => preview.WantsBuild, () => $"the preview to ask for a build; it says {preview.Status}", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => preview.WantsBuild || preview.Status.English.StartsWith("The previewer ended", StringComparison.Ordinal),
+                () => $"the preview to ask for a build; it says {preview.Status}", TimeSpan.FromMinutes(2));
             Assert.StartsWith("Build XApp.Desktop, which runs XApp, to preview its XAML", preview.Status.English, StringComparison.Ordinal);
 
             Assert.True(window.Perform(AppActions.BuildForPreview), $"Build for XAML Preview could not run: {window.Status}");

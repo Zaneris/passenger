@@ -67,7 +67,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>Starts the host on the project's last build; null, having said why, when there is none to start.</summary>
     public static async Task<AvaloniaPreviewHost?> StartAsync(XamlPreview preview, ProjectInputs inputs)
     {
-        string? built = XamlPreview.Output(inputs);
+        string? built = await BackgroundWork.Run(() => XamlPreview.Output(inputs));
         string? library = null;
         if (built is null)
         {
