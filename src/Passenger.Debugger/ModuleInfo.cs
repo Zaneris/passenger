@@ -28,6 +28,10 @@ public class ModuleInfo : IDisposable
     public ModuleMetadataReader MetadataReader { get; private set; }
     public bool SymbolsFromDecompiled { get; set; }
 
+    /// <summary>The module's decompiled symbols read beside its own, which are others (a symbol server's, its build's), for
+    /// the breakpoints set in its decompiled documents: null until one is.</summary>
+    internal ModuleMetadataReader? DecompiledBeside { get; set; }
+
     /// <summary>Base address of the module's image in memory, which another module of the same image shares (the assembly
     /// loaded into another load context); one emitted as the program runs has none, and a key of its own.</summary>
     public CORDB_ADDRESS BaseAddress { get; }
@@ -88,6 +92,7 @@ public class ModuleInfo : IDisposable
     public void Dispose()
     {
         MetadataReader.Dispose();
+        DecompiledBeside?.Dispose();
         foreach (ModuleMetadataReader superseded in _superseded)
         {
             superseded.Dispose();

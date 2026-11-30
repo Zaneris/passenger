@@ -287,6 +287,10 @@ public partial class ManagedDebugger
         }
 
         OnModuleLoaded?.Invoke(Described(moduleInfo));
+        if (!metadataReader.HasSymbols && DecompiledBreakpointIn(moduleInfo))
+        {
+            DecompiledFor(Path.GetFileNameWithoutExtension(moduleInfo.ModuleName), metadataReader.Mvid, moduleInfo);
+        }
 
         if (metadataReader.HasSymbols)
         {
@@ -552,6 +556,13 @@ public partial class ManagedDebugger
         if (hit?.Source is not { } resolvedBreakpoint)
         {
             throw new UnreachableException("Breakpoint was not resolved from PDB - this should never happen, as source breakpoints are only bound to resolved source locations");
+        }
+        // One bound by decompiled symbols read beside the module's own stops where those place its code, as its frames show it.
+        if (!ReferenceEquals(SymbolsOf(managedBreakpoint, hit.Module), hit.Module.MetadataReader)
+            && GetSourceInfoAtFrame(StoppedFrame(corThread), JustMyCodeNow is false) is { } own)
+        {
+            ReportStop(corThread.Id, StopReasons.Breakpoint, own.FilePath, own.StartLine, own.StartColumn, [managedBreakpoint.Id]);
+            return;
         }
         if (resolvedBreakpoint.Placed && StoppedFrame(corThread) is { } shortOf && RangeOf(shortOf) is { } shortRange)
         {

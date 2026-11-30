@@ -163,37 +163,64 @@ public partial class ManagedDebugger
     private SymbolsWanted? WantedFor(ModuleInfo module)
     {
         if (_symbols is null || module.IsDynamic || module.MetadataReader.HasSymbols || string.IsNullOrEmpty(module.ModulePath)
-            || LoadKeptSymbols(module) || !File.Exists(module.ModulePath))
+            || LoadKeptSymbols(module) || !File.Exists(module.ModulePath) || Tried(_making, module.MetadataReader.Mvid))
         {
             return null;
         }
-        Guid mvid = module.MetadataReader.Mvid;
-        lock (_decompiling)
+        return Wanting(module, _symbolServers.Count > 0 ? module.MetadataReader.PdbKey : null);
+    }
+
+    /// <summary>What a module needs decompiled before a breakpoint in its decompiled documents binds beside the symbols it
+    /// has, which are others: null when it cannot be decompiled, or this session decompiled it already. Under the engine's
+    /// lock.</summary>
+    private SymbolsWanted? DecompileWantedFor(ModuleInfo module)
+    {
+        if (_symbols is null || module.IsDynamic || string.IsNullOrEmpty(module.ModulePath) || !File.Exists(module.ModulePath)
+            || Tried(_decompiling, module.MetadataReader.Mvid))
         {
-            if (_decompiling.TryGetValue(mvid, out Task<bool>? tried) && tried.IsCompleted)
-            {
-                return null;
-            }
+            return null;
         }
+        return Wanting(module, key: null);
+    }
+
+    /// <summary>Whether this session has made an assembly version's symbols already, in <paramref name="tries"/>.</summary>
+    private static bool Tried(Dictionary<Guid, Task<bool>> tries, Guid mvid)
+    {
+        lock (tries)
+        {
+            return tries.TryGetValue(mvid, out Task<bool>? tried) && tried.IsCompleted;
+        }
+    }
+
+    /// <summary>A module's symbols to make, its PDB asked of the symbol servers by <paramref name="key"/> where there is one,
+    /// the modules loaded its decompile's references.</summary>
+    private SymbolsWanted Wanting(ModuleInfo module, Core.SymbolKey? key)
+    {
         List<string> references = [.. _modules.Values.Select(m => m.ModulePath).Where(path => !string.IsNullOrEmpty(path))];
-        return new SymbolsWanted(module.ModulePath, Path.GetFileNameWithoutExtension(module.ModuleName), mvid, references,
-            _symbolServers.Count > 0 ? module.MetadataReader.PdbKey : null);
+        return new SymbolsWanted(module.ModulePath, Path.GetFileNameWithoutExtension(module.ModuleName), module.MetadataReader.Mvid, references, key);
     }
 
     /// <summary>Makes an assembly's symbols into the cache, never under the engine's lock (CoreLib's decompile takes many
     /// seconds, and a disconnect meanwhile must be answered): its PDB fetched from the symbol servers the session allows,
     /// else decompiled; once per assembly a session, whoever asks, given up as the session ends. True when the cache has
     /// them.</summary>
-    public Task<bool> MakeSymbolsAsync(SymbolsWanted wanted)
+    public Task<bool> MakeSymbolsAsync(SymbolsWanted wanted) => Once(_making, wanted.Mvid, () => MakeSymbolsOffTheLockAsync(wanted));
+
+    /// <summary>Decompiles an assembly's symbols into the cache, as <see cref="MakeSymbolsAsync"/> makes them, whether or not
+    /// a symbol server has its own; once per assembly a session. True when the cache has them.</summary>
+    private Task<bool> DecompileAsync(SymbolsWanted wanted) => Once(_decompiling, wanted.Mvid, () => DecompileOffTheLockAsync(wanted));
+
+    /// <summary>Work for an assembly version begun once a session, whoever asks, in <paramref name="tries"/>.</summary>
+    private static Task<bool> Once(Dictionary<Guid, Task<bool>> tries, Guid mvid, Func<Task<bool>> work)
     {
-        lock (_decompiling)
+        lock (tries)
         {
-            if (!_decompiling.TryGetValue(wanted.Mvid, out Task<bool>? decompiling))
+            if (!tries.TryGetValue(mvid, out Task<bool>? begun))
             {
-                decompiling = MakeSymbolsOffTheLockAsync(wanted);
-                _decompiling[wanted.Mvid] = decompiling;
+                begun = work();
+                tries[mvid] = begun;
             }
-            return decompiling;
+            return begun;
         }
     }
 
@@ -205,6 +232,11 @@ public partial class ManagedDebugger
         {
             return true;
         }
+        return await DecompileAsync(wanted).ConfigureAwait(false);
+    }
+
+    private async Task<bool> DecompileOffTheLockAsync(SymbolsWanted wanted)
+    {
         _logger?.Invoke($"Decompiling {wanted.Name} ({wanted.Mvid}) for its symbols, off the engine's lock");
         long began = Stopwatch.GetTimestamp();
         bool made = await ProgressingAsync(DebuggerWords.Decompiling(wanted.Name),
