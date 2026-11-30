@@ -54,6 +54,14 @@ internal static class TemplateList
         problem.IsVisible = why is not null;
     }
 
+    /// <summary>The row showing a dialog's work under way (<see cref="Busy"/>): its bar, and <paramref name="progress"/>, the
+    /// stage it has reached, in words that end in an ellipsis where the footer has less room than they take, whole in their tip.</summary>
+    public static ShrinkingRow Working(out TextBlock progress)
+    {
+        progress = new TextBlock { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
+        return new ShrinkingRow { Spacing = Gaps.Normal, IsVisible = false, Children = { new ProgressBar { IsIndeterminate = true, Width = 160 }, progress } };
+    }
+
     /// <summary>Shows the dialog's work under way, its problem hidden meanwhile and shown again after where it says one.</summary>
     public static void Busy(TextBlock problem, Control working, bool busy)
     {

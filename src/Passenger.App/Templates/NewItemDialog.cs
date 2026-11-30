@@ -40,9 +40,8 @@ public sealed class NewItemDialog : IdeWindow
     private readonly TemplateOptions options = new();
     private readonly TextBlock command = FormRows.Note();
     private readonly Control details;
-    private readonly ProgressBar bar = new() { IsIndeterminate = true, Width = 160 };
-    private readonly TextBlock progress = new() { Classes = { StyleClasses.Muted }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-    private readonly StackPanel working;
+    private readonly TextBlock progress;
+    private readonly ShrinkingRow working;
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button create = DialogFooter.Default(TemplateWords.Create);
 
@@ -90,7 +89,7 @@ public sealed class NewItemDialog : IdeWindow
             Children = { new StackPanel { Children = { heading, description }, Margin = new Thickness(0, 0, 0, Gaps.Normal) }, details },
         };
         problem.Classes.Add(StyleClasses.Error);
-        working = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, IsVisible = false, Children = { bar, progress } };
+        working = TemplateList.Working(out progress);
         create.Click += (_, _) => IdeErrors.Observe(CreateAsync());
         Closing += (_, _) => creating?.Cancel();
         Action changed = () => IdeErrors.Observe(RefreshAsync(read));

@@ -4458,11 +4458,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
     }
 
-    /// <summary>A row a list reuses lays its parts side by side in a ShrinkingRow, whose words end in an ellipsis where the
-    /// row has no room for them and read whole in their tip, those that must stay whole kept so: a horizontal StackPanel
-    /// in a row (the code round its Showing, a row's class a list makes, a method a list makes its rows with) or in a
-    /// method of the App's that its code calls fails here, naming its line, as it lays each part at its whole width and
-    /// the row's edge cuts the last mid-letter (#2462).</summary>
+    /// <summary>Parts side by side lie in a ShrinkingRow, whose words end in an ellipsis where it has no room for them, whole
+    /// in their tip: a horizontal StackPanel in a row a list reuses (round its Showing, a row's class or method a list makes
+    /// it with, a method of the App's that code calls) fails here, naming its line, as does one anywhere holding words set
+    /// to trim, as it lays each part at its whole width, the row's edge cutting the last mid-letter (#2462, #2464).</summary>
     [Fact]
     public void Every_rows_parts_side_by_side_are_a_ShrinkingRow_never_a_horizontal_StackPanel()
     {
@@ -4545,6 +4544,62 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(rows.Count > 60, $"Only {rows.Count} rows a list reuses were found: the search no longer reads them");
         Assert.True(found.Count == 0, $"{found.Count} rows lay their parts side by side in a horizontal StackPanel, which lays each at its whole width, "
             + $"so the row's edge cuts the last mid-letter with no ellipsis: lay each out in a ShrinkingRow, what must stay whole kept so (KeepsWidth):\n{string.Join("\n", found)}");
+
+        // Anywhere else in the App, words set to trim among a horizontal StackPanel's parts, made in it or added to it by name.
+        SortedSet<string> untrimmed = new(StringComparer.Ordinal);
+        foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in files)
+        {
+            foreach (Syntax.TypeDeclarationSyntax type in root.DescendantNodes().OfType<Syntax.TypeDeclarationSyntax>())
+            {
+                HashSet<string> trimmed = Named(type, made => MadeType(made) == nameof(TextBlock) && Sets(made, nameof(TextBlock.TextTrimming), v => v is not Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "None" }));
+                trimmed.UnionWith(type.DescendantNodes().OfType<Syntax.AssignmentExpressionSyntax>()
+                    .Where(a => a.Left is Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax, Name.Identifier.ValueText: nameof(TextBlock.TextTrimming) }
+                        && a.Right is not Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "None" })
+                    .Select(a => ((Syntax.IdentifierNameSyntax)((Syntax.MemberAccessExpressionSyntax)a.Left).Expression).Identifier.ValueText));
+                HashSet<string> stacks = Named(type, Across);
+                bool Trims(Syntax.ExpressionSyntax part) => part switch
+                {
+                    Syntax.IdentifierNameSyntax name => trimmed.Contains(name.Identifier.ValueText),
+                    Syntax.ObjectCreationExpressionSyntax made => TypeName(made.Type) == nameof(TextBlock) && Sets(made, nameof(TextBlock.TextTrimming), v => v is not Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "None" }),
+                    _ => false,
+                };
+                foreach (Syntax.BaseObjectCreationExpressionSyntax made in type.DescendantNodes().OfType<Syntax.BaseObjectCreationExpressionSyntax>().Where(Across))
+                {
+                    if (made.Initializer!.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().Any(a => a is { Left: Syntax.IdentifierNameSyntax { Identifier.ValueText: "Children" }, Right: Syntax.InitializerExpressionSyntax parts } && parts.Expressions.Any(Trims)))
+                    {
+                        untrimmed.Add(Place(path, made));
+                    }
+                }
+                foreach (Syntax.InvocationExpressionSyntax call in type.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+                {
+                    if (call.Expression is Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Add" or "Insert", Expression: Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Children", Expression: Syntax.IdentifierNameSyntax stack } }
+                        && stacks.Contains(stack.Identifier.ValueText) && call.ArgumentList.Arguments.Any(a => Trims(a.Expression)))
+                    {
+                        untrimmed.Add(Place(path, call));
+                    }
+                }
+            }
+        }
+        Assert.True(untrimmed.Count == 0, $"{untrimmed.Count} horizontal StackPanels hold words set to trim, which a StackPanel lays at their whole width, so they never "
+            + $"end in an ellipsis and run on past their room: lay each out in a ShrinkingRow, what must stay whole kept so (KeepsWidth):\n{string.Join("\n", untrimmed)}");
+
+        static bool Sets(Syntax.BaseObjectCreationExpressionSyntax made, string property, Func<Syntax.ExpressionSyntax, bool> value) =>
+            made.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().Any(a => a.Left is Syntax.IdentifierNameSyntax named && named.Identifier.ValueText == property && value(a.Right)) == true;
+
+        static bool Across(Syntax.BaseObjectCreationExpressionSyntax made) => MadeType(made) == nameof(StackPanel)
+            && Sets(made, nameof(StackPanel.Orientation), v => v is Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Horizontal" });
+
+        // The variables and fields of a type given a control so made, by name.
+        static HashSet<string> Named(Syntax.TypeDeclarationSyntax type, Func<Syntax.BaseObjectCreationExpressionSyntax, bool> made) =>
+            [.. type.DescendantNodes().OfType<Syntax.VariableDeclaratorSyntax>().Where(v => v.Initializer?.Value is Syntax.BaseObjectCreationExpressionSyntax given && made(given)).Select(v => v.Identifier.ValueText)
+                .Concat(type.DescendantNodes().OfType<Syntax.AssignmentExpressionSyntax>().Where(a => a is { Left: Syntax.IdentifierNameSyntax, Right: Syntax.ObjectCreationExpressionSyntax given } && made(given))
+                    .Select(a => ((Syntax.IdentifierNameSyntax)a.Left).Identifier.ValueText))];
+
+        string Place(string path, Microsoft.CodeAnalysis.SyntaxNode node)
+        {
+            int line = node.GetLocation().GetLineSpan().StartLinePosition.Line;
+            return $"{path}:{line + 1}: {node.SyntaxTree.GetText(token).Lines[line].ToString().Trim()}";
+        }
     }
 
     /// <summary>Every tag, symbol kind's badge, solution's initials and filter chip is made by Tags or FilterChip, so a tag's

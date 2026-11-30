@@ -66,9 +66,9 @@ internal sealed class GodotValueCell : LiveValueCell
     private readonly IGodotValues values;
     private readonly IGodotTuner tuner;
     private readonly Panel editor = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly StackPanel note = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small };
-    private readonly TextBlock changed = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button keep = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = GodotWording.Keep };
+    private readonly ShrinkingRow note = new() { Spacing = Gaps.Small };
+    private readonly TextBlock changed = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button keep = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = GodotWording.Keep, [ShrinkingRow.KeepsWidthProperty] = true };
 
     private CheckBox? check;
     private (DockPanel Panel, ValueSlider Track, ScrubField Number)? range;
@@ -422,13 +422,13 @@ internal sealed class GodotValueCell : LiveValueCell
         if (resource is null)
         {
             Image thumbnail = new() { Width = 18, Height = 18, Stretch = Stretch.Uniform };
-            TextBlock name = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            TextBlock name = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center };
             Button button = new()
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(Gaps.Tight, Gaps.Hair, Gaps.Normal, Gaps.Hair),
-                Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { thumbnail, name } },
+                Content = new ShrinkingRow { Spacing = Gaps.Small, Children = { thumbnail, name } },
             };
             button.Click += (_, _) => PickResource(button);
             Button properties = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = GodotWording.Properties, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

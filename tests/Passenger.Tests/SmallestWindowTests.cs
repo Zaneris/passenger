@@ -20,13 +20,14 @@ namespace Passenger.Tests;
 /// names give way with an ellipsis, shown whole in a tip, and never draw over each other or the window's buttons, what
 /// the status bar says stands whole in front of the file's path, the Commit window sharing its column draws nothing over
 /// its form, the empty editors' words stand inside them, editor tabs down a side leave the code its room, a Markdown
-/// file's preview stands under its file, a tool window dropped on the editors is a tab there, and a stripe with no icon
-/// gives its room to the editors but while a window is dragged.</summary>
+/// file's preview stands under its file, a tool window dropped on the editors is a tab there, a stripe with no icon
+/// gives its room to the editors but while a window is dragged, and in the pseudo-locale a filter chip's and New
+/// Solution's progress words too long for their room end in an ellipsis, whole in their tip.</summary>
 public sealed class SmallestWindowTests
 {
     /// <summary>At the smallest window the Welcome tiles, Find in Files, the toolbar, the status bar, a refusal and the
-    /// Commit window's form stand inside it, uncovered and reachable, and words cut short show whole in a tip, as one
-    /// flow, each step the check one test made in an instance of its own.</summary>
+    /// Commit window's form stand inside it, uncovered and reachable, and words cut short (a chip's, a dialog's progress)
+    /// end in an ellipsis and show whole in a tip, as one flow, each step the check one test made.</summary>
     [AvaloniaFact]
     public void At_the_smallest_window_what_a_person_must_reach_stands_inside_it_and_takes_a_click()
     {
@@ -37,6 +38,72 @@ public sealed class SmallestWindowTests
         Flow.StepApart<SmallestWindowTests>("at the smallest width a refusal stands whole in front of a deep files path", t => t.At_the_smallest_width_a_refusal_stands_whole_in_front_of_a_deep_files_path());
         Flow.StepApart<SmallestWindowTests>("at the smallest window the commit windows empty state never draws over its form which scrolls to commit", t => t.At_the_smallest_window_the_commit_windows_empty_state_never_draws_over_its_form_which_scrolls_to_commit());
         Flow.StepApart<SmallestWindowTests>("a path cut short shows whole in a tip only while cut short and a control over it keeps a tip of its own", t => t.A_path_cut_short_shows_whole_in_a_tip_only_while_cut_short_and_a_control_over_it_keeps_a_tip_of_its_own());
+        Flow.StepApart<SmallestWindowTests>("in the pseudo locale at the smallest width a filter chips and New Solutions progress words end in an ellipsis whole in their tips", t => t.In_the_pseudo_locale_at_the_smallest_width_a_filter_chips_and_New_Solutions_progress_words_end_in_an_ellipsis_whole_in_their_tips());
+    }
+
+    /// <summary>In the pseudo-locale's longer words, with the window at its least width, the Git log's chip filtering it
+    /// to a branch of a long name, and New Solution's progress under the dialog at its least width, held once dotnet new
+    /// made the project, each end their words in an ellipsis, whole in their tip, and lay nothing past their room
+    /// (LayoutFaults), where each ran on past it, cut mid-letter at the edge (#2464).</summary>
+    private void In_the_pseudo_locale_at_the_smallest_width_a_filter_chips_and_New_Solutions_progress_words_end_in_an_ellipsis_whole_in_their_tips()
+    {
+        const string Branch = "feature/JIRA-12345-rework-the-inventory-reconciliation-pipeline-for-every-warehouse-region";
+        string folder = TestFolders.Create("smallest-chip-");
+        string place = TestFolders.Create("smallest-progress-");
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes\n");
+        TestGit.Init(folder);
+        TestGit.Run(folder, "branch", Branch);
+        MainWindow window = Ui.OpenFolder(folder, width: MainWindow.SmallestWidth, height: MainWindow.SmallestHeight, languageServer: false, autosaves: false);
+        Passenger.Core.UiLanguage.Put(Passenger.Core.UiLanguage.Of(Passenger.Core.UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            window.Perform(AppActions.ShowGit);
+            BranchesPanel branches = window.GitBranches;
+            Ui.Landed(() => branches.Select(Branch), $"{Branch} listed among the branches");
+            branches.Activate(branches.Selected!);
+            Ui.Settle();
+            FilterChip chip = window.GitLog.GetVisualDescendants().OfType<FilterChip>().Single();
+            Cut(chip, ToolWindowWords.BranchFiltered(Branch).Shown, "The Git log's branch filter");
+
+            Assert.True(window.Perform(AppActions.NewSolution), $"New Solution did not open: {Ui.Said(window)}");
+            Ui.Settle();
+            Passenger.App.Templates.NewProjectDialog dialog = Assert.Single(window.OwnedWindows.OfType<Passenger.App.Templates.NewProjectDialog>());
+            Ui.WaitFor(() => dialog.TemplatesRead.IsCompleted, "dotnet new's templates to be read", TimeSpan.FromMinutes(3));
+            dialog.Width = dialog.MinWidth;
+            dialog.Folder = place;
+            dialog.SolutionName = "InventoryReconciliation";
+            Task held = dialog.HoldNextMade(release.Task);
+            Ui.Click(dialog.CreateButton, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted || dialog.Problem is not null, "dotnet new to make InventoryReconciliation", TimeSpan.FromMinutes(5));
+            Assert.True(dialog.Problem is null, $"InventoryReconciliation was not made: {dialog.Problem}");
+            Ui.Settle();
+            ShrinkingRow working = dialog.GetVisualDescendants().OfType<ProgressBar>().Single(b => b.IsEffectivelyVisible).GetVisualParent<ShrinkingRow>()!;
+            Cut(working, working.Children.OfType<TextBlock>().Single().Text!, "New Solution's progress");
+            dialog.Cancel();
+            Ui.Settle();
+        }
+        finally
+        {
+            release.TrySetResult();
+            window.Close();
+            Passenger.Core.UiLanguage.Put(LanguageSetting.InForce(null));
+            TestFolders.Delete(folder);
+            TestFolders.Delete(place);
+        }
+
+        // The words in a part, too long for its room: an ellipsis at their end, nothing laid past it, and whole in their tip.
+        void Cut(Control part, string words, string what)
+        {
+            TextBlock shown = part.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == words);
+            List<string> faults = LayoutFaults.Of(TopLevel.GetTopLevel(part)!, part, $"{what}, in the pseudo-locale at {MainWindow.SmallestWidth} wide,");
+            Assert.True(TrimmedTip.IsCutShort(shown) && faults.Count == 0,
+                $"{what} shows '{words}' {(TrimmedTip.IsCutShort(shown) ? "with" : "with no")} ellipsis in its {shown.Bounds.Width:0} px, where words longer than their room end in one:\n{string.Join("\n", faults)}");
+            Ui.Hover(shown);
+            string? tip = null;
+            Ui.WaitFor(() => ToolTip.GetIsOpen(shown) && (tip = ToolTip.GetTip(shown) as string) is not null, $"the tip of {what}'s words, cut short");
+            Assert.True(tip == TrimmedTip.Parted(words), $"The tip of {what}'s words says '{tip}', not '{words}' whole");
+        }
     }
 
     /// <summary>A field's path note cut short shows its whole path in a tip, wrapping inside it after a separator, never

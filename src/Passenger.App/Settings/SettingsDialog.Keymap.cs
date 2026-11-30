@@ -268,7 +268,8 @@ public sealed partial class SettingsDialog
         findPopup.Opened += (_, _) => Dispatcher.UIThread.Post(() => filterKeys.First.Focus(), DispatcherPriority.Loaded);
         filterKeys.Changed += (_, _) => FilterByShortcut(filterKeys.Shortcut);
 
-        StackPanel tools = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Top, Children = { filterChip, FindByShortcut } };
+        ShrinkingRow.SetKeepsWidth(FindByShortcut, true);
+        ShrinkingRow tools = new() { Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Top, Children = { filterChip, FindByShortcut } };
         StackPanel named = new()
         {
             Spacing = Gaps.Tight,

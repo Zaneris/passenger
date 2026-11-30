@@ -132,9 +132,8 @@ public sealed class NewProjectDialog : IdeWindow
     private readonly TextBlock offerCommand = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap };
     private readonly Button install = new() { [ShownWords.ContentProperty] = TemplateWords.Install, Classes = { StyleClasses.Primary }, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly OutputView installOutput = new(toolbar: false) { Height = 220, IsVisible = false };
-    private readonly ProgressBar bar = new() { IsIndeterminate = true, Width = 160 };
-    private readonly TextBlock progress = new() { Classes = { StyleClasses.Muted }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-    private readonly StackPanel working;
+    private readonly TextBlock progress;
+    private readonly ShrinkingRow working;
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
 
     /// <summary>Copies the command the problem shown asks the person to run themselves, shown while there is one.</summary>
@@ -363,7 +362,7 @@ public sealed class NewProjectDialog : IdeWindow
 
         problem.Classes.Add(StyleClasses.Error);
         windowsNote.Bind(TextBlock.ForegroundProperty, windowsNote.GetResourceObservable(TokenKeys.Warning));
-        working = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, IsVisible = false, Children = { bar, progress } };
+        working = TemplateList.Working(out progress);
         create.Click += (_, _) => IdeErrors.Observe(CreateAsync());
         Closing += (_, _) =>
         {
