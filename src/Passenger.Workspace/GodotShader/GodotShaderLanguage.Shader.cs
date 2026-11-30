@@ -1051,23 +1051,12 @@ public sealed partial class GodotShaderLanguage
 
                                     if (newHint != Hint.None)
                                     {
-                                        if (uniform.Hint != Hint.None)
+                                        if (!Unset(uniform.Hint, newHint, Hint.None, "Duplicated hint: '%s'.", "Redefinition of hint: '%s'. The hint has already been set to '%s'.", GetUniformHintName))
                                         {
-                                            if (uniform.Hint == newHint)
-                                            {
-                                                SetError(Format(("Duplicated hint: '%s'."), GetUniformHintName(newHint)));
-                                            }
-                                            else
-                                            {
-                                                SetError(Format(("Redefinition of hint: '%s'. The hint has already been set to '%s'."), GetUniformHintName(newHint), GetUniformHintName(uniform.Hint)));
-                                            }
                                             return Err.ParseError;
                                         }
-                                        else
-                                        {
-                                            uniform.Hint = newHint;
-                                            currentUniformHint = newHint;
-                                        }
+                                        uniform.Hint = newHint;
+                                        currentUniformHint = newHint;
                                     }
 
                                     if (unsetPropertyUsage != PropertyUsage.None)
@@ -1086,44 +1075,22 @@ public sealed partial class GodotShaderLanguage
 
                                     if (newFilter != TextureFilter.Default)
                                     {
-                                        if (uniform.Filter != TextureFilter.Default)
+                                        if (!Unset(uniform.Filter, newFilter, TextureFilter.Default, "Duplicated filter mode: '%s'.", "Redefinition of filter mode: '%s'. The filter mode has already been set to '%s'.", GetTextureFilterName))
                                         {
-                                            if (uniform.Filter == newFilter)
-                                            {
-                                                SetError(Format(("Duplicated filter mode: '%s'."), GetTextureFilterName(newFilter)));
-                                            }
-                                            else
-                                            {
-                                                SetError(Format(("Redefinition of filter mode: '%s'. The filter mode has already been set to '%s'."), GetTextureFilterName(newFilter), GetTextureFilterName(uniform.Filter)));
-                                            }
                                             return Err.ParseError;
                                         }
-                                        else
-                                        {
-                                            uniform.Filter = newFilter;
-                                            currentUniformFilter = newFilter;
-                                        }
+                                        uniform.Filter = newFilter;
+                                        currentUniformFilter = newFilter;
                                     }
 
                                     if (newRepeat != TextureRepeat.Default)
                                     {
-                                        if (uniform.Repeat != TextureRepeat.Default)
+                                        if (!Unset(uniform.Repeat, newRepeat, TextureRepeat.Default, "Duplicated repeat mode: '%s'.", "Redefinition of repeat mode: '%s'. The repeat mode has already been set to '%s'.", GetTextureRepeatName))
                                         {
-                                            if (uniform.Repeat == newRepeat)
-                                            {
-                                                SetError(Format(("Duplicated repeat mode: '%s'."), GetTextureRepeatName(newRepeat)));
-                                            }
-                                            else
-                                            {
-                                                SetError(Format(("Redefinition of repeat mode: '%s'. The repeat mode has already been set to '%s'."), GetTextureRepeatName(newRepeat), GetTextureRepeatName(uniform.Repeat)));
-                                            }
                                             return Err.ParseError;
                                         }
-                                        else
-                                        {
-                                            uniform.Repeat = newRepeat;
-                                            currentUniformRepeat = newRepeat;
-                                        }
+                                        uniform.Repeat = newRepeat;
+                                        currentUniformRepeat = newRepeat;
                                     }
 
                                     tk = GetToken();
@@ -2286,82 +2253,22 @@ public sealed partial class GodotShaderLanguage
         {
             foreach ((List<ModeInfo> Render, List<ModeInfo> Stencil) typeModes in compileInfo.AllModes)
             {
-                List<ModeInfo> modes = pIsStencil ? typeModes.Stencil : typeModes.Render;
-
-                foreach (ModeInfo info in modes)
+                bool? inType = ModeIn(pIsStencil ? typeModes.Stencil : typeModes.Render, smode, pIsStencil, rDefinedModes);
+                if (inType == false)
                 {
-                    string name = (info.Name);
-
-                    if (smode.StartsWith(name, StringComparison.Ordinal))
-                    {
-                        if (info.Options.Count > 0)
-                        {
-                            if (info.Options.Contains(Substr(smode, name.Length + 1)))
-                            {
-                                found = true;
-
-                                if (rDefinedModes.ContainsKey(name))
-                                {
-                                    if (pIsStencil)
-                                    {
-                                        SetError(Format(("Redefinition of stencil mode: '%s'. The '%s' mode has already been set to '%s'."), smode, name, rDefinedModes[name]));
-                                    }
-                                    else
-                                    {
-                                        SetError(Format(("Redefinition of render mode: '%s'. The '%s' mode has already been set to '%s'."), smode, name, rDefinedModes[name]));
-                                    }
-                                    return Err.ParseError;
-                                }
-                                rDefinedModes[name] = smode;
-                                break;
-                            }
-                        }
-                        else
-                        {
-                            found = true;
-                            break;
-                        }
-                    }
+                    return Err.ParseError;
                 }
+                found |= inType == true;
             }
         }
         else
         {
-            foreach (ModeInfo info in pModes)
+            bool? inModes = ModeIn(pModes, smode, pIsStencil, rDefinedModes);
+            if (inModes == false)
             {
-                string name = (info.Name);
-
-                if (smode.StartsWith(name, StringComparison.Ordinal))
-                {
-                    if (info.Options.Count > 0)
-                    {
-                        if (info.Options.Contains(Substr(smode, name.Length + 1)))
-                        {
-                            found = true;
-
-                            if (rDefinedModes.ContainsKey(name))
-                            {
-                                if (pIsStencil)
-                                {
-                                    SetError(Format(("Redefinition of stencil mode: '%s'. The '%s' mode has already been set to '%s'."), smode, name, rDefinedModes[name]));
-                                }
-                                else
-                                {
-                                    SetError(Format(("Redefinition of render mode: '%s'. The '%s' mode has already been set to '%s'."), smode, name, rDefinedModes[name]));
-                                }
-                                return Err.ParseError;
-                            }
-                            rDefinedModes[name] = smode;
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        found = true;
-                        break;
-                    }
-                }
+                return Err.ParseError;
             }
+            found = inModes == true;
         }
 
         if (!found)
@@ -2387,6 +2294,57 @@ public sealed partial class GodotShaderLanguage
         }
 
         return Err.Ok;
+    }
+
+    /// <summary>Whether a uniform's hint, filter or repeat mode is still unset, so it takes the one given; false (the error
+    /// set) where one was set before, the same or another.</summary>
+    private bool Unset<T>(T set, T given, T none, string duplicated, string redefined, Func<T, string> name) where T : struct, Enum
+    {
+        if (EqualityComparer<T>.Default.Equals(set, none))
+        {
+            return true;
+        }
+        SetError(EqualityComparer<T>.Default.Equals(set, given) ? Format(duplicated, name(given)) : Format(redefined, name(given), name(set)));
+        return false;
+    }
+
+    /// <summary>Finds a mode among a shader type's modes, keeping the option it sets: true where found, null where it is no
+    /// mode of theirs, false (the error set) where an option of it was set before.</summary>
+    private bool? ModeIn(List<ModeInfo> modes, string smode, bool pIsStencil, Dictionary<string, string> rDefinedModes)
+    {
+        foreach (ModeInfo info in modes)
+        {
+            string name = (info.Name);
+
+            if (smode.StartsWith(name, StringComparison.Ordinal))
+            {
+                if (info.Options.Count > 0)
+                {
+                    if (info.Options.Contains(Substr(smode, name.Length + 1)))
+                    {
+                        if (rDefinedModes.ContainsKey(name))
+                        {
+                            if (pIsStencil)
+                            {
+                                SetError(Format(("Redefinition of stencil mode: '%s'. The '%s' mode has already been set to '%s'."), smode, name, rDefinedModes[name]));
+                            }
+                            else
+                            {
+                                SetError(Format(("Redefinition of render mode: '%s'. The '%s' mode has already been set to '%s'."), smode, name, rDefinedModes[name]));
+                            }
+                            return false;
+                        }
+                        rDefinedModes[name] = smode;
+                        return true;
+                    }
+                }
+                else
+                {
+                    return true;
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>Where the code's first word begins, past white space and comments.</summary>

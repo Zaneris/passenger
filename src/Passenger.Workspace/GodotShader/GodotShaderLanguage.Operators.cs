@@ -16,9 +16,9 @@ public sealed partial class GodotShaderLanguage
             case Operator.Equal:
             case Operator.NotEqual:
                 {
-                    if ((!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0) || (!pOp.Arguments[1].IsIndexed() && pOp.Arguments[1].GetArraySize() > 0))
+                    if (HoldsArray(pOp, 2))
                     {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -32,9 +32,9 @@ public sealed partial class GodotShaderLanguage
             case Operator.Greater:
             case Operator.GreaterEqual:
                 {
-                    if ((!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0) || (!pOp.Arguments[1].IsIndexed() && pOp.Arguments[1].GetArraySize() > 0))
+                    if (HoldsArray(pOp, 2))
                     {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -48,9 +48,9 @@ public sealed partial class GodotShaderLanguage
             case Operator.And:
             case Operator.Or:
                 {
-                    if ((!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0) || (!pOp.Arguments[1].IsIndexed() && pOp.Arguments[1].GetArraySize() > 0))
+                    if (HoldsArray(pOp, 2))
                     {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -63,9 +63,9 @@ public sealed partial class GodotShaderLanguage
                 break;
             case Operator.Not:
                 {
-                    if (!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0)
+                    if (HoldsArray(pOp, 1))
                     {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -80,9 +80,9 @@ public sealed partial class GodotShaderLanguage
             case Operator.PostDecrement:
             case Operator.Negate:
                 {
-                    if (!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0)
+                    if (HoldsArray(pOp, 1))
                     {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -95,9 +95,9 @@ public sealed partial class GodotShaderLanguage
             case Operator.Mul:
             case Operator.Div:
                 {
-                    if ((!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0) || (!pOp.Arguments[1].IsIndexed() && pOp.Arguments[1].GetArraySize() > 0))
+                    if (HoldsArray(pOp, 2))
                     {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -111,270 +111,45 @@ public sealed partial class GodotShaderLanguage
 
                     if (na == nb)
                     {
-                        valid = (na > DataType.Bvec4 && na <= DataType.Mat4);
+                        valid = IsArithmetic(na);
                         retType = na;
                     }
-                    else if (na == DataType.Int && nb == DataType.Ivec2)
+                    else if (AppliesToEach(na, nb))
                     {
                         valid = true;
-                        retType = DataType.Ivec2;
+                        retType = nb;
                     }
-                    else if (na == DataType.Int && nb == DataType.Ivec3)
+                    else if (pOp.Op == Operator.Mul && VectorByMatrix(na, nb))
                     {
                         valid = true;
-                        retType = DataType.Ivec3;
-                    }
-                    else if (na == DataType.Int && nb == DataType.Ivec4)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec4;
-                    }
-                    else if (na == DataType.Uint && nb == DataType.Uvec2)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec2;
-                    }
-                    else if (na == DataType.Uint && nb == DataType.Uvec3)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec3;
-                    }
-                    else if (na == DataType.Uint && nb == DataType.Uvec4)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec4;
-                    }
-                    else if (na == DataType.Float && nb == DataType.Vec2)
-                    {
-                        valid = true;
-                        retType = DataType.Vec2;
-                    }
-                    else if (na == DataType.Float && nb == DataType.Vec3)
-                    {
-                        valid = true;
-                        retType = DataType.Vec3;
-                    }
-                    else if (na == DataType.Float && nb == DataType.Vec4)
-                    {
-                        valid = true;
-                        retType = DataType.Vec4;
-                    }
-                    else if (na == DataType.Float && nb == DataType.Mat2)
-                    {
-                        valid = true;
-                        retType = DataType.Mat2;
-                    }
-                    else if (na == DataType.Float && nb == DataType.Mat3)
-                    {
-                        valid = true;
-                        retType = DataType.Mat3;
-                    }
-                    else if (na == DataType.Float && nb == DataType.Mat4)
-                    {
-                        valid = true;
-                        retType = DataType.Mat4;
-                    }
-                    else if (pOp.Op == Operator.Mul && na == DataType.Vec2 && nb == DataType.Mat2)
-                    {
-                        valid = true;
-                        retType = DataType.Vec2;
-                    }
-                    else if (pOp.Op == Operator.Mul && na == DataType.Vec3 && nb == DataType.Mat3)
-                    {
-                        valid = true;
-                        retType = DataType.Vec3;
-                    }
-                    else if (pOp.Op == Operator.Mul && na == DataType.Vec4 && nb == DataType.Mat4)
-                    {
-                        valid = true;
-                        retType = DataType.Vec4;
+                        retType = na;
                     }
                 }
                 break;
             case Operator.AssignMod:
             case Operator.Mod:
-                {
-                    // Both integers of one signedness, a scalar applied to each part of a vector, vectors of one size.
-
-                    if ((!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0) || (!pOp.Arguments[1].IsIndexed() && pOp.Arguments[1].GetArraySize() > 0))
-                    {
-                        break; // don't accept arrays
-                    }
-
-                    DataType na = pOp.Arguments[0].GetDatatype();
-                    DataType nb = pOp.Arguments[1].GetDatatype();
-
-                    if (na == DataType.Int && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Int;
-                    }
-                    else if (na == DataType.Ivec2 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec2;
-                    }
-                    else if (na == DataType.Ivec3 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec3;
-                    }
-                    else if (na == DataType.Ivec4 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec4;
-                    }
-                    else if (na == DataType.Ivec2 && nb == DataType.Ivec2)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec2;
-                    }
-                    else if (na == DataType.Ivec3 && nb == DataType.Ivec3)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec3;
-                    }
-                    else if (na == DataType.Ivec4 && nb == DataType.Ivec4)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec4;
-                        /////
-                    }
-                    else if (na == DataType.Uint && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uint;
-                    }
-                    else if (na == DataType.Uvec2 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec2;
-                    }
-                    else if (na == DataType.Uvec3 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec3;
-                    }
-                    else if (na == DataType.Uvec4 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec4;
-                    }
-                    else if (na == DataType.Uvec2 && nb == DataType.Uvec2)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec2;
-                    }
-                    else if (na == DataType.Uvec3 && nb == DataType.Uvec3)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec3;
-                    }
-                    else if (na == DataType.Uvec4 && nb == DataType.Uvec4)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec4;
-                    }
-                }
-                break;
             case Operator.AssignShiftLeft:
             case Operator.AssignShiftRight:
             case Operator.ShiftLeft:
             case Operator.ShiftRight:
                 {
-                    if ((!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0) || (!pOp.Arguments[1].IsIndexed() && pOp.Arguments[1].GetArraySize() > 0))
+                    if (HoldsArray(pOp, 2))
                     {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
-                    DataType nb = pOp.Arguments[1].GetDatatype();
-
-                    if (na == DataType.Int && nb == DataType.Int)
+                    if (IntegerOperands(na, pOp.Arguments[1].GetDatatype()))
                     {
                         valid = true;
-                        retType = DataType.Int;
-                    }
-                    else if (na == DataType.Ivec2 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec2;
-                    }
-                    else if (na == DataType.Ivec3 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec3;
-                    }
-                    else if (na == DataType.Ivec4 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec4;
-                    }
-                    else if (na == DataType.Ivec2 && nb == DataType.Ivec2)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec2;
-                    }
-                    else if (na == DataType.Ivec3 && nb == DataType.Ivec3)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec3;
-                    }
-                    else if (na == DataType.Ivec4 && nb == DataType.Ivec4)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec4;
-                    }
-                    else if (na == DataType.Uint && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uint;
-                    }
-                    else if (na == DataType.Uvec2 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec2;
-                    }
-                    else if (na == DataType.Uvec3 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec3;
-                    }
-                    else if (na == DataType.Uvec4 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec4;
-                    }
-                    else if (na == DataType.Uvec2 && nb == DataType.Uvec2)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec2;
-                    }
-                    else if (na == DataType.Uvec3 && nb == DataType.Uvec3)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec3;
-                    }
-                    else if (na == DataType.Uvec4 && nb == DataType.Uvec4)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec4;
+                        retType = na;
                     }
                 }
                 break;
             case Operator.Assign:
                 {
-                    int sa = 0;
-                    int sb = 0;
-                    if (!pOp.Arguments[0].IsIndexed())
-                    {
-                        sa = pOp.Arguments[0].GetArraySize();
-                    }
-                    if (!pOp.Arguments[1].IsIndexed())
-                    {
-                        sb = pOp.Arguments[1].GetArraySize();
-                    }
-                    if (sa != sb)
+                    int sa = ArraySize(pOp.Arguments[0]);
+                    if (sa != ArraySize(pOp.Arguments[1]))
                     {
                         break; // don't accept arrays if their sizes are not equal
                     }
@@ -398,19 +173,9 @@ public sealed partial class GodotShaderLanguage
             case Operator.AssignMul:
             case Operator.AssignDiv:
                 {
-                    int sa = 0;
-                    int sb = 0;
-                    if (!pOp.Arguments[0].IsIndexed())
+                    if (HoldsArray(pOp, 2))
                     {
-                        sa = pOp.Arguments[0].GetArraySize();
-                    }
-                    if (!pOp.Arguments[1].IsIndexed())
-                    {
-                        sb = pOp.Arguments[1].GetArraySize();
-                    }
-                    if (sa > 0 || sb > 0)
-                    {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -418,83 +183,13 @@ public sealed partial class GodotShaderLanguage
 
                     if (na == nb)
                     {
-                        valid = (na > DataType.Bvec4 && na <= DataType.Mat4);
+                        valid = IsArithmetic(na);
                         retType = na;
                     }
-                    else if (na == DataType.Ivec2 && nb == DataType.Int)
+                    else if (AppliesToEach(nb, na) || (pOp.Op == Operator.AssignMul && VectorByMatrix(na, nb)))
                     {
                         valid = true;
-                        retType = DataType.Ivec2;
-                    }
-                    else if (na == DataType.Ivec3 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec3;
-                    }
-                    else if (na == DataType.Ivec4 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec4;
-                    }
-                    else if (na == DataType.Uvec2 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec2;
-                    }
-                    else if (na == DataType.Uvec3 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec3;
-                    }
-                    else if (na == DataType.Uvec4 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec4;
-                    }
-                    else if (na == DataType.Vec2 && nb == DataType.Float)
-                    {
-                        valid = true;
-                        retType = DataType.Vec2;
-                    }
-                    else if (na == DataType.Vec3 && nb == DataType.Float)
-                    {
-                        valid = true;
-                        retType = DataType.Vec3;
-                    }
-                    else if (na == DataType.Vec4 && nb == DataType.Float)
-                    {
-                        valid = true;
-                        retType = DataType.Vec4;
-                    }
-                    else if (na == DataType.Mat2 && nb == DataType.Float)
-                    {
-                        valid = true;
-                        retType = DataType.Mat2;
-                    }
-                    else if (na == DataType.Mat3 && nb == DataType.Float)
-                    {
-                        valid = true;
-                        retType = DataType.Mat3;
-                    }
-                    else if (na == DataType.Mat4 && nb == DataType.Float)
-                    {
-                        valid = true;
-                        retType = DataType.Mat4;
-                    }
-                    else if (pOp.Op == Operator.AssignMul && na == DataType.Vec2 && nb == DataType.Mat2)
-                    {
-                        valid = true;
-                        retType = DataType.Vec2;
-                    }
-                    else if (pOp.Op == Operator.AssignMul && na == DataType.Vec3 && nb == DataType.Mat3)
-                    {
-                        valid = true;
-                        retType = DataType.Vec3;
-                    }
-                    else if (pOp.Op == Operator.AssignMul && na == DataType.Vec4 && nb == DataType.Mat4)
-                    {
-                        valid = true;
-                        retType = DataType.Vec4;
+                        retType = na;
                     }
                 }
                 break;
@@ -505,21 +200,9 @@ public sealed partial class GodotShaderLanguage
             case Operator.BitOr:
             case Operator.BitXor:
                 {
-                    // Both integers of one signedness, a scalar applied to each part of a vector, vectors of one size.
-
-                    int sa = 0;
-                    int sb = 0;
-                    if (!pOp.Arguments[0].IsIndexed())
+                    if (HoldsArray(pOp, 2))
                     {
-                        sa = pOp.Arguments[0].GetArraySize();
-                    }
-                    if (!pOp.Arguments[1].IsIndexed())
-                    {
-                        sb = pOp.Arguments[1].GetArraySize();
-                    }
-                    if (sa > 0 || sb > 0)
-                    {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -531,84 +214,18 @@ public sealed partial class GodotShaderLanguage
                         (na, nb) = (nb, na);
                     }
 
-                    if (na == DataType.Int && nb == DataType.Int)
+                    if (IntegerOperands(na, nb))
                     {
                         valid = true;
-                        retType = DataType.Int;
-                    }
-                    else if (na == DataType.Ivec2 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec2;
-                    }
-                    else if (na == DataType.Ivec3 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec3;
-                    }
-                    else if (na == DataType.Ivec4 && nb == DataType.Int)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec4;
-                    }
-                    else if (na == DataType.Ivec2 && nb == DataType.Ivec2)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec2;
-                    }
-                    else if (na == DataType.Ivec3 && nb == DataType.Ivec3)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec3;
-                    }
-                    else if (na == DataType.Ivec4 && nb == DataType.Ivec4)
-                    {
-                        valid = true;
-                        retType = DataType.Ivec4;
-                        /////
-                    }
-                    else if (na == DataType.Uint && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uint;
-                    }
-                    else if (na == DataType.Uvec2 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec2;
-                    }
-                    else if (na == DataType.Uvec3 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec3;
-                    }
-                    else if (na == DataType.Uvec4 && nb == DataType.Uint)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec4;
-                    }
-                    else if (na == DataType.Uvec2 && nb == DataType.Uvec2)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec2;
-                    }
-                    else if (na == DataType.Uvec3 && nb == DataType.Uvec3)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec3;
-                    }
-                    else if (na == DataType.Uvec4 && nb == DataType.Uvec4)
-                    {
-                        valid = true;
-                        retType = DataType.Uvec4;
+                        retType = na;
                     }
                 }
                 break;
             case Operator.BitInvert:
                 { //unaries
-                    if (!pOp.Arguments[0].IsIndexed() && pOp.Arguments[0].GetArraySize() > 0)
+                    if (HoldsArray(pOp, 1))
                     {
-                        break; // don't accept arrays
+                        break;
                     }
 
                     DataType na = pOp.Arguments[0].GetDatatype();
@@ -618,17 +235,8 @@ public sealed partial class GodotShaderLanguage
                 break;
             case Operator.SelectIf:
                 {
-                    int sa = 0;
-                    int sb = 0;
-                    if (!pOp.Arguments[1].IsIndexed())
-                    {
-                        sa = pOp.Arguments[1].GetArraySize();
-                    }
-                    if (!pOp.Arguments[2].IsIndexed())
-                    {
-                        sb = pOp.Arguments[2].GetArraySize();
-                    }
-                    if (sa != sb)
+                    int sa = ArraySize(pOp.Arguments[1]);
+                    if (sa != ArraySize(pOp.Arguments[2]))
                     {
                         break; // don't accept arrays if their sizes are not equal
                     }
@@ -690,6 +298,42 @@ public sealed partial class GodotShaderLanguage
 
         return valid;
     }
+
+    /// <summary>An operand's array size, 0 for a value that is no array or an element of one.</summary>
+    private static int ArraySize(Node operand) => operand.IsIndexed() ? 0 : operand.GetArraySize();
+
+    /// <summary>Whether any of an operator's first operands is an array, which no operator but assignment and selection takes.</summary>
+    private static bool HoldsArray(OperatorNode op, int operands)
+    {
+        for (int i = 0; i < operands; i++)
+        {
+            if (ArraySize(op.Arguments[i]) > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Whether arithmetic takes a type with itself: a number, vector or matrix, but no boolean.</summary>
+    private static bool IsArithmetic(DataType type) => type > DataType.Bvec4 && type <= DataType.Mat4;
+
+    /// <summary>Whether a scalar is applied to each part of a vector or matrix of its kind.</summary>
+    private static bool AppliesToEach(DataType scalar, DataType whole) => scalar switch
+    {
+        DataType.Int => whole is DataType.Ivec2 or DataType.Ivec3 or DataType.Ivec4,
+        DataType.Uint => whole is DataType.Uvec2 or DataType.Uvec3 or DataType.Uvec4,
+        DataType.Float => whole is DataType.Vec2 or DataType.Vec3 or DataType.Vec4 or DataType.Mat2 or DataType.Mat3 or DataType.Mat4,
+        _ => false,
+    };
+
+    /// <summary>Whether a vector and a matrix are of one size, so the vector multiplied by it is one again.</summary>
+    private static bool VectorByMatrix(DataType vector, DataType matrix) =>
+        (vector, matrix) is (DataType.Vec2, DataType.Mat2) or (DataType.Vec3, DataType.Mat3) or (DataType.Vec4, DataType.Mat4);
+
+    /// <summary>Whether an integer operator (%, shifts, bitwise) takes two operands, giving the first's type: integers of one
+    /// signedness, a scalar applied to each part of a vector, vectors of one size.</summary>
+    private static bool IntegerOperands(DataType na, DataType nb) => na is >= DataType.Int and <= DataType.Uvec4 && (nb == na || AppliesToEach(nb, na));
 
     private List<Scalar> GetNodeValues(BlockNode? pBlock, FunctionInfo pFunctionInfo, Node pNode)
     {
@@ -1123,10 +767,7 @@ public sealed partial class GodotShaderLanguage
 
     private List<Scalar> EvalVector(List<Scalar> pVa, List<Scalar> pVb, DataType pLeftType, DataType pRightType, DataType pRetType, Operator pOp, ref bool rIsValid)
     {
-        int leftSize = (int)GetDatatypeComponentCount(pLeftType);
-        int rightSize = (int)GetDatatypeComponentCount(pRightType);
-
-        if (pVa.Count != leftSize || pVb.Count != rightSize)
+        if (!Evaluable(pVa, pVb, pLeftType, pRightType, out int leftSize, out int rightSize))
         {
             return []; // Non-evaluable values should not be parsed further.
         }
@@ -1146,10 +787,7 @@ public sealed partial class GodotShaderLanguage
 
     private static List<Scalar> EvalVectorTransform(List<Scalar> pVa, List<Scalar> pVb, DataType pLeftType, DataType pRightType, DataType pRetType)
     {
-        int leftSize = (int)GetDatatypeComponentCount(pLeftType);
-        int rightSize = (int)GetDatatypeComponentCount(pRightType);
-
-        if (pVa.Count != leftSize || pVb.Count != rightSize)
+        if (!Evaluable(pVa, pVb, pLeftType, pRightType, out int leftSize, out _))
         {
             return []; // Non-evaluable values should not be parsed further.
         }
@@ -1158,55 +796,30 @@ public sealed partial class GodotShaderLanguage
         float[] w = new float[retSize];
         float[] a = [.. pVa.Select(s => s.Real)];
         float[] b = [.. pVb.Select(s => s.Real)];
-        switch (pRetType)
+        if (pRetType is DataType.Vec2 or DataType.Vec3 or DataType.Vec4)
         {
-            case DataType.Vec2:
-                if (leftSize == 2)
-                { // v * m
-                    w[0] = b[0] * a[0] + b[1] * a[1];
-                    w[1] = b[2] * a[0] + b[3] * a[1];
+            // A vector times a matrix takes each column of the matrix in turn, a matrix times a vector each row.
+            bool vectorFirst = leftSize == retSize;
+            for (int i = 0; i < retSize; i++)
+            {
+                w[i] = vectorFirst ? b[i * retSize] * a[0] : a[i] * b[0];
+                for (int j = 1; j < retSize; j++)
+                {
+                    w[i] += vectorFirst ? b[i * retSize + j] * a[j] : a[j * retSize + i] * b[j];
                 }
-                else
-                { // m * v
-                    w[0] = a[0] * b[0] + a[2] * b[1];
-                    w[1] = a[1] * b[0] + a[3] * b[1];
-                }
-                break;
-            case DataType.Vec3:
-                if (leftSize == 3)
-                { // v * m
-                    w[0] = b[0] * a[0] + b[1] * a[1] + b[2] * a[2];
-                    w[1] = b[3] * a[0] + b[4] * a[1] + b[5] * a[2];
-                    w[2] = b[6] * a[0] + b[7] * a[1] + b[8] * a[2];
-                }
-                else
-                { // m * v
-                    w[0] = a[0] * b[0] + a[3] * b[1] + a[6] * b[2];
-                    w[1] = a[1] * b[0] + a[4] * b[1] + a[7] * b[2];
-                    w[2] = a[2] * b[0] + a[5] * b[1] + a[8] * b[2];
-                }
-                break;
-            case DataType.Vec4:
-                if (leftSize == 4)
-                { // v * m
-                    w[0] = b[0] * a[0] + b[1] * a[1] + b[2] * a[2] + b[3] * a[3];
-                    w[1] = b[4] * a[0] + b[5] * a[1] + b[6] * a[2] + b[7] * a[3];
-                    w[2] = b[8] * a[0] + b[9] * a[1] + b[10] * a[2] + b[11] * a[3];
-                    w[3] = b[12] * a[0] + b[13] * a[1] + b[14] * a[2] + b[15] * a[3];
-                }
-                else
-                { // m * v
-                    w[0] = a[0] * b[0] + a[4] * b[1] + a[8] * b[2] + a[12] * b[3];
-                    w[1] = a[1] * b[0] + a[5] * b[1] + a[9] * b[2] + a[13] * b[3];
-                    w[2] = a[2] * b[0] + a[6] * b[1] + a[10] * b[2] + a[14] * b[3];
-                    w[3] = a[3] * b[0] + a[7] * b[1] + a[11] * b[2] + a[15] * b[3];
-                }
-                break;
-            default:
-                break;
+            }
         }
 
         return [.. w.Select(real => new Scalar { Real = real })];
+    }
+
+    /// <summary>How many parts two operands' types have; false where a value's parts are not all known, so it is worked
+    /// out no further.</summary>
+    private static bool Evaluable(List<Scalar> pVa, List<Scalar> pVb, DataType pLeftType, DataType pRightType, out int leftSize, out int rightSize)
+    {
+        leftSize = (int)GetDatatypeComponentCount(pLeftType);
+        rightSize = (int)GetDatatypeComponentCount(pRightType);
+        return pVa.Count == leftSize && pVb.Count == rightSize;
     }
 
     private static bool IsOperatorAssign(Operator pOp)
