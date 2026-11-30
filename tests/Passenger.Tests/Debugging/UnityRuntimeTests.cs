@@ -232,10 +232,10 @@ public class UnityRuntimeTests(ITestOutputHelper testOutputHelper)
         {
             Assert.Skip("Unity 7's alpha is installed and its runtimes' layout known on macOS alone");
         }
-        string? unity = Installations().FirstOrDefault();
+        string? unity = Passenger.Workspace.UnityEditors.Installed().FirstOrDefault(e => e.Version.StartsWith("7000.", StringComparison.Ordinal))?.Folder;
         if (unity is null)
         {
-            Assert.Skip($"No Unity 7 editor is installed in {string.Join(" or ", EditorFolders)}");
+            Assert.Skip($"No Unity 7 editor is installed in {string.Join(" or ", Passenger.Workspace.UnityEditors.Folders)}");
         }
         string runtime = editor ? Path.Combine(unity, "Unity.app", "Contents", "Resources", "Scripting", "CoreCLR")
             : Path.Combine(unity, "PlaybackEngines", "MacStandaloneSupport", "Variations", "CoreCLRShared", "arm64", "CoreCLR");
@@ -250,15 +250,6 @@ public class UnityRuntimeTests(ITestOutputHelper testOutputHelper)
         }
         return (host, runtime);
     }
-
-    /// <summary>Where Unity's Hub installs editors on macOS: the machine's Applications and the person's own.</summary>
-    private static string[] EditorFolders =>
-        ["/Applications/Unity/Hub/Editor", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Applications", "Unity", "Hub", "Editor")];
-
-    /// <summary>Each Unity 7 editor installed (its versions are 7000's), newest name first.</summary>
-    private static IEnumerable<string> Installations() => EditorFolders.Where(Directory.Exists)
-        .SelectMany(folder => Directory.EnumerateDirectories(folder, "7000.*"))
-        .OrderByDescending(folder => Path.GetFileName(folder), StringComparer.Ordinal);
 
     /// <summary>The host built by the developer folder's clang into a folder of the test's; none where no developer folder is
     /// chosen, so no compiler is asked for and the system offers no install.</summary>

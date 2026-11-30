@@ -161,6 +161,16 @@ public static class AppActions
     // Passenger made the script editor of the Godot found, in its editor settings: no key of Rider's.
     public const string GodotScriptEditor = "app.godot.scriptEditor";
 
+    // The Unity Editor open on the folder's Unity project: Play, Debug (the debugger attached, then Play), Pause, Resume,
+    // Stop and Refresh, through its Visual Studio Editor package's messages, and the editor opened on it: no keys of Rider's.
+    public const string UnityPlay = "app.unity.play";
+    public const string UnityDebug = "app.unity.debug";
+    public const string UnityPause = "app.unity.pause";
+    public const string UnityResume = "app.unity.resume";
+    public const string UnityStop = "app.unity.stop";
+    public const string UnityRefresh = "app.unity.refresh";
+    public const string UnityOpen = "app.unity.open";
+
     // C# script templates for Godot's Attach Script dialog written in the project's style: no key of Rider's.
     public const string GodotScriptTemplates = "app.godot.scriptTemplates";
 

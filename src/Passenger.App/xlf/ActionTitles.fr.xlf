@@ -317,6 +317,41 @@
         <target state="translated" state-qualifier="leveraged-mt">Faire de Passenger l’éditeur de scripts de Godot…</target>
         <note>The title of the action app.godot.scriptEditor, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="UnityPlay">
+        <source>Play in Unity Editor</source>
+        <target state="new">Play in Unity Editor</target>
+        <note>The title of the action app.unity.play, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityDebug">
+        <source>Debug in Unity Editor</source>
+        <target state="new">Debug in Unity Editor</target>
+        <note>The title of the action app.unity.debug, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityPause">
+        <source>Pause in Unity Editor</source>
+        <target state="new">Pause in Unity Editor</target>
+        <note>The title of the action app.unity.pause, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityResume">
+        <source>Resume in Unity Editor</source>
+        <target state="new">Resume in Unity Editor</target>
+        <note>The title of the action app.unity.resume, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityStop">
+        <source>Stop in Unity Editor</source>
+        <target state="new">Stop in Unity Editor</target>
+        <note>The title of the action app.unity.stop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityRefresh">
+        <source>Refresh Unity Assets</source>
+        <target state="new">Refresh Unity Assets</target>
+        <note>The title of the action app.unity.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnityOpen">
+        <source>Open in Unity Editor</source>
+        <target state="new">Open in Unity Editor</target>
+        <note>The title of the action app.unity.open, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="GodotScriptTemplates">
         <source>Write C# Script Templates for Godot…</source>
         <target state="translated" state-qualifier="leveraged-mt">Écrire les modèles de scripts C# pour Godot…</target>

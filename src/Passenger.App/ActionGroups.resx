@@ -76,6 +76,10 @@
     <value>Godot</value>
     <comment>The group Find Action lists actions of Godot under, after each title.</comment>
   </data>
+  <data name="Unity" xml:space="preserve">
+    <value>Unity</value>
+    <comment>The group Find Action lists actions of Unity under, after each title.</comment>
+  </data>
   <data name="Help" xml:space="preserve">
     <value>Help</value>
     <comment>The group Find Action lists actions of Help under, after each title.</comment>

@@ -27,6 +27,46 @@
         <target state="new">started with Release code optimization: switch it to Debug to step through the project's code</target>
         <note>What Attach to Process notes of a Unity editor whose command line starts it compiling code for release.</note>
       </trans-unit>
+      <trans-unit id="FindingEditor">
+        <source>Finding the Unity Editor on {project}</source>
+        <target state="new">Finding the Unity Editor on {project}</target>
+        <note>What a Unity action does first, as its work and the status bar say it: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="Plays">
+        <source>The Unity Editor on {project} enters Play mode</source>
+        <target state="new">The Unity Editor on {project} enters Play mode</target>
+        <note>What Play in Unity Editor came to: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="Pauses">
+        <source>The Unity Editor on {project} pauses</source>
+        <target state="new">The Unity Editor on {project} pauses</target>
+        <note>What Pause in Unity Editor came to: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="Resumes">
+        <source>The Unity Editor on {project} resumes</source>
+        <target state="new">The Unity Editor on {project} resumes</target>
+        <note>What Resume in Unity Editor came to: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="Stops">
+        <source>The Unity Editor on {project} leaves Play mode</source>
+        <target state="new">The Unity Editor on {project} leaves Play mode</target>
+        <note>What Stop in Unity Editor came to: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="Refreshes">
+        <source>The Unity Editor on {project} refreshes its assets, compiling scripts that changed</source>
+        <target state="new">The Unity Editor on {project} refreshes its assets, compiling scripts that changed</target>
+        <note>What Refresh Unity Assets came to: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="OpenAlready">
+        <source>A Unity Editor has {project} open already</source>
+        <target state="new">A Unity Editor has {project} open already</target>
+        <note>What Open in Unity Editor came to where an editor has the project open: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="Opening">
+        <source>Unity {version} opens {project}</source>
+        <target state="new">Unity {version} opens {project}</target>
+        <note>What Open in Unity Editor came to: {version} the editor's version (7000.0.0a22), {project} the Unity project's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

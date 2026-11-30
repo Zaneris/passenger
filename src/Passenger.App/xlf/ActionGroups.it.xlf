@@ -82,6 +82,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Godot</target>
         <note>The group Find Action lists actions of Godot under, after each title.</note>
       </trans-unit>
+      <trans-unit id="Unity">
+        <source>Unity</source>
+        <target state="new">Unity</target>
+        <note>The group Find Action lists actions of Unity under, after each title.</note>
+      </trans-unit>
       <trans-unit id="Help">
         <source>Help</source>
         <target state="translated" state-qualifier="leveraged-mt">Guida</target>

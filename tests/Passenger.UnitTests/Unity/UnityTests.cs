@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Passenger.App.Unity;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Unity.Analyzers;
@@ -23,7 +24,8 @@ public sealed class UnityTests : IDisposable
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
         ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
-        ("A projects compiler options are the ones Unitys editor last compiled its assembly with", test => test.A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()));
+        ("A projects compiler options are the ones Unitys editor last compiled its assembly with", test => test.A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()),
+        ("A Unity editors messages are written and read as its Visual Studio Editor package does", test => test.A_Unity_editors_messages_are_written_and_read_as_its_Visual_Studio_Editor_package_does()));
 
     private Task A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()
     {
@@ -144,6 +146,19 @@ public sealed class UnityTests : IDisposable
         Assert.True(corrected.SequenceEqual(expected, StringComparer.Ordinal), $"The project's arguments with Unity's became [{string.Join(", ", corrected)}], not "
             + $"[{string.Join(", ", expected)}]: the project file's own version, symbols, analyzers or warnings kept in place of the editor's, or its references, "
             + "output or sources taken from Unity's");
+        return Task.CompletedTask;
+    }
+
+    private Task A_Unity_editors_messages_are_written_and_read_as_its_Visual_Studio_Editor_package_does()
+    {
+        Assert.True(UnityEditorMessages.Written(new UnityMessage(UnityMessageType.Play)).SequenceEqual(new byte[] { 3, 0, 0, 0, 0, 0, 0, 0 }),
+            "Play was written otherwise than the package reads it (its kind, 3, then an empty value), so the editor never plays");
+        byte[] path = UnityEditorMessages.Written(new UnityMessage(UnityMessageType.ProjectPath, "/Games/Prøbe"));
+        Assert.True(path.Length == 8 + 13 && path[0] == 16 && path[4] == 13, $"A path's message was written as [{string.Join(", ", path)}], not its kind 16 and its 13 UTF-8 bytes' length");
+        Assert.True(UnityEditorMessages.Read(path) == new UnityMessage(UnityMessageType.ProjectPath, "/Games/Prøbe"), "A path's message read back as another");
+        Assert.True(UnityEditorMessages.Read(new byte[] { 2, 0, 0, 0, 9, 0, 0, 0, 1 }) is null, "A message whose value runs past its datagram was read as one");
+        Assert.True(UnityEditorMessages.Read(new byte[] { 99, 0, 0, 0, 0, 0, 0, 0 }) is null, "A kind the package has none of was read as a message");
+        Assert.True(UnityEditorMessages.PortOf(12345) == 56347, $"An editor of process 12345 is asked on port {UnityEditorMessages.PortOf(12345)}, not the package's 56347");
         return Task.CompletedTask;
     }
 

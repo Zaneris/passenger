@@ -567,6 +567,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} esegue uno script di package.json con il suo gestore di pacchetti, che Esegui avvia: Passenger esegue il debug e la profilatura di programmi .NET</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="NoUnityProject">
+        <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
+        <target state="new">The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</target>
+        <note>A Unity action asked of a folder that is no Unity project.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorOn">
+        <source>No Unity Editor has {project} open: open the project in Unity first</source>
+        <target state="new">No Unity Editor has {project} open: open the project in Unity first</target>
+        <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorSilent">
+        <source>The Unity Editor on {project} does not answer: Passenger asks it through the Visual Studio Editor package, whose messages it takes only while its External Script Editor is Visual Studio Code or Visual Studio</source>
+        <target state="new">The Unity Editor on {project} does not answer: Passenger asks it through the Visual Studio Editor package, whose messages it takes only while its External Script Editor is Visual Studio Code or Visual Studio</target>
+        <note>A Unity action whose editor did not answer Passenger's message; Visual Studio Editor is the name of Unity's package, External Script Editor Unity's setting.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorIsPersons">
+        <source>The Unity Editor is the person's own, which an agent's own Passenger does not drive</source>
+        <target state="new">The Unity Editor is the person's own, which an agent's own Passenger does not drive</target>
+        <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorInstalled">
+        <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
+        <target state="new">Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</target>
+        <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorUnseen">
+        <source>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</source>
+        <target state="new">A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</target>
+        <note>Open in Unity Editor asked of a Passenger that shows no window (a screenshot's, an agent's).</note>
+      </trans-unit>
       <trans-unit id="UnityCompiles">
         <source>The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</source>
         <target state="new">The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</target>

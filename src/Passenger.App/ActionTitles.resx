@@ -264,6 +264,34 @@
     <value>Make Passenger Godot's Script Editor…</value>
     <comment>The title of the action app.godot.scriptEditor, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UnityPlay" xml:space="preserve">
+    <value>Play in Unity Editor</value>
+    <comment>The title of the action app.unity.play, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityDebug" xml:space="preserve">
+    <value>Debug in Unity Editor</value>
+    <comment>The title of the action app.unity.debug, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityPause" xml:space="preserve">
+    <value>Pause in Unity Editor</value>
+    <comment>The title of the action app.unity.pause, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityResume" xml:space="preserve">
+    <value>Resume in Unity Editor</value>
+    <comment>The title of the action app.unity.resume, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityStop" xml:space="preserve">
+    <value>Stop in Unity Editor</value>
+    <comment>The title of the action app.unity.stop, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityRefresh" xml:space="preserve">
+    <value>Refresh Unity Assets</value>
+    <comment>The title of the action app.unity.refresh, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="UnityOpen" xml:space="preserve">
+    <value>Open in Unity Editor</value>
+    <comment>The title of the action app.unity.open, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="GodotScriptTemplates" xml:space="preserve">
     <value>Write C# Script Templates for Godot…</value>
     <comment>The title of the action app.godot.scriptTemplates, as the menus, Find Action and its tips show it.</comment>

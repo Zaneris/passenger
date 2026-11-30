@@ -37,6 +37,8 @@
     <!-- The compiler's arguments Unity's editor gives a project it generated, read from its response files as Passenger's
          project host reads them, compiled in since their project is the host's. -->
     <Compile Include="../../src/Passenger.Host/UnityArguments.cs" Link="Host/UnityArguments.cs" />
+    <!-- What a Unity editor's Visual Studio Editor package takes and answers, compiled in since its project is the app's. -->
+    <Compile Include="../../src/Passenger.App/Unity/UnityEditorMessages.cs" Link="App/UnityEditorMessages.cs" />
     <!-- The suppressors Passenger's extension gives a Unity project, held to what they suppress in code compiled in memory. -->
     <ProjectReference Include="../../src/Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" />
     <!-- Under an alias, since the tool compiles in Core's JsonMembers, which the tests take from Core. -->
