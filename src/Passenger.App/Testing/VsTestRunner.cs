@@ -711,7 +711,7 @@ public sealed class VsTestRunner : ITestRunner
             }
             string how = testRunCompleteArgs.IsCanceled ? "stopped" : testRunCompleteArgs.IsAborted ? "aborted" : "complete";
             IdeLog.Write(IdeLog.Tests, $"Run {how}: {Plural.Of(summary.Outcomes.Count, "result")} in {Durations.Said(testRunCompleteArgs.ElapsedTimeInRunningTests)}"
-                + (summary.Error is { } failed ? $": {failed}" : string.Empty));
+                + (summary.Error is { } failed ? $": {failed.English}" : string.Empty));
             Done.TrySetResult(summary);
         }
 

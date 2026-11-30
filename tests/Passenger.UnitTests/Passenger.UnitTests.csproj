@@ -494,6 +494,8 @@
     <Compile Include="../../src/Passenger.App/Testing/TestCode.cs" Link="App/TestCode.cs" />
     <Compile Include="../../src/Passenger.App/Testing/PlatformRunSettings.cs" Link="App/PlatformRunSettings.cs" />
     <Compile Include="../../src/Passenger.App/Testing/GoDotTests.cs" Link="App/GoDotTests.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Testing/TestingWords.resx" WordsNamespace="Passenger.App.Testing" />
+    <EmbeddedResource Include="../../src/Passenger.App/Testing/TestingWords.resx" LogicalName="Passenger.App.Testing.TestingWords.resources" WordsNamespace="Passenger.App.Testing" />
     <Compile Include="../../src/Passenger.App/Testing/GdUnit4Settings.cs" Link="App/GdUnit4Settings.cs" />
     <Compile Include="../../src/Passenger.App/Testing/GdUnit4Log.cs" Link="App/GdUnit4Log.cs" />
     <Compile Include="../../src/Passenger.App/Testing/GodotStart.cs" Link="App/GodotStart.cs" />

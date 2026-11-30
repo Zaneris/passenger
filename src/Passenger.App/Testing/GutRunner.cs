@@ -72,8 +72,8 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
     {
         if (!File.Exists(ended.Written))
         {
-            string unsaid = ended.Debugged ? "GUT wrote no results: its Godot ended before it told them (the Debug window has what it wrote)" : $"GUT wrote no results: {ended.Said}";
-            log?.Invoke(unsaid);
+            Words unsaid = ended.Debugged ? TestingWords.GutWroteNoResultsDebugged : TestingWords.GutWroteNoResults(ended.Said);
+            log?.Invoke(unsaid.Shown);
             return new RunSummary(Stopwatch.GetElapsedTime(began), false, true, unsaid);
         }
         IReadOnlyList<TestOutcome> told;
@@ -83,15 +83,15 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or XmlException)
         {
-            string said = $"GUT's results could not be read: {unread.Message}";
-            log?.Invoke(said);
+            Words said = TestingWords.GutResultsUnread(unread.Message);
+            log?.Invoke(said.Shown);
             return new RunSummary(Stopwatch.GetElapsedTime(began), false, true, said);
         }
         outcomes(told);
         HashSet<TestItem> asked = new(tests, TestItem.ById);
         if (GodotTestRuns.RanBeside(GutScripts.Framework, [.. told.Where(o => !asked.Contains(o.Test))]) is { } beside)
         {
-            log?.Invoke(beside);
+            log?.Invoke(beside.Shown);
         }
         return new RunSummary(Stopwatch.GetElapsedTime(began), false, false, null) { Outcomes = told };
     }
@@ -158,7 +158,7 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
     }, result.Time)
     {
         DisplayName = parts.Method,
-        Message = result.Message,
+        Said = result.Message,
         StackTrace = result is { Status: "fail", Line: > 0 } ? $"   at {test.Method}() in {script}:line {result.Line}" : null,
         Output = result.Output,
     };

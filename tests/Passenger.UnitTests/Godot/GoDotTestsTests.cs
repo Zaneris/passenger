@@ -126,7 +126,7 @@ public class GoDotTestsTests
         Assert.Equal(new GoDotTests.Result(GoDotTests.Ending.Passed, null, null, "adding"), results["SpinnerTest::Adds"]);
         GoDotTests.Result spins = results["SpinnerTest::Spins"];
         Assert.Equal(GoDotTests.Ending.Failed, spins.State);
-        Assert.Equal("System.InvalidOperationException: two turns are not three\nsecond line", spins.Message);
+        Assert.Equal("System.InvalidOperationException: two turns are not three\nsecond line", spins.Message?.English);
         Assert.StartsWith("   at Spinner.Tests.SpinnerTest.Spins() in /game/test/SpinnerTest.cs:line 25\n", spins.StackTrace, StringComparison.Ordinal);
         Assert.Equal("spinning 2", spins.Output);
         Assert.Equal(GoDotTests.Ending.Skipped, results["SetupTest::Skipped"].State);
@@ -137,10 +137,10 @@ public class GoDotTestsTests
         IReadOnlyDictionary<string, GoDotTests.Result> results = GoDotTests.Read(Log);
         GoDotTests.Result after = results["SetupTest::AfterSetup"];
         Assert.Equal(GoDotTests.Ending.Failed, after.State);
-        Assert.Equal("Its [Setup] method Setup failed: System.InvalidOperationException: setup broke", after.Message);
+        Assert.Equal("Its [Setup] method Setup failed: System.InvalidOperationException: setup broke", after.Message?.English);
         Assert.Contains("SpinnerTest.cs:line 35", after.StackTrace, StringComparison.Ordinal);
         Assert.False(results.ContainsKey("SetupTest::Setup"), "A [Setup] method was told as a test of its own");
-        Assert.Equal("The test never ended: Godot ended as it ran", results["SetupTest::Crashes"].Message);
+        Assert.Equal("The test never ended: Godot ended as it ran", results["SetupTest::Crashes"].Message?.English);
     }
 
     /// <summary>Each test's end is heard as its line comes, timed from its start's line, a test skipped with no start untimed;

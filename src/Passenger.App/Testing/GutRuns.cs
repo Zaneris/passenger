@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.App.Testing;
@@ -38,7 +39,7 @@ public static partial class GutRuns
     /// <summary>A test's result: GUT's status ("pass", "fail", "pending", "skipped", "no asserts"), its time, the words of
     /// its failure or why it is pending (GUT's "at line N" left out), that line (from one; zero where GUT gave none) and
     /// what GUT printed under it.</summary>
-    public sealed record Result(string Status, TimeSpan Time, string? Message, int Line, string? Output);
+    public sealed record Result(string Status, TimeSpan Time, Words? Message, int Line, string? Output);
 
     /// <summary>GUT's arguments for these tests, its JUnit XML written to <paramref name="results"/>: their scripts alone, the
     /// folders and choices a .gutconfig.json names emptied, and where given <paramref name="hook"/>, the pre-run hook
@@ -126,7 +127,7 @@ public static partial class GutRuns
                 string? said = (string?)test.Element("failure") ?? (string?)test.Element("skipped");
                 int line = said is not null && AtLine().Match(said) is { Success: true } at && int.TryParse(at.Groups["line"].Value, CultureInfo.InvariantCulture, out int number)
                     ? Math.Max(number, 0) : 0;
-                string? message = said is null ? status == "no asserts" ? "The test made no assertions" : null : AtLine().Replace(said, string.Empty).TrimEnd();
+                Words? message = said is null ? status == "no asserts" ? TestingWords.GutNoAssertions : null : Words.Verbatim(AtLine().Replace(said, string.Empty).TrimEnd());
                 results[key] = new Result(status, time, message, line, printed.GetValueOrDefault(key));
             }
         }

@@ -293,7 +293,16 @@ public sealed record TestOutcome(TestItem Test, TestState State, TimeSpan Durati
     /// <summary>The result's own name, which for a theory whose rows the runner makes as it runs names the row.</summary>
     public string? DisplayName { get; init; }
 
-    public string? Message { get; init; }
+    /// <summary>Why it ended as it did, as its runner wrote it; where Passenger said why (<see cref="Said"/>), their English.</summary>
+    public string? Message
+    {
+        get => field ?? Said?.English;
+        init;
+    }
+
+    /// <summary>Why it ended as it did, in each reader's language, where Passenger reads it for itself: its own words (a test
+    /// Godot ended as it ran, one left unrun), around the runner's as written where they say more.</summary>
+    public Words? Said { get; init; }
 
     public string? StackTrace { get; init; }
 
@@ -332,7 +341,7 @@ public sealed record TestAttachment(string Name, string Path)
 }
 
 /// <summary>How a run ended: how long its tests took, and whether it was stopped or broke off.</summary>
-public sealed record RunSummary(TimeSpan Elapsed, bool Canceled, bool Aborted, string? Error)
+public sealed record RunSummary(TimeSpan Elapsed, bool Canceled, bool Aborted, Words? Error)
 {
     /// <summary>Every outcome of the run, which the run's end holds to whatever order they were told in.</summary>
     public IReadOnlyList<TestOutcome> Outcomes { get; init; } = [];

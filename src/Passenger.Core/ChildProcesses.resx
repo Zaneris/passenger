@@ -44,4 +44,8 @@
     <value>{said} … and {more, plural, one {# more line} other {# more lines}}</value>
     <comment>What a failed program said, cut to its first lines: {said} those lines as it wrote them, joined; {more} how many lines more it wrote.</comment>
   </data>
+  <data name="EndedSaying" xml:space="preserve">
+    <value>{code}: {said}</value>
+    <comment>How a failed program ended, for a sentence that names it: {code} its exit code (exit code 139 (SIGSEGV)), {said} the first line it wrote, as written.</comment>
+  </data>
 </root>

@@ -139,7 +139,7 @@ public sealed class TestingPlatformRunner : ITestRunner
             }
         }
         IdeLog.Write(IdeLog.Tests, $"Run {(summary.Canceled ? "stopped" : summary.Aborted ? "aborted" : "complete")}: {Plural.Of(summary.Outcomes.Count, "result")} in {Durations.Said(summary.Elapsed)}"
-            + (summary.Error is { } failed ? $": {failed}" : string.Empty));
+            + (summary.Error is { } failed ? $": {failed.English}" : string.Empty));
         return summary;
     }
 

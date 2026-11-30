@@ -418,4 +418,96 @@
 {attachments}</value>
     <comment>A test result's attachments in the Unit Tests window's details, a line each, its name and path.</comment>
   </data>
+  <data name="ContinuousBrokeOff" xml:space="preserve">
+    <value>Continuous testing's run broke off: {why}</value>
+    <comment>The Build window's line where a round of continuous testing broke off: what its runner said, as written.</comment>
+  </data>
+  <data name="RunnerGaveNoReason" xml:space="preserve">
+    <value>the runner gave no reason</value>
+    <comment>Why a test assembly's tests could not be found, where its runner said nothing: a clause, after what could not be found.</comment>
+  </data>
+  <data name="GoDotTestNeverEnded" xml:space="preserve">
+    <value>The test never ended: Godot ended as it ran</value>
+    <comment>A GoDotTest test's result where Godot ended while it ran.</comment>
+  </data>
+  <data name="GoDotTestLifecycleFailed" xml:space="preserve">
+    <value>Its [{type}] method {method} failed</value>
+    <comment>A GoDotTest test's result where a method run around it failed: {type} is the method's attribute (Setup, Cleanup, SetupAll, CleanupAll), {method} its name.</comment>
+  </data>
+  <data name="GoDotTestLifecycleFailedSaying" xml:space="preserve">
+    <value>Its [{type}] method {method} failed: {why}</value>
+    <comment>A GoDotTest test's result where a method run around it failed: {type} is the method's attribute (Setup, Cleanup, SetupAll, CleanupAll), {method} its name, {why} what GoDotTest said, as written.</comment>
+  </data>
+  <data name="GutNoAssertions" xml:space="preserve">
+    <value>The test made no assertions</value>
+    <comment>A GUT test's result where it passed without asserting anything.</comment>
+  </data>
+  <data name="GutWroteNoResultsDebugged" xml:space="preserve">
+    <value>GUT wrote no results: its Godot ended before it told them (the Debug window has what it wrote)</value>
+    <comment>A debugged run of GUT's tests that wrote no results file.</comment>
+  </data>
+  <data name="GutWroteNoResults" xml:space="preserve">
+    <value>GUT wrote no results: {why}</value>
+    <comment>A run of GUT's tests that wrote no results file: {why} how its Godot ended.</comment>
+  </data>
+  <data name="GutResultsUnread" xml:space="preserve">
+    <value>GUT's results could not be read: {why}</value>
+    <comment>A run of GUT's tests whose results file could not be read: the system's reason, as it says it.</comment>
+  </data>
+  <data name="GoDotTestNoProject" xml:space="preserve">
+    <value>GoDotTest's tests cannot run: {project} is in no Godot project (no project.godot beside it or above)</value>
+    <comment>A run of GoDotTest's tests refused: {project} is the test project's path; project.godot is a file's name.</comment>
+  </data>
+  <data name="GoDotTestResultsUnread" xml:space="preserve">
+    <value>GoDotTest's results could not be read: {why}</value>
+    <comment>A run of GoDotTest's tests whose log could not be read: the system's reason, as it says it.</comment>
+  </data>
+  <data name="GoDotTestRanNone" xml:space="preserve">
+    <value>GoDotTest ran no test: {why}. The game runs its tests where its first scene's script calls GoTest.RunTests for {flag}</value>
+    <comment>A run of GoDotTest's tests that ran none: {why} how its Godot ended; GoTest.RunTests is a method's name and {flag} the command-line flag (--run-tests).</comment>
+  </data>
+  <data name="GoDotTestAlikeTogether" xml:space="preserve">
+    <value>GoDotTest names {classes} alike ({suite}), so it ran them together and told one result for {test}</value>
+    <comment>Why one GoDotTest result stands for several tests: {classes} lists the test classes of one name in different namespaces, {suite} that name, {test} the test it told.</comment>
+  </data>
+  <data name="GdUnit4NeedsGodot" xml:space="preserve">
+    <value>GdUnit4's tests that need Godot's engine cannot run: {why}</value>
+    <comment>The Build window's line before a run of a Godot project's C# tests where no Godot is found to run them: {why} why not.</comment>
+  </data>
+  <data name="FrameworkCannotRun" xml:space="preserve">
+    <value>{framework}'s tests cannot run: {why}</value>
+    <comment>A run of a Godot test framework's tests refused before Godot starts: {framework} is GUT or GoDotTest, {why} why not.</comment>
+  </data>
+  <data name="GodotEnded" xml:space="preserve">
+    <value>Godot ended</value>
+    <comment>How a debugged test run's Godot ended, in a sentence that names it.</comment>
+  </data>
+  <data name="GodotEndedWith" xml:space="preserve">
+    <value>Godot ended with {ending}</value>
+    <comment>How a test run's Godot ended, in a sentence that names it: {ending} its exit code and the first line it wrote.</comment>
+  </data>
+  <data name="RanBeside" xml:space="preserve">
+    <value>{framework} also ran {count, plural, one {{count, number} test} other {{count, number} tests}} no row shows, {failed, number} failed</value>
+    <comment>The Build window's line after a Godot test framework's run that ran tests the Unit Tests window does not list (one a script inherits): {framework} is GUT or GoDotTest.</comment>
+  </data>
+  <data name="BesideFailed" xml:space="preserve">
+    <value>  {test} failed</value>
+    <comment>A failed test of those a Godot test framework also ran, on its own line under the count, indented.</comment>
+  </data>
+  <data name="BesideFailedSaying" xml:space="preserve">
+    <value>  {test} failed: {why}</value>
+    <comment>A failed test of those a Godot test framework also ran, on its own line under the count, indented: {why} why, as its runner wrote it.</comment>
+  </data>
+  <data name="TestsNotDebugged" xml:space="preserve">
+    <value>{name} could not be debugged: {why}</value>
+    <comment>A debugged run of a device's tests that could not start under the debugger: {name} names the test app, {why} the debugger's reason, as it said it.</comment>
+  </data>
+  <data name="TestsNotStarted" xml:space="preserve">
+    <value>{assembly} ({framework}) could not start: {why}</value>
+    <comment>A run of a device's tests whose program could not start: {assembly} names the test assembly, {framework} its target framework, {why} the system's reason.</comment>
+  </data>
+  <data name="TestAppNotStarted" xml:space="preserve">
+    <value>{name} could not start: {why}</value>
+    <comment>A run of a device's tests whose test app could not start there: {name} names the test app, {why} why not.</comment>
+  </data>
 </root>

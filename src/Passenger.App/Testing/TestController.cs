@@ -319,7 +319,7 @@ public sealed class TestController : IAsyncDisposable
             }
             if (ended is { Aborted: true } broken)
             {
-                Message?.Invoke(this, broken.Error is { } why ? TestingWords.BrokeOffWhy(run, Words.Verbatim(why)) : TestingWords.BrokeOff(run));
+                Message?.Invoke(this, broken.Error is { } why ? TestingWords.BrokeOffWhy(run, why) : TestingWords.BrokeOff(run));
                 return null;
             }
             if (stopRequested)
@@ -433,10 +433,10 @@ public sealed class TestController : IAsyncDisposable
             GodotStart? godotStart = null;
             if (games.Count > 0 && GodotVariables is { } godotOf)
             {
-                (godot, string? noCSharp, godotStart) = await godotOf(stop.Token);
+                (godot, Words? noCSharp, godotStart) = await godotOf(stop.Token);
                 if (noCSharp is not null && csharp.Count > 0)
                 {
-                    log(noCSharp);
+                    log(noCSharp.Shown);
                 }
             }
             lastRun = chosen ?? [];
@@ -1058,7 +1058,7 @@ public sealed class TestController : IAsyncDisposable
         int skipped = results.Count(r => r.State == TestState.Skipped);
         Words tally = TestingWords.Tally(skipped, passed, failed, results.Count, Durations.Words(summary.Elapsed));
         return summary.Canceled ? TestingWords.TallyStopped(tally)
-            : summary.Aborted ? (summary.Error is { } why ? TestingWords.TallyBrokenOffWhy(tally, Words.Verbatim(why)) : TestingWords.TallyBrokenOff(tally))
+            : summary.Aborted ? (summary.Error is { } why ? TestingWords.TallyBrokenOffWhy(tally, why) : TestingWords.TallyBrokenOff(tally))
             : tally;
     }
 
