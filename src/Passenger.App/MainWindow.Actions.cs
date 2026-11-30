@@ -588,7 +588,7 @@ public partial class MainWindow
 
         Words? Unbuildable(ActionContext _) => Folder is null ? Refusals.NoFolderTo("build") : Untrusted() is { } untrusted ? untrusted : IsBuilding ? Refusals.Building
             : session.Workspace is { Solution: null, Projects.Count: 0, GodotGames.Count: > 0 } ? Refusals.NothingToBuildOfScripts
-            : session.Workspace is { Unity: not null, Projects.Count: > 0 } unity && unity.Projects.All(unity.IsUnitys) ? Refusals.UnityCompiles : WithoutSdk();
+            : session.UnityCompiles ?? WithoutSdk();
 
         Words? NoneSelected(ActionContext context) => Unbuildable(context)
             ?? (SelectedProjects().Count == 0 ? WindowWords.NoProjectChosen : null);

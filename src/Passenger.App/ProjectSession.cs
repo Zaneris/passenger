@@ -538,6 +538,10 @@ public sealed class ProjectSession : IAsyncDisposable
 
     private WorkspaceModel? workspace;
 
+    /// <summary>Why nothing here is built: every project is one Unity generated for its project, whose code Unity's editor
+    /// compiles itself (<see cref="WorkspaceModel.IsUnitys"/>); null where something is built.</summary>
+    public Words? UnityCompiles => Workspace is { Unity: not null, Projects.Count: > 0 } unity && unity.Projects.All(unity.IsUnitys) ? Refusals.UnityCompiles : null;
+
     /// <summary>What each evaluated project says of where its restore and build put things and what its C# is parsed with,
     /// by its path, replaced whole, so the XAML service reads it from any thread.</summary>
     private volatile IReadOnlyDictionary<string, ProjectEvaluation> evaluations =

@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Passenger.Core;
+using Passenger.Host;
 using Passenger.Unity.Analyzers;
 using Passenger.Workspace;
 
@@ -21,7 +22,8 @@ public sealed class UnityTests : IDisposable
     public Task Unity_is_read_from_its_files_alone() => Cases.AllApartAsync<UnityTests>(
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
-        ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()));
+        ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
+        ("A projects compiler options are the ones Unitys editor last compiled its assembly with", test => test.A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()));
 
     private Task A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()
     {
@@ -116,6 +118,42 @@ public sealed class UnityTests : IDisposable
             $"[{string.Join(", ", kept)}] were kept, so a method Unity never calls is no longer said unused");
 
         static string Said(Diagnostic diagnostic) => $"{diagnostic.Id} {diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
+    }
+
+    private Task A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()
+    {
+        string project = Path.Combine(root, "Probe");
+        string artifacts = UnityArguments.ArtifactsOf(project);
+        string release = Written(Path.Combine(artifacts, "200b0aE.dag", "Assembly-CSharp.rsp"), "-langversion:9.0", DateTime.UtcNow.AddMinutes(-3));
+        string debug = Written(Path.Combine(artifacts, "200b0aEDbg.dag", "Assembly-CSharp.rsp"), "-langversion:latest", DateTime.UtcNow.AddMinutes(-2));
+        Written(Path.Combine(artifacts, "200b0aPDbgChkIns.dag", "Assembly-CSharp.rsp"), "-langversion:preview", DateTime.UtcNow.AddMinutes(-1));
+
+        string? found = UnityArguments.ResponseFileOf(project, "Assembly-CSharp");
+        Assert.True(found is not null && PathNames.Same(found, debug), $"Assembly-CSharp's arguments were read from {found ?? "nothing"}, not the editor's last "
+            + $"compilation's {debug} (a player's is newer, {release} older), so the C# shown is not what the editor compiles");
+        Assert.True(UnityArguments.ResponseFileOf(project, "Assembly-CSharp-Editor") is null, "An assembly the editor never compiled was given another's arguments");
+
+        IReadOnlyList<string> unitys = UnityArguments.Read(string.Join('\n',
+            "-target:library", "-out:\"Library/Bee/artifacts/200b0aEDbg.dag/Assembly-CSharp.dll\"", "-langversion:latest", "-define:UNITY_EDITOR", "-define:DEBUG",
+            "-nullable:enable", "-unsafe", "-r:\"/Unity/Managed/UnityEngine.dll\"", "-analyzer:\"/Unity/Analyzers/Unity.Analyzers.Common.dll\"", "-nowarn:0169",
+            "\"Assets/Scripts/Mover.cs\"", string.Empty));
+        string[] corrected = UnityArguments.Corrected(["/langversion:8.0", "/define:UNITY_EDITOR;TRACE", "/reference:/Unity/Managed/UnityEngine.dll",
+            "/analyzer:/Unity/Analyzers/Unity.SourceGenerators.dll", "/nowarn:0169;USG0001", "/out:Temp/bin/Debug/Assembly-CSharp.dll", "/target:library"], unitys);
+        string[] expected = ["/reference:/Unity/Managed/UnityEngine.dll", "/out:Temp/bin/Debug/Assembly-CSharp.dll", "/target:library", "-langversion:latest",
+            "-define:UNITY_EDITOR", "-define:DEBUG", "-nullable:enable", "-unsafe", "-analyzer:\"/Unity/Analyzers/Unity.Analyzers.Common.dll\"", "-nowarn:0169"];
+        Assert.True(corrected.SequenceEqual(expected, StringComparer.Ordinal), $"The project's arguments with Unity's became [{string.Join(", ", corrected)}], not "
+            + $"[{string.Join(", ", expected)}]: the project file's own version, symbols, analyzers or warnings kept in place of the editor's, or its references, "
+            + "output or sources taken from Unity's");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A response file of Unity's at a path below the test's folder, its folders made, last written at <paramref name="at"/>.</summary>
+    private static string Written(string path, string text, DateTime at)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+        File.SetLastWriteTimeUtc(path, at);
+        return path;
     }
 
     /// <summary>An empty file at a path below the test's folder, its folders made: a program's executable or library.</summary>

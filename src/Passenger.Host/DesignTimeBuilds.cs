@@ -224,7 +224,7 @@ internal static class DesignTimeBuilds
             {
                 (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged) = await BuildAsync(path, project, diagnostics, cancel).ConfigureAwait(false);
                 said.AddRange(logged.Where(d => !said.Contains(d)));
-                RoslynProjectFileInfo info = Read(language, path, instance, globs);
+                RoslynProjectFileInfo info = AsUnityCompiles(Read(language, path, instance, globs), instance, looked);
                 if (info.CommandLineArgs.Length == 0 && !logged.Any(d => d.Error))
                 {
                     return new BuiltProject(path, RawJson.EmptyArray, [file], $"{Path.GetFileName(path)}{(info.TargetFramework is { } framework ? $" ({framework})" : string.Empty)}: its design-time build gave no compiler command line");
@@ -289,6 +289,33 @@ internal static class DesignTimeBuilds
         }, null);
         BuildResult result = await done.Task.ConfigureAwait(false);
         return (result.ProjectStateAfterBuild ?? instance, diagnostics.Take(submission.SubmissionId));
+    }
+
+    /// <summary>A build of a project Unity generated with the compiler's arguments Unity's editor last gave its assembly
+    /// (<see cref="UnityArguments"/>), its response file and the folder of the editor's compilations read again as they
+    /// change (<paramref name="looked"/>); any other build as it is.</summary>
+    private static RoslynProjectFileInfo AsUnityCompiles(RoslynProjectFileInfo info, ProjectInstance instance, List<Stamp> looked)
+    {
+        if (!info.ProjectCapabilities.Contains(UnityArguments.Capability, StringComparer.OrdinalIgnoreCase)
+            || instance.GetPropertyValue(MSBuildNames.AssemblyName) is not { Length: > 0 } assembly || Path.GetDirectoryName(info.FilePath) is not { } folder)
+        {
+            return info;
+        }
+        looked.Add(Stamps.Folder(UnityArguments.ArtifactsOf(folder)));
+        if (UnityArguments.ResponseFileOf(folder, assembly) is not { } response)
+        {
+            return info;
+        }
+        looked.Add(Stamps.File(response));
+        try
+        {
+            return info with { CommandLineArgs = UnityArguments.Corrected(info.CommandLineArgs, UnityArguments.Read(File.ReadAllText(response))) };
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            // Unity writing it again: its stamp has the build read again once it has.
+            return info;
+        }
     }
 
     /// <summary>A built project read into the ProjectFileInfo the server takes.</summary>
