@@ -2205,9 +2205,8 @@ public abstract class UnitTestsFolders : IDisposable
     protected static Button StopButton(MainWindow window) =>
         window.BottomPanel.Tests.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Stop", StringComparison.Ordinal));
 
-    /// <summary>A window on the test's Sums.Tests with its tests' file open, with no C# language server, which finding,
-    /// running and debugging tests ask nothing of.</summary>
-    /// <summary>A window on the folder, the C# language server started only where a test asks it something (Hot Reload).</summary>
+    /// <summary>A window on the test's Sums.Tests with its tests' file open, the C# language server started only where a test
+    /// asks it something (Hot Reload): finding, running and debugging tests ask nothing of it.</summary>
     protected MainWindow Open(bool languageServer = false)
     {
         MainWindow window = Ui.OpenFolder(Folder, languageServer: languageServer);

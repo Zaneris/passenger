@@ -3163,9 +3163,6 @@ public sealed partial class BuildRunController
         };
     }
 
-    /// <summary>An app's inspector (or a Godot game's debugger) let go once its run or debugging ends: one that never
-    /// connected (startup hooks turned off in the app, a game that failed first) waits no longer. Its failed bindings stay in
-    /// Problems until the next launch of its kind.</summary>
     /// <summary>A debugged Godot game's session is shown ended as the game ends, its connection and then its process gone,
     /// whatever its debugger is still doing.</summary>
     internal static void EndsWithGame(Godot.GodotGame game)
@@ -3211,6 +3208,9 @@ public sealed partial class BuildRunController
         }
     }
 
+    /// <summary>An app's inspector (or a Godot game's debugger) let go once its run or debugging ends: one that never
+    /// connected (startup hooks turned off in the app, a game that failed first) waits no longer. Its failed bindings stay in
+    /// Problems until the next launch of its kind.</summary>
     private static void EndWith(IDisposable? app, Task ended)
     {
         if (app is not null)

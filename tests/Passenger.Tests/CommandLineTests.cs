@@ -482,8 +482,6 @@ public sealed class CommandLineTests : IDisposable
         window.Close();
     }
 
-    /// <summary>Passenger run in the test's folder with the arguments split at spaces and nothing on standard input, its
-    /// exit code and what it wrote to standard error; one still running after two minutes was not refused.</summary>
     /// <summary>On a Linux whose fontconfig lists no font (none installed, or its cache out of date), Passenger starts drawing
     /// in the fonts it carries and says why on standard error and in the log, naming fc-cache -f, where Avalonia's font
     /// manager ended it at once. The run's fontconfig is the test's own, its one folder of fonts empty.</summary>
@@ -713,6 +711,8 @@ public sealed class CommandLineTests : IDisposable
         return told.Output.Split('\n').FirstOrDefault(line => line.StartsWith('n'))?[1..] is { Length: > 0 } named ? PathNames.Canonical(named) : null;
     }
 
+    /// <summary>Passenger run in the test's folder with the arguments split at spaces and nothing on standard input, its
+    /// exit code and what it wrote to standard error; one still running after two minutes was not refused.</summary>
     private Task<(int Code, string Error)> Run(string arguments) => Run(arguments.Split(' '), settings);
 
     /// <summary>Passenger (or another copy's <paramref name="program"/>) run in the test's folder with these arguments and

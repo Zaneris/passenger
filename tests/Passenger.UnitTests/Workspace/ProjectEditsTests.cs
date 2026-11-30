@@ -313,7 +313,6 @@ public sealed class ProjectEditsTests : IDisposable
         Assert.Contains("DependentUpon=\"a%3Bb/Main.cs\"", File.ReadAllText(Path.Combine(root, "App.csproj")), StringComparison.Ordinal);
     }
 
-    /// <summary>The paths a project's items name, as XML reads them: each Include, then each DependentUpon.</summary>
     /// <summary>An empty folder is kept by a Folder item escaped as MSBuild reads it, in an item group of its own, the next
     /// after it; letting them go takes the group with them, so the file is as it was, and an item under a condition, which
     /// only some builds see, is never taken.</summary>
@@ -347,6 +346,7 @@ public sealed class ProjectEditsTests : IDisposable
         Assert.Equal(App, File.ReadAllText(project));
     }
 
+    /// <summary>The paths a project's items name, as XML reads them: each Include, then each DependentUpon.</summary>
     private static string[] Named(string project)
     {
         System.Xml.Linq.XDocument read = System.Xml.Linq.XDocument.Parse(File.ReadAllText(project));

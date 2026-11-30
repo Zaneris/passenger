@@ -215,7 +215,6 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         _ => CompletionItemKind.Variable,
     };
 
-    /// <summary>What a declaration is, as words.</summary>
     /// <summary>What a declared name is, as completion's detail and Go to Declaration's list say it.</summary>
     private static Words KindSaid(GodotShaderDeclared kind) => AssistWords.ShaderKind(kind.ToString().ToLowerInvariant());
 

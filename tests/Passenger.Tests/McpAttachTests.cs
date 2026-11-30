@@ -276,9 +276,6 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         }
     }
 
-    /// <summary>An agent that gives up on the call the window's let-in question holds takes the question away: nothing waits
-    /// on it, and a later "Allow" would let in an agent that asked nothing. The window's limit is long, so only the giving up
-    /// can close it within the wait.</summary>
     /// <summary>The files an agent's calls read stay open after them, with no tab, until the agent goes; a file the person
     /// has open in a tab, which the agent read too, stays as it was once the agent goes.</summary>
     private void The_files_an_agent_read_stay_open_without_a_tab_until_it_goes_and_the_persons_own_stay_open_after()
@@ -307,6 +304,9 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         window.Close();
     }
 
+    /// <summary>An agent that gives up on the call the window's let-in question holds takes the question away: nothing waits
+    /// on it, and a later "Allow" would let in an agent that asked nothing. The window's limit is long, so only the giving up
+    /// can close it within the wait.</summary>
     private void An_agent_giving_up_on_its_call_takes_the_windows_question_away()
     {
         string unattended = Plain("mcp-given-up-");

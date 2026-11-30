@@ -241,8 +241,6 @@ public sealed class MarkdownPreviewTests
         window.Close();
     }
 
-    /// <summary>A page in a folder of its own links to the guide and draws a picture from the open folder's root, a slash
-    /// first, as GitHub resolves them: on macOS and Linux too, where such a target also reads as a file's address.</summary>
     /// <summary>What is written deeper than a page reads is its words, and however deep a file goes the window stays.</summary>
     private void A_file_nested_past_what_a_page_reads_shows_the_rest_as_words_and_ends_nothing()
     {

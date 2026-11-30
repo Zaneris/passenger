@@ -499,7 +499,6 @@ public class StuckEvaluationTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(0, exitCode);
     }
 
-    /// <summary>PassengerCases' "reads" case launched with breakpoints on the lines that hold the code given.</summary>
     /// <summary>An adapter's environment giving each evaluation ten minutes, over <paramref name="more"/>.</summary>
     private static Dictionary<string, string> TenMinutes(Dictionary<string, string>? more = null) =>
         new(more ?? []) { [AdapterEnvironment.EvaluationTimeoutVariable] = TimeSpan.FromMinutes(10).TotalMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture) };
@@ -563,6 +562,7 @@ public class StuckEvaluationTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(0, program.ExitCode);
     }
 
+    /// <summary>PassengerCases' "reads" case launched with breakpoints on the lines that hold the code given.</summary>
     private Task<DebugSession> LaunchToBreakpoints(params string[] code) => LaunchCase("reads", code);
 
     /// <summary>A case of PassengerCases launched with breakpoints on the lines that hold the code given.</summary>

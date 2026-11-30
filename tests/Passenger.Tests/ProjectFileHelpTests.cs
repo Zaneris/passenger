@@ -543,8 +543,6 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         window.Close();
     }
 
-    /// <summary>A window on the solution, with no C# language server unless asked for, since the project files' help is the
-    /// MSBuild host's; asked for, on the server the class's last window left.</summary>
     /// <summary>A typing pause in a project file of 4,000 items costs the window's thread about what one in a file of 40
     /// does: the project is evaluated again with the text as typed, which the evaluation's worker makes into text, and the
     /// file's markup its markers are placed by is read on a worker too, never on the window's thread.</summary>
@@ -608,6 +606,8 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         return least;
     }
 
+    /// <summary>A window on the solution, with no C# language server unless asked for, since the project files' help is the
+    /// MSBuild host's; asked for, on the server the class's last window left.</summary>
     private MainWindow Open(string file, bool autosaves = false, bool languageServer = false, double width = 1200, double height = 800)
     {
         MainWindow window = new() { Width = width, Height = height, Autosaves = autosaves, WarmServer = shop.Server, StartsLanguageServer = languageServer };

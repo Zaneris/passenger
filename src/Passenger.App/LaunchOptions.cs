@@ -510,8 +510,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         return values;
     }
 
-    /// <summary>"12:5" is line 12, column 5, as the status bar shows them (from one).</summary>
-    /// <summary>A caret's line and column, counted from 1, or from 0 as Godot's editor fills them in for a C# script
+    /// <summary>A caret's line and column ("12:5"), counted from 1, or from 0 as Godot's editor fills them in for a C# script
     /// (<c>--zero-based</c>).</summary>
     private static TextPosition ParseCaret(string text, bool zeroBased)
     {

@@ -635,7 +635,6 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.StartsWith($"Salutation (class) at {razor}:1:1, T:Shop.Components.Salutation", component, StringComparison.Ordinal);
     }
 
-    /// <summary>The test's own restored folder (<see cref="Restored"/>), removed with the test.</summary>
     /// <summary>A multi-targeted project's framework chosen by an agent through Target Framework, as the XAML file's switcher
     /// chooses it: workspace names the first, then the one chosen; the XAML file's preview says it waits for that framework's
     /// build, and Build for XAML Preview builds that framework alone, the other's never built.</summary>
@@ -667,6 +666,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
     private static string? Chosen(JsonElement workspace) =>
         Assert.Single(workspace.GetProperty("projects").EnumerateArray()).TryGetProperty("chosenFramework", out JsonElement chosen) ? chosen.GetString() : null;
 
+    /// <summary>The test's own restored folder (<see cref="Restored"/>), removed with the test.</summary>
     private async Task<string> Taken(string name)
     {
         string taken = await restored.Take(name);

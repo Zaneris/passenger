@@ -655,7 +655,6 @@ public partial class MainWindow
     private Testing.DeclaredPlace? TestAt(OpenDocument file, int line) =>
         file.Syntax is { } syntax ? Testing.TestsAtCaret.At(syntax.Current, line, testGutter.Knows) : testGutter.ScriptTestAt(file, line) ?? testGutter.FeatureTestAt(file, line);
 
-    /// <summary>Adds one of the window's actions, listed in one place of the menus if given.</summary>
     /// <summary>A key the keymap gives one action where another takes it by place (<see cref="AppActions.KeysIn"/>): New
     /// Item in the Explorer, Rerun in the Run window, Edit Breakpoint on a breakpoint's line, Stop Statement in a console
     /// running one, Query History in a console, New Branch in the Commit and Git windows, Cancel Build while one runs, View Designer in a form's file while the debugger has not stopped,
@@ -687,6 +686,7 @@ public partial class MainWindow
         string? Here(string id, bool place) => place && id != action && AppActions.KeysIn(id) == action ? id : null;
     }
 
+    /// <summary>Adds one of the window's actions, listed in one place of the menus if given.</summary>
     private void Add(string id, Words title, Words group, Action<ActionContext> run, Func<ActionContext, Words?>? whyNot = null, (string Path, int Group, int Order)? menu = null,
         IReadOnlyList<string>? words = null, string? works = null) =>
         actions!.Add(new IdeAction(id, title, group, run)

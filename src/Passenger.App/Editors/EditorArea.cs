@@ -371,7 +371,6 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Every diff's tab open (<see cref="OpenDocument.Diff"/>), in any group, once each: none of them a file's.</summary>
     public IReadOnlyList<OpenDocument> Diffs => [.. AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.Diff is not null).Distinct()];
 
-    /// <summary>Every group of tabs: the main window's, then each editor window's.</summary>
     /// <summary>Every frame's groups, in order: the list made last while the frames' groups stay those, so what asks at
     /// every key and caret move makes none.</summary>
     public IReadOnlyList<EditorGroup> Groups
@@ -407,6 +406,7 @@ public sealed partial class EditorArea : UserControl
     /// <summary>The layer over the active group's window of editors that completion and the code actions' popups sit on.</summary>
     public Canvas AssistLayer => ActiveFrame.Assist;
 
+    /// <summary>Every group of tabs: the main window's, then each editor window's.</summary>
     private IEnumerable<EditorGroup> AllGroups => frames.SelectMany(f => f.Groups);
 
     /// <summary>What every tab of every editor window shows, each once: files, diffs, tool windows and tables.</summary>

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Every comment in the repository held to the house limits: a file's or type's at most 10 lines, a member's (a method,
 property, field, function, recipe or style) at most 5, and one inside a body at most 1. Prints each comment over its
-limit as path:line, what it sits on, its limit and its length, and fails when any is. What a comment says (only of what
-it sits on, never how something else works) is the reader's to hold; this holds its length.
+limit as path:line, what it sits on, its limit and its length, and fails when any is; so too a C# member's documentation
+holding two summaries, one of them another member's left behind as a member came between. What a comment says (only of
+what it sits on, never how something else works) is the reader's to hold; this holds its length.
 
 python3 -I tools/check-comments.py [PATH...]    (just comments)
 """
@@ -101,6 +102,14 @@ def check_cs(lines):
             yield first, "member", MEMBER_LIMIT, count
         else:
             yield first, "body", BODY_LIMIT, count
+
+
+def doubled_summaries(lines):
+    """The first line of each C# documentation comment holding more than one summary."""
+    lines = code_only(lines)
+    for first, count in runs(lines, lambda l: l.lstrip().startswith("///")):
+        if sum(line.count("<summary>") for line in lines[first:first + count]) > 1:
+            yield first
 
 
 def check_xml(lines):
@@ -206,7 +215,10 @@ def main():
             if count > limit:
                 over += 1
                 print(f"{os.path.relpath(path, ROOT)}:{first + 1}: {kind} comment of {count} lines, at most {limit}")
-    print(f"{over} comments over their limits", file=sys.stderr)
+        for first in doubled_summaries(lines) if check is check_cs else []:
+            over += 1
+            print(f"{os.path.relpath(path, ROOT)}:{first + 1}: two summaries on one member, one of them another member's")
+    print(f"{over} comments over their limits or doubled", file=sys.stderr)
     return 1 if over else 0
 
 

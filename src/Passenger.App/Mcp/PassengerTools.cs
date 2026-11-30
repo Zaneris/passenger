@@ -1952,7 +1952,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return Builds.Containers is { } running ? $"{await ServicesAsync(running, cancel)}\n{RunOutput(lines)}" : RunHeaded(lines);
     });
 
-    /// <summary>The part of a run of several parts in the Run window by its tab's name, the last started of that name; null for none.</summary>
     /// <summary>The part of a run of several parts a resource names, the newest of the name, of the run of the configuration
     /// named where one is: a part another run left never stands in for a configuration's own service or resource.</summary>
     private PartRun? PartNamed(string resource, string? configuration = null) => Builds.PartRuns.LastOrDefault(p => string.Equals(p.Name, resource, StringComparison.OrdinalIgnoreCase)
@@ -2986,7 +2985,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>The programs the debugger can attach to, each command line's secrets masked as Attach to Process shows them.</summary>
     /// <summary>debug_state's modules: the program's own first, then the rest, each in the order it loaded.</summary>
     private Task<object> DebugModules(string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
     {
@@ -2999,6 +2997,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             m.IsUserCode == true, m.IsOptimized == true, m.Path))], "module", "the program's own modules are listed first");
     });
 
+    /// <summary>The programs the debugger can attach to, each command line's secrets masked as Attach to Process shows them.</summary>
     private Task<IReadOnlyList<ProcessInfo>> DebugProcesses(CancellationToken cancel) => OnUi(cancel, async () =>
     {
         Func<string, string> masked = Passenger.App.Containers.ContainerSecrets.CommandLines();
@@ -3879,9 +3878,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>The line breakpoints of a file (or all), each in the words the gutter's hover says it (<see cref="BreakpointStates"/>).</summary>
-    /// <summary>The line breakpoints of a file, or every file's, as an agent reads them; with the file's parse, one set on a line
-    /// no code runs on says where it moves.</summary>
+    /// <summary>The line breakpoints of a file, or every file's, each in the words the gutter's hover says it
+    /// (<see cref="BreakpointStates"/>); with the file's parse, one set on a line no code runs on says where it moves.</summary>
     private IReadOnlyList<BreakpointInfo> Breakpoints(string? path, Passenger.Languages.CSharp.ParsedText? parsed = null)
     {
         DebugController debugger = Session.Debug;

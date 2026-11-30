@@ -360,13 +360,13 @@ public sealed class ProjectBuilds
         }
     }
 
-    /// <summary>The files among a build's inputs that are no longer as it found them, each as made, changed or gone (a
-    /// folder's names changing names no file).</summary>
     /// <summary>The files builds read, as they read them, as the server is given them with the builds.</summary>
     internal static List<InputRead> AsRead(IReadOnlyList<Stamp> inputs) =>
         [.. inputs.Where(input => !input.Folder && !input.Head && !input.Presence)
             .Select(input => new InputRead(input.Path, input.Length < 0 ? null : new FileStamp(input.Length, new DateTime(input.Ticks, DateTimeKind.Utc))))];
 
+    /// <summary>The files among a build's inputs that are no longer as it found them, each as made, changed or gone (a
+    /// folder's names changing names no file).</summary>
     internal static List<FileEvent> Changed(IReadOnlyList<Stamp> inputs)
     {
         List<FileEvent> changed = [];

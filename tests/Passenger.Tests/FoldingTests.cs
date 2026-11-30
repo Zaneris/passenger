@@ -811,7 +811,6 @@ public sealed class FoldingTests : IDisposable
         window.Close();
     }
 
-    /// <summary>A window that keeps its state in a folder of its own, over the test's folder.</summary>
     /// <summary>Collapse Block and Collapse Selection, each from its keys where the keymap in force has some, fold a stretch of
     /// the person's own, which stays folded where its text goes through edits above, inside and below it and through a
     /// reopen of the file; Expand at it takes it away.</summary>
@@ -880,6 +879,7 @@ public sealed class FoldingTests : IDisposable
         }
     }
 
+    /// <summary>A window that keeps its state in a folder of its own, over the test's folder.</summary>
     private MainWindow Keeping(string settings)
     {
         MainWindow window = new() { Width = 1000, Height = 800, StateFolder = settings };

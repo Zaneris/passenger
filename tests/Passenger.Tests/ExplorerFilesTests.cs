@@ -852,9 +852,6 @@ public sealed class ExplorerFilesTests : IDisposable
         window.Close();
     }
 
-    /// <summary>Rename on a file in the Explorer selects its name before its extension, so a name typed over the selection
-    /// keeps the extension: Program.cs becomes Main.cs. A folder's rename selects its whole name, dots and all, and an
-    /// extensionless file's too.</summary>
     /// <summary>A folder or file cut or copied and pasted where its name is the folder holding it (Docs/Docs beside Docs) is
     /// refused before any question: replacing that folder would send what was pasted to the Trash with it.</summary>
     private void A_file_or_folder_pasted_where_its_name_is_the_folder_holding_it_is_refused_before_any_question_and_nothing_moves()

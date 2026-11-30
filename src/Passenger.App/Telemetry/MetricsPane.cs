@@ -360,7 +360,6 @@ public sealed class MetricsPane : DockPanel
         status.IsVisible = !none && !said.IsEmpty;
     }
 
-    /// <summary>An interval's readings, one value an instrument added to its line; the rows laid out again only as one comes.</summary>
     /// <summary>An interval's readings as one value an instrument: a counter's rates and a gauge's values summed across its
     /// series, a histogram's highest series' quantiles with how many all measured; a histogram that measured nothing has
     /// none (<see cref="MetricValue.Idle"/>). The Stats tab's lines and an agent's telemetry read the same.</summary>
@@ -381,6 +380,7 @@ public sealed class MetricsPane : DockPanel
         }),
     ];
 
+    /// <summary>An interval's readings, one value an instrument added to its line; the rows laid out again only as one comes.</summary>
     private void Take(IReadOnlyList<MetricReading> readings)
     {
         bool came = false;

@@ -15,7 +15,6 @@ public partial class MainWindow
 {
     private readonly List<Uri> browsed = [];
 
-    /// <summary>Ends the wait for the last launch's program to listen, once it ended or another launched.</summary>
     /// <summary>Each launch's wait to open its browser, by its name: a launch of the same name again (a restart) ends the
     /// one before, a run's other parts never.</summary>
     private readonly Dictionary<string, CancellationTokenSource> browserWaits = new(StringComparer.Ordinal);

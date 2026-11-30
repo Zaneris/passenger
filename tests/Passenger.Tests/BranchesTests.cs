@@ -872,7 +872,6 @@ public sealed class BranchesTests : IDisposable
         return window;
     }
 
-    /// <summary>Chooses a branch or tag in the panel and an item of its menu, as the person would.</summary>
     /// <summary>Show Diff with Working Tree's Get from 'feature' takes feature's text of a file changed here, makes the file
     /// only feature has and moves to the Trash the one feature lacks, each one command Undo takes back, the open files showing
     /// it; and a diff of a file no editor has open, from that list, edits the file itself: its arrow takes feature's change
@@ -954,6 +953,7 @@ public sealed class BranchesTests : IDisposable
         }
     }
 
+    /// <summary>Chooses a branch or tag in the panel and an item of its menu, as the person would.</summary>
     private static void Choose(BranchesPanel panel, ListBox rows, string name, string item)
     {
         Assert.True(panel.Select(name), $"The branches panel has no {name}");

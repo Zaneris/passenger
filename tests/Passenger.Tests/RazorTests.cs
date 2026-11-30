@@ -366,8 +366,6 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         window.Close();
     }
 
-    /// <summary>Call Hierarchy of a method a component's code block calls lists the component's method as its caller, at
-    /// the call in the .razor, and going to the caller opens the .razor at that line.</summary>
     /// <summary>Go to Declaration from a JS interop call's identifier in a component lands on the JavaScript function: one
     /// its collocated script declares there first, one only the app's scripts declare in them; from a call on a module
     /// imported by its path, in that module, whichever overload imported it; and from the import's path, on the module's file.</summary>

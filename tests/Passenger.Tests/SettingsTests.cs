@@ -1253,7 +1253,6 @@ public sealed class SettingsTests : IDisposable
         File.Move(written, file, overwrite: true);
     }
 
-    /// <summary>What edits an option, beside its label in the page shown.</summary>
     /// <summary>The first row of the terminal's font list, which follows the editor's.</summary>
     private const string TerminalFollows = "Same as the editor";
 
@@ -1351,6 +1350,7 @@ public sealed class SettingsTests : IDisposable
     private static ListBoxItem PageRow(SettingsDialog dialog, string page) =>
         dialog.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is SettingsDialog.PageRow row && row.Page == page);
 
+    /// <summary>What edits an option, beside its label in the page shown.</summary>
     internal static T Editor<T>(SettingsDialog dialog, string label) where T : Control =>
         ((Visual)dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == label).Parent!).GetVisualDescendants().OfType<T>().First();
 

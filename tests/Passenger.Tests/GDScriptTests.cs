@@ -388,8 +388,6 @@ public sealed class GDScriptTests
         return found;
     }
 
-    /// <summary>GDScript's server, a headless Godot editor of about 800 MB, is let go once no GDScript has been open for a
-    /// while (shortened here to a second), and starts again as a script opens, rather than lasting as long as the folder.</summary>
     /// <summary>On Windows, where Godot listens without sharing its port, a port another program's connection holds as the
     /// headless editor starts has the editor started again on another, which serves the script, the log saying why: the test
     /// holds the port it has Passenger tell the first editor with a connection's local end.</summary>
@@ -421,6 +419,8 @@ public sealed class GDScriptTests
         }
     }
 
+    /// <summary>GDScript's server, a headless Godot editor of about 800 MB, is let go once no GDScript has been open for a
+    /// while (shortened here to a second), and starts again as a script opens, rather than lasting as long as the folder.</summary>
     private void Godots_headless_editor_is_let_go_once_no_script_is_open_and_starts_again_as_one_opens()
     {
         string? was = Environment.GetEnvironmentVariable(Passenger.App.Web.WebLanguages.GDScriptIdleVariable);

@@ -1403,7 +1403,6 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         }
     }
 
-    /// <summary>A window that keeps its state in the tests' own store, on the folder.</summary>
     /// <summary>A solution's multi-project launch profile, as Visual Studio keeps it beside the solution, is listed and changed
     /// in Edit Configurations: its projects' actions and launch profiles in a table, renamed; one made there kept in the
     /// person's own file; one removed. OK writes them in Visual Studio's format, every character it did not change and a
@@ -1552,6 +1551,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         }
     }
 
+    /// <summary>A window that keeps its state in the tests' own store, on the folder.</summary>
     private MainWindow Keeping(bool? unseen = null)
     {
         MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false, Unseen = unseen ?? PassengerApp.ShowsNoWindow };

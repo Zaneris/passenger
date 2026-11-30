@@ -382,10 +382,9 @@ public sealed class VimModeTests : IDisposable
         static string Shown(MainWindow window, string path) => window.EditorArea.Find(PathNames.Canonical(path))!.Text.Snapshot.ToString();
     }
 
-    /// <summary>Keys in Vim's notation typed one by one as a keyboard types them: a character with the key that types it,
-    /// Escape, Enter and Backspace by name.</summary>
-    /// <summary>Keys pressed in turn, each let land unless <paramref name="together"/>, where they come as fast as a person
-    /// types a mapping's keys, the last alone let land.</summary>
+    /// <summary>Keys in Vim's notation pressed in turn as a keyboard types them (a character with the key that types it,
+    /// Escape, Enter and Backspace by name), each let land unless <paramref name="together"/>, where they come as fast as a
+    /// person types a mapping's keys, the last alone let land.</summary>
     private static void Keys(TopLevel window, string keys, bool together = false)
     {
         for (int i = 0; i < keys.Length; i++)

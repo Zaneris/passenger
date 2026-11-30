@@ -189,7 +189,6 @@ public static class BreakpointFiles
         }
     }
 
-    /// <summary>Whether a line or method breakpoint is temporary, and what it waits for.</summary>
     /// <summary>A snapshot point's member: what it reads beside the stack and locals, and how many snapshots it takes where
     /// that is not the default.</summary>
     private static void Captured(JsonObject written, SnapshotPoint? snapshot)
@@ -225,6 +224,7 @@ public static class BreakpointFiles
         return SnapshotPoint.Of(JsonMembers.Texts(snapshot, "expressions"), limit);
     }
 
+    /// <summary>Whether a line or method breakpoint is temporary, and what it waits for.</summary>
     private static void Arranged(JsonObject written, bool temporary, KeptWaitFor? waitsFor, string folder)
     {
         if (temporary)

@@ -519,8 +519,6 @@ public sealed class EditingBehaviourTests
         return editor.Frames - frames - (editor.Blinks - blinks);
     }
 
-    /// <summary>A C# file opened in the window, with no project: its colours are the window's own, read from its
-    /// syntax.</summary>
     /// <summary>Move Statement moves a statement past the one beside it, its comment with it, and into and out of an if's
     /// block; Move Element moves a C# argument, a JSON array's element and a XAML attribute; Unwrap takes out the if, or the
     /// loop chosen around it, a verbatim string's lines kept as they are, saying so; Auto-Indent Lines lays a XAML line out
@@ -777,6 +775,8 @@ public sealed class EditingBehaviourTests
             $"Shift+Down and Shift+Right in Column Selection Mode chose [{string.Join(", ", rig.Editor.Selections.Items.Select(s => rig.Text.Substring(s.Start, s.Length)))}], where they choose a column");
     }
 
+    /// <summary>A C# file opened in the window, with no project: its colours are the window's own, read from its
+    /// syntax.</summary>
     private static (Passenger.App.MainWindow Window, Passenger.Editor.CodeEditor Editor) OpenCSharp(string source)
     {
         string folder = TestFolders.Create("colours-");

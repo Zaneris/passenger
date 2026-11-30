@@ -1248,7 +1248,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
         };
     }
 
-    /// <summary>Shows the chosen configuration in the fields, a generated one's name, project and launch profile read-only.</summary>
     /// <summary>The build configurations a configuration may name, the folder's choice first; one it names that the folder
     /// no longer offers is listed after them, so the dialog shows what it builds as.</summary>
     private void ShowBuildConfigurations(RunConfiguration shown)
@@ -1266,6 +1265,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         BuildConfigurationBox.SelectedIndex = chosen;
     }
 
+    /// <summary>Shows the chosen configuration in the fields, a generated one's name, project and launch profile read-only.</summary>
     private void ShowChosen()
     {
         RunConfiguration? shown = Chosen;
