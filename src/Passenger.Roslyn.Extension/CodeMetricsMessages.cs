@@ -15,16 +15,27 @@ public sealed record CodeMetricsReport(
 
 public sealed record CodeMetricsProject(
     [property: JsonPropertyName("path")] string Path,
-    [property: JsonPropertyName("values")] CodeMetricsValues Values);
+    [property: JsonPropertyName("values")] CodeMetricsValues Values,
+    [property: JsonPropertyName("children")] IReadOnlyList<CodeMetricsNode> Children);
+
+public sealed record CodeMetricsNode(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("values")] CodeMetricsValues Values,
+    [property: JsonPropertyName("source")] CodeMetricsSource? Source,
+    [property: JsonPropertyName("children")] IReadOnlyList<CodeMetricsNode> Children);
+
+public sealed record CodeMetricsSource(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("at")] Place At);
 
 public sealed record CodeMetricsValues(
     [property: JsonPropertyName("maintainability")] int Maintainability,
     [property: JsonPropertyName("complexity")] int Complexity,
-    [property: JsonPropertyName("inheritance")] int Inheritance,
+    [property: JsonPropertyName("inheritance")] int? Inheritance,
     [property: JsonPropertyName("coupling")] int Coupling,
     [property: JsonPropertyName("sourceLines")] long SourceLines,
     [property: JsonPropertyName("executableLines")] long ExecutableLines,
-    [property: JsonPropertyName("physical")] PhysicalLines Physical);
+    [property: JsonPropertyName("physical")] PhysicalLines? Physical);
 
 public readonly record struct PhysicalLines(
     [property: JsonPropertyName("code")] long Code,

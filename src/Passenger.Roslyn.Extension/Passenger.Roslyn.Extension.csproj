@@ -78,11 +78,5 @@
 
   <ItemGroup>
     <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
-    <!-- Take only the metrics library. The extension runs against the server's compiler and runtime assemblies. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.AnalyzerUtilities" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
-    <Reference Include="Microsoft.CodeAnalysis.AnalyzerUtilities">
-      <HintPath>$(PkgMicrosoft_CodeAnalysis_AnalyzerUtilities)/lib/netstandard2.0/Microsoft.CodeAnalysis.AnalyzerUtilities.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
   </ItemGroup>
 </Project>

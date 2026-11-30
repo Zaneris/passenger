@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -18,12 +20,14 @@ public sealed class ColumnTitles : Border
     private readonly string columns;
     private readonly Grid grid;
     private readonly TextBlock[] titles;
+    private readonly Control[] headings;
 
     private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, bool numbers)
     {
         this.columns = columns;
         grid = new Grid { ColumnDefinitions = new ColumnDefinitions(columns), Height = ListRow.Height, Margin = new Thickness(inset, 0) };
         titles = new TextBlock[named.Count];
+        headings = new Control[named.Count];
         for (int i = 0; i < named.Count; i++)
         {
             bool number = numbers && i > 0;
@@ -34,6 +38,7 @@ public sealed class ColumnTitles : Border
             Grid.SetColumn(title, i);
             grid.Children.Add(title);
             titles[i] = title;
+            headings[i] = title;
         }
         DockPanel.SetDock(this, Dock.Top);
         BorderThickness = Hairlines.Below;
@@ -80,8 +85,44 @@ public sealed class ColumnTitles : Border
             button.Click += (_, _) => sort(column);
             Grid.SetColumn(button, column);
             grid.Children.Add(button);
+            if (ToolTip.GetTip(title) is { } tip)
+            {
+                ToolTip.SetTip(button, tip);
+                PlaceTip(button);
+                ToolTip.SetTip(title, null);
+            }
+            headings[i] = button;
         }
         return this;
+    }
+
+    /// <summary>Places column explanations above the headings, clear of the table's values.</summary>
+    public ColumnTitles WithTips(IReadOnlyList<Words?> tips)
+    {
+        for (int i = 0; i < tips.Count; i++)
+        {
+            if (tips[i] is not { } tip)
+            {
+                continue;
+            }
+
+            Control heading = headings[i];
+            ToolTip.SetTip(heading, new TextBlock
+            {
+                [ShownWords.TextProperty] = tip,
+                TextAlignment = TextAlignment.Left,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 340,
+            });
+            PlaceTip(heading);
+        }
+        return this;
+    }
+
+    private static void PlaceTip(Control heading)
+    {
+        ToolTip.SetPlacement(heading, PlacementMode.Top);
+        ToolTip.SetVerticalOffset(heading, -Gaps.Tight);
     }
 
     /// <summary>A row of the table: its cells in the titles' columns, a row high.</summary>

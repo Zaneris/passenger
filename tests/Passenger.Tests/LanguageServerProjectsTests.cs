@@ -33,8 +33,9 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         TestFolders.Prepare(() => made = folders.Take("builds-", root =>
         {
             Write(root, "Shapes.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+            const string LinkedSource = "    <Compile Include=\"../Linked.cs\" Link=\"Linked.cs\" />\n";
             Write(root, "Lib/Lib.csproj",
-                $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFrameworks>{TestProjects.Framework};net11.0</TargetFrameworks>\n  </PropertyGroup>\n</Project>\n");
+                $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFrameworks>{TestProjects.Framework};net11.0</TargetFrameworks>\n  </PropertyGroup>\n  <ItemGroup>\n{LinkedSource}  </ItemGroup>\n</Project>\n");
             Write(root, "Lib/Greeter.cs", """
                 namespace Lib;
 
@@ -48,8 +49,15 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
 
                 """);
             Write(root, "App/App.csproj",
-                "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n</Project>\n");
+                $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n{LinkedSource}    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n</Project>\n");
             Write(root, "App/Program.cs", "System.Console.WriteLine(Lib.Greeter.Hello() + Lib.Greeter.Absent());\n");
+            Write(root, "Lib/CatalogBase.cs", "namespace Lib; public class CatalogBase { }\n");
+            Write(root, "App/Reporter.cs", "namespace App;\n\ninternal sealed class Reporter : Lib.CatalogBase\n{\n"
+                + "    internal System.Uri Format(bool full) => full ? new(\"https://example.test/full\") : new(\"https://example.test/short\");\n}\n");
+            Write(root, "Linked.cs", "\n/* Shared source\n   included in both compilations. */\n/// <summary>Linked into both projects.</summary>\n"
+                + "internal static class Linked\n{\n    internal static readonly System.Uri Marker = new(\"https://example.test/shared\");\n}\n"
+                + "#if NEVER\n// Inactive comments still count.\n/* Inactive block\n   comment. */\n"
+                + "string text = @\"literal\n// part of the string\";\n#endif\n");
             // Restored at its real path: MSBuild resolves a reference from there, which would restore Lib twice at once.
             return PathNames.Canonical(Path.Combine(root, "Shapes.slnx"));
         }), settings);
@@ -536,16 +544,27 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
     {
         string greeter = Path.Combine(folder, "Lib", "Greeter.cs");
         MainWindow window = Keeping();
-        window.OpenFile(greeter);
-        OpenDocument document = window.EditorArea.Active!;
-        Ui.WaitFor(() => window.CSharpService?.IsReady == true && document.ProjectContexts.Count == 2,
-            "the server to say Greeter.cs is compiled for both of Lib's target frameworks", TimeSpan.FromMinutes(2));
+        try
+        {
+            Flow.Step("the file uses the symbols of the selected framework", () =>
+            {
+                window.OpenFile(greeter);
+                OpenDocument document = window.EditorArea.Active!;
+                Ui.WaitFor(() => window.CSharpService?.IsReady == true && document.ProjectContexts.Count == 2,
+                    "the server to say Greeter.cs is compiled for both of Lib's target frameworks", TimeSpan.FromMinutes(2));
 
-        Choose(window, "Lib (net11.0)");
-        Ui.WaitFor(() => !ParsedDisabled(document, "Missing;"), "Newer, which only net11.0 compiles, parsed as code with net11.0 chosen");
-        Choose(window, $"Lib ({TestProjects.Framework})");
-        Ui.WaitFor(() => ParsedDisabled(document, "Missing;"), $"Newer, which {TestProjects.Framework} never compiles, parsed as disabled text with {TestProjects.Framework} chosen");
-        window.Close();
+                Choose(window, "Lib (net11.0)");
+                Ui.WaitFor(() => !ParsedDisabled(document, "Missing;"), "Newer, which only net11.0 compiles, parsed as code with net11.0 chosen");
+                Choose(window, $"Lib ({TestProjects.Framework})");
+                Ui.WaitFor(() => ParsedDisabled(document, "Missing;"), $"Newer, which {TestProjects.Framework} never compiles, parsed as disabled text with {TestProjects.Framework} chosen");
+            });
+            Flow.Step("Code Metrics can stop, counts linked source once, and opens a member from the sorted report",
+                () => Code_metrics_count_linked_source_and_open_a_member_from_the_sorted_report(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>Solution-wide analysis lists a multi-targeted project's files nobody has open in the framework chosen for

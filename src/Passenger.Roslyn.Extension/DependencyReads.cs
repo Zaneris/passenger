@@ -202,7 +202,7 @@ internal static class DependencyMap
 
         public static Chosen Of(Solution solution, IReadOnlySet<ProjectId> unchosen)
         {
-            Chosen chosen = new(solution, ChosenFrameworksHandler.CSharpProjects(solution, unchosen));
+            Chosen chosen = new(solution, CSharpProjects.ByPath(solution, unchosen));
             foreach ((string path, Project project) in chosen.ByPath)
             {
                 chosen.PathOfAssembly.TryAdd(project.AssemblyName, path);

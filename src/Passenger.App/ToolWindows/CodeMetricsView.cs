@@ -3,17 +3,17 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A project or solution report, with the physical source breakdown beside the compiler-based metrics.</summary>
 internal sealed class CodeMetricsView : Panel
 {
-    private const double TableWidth = 1220;
-    private static readonly (double Width, Words Title, Words Tip, Func<CodeMetricsValues, long> Value)[] Metrics =
+    private const double NameWidth = 240;
+    private static readonly (double Width, Words Title, Words Tip, Func<CodeMetricsValues, long?> Value)[] Metrics =
     [
         (118, CodeMetricsWords.Maintainability, CodeMetricsWords.MaintainabilityTip, values => values.Maintainability),
         (140, CodeMetricsWords.CyclomaticComplexity, CodeMetricsWords.CyclomaticComplexityTip, values => values.Complexity),
@@ -21,21 +21,24 @@ internal sealed class CodeMetricsView : Panel
         (96, CodeMetricsWords.ClassCoupling, CodeMetricsWords.ClassCouplingTip, values => values.Coupling),
         (116, CodeMetricsWords.SourceLines, CodeMetricsWords.SourceLinesTip, values => values.SourceLines),
         (140, CodeMetricsWords.ExecutableLines, CodeMetricsWords.ExecutableLinesTip, values => values.ExecutableLines),
-        (65, CodeMetricsWords.Code, CodeMetricsWords.CodeTip, values => values.Physical.Code),
-        (88, CodeMetricsWords.Comments, CodeMetricsWords.CommentsTip, values => values.Physical.Comments),
-        (66, CodeMetricsWords.Blank, CodeMetricsWords.BlankTip, values => values.Physical.Blank),
-        (102, CodeMetricsWords.PhysicalTotal, CodeMetricsWords.PhysicalTotalTip, values => values.Physical.Total),
+        (65, CodeMetricsWords.Code, CodeMetricsWords.CodeTip, values => values.Physical?.Code),
+        (88, CodeMetricsWords.Comments, CodeMetricsWords.CommentsTip, values => values.Physical?.Comments),
+        (66, CodeMetricsWords.Blank, CodeMetricsWords.BlankTip, values => values.Physical?.Blank),
+        (102, CodeMetricsWords.PhysicalTotal, CodeMetricsWords.PhysicalTotalTip, values => values.Physical?.Total),
     ];
 
     private readonly TextBlock scopeName = new() { Classes = { StyleClasses.PaneTitle }, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
     private readonly EmptyState placeholder = new();
-    private readonly ColumnTitles titles = ColumnTitles.OfNumbers(
-        [(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))], inset: 0, cell: Gaps.Normal);
-    private readonly StackPanel rows = new();
+    private readonly ColumnTitles titles;
+    private readonly TreeRows<Row> rows = [];
+    private readonly TreeList list;
     private readonly DockPanel results;
+    private IReadOnlyList<Row> projects = [];
+    private Row? totals;
+    private (int Column, bool Descending) order;
 
-    internal CodeMetricsView()
+    internal CodeMetricsView(Action<CodeMetricsSource> goTo)
     {
         DockPanel.SetDock(scopeName, Dock.Left);
         scopeName.Margin = new Thickness(0, 0, Gaps.Wide, 0);
@@ -46,84 +49,166 @@ internal sealed class CodeMetricsView : Panel
             Margin = new Thickness(Gaps.Normal, 0),
             Children = { scopeName, summary },
         });
+        titles = ColumnTitles.OfNumbers(
+            [(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))], inset: ColumnTitles.OverList, cell: Gaps.Normal)
+            .Sorting(Sort).WithTips([null, .. Metrics.Select(metric => (Words?)metric.Tip)]);
+        list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
+        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
+        {
+            Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
+        });
+        ReusedRows.Use(list, MakeRow);
+        TreeKeys.Attach<Row>(list, Toggle, Open);
+        ListMenus.Attach(list, () => list.SelectedItem is Row { Source: not null } row ? [ListMenus.Source(() => Open(row))] : []);
         ScrollViewer table = new()
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Content = new StackPanel { MinWidth = TableWidth, Children = { titles, rows } },
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+            Content = new DockPanel { MinWidth = NameWidth + Metrics.Sum(metric => metric.Width), Children = { titles, list } },
         };
         results = new DockPanel { Children = { context, table } };
         Children.AddRange([results, placeholder]);
-        for (int i = 0; i < Metrics.Length; i++)
-        {
-            TextBlock title = titles.Titles[i + 1];
-            title.HorizontalAlignment = HorizontalAlignment.Stretch;
-            ToolTip tip = new() { [ShownWords.ContentProperty] = Metrics[i].Tip };
-            TextBlock.SetTextAlignment(tip, TextAlignment.Left);
-            ToolTip.SetTip(title, tip);
-            ToolTip.SetPlacement(title, PlacementMode.Top);
-            ToolTip.SetVerticalOffset(title, -Gaps.Tight);
-        }
         Clear();
+
+        bool Open(Row row)
+        {
+            if (row.Source is not { } source)
+            {
+                return false;
+            }
+            goTo(source);
+            return true;
+        }
     }
 
     internal void Clear() => Say(CodeMetricsWords.Empty);
 
     internal void Say(Words words)
     {
-        rows.Children.Clear();
+        projects = [];
+        totals = null;
+        rows.Clear();
         results.IsVisible = false;
         placeholder.Say(words);
         placeholder.IsVisible = true;
     }
 
-    internal void Show(string scope, bool solution, CodeMetricsReport report, IReadOnlyList<string> unloaded)
+    internal (bool Succeeded, Words Said) Show(string scope, bool solution, CodeMetricsReport report, IReadOnlyList<string> unloaded)
     {
         IReadOnlyList<Words> skipped = Words.Names(unloaded.Concat(report.Skipped)
             .Select(path => Path.GetFileNameWithoutExtension(path)).Order(StringComparer.OrdinalIgnoreCase));
         if (report.Projects.Count == 0)
         {
-            Say(skipped.Count == 0 ? CodeMetricsWords.NoProjects : CodeMetricsWords.Unavailable(Plural.Listed(skipped)));
-            return;
+            Words problem = skipped.Count == 0 ? CodeMetricsWords.NoProjects : CodeMetricsWords.Unavailable(Plural.Listed(skipped));
+            Say(problem);
+            return (false, problem);
         }
         scopeName.Text = scope;
-        ShownWords.Set(summary, TextBlock.TextProperty, skipped.Count == 0
-            ? solution ? CodeMetricsWords.Analyzed(report.Projects.Count) : CodeMetricsWords.Project
-            : CodeMetricsWords.Partial(Plural.Listed(skipped)));
-        rows.Children.Clear();
-        if (solution && report.Solution is { } totals)
-        {
-            AddRow(CodeMetricsWords.SolutionSummary, totals, bold: true);
-        }
-        foreach (CodeMetricsProject project in report.Projects.OrderBy(project => Path.GetFileName(project.Path), StringComparer.OrdinalIgnoreCase))
-        {
-            AddRow(Path.GetFileNameWithoutExtension(project.Path), project.Values, tip: project.Path);
-        }
+        Words said = skipped.Count == 0 ? CodeMetricsWords.Analyzed(report.Projects.Count) : CodeMetricsWords.Partial(Plural.Listed(skipped));
+        ShownWords.Set(summary, TextBlock.TextProperty, !solution && skipped.Count == 0 ? CodeMetricsWords.Project : said);
+        totals = solution && report.Solution is { } all ? new Row(CodeMetricsWords.SolutionSummary, all, 0, []) : null;
+        projects = [.. report.Projects.Select(project => new Row(Words.Verbatim(Path.GetFileNameWithoutExtension(project.Path)), project.Values,
+            0, project.Children, project.Path))];
+        Relist();
         placeholder.IsVisible = false;
         results.IsVisible = true;
+        return (true, said);
     }
 
-    private void AddRow(Words name, CodeMetricsValues values, bool bold = false, string? tip = null)
+    private void Sort(int column)
     {
-        TextBlock label = Cell(name, bold);
-        if (tip is not null)
+        order = (column, order.Column == column && !order.Descending);
+        Relist();
+    }
+
+    private void Relist()
+    {
+        object? selected = list.SelectedItem;
+        IEnumerable<Row> shown = TreeRows<Row>.Shown(Ordered(projects), row => Ordered(row.Children));
+        rows.Show(totals is { } total ? [total, .. shown] : [.. shown]);
+        list.SelectedItem = selected;
+    }
+
+    private IOrderedEnumerable<Row> Ordered(IEnumerable<Row> level)
+    {
+        if (order.Column == 0)
         {
-            ToolTip.SetTip(label, tip);
+            return order.Descending ? level.OrderByDescending(row => row.Name.Shown, StringComparer.OrdinalIgnoreCase)
+                : level.OrderBy(row => row.Name.Shown, StringComparer.OrdinalIgnoreCase);
         }
-        rows.Children.Add(titles.Ruled([label, .. Metrics.Select(metric => Cell(Numbers.Words(metric.Value(values)), bold, TextAlignment.Right))]));
+
+        Func<CodeMetricsValues, long?> value = Metrics[order.Column - 1].Value;
+        IOrderedEnumerable<Row> sorted = order.Descending ? level.OrderByDescending(row => value(row.Values)) : level.OrderBy(row => value(row.Values));
+        return sorted.ThenBy(row => row.Name.Shown, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static TextBlock Cell(Words text, bool bold, TextAlignment align = TextAlignment.Left)
+    private void Toggle(Row row)
     {
-        TextBlock cell = new()
+        row.IsExpanded = !row.IsExpanded;
+        if (row.IsExpanded)
         {
-            [ShownWords.TextProperty] = text,
-            VerticalAlignment = VerticalAlignment.Center,
-            TextAlignment = align,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            Margin = new Thickness(Gaps.Normal, 0),
-        };
-        cell.Classes.Set(StyleClasses.Strong, bold);
-        return cell;
+            rows.Open(row, TreeRows<Row>.Shown(Ordered(row.Children), child => Ordered(child.Children)));
+        }
+        else
+        {
+            rows.Close(row);
+        }
+    }
+
+    private Control MakeRow()
+    {
+        RowExpander chevron = RowExpander.Of<Row>(Toggle);
+        DockPanel.SetDock(chevron, Dock.Left);
+        TextBlock name = Cell(TextAlignment.Left);
+        name.Margin = default;
+        DockPanel label = new() { Children = { chevron, name } };
+        TextBlock[] numbers = [.. Metrics.Select(_ => Cell(TextAlignment.Right))];
+        Grid grid = titles.Row([label, .. numbers]);
+        return grid.Showing<Row>(row =>
+        {
+            chevron.Expands = row.Expands;
+            chevron.IsOpen = row.IsExpanded;
+            label.Margin = new Thickness(Gaps.Normal + row.Depth * Gaps.Indent, 0, 0, 0);
+            Put(name, row.Name, ReferenceEquals(row, totals));
+            ToolTip.SetTip(name, row.ProjectPath ?? row.Name.Shown);
+            for (int i = 0; i < numbers.Length; i++)
+            {
+                Words? value = Metrics[i].Value(row.Values) is { } number ? Numbers.Words(number) : null;
+                Put(numbers[i], value, ReferenceEquals(row, totals));
+            }
+        });
+    }
+
+    private static void Put(TextBlock cell, Words? words, bool strong)
+    {
+        ShownWords.Set(cell, TextBlock.TextProperty, words);
+        cell.Classes.Set(StyleClasses.Strong, strong);
+    }
+
+    private static TextBlock Cell(TextAlignment align) => new()
+    {
+        VerticalAlignment = VerticalAlignment.Center,
+        TextAlignment = align,
+        TextTrimming = TextTrimming.CharacterEllipsis,
+        Margin = new Thickness(Gaps.Normal, 0),
+    };
+
+    private sealed class Row(Words name, CodeMetricsValues values, int depth, IReadOnlyList<CodeMetricsNode> children,
+        string? projectPath = null, CodeMetricsSource? source = null) : Observable, ITreeRow
+    {
+        private bool expanded;
+        private IReadOnlyList<Row>? rows;
+
+        public Words Name { get; } = name;
+        public CodeMetricsValues Values { get; } = values;
+        public string? ProjectPath { get; } = projectPath;
+        public CodeMetricsSource? Source { get; } = source;
+        public int Depth { get; } = depth;
+        public bool Expands => children.Count > 0;
+        public IReadOnlyList<Row> Children => rows ??= [.. children.Select(child => new Row(
+            child.Name.Length == 0 ? CodeMetricsWords.GlobalNamespace : Words.Verbatim(child.Name), child.Values, Depth + 1, child.Children, source: child.Source))];
+        public bool IsExpanded { get => expanded; set => Set(ref expanded, value); }
     }
 }

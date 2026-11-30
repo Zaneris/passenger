@@ -14,7 +14,7 @@ public partial class MainWindow
     private void AddCodeMetrics()
     {
         Dock.Add(new ToolWindow(ToolWindowIds.CodeMetrics, ToolWindowTitles.CodeMetrics, IconKeys.DocumentText,
-            () => new CodeMetricsView(), ToolAnchor.BottomLeft)
+            () => new CodeMetricsView(source => NavigateTo(source.Path, new LspPosition(source.At.Line, source.At.Character))), ToolAnchor.BottomLeft)
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowCodeMetrics,
@@ -40,6 +40,13 @@ public partial class MainWindow
 
     private async Task CalculateCodeMetricsAsync(ExplorerNode? row)
     {
+        using Working? working = work.Begin(AppActions.CalculateCodeMetrics, CodeMetricsWords.Waiting);
+        if (working is null)
+        {
+            return;
+        }
+
+        using IDisposable tracked = BackgroundWork.Scope();
         ProjectSession current = session;
         string? project = row is { Kind: NodeKind.Project, IsShared: false } ? row.Path : null;
         string scope = project is null ? current.Solution?.Name ?? Path.GetFileName(current.Folder) ?? CodeMetricsWords.Solution.Shown : row!.Name;
@@ -48,43 +55,70 @@ public partial class MainWindow
         string[] unloaded = [.. projects.Where(current.Unloaded.Contains)];
         string[] loaded = [.. projects.Where(path => !current.Unloaded.Contains(path))];
 
-        codeMetricsRequest?.Cancel();
-        using CancellationTokenSource request = new();
+        using CancellationTokenSource request = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping);
         codeMetricsRequest = request;
         ShowToolWindow(ToolWindowIds.CodeMetrics);
         CodeMetricsView view = (CodeMetricsView)Dock[ToolWindowIds.CodeMetrics].Content;
-        view.Say(CodeMetricsWords.Calculating(scope));
+        view.Say(CodeMetricsWords.Waiting);
         try
         {
             if (current.CSharp is not { } csharp || !await ReadyAsync(csharp, request.Token))
             {
                 request.Token.ThrowIfCancellationRequested();
-                view.Say(current.CSharp?.Unready("Code Metrics") ?? current.WhyNoCSharp);
+                Finish(false, current.CSharp?.Unready("Code Metrics") ?? current.WhyNoCSharp, inView: true);
                 return;
             }
-            CodeMetricsReport report = await BackgroundWork.Run(() => csharp.CodeMetricsAsync(loaded, request.Token), request.Token);
+
+            Words calculating = CodeMetricsWords.Calculating(scope);
+            working.Say(calculating);
+            view.Say(calculating);
+            CodeMetricsReport report = await csharp.CodeMetricsAsync(loaded, request.Token);
             request.Token.ThrowIfCancellationRequested();
-            view.Show(scope, project is null, report, unloaded);
+
+            working.Say(CodeMetricsWords.Presenting);
+            (bool succeeded, Words said) = view.Show(scope, project is null, report, unloaded);
+            Finish(succeeded, said);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
-            // The workspace changed or another calculation took its place.
+            if (working.IsStopped && session == current)
+            {
+                Finish(false, CodeMetricsWords.Stopped, inView: true);
+            }
+            else
+            {
+                working.Tell(false, CodeMetricsWords.WorkspaceChanged);
+            }
         }
         catch (Exception failure) when (failure is LanguageServerFailed or RefusedException)
         {
             if (!request.IsCancellationRequested)
             {
-                view.Say(failure is LanguageServerFailed failed
-                    ? SharedWords.Failed(ActionTitles.CalculateCodeMetrics, failed.Why).Shown
-                    : RefusedException.Of(failure).Shown);
+                Finish(false, failure is LanguageServerFailed failed
+                    ? SharedWords.Failed(ActionTitles.CalculateCodeMetrics, failed.Why)
+                    : RefusedException.Of(failure), inView: true);
             }
         }
         finally
         {
-            if (codeMetricsRequest == request)
+            codeMetricsRequest = null;
+        }
+
+        void Finish(bool succeeded, Words said, bool inView = false)
+        {
+            if (inView)
             {
-                codeMetricsRequest = null;
+                view.Say(said);
             }
+            if (succeeded || working.IsStopped)
+            {
+                Say(said);
+            }
+            else
+            {
+                Refuse(said);
+            }
+            working.Tell(succeeded, said);
         }
     }
 }

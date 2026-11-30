@@ -46,34 +46,34 @@
     <value>Physical total</value>
   </data>
   <data name="MaintainabilityTip" xml:space="preserve">
-    <value>Maintainability Index (0–100). Higher scores indicate code that is easier to maintain.&#10;Roslyn uses code size, control flow, and the use of operators and operands.</value>
+    <value>Maintainability Index (0–100). Higher scores indicate code that is easier to maintain. Roslyn uses code size, control flow, and the use of operators and operands.</value>
   </data>
   <data name="CyclomaticComplexityTip" xml:space="preserve">
-    <value>Counts independent paths through code. Branches and loops add paths,&#10;so larger values generally mean more cases to cover in tests.</value>
+    <value>Counts independent paths through code. Branches and loops add paths, so larger values generally mean more cases to cover in tests.</value>
   </data>
   <data name="InheritanceDepthTip" xml:space="preserve">
-    <value>The longest chain of base classes. A deeper chain means more levels&#10;of inherited behavior to consider when making a change.</value>
+    <value>The longest chain of base classes. A deeper chain means more levels of inherited behavior to consider when making a change.</value>
   </data>
   <data name="ClassCouplingTip" xml:space="preserve">
-    <value>Counts distinct types the code depends on through signatures, calls, and other references.&#10;Each distinct type is counted once in the solution summary.</value>
+    <value>Counts distinct types the code depends on through signatures, calls, and other references. Each distinct type is counted once in the solution summary.</value>
   </data>
   <data name="SourceLinesTip" xml:space="preserve">
-    <value>Roslyn's count of source lines in declarations, including comments and blank lines within them.&#10;Use Physical total to see the full line count of the included source files.</value>
+    <value>Roslyn's count of source lines in declarations, including comments and blank lines within them. Use Physical total to see the full line count of the included source files.</value>
   </data>
   <data name="ExecutableLinesTip" xml:space="preserve">
-    <value>Estimates executable lines from the operations Roslyn finds in the code.&#10;One physical line can contain multiple operations.</value>
+    <value>Estimates executable lines from the operations Roslyn finds in the code. One physical line can contain multiple operations.</value>
   </data>
   <data name="CodeTip" xml:space="preserve">
-    <value>Physical lines containing code, including lines with a trailing comment.</value>
+    <value>Physical lines containing code, including lines with a trailing comment. Shown for projects and the solution.</value>
   </data>
   <data name="CommentsTip" xml:space="preserve">
-    <value>Nonblank lines containing only comments, including block and documentation comments.</value>
+    <value>Nonblank lines containing only comments, including block and documentation comments. Shown for projects and the solution.</value>
   </data>
   <data name="BlankTip" xml:space="preserve">
-    <value>Lines that are empty or contain only whitespace.</value>
+    <value>Lines that are empty or contain only whitespace. Shown for projects and the solution.</value>
   </data>
   <data name="PhysicalTotalTip" xml:space="preserve">
-    <value>The sum of code, comment-only, and blank lines in the included source files.&#10;The solution total counts a linked file once, even when several projects include it.</value>
+    <value>The sum of code, comment-only, and blank lines in the included source files. The solution total counts a linked file once, even when several projects include it.</value>
   </data>
   <data name="Empty" xml:space="preserve">
     <value>Calculate code metrics from a project or solution.</value>
@@ -101,5 +101,20 @@
   </data>
   <data name="Calculating" xml:space="preserve">
     <value>Calculating code metrics for {scope}…</value>
+  </data>
+  <data name="GlobalNamespace" xml:space="preserve">
+    <value>Global namespace</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>Waiting for the C# language server to load the solution…</value>
+  </data>
+  <data name="Presenting" xml:space="preserve">
+    <value>Showing code metrics…</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Calculate Code Metrics stopped.</value>
+  </data>
+  <data name="WorkspaceChanged" xml:space="preserve">
+    <value>Calculate Code Metrics ended because the workspace changed.</value>
   </data>
 </root>

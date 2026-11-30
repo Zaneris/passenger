@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -12,7 +13,7 @@ internal static class SourceLineCounts
         List<TextSpan> comments = [];
         if (root is not null)
         {
-            AddComments(root, 0, comments, cancel);
+            AddComments(text, root, comments, cancel);
         }
         int next = 0;
         long code = 0, comment = 0, blank = 0;
@@ -64,21 +65,43 @@ internal static class SourceLineCounts
         return false;
     }
 
-    private static void AddComments(SyntaxNode root, int offset, List<TextSpan> comments, CancellationToken cancel)
+    private static void AddComments(SourceText text, SyntaxNode root, List<TextSpan> comments, CancellationToken cancel)
     {
-        foreach (SyntaxTrivia trivia in root.DescendantTrivia())
+        Stack<TextSpan> inactive = new();
+        Read(root.DescendantTrivia());
+        CSharpParseOptions? options = root.SyntaxTree.Options as CSharpParseOptions;
+        while (inactive.TryPop(out TextSpan span))
         {
             cancel.ThrowIfCancellationRequested();
-            switch (trivia.Kind())
+            string fragment = text.ToString(span);
+            DeepText.Read(span.Length, () =>
             {
-                case SyntaxKind.SingleLineCommentTrivia or SyntaxKind.MultiLineCommentTrivia
-                    or SyntaxKind.SingleLineDocumentationCommentTrivia or SyntaxKind.MultiLineDocumentationCommentTrivia:
-                    comments.Add(new TextSpan(offset + trivia.FullSpan.Start, trivia.FullSpan.Length));
-                    break;
-                case SyntaxKind.DisabledTextTrivia:
-                    // Inactive source still has physical lines. Parse the disabled fragment to recognize its comments.
-                    AddComments(CSharpSyntaxTree.ParseText(trivia.ToString(), cancellationToken: cancel).GetRoot(cancel), offset + trivia.SpanStart, comments, cancel);
-                    break;
+                foreach (SyntaxToken token in SyntaxFactory.ParseTokens(fragment, initialTokenPosition: span.Start, options: options))
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    Read(token.LeadingTrivia);
+                    Read(token.TrailingTrivia);
+                }
+                return true;
+            });
+        }
+        comments.Sort((left, right) => left.Start.CompareTo(right.Start));
+
+        void Read(IEnumerable<SyntaxTrivia> trivia)
+        {
+            foreach (SyntaxTrivia part in trivia)
+            {
+                cancel.ThrowIfCancellationRequested();
+                switch (part.Kind())
+                {
+                    case SyntaxKind.SingleLineCommentTrivia or SyntaxKind.MultiLineCommentTrivia
+                        or SyntaxKind.SingleLineDocumentationCommentTrivia or SyntaxKind.MultiLineDocumentationCommentTrivia:
+                        comments.Add(part.FullSpan);
+                        break;
+                    case SyntaxKind.DisabledTextTrivia when part.Span.Length > 0:
+                        inactive.Push(part.Span);
+                        break;
+                }
             }
         }
     }
