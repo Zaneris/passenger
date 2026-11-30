@@ -145,8 +145,8 @@ public sealed partial class LiveTreeController
         made.GoToRequested += (_, place) => GoTo(place);
         made.BreakRequested += (_, value) => ToggleBreak(value);
         made.Watched = value => details.Details is { } shown && Debugged() is { } debugged && session!.Debug.Breakpoints.FindProperty(debugged, shown.Id, value.Name) is not null;
-        made.WhyNotBreak = () => app is not LiveApp ? LiveTreeWords.BreakWatchesApps
-            : Debugged() is { State: not DebugState.Ended } ? null : LiveTreeWords.BreakNeedsDebugger;
+        made.WhyNotBreak = () => app is not LiveApp live ? LiveTreeWords.BreakWatchesApps
+            : live.WhyNotWatched ?? (Debugged() is { State: not DebugState.Ended } ? null : LiveTreeWords.BreakNeedsDebugger);
         made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : LiveTreeWords.OnlyGodotSets;
         made.ValueSet += (_, set) => IdeErrors.Observe(SetAsync(set.Value, set.Text));
         made.NotEdited += (_, why) => parts.Say(why);

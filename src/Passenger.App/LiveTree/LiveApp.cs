@@ -182,6 +182,10 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>What a WPF, WinUI, Windows Forms or MAUI app's inspector said it runs, from its hello.</summary>
     private string? FrameworkSaid { get; set; }
 
+    /// <summary>Why Break When Value Changes watches none of its elements' properties: only an Avalonia or WPF app's
+    /// inspector watches them; null for one of those.</summary>
+    public Words? WhyNotWatched => Kind is LiveAppKind.Avalonia or LiveAppKind.Wpf ? null : LiveTreeWords.BreakWatchesApps;
+
     /// <summary>The plan as it is launched: the inspector among its startup hooks, and the socket to connect to; none for
     /// Passenger's own windows (<see cref="Own"/>).</summary>
     public LaunchPlan? Plan { get; }

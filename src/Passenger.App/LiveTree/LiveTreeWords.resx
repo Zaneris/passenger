@@ -254,7 +254,7 @@
   </data>
   <data name="BreakWatchesApps" xml:space="preserve">
     <value>Break When Value Changes watches an Avalonia or WPF app's properties</value>
-    <comment>The Live Visual Tree window: why Break When Value Changes is greyed for a Godot game.</comment>
+    <comment>The Live Visual Tree window: why Break When Value Changes is greyed for a Godot game, or a .NET MAUI, WinUI or Windows Forms app.</comment>
   </data>
   <data name="BreakNeedsDebugger" xml:space="preserve">
     <value>Break When Value Changes needs the app debugged</value>

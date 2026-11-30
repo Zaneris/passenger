@@ -2529,6 +2529,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 : "A property breakpoint watches an element of the app being debugged: debug_start one first");
         }
         LiveTree.LiveApp live = await InspectedAsync("debug", cancel);
+        if (live.WhyNotWatched is { } unwatched)
+        {
+            throw new RefusedException(unwatched);
+        }
         DebugSession debugged = Session.Debug.SessionOf(live) ?? throw new InvalidOperationException("A property breakpoint watches an element of the app being debugged: debug_start one first");
         (List<LiveTree.AppNode> nodes, _) = await TreeOf(live, null, cancel);
         Passenger.Inspector.Element element = LiveTree.AppQuery.One(nodes, control).Element;

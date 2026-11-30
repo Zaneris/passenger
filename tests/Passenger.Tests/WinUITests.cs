@@ -120,6 +120,11 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
 
             PassengerTools agent = new(window);
             Assert.Contains("Button#Go \"Go\"", Ui.Await(agent.AppTree(filter: "Button"), "an agent's look at the app's buttons", Slow), StringComparison.Ordinal);
+            // Break When Value Changes watches no WinUI element's property: greyed in a property's menu, saying why, and refused to an agent.
+            Assert.Equal(LiveTreeWords.BreakWatchesApps.English, tree.WhyNotBreak?.Invoke()?.English);
+            ModelContextProtocol.McpException unwatched = Assert.Throws<ModelContextProtocol.McpException>(
+                () => Ui.Await(agent.SetBreakpoint(control: "#Go", property: "Content"), "an agent's property breakpoint"));
+            Assert.Equal(LiveTreeWords.BreakWatchesApps.English, unwatched.Message);
             // XAML Binding Errors stops the app where the click moves the caption's DataContext to a person, which lacks Greting.
             BreakpointStore breakpoints = window.Debugger.Breakpoints;
             breakpoints.Update(breakpoints.BindingErrors, enabled: true, suspend: true, null, null, null);
