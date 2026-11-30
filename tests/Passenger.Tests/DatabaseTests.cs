@@ -321,6 +321,13 @@ public sealed class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseScriptAlter), "Generate Alter Script did not run");
                 Ui.WaitFor(() => !window.Database.Busy && editor.Document.Snapshot.ToString().Contains("DROP VIEW", StringComparison.Ordinal), () => window.Database.Said.English);
                 Assert.EndsWith("DROP VIEW \"Cheap\";\nCREATE VIEW Cheap AS SELECT * FROM Products WHERE Id < 3;\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+                // An agent reads a view's and a trigger's definition as Show DDL does.
+                Passenger.App.Mcp.PassengerTools tools = new(window);
+                Passenger.App.Mcp.DatabaseTableInfo cheap = Assert.IsType<Passenger.App.Mcp.DatabaseTableInfo>(Ui.Await(tools.Database(connection: "Shop", table: "Cheap"), "an agent's read of Cheap"));
+                Assert.Equal(("view", "CREATE VIEW Cheap AS SELECT * FROM Products WHERE Id < 3;\n"), (cheap.Kind, cheap.Definition));
+                Passenger.App.Mcp.DatabaseTableInfo ordered = Assert.IsType<Passenger.App.Mcp.DatabaseTableInfo>(Ui.Await(tools.Database(connection: "Shop", table: "Orders"), "an agent's read of Orders"));
+                Assert.StartsWith("CREATE TRIGGER Noted AFTER INSERT ON Orders", Assert.Single(ordered.Triggers).Definition, StringComparison.Ordinal);
             });
             Flow.Step("a statement's parameters are asked for before it runs and remembered, a file runs whole to its first failure, and the history runs one again", () =>
             {
