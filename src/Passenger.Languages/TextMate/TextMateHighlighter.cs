@@ -100,13 +100,7 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
         {
             return [];
         }
-        int from = start;
-        int to = start + length;
-        for (int i = since.Count - 1; i >= 0; i--)
-        {
-            from = CarriedSpans.Back(since[i].Edits, from, toEnd: false);
-            to = CarriedSpans.Back(since[i].Edits, to, toEnd: true);
-        }
+        (int from, int to) = CarriedSpans.Back(since, static b => b.Edits, start, start + length);
         // One character to the left, so a word being typed at its end is found and its colour carried over the new letters.
         from = Math.Clamp(since.Count > 0 ? from - 1 : from, 0, text.Length);
         to = Math.Clamp(to, from, text.Length);

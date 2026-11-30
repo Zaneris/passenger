@@ -1546,22 +1546,18 @@ public sealed class LanguageServer : IAsyncDisposable
         }
 
         [JsonRpcMethod(LspMethods.LogMessage)]
-        public void LogMessage(LogMessageParams message)
-        {
-            Owner?.log.Write($"{DateTime.Now:HH:mm:ss.fff} {message.Message}");
-            if (Owner is { } owner)
-            {
-                owner.Say(() => owner.Logged?.Invoke(owner, message));
-            }
-        }
+        public void LogMessage(LogMessageParams message) => Heard(message, shown: false);
 
         [JsonRpcMethod(LspMethods.ShowMessage)]
-        public void ShowMessage(LogMessageParams message)
+        public void ShowMessage(LogMessageParams message) => Heard(message, shown: true);
+
+        /// <summary>A message the server logged or asked to show, written in the log and told to whoever listens.</summary>
+        private void Heard(LogMessageParams message, bool shown)
         {
-            Owner?.log.Write($"{DateTime.Now:HH:mm:ss.fff} Shown: {message.Message}");
+            Owner?.log.Write($"{DateTime.Now:HH:mm:ss.fff} {(shown ? "Shown: " : string.Empty)}{message.Message}");
             if (Owner is { } owner)
             {
-                owner.Say(() => owner.Shown?.Invoke(owner, message));
+                owner.Say(() => (shown ? owner.Shown : owner.Logged)?.Invoke(owner, message));
             }
         }
 

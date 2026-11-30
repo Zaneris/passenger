@@ -177,9 +177,7 @@ public static class SurroundScopes
     private static bool Statements(SyntaxToken first, SyntaxToken last, int start, int end)
     {
         // A statement in no list (an else's if) is passed over first, so a chain of them costs no walk to its ends.
-        List<StatementSyntax> opening = [.. Ancestors<StatementSyntax>(first).Where(s => ListOf(s) is not null && Begins(s, start))];
-        List<StatementSyntax> closing = [.. Ancestors<StatementSyntax>(last).Where(s => ListOf(s) is not null && Ends(s, end))];
-        return opening.Any(a => closing.Any(b => ListOf(a) == ListOf(b) && a.SpanStart <= b.SpanStart));
+        return RunIn<StatementSyntax>(first, last, start, end, ListOf);
     }
 
     /// <summary>Whether the code chosen is a run of whole types (or namespaces in braces) in one namespace in braces or a
@@ -192,9 +190,16 @@ public static class SurroundScopes
             && !member.Parent.ChildNodes().OfType<FileScopedNamespaceDeclarationSyntax>().Any()
                 ? member.Parent
                 : null;
-        List<MemberDeclarationSyntax> opening = [.. Ancestors<MemberDeclarationSyntax>(first).Where(m => Holder(m) is not null && Begins(m, start))];
-        List<MemberDeclarationSyntax> closing = [.. Ancestors<MemberDeclarationSyntax>(last).Where(m => Holder(m) is not null && Ends(m, end))];
-        return opening.Any(a => closing.Any(b => Holder(a) == Holder(b) && a.SpanStart <= b.SpanStart));
+        return RunIn<MemberDeclarationSyntax>(first, last, start, end, Holder);
+    }
+
+    /// <summary>Whether the code chosen is a run of whole nodes of a kind in one holder: one beginning at its start and one
+    /// ending at its end, the first no later than the last, in the same holder (null for a node of the kind in none).</summary>
+    private static bool RunIn<T>(SyntaxToken first, SyntaxToken last, int start, int end, Func<T, object?> holder) where T : SyntaxNode
+    {
+        List<T> opening = [.. Ancestors<T>(first).Where(n => holder(n) is not null && Begins(n, start))];
+        List<T> closing = [.. Ancestors<T>(last).Where(n => holder(n) is not null && Ends(n, end))];
+        return opening.Any(a => closing.Any(b => holder(a) == holder(b) && a.SpanStart <= b.SpanStart));
     }
 
     private static IEnumerable<T> Ancestors<T>(SyntaxToken token) where T : SyntaxNode =>

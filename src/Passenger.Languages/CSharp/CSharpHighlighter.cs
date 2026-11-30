@@ -268,13 +268,7 @@ public sealed class CSharpHighlighter : IHighlighter, IBraceMatcher, IFoldFinder
     /// classified there, and the colours carried forward again.</summary>
     private List<SyntaxSpan> Classified(int start, int length)
     {
-        int from = start;
-        int to = start + length;
-        for (int i = sinceTree.Count - 1; i >= 0; i--)
-        {
-            from = CarriedSpans.Back(sinceTree[i].Edits, from, toEnd: false);
-            to = CarriedSpans.Back(sinceTree[i].Edits, to, toEnd: true);
-        }
+        (int from, int to) = CarriedSpans.Back(sinceTree, static b => b.Edits, start, start + length);
         SyntaxNode root = tree!.GetRoot();
         // One character to the left, so a word being typed at its end is found and its colour carried over the new letters.
         from = sinceTree.Count > 0 ? from - 1 : from;

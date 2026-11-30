@@ -180,11 +180,17 @@ internal sealed class Grammar
         {
             return;
         }
+        EndsReplaced(rules, @"(?=\s|;|&|$)", "$");
+    }
+
+    /// <summary>Each rule's end pattern in a list with a part of it written anew.</summary>
+    private static void EndsReplaced(JsonArray rules, string part, string with)
+    {
         foreach (JsonObject rule in rules.OfType<JsonObject>())
         {
             if (rule["end"]?.GetValue<string>() is { } end)
             {
-                rule["end"] = end.Replace(@"(?=\s|;|&|$)", "$", StringComparison.Ordinal);
+                rule["end"] = end.Replace(part, with, StringComparison.Ordinal);
             }
         }
     }
@@ -230,13 +236,7 @@ internal sealed class Grammar
         }
         if (repository["docstring"]?["patterns"] is JsonArray openings)
         {
-            foreach (JsonObject rule in openings.OfType<JsonObject>())
-            {
-                if (rule["end"]?.GetValue<string>() is { } end)
-                {
-                    rule["end"] = end.Replace(@"|(\n)", @"|((?<!\\)\n)", StringComparison.Ordinal);
-                }
-            }
+            EndsReplaced(openings, @"|(\n)", @"|((?<!\\)\n)");
         }
     }
 
