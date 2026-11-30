@@ -58,7 +58,11 @@ public class FolderEventsTests
             Read(cart, FolderEvents.ItemCreated | FolderEvents.ItemModified | FolderEvents.ItemRemoved | FolderEvents.ItemIsFile));
         Assert.Equal([new FolderEvent(cart, FolderEventKind.MovedIn)], Read(cart, FolderEvents.ItemRenamed | FolderEvents.ItemIsFile, there: true));
         Assert.Equal([new FolderEvent(cart, FolderEventKind.Deleted)], Read(cart, FolderEvents.ItemRenamed | FolderEvents.ItemIsFile, there: false));
-        Assert.Equal([new FolderEvent(cart, FolderEventKind.Made)], Read(cart, FolderEvents.ItemCreated | FolderEvents.ItemRenamed | FolderEvents.ItemIsFile));
+        // macOS keeps a path's made flag on its changes for a while, a rename onto it too: what stands there came by the rename.
+        Assert.True(Read(cart, FolderEvents.ItemCreated | FolderEvents.ItemRenamed | FolderEvents.ItemIsFile) is [{ Kind: FolderEventKind.MovedIn }],
+            "A file renamed onto a path made moments before was taken for one made there, so a write by a rename soon after a file was made could pass for a write in place");
+        Assert.Equal([new FolderEvent(cart, FolderEventKind.Made), new FolderEvent(cart, FolderEventKind.Deleted)],
+            Read(cart, FolderEvents.ItemCreated | FolderEvents.ItemRenamed | FolderEvents.ItemIsFile, there: false));
     }
 
     private void A_folder_watched_on_its_own_hears_its_children_alone()

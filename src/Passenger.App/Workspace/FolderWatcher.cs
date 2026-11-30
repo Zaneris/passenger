@@ -66,7 +66,6 @@ public sealed class FolderWatcher : WatchedTree
     /// <summary>Each file a save wrote, taken in as it landed, by its canonical path: its last write then, and until when a
     /// change of it seen is passed over while the file still stands as written.</summary>
     private readonly Dictionary<string, (DateTime Written, Deadline Until)> landed = new(StringComparer.Ordinal);
-    private bool structure;
     private bool projects;
     private bool launchProfiles;
     private bool git;
@@ -322,7 +321,6 @@ public sealed class FolderWatcher : WatchedTree
         bool saved = ownWrites.TryGetValue(canonical, out Deadline until) && !until.Passed;
         if (created && !saved)
         {
-            structure = true;
             comeOrGone.Add(canonical);
             if (notice.Named is { } named)
             {
@@ -347,9 +345,19 @@ public sealed class FolderWatcher : WatchedTree
     public static bool IsReadFor(string path) =>
         WorkspaceModel.IsSolution(path) || WorkspaceModel.IsProjectFile(path) || PathNames.HasExtension(path, [".props", ".targets", SharedProjects.Extension, EvaluatedItem.SharedItemsExtension]);
 
+    /// <summary>A file taken in as come that was written: a change of its text, which changes no folder's files.</summary>
+    protected override void TakeAsWritten(Notice made)
+    {
+        comeOrGone.Remove(made.Canonical!);
+        if (made.Named is { } named)
+        {
+            comeOrGone.Remove(named);
+        }
+    }
+
     protected override FolderChanges? Gathered(bool lost, bool overflowed)
     {
-        FolderChanges changes = new(new HashSet<string>(paths, StringComparer.Ordinal), structure, projects, git)
+        FolderChanges changes = new(new HashSet<string>(paths, StringComparer.Ordinal), Structure: comeOrGone.Count > 0, projects, git)
         {
             Restored = new HashSet<string>(restored, StringComparer.Ordinal),
             ComeOrGone = new HashSet<string>(comeOrGone, StringComparer.Ordinal),
@@ -360,7 +368,7 @@ public sealed class FolderWatcher : WatchedTree
         paths.Clear();
         restored.Clear();
         comeOrGone.Clear();
-        structure = projects = launchProfiles = git = false;
+        projects = launchProfiles = git = false;
         return changes.Paths.Count > 0 || changes.Restored.Count > 0 || changes.Git || changes.Overflowed ? changes : null;
     }
 

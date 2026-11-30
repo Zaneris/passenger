@@ -16,6 +16,9 @@ public sealed class FileIndex
     /// <summary>The most files indexed, so a folder that is really a disk does not hold the IDE up.</summary>
     private const int Limit = 200_000;
 
+    /// <summary>The most files this index holds: <see cref="Limit"/>, or fewer for a test (<see cref="LimitTo"/>).</summary>
+    private int limit = Limit;
+
     /// <summary>The first <see cref="count"/> are every file, by its path from the root in the walk's order, changed in place
     /// on the UI thread; <see cref="letters"/> holds each one's letters at the same place.</summary>
     private string[] files = [];
@@ -59,7 +62,8 @@ public sealed class FileIndex
     /// among the folder's (its single-file AppHosts) takes them from it rather than walking the folder again.</summary>
     public event EventHandler? Walked;
 
-    /// <summary>Files put in and taken out since a walk landed, by their paths from the root, on the UI thread.</summary>
+    /// <summary>Files put in and taken out since a walk landed, by their paths from the root, on the UI thread; past the limit,
+    /// those come and those gone of the files it lists, before the folder is walked again whole.</summary>
     public event EventHandler<(IReadOnlyList<string> Came, IReadOnlyList<string> Gone)>? Changed;
 
     /// <summary>Walks the folder again off the UI thread. The files found before stay searchable until the walk is done,
@@ -73,7 +77,8 @@ public sealed class FileIndex
         Root = root;
         int walk = ++walks;
         waiting = 1;
-        Then(walk, BackgroundWork.Unheld(() => Listing.Of(Walk(root))), Task.CompletedTask, listing =>
+        int most = limit;
+        Then(walk, BackgroundWork.Unheld(() => Listing.Of(Walk(root, most), most)), Task.CompletedTask, listing =>
         {
             if (listing is not null)
             {
@@ -86,10 +91,11 @@ public sealed class FileIndex
 
     /// <summary>Files and folders the folder watcher saw come or go, by their canonical paths: each taken out with what was
     /// under it, then put back as the disk now has it, a folder made walked; read off the UI thread and landed after what was
-    /// asked before. Another folder, or one whose walk stopped at the limit, is walked again whole.</summary>
+    /// asked before. Another folder is walked again whole, as one whose walk stopped at the limit is once what came or went
+    /// was told (<see cref="Changed"/>).</summary>
     public void Apply(string root, IReadOnlyCollection<string> comeOrGone)
     {
-        if (Root != root || cut)
+        if (Root != root)
         {
             Build(root);
             return;
@@ -102,12 +108,19 @@ public sealed class FileIndex
         waiting++;
         Then(walk, BackgroundWork.Unheld(() => Change.Read(root, comeOrGone)), landed, change =>
         {
-            // A walk that stopped at the limit may have landed meanwhile.
-            if (cut || change is not { Whole: false } || !Applied(change))
+            if (change is not { Whole: false } || !Applied(change))
             {
                 Build(root);
             }
         });
+    }
+
+    /// <summary>Holds the index to <paramref name="files"/> from now on and walks the folder again, as a folder of more files
+    /// than the limit is held to it: for a test of what a folder past it does.</summary>
+    public void LimitTo(int files)
+    {
+        limit = files;
+        Build(Root ?? throw new InvalidOperationException("No folder is indexed"));
     }
 
     /// <summary>No folder's files, a walk under way dropped: the folder was closed.</summary>
@@ -217,8 +230,9 @@ public sealed class FileIndex
         }
     }
 
-    /// <summary>Takes out what a change found gone and puts in what it found come, in place; false when that would pass the
-    /// limit, which a walk keeps to.</summary>
+    /// <summary>Takes out what a change found gone and puts in what it found come, in place, and tells them; false when the
+    /// walk stopped at the limit, where a file come may sort among those it never listed, or this would pass it, which a walk
+    /// keeps to: those come and those of its files gone are told then, for the folder to be walked again whole.</summary>
     private bool Applied(Change change)
     {
         List<(int Start, int End)> runs = [];
@@ -255,8 +269,9 @@ public sealed class FileIndex
                 read.Add(change.Letters[i]);
             }
         }
-        if (count - Taken(runs) + came.Count > Limit)
+        if (cut || count - Taken(runs) + came.Count > limit)
         {
+            Told(came, Covered(runs));
             return false;
         }
         List<string> removed = TakeOut(runs);
@@ -264,9 +279,34 @@ public sealed class FileIndex
         if (came.Count > 0 || removed.Count > 0)
         {
             shown = null;
-            Changed?.Invoke(this, (came, removed));
         }
+        Told(came, removed);
         return true;
+    }
+
+    /// <summary>Raises <see cref="Changed"/> for files come and gone, if any.</summary>
+    private void Told(List<string> came, List<string> gone)
+    {
+        if (came.Count > 0 || gone.Count > 0)
+        {
+            Changed?.Invoke(this, (came, gone));
+        }
+    }
+
+    /// <summary>The files of the runs, in order, each once.</summary>
+    private List<string> Covered(List<(int Start, int End)> runs)
+    {
+        List<string> covered = [];
+        int reached = 0;
+        foreach ((int start, int end) in Sorted(runs))
+        {
+            for (int i = Math.Max(start, reached); i < end; i++)
+            {
+                covered.Add(files[i]);
+            }
+            reached = Math.Max(reached, end);
+        }
+        return covered;
     }
 
     /// <summary>Whether a file is listed now and stays: not in a run about to be taken out.</summary>
@@ -393,7 +433,7 @@ public sealed class FileIndex
     /// <summary>A walk's files in the walk's order with their letters, in arrays with room to spare.</summary>
     private sealed record Listing(string[] Files, PathLetters[] Letters, int Count, int Deepest, bool Cut)
     {
-        public static Listing Of(List<string> walked)
+        public static Listing Of(List<string> walked, int most)
         {
             string[] files = new string[Spare(walked.Count)];
             walked.CopyTo(files);
@@ -413,7 +453,7 @@ public sealed class FileIndex
                 letters[i] = PathLetters.Of(files[i]);
                 deepest = Math.Max(deepest, WalkOrder.Depth(files[i]));
             }
-            return new(files, letters, walked.Count, deepest, walked.Count >= Limit);
+            return new(files, letters, walked.Count, deepest, walked.Count >= most);
         }
     }
 
@@ -592,15 +632,16 @@ public sealed class FileIndex
         }
     }
 
-    /// <summary>The files under a folder, by their paths from it, left out and limited as the index's are: what Find in
-    /// Files reads of a directory the index holds none of, outside the open folder or in a folder it passes over.</summary>
-    internal static List<string> Walk(string root)
+    /// <summary>The files under a folder, by their paths from it, left out as the index's are, at most <paramref name="most"/>
+    /// (the index's limit): what Find in Files reads of a directory the index holds none of, outside the open folder or in a
+    /// folder it passes over.</summary>
+    internal static List<string> Walk(string root, int most = Limit)
     {
         string top = PathNames.Canonical(root);
         List<string> found = [];
         foreach (string file in FolderWalk.Below(top))
         {
-            if (found.Count == Limit)
+            if (found.Count == most)
             {
                 break;
             }
