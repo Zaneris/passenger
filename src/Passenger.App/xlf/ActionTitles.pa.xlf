@@ -1509,7 +1509,7 @@
       </trans-unit>
       <trans-unit id="SafeDelete">
         <source>Safe Delete…</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਮਿਟਾਓ…</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ…</target>
         <note>The title of the action app.code.safeDelete, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="IntroduceField">
@@ -1684,12 +1684,12 @@
       </trans-unit>
       <trans-unit id="Resume">
         <source>Resume Program</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਜਾਰੀ ਰੱਖੋ</target>
         <note>The title of the action app.debug.resume, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ResumeGameLoop">
         <source>Resume Game Loop</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਗੇਮ ਲੂਪ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਗੇਮ ਲੂਪ ਜਾਰੀ ਰੱਖੋ</target>
         <note>Pause Game Loop's title while the Godot game's loop is paused.</note>
       </trans-unit>
       <trans-unit id="Pause">
