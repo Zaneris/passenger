@@ -342,8 +342,8 @@ public sealed class FolderWatcher : WatchedTree
     }
 
     /// <summary>Whether a file is a solution, project, props or targets file, or a shared project's or its items file, which
-    /// the folder is read again for as it is written; come or gone, the folder's index weighs it against what the read found
-    /// (<see cref="ProjectSession.ProjectsCameOrWent"/>).</summary>
+    /// the folder is read again for as it is written, but a project's own file, which only its evaluation reads again; come
+    /// or gone, the folder's index weighs it against what the read found (<see cref="ProjectSession.ProjectsCameOrWent"/>).</summary>
     public static bool IsReadFor(string path) =>
         WorkspaceModel.IsSolution(path) || WorkspaceModel.IsProjectFile(path) || PathNames.HasExtension(path, [".props", ".targets", SharedProjects.Extension, EvaluatedItem.SharedItemsExtension]);
 

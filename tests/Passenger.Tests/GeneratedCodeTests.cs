@@ -91,12 +91,10 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
             Ui.WaitFor(() => tree.Rows.Any(r => r.Kind == NodeKind.GeneratedFile && r.Name == "ShapeContext.Circle.g.cs"),
                 () => $"the JSON generator's document of Circle, typed in the code, under its generator in the Explorer: [{Rows(tree)}]");
 
-            // The project's file changed on disk has the solution read again, which shows the Explorer anew.
+            // The solution's file changed on disk has it read again, which shows the Explorer anew.
             ExplorerNode? before = tree.Root;
-            string project = File.ReadAllText(app.PathOf("Gallery.csproj"));
-            int properties = project.IndexOf("</PropertyGroup>", StringComparison.Ordinal);
-            File.WriteAllText(app.PathOf("Gallery.csproj"), project.Insert(properties, "  <Description>Gallery</Description>\n  "));
-            Ui.WaitFor(() => tree.Root != before, () => $"the Explorer shown anew once Gallery.csproj changed: [{Rows(tree)}]");
+            File.WriteAllText(app.PathOf("Gallery.slnx"), "<Solution>\n\n  <Project Path=\"Gallery.csproj\" />\n\n</Solution>\n");
+            Ui.WaitFor(() => tree.Root != before, () => $"the Explorer shown anew once Gallery.slnx changed: [{Rows(tree)}]");
             Ui.Settle();
             Assert.True(tree.Rows.Any(r => r is { Kind: NodeKind.Generators, IsExpanded: true }) && tree.Rows.Any(r => r is { Kind: NodeKind.Generator, Name: "RegexGenerator", IsExpanded: true })
                 && tree.Rows.Any(r => r is { Kind: NodeKind.GeneratedFile, Name: "ShapeContext.Circle.g.cs" }),

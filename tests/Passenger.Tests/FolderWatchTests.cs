@@ -92,15 +92,15 @@ public sealed class FolderWatchTests : IDisposable
     }
 
     /// <summary>Projects and solutions written, moved in or out or changed on disk reach the Solution view, the run
-    /// configurations and the language server: a project added to the solution joins them, a changed .csproj has the
-    /// solution read again, a project and a program written or moved in with their folders are found and go with them,
-    /// and a folder's .sln and .slnx listing different projects give the Explorer and the language server the same
+    /// configurations and the language server: a project added to the solution joins them, a changed .proj has the project
+    /// importing it evaluated again, a project and a program written or moved in with their folders are found and go with
+    /// them, and a folder's .sln and .slnx listing different projects give the Explorer and the language server the same
     /// one.</summary>
     [AvaloniaFact]
     public void Projects_and_solutions_written_moved_or_changed_on_disk_reach_the_solution_view_the_run_configurations_and_the_language_server()
     {
         Flow.StepApart<FolderWatchTests>("a project added to the solution on disk joins the solution view and the run configurations", t => t.A_project_added_to_the_solution_on_disk_joins_the_solution_view_and_the_run_configurations());
-        Flow.StepApart<FolderWatchTests>("a .csproj changed elsewhere has the solution read again", t => t.A_proj_file_changed_elsewhere_has_the_solution_read_again());
+        Flow.StepApart<FolderWatchTests>("a .proj changed elsewhere has the project importing it evaluated again", t => t.A_proj_file_changed_elsewhere_has_the_project_importing_it_evaluated_again());
         Flow.StepApart<FolderWatchTests>("a project and a program written each with its folder are found with their run configurations", t => t.A_project_and_a_program_written_each_with_its_folder_are_found_with_their_run_configurations(false));
         Flow.StepApart<FolderWatchTests>("a project and a program moved in with their folders whole are found and gone with their folders", t => t.A_project_and_a_program_moved_in_with_their_folders_whole_are_found_and_gone_with_their_folders(false));
         Flow.StepApart<FolderWatchTests>("a folder's .sln and .slnx listing different projects give the explorer and the language server the same one", t => t.A_folders_sln_and_slnx_listing_different_projects_give_the_explorer_and_the_language_server_the_same_one());
@@ -1047,8 +1047,8 @@ public sealed class FolderWatchTests : IDisposable
     }
 
     /// <summary>A .proj is a project file as a .csproj is, so one another program changes, here one the solution's project
-    /// imports, has the solution read again and its project evaluated anew.</summary>
-    private void A_proj_file_changed_elsewhere_has_the_solution_read_again()
+    /// imports, has its project evaluated anew.</summary>
+    private void A_proj_file_changed_elsewhere_has_the_project_importing_it_evaluated_again()
     {
         Write("Shared.proj", Shared("one"));
         Write("App/App.csproj", Project.With("  <Import Project=\"../Shared.proj\" />\n"));

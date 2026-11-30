@@ -8,9 +8,9 @@ using Passenger.Workspace;
 namespace Passenger.App;
 
 /// <summary>Changes made outside the IDE, seen at once: the Explorer, Go to File, Git and the open files follow what
-/// another program does in the folder, a project or solution changed on disk is read again, an open file with unsaved
-/// edits that changed on disk asks which to keep (File Cache Conflict), and a project's folder deleted while the project
-/// host builds it ends that host.</summary>
+/// another program does in the folder, a solution changed on disk is read again and a project evaluated again, an open
+/// file with unsaved edits that changed on disk asks which to keep (File Cache Conflict), and a project's folder deleted
+/// while the project host builds it ends that host.</summary>
 public partial class MainWindow
 {
     /// <summary>How long an open file found gone has to come back before it is taken for deleted: Git's checkout and
@@ -133,7 +133,9 @@ public partial class MainWindow
         (bool programsMade, bool programsWritten) = ProgramsChanged(written);
         // Lost changes may have made or moved anything in the folder.
         IReadOnlyCollection<string> cameOrWent = changes.Lost ? [folder] : changes.ComeOrGone;
-        bool readAgain = changes.Lost || programsMade || written.Any(FolderWatcher.IsReadFor);
+        // A project's own file written is its evaluation's alone to read again, never the whole folder's.
+        bool projectsWritten = written.Any(WorkspaceModel.IsProjectFile);
+        bool readAgain = changes.Lost || programsMade || written.Any(p => FolderWatcher.IsReadFor(p) && !WorkspaceModel.IsProjectFile(p));
         if (readAgain)
         {
             // Lost changes may have been a project's or the solution's: read again, which shows the whole Explorer anew.
@@ -146,9 +148,9 @@ public partial class MainWindow
             // A file come or gone may be one a project's wildcards take in (its folder's stamp says which), or a project's own.
             session.CameOrWent(cameOrWent);
         }
-        else if (changes.Restored.Count > 0 || programsWritten || session.Models.SdkMayCome(changes.Paths))
+        else if (changes.Restored.Count > 0 || programsWritten || projectsWritten || session.Models.SdkMayCome(changes.Paths))
         {
-            // A restore writes what a project imports; a program's directives make its project; a global.json may name an SDK there is.
+            // A restore writes what a project imports; a project's file or a program's directives make its project; a global.json may name an SDK there is.
             session.Evaluate();
         }
         // A Docker Compose project is never evaluated: what it holds and how it runs are read from its text as written.
