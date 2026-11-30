@@ -84,7 +84,7 @@ public static class CreateFromUsage
             List<TextEdit> declared = [];
             string prefix = XamlRefactorings.Prefix(text, tree, uri, wanted, declared);
             string x = XamlRefactorings.Prefix(text, tree, file.Dialect.LanguageUri, "x", declared);
-            return XamlRefactorings.AddResource(text, $"<{(prefix.Length > 0 ? prefix + ":" : string.Empty)}{name} {x}:Key=\"{key}\" />", declared);
+            return XamlRefactorings.AddResource(text, $"<{XamlRefactorings.Qualified(prefix, name)} {x}:Key=\"{key}\" />", declared);
         })
         {
             Detail = Words.Verbatim($"{name}.cs, IValueConverter"),

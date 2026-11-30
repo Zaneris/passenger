@@ -612,7 +612,9 @@ public static partial class XamlRefactorings
             : " ";
     }
 
-    private static string Qualified(string prefix, string name) => prefix.Length > 0 ? $"{prefix}:{name}" : name;
+    /// <summary>A name as a namespace's prefix writes it: after the prefix and its separator, alone for the default
+    /// namespace's.</summary>
+    internal static string Qualified(string prefix, string name, char separator = ':') => prefix.Length > 0 ? $"{prefix}{separator}{name}" : name;
 
     /// <summary>A block's lines after its first indented by <paramref name="indent"/>, its breaks the file's.</summary>
     internal static string Indented(string block, string indent, string eol) =>

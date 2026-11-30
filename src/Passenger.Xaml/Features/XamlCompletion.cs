@@ -139,23 +139,7 @@ public static class XamlCompletion
             }
             return new XamlCompletionList(element.NameStart + colon + 1, items);
         }
-        HashSet<string> seen = new(StringComparer.Ordinal);
-        foreach ((string prefix, string uri) in file.PrefixesAt(element))
-        {
-            if (file.KindOf(uri) == XamlNamespaceKind.Language)
-            {
-                items.AddRange(XamlFile.LanguageTypes.Keys.Select(t => new XamlItem($"{prefix}:{t}", XamlItemKind.Type, $"{prefix}:{t}", Xaml)));
-                continue;
-            }
-            foreach (ClrType type in TypesOf(file, uri, t => file.Dialect.CanCreate(file.Types, t)))
-            {
-                string label = prefix.Length > 0 ? $"{prefix}:{type.Name}" : type.Name;
-                if (seen.Add(label))
-                {
-                    items.Add(new XamlItem(label, XamlItemKind.Element, label, type.Namespace));
-                }
-            }
-        }
+        AddTypes(items, file, element, t => file.Dialect.CanCreate(file.Types, t), XamlItemKind.Element);
         // The parent's properties written as elements (Grid.RowDefinitions).
         if (scope is not null && file.ObjectOf(scope) is { } parentType && !scope.IsPropertyElement)
         {
@@ -182,6 +166,36 @@ public static class XamlCompletion
         }
         return file.Types.Resolve(value) is { Kind: ClrTypeKind.Enum or ClrTypeKind.Struct };
     }
+
+    /// <summary>The types the namespaces in scope at an element hold that pass a test, each named by its namespace's prefix
+    /// (<see cref="XamlRefactorings.Qualified"/>) and listed once; where <paramref name="language"/>, the XAML language's own types by its prefix
+    /// in place of a type of its namespace.</summary>
+    private static void AddTypes(List<XamlItem> items, XamlFile file, XmlElement element, Func<ClrType, bool> keep, XamlItemKind kind, char separator = ':',
+        bool language = true)
+    {
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach ((string prefix, string uri) in file.PrefixesAt(element))
+        {
+            if (language && file.KindOf(uri) == XamlNamespaceKind.Language)
+            {
+                items.AddRange(XamlFile.LanguageTypes.Keys.Select(t => new XamlItem($"{prefix}:{t}", XamlItemKind.Type, $"{prefix}:{t}", Xaml)));
+                continue;
+            }
+            foreach (ClrType type in TypesOf(file, uri, keep))
+            {
+                string label = XamlRefactorings.Qualified(prefix, type.Name, separator);
+                if (seen.Add(label))
+                {
+                    items.Add(new XamlItem(label, kind, label, type.Namespace));
+                }
+            }
+        }
+    }
+
+    /// <summary>The attached properties an xmlns URI's types own that can be set, each with its owner.</summary>
+    private static IEnumerable<(ClrType Owner, XamlProperty Property)> AttachedIn(XamlFile file, string? uri) =>
+        TypesOf(file, uri, t => file.Dialect.AttachedOf(file.Types, t).Count > 0)
+            .SelectMany(owner => file.Dialect.AttachedOf(file.Types, owner).Where(p => !p.IsReadOnly).Select(p => (owner, p)));
 
     /// <summary>The types an xmlns URI's namespaces hold that pass a test: for a URI the assemblies map, those of the
     /// assembly that maps each namespace, as a definition maps its own (WPF's maps System.Diagnostics for its trace
@@ -239,13 +253,10 @@ public static class XamlCompletion
                     break;
                 default:
                     // prefix:Owner.Property is written with its dot; before it, the prefix's types that have attached properties.
-                    foreach (ClrType owner in TypesOf(file, uri, t => file.Dialect.AttachedOf(file.Types, t).Count > 0))
+                    foreach ((ClrType owner, XamlProperty attached) in AttachedIn(file, uri))
                     {
-                        foreach (XamlProperty attached in file.Dialect.AttachedOf(file.Types, owner).Where(p => !p.IsReadOnly))
-                        {
-                            string label = $"{owner.Name}.{attached.Name}";
-                            items.Add(Attribute(label, XamlItemKind.AttachedProperty, attached.ValueType.Display, hasValue, Reopens(file, attached)));
-                        }
+                        string label = $"{owner.Name}.{attached.Name}";
+                        items.Add(Attribute(label, XamlItemKind.AttachedProperty, attached.ValueType.Display, hasValue, Reopens(file, attached)));
                     }
                     break;
             }
@@ -301,15 +312,12 @@ public static class XamlCompletion
             {
                 continue;
             }
-            foreach (ClrType owner in TypesOf(file, uri, t => file.Dialect.AttachedOf(file.Types, t).Count > 0))
+            foreach ((ClrType owner, XamlProperty attached) in AttachedIn(file, uri))
             {
-                foreach (XamlProperty attached in file.Dialect.AttachedOf(file.Types, owner).Where(p => !p.IsReadOnly))
+                string label = XamlRefactorings.Qualified(prefix, $"{owner.Name}.{attached.Name}");
+                if (!present.Contains(label))
                 {
-                    string label = $"{(prefix.Length > 0 ? prefix + ":" : string.Empty)}{owner.Name}.{attached.Name}";
-                    if (!present.Contains(label))
-                    {
-                        items.Add(Attribute(label, XamlItemKind.AttachedProperty, attached.ValueType.Display, hasValue, Reopens(file, attached)));
-                    }
+                    items.Add(Attribute(label, XamlItemKind.AttachedProperty, attached.ValueType.Display, hasValue, Reopens(file, attached)));
                 }
             }
         }
@@ -499,23 +507,7 @@ public static class XamlCompletion
     private static XamlCompletionList TypeNames(XamlFile file, XmlElement element, int start, Func<ClrType, bool> keep)
     {
         List<XamlItem> items = [];
-        HashSet<string> seen = new(StringComparer.Ordinal);
-        foreach ((string prefix, string uri) in file.PrefixesAt(element))
-        {
-            if (file.KindOf(uri) == XamlNamespaceKind.Language)
-            {
-                items.AddRange(XamlFile.LanguageTypes.Keys.Select(t => new XamlItem($"{prefix}:{t}", XamlItemKind.Type, $"{prefix}:{t}", Xaml)));
-                continue;
-            }
-            foreach (ClrType type in TypesOf(file, uri, t => t.Arity == 0 && !t.IsNested && keep(t)))
-            {
-                string label = prefix.Length > 0 ? $"{prefix}:{type.Name}" : type.Name;
-                if (seen.Add(label))
-                {
-                    items.Add(new XamlItem(label, XamlItemKind.Type, label, type.Namespace));
-                }
-            }
-        }
+        AddTypes(items, file, element, t => t.Arity == 0 && !t.IsNested && keep(t), XamlItemKind.Type);
         return new XamlCompletionList(start, items, ":.");
     }
 
@@ -619,18 +611,8 @@ public static class XamlCompletion
         {
             case SelectorPart.Type:
                 List<XamlItem> types = [];
-                HashSet<string> seen = new(StringComparer.Ordinal);
-                foreach ((string prefix, string uri) in file.PrefixesAt(element))
-                {
-                    foreach (ClrType control in TypesOf(file, uri, t => t.Kind == ClrTypeKind.Class && t.Arity == 0 && !t.IsNested && file.Types.IsA(t, "Avalonia.StyledElement")))
-                    {
-                        string label = prefix.Length > 0 ? $"{prefix}|{control.Name}" : control.Name;
-                        if (seen.Add(label))
-                        {
-                            types.Add(new XamlItem(label, XamlItemKind.Type, label, control.Namespace));
-                        }
-                    }
-                }
+                AddTypes(types, file, element, t => t.Kind == ClrTypeKind.Class && t.Arity == 0 && !t.IsNested && file.Types.IsA(t, "Avalonia.StyledElement"),
+                    XamlItemKind.Type, separator: '|', language: false);
                 types.Add(new XamlItem("/template/", XamlItemKind.Value, "/template/ ", XamlCompletionWords.InsideTemplate));
                 return new XamlCompletionList(start, types, "|");
             case SelectorPart.Class:
@@ -885,7 +867,7 @@ public static class XamlCompletion
             {
                 foreach (string intrinsic in file.Dialect.IntrinsicExtensions)
                 {
-                    string label = prefix.Length > 0 ? $"{prefix}:{intrinsic}" : intrinsic;
+                    string label = XamlRefactorings.Qualified(prefix, intrinsic);
                     if (seen.Add(label))
                     {
                         items.Add(new XamlItem(label, XamlItemKind.Extension, label, file.Dialect.Name));
@@ -895,7 +877,7 @@ public static class XamlCompletion
             foreach (ClrType type in TypesOf(file, uri, t => file.Dialect.IsMarkupExtension(file.Types, t)))
             {
                 string name = type.Name.EndsWith("Extension", StringComparison.Ordinal) ? type.Name[..^"Extension".Length] : type.Name;
-                string label = prefix.Length > 0 ? $"{prefix}:{name}" : name;
+                string label = XamlRefactorings.Qualified(prefix, name);
                 if (seen.Add(label))
                 {
                     items.Add(new XamlItem(label, XamlItemKind.Extension, label, type.Namespace));

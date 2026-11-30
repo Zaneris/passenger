@@ -558,13 +558,8 @@ public static class XamlDiagnostics
             return;
         }
         BindingPath read = XBind.Read(file, attribute.Owner, root, path.Value, path.ValueStart);
-        if (read.Stop is not { } stop)
+        if (Unresolved(read, found) is not { } stop)
         {
-            return;
-        }
-        if (read.End == PathEnd.UnknownCast)
-        {
-            found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(stop.Name)));
             return;
         }
         found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveProperty(stop.Name, stop.On.Name))
@@ -613,6 +608,18 @@ public static class XamlDiagnostics
         }
     }
 
+    /// <summary>The step of a path read whole but for a member its type lacks; null where it reads whole, or where it stops
+    /// at a cast nothing resolves, which is marked.</summary>
+    private static PathStep? Unresolved(BindingPath read, List<XamlDiagnostic> found)
+    {
+        if (read.Stop is { } stop && read.End == PathEnd.UnknownCast)
+        {
+            found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(stop.Name)));
+            return null;
+        }
+        return read.Stop;
+    }
+
     /// <summary>A path read from a type (<see cref="XamlFile.Walk"/>): the step its type lacks, or the cast nothing
     /// resolves, is marked, with a fix creating the step where the binding is an attribute's; a path not read whole
     /// otherwise is left to the compiler. A compiled binding's step is an error where its compiler refuses it, else (MAUI's,
@@ -620,13 +627,8 @@ public static class XamlDiagnostics
     private static void Steps(XamlFile file, XmlElement scope, ClrType type, string path, int start, bool compiled, XmlAttribute? attribute, bool converted, List<XamlDiagnostic> found)
     {
         BindingPath read = file.Walk(scope, type, path, start);
-        if (read.Stop is not { } stop)
+        if (Unresolved(read, found) is not { } stop)
         {
-            return;
-        }
-        if (read.End == PathEnd.UnknownCast)
-        {
-            found.Add(new XamlDiagnostic(stop.Range, XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(stop.Name)));
             return;
         }
         IReadOnlyList<XamlFix> fixes = attribute is not null && CreateFromUsage.Property(file, stop.On, stop.Name, attribute, last: read.StopsLast && !converted) is { } create

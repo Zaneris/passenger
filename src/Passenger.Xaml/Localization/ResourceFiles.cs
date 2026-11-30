@@ -489,10 +489,7 @@ public static class ResourceFiles
             {
                 return null;
             }
-            int lineStart = TextNavigation.LineStart(text, data.Start);
-            int lineEnd = TextNavigation.NextLineStart(text, data.End);
-            bool alone = text.AsSpan(lineStart, data.Start - lineStart).IsWhiteSpace() && text.AsSpan(data.End, lineEnd - data.End).IsWhiteSpace();
-            cuts.Add(alone ? (lineStart, lineEnd) : (data.Start, data.End));
+            cuts.Add(Cut(text, data.Start, data.End));
         }
         StringBuilder made = new(text);
         foreach ((int start, int end) in cuts.Distinct().OrderByDescending(c => c.Start))
@@ -542,10 +539,17 @@ public static class ResourceFiles
         {
             return text;
         }
-        int lineStart = TextNavigation.LineStart(text, held.Start);
-        int lineEnd = TextNavigation.NextLineStart(text, held.End);
-        bool alone = text.AsSpan(lineStart, held.Start - lineStart).IsWhiteSpace() && text.AsSpan(held.End, lineEnd - held.End).IsWhiteSpace();
-        return alone ? text[..lineStart] + text[lineEnd..] : text[..held.Start] + text[held.End..];
+        (int start, int end) = Cut(text, held.Start, held.End);
+        return text[..start] + text[end..];
+    }
+
+    /// <summary>What an element's removal cuts: its whole lines where it stands alone on them, else the element.</summary>
+    private static (int Start, int End) Cut(string text, int start, int end)
+    {
+        int lineStart = TextNavigation.LineStart(text, start);
+        int lineEnd = TextNavigation.NextLineStart(text, end);
+        bool alone = text.AsSpan(lineStart, start - lineStart).IsWhiteSpace() && text.AsSpan(end, lineEnd - end).IsWhiteSpace();
+        return alone ? (lineStart, lineEnd) : (start, end);
     }
 
     /// <summary>The root's element of a kind by its name, an assembly's by its alias.</summary>

@@ -52,12 +52,7 @@ public static class Colours
         {
             if (element.LocalName is "Color" or "SolidColorBrush" && element.Children.Count == 0 && element.Texts.Count == 1)
             {
-                XmlText text = element.Texts[0];
-                TextRange trimmed = TextRange.Trimmed(file.Text, text.Range);
-                if (KnownColours.Parse(file.Text[trimmed.Start..trimmed.End]) is { } literal)
-                {
-                    found.Add(new ColourUse(trimmed.Start, literal, file.Path, trimmed, ColourForm.Text));
-                }
+                Written(element.Texts[0].Range);
             }
             foreach (XmlAttribute attribute in element.Attributes)
             {
@@ -78,14 +73,20 @@ public static class Colours
                 {
                     continue;
                 }
-                TextRange value = TextRange.Trimmed(file.Text, attribute.ValueRange);
-                if (KnownColours.Parse(file.Text[value.Start..value.End]) is { } colour)
-                {
-                    found.Add(new ColourUse(value.Start, colour, file.Path, value, ColourForm.Text));
-                }
+                Written(attribute.ValueRange);
             }
         }
         return found;
+
+        // A colour written as text, its white space aside.
+        void Written(TextRange range)
+        {
+            TextRange trimmed = TextRange.Trimmed(file.Text, range);
+            if (KnownColours.Parse(file.Text[trimmed.Start..trimmed.End]) is { } literal)
+            {
+                found.Add(new ColourUse(trimmed.Start, literal, file.Path, trimmed, ColourForm.Text));
+            }
+        }
     }
 
     /// <summary>Whether an attribute's value is read as a colour or brush: a property of such a type, or a setter's value

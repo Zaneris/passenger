@@ -634,6 +634,23 @@ public sealed class MauiExpressionCode
         }
     }
 
+    /// <summary>Moves past an escaped character or a string at <paramref name="i"/>, whether there was one.</summary>
+    private static bool Skipped(string text, ref int i, int to)
+    {
+        char c = text[i];
+        if (c == '\\' && i + 1 < to)
+        {
+            i += 2;
+            return true;
+        }
+        if (c is '\'' or '"')
+        {
+            i = Closing(text, i, to, c).After;
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>Where a hole opened at <paramref name="from"/> ends: its closing brace, past nested ones and strings.</summary>
     private static int HoleEnd(string text, int from, int to)
     {
@@ -641,17 +658,11 @@ public sealed class MauiExpressionCode
         int i = from;
         while (i < to)
         {
+            if (Skipped(text, ref i, to))
+            {
+                continue;
+            }
             char c = text[i];
-            if (c == '\\' && i + 1 < to)
-            {
-                i += 2;
-                continue;
-            }
-            if (c is '\'' or '"')
-            {
-                i = Closing(text, i, to, c).After;
-                continue;
-            }
             if (c == '{')
             {
                 depth++;
@@ -672,17 +683,11 @@ public sealed class MauiExpressionCode
         int i = from;
         while (i < to)
         {
+            if (Skipped(text, ref i, to))
+            {
+                continue;
+            }
             char c = text[i];
-            if (c == '\\' && i + 1 < to)
-            {
-                i += 2;
-                continue;
-            }
-            if (c is '\'' or '"')
-            {
-                i = Closing(text, i, to, c).After;
-                continue;
-            }
             if (c is '(' or '[' or '{')
             {
                 depth++;

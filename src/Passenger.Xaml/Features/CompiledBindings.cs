@@ -208,7 +208,7 @@ public static class CompiledBindings
         string prefix = XamlRefactorings.Prefix(text, tree, dialect.ClrNamespaceUri(type.Namespace, null), wanted, declared);
         XmlAttribute? after = target.Attributes.FirstOrDefault(a => a.Prefix == x && a.LocalName == "Class") ?? target.Attributes.LastOrDefault();
         int at = after?.End ?? target.NameEnd;
-        string added = $"{XamlRefactorings.AttributeGap(text, target, after)}{x}:DataType=\"{(prefix.Length > 0 ? prefix + ":" : string.Empty)}{type.Name}\"";
+        string added = $"{XamlRefactorings.AttributeGap(text, target, after)}{x}:DataType=\"{XamlRefactorings.Qualified(prefix, type.Name)}\"";
         // A declaration made at the same place goes first, as one edit, so the two land in that order.
         int same = declared.FindIndex(d => d.Start == at && d.Length == 0);
         if (same >= 0)
