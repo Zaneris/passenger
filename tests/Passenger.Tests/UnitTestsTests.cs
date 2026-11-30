@@ -1660,7 +1660,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Write("SumTests.cs", File.ReadAllText(Source).Replace("Assert.Equal(5, 2 + 3);", "Assert.Equal(5, 3 + 2);", StringComparison.Ordinal));
         Ui.WaitFor(() => Method(second, "Two_and_two_make_five")?.CodeChanged == true, "the test this session ran, whose code changed since, to say so");
         Assert.False(Method(second, "Two_and_two_make_four")!.CodeChanged, "A test whose code did not change since this session's run says it did");
-        Assert.StartsWith(TestNode.ChangedSinceWords, Method(second, "Two_and_two_make_five")!.Details, StringComparison.Ordinal);
+        Assert.StartsWith(TestingWords.ChangedSince.Shown, Method(second, "Two_and_two_make_five")!.Details, StringComparison.Ordinal);
         Ui.Settle();
         Assert.True(ShownTexts(second).Contains("code changed"), $"No row says its code changed since this session's run: the window says {string.Join(" | ", ShownTexts(second))}");
         second.Close();

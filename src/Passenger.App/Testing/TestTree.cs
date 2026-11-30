@@ -224,28 +224,27 @@ public sealed class TestNode : Observable, ITreeRow
     /// <summary>What the details pane shows: each result's outcome, message, stack, output and the files it carries, after
     /// what they stand for where it is not the test as it is (<see cref="Standing"/>).</summary>
     public string Details => Standing is { } words
-        ? $"{words}\n\n{DetailsOf(results)}"
-        : DetailsOf(results);
+        ? $"{words.Shown}\n\n{DetailsOf(results, language: UiLanguage.InForce)}"
+        : DetailsOf(results, language: UiLanguage.InForce);
 
     /// <summary>What a method's results say over them where they are not of the test as it is: when an earlier session's
     /// run began, or that its code has changed since this session's run; null for neither.</summary>
-    public string? Standing => EarlierRun is { } ran ? EarlierWords(ran, CodeChanged)
-        : CodeChanged && results.Count > 0 ? ChangedSinceWords
+    public Words? Standing => EarlierRun is { } ran ? EarlierWords(ran, CodeChanged)
+        : CodeChanged && results.Count > 0 ? TestingWords.ChangedSince
         : null;
-
-    /// <summary>What this session's results say over them once the test's code has changed since they ran.</summary>
-    public const string ChangedSinceWords = "The test's code has changed since it ran";
 
     /// <summary>What results kept from an earlier session's run say over them: when that run began, and whether the
     /// test's code has changed since.</summary>
-    public static string EarlierWords(DateTimeOffset ran, bool changed) =>
-        $"From an earlier run, at {ran.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)}"
-        + (changed ? "; the test's code has changed since" : string.Empty);
+    public static Words EarlierWords(DateTimeOffset ran, bool changed)
+    {
+        string at = ran.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        return changed ? TestingWords.EarlierRunChanged(at) : TestingWords.EarlierRun(at);
+    }
 
     /// <summary>Results as the details pane shows them, each output whole, or with <paramref name="outputTail"/> only its last
     /// lines, at most that many, and a note of what was left out.</summary>
-    public static string DetailsOf(IReadOnlyList<TestOutcome> results, int? outputTail = null) =>
-        string.Join("\n\n", results.Select(r => DetailOf(r, results.Count > 1, outputTail)));
+    public static string DetailsOf(IReadOnlyList<TestOutcome> results, int? outputTail = null, UiLanguage? language = null) =>
+        string.Join("\n\n", results.Select(r => DetailOf(r, results.Count > 1, outputTail, language ?? UiLanguage.English)));
 
     /// <summary>How many of a method's failed results an agent's answer writes out.</summary>
     public const int MostFailuresWritten = 10;
@@ -257,7 +256,7 @@ public sealed class TestNode : Observable, ITreeRow
     {
         if (results is [{ } lone])
         {
-            return DetailOf(lone, named: lone.Row is not null, outputTail);
+            return DetailOf(lone, named: lone.Row is not null, outputTail, UiLanguage.English);
         }
         List<TestOutcome> failed = [.. results.Where(r => r.State == TestState.Failed)];
         int left = Math.Max(0, failed.Count - MostFailuresWritten);
@@ -270,17 +269,20 @@ public sealed class TestNode : Observable, ITreeRow
             Ended(TestState.NotRun) is > 0 and int notRun ? $"{Numbers.Said(notRun)} not run" : null,
             Ended(TestState.Running) is > 0 and int running ? $"{Numbers.Said(running)} still running" : null,
         }.OfType<string>()];
-        IEnumerable<string> written = failed.Take(MostFailuresWritten).Select(r => DetailOf(r, named: true, outputTail));
+        IEnumerable<string> written = failed.Take(MostFailuresWritten).Select(r => DetailOf(r, named: true, outputTail, UiLanguage.English));
         string rest = string.Join(", ", counted) + (left > 0 ? ": the Unit Tests window shows each" : string.Empty);
         return string.Join("\n\n", counted.Length == 0 ? written : written.Append(rest));
     }
 
-    /// <summary>A result as the details pane shows it, after its row's name where <paramref name="named"/>.</summary>
-    private static string DetailOf(TestOutcome result, bool named, int? outputTail)
+    /// <summary>A result as the details pane shows it in <paramref name="language"/>, after its row's name where
+    /// <paramref name="named"/>.</summary>
+    private static string DetailOf(TestOutcome result, bool named, int? outputTail, UiLanguage language)
     {
-        string header = named ? $"{ResultName(result)}: {result.State}" : result.State.ToString();
-        string? attachments = result.Attachments.Count > 0 ? $"Attachments:\n{string.Join('\n', result.Attachments.Select(a => $"  {a.Name}: {a.Path}"))}" : null;
-        string? output = result.Output?.TrimEnd() is { } written ? $"Output:\n{(outputTail is { } tail ? Tail(written, tail) : written)}" : null;
+        string state = result.State.ToString();
+        string header = (named ? TestingWords.ResultNamedState(ResultName(result), state) : TestingWords.ResultState(state)).In(language);
+        string? attachments = result.Attachments.Count > 0
+            ? TestingWords.ResultAttachments(string.Join('\n', result.Attachments.Select(a => $"  {a.Name}: {a.Path}"))).In(language) : null;
+        string? output = result.Output?.TrimEnd() is { } written ? TestingWords.ResultOutput(outputTail is { } tail ? Tail(written, tail) : written).In(language) : null;
         return string.Join('\n', new[] { header, result.Message, result.StackTrace, output, attachments }.Where(t => !string.IsNullOrWhiteSpace(t)));
     }
 

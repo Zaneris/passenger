@@ -388,4 +388,34 @@
     <value>Cobertura reports</value>
     <comment>The kind of file Export Coverage as Cobertura's save panel offers.</comment>
   </data>
+  <data name="ChangedSince" xml:space="preserve">
+    <value>The test's code has changed since it ran</value>
+    <comment>Over a test's results in the Unit Tests window's details, once its code changed after this session's run.</comment>
+  </data>
+  <data name="EarlierRun" xml:space="preserve">
+    <value>From an earlier run, at {at}</value>
+    <comment>Over a test's results kept from an earlier session's run, {at} when that run began.</comment>
+  </data>
+  <data name="EarlierRunChanged" xml:space="preserve">
+    <value>From an earlier run, at {at}; the test's code has changed since</value>
+    <comment>Over a test's results kept from an earlier session's run, {at} when that run began, its code changed since.</comment>
+  </data>
+  <data name="ResultState" xml:space="preserve">
+    <value>{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</value>
+    <comment>A test result's first line in the Unit Tests window's details: how it ended.</comment>
+  </data>
+  <data name="ResultNamedState" xml:space="preserve">
+    <value>{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</value>
+    <comment>A test case's result's first line in the Unit Tests window's details: its name, then how it ended.</comment>
+  </data>
+  <data name="ResultOutput" xml:space="preserve">
+    <value>Output:
+{output}</value>
+    <comment>A test result's output in the Unit Tests window's details, {output} what the test wrote.</comment>
+  </data>
+  <data name="ResultAttachments" xml:space="preserve">
+    <value>Attachments:
+{attachments}</value>
+    <comment>A test result's attachments in the Unit Tests window's details, a line each, its name and path.</comment>
+  </data>
 </root>
