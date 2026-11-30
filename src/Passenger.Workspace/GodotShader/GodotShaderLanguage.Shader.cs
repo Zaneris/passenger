@@ -1500,24 +1500,9 @@ public sealed partial class GodotShaderLanguage
 
                                         bool curly = tk.Type == Tk.CurlyBracketOpen;
 
-                                        if (unknownSize)
+                                        if (!InitializerOpens(curly, unknownSize, fullDef))
                                         {
-                                            if (!curly)
-                                            {
-                                                SetExpectedError("{");
-                                                return Err.ParseError;
-                                            }
-                                        }
-                                        else
-                                        {
-                                            if (fullDef)
-                                            {
-                                                if (curly)
-                                                {
-                                                    SetExpectedError("(");
-                                                    return Err.ParseError;
-                                                }
-                                            }
+                                            return Err.ParseError;
                                         }
 
                                         if (tk.Type == Tk.ParenthesisOpen || curly)
@@ -1541,33 +1526,14 @@ public sealed partial class GodotShaderLanguage
                                                     return Err.ParseError;
                                                 }
 
-                                                tk = GetToken();
-                                                if (tk.Type == Tk.Comma)
+                                                decl.Initializer.Add(n);
+                                                if (AnotherElement(curly) is not { } another)
                                                 {
-                                                    decl.Initializer.Add(n);
-                                                    continue;
-                                                }
-                                                else if (!curly && tk.Type == Tk.ParenthesisClose)
-                                                {
-                                                    decl.Initializer.Add(n);
-                                                    break;
-                                                }
-                                                else if (curly && tk.Type == Tk.CurlyBracketClose)
-                                                {
-                                                    decl.Initializer.Add(n);
-                                                    break;
-                                                }
-                                                else
-                                                {
-                                                    if (curly)
-                                                    {
-                                                        SetExpectedError("}", ",");
-                                                    }
-                                                    else
-                                                    {
-                                                        SetExpectedError(")", ",");
-                                                    }
                                                     return Err.ParseError;
+                                                }
+                                                if (!another)
+                                                {
+                                                    break;
                                                 }
                                             }
                                             if (unknownSize)

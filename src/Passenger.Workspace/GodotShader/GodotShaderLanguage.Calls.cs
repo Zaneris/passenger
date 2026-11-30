@@ -4,6 +4,10 @@ namespace Passenger.Workspace.GodotShader;
 /// its arguments read and converted, those it writes to, and the samplers it passes on with their filter and repeat.</summary>
 public sealed partial class GodotShaderLanguage
 {
+    /// <summary>A type as an overload's error names it: a struct's name, else the type's, with its array's size.</summary>
+    private static string TypeNamed(DataType type, string structName, int arraySize) =>
+        (type == DataType.Struct ? structName : GetDatatypeName(type)) + (arraySize > 0 ? "[" + Itos(arraySize) + "]" : "");
+
     private bool ValidateFunctionCall(BlockNode? pBlock, FunctionInfo pFunctionInfo, OperatorNode pFunc, ref bool rIsCustomFunction)
     {
         if (pFunc.Op != Operator.Call && pFunc.Op != Operator.Construct)
@@ -484,22 +488,7 @@ public sealed partial class GodotShaderLanguage
                 {
                     argList += ", ";
                 }
-                string funcArgName = "";
-                if (pfunc.Arguments[j].Type == DataType.Struct)
-                {
-                    funcArgName = pfunc.Arguments[j].StructName;
-                }
-                else
-                {
-                    funcArgName = GetDatatypeName(pfunc.Arguments[j].Type);
-                }
-                if (pfunc.Arguments[j].ArraySize > 0)
-                {
-                    funcArgName += "[";
-                    funcArgName += Itos(pfunc.Arguments[j].ArraySize);
-                    funcArgName += "]";
-                }
-                argList += funcArgName;
+                argList += TypeNamed(pfunc.Arguments[j].Type, pfunc.Arguments[j].StructName, pfunc.Arguments[j].ArraySize);
             }
 
             if (pfunc.Arguments.Count != args.Count)
@@ -519,36 +508,8 @@ public sealed partial class GodotShaderLanguage
                 }
                 else if (args[j] != pfunc.Arguments[j].Type || (args[j] == DataType.Struct && args2[j] != pfunc.Arguments[j].StructName) || args3[j] != pfunc.Arguments[j].ArraySize)
                 {
-                    string funcArgName = "";
-                    if (pfunc.Arguments[j].Type == DataType.Struct)
-                    {
-                        funcArgName = pfunc.Arguments[j].StructName;
-                    }
-                    else
-                    {
-                        funcArgName = GetDatatypeName(pfunc.Arguments[j].Type);
-                    }
-                    if (pfunc.Arguments[j].ArraySize > 0)
-                    {
-                        funcArgName += "[";
-                        funcArgName += Itos(pfunc.Arguments[j].ArraySize);
-                        funcArgName += "]";
-                    }
-                    string argName = "";
-                    if (args[j] == DataType.Struct)
-                    {
-                        argName = args2[j];
-                    }
-                    else
-                    {
-                        argName = GetDatatypeName(args[j]);
-                    }
-                    if (args3[j] > 0)
-                    {
-                        argName += "[";
-                        argName += Itos(args3[j]);
-                        argName += "]";
-                    }
+                    string funcArgName = TypeNamed(pfunc.Arguments[j].Type, pfunc.Arguments[j].StructName, pfunc.Arguments[j].ArraySize);
+                    string argName = TypeNamed(args[j], args2[j], args3[j]);
 
                     fail = true;
                     OverloadErrorInfo errInfo = new();

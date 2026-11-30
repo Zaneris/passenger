@@ -790,8 +790,6 @@ public sealed partial class GDScriptAnalyzer
         return null;
     }
 
-    /// <summary>The type a type specifier names (<c>int</c>, <c>Array[Node]</c>, <c>Inner.State</c>, <c>Node.ProcessMode</c>),
-    /// as a value of it; Variant for one not found.</summary>
     /// <summary>A name in a type written or a base that names a script's class by that class's own name, recorded as
     /// declared where the class is, so Go to Declaration, Find Usages and Rename take it as they take a use in code.</summary>
     private static void NamesClass(GDScriptIdentifier name, GDScriptType? type, Context context)
@@ -828,6 +826,8 @@ public sealed partial class GDScriptAnalyzer
         }
     }
 
+    /// <summary>The type a type specifier names (<c>int</c>, <c>Array[Node]</c>, <c>Inner.State</c>, <c>Node.ProcessMode</c>),
+    /// as a value of it; Variant for one not found.</summary>
     private GDScriptType ResolveType(GDScriptTypeNode node, Context context)
     {
         if (node.IsVoid)

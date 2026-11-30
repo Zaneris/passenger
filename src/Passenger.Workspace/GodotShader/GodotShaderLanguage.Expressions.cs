@@ -411,6 +411,23 @@ public sealed partial class GodotShaderLanguage
         return null;
     }
 
+    /// <summary>Whether an array declaration's initializer opens as its declaration lets it: in braces where its size is left
+    /// to it, in parentheses after a type written out; false (the error set) otherwise.</summary>
+    private bool InitializerOpens(bool curly, bool unknownSize, bool fullDef)
+    {
+        if (unknownSize && !curly)
+        {
+            SetExpectedError("{");
+            return false;
+        }
+        if (!unknownSize && fullDef && curly)
+        {
+            SetExpectedError("(");
+            return false;
+        }
+        return true;
+    }
+
     /// <summary>Reads an index, null (the error set) where it is no integer.</summary>
     private Node? ParseIndex(BlockNode? pBlock, FunctionInfo pFunctionInfo)
     {

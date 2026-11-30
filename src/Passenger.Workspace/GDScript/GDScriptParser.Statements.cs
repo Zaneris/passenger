@@ -309,25 +309,18 @@ internal sealed partial class GDScriptParser
         {
             PushError("Expected iterable after \"in\".");
         }
-        if (!Match(K.Colon))
+        node.Loop = ParseLoop("for", suite =>
         {
-            PushError($"Expected \":\" after \"for\" condition, found \"{GDScriptToken.KindName(current.Kind)}\" instead.", current);
-        }
-        (bool couldBreak, bool couldContinue) = (canBreak, canContinue);
-        (canBreak, canContinue) = (true, true);
-        GDScriptSuite suite = Alloc<GDScriptSuite>();
-        if (node.Variable is not null)
-        {
-            if (currentSuite?.LocalKind(node.Variable.Name) is { } kind)
+            if (node.Variable is not null)
             {
-                PushError($"There is already a {kind} named \"{node.Variable.Name}\" declared in this scope.", node.Variable);
+                if (currentSuite?.LocalKind(node.Variable.Name) is { } kind)
+                {
+                    PushError($"There is already a {kind} named \"{node.Variable.Name}\" declared in this scope.", node.Variable);
+                }
+                suite.AddLocal(node.Variable.Name, "for loop iterator", node.Variable);
             }
-            suite.AddLocal(node.Variable.Name, "for loop iterator", node.Variable);
-        }
-        suite.InLoop = true;
-        node.Loop = ParseSuite("\"for\" block", suite);
+        });
         Complete(node);
-        (canBreak, canContinue) = (couldBreak, couldContinue);
         return node;
     }
 
@@ -696,17 +689,26 @@ internal sealed partial class GDScriptParser
         {
             PushError("Expected conditional expression after \"while\".");
         }
+        node.Loop = ParseLoop("while", null);
+        Complete(node);
+        return node;
+    }
+
+    /// <summary>A loop's ':' after its condition and the block it runs, where break and continue go to it, given the
+    /// locals it declares.</summary>
+    private GDScriptSuite ParseLoop(string keyword, Action<GDScriptSuite>? locals)
+    {
         if (!Match(K.Colon))
         {
-            PushError($"Expected \":\" after \"while\" condition, found \"{GDScriptToken.KindName(current.Kind)}\" instead.", current);
+            PushError($"Expected \":\" after \"{keyword}\" condition, found \"{GDScriptToken.KindName(current.Kind)}\" instead.", current);
         }
         (bool couldBreak, bool couldContinue) = (canBreak, canContinue);
         (canBreak, canContinue) = (true, true);
         GDScriptSuite suite = Alloc<GDScriptSuite>();
+        locals?.Invoke(suite);
         suite.InLoop = true;
-        node.Loop = ParseSuite("\"while\" block", suite);
-        Complete(node);
+        GDScriptSuite loop = ParseSuite($"\"{keyword}\" block", suite);
         (canBreak, canContinue) = (couldBreak, couldContinue);
-        return node;
+        return loop;
     }
 }

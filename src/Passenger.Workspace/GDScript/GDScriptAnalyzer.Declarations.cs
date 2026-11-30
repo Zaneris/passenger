@@ -248,7 +248,6 @@ public sealed partial class GDScriptAnalyzer
         }
     }
 
-    /// <summary>A simple <c>@export</c>'s errors, by the variable's type or its value's (an array's by its element's).</summary>
     /// <summary>A class's properties' getter and setter functions named (<c>set = f, get = g</c>) that Godot refuses, as its
     /// resolve_class_body checks them once the class's functions are read: one the class does not declare, one whose
     /// parameters do not fit, one of a type the property's takes none of, and for a property of no type a getter and a
@@ -400,6 +399,7 @@ public sealed partial class GDScriptAnalyzer
         }
     }
 
+    /// <summary>A simple <c>@export</c>'s errors, by the variable's type or its value's (an array's by its element's).</summary>
     private void SimpleExportErrors(GDScriptVariable variable, GDScriptType type, GDScriptAnnotation annotation, Context context)
     {
         if (variable.Type is null && variable.Initializer is null)

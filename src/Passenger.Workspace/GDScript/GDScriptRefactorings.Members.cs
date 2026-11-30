@@ -535,7 +535,6 @@ public static partial class GDScriptRefactorings
             && offset + type.End == Before.Length + text.Length;
     }
 
-    /// <summary>A function's signature as Change Signature shows it: each parameter's name, type and default as written.</summary>
     /// <summary>Each of a function's parameters by its place, with the names in its body that read it.</summary>
     private static Dictionary<int, List<GDScriptIdentifier>> ParameterReads(GDScriptRead own, GDScriptTarget target, GDScriptFunction function, GDScriptNode? body)
     {
@@ -551,6 +550,7 @@ public static partial class GDScriptRefactorings
         return reads;
     }
 
+    /// <summary>A function's signature as Change Signature shows it: each parameter's name, type and default as written.</summary>
     public static IReadOnlyList<GDScriptParameterChange> ParametersOf(GDScriptRead own, GDScriptTarget target) =>
         target.Node is GDScriptFunction function
             ? [.. function.Parameters.Select((p, i) => new GDScriptParameterChange(i, p.Identifier?.Name ?? string.Empty, Written(own.Text, target.Offset, p.Type), Written(own.Text, target.Offset, p.Initializer), string.Empty))]

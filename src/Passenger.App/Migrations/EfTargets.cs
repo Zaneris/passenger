@@ -87,8 +87,7 @@ public static class EfTargets
     /// <summary>The paths of the projects among <paramref name="all"/> referencing a project, directly or through others.</summary>
     private static HashSet<string> Referencing(ProjectModel project, IReadOnlyList<ProjectModel> all)
     {
-        ILookup<string, ProjectModel> referrers = all.SelectMany(p => p.ProjectReferences.Select(r => (Reference: r, Referrer: p)))
-            .ToLookup(r => r.Reference, r => r.Referrer, PathNames.Comparer);
+        ILookup<string, ProjectModel> referrers = ProjectModel.Referrers(all);
         HashSet<string> found = new(PathNames.Comparer) { project.Path };
         Queue<string> next = new([project.Path]);
         while (next.TryDequeue(out string? at))

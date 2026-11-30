@@ -563,6 +563,10 @@ public sealed record ProjectModel(
     /// test project, whose tests build theirs.</summary>
     public bool OwnsConfiguration => IsRunnable || IsTestProject;
 
+    /// <summary>Each project's path with the projects among <paramref name="projects"/> that reference it.</summary>
+    public static ILookup<string, ProjectModel> Referrers(IReadOnlyList<ProjectModel> projects) =>
+        projects.SelectMany(p => p.ProjectReferences.Select(r => (Reference: r, Referrer: p))).ToLookup(r => r.Reference, r => r.Referrer, PathNames.Comparer);
+
     /// <summary>The projects among <paramref name="projects"/> whose configuration its code runs with: itself where it owns
     /// one (<see cref="OwnsConfiguration"/>), else each program referencing it, directly or through projects that own none,
     /// in their order; none where no program runs it. A test's configuration is its own, so a test project runs none of it.</summary>
@@ -572,8 +576,7 @@ public sealed record ProjectModel(
         {
             return [this];
         }
-        ILookup<string, ProjectModel> referrers = projects.SelectMany(p => p.ProjectReferences.Select(r => (Reference: r, Referrer: p)))
-            .ToLookup(r => r.Reference, r => r.Referrer, PathNames.Comparer);
+        ILookup<string, ProjectModel> referrers = Referrers(projects);
         HashSet<string> seen = new(PathNames.Comparer) { Path };
         HashSet<string> running = new(PathNames.Comparer);
         Queue<string> next = new([Path]);
