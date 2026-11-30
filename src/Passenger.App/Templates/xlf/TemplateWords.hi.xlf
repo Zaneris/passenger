@@ -109,7 +109,7 @@
       </trans-unit>
       <trans-unit id="NamespaceLabel">
         <source>Namespace</source>
-        <target state="new">Namespace</target>
+        <target state="translated" state-qualifier="leveraged-mt">नेमस्पेस</target>
         <note>New Item's label of the item's namespace.</note>
       </trans-unit>
       <trans-unit id="SelectSolutionDirectory">
@@ -224,7 +224,7 @@
       </trans-unit>
       <trans-unit id="Restoring">
         <source>Restoring {project}…</source>
-        <target state="new">Restoring {project}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} रीस्टोर किया जा रहा है…</target>
         <note>Create's stage.</note>
       </trans-unit>
       <trans-unit id="WritingGame">
@@ -284,7 +284,7 @@
       </trans-unit>
       <trans-unit id="FileNotWritten">
         <source>{file} could not be written: {why}</source>
-        <target state="new">{file} could not be written: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} लिखी नहीं जा सकी: {why}</target>
         <note>Why a repository's file was not written; {why} is the system's words.</note>
       </trans-unit>
       <trans-unit id="WroteNoFile">

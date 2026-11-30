@@ -4,147 +4,147 @@
     <body>
       <trans-unit id="NoReasonGiven">
         <source>no reason given</source>
-        <target state="new">no reason given</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई कारण नहीं दिया गया</target>
         <note>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; why it is deprecated, where the feed gives no reason.</note>
       </trans-unit>
       <trans-unit id="ReasonLegacy">
         <source>legacy, no longer maintained</source>
-        <target state="new">legacy, no longer maintained</target>
+        <target state="translated" state-qualifier="leveraged-mt">लेगेसी, अब मेंटेन नहीं होता</target>
         <note>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; one reason it is deprecated (NuGet's Legacy), as one of a list apart by commas.</note>
       </trans-unit>
       <trans-unit id="ReasonCriticalBugs">
         <source>critical bugs</source>
-        <target state="new">critical bugs</target>
+        <target state="translated" state-qualifier="leveraged-mt">गंभीर बग</target>
         <note>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; one reason it is deprecated (NuGet's CriticalBugs), as one of a list apart by commas.</note>
       </trans-unit>
       <trans-unit id="ReasonOther">
         <source>other</source>
-        <target state="new">other</target>
+        <target state="translated" state-qualifier="leveraged-mt">अन्य</target>
         <note>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; one reason it is deprecated (NuGet's Other), as one of a list apart by commas.</note>
       </trans-unit>
       <trans-unit id="VersionOrLater">
         <source>{version} or later</source>
-        <target state="new">{version} or later</target>
+        <target state="translated" state-qualifier="leveraged-mt">{version} या बाद का</target>
         <note>A package's versions, as a version range says them; {version} the least ("2.0.0 or later").</note>
       </trans-unit>
       <trans-unit id="VersionExactly">
         <source>exactly {version}</source>
-        <target state="new">exactly {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ठीक {version}</target>
         <note>A package's versions, as a version range says them; {version} the only one ("exactly 1.0.0").</note>
       </trans-unit>
       <trans-unit id="PackageVersions">
         <source>{package} {versions}</source>
-        <target state="new">{package} {versions}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {versions}</target>
         <note>A package version's deprecation, as the NuGet window and an MSBuild file's marks say it; the package to use instead with its versions; {package} its id, {versions} its versions ("2.0.0 or later").</note>
       </trans-unit>
       <trans-unit id="FeedProblem">
         <source>{feed}: {problem}</source>
-        <target state="new">{feed}: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed}: {problem}</target>
         <note>A NuGet feed that did not answer, with why, one of several apart by semicolons; {feed} its name, {problem} why.</note>
       </trans-unit>
       <trans-unit id="NoPublishDate">
         <source>has no publish date on {feed}, which its minimum publish age of {age} needs</source>
-        <target state="new">has no publish date on {feed}, which its minimum publish age of {age} needs</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} पर इसकी कोई पब्लिश तारीख़ नहीं है, जो इसकी {age} की न्यूनतम पब्लिश अवधि के लिए ज़रूरी है</target>
         <note>Why a package version newer than the one offered is held back, as a clause after the version ("2.0.0 …"); {feed} the feed, {age} how long it waits ("7 days").</note>
       </trans-unit>
       <trans-unit id="PublishedWithinAge">
         <source>was published {ago} ago, within {feed}'s minimum publish age of {age}</source>
-        <target state="new">was published {ago} ago, within {feed}'s minimum publish age of {age}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{ago} पहले पब्लिश हुआ, {feed} की {age} की न्यूनतम पब्लिश अवधि के भीतर</target>
         <note>Why a package version newer than the one offered is held back, as a clause after the version ("2.0.0 …"); {ago} how long ago, {feed} the feed, {age} how long it waits ("7 days").</note>
       </trans-unit>
       <trans-unit id="HeldBackVersion">
         <source>{version} {why}</source>
-        <target state="new">{version} {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{version} {why}</target>
         <note>Why a package version is held back, as its tip says it; {version} the version, {why} a clause ("was published 2 days ago, …").</note>
       </trans-unit>
       <trans-unit id="OverHttp">
         <source>{feed} is reached over HTTP, which NuGet uses only with allowInsecureConnections set for it</source>
-        <target state="new">{feed} is reached over HTTP, which NuGet uses only with allowInsecureConnections set for it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} तक HTTP से पहुँचा जाता है, जिसे NuGet केवल allowInsecureConnections सेट होने पर इस्तेमाल करता है</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed; allowInsecureConnections written as in nuget.config.</note>
       </trans-unit>
       <trans-unit id="CredentialsElsewhere">
         <source>{host}, where {feed} sent Passenger, asks for credentials (401 Unauthorized); {feed}'s go only to {own}</source>
-        <target state="new">{host}, where {feed} sent Passenger, asks for credentials (401 Unauthorized); {feed}'s go only to {own}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host}, जहाँ {feed} ने Passenger को भेजा, क्रेडेंशियल माँगता है (401 Unauthorized); {feed} के क्रेडेंशियल केवल {own} को जाते हैं</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {host} the host asking, {feed} the feed, {own} the feed's own host.</note>
       </trans-unit>
       <trans-unit id="ConfiguredRefused">
         <source>{feed} refused the credentials its nuget.config gives (401 Unauthorized)</source>
-        <target state="new">{feed} refused the credentials its nuget.config gives (401 Unauthorized)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} ने अपनी nuget.config में दिए क्रेडेंशियल अस्वीकार किए (401 Unauthorized)</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</note>
       </trans-unit>
       <trans-unit id="NeedsCredentials">
         <source>{feed} needs credentials (401 Unauthorized): {why}, and no credential provider gave any</source>
-        <target state="new">{feed} needs credentials (401 Unauthorized): {why}, and no credential provider gave any</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} को क्रेडेंशियल चाहिए (401 Unauthorized): {why}, और किसी क्रेडेंशियल प्रोवाइडर ने कोई नहीं दिया</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed, {why} why none were sent (that nuget.config has none, or why its credentials are not for this feed).</note>
       </trans-unit>
       <trans-unit id="NoneInConfig">
         <source>none in its nuget.config</source>
-        <target state="new">none in its nuget.config</target>
+        <target state="translated" state-qualifier="leveraged-mt">इसकी nuget.config में कोई नहीं</target>
         <note>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ".</note>
       </trans-unit>
       <trans-unit id="GivenRefused">
         <source>{feed} refused the credentials given for it (401 Unauthorized)</source>
-        <target state="new">{feed} refused the credentials given for it (401 Unauthorized)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} ने इसके लिए दिए क्रेडेंशियल अस्वीकार किए (401 Unauthorized)</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</note>
       </trans-unit>
       <trans-unit id="NoSearch">
         <source>{feed} offers no search</source>
-        <target state="new">{feed} offers no search</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} खोज नहीं देता</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</note>
       </trans-unit>
       <trans-unit id="NoRegistrations">
         <source>{feed} offers neither registrations nor a flat container</source>
-        <target state="new">{feed} offers neither registrations nor a flat container</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} न रजिस्ट्रेशन देता है न फ़्लैट कंटेनर</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</note>
       </trans-unit>
       <trans-unit id="PageMissing">
         <source>{feed} lists a registration page at {at} that is not there (404 Not Found)</source>
-        <target state="new">{feed} lists a registration page at {at} that is not there (404 Not Found)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} {at} पर एक रजिस्ट्रेशन पेज बताता है जो मौजूद नहीं है (404 Not Found)</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed, {at} the page's address.</note>
       </trans-unit>
       <trans-unit id="VulnerabilitiesMissing">
         <source>{feed} lists vulnerability data at {at} that is not there (404 Not Found)</source>
-        <target state="new">{feed} lists vulnerability data at {at} that is not there (404 Not Found)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} {at} पर भेद्यता डेटा बताता है जो मौजूद नहीं है (404 Not Found)</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed, {at} the data's address.</note>
       </trans-unit>
       <trans-unit id="NoServiceIndex">
         <source>{feed} has no service index at {at}</source>
-        <target state="new">{feed} has no service index at {at}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} का {at} पर कोई सर्विस इंडेक्स नहीं है</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed, {at} its address.</note>
       </trans-unit>
       <trans-unit id="NoFolder">
         <source>{feed} is no folder: {folder} is not there</source>
-        <target state="new">{feed} is no folder: {folder} is not there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} कोई फ़ोल्डर नहीं है: {folder} मौजूद नहीं है</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; a feed of a local folder; {feed} the feed, {folder} its folder.</note>
       </trans-unit>
       <trans-unit id="VariableHolds">
         <source>the {variable} variable</source>
-        <target state="new">the {variable} variable</target>
+        <target state="translated" state-qualifier="leveraged-mt">{variable} वेरिएबल</target>
         <note>Where a NuGet feed's credentials are kept, as a sentence names it ("…'s credentials in the NuGetPackageSourceCredentials_nuget variable"); {variable} the variable.</note>
       </trans-unit>
       <trans-unit id="NoNuGetConfig">
         <source>no nuget.config</source>
-        <target state="new">no nuget.config</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई nuget.config नहीं</target>
         <note>Where a NuGet feed's credentials are kept, where none holds them, as a sentence names it ("…'s credentials in no nuget.config").</note>
       </trans-unit>
       <trans-unit id="CredentialsForNoUrl">
         <source>{feed}'s credentials in {holder} are for no URL: {owner, select, person {the person's own nuget.config gives} other {neither that file nor one after it gives}} {feed} one, so they go to none</source>
-        <target state="new">{feed}'s credentials in {holder} are for no URL: {owner, select, person {the person's own nuget.config gives} other {neither that file nor one after it gives}} {feed} one, so they go to none</target>
+        <target state="translated" state-qualifier="leveraged-mt">{holder} में {feed} के क्रेडेंशियल किसी URL के लिए नहीं हैं: {owner, select, person {व्यक्ति की अपनी nuget.config {feed} का कोई URL देती है} other {न वह फ़ाइल न उसके बाद की कोई फ़ाइल {feed} का कोई URL देती है}}, इसलिए ये किसी को नहीं जाते</target>
         <note>Why a NuGet feed is sent no credentials; {feed} the feed, {holder} where they are kept (a file, a variable), {owner} person where they come from the environment.</note>
       </trans-unit>
       <trans-unit id="CredentialsForAnother">
         <source>{feed}'s credentials in {holder} are for {stored}, not {source}, where a nuget.config nearer the folder points {feed}</source>
-        <target state="new">{feed}'s credentials in {holder} are for {stored}, not {source}, where a nuget.config nearer the folder points {feed}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{holder} में {feed} के क्रेडेंशियल {stored} के लिए हैं, {source} के लिए नहीं, जहाँ फ़ोल्डर के ज़्यादा पास की कोई nuget.config {feed} को भेजती है</target>
         <note>Why a NuGet feed is sent no credentials; {feed} the feed, {holder} where they are kept, {stored} the address they are for, {source} the address the feed now has.</note>
       </trans-unit>
       <trans-unit id="ConfigNamesNoFeed">
         <source>{file} names no feed {name}</source>
-        <target state="new">{file} names no feed {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में कोई फ़ीड {name} नहीं है</target>
         <note>Why a feed could not be changed in a nuget.config; {file} the file's name, {name} the feed.</note>
       </trans-unit>
       <trans-unit id="ConfigNotText">
         <source>{file} is not a text file</source>
-        <target state="new">{file} is not a text file</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} टेक्स्ट फ़ाइल नहीं है</target>
         <note>Why a nuget.config could not be changed; {file} the file's name.</note>
       </trans-unit>
     </body>

@@ -119,7 +119,7 @@
       </trans-unit>
       <trans-unit id="Stopped">
         <source>Stopped</source>
-        <target state="new">Stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">रोका गया</target>
         <note>A command stopped before it was done.</note>
       </trans-unit>
       <trans-unit id="NoEfTool">
@@ -559,7 +559,7 @@
       </trans-unit>
       <trans-unit id="ProjectLabel">
         <source>Project</source>
-        <target state="new">Project</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट</target>
         <note>The label before the project chooser.</note>
       </trans-unit>
       <trans-unit id="StartupLabel">
