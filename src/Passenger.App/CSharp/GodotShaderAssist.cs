@@ -24,7 +24,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
     private const string PathCharacters = "/.:-";
 
     /// <summary>The words each item says beside the list, by the item.</summary>
-    private readonly Dictionary<CompletionItem, Words> described = [];
+    private readonly DescribedItems<Words> described = new(completion);
 
     private static bool IsShader(OpenDocument? document) => document is not null && GodotFileKinds.IsShader(document.Path);
 
@@ -99,17 +99,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             return true;
         }
-        if (items.Count == 0)
-        {
-            completion.Close();
-            return true;
-        }
-        described.Clear();
-        foreach ((CompletionItem item, Words said) in items)
-        {
-            described[item] = said;
-        }
-        completion.Open(new CodeCompletion.Completion([.. items.Select(i => i.Item)], start, [], false)
+        described.Show(items, listed => new CodeCompletion.Completion(listed, start, [], false)
         {
             Own = this,
             WordCharacters = spot == GodotShaderSpot.Include ? PathCharacters : string.Empty,
@@ -251,10 +241,10 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
                 end++;
             }
         }
-        context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), item.Label)], SelectionSet.Single(start + item.Label.Length));
+        WriteOver(context, item.Label, start, end);
     }
 
-    public override Words? Describe(CompletionItem item) => described.GetValueOrDefault(item);
+    public override Words? Describe(CompletionItem item) => described.TryGet(item, out Words? said) ? said : null;
 
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
     {

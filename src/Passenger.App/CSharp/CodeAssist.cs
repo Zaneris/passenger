@@ -814,6 +814,11 @@ public sealed class CodeAssist
     /// saying whether one was.</summary>
     public bool Dismiss(Avalonia.Controls.TopLevel window) => popups.Dismiss(window);
 
+    /// <summary>A refactoring a GDScript script has of Passenger's own, over its reading of the project's scripts
+    /// (<see cref="CodeActions.GDScriptRefactor"/>), and other code has as <paramref name="csharp"/> makes it.</summary>
+    private Task ScriptOrCSharp(ActionContext context, string id, GDScriptRefactoring script, Func<Task> csharp) =>
+        CodeActions.IsGDScript(context.File) ? actions.AskingAsync(id, () => actions.GDScriptRefactor(script)) : csharp();
+
     /// <summary>The code actions, on the active editor's caret: those that ask the language server need a C# file of a
     /// folder it runs for; the error steps and Quick Documentation (the problems there, a paused program's values) only a
     /// file.</summary>
@@ -880,25 +885,18 @@ public sealed class CodeAssist
         Code(AppActions.RefactorThis, ActionTitles.RefactorThis, context => IdeErrors.Observe(actions.ShowFixes(AppActions.RefactorThis, a => a.Kind?.StartsWith("refactor", StringComparison.Ordinal) == true, ActionTitles.RefactorThis.TrimmedEnd('…'),
             OwnRefactorings(registry, context))),
             new("Refactor", 0, 0), xaml: true, writes: true);
-        // A GDScript's are Passenger's own, over its reading of the project's scripts (CodeActions.GDScriptRefactor).
-        Code(AppActions.ChangeSignature, ActionTitles.ChangeSignature, context => IdeErrors.Observe(CodeActions.IsGDScript(context.File) ? actions.AskingAsync(AppActions.ChangeSignature, () => actions.GDScriptRefactor(GDScriptRefactoring.ChangeSignature))
-            : actions.AskingAsync(AppActions.ChangeSignature, actions.ChangeSignature)), new("Refactor", 1, 1), gdscript: true, writes: true, csharp: true);
-        Code(AppActions.ExtractMethod, ActionTitles.ExtractMethod, context => IdeErrors.Observe(CodeActions.IsGDScript(context.File) ? actions.AskingAsync(AppActions.ExtractMethod, () => actions.GDScriptRefactor(GDScriptRefactoring.ExtractFunction))
-            : actions.Refactor(CodeActions.ExtractsMethod, ActionTitles.ExtractMethod.TrimmedEnd('…'), renameMethod: true, AppActions.ExtractMethod)), new("Refactor", 1, 2), gdscript: true, writes: true);
-        Code(AppActions.IntroduceVariable, ActionTitles.IntroduceVariable, context => IdeErrors.Observe(CodeActions.IsGDScript(context.File) ? actions.AskingAsync(AppActions.IntroduceVariable, () => actions.GDScriptRefactor(GDScriptRefactoring.ExtractVariable))
-            : actions.Refactor(CodeActions.IntroducesLocal, ActionTitles.IntroduceVariable.TrimmedEnd('…'), renameMethod: false, AppActions.IntroduceVariable)),
+        Code(AppActions.ChangeSignature, ActionTitles.ChangeSignature, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.ChangeSignature, GDScriptRefactoring.ChangeSignature, () => actions.AskingAsync(AppActions.ChangeSignature, actions.ChangeSignature))), new("Refactor", 1, 1), gdscript: true, writes: true, csharp: true);
+        Code(AppActions.ExtractMethod, ActionTitles.ExtractMethod, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.ExtractMethod, GDScriptRefactoring.ExtractFunction, () => actions.Refactor(CodeActions.ExtractsMethod, ActionTitles.ExtractMethod.TrimmedEnd('…'), renameMethod: true, AppActions.ExtractMethod))), new("Refactor", 1, 2), gdscript: true, writes: true);
+        Code(AppActions.IntroduceVariable, ActionTitles.IntroduceVariable, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.IntroduceVariable, GDScriptRefactoring.ExtractVariable, () => actions.Refactor(CodeActions.IntroducesLocal, ActionTitles.IntroduceVariable.TrimmedEnd('…'), renameMethod: false, AppActions.IntroduceVariable))),
             new("Refactor", 1, 3), gdscript: true, writes: true);
         Code(AppActions.IntroduceField, ActionTitles.IntroduceField, context => IdeErrors.Observe(actions.Refactor(CodeActions.IntroduceField, AppActions.IntroduceField)), new("Refactor", 1, 4), writes: true);
-        Code(AppActions.IntroduceParameter, ActionTitles.IntroduceParameter, context => IdeErrors.Observe(CodeActions.IsGDScript(context.File) ? actions.AskingAsync(AppActions.IntroduceParameter, () => actions.GDScriptRefactor(GDScriptRefactoring.IntroduceParameter))
-            : actions.Refactor(CodeActions.IntroduceParameter, AppActions.IntroduceParameter)), new("Refactor", 1, 5), gdscript: true, writes: true);
+        Code(AppActions.IntroduceParameter, ActionTitles.IntroduceParameter, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.IntroduceParameter, GDScriptRefactoring.IntroduceParameter, () => actions.Refactor(CodeActions.IntroduceParameter, AppActions.IntroduceParameter))), new("Refactor", 1, 5), gdscript: true, writes: true);
         Code(AppActions.ExtractInterface, ActionTitles.ExtractInterface, context => IdeErrors.Observe(actions.AskingAsync(AppActions.ExtractInterface, actions.ExtractInterface)), new("Refactor", 1, 6), writes: true, csharp: true);
-        Code(AppActions.Inline, ActionTitles.Inline, context => IdeErrors.Observe(CodeActions.IsGDScript(context.File) ? actions.AskingAsync(AppActions.Inline, () => actions.GDScriptRefactor(GDScriptRefactoring.Inline))
-            : actions.Refactor(CodeActions.Inlines, ActionTitles.Inline.TrimmedEnd('…'), renameMethod: false, AppActions.Inline)),
+        Code(AppActions.Inline, ActionTitles.Inline, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.Inline, GDScriptRefactoring.Inline, () => actions.Refactor(CodeActions.Inlines, ActionTitles.Inline.TrimmedEnd('…'), renameMethod: false, AppActions.Inline))),
             new("Refactor", 1, 7), gdscript: true, writes: true);
-        Code(AppActions.Move, ActionTitles.Move, context => IdeErrors.Observe(CodeActions.IsGDScript(context.File) ? actions.AskingAsync(AppActions.Move, () => actions.GDScriptRefactor(GDScriptRefactoring.Move)) : actions.AskingAsync(AppActions.Move, actions.Move)),
+        Code(AppActions.Move, ActionTitles.Move, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.Move, GDScriptRefactoring.Move, () => actions.AskingAsync(AppActions.Move, actions.Move))),
             new("Refactor", 2, 0), gdscript: true, writes: true, csharp: true);
-        Code(AppActions.SafeDelete, ActionTitles.SafeDelete, context => IdeErrors.Observe(CodeActions.IsGDScript(context.File) ? actions.AskingAsync(AppActions.SafeDelete, () => actions.GDScriptRefactor(GDScriptRefactoring.SafeDelete))
-            : actions.SafeDelete()), new("Refactor", 2, 1), gdscript: true, writes: true, csharp: true);
+        Code(AppActions.SafeDelete, ActionTitles.SafeDelete, context => IdeErrors.Observe(ScriptOrCSharp(context, AppActions.SafeDelete, GDScriptRefactoring.SafeDelete, () => actions.SafeDelete())), new("Refactor", 2, 1), gdscript: true, writes: true, csharp: true);
         Code(AppActions.PullMembersUp, ActionTitles.PullMembersUp, context => IdeErrors.Observe(actions.AskingAsync(AppActions.PullMembersUp, () => actions.MoveMembers(up: true))), new("Refactor", 3, 0), writes: true, csharp: true);
         Code(AppActions.PushMembersDown, ActionTitles.PushMembersDown, context => IdeErrors.Observe(actions.AskingAsync(AppActions.PushMembersDown, () => actions.MoveMembers(up: false))), new("Refactor", 3, 1), writes: true, csharp: true);
         Code(AppActions.EncapsulateField, ActionTitles.EncapsulateField, context => IdeErrors.Observe(actions.Refactor(CodeActions.EncapsulateField, AppActions.EncapsulateField)), new("Refactor", 3, 2), writes: true);

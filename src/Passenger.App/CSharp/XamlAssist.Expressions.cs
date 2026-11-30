@@ -100,6 +100,13 @@ internal sealed partial class XamlAssist
         {
             return ((file.Path, PositionIn(file.Path, named.ValueRange.Start)), null);
         }
+        return await DeclaredAsync(file, symbol);
+    }
+
+    /// <summary>Where a symbol the server named for a XAML file is declared: in the folder's code, else a library's type
+    /// decompiled; why not, where neither.</summary>
+    private async Task<((string Path, TextPosition Position)? Place, Words? Said)> DeclaredAsync(XamlFile file, Roslyn.Extension.NamedSymbol symbol)
+    {
         if (symbol is { Path: { } path, At: { } at })
         {
             string canonical = PathNames.Canonical(path);

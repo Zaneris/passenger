@@ -335,12 +335,10 @@ internal sealed class PopupPlacement
 
     public void ShowModal(ChoicePopup popup, int offset, Words what, Func<Choice?, Task> done)
     {
-        if (Refused(what, () => done(null)))
+        if (!OpenedModal(popup, offset, above: false, what, done))
         {
             return;
         }
-        Open(popup, () => IdeErrors.Observe(Carried(what, () => done(null))));
-        Place(popup, offset, above: false);
         popup.Done += (_, choice) => IdeErrors.Observe(Carried(what, () => done(choice)));
         // Its choice is said as completion's is: by its title as it opens, and at once as the keys move it.
         if (popup.ChosenAt >= 0)
@@ -362,13 +360,24 @@ internal sealed class PopupPlacement
     public void ShowModal(RenameBox box, int offset, Func<string?, Task> done)
     {
         Words renaming = ActionTitles.Rename.TrimmedEnd('…');
-        if (Refused(renaming, () => done(null)))
+        if (!OpenedModal(box, offset, above: true, renaming, done))
         {
             return;
         }
-        Open(box, () => IdeErrors.Observe(Carried(renaming, () => done(null))));
-        Place(box, offset, above: true);
         box.Done += (_, name) => IdeErrors.Observe(Carried(renaming, () => done(name)));
+    }
+
+    /// <summary>A modal popup opened and placed at a line, its dismissal carried to <paramref name="done"/> as no answer;
+    /// false where it is refused (<see cref="Refused"/>), so no more is made of it.</summary>
+    private bool OpenedModal<T>(Control popup, int offset, bool above, Words what, Func<T?, Task> done) where T : class
+    {
+        if (Refused(what, () => done(null)))
+        {
+            return false;
+        }
+        Open(popup, () => IdeErrors.Observe(Carried(what, () => done(null))));
+        Place(popup, offset, above);
+        return true;
     }
 
     /// <summary>Whether a modal an agent's action asks for, which would take the person's keys, is refused

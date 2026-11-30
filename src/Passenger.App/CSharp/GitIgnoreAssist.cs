@@ -24,7 +24,7 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
     public Func<Git?>? Repository { get; set; }
 
     /// <summary>The words each item's card says, by the item.</summary>
-    private readonly Dictionary<CompletionItem, Words> described = [];
+    private readonly DescribedItems<Words> described = new(completion);
 
     /// <summary>Whether a file is a .gitignore of the repository's, which git reads.</summary>
     internal static bool IsGitIgnore(string path) => Language.ForPath(path) == Language.Ignore && Path.GetFileName(path) == Git.IgnoreFileName;
@@ -75,30 +75,16 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
         {
             return true;
         }
-        if (items.Count == 0)
-        {
-            completion.Close();
-            return true;
-        }
-        described.Clear();
-        foreach ((CompletionItem item, Words said) in items)
-        {
-            described[item] = said;
-        }
-        completion.Open(new CodeCompletion.Completion([.. items.Select(i => i.Item)], spot.Start, [], false) { Own = this, WordCharacters = PathCharacters });
+        described.Show(items, listed => new CodeCompletion.Completion(listed, spot.Start, [], false) { Own = this, WordCharacters = PathCharacters });
         return true;
 
         static CompletionItem Item(string label, CompletionItemKind kind, string detail, int rank) => new() { Label = label, Kind = kind, Detail = detail, SortText = $"{rank:D5}" };
     }
 
-    public override void Commit(CompletionItem item, int start)
-    {
-        TextSnapshot text = context.Editor.Document.Snapshot;
-        int end = Spot(text.ToString(), context.Caret) is { } spot && spot.Start == start ? spot.End : context.Caret;
-        context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), item.Label)], SelectionSet.Single(start + item.Label.Length));
-    }
+    public override void Commit(CompletionItem item, int start) =>
+        WriteOver(context, item.Label, start, Spot(context.Editor.Document.Snapshot.ToString(), context.Caret) is { } spot && spot.Start == start ? spot.End : context.Caret);
 
-    public override Words? Describe(CompletionItem item) => described.GetValueOrDefault(item);
+    public override Words? Describe(CompletionItem item) => described.TryGet(item, out Words? said) ? said : null;
 
     /// <summary>What a line ignores or keeps in the working tree, as git answers, as the file stands on disk.</summary>
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)

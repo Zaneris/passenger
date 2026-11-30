@@ -18,26 +18,11 @@ internal sealed partial class CodeActions
 {
     /// <summary>Extract Resource (Extract XAML Resource): the value at the caret to a keyed resource, through its
     /// dialog.</summary>
-    public async Task ExtractResource()
+    public Task ExtractResource()
     {
         Words name = ActionTitles.ExtractResource.TrimmedEnd('…');
-        ExtractResourceDialog? dialog = null;
-        // Held until the dialog shows, which then waits for the person.
-        using (BackgroundWork.Scope())
-        {
-            if (await XamlAtCaret(name) is not ({ } file, int caret))
-            {
-                return;
-            }
-            (ExtractableValue? value, Words? why) = await BackgroundWork.Run(() => XamlRefactorings.ValueAt(file, caret));
-            if (value is null)
-            {
-                context.Say(why ?? AssistWords.NotAvailableHere(name));
-                return;
-            }
-            Func<string, string?> texts = context.Editors.Texts().Text;
-            IReadOnlyList<ResourcePlace> places = await BackgroundWork.Run(() => XamlRefactorings.Places(file, styles: false, texts));
-            dialog = new ExtractResourceDialog(value, places, key => XamlRefactorings.KeyProblem(file, key), async (key, place, everywhere) =>
+        return XamlDialogAsync<ExtractableValue>(name, XamlRefactorings.ValueAt, _ => false, (file, value, places) =>
+            new ExtractResourceDialog(value, places, key => XamlRefactorings.KeyProblem(file, key), async (key, place, everywhere) =>
             {
                 Words? refused = await ApplyFileChangesAsync(name, XamlRefactorings.ExtractResource(file, value, key, place, everywhere));
                 if (refused is null)
@@ -47,35 +32,16 @@ internal sealed partial class CodeActions
                         : AssistWords.ResourceExtracted(Words.Verbatim(key), Words.Verbatim(place.Title)));
                 }
                 return refused;
-            });
-        }
-        if (dialog is not null)
-        {
-            await ShowAsync(dialog);
-        }
+            }));
     }
 
     /// <summary>Extract Style (Extract XAML Style): the element's properties at the caret to a style, through its
     /// dialog.</summary>
-    public async Task ExtractStyle()
+    public Task ExtractStyle()
     {
         Words name = ActionTitles.ExtractStyle.TrimmedEnd('…');
-        ExtractStyleDialog? dialog = null;
-        using (BackgroundWork.Scope())
-        {
-            if (await XamlAtCaret(name) is not ({ } file, int caret))
-            {
-                return;
-            }
-            (StyleSource? source, Words? why) = await BackgroundWork.Run(() => XamlRefactorings.StyleAt(file, caret));
-            if (source is null)
-            {
-                context.Say(why ?? AssistWords.NotAvailableHere(name));
-                return;
-            }
-            Func<string, string?> texts = context.Editors.Texts().Text;
-            IReadOnlyList<ResourcePlace> places = await BackgroundWork.Run(() => XamlRefactorings.Places(file, styles: source.ByClass, texts));
-            dialog = new ExtractStyleDialog(source, places, styleName => XamlRefactorings.StyleNameProblem(file, source, styleName), async (styleName, chosen, place) =>
+        return XamlDialogAsync<StyleSource>(name, XamlRefactorings.StyleAt, source => source.ByClass, (file, source, places) =>
+            new ExtractStyleDialog(source, places, styleName => XamlRefactorings.StyleNameProblem(file, source, styleName), async (styleName, chosen, place) =>
             {
                 Words? refused = await ApplyFileChangesAsync(name, XamlRefactorings.ExtractStyle(file, source, styleName, chosen, place));
                 if (refused is null)
@@ -83,11 +49,35 @@ internal sealed partial class CodeActions
                     context.Say(AssistWords.StyleExtracted(chosen.Count, Words.Verbatim(source.ElementName), Words.Verbatim(styleName), Words.Verbatim(place.Title)));
                 }
                 return refused;
-            });
-        }
-        if (dialog is not null)
+            }));
+    }
+
+    /// <summary>A XAML refactoring's dialog over what <paramref name="at"/> finds at the caret, read off the window's
+    /// thread, and the places a resource of it can go (where a style can, given <paramref name="styles"/>); where nothing
+    /// is found, why said. The work is held until the dialog shows, which then waits for the person.</summary>
+    private async Task XamlDialogAsync<T>(Words name, Func<XamlFile, int, (T? Found, Words? Why)> at, Func<T, bool> styles,
+        Func<XamlFile, T, IReadOnlyList<ResourcePlace>, RefactoringDialog> dialog) where T : class
+    {
+        RefactoringDialog? shown = null;
+        using (BackgroundWork.Scope())
         {
-            await ShowAsync(dialog);
+            if (await XamlAtCaret(name) is not ({ } file, int caret))
+            {
+                return;
+            }
+            (T? found, Words? why) = await BackgroundWork.Run(() => at(file, caret));
+            if (found is null)
+            {
+                context.Say(why ?? AssistWords.NotAvailableHere(name));
+                return;
+            }
+            Func<string, string?> texts = context.Editors.Texts().Text;
+            IReadOnlyList<ResourcePlace> places = await BackgroundWork.Run(() => XamlRefactorings.Places(file, styles: styles(found), texts));
+            shown = dialog(file, found, places);
+        }
+        if (shown is not null)
+        {
+            await ShowAsync(shown);
         }
     }
 

@@ -16,41 +16,30 @@ namespace Passenger.App.CSharp;
 /// options.</summary>
 internal sealed partial class CodeActions
 {
-    public async Task ChangeSignature()
-    {
-        Words name = ActionTitles.ChangeSignature.TrimmedEnd('…');
-        if (await DescribeAsync<Signature>(name, Handlers.DescribeSignature) is not ({ } signature, { } document, { } caret))
-        {
-            return;
-        }
-        using (caret)
-        {
-            if (signature.Problem is { } problem)
-            {
-                context.Say(problem.Said);
-                return;
-            }
-            await ShowAsync(new ChangeSignatureDialog(signature, (method, returnType, parameters) =>
-                Shown(context.PatientlyAsync(AppActions.ChangeSignature, patience => ChangeSignatureAsync(document, caret.Offset, signature, method, returnType, parameters, patience)))));
-        }
-    }
+    public Task ChangeSignature() => DialogAsync<Signature>(ActionTitles.ChangeSignature.TrimmedEnd('…'), Handlers.DescribeSignature, s => s.Problem?.Said,
+        (signature, document, caret) => new ChangeSignatureDialog(signature, (method, returnType, parameters) =>
+            Shown(context.PatientlyAsync(AppActions.ChangeSignature, patience => ChangeSignatureAsync(document, caret.Offset, signature, method, returnType, parameters, patience)))));
 
-    public async Task ExtractInterface()
+    public Task ExtractInterface() => DialogAsync<InterfaceSource>(ActionTitles.ExtractInterface.TrimmedEnd('…'), Handlers.DescribeInterface, s => s.Problem?.Said,
+        (source, document, caret) => new ExtractInterfaceDialog(source, (interfaceName, file, members) =>
+            Shown(context.PatientlyAsync(AppActions.ExtractInterface, patience => ExtractInterfaceAsync(document, caret.Offset, source, interfaceName, file, members, patience)))));
+
+    /// <summary>A refactoring's dialog over what the extension says is at the caret (<see cref="DescribeAsync{T}"/>), the caret
+    /// followed while it shows; where that says why the refactoring can't be made there, that is said instead.</summary>
+    private async Task DialogAsync<T>(Words name, string handler, Func<T, Words?> problem, Func<T, OpenDocument, FollowedCaret, RefactoringDialog> dialog) where T : class
     {
-        Words name = ActionTitles.ExtractInterface.TrimmedEnd('…');
-        if (await DescribeAsync<InterfaceSource>(name, Handlers.DescribeInterface) is not ({ } source, { } document, { } caret))
+        if (await DescribeAsync<T>(name, handler) is not ({ } found, { } document, { } caret))
         {
             return;
         }
         using (caret)
         {
-            if (source.Problem is { } problem)
+            if (problem(found) is { } said)
             {
-                context.Say(problem.Said);
+                context.Say(said);
                 return;
             }
-            await ShowAsync(new ExtractInterfaceDialog(source, (interfaceName, file, members) =>
-                Shown(context.PatientlyAsync(AppActions.ExtractInterface, patience => ExtractInterfaceAsync(document, caret.Offset, source, interfaceName, file, members, patience)))));
+            await ShowAsync(dialog(found, document, caret));
         }
     }
 
@@ -96,25 +85,13 @@ internal sealed partial class CodeActions
 
     /// <summary>Pull Members Up (to a base type in the solution) or Push Members Down (to the classes derived from the
     /// one at the caret).</summary>
-    public async Task MoveMembers(bool up)
-    {
-        Words name = (up ? ActionTitles.PullMembersUp : ActionTitles.PushMembersDown).TrimmedEnd('…');
-        if (await DescribeAsync<Hierarchy>(name, Handlers.DescribeHierarchy) is not ({ } hierarchy, { } document, { } caret))
+    public Task MoveMembers(bool up) => DialogAsync<Hierarchy>((up ? ActionTitles.PullMembersUp : ActionTitles.PushMembersDown).TrimmedEnd('…'), Handlers.DescribeHierarchy,
+        hierarchy => MembersMoveProblem(hierarchy, up), (hierarchy, document, caret) =>
         {
-            return;
-        }
-        using (caret)
-        {
-            if (MembersMoveProblem(hierarchy, up) is { } problem)
-            {
-                context.Say(problem);
-                return;
-            }
             Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make = (target, members, made) =>
                 Shown(context.PatientlyAsync(up ? AppActions.PullMembersUp : AppActions.PushMembersDown, patience => MoveMembersAsync(document, caret.Offset, hierarchy, up, target, members, made, patience)));
-            await ShowAsync(up ? MembersMoveDialog.PullUp(hierarchy, make) : MembersMoveDialog.PushDown(hierarchy, make));
-        }
-    }
+            return up ? MembersMoveDialog.PullUp(hierarchy, make) : MembersMoveDialog.PushDown(hierarchy, make);
+        });
 
 
     /// <summary>What Passenger's extension says is at a place of a file for a refactoring, as its dialog would show it: the

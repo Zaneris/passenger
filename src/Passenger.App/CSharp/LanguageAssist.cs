@@ -1,6 +1,7 @@
 using Avalonia.Media;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Lsp;
 using Passenger.Text;
 
@@ -38,6 +39,29 @@ internal abstract class LanguageAssist
     /// typed from <paramref name="start"/>.</summary>
     public virtual void Commit(CompletionItem item, int start)
     {
+    }
+
+    /// <summary>A chosen item's words written over the stretch it completes, from <paramref name="start"/> to
+    /// <paramref name="end"/>, the caret after them.</summary>
+    protected static void WriteOver(AssistContext context, string written, int start, int end) =>
+        context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), written)], SelectionSet.Single(start + written.Length));
+
+    /// <summary>A chosen item written over what it replaces, a snippet expanded there (<see cref="WriteOver(AssistContext, string, int, int)"/>,
+    /// the caret after it also where nothing had been typed), and the list asked for again where the item says so.</summary>
+    protected static void WriteOver(AssistContext context, CodeCompletion completion, TextRange replaced, string insert, bool snippet, bool reopen)
+    {
+        if (snippet)
+        {
+            context.Editor.InsertSnippet(replaced, Snippet.FromProtocol(insert));
+        }
+        else
+        {
+            WriteOver(context, insert, replaced.Start, replaced.End);
+        }
+        if (reopen)
+        {
+            IdeErrors.Observe(completion.Start(null));
+        }
     }
 
     /// <summary>What the card beside the list says of one of the language's own items; null for none.</summary>

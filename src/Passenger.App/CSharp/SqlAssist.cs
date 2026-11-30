@@ -124,7 +124,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
             end++;
         }
         string insert = offered.TryGetValue(item, out SqlCompletions.Candidate candidate) ? candidate.Insert : item.Label;
-        context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), insert)], SelectionSet.Single(start + insert.Length));
+        WriteOver(context, insert, start, end);
     }
 
     public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within)

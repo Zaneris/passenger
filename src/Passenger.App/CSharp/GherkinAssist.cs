@@ -220,7 +220,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
         {
             end++;
         }
-        context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), chosen.Insert)], SelectionSet.Single(start + chosen.Insert.Length));
+        WriteOver(context, chosen.Insert, start, end);
     }
 
     /// <summary>A step's phrase written over the editor's text from <paramref name="start"/> to <paramref name="end"/>, after

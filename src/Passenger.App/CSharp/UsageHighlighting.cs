@@ -94,19 +94,12 @@ public sealed class UsageHighlighting
             {
                 return null;
             }
-            LspPosition[] ends = new LspPosition[found.Count * 2];
-            for (int i = 0; i < found.Count; i++)
-            {
-                ends[2 * i] = found[i].Range.Start;
-                ends[(2 * i) + 1] = found[i].Range.End;
-            }
-            int[] offsets = lsp.OffsetsOf(ends);
+            TextRange[] ranges = DiagnosticMarks.Offsets(lsp.OffsetsOf, found, static f => f.Range);
             List<UsageHighlight> uses = new(found.Count);
             for (int i = 0; i < found.Count; i++)
             {
-                int start = offsets[2 * i];
-                bool write = found[i].Kind == DocumentHighlightKind.Write || (syntax is not null && UsageKinds.DeclaresWithValue(syntax.Root, start));
-                uses.Add(new UsageHighlight(TextRange.FromBounds(start, Math.Max(start, offsets[(2 * i) + 1])), write));
+                bool write = found[i].Kind == DocumentHighlightKind.Write || (syntax is not null && UsageKinds.DeclaresWithValue(syntax.Root, ranges[i].Start));
+                uses.Add(new UsageHighlight(ranges[i], write));
             }
             return uses.Any(u => Covers(u.Range, target)) ? uses : [];
         }

@@ -35,15 +35,8 @@ public sealed partial class CSharpDocument
         return [.. broken.Select(b =>
         {
             Words said = LayersFile.Said(rules, b.From, b.To, b.Used);
-            return new Diagnostic
-            {
-                Range = new LspRange(new LspPosition(b.Start.Line, b.Start.Character), new LspPosition(b.End.Line, b.End.Character)),
-                Severity = DiagnosticSeverity.Warning,
-                Source = LayersDiagnosticSource,
-                Message = said.English,
-                Worded = said,
-                Data = DataOf(new LayerMark(b.From, b.To)),
-            };
+            return Own(LayersDiagnosticSource, said, new LspRange(new LspPosition(b.Start.Line, b.Start.Character), new LspPosition(b.End.Line, b.End.Character)),
+                new LayerMark(b.From, b.To));
         })];
     }
 

@@ -225,9 +225,9 @@ internal sealed partial class CSharpAssist
         List<Words?> names = [];
         foreach (GodotPlace place in named.Places.Where(p => p.Defines))
         {
-            if (named.Read.Scenes.FileOf(place.Res) is { } file && named.Read.Scenes.Defined.TextOf(place.Res) is { } text)
+            if (LocationOf(named.Read.Scenes, place) is { } location)
             {
-                places.Add(new LspLocation(DocumentUris.FromPath(file), ServerLines.Of(TextSnapshot.From(text)).RangeOf(new TextRange(place.Start, place.End - place.Start))));
+                places.Add(location);
                 names.Add(AssistWords.KindNameIn(GodotChecks.What(named.Kind), Words.Verbatim(named.Name), Words.Verbatim(place.Shown)));
             }
         }

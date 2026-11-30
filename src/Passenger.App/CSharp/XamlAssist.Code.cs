@@ -60,16 +60,7 @@ internal sealed partial class XamlAssist
         {
             return (null, Refusals.NoDeclaration);
         }
-        if (symbol is { Path: { } path, At: { } at })
-        {
-            string canonical = PathNames.Canonical(path);
-            return ((canonical, ServerPlaces.PositionOf(context.Editors, canonical, new LspPosition(at.Line, at.Character))), null);
-        }
-        if (LibraryTarget(file, symbol) is { } target)
-        {
-            return await XamlPlaceAsync(target, file);
-        }
-        return (null, AssistWords.DeclaredOutsideCode(Words.Verbatim(symbol.Shown)));
+        return await DeclaredAsync(file, symbol);
     }
 
     /// <summary>The hover card of a place in x:Code in Markdown, as C#'s hover gives it of the page's class there; null outside

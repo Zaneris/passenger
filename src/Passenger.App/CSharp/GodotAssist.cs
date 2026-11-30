@@ -77,7 +77,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
         TextSnapshot text = context.Editor.Document.Snapshot;
         int caret = context.Caret;
         int end = ResString(text, caret) is (_, { } close) && close >= caret ? close : caret;
-        context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), item.Label)], SelectionSet.Single(start + item.Label.Length));
+        WriteOver(context, item.Label, start, end);
     }
 
     /// <summary>The string on the caret's line it is in, where its characters start and end (its closing quote, else the

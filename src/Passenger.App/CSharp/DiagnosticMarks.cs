@@ -56,16 +56,20 @@ internal static class DiagnosticMarks
 
     /// <summary>Each diagnostic's range in the text, as <see cref="Offsets(ServerLines, LspRange)"/> gives it, all placed in
     /// one pass over their lines however many there are.</summary>
-    public static TextRange[] Offsets(ServerLines lines, IReadOnlyList<Diagnostic> diagnostics)
+    public static TextRange[] Offsets(ServerLines lines, IReadOnlyList<Diagnostic> diagnostics) => Offsets(lines.OffsetsOf, diagnostics, static d => d.Range);
+
+    /// <summary>Each item's range in the text, as <paramref name="offsetsOf"/> places the ends of the server's ranges, all
+    /// placed in one pass over their lines however many there are.</summary>
+    public static TextRange[] Offsets<T>(Func<IReadOnlyList<LspPosition>, int[]> offsetsOf, IReadOnlyList<T> items, Func<T, LspRange> range)
     {
-        LspPosition[] ends = new LspPosition[diagnostics.Count * 2];
-        for (int i = 0; i < diagnostics.Count; i++)
+        LspPosition[] ends = new LspPosition[items.Count * 2];
+        for (int i = 0; i < items.Count; i++)
         {
-            ends[2 * i] = diagnostics[i].Range.Start;
-            ends[(2 * i) + 1] = diagnostics[i].Range.End;
+            ends[2 * i] = range(items[i]).Start;
+            ends[(2 * i) + 1] = range(items[i]).End;
         }
-        int[] offsets = lines.OffsetsOf(ends);
-        TextRange[] ranges = new TextRange[diagnostics.Count];
+        int[] offsets = offsetsOf(ends);
+        TextRange[] ranges = new TextRange[items.Count];
         for (int i = 0; i < ranges.Length; i++)
         {
             int start = offsets[2 * i];

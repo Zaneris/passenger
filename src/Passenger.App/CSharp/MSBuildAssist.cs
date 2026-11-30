@@ -199,19 +199,7 @@ internal sealed class MSBuildAssist : LanguageAssist
             IdeErrors.Observe(CommitPackageAsync(msbuild, package, replaced));
             return;
         }
-        if (item.IsSnippet)
-        {
-            Editor.InsertSnippet(replaced, Snippet.FromProtocol(item.Insert));
-        }
-        else
-        {
-            // The caret after what went in, also where nothing had been typed (an insertion at the caret leaves it before).
-            Editor.ApplyEdits([new TextEdit(replaced.Start, replaced.Length, item.Insert)], SelectionSet.Single(replaced.Start + item.Insert.Length));
-        }
-        if (item.Reopen)
-        {
-            IdeErrors.Observe(completion.Start(null));
-        }
+        WriteOver(context, completion, replaced, item.Insert, item.IsSnippet, item.Reopen);
     }
 
     /// <summary>A package id chosen for an item's Include: a reference that names no version takes the feed's latest;

@@ -331,19 +331,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     {
         int caret = Editor.Selections.Primary.Caret;
         TextRange replaced = TextRange.FromBounds(start, Math.Max(start, caret));
-        if (item.IsSnippet)
-        {
-            Editor.InsertSnippet(replaced, Snippet.FromProtocol(item.Insert));
-        }
-        else
-        {
-            // Said, since with nothing typed (a list a property opened) the item is an insertion at the caret, which stays before it.
-            Editor.ApplyEdits([new TextEdit(replaced.Start, replaced.Length, item.Insert)], SelectionSet.Single(replaced.Start + item.Insert.Length));
-        }
-        if (item.Reopen)
-        {
-            IdeErrors.Observe(completion.Start(null));
-        }
+        WriteOver(context, completion, replaced, item.Insert, item.IsSnippet, item.Reopen);
     }
 
     /// <summary>The name at an offset and its file, read as the file stands; null where there is none, said in the status

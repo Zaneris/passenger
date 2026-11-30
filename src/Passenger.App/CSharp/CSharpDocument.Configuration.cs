@@ -119,15 +119,8 @@ public sealed partial class CSharpDocument
         return [.. reads.Where(r => !ConfigurationFiles.Gives(given, r.Key, r.Kind == ConfigurationKinds.Section)).Select(r =>
         {
             Words said = AssistWords.ConfigurationKeyUngiven(code.Names, Words.Verbatim(r.Key), sources);
-            return new Diagnostic
-            {
-                Range = new LspRange(new LspPosition(r.At!.Line, r.At.Character), new LspPosition(r.End!.Line, r.End.Character)),
-                Severity = DiagnosticSeverity.Warning,
-                Source = ConfigurationDiagnosticSource,
-                Message = said.English,
-                Worded = said,
-                Data = DataOf(new ConfigurationKeyMark(r.Key, SecretKey(r.Key))),
-            };
+            return Own(ConfigurationDiagnosticSource, said, new LspRange(new LspPosition(r.At!.Line, r.At.Character), new LspPosition(r.End!.Line, r.End.Character)),
+                new ConfigurationKeyMark(r.Key, SecretKey(r.Key)));
         })];
     }
 }

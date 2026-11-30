@@ -82,15 +82,8 @@ public sealed partial class CSharpDocument
             return [.. unset.Select(p =>
             {
                 Words said = p.Secret ? AssistWords.ParameterUnsetSecret(Words.Verbatim(p.Name)) : AssistWords.ParameterUnsetSettings(Words.Verbatim(p.Name));
-                return new Diagnostic
-                {
-                    Range = new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character)),
-                    Severity = DiagnosticSeverity.Warning,
-                    Source = AspireDiagnosticSource,
-                    Message = said.English,
-                    Worded = said,
-                    Data = DataOf(new AspireParameterMark(p.Name, p.Secret)),
-                };
+                return Own(AspireDiagnosticSource, said, new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character)),
+                    new AspireParameterMark(p.Name, p.Secret));
             })];
         }
         catch (LanguageServerFailed)
@@ -139,14 +132,7 @@ public sealed partial class CSharpDocument
     {
         IReadOnlyList<string> near = Spelling.Near(read.Name, read.Declared);
         Words said = near.Count > 0 ? AssistWords.NoResourceNamedNear(Words.Verbatim(read.Name), Words.Verbatim(near[0])) : AssistWords.NoResourceNamed(Words.Verbatim(read.Name));
-        return new Diagnostic
-        {
-            Range = new LspRange(new LspPosition(read.Start.Line, read.Start.Character), new LspPosition(read.End.Line, read.End.Character)),
-            Severity = DiagnosticSeverity.Warning,
-            Source = AspireDiagnosticSource,
-            Message = said.English,
-            Worded = said,
-            Data = DataOf(new AspireConnectionMark(read.Name, read.Exact ? near : [])),
-        };
+        return Own(AspireDiagnosticSource, said, new LspRange(new LspPosition(read.Start.Line, read.Start.Character), new LspPosition(read.End.Line, read.End.Character)),
+            new AspireConnectionMark(read.Name, read.Exact ? near : []));
     }
 }

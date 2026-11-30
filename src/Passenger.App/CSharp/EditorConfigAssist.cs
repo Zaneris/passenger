@@ -26,10 +26,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
     public Func<(string Folder, IReadOnlyList<string> Files)?>? Indexed { get; set; }
 
     /// <summary>The words each item's card says, by the item.</summary>
-    private readonly Dictionary<CompletionItem, IReadOnlyList<Words>> described = [];
-
-    /// <summary>Where the list now open puts its item, and what of the text it replaces.</summary>
-    private Spot? listed;
+    private readonly DescribedItems<IReadOnlyList<Words>> described = new(completion);
 
     private static bool IsEditorConfig(OpenDocument? document) => document?.Language == Language.EditorConfig;
 
@@ -80,18 +77,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         {
             return true;
         }
-        if (items.Count == 0)
-        {
-            completion.Close();
-            return true;
-        }
-        described.Clear();
-        foreach ((CompletionItem item, IReadOnlyList<Words> said) in items)
-        {
-            described[item] = said;
-        }
-        listed = spot;
-        completion.Open(new CodeCompletion.Completion([.. items.Select(i => i.Item)], spot.Start, [], false)
+        described.Show(items, listed => new CodeCompletion.Completion(listed, spot.Start, [], false)
         {
             Own = this,
             WordCharacters = spot.Kind switch { SpotKind.Glob => GlobCharacters, SpotKind.Key => KeyCharacters, _ => ValueCharacters },
@@ -112,7 +98,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
         {
             written += " = ";
         }
-        context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), written)], SelectionSet.Single(start + written.Length));
+        WriteOver(context, written, start, end);
         if (valued)
         {
             IdeErrors.Observe(completion.Start(null));
@@ -121,7 +107,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
 
     public override bool Describe(CompletionItem item, IHoverCard card)
     {
-        if (!described.TryGetValue(item, out IReadOnlyList<Words>? said) || said.Count == 0)
+        if (!described.TryGet(item, out IReadOnlyList<Words>? said) || said.Count == 0)
         {
             return false;
         }

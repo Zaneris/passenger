@@ -400,15 +400,22 @@ internal sealed partial class CSharpAssist
         {
             foreach (GodotPlace place in member.Places)
             {
-                if (read.Scenes.FileOf(place.Res) is { } file && read.Scenes.Defined.TextOf(place.Res) is { } text)
+                if (LocationOf(read.Scenes, place) is { } location)
                 {
-                    places.Add(new LspLocation(DocumentUris.FromPath(file), ServerLines.Of(TextSnapshot.From(text)).RangeOf(new TextRange(place.Start, place.End - place.Start))));
+                    places.Add(location);
                     names.Add(AssistWords.KindNameIn(Words.Verbatim(member.Detail), Words.Verbatim(member.Name), Words.Verbatim(place.Shown)));
                 }
             }
         }
         return places.Count == 0 ? null : new Declared(places, Refusals.NoDeclaration) { Names = names };
     }
+
+    /// <summary>Where a place in a Godot project's files lies, as a location in its file; null where the project's read holds
+    /// no text of that file.</summary>
+    private static LspLocation? LocationOf(GodotScenes scenes, GodotPlace place) =>
+        scenes.FileOf(place.Res) is { } file && scenes.Defined.TextOf(place.Res) is { } text
+            ? new LspLocation(DocumentUris.FromPath(file), ServerLines.Of(TextSnapshot.From(text)).RangeOf(new TextRange(place.Start, place.End - place.Start)))
+            : null;
 
     /// <summary>The GDScript member a string of a Godot project's C# names at an offset, on a node the code tells it is
     /// (<see cref="ScriptMemberDeclared"/>'s): the script declaring it and where; a problem instead where several scripts

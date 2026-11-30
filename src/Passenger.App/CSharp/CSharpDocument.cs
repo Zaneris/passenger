@@ -67,6 +67,18 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     /// <summary>The data a finding of Passenger's own carries for its fix (<see cref="OwnOn"/>).</summary>
     private static JsonElement DataOf<T>(T data) => JsonSerializer.SerializeToElement(data, OwnData);
 
+    /// <summary>A finding of Passenger's own over a stretch of the file, from <paramref name="source"/>, in its words, and
+    /// carrying the data its fix reads (<see cref="OwnOn"/>); a warning unless said otherwise.</summary>
+    private static Diagnostic Own<T>(string source, Words said, LspRange range, T data, DiagnosticSeverity severity = DiagnosticSeverity.Warning) => new()
+    {
+        Range = range,
+        Severity = severity,
+        Source = source,
+        Message = said.English,
+        Worded = said,
+        Data = DataOf(data),
+    };
+
     /// <summary>Passenger's own findings of a source on a server's line of the text as it stands (any line for null), each
     /// with where it now lies, its words and its data; one whose data is none, or of another kind, is passed over.</summary>
     internal IReadOnlyList<(TextRange Range, string Message, T Data)> OwnOn<T>(string source, int? line) where T : class
