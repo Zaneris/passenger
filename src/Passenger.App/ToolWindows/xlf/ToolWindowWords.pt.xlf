@@ -2871,12 +2871,12 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
       </trans-unit>
       <trans-unit id="SomeClonesIn">
         <source>{listed, number} of {groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</source>
-        <target state="new">{listed, number} of {groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{listed, number} de {groups, plural, one {# grupo} many {# de grupos} other {# grupos}} de clones de código em {searched} ({files, plural, one {# arquivo lido} many {# de arquivos lidos} other {# arquivos lidos}} em {took})</target>
         <note>What Find Code Clones came to where it found more groups of clones than the Clones window lists: how many it lists, how many it found, what it searched (the solution, a project, a file), how many files it read and how long it took.</note>
       </trans-unit>
       <trans-unit id="ClonesListedFirst">
         <source>Listed here are the {listed, plural, one {# group} other {# groups}} with the most code repeated: {findClones} on a project, folder or file in the Explorer finds those within it</source>
-        <target state="new">Listed here are the {listed, plural, one {# group} other {# groups}} with the most code repeated: {findClones} on a project, folder or file in the Explorer finds those within it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aqui estão {listed, plural, one {o # grupo} many {os # de grupos} other {os # grupos}} com mais código repetido: {findClones} em um projeto, pasta ou arquivo no Explorador encontra os que estão nele</target>
         <note>Over the Clones window's groups where a search found more than it lists: which it lists, and how to find the rest; {findClones} is the action Find Code Clones, which the Explorer's menu of a project, folder or file runs over that alone.</note>
       </trans-unit>
       <trans-unit id="ClonesInSolution">

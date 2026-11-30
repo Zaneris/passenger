@@ -85,7 +85,7 @@
     <comment>What a commit did; {message} is the commit message's first line.</comment>
   </data>
   <data name="CommittedMovesFirst" xml:space="preserve">
-    <value>{moves, plural, one {# move} other {# moves}} committed, then {count, plural, =0 {Committed} one {# file committed} other {# files committed}}: {message}</value>
+    <value>{moves, plural, one {# move} other {# moves}} committed, then {count, plural, =0 {the rest committed} one {# file committed} other {# files committed}}: {message}</value>
     <comment>What a commit of moves first then the rest did; {message} is the commit message's first line.</comment>
   </data>
   <data name="PushingBranch" xml:space="preserve">
@@ -125,7 +125,7 @@
     <comment>Push was not done: the person chose no remote.</comment>
   </data>
   <data name="UnmergedBeforeUpdate" xml:space="preserve">
-    <value>Unmerged files detected. These conflicts must be resolved before update.</value>
+    <value>Files are in conflict: resolve them, then update</value>
     <comment>Why Update Project is refused: files in conflict.</comment>
   </data>
   <data name="UpdatingBranch" xml:space="preserve">
@@ -281,7 +281,7 @@
     <comment>What Cherry-Pick did.</comment>
   </data>
   <data name="CherryPickConflicts" xml:space="preserve">
-    <value>Cherry-pick was performed with conflicts</value>
+    <value>Cherry-pick stopped due to conflicts</value>
     <comment>Cherry-Pick stopped for conflicts.</comment>
   </data>
   <data name="Reverted" xml:space="preserve">
@@ -289,7 +289,7 @@
     <comment>What Revert Commit did.</comment>
   </data>
   <data name="RevertConflicts" xml:space="preserve">
-    <value>Revert was performed with conflicts</value>
+    <value>Revert stopped due to conflicts</value>
     <comment>Revert Commit stopped for conflicts.</comment>
   </data>
   <data name="ResetTo" xml:space="preserve">
@@ -369,7 +369,7 @@
     <comment>Merge into Current stopped for conflicts.</comment>
   </data>
   <data name="RebaseDetached" xml:space="preserve">
-    <value>Rebase is not possible in the detached HEAD state</value>
+    <value>A detached head has no branch to rebase: check out a branch first</value>
     <comment>Why a rebase is refused: no branch is checked out.</comment>
   </data>
   <data name="RebasedOn" xml:space="preserve">
@@ -2449,7 +2449,7 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <comment>The title of the box renaming a local branch.</comment>
   </data>
   <data name="NotFullyMergedTitle" xml:space="preserve">
-    <value>Branch Was Not Fully Merged</value>
+    <value>Delete Unmerged Branch</value>
     <comment>The title of the question before a branch with commits HEAD lacks is deleted.</comment>
   </data>
   <data name="NotFullyMergedAsked" xml:space="preserve">

@@ -3543,22 +3543,22 @@ Fare clic per mostrare o nascondere gli incrementi alla fine delle righe</target
       </trans-unit>
       <trans-unit id="ServerToLoadSolution">
         <source>the C# language server to load the solution</source>
-        <target state="new">the C# language server to load the solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">che il server di linguaggio C# carichi la soluzione</target>
         <note>What a C# question of the whole solution waits for: the language server loading the solution.</note>
       </trans-unit>
       <trans-unit id="ServerToLoadIntoProject">
         <source>the C# language server to load {file} into its project</source>
-        <target state="new">the C# language server to load {file} into its project</target>
+        <target state="translated" state-qualifier="leveraged-mt">che il server di linguaggio C# carichi {file} nel suo progetto</target>
         <note>What a C# question of the whole solution waits for: the language server taking a file come under a project into it, {file} its path in the open folder.</note>
       </trans-unit>
       <trans-unit id="ServerToLoadAgain">
         <source>the C# language server to load {project} again</source>
-        <target state="new">the C# language server to load {project} again</target>
+        <target state="translated" state-qualifier="leveraged-mt">che il server di linguaggio C# ricarichi {project}</target>
         <note>What a C# question of the whole solution waits for: the language server loading a project again once its file changed, {project} the project file's path in the open folder.</note>
       </trans-unit>
       <trans-unit id="WaitingFor">
         <source>Waiting for {what}…</source>
-        <target state="new">Waiting for {what}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">In attesa {what}…</target>
         <note>The stage of an action that waits for the C# language server (Find Code Clones): {what} what it waits for, as "the C# language server to load Shop.cs into its project".</note>
       </trans-unit>
       <trans-unit id="GDScriptAutoload">

@@ -350,12 +350,12 @@
       <trans-unit id="SignatureUncheckable">
         <source>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked</source>
         <target state="translated" state-qualifier="leveraged-mt">असत्यापित {kind} सिग्नेचर{keyed, select, true {, कुंजी {key}} other {}}: इसे जाँचा नहीं जा सकता</target>
-        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it.</note>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {key} the key, shown where known ({keyed} true); git cannot check it, so who signed it is not known.</note>
       </trans-unit>
       <trans-unit id="SignatureUncheckableAs">
         <source>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked, as {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">असत्यापित {kind} सिग्नेचर{keyed, select, true {, कुंजी {key}} other {}}: इसे जाँचा नहीं जा सकता, क्योंकि {why}</target>
-        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it, {why} why (git's words, or that the key is not in the keyring).</note>
+        <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {key} the key, shown where known ({keyed} true); git cannot check it, so who signed it is not known, {why} why (git's words, or that the key is not in the keyring).</note>
       </trans-unit>
       <trans-unit id="KeyNotInKeyring">
         <source>the key is not in the keyring</source>

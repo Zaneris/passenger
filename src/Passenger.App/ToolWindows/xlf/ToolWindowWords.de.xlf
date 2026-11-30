@@ -2871,12 +2871,12 @@ Halten Sie {key} gedrückt, um mehrere Filter auszuwählen</target>
       </trans-unit>
       <trans-unit id="SomeClonesIn">
         <source>{listed, number} of {groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</source>
-        <target state="new">{listed, number} of {groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{listed, number} von {groups, plural, one {# Gruppe} other {# Gruppen}} von Codeklonen in {searched} ({files, plural, one {# Datei} other {# Dateien}} in {took} gelesen)</target>
         <note>What Find Code Clones came to where it found more groups of clones than the Clones window lists: how many it lists, how many it found, what it searched (the solution, a project, a file), how many files it read and how long it took.</note>
       </trans-unit>
       <trans-unit id="ClonesListedFirst">
         <source>Listed here are the {listed, plural, one {# group} other {# groups}} with the most code repeated: {findClones} on a project, folder or file in the Explorer finds those within it</source>
-        <target state="new">Listed here are the {listed, plural, one {# group} other {# groups}} with the most code repeated: {findClones} on a project, folder or file in the Explorer finds those within it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hier stehen die {listed, plural, one {# Gruppe} other {# Gruppen}} mit dem meisten wiederholten Code: {findClones} auf einem Projekt, einem Ordner oder einer Datei im Explorer findet die Klone darin</target>
         <note>Over the Clones window's groups where a search found more than it lists: which it lists, and how to find the rest; {findClones} is the action Find Code Clones, which the Explorer's menu of a project, folder or file runs over that alone.</note>
       </trans-unit>
       <trans-unit id="ClonesInSolution">

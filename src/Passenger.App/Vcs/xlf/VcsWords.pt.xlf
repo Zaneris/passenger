@@ -93,8 +93,8 @@
         <note>What a commit did; {message} is the commit message's first line.</note>
       </trans-unit>
       <trans-unit id="CommittedMovesFirst">
-        <source>{moves, plural, one {# move} other {# moves}} committed, then {count, plural, =0 {Committed} one {# file committed} other {# files committed}}: {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{moves, plural, one {# movimentação com commit} many {# de movimentações com commit} other {# movimentações com commit}}, depois {count, plural, =0 {commit feito} one {# arquivo com commit} many {# de arquivos com commit} other {# arquivos com commit}}: {message}</target>
+        <source>{moves, plural, one {# move} other {# moves}} committed, then {count, plural, =0 {the rest committed} one {# file committed} other {# files committed}}: {message}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{moves, plural, one {# movimentação com commit} many {# de movimentações com commit} other {# movimentações com commit}}, depois {count, plural, =0 {o restante com commit} one {# arquivo com commit} many {# de arquivos com commit} other {# arquivos com commit}}: {message}</target>
         <note>What a commit of moves first then the rest did; {message} is the commit message's first line.</note>
       </trans-unit>
       <trans-unit id="PushingBranch">
@@ -143,8 +143,8 @@
         <note>Push was not done: the person chose no remote.</note>
       </trans-unit>
       <trans-unit id="UnmergedBeforeUpdate">
-        <source>Unmerged files detected. These conflicts must be resolved before update.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arquivos não mesclados detectados. Esses conflitos precisam ser resolvidos antes da atualização.</target>
+        <source>Files are in conflict: resolve them, then update</source>
+        <target state="translated" state-qualifier="leveraged-mt">Há arquivos em conflito: resolva-os e depois atualize</target>
         <note>Why Update Project is refused: files in conflict.</note>
       </trans-unit>
       <trans-unit id="UpdatingBranch">
@@ -338,8 +338,8 @@
         <note>What Cherry-Pick did.</note>
       </trans-unit>
       <trans-unit id="CherryPickConflicts">
-        <source>Cherry-pick was performed with conflicts</source>
-        <target state="translated" state-qualifier="leveraged-mt">O cherry-pick foi feito com conflitos</target>
+        <source>Cherry-pick stopped due to conflicts</source>
+        <target state="translated" state-qualifier="leveraged-mt">O cherry-pick parou devido a conflitos</target>
         <note>Cherry-Pick stopped for conflicts.</note>
       </trans-unit>
       <trans-unit id="Reverted">
@@ -348,8 +348,8 @@
         <note>What Revert Commit did.</note>
       </trans-unit>
       <trans-unit id="RevertConflicts">
-        <source>Revert was performed with conflicts</source>
-        <target state="translated" state-qualifier="leveraged-mt">A reversão foi feita com conflitos</target>
+        <source>Revert stopped due to conflicts</source>
+        <target state="translated" state-qualifier="leveraged-mt">A reversão parou devido a conflitos</target>
         <note>Revert Commit stopped for conflicts.</note>
       </trans-unit>
       <trans-unit id="ResetTo">
@@ -448,8 +448,8 @@
         <note>Merge into Current stopped for conflicts.</note>
       </trans-unit>
       <trans-unit id="RebaseDetached">
-        <source>Rebase is not possible in the detached HEAD state</source>
-        <target state="translated" state-qualifier="leveraged-mt">O rebase não é possível no estado de HEAD desanexado</target>
+        <source>A detached head has no branch to rebase: check out a branch first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Um HEAD desanexado não tem branch para fazer rebase: faça check-out de um branch primeiro</target>
         <note>Why a rebase is refused: no branch is checked out.</note>
       </trans-unit>
       <trans-unit id="RebasedOn">
@@ -3060,8 +3060,8 @@ Clique para comparar {branch} com {upstream} na janela Git</target>
         <note>The title of the box renaming a local branch.</note>
       </trans-unit>
       <trans-unit id="NotFullyMergedTitle">
-        <source>Branch Was Not Fully Merged</source>
-        <target state="translated" state-qualifier="leveraged-mt">O Branch Não Foi Totalmente Mesclado</target>
+        <source>Delete Unmerged Branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">Excluir Branch Não Mesclado</target>
         <note>The title of the question before a branch with commits HEAD lacks is deleted.</note>
       </trans-unit>
       <trans-unit id="NotFullyMergedAsked">

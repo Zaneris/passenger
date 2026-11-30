@@ -390,7 +390,7 @@ public sealed class BranchesTests : IDisposable
         Assert.Empty(asked);
         Assert.DoesNotContain("main", LocalBranches());
         Choose(panel, rows, "signin", "Delete");
-        Assert.Equal(["Branch Was Not Fully Merged: The branch signin was not fully merged to hotfix. Delete it and its unmerged commits?"], asked);
+        Assert.Equal(["Delete Unmerged Branch: The branch signin was not fully merged to hotfix. Delete it and its unmerged commits?"], asked);
         Assert.Equal(["feature", "hotfix"], LocalBranches());
 
         panel.Toggle(panel.Rows.Single(r => r.Title == "Tags"));

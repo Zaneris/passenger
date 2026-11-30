@@ -290,11 +290,11 @@
   </data>
   <data name="SignatureUncheckable" xml:space="preserve">
     <value>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked</value>
-    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it.</comment>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {key} the key, shown where known ({keyed} true); git cannot check it, so who signed it is not known.</comment>
   </data>
   <data name="SignatureUncheckableAs" xml:space="preserve">
     <value>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked, as {why}</value>
-    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {signer} who signed it, {key} the key, shown where known ({signed}, {keyed} true); git cannot check it, {why} why (git's words, or that the key is not in the keyring).</comment>
+    <comment>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {key} the key, shown where known ({keyed} true); git cannot check it, so who signed it is not known, {why} why (git's words, or that the key is not in the keyring).</comment>
   </data>
   <data name="KeyNotInKeyring" xml:space="preserve">
     <value>the key is not in the keyring</value>

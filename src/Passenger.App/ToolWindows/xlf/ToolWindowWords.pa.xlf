@@ -2871,12 +2871,12 @@ Hold {key} to select multiple filters</source>
       </trans-unit>
       <trans-unit id="SomeClonesIn">
         <source>{listed, number} of {groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</source>
-        <target state="new">{listed, number} of {groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{searched} ਵਿੱਚ ਕੋਡ ਕਲੋਨਾਂ ਦੇ {groups, plural, one {# ਸਮੂਹ} other {# ਸਮੂਹਾਂ}} ਵਿੱਚੋਂ {listed, number} ({took} ਵਿੱਚ {files, plural, one {# ਫ਼ਾਈਲ ਪੜ੍ਹੀ} other {# ਫ਼ਾਈਲਾਂ ਪੜ੍ਹੀਆਂ}})</target>
         <note>What Find Code Clones came to where it found more groups of clones than the Clones window lists: how many it lists, how many it found, what it searched (the solution, a project, a file), how many files it read and how long it took.</note>
       </trans-unit>
       <trans-unit id="ClonesListedFirst">
         <source>Listed here are the {listed, plural, one {# group} other {# groups}} with the most code repeated: {findClones} on a project, folder or file in the Explorer finds those within it</source>
-        <target state="new">Listed here are the {listed, plural, one {# group} other {# groups}} with the most code repeated: {findClones} on a project, folder or file in the Explorer finds those within it</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਸਭ ਤੋਂ ਵੱਧ ਦੁਹਰਾਏ ਕੋਡ ਵਾਲੇ {listed, plural, one {# ਸਮੂਹ} other {# ਸਮੂਹ}} ਸੂਚੀਬੱਧ ਹਨ: ਐਕਸਪਲੋਰਰ ਵਿੱਚ ਕਿਸੇ ਪ੍ਰੋਜੈਕਟ, ਫੋਲਡਰ ਜਾਂ ਫ਼ਾਈਲ ਉੱਤੇ {findClones} ਉਸ ਦੇ ਅੰਦਰਲੇ ਕਲੋਨ ਲੱਭਦਾ ਹੈ</target>
         <note>Over the Clones window's groups where a search found more than it lists: which it lists, and how to find the rest; {findClones} is the action Find Code Clones, which the Explorer's menu of a project, folder or file runs over that alone.</note>
       </trans-unit>
       <trans-unit id="ClonesInSolution">
