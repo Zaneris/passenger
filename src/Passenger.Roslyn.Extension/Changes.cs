@@ -9,8 +9,6 @@ using static Passenger.Roslyn.Extension.SyntaxReads;
 
 namespace Passenger.Roslyn.Extension;
 
-/// <summary>What every refactoring shares: a place as an offset and back, the answer that says why not, and the changed
-/// solution as each file's edits, since a handler may read the server's workspace but never change it.</summary>
 /// <summary>One editor for each document a change edits, made as the change first reaches the document, so each of its
 /// edits there lands in the one editor.</summary>
 internal sealed class DocumentEditors(CancellationToken cancel)
@@ -40,6 +38,8 @@ internal sealed class DocumentEditors(CancellationToken cancel)
     }
 }
 
+/// <summary>What every refactoring shares: a place as an offset and back, the answer that says why not, and the changed
+/// solution as each file's edits, since a handler may read the server's workspace but never change it.</summary>
 internal static class Changes
 {
     /// <summary>A document made or rewritten given the usings its names need, those names shortened by them, and formatted:
@@ -131,6 +131,14 @@ internal static class Changes
         return text.Length == 0 || text[text.Length - 1] == '\n'
             ? document
             : document.WithText(text.WithChanges(new TextChange(new TextSpan(text.Length, 0), "\n")));
+    }
+
+    /// <summary>A document's syntax root and semantic model, with the token at an offset (<see cref="TokenAt"/>).</summary>
+    public static async Task<(SyntaxNode Root, SemanticModel Model, SyntaxToken Token)> TokenAtAsync(Document document, int offset, CancellationToken cancel)
+    {
+        SyntaxNode root = (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
+        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
+        return (root, model, TokenAt(root, offset));
     }
 
     /// <summary>The token at an offset, the name just before it when the caret ends one ("Ord|" in "Ord;").</summary>

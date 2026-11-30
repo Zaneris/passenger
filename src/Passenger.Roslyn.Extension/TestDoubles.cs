@@ -144,9 +144,7 @@ internal static partial class TestDoubles
     /// there as a type or made there; none for anything else, attributes and exceptions among it.</summary>
     public static async Task<INamedTypeSymbol?> TypeNamedAsync(Document document, int offset, CancellationToken cancel)
     {
-        SyntaxNode root = (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
-        SyntaxToken token = Changes.TokenAt(root, offset);
+        (SyntaxNode root, SemanticModel model, SyntaxToken token) = await Changes.TokenAtAsync(document, offset, cancel).ConfigureAwait(false);
         if (!token.IsKind(SyntaxKind.IdentifierToken))
         {
             return null;

@@ -83,9 +83,7 @@ internal static class Signatures
     private static async Task<(IMethodSymbol? Method, Wording? Problem)> FindAsync(Document document, Place at, CancellationToken cancel)
     {
         int offset = await Changes.OffsetAsync(document, at, cancel).ConfigureAwait(false);
-        SyntaxNode root = (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
-        SyntaxToken token = Changes.TokenAt(root, offset);
+        (SyntaxNode root, SemanticModel model, SyntaxToken token) = await Changes.TokenAtAsync(document, offset, cancel).ConfigureAwait(false);
         ISymbol? found = null;
         if (token.Parent is { } parent)
         {

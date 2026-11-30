@@ -40,9 +40,7 @@ internal static class MemberMoves
     public static async Task<MemberPull> LackingAsync(Document document, Place at, CancellationToken cancel)
     {
         int offset = await Changes.OffsetAsync(document, at, cancel).ConfigureAwait(false);
-        SyntaxNode root = (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
-        SyntaxToken token = Changes.TokenAt(root, offset);
+        (SyntaxNode root, SemanticModel model, SyntaxToken token) = await Changes.TokenAtAsync(document, offset, cancel).ConfigureAwait(false);
         SyntaxToken name = token.Parent switch
         {
             MethodDeclarationSyntax method => method.Identifier,
@@ -143,13 +141,9 @@ internal static class MemberMoves
             }
             Remove(sourceEditor, declared);
         }
-        if (needsAbstract && !target.IsAbstract)
+        if (needsAbstract && !target.IsAbstract && await MadeAbstractAsync(solution, declaring, targetEditor, into, cancel).ConfigureAwait(false) is { } made)
         {
-            if (await ConstructedAsync(solution, declaring, cancel).ConfigureAwait(false) is { } made)
-            {
-                return Changes.Refused(made);
-            }
-            targetEditor.ReplaceNode(into, (current, generator) => generator.WithModifiers(current, generator.GetModifiers(current).WithIsAbstract(true)));
+            return Changes.Refused(made);
         }
         Solution changed = await editors.ChangedAsync(sources).ConfigureAwait(false);
         if (target.TypeKind == TypeKind.Interface && await UnimplementedInterfaceAsync(solution, changed, declaring, cancel).ConfigureAwait(false) is { } unimplemented)
@@ -240,13 +234,9 @@ internal static class MemberMoves
                 Remove(sourceEditor, declared);
             }
         }
-        if (needsAbstract && !type.IsAbstract)
+        if (needsAbstract && !type.IsAbstract && await MadeAbstractAsync(solution, type, sourceEditor, from, cancel).ConfigureAwait(false) is { } made)
         {
-            if (await ConstructedAsync(solution, type, cancel).ConfigureAwait(false) is { } made)
-            {
-                return Changes.Refused(made);
-            }
-            sourceEditor.ReplaceNode(from, (current, generator) => generator.WithModifiers(current, generator.GetModifiers(current).WithIsAbstract(true)));
+            return Changes.Refused(made);
         }
         Solution changed = await editors.ChangedAsync([solution.GetDocument(from.SyntaxTree)!]).ConfigureAwait(false);
         return await Changes.BetweenAsync(solution, changed, cancel).ConfigureAwait(false);
@@ -598,6 +588,17 @@ internal static class MemberMoves
         || type.AllInterfaces.SelectMany(i => i.GetMembers(member.Name)).Where(m => SymbolEqualityComparer.Default.Equals(m.OriginalDefinition, member))
             .SelectMany(m => m is IPropertySymbol property ? [property.GetMethod, property.SetMethod] : new ISymbol?[] { m })
             .All(m => m is null || type.FindImplementationForInterfaceMember(m) is not null);
+
+    /// <summary>A type's declaration made abstract for the abstract members it takes; why not where code constructs it.</summary>
+    private static async Task<Wording?> MadeAbstractAsync(Solution solution, INamedTypeSymbol type, DocumentEditor editor, SyntaxNode declaration, CancellationToken cancel)
+    {
+        if (await ConstructedAsync(solution, type, cancel).ConfigureAwait(false) is { } made)
+        {
+            return made;
+        }
+        editor.ReplaceNode(declaration, (current, generator) => generator.WithModifiers(current, generator.GetModifiers(current).WithIsAbstract(true)));
+        return null;
+    }
 
     /// <summary>Why a class made abstract would leave code that makes one failing, naming each member that does, by its
     /// file: an object made of it, or it given as a type argument that must be constructed; null where nothing makes one.</summary>
