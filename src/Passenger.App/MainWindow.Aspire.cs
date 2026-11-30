@@ -652,7 +652,7 @@ public partial class MainWindow
     private ProjectSession? aspireEngineFor;
 
     /// <summary>The engine's problem an Aspire run said last, null while the engine serves.</summary>
-    private string? aspireEngineSaid;
+    private Words? aspireEngineSaid;
 
     /// <summary>The engine followed while the folder's AppHosts run (its events, ended by the engine's stop and started again
     /// as it comes back), each change of its state said as <see cref="ShowAspireEngine"/> says it; let go once none runs, its

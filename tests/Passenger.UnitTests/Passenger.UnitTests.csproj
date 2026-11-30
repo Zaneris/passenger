@@ -243,6 +243,8 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Aspire/DashboardAddress.cs" Link="App/DashboardAddress.cs" />
     <Compile Include="../../src/Passenger.App/Aspire/AppHostPipeline.cs" Link="App/AppHostPipeline.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Aspire/AppHostPipeline.resx" WordsNamespace="Passenger.App.Aspire" />
+    <EmbeddedResource Include="../../src/Passenger.App/Aspire/AppHostPipeline.resx" LogicalName="Passenger.App.Aspire.AppHostPipeline.resources" WordsNamespace="Passenger.App.Aspire" />
     <Compile Include="../../src/Passenger.App/Aspire/DeployLogins.cs" Link="App/DeployLogins.cs" />
     <Compile Include="../../src/Passenger.App/Aspire/TakenPorts.cs" Link="App/TakenPorts.cs" />
   </ItemGroup>

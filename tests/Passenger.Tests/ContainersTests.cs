@@ -578,7 +578,7 @@ public sealed class ContainersTests
             EngineState known = Ui.Await(engine.StateAsync(), "the engine's state, its command missing");
             Assert.False(known.IsReady, $"An engine whose command is missing serves: {known}");
             string? why = window.Actions.WhyNot(AppActions.ContainerPrune, window.Actions.Context())?.Shown;
-            Assert.True(why is not null && why == known.Problem,
+            Assert.True(why is not null && why == known.Problem?.Shown,
                 $"Prune, the engine known not to serve ({known.Problem}), was refused with \"{why}\" rather than the engine's own words");
         }
         finally
@@ -910,11 +910,11 @@ public sealed class ContainersTests
             Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row");
             view.ShowTab(RunWindows.StatsTab);
             Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for");
-            Assert.True(view.Metrics.IsVisible && view.Metrics.Said == ContainersView.Looking("web"),
+            Assert.True(view.Metrics.IsVisible && view.Metrics.Said == ContainersView.Looking("web").Shown,
                 $"While web's program was looked for, its metrics said nothing of it: \"{view.Metrics.Said}\"");
 
             lookups.Dequeue().SetResult(DotnetLookup.Missing(Unreached));
-            Ui.WaitFor(() => view.Metrics.Said == ContainersView.LookingAgain(Unreached), () => $"web's metrics to say why its program was not reached, not \"{view.Metrics.Said}\"");
+            Ui.WaitFor(() => view.Metrics.Said == ContainersView.LookingAgain(Unreached).Shown, () => $"web's metrics to say why its program was not reached, not \"{view.Metrics.Said}\"");
             Assert.True(view.Metrics.IsVisible, "web's metrics said why its program was not reached where nobody sees it");
             Ui.WaitFor(() => lookups.Count == 1, "web's program to be looked for again, nothing else having changed");
             lookups.Dequeue().SetResult(DotnetLookup.Found(1, place));
@@ -1303,8 +1303,8 @@ public sealed class ContainersTests
             Ui.Settle();
             Assert.Equal(Refusals.WslcNoPause.Shown, window.Actions.WhyNot(AppActions.ContainerPause, window.Actions.Context())?.Shown);
             Assert.Null(window.Actions.WhyNot(AppActions.ContainerStop, window.Actions.Context())?.Shown);
-            (string? why, string? endpoint) = Ui.AwaitPumped(window.Session.Tests.ContainerEngine!(CancellationToken.None), "the engine Testcontainers would reach");
-            Assert.True(why == Refusals.WslcNoDockerApi.Shown && endpoint is null, $"Testcontainers was offered WSL Containers: {why}, {endpoint}");
+            (Words? why, string? endpoint) = Ui.AwaitPumped(window.Session.Tests.ContainerEngine!(CancellationToken.None), "the engine Testcontainers would reach");
+            Assert.True(why == Refusals.WslcNoDockerApi && endpoint is null, $"Testcontainers was offered WSL Containers: {why}, {endpoint}");
 
             view.ShowTab("Details");
             Ui.WaitFor(() => view.Details.Details is { } details && details.Id == wslc.Id && details.Ports.Any(port => port.HostPort == "50379"),

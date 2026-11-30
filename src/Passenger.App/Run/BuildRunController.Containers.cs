@@ -151,7 +151,7 @@ public sealed partial class BuildRunController
         }
         if (!state.IsReady)
         {
-            return Said(LaunchWords.CannotRun(chosen.Name, state.Problem ?? string.Empty));
+            return Said(LaunchWords.CannotRun(chosen.Name, state.Problem ?? ContainerWords.EngineDoesNotAnswer(state.EngineName)));
         }
         // A Rerun, or a start of this configuration that takes its run's place, starts again what that run started later.
         IReadOnlyCollection<string> later = session.ContainerRun is { } previous && previous.Name == chosen.Name && (!previous.IsStopped || previous == rerun)

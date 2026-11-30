@@ -640,4 +640,44 @@
     <value>Live console unavailable. Refresh the resource and check its connection.</value>
     <comment>Under a resource's console in the Aspire window, where its stream failed.</comment>
   </data>
+  <data name="StepsNotAsked" xml:space="preserve">
+    <value>its steps cannot be asked for: {problem}</value>
+    <comment>Why an AppHost's deploy steps were not read: the backchannel's socket could not be made, {problem} the system's words; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsSocketTooLong" xml:space="preserve">
+    <value>its steps cannot be asked for: the backchannel's socket is too long, as {why}</value>
+    <comment>Why an AppHost's deploy steps were not read: the socket's path is past what the system takes, {why} how long; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsHostNotStarted" xml:space="preserve">
+    <value>it did not start: {problem}</value>
+    <comment>Why an AppHost's deploy steps were not read: the AppHost did not start, {problem} the system's words; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsNotListed" xml:space="preserve">
+    <value>it does not list its steps over Aspire's backchannel</value>
+    <comment>Why an AppHost's deploy steps were not read: its backchannel offers no list of steps; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsNotWithin" xml:space="preserve">
+    <value>it gave no steps within {while}</value>
+    <comment>Why an AppHost's deploy steps were not read: none came within {while}; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsNotWithinSaying" xml:space="preserve">
+    <value>it gave no steps within {while}: {said}</value>
+    <comment>Why an AppHost's deploy steps were not read: none came within {while}, its last words {said}; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsBackchannelSaid" xml:space="preserve">
+    <value>its backchannel said: {said}</value>
+    <comment>Why an AppHost's deploy steps were not read: its backchannel answered with an error, {said}; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsHostEnded" xml:space="preserve">
+    <value>it ended before it listed its steps</value>
+    <comment>Why an AppHost's deploy steps were not read: it ended first; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsHostEndedSaying" xml:space="preserve">
+    <value>it ended before it listed its steps: {said}</value>
+    <comment>Why an AppHost's deploy steps were not read: it ended first, its last words {said}; a clause after the AppHost's name.</comment>
+  </data>
+  <data name="StepsBackchannelFailed" xml:space="preserve">
+    <value>its backchannel failed: {problem}</value>
+    <comment>Why an AppHost's deploy steps were not read: the backchannel's connection failed, {problem} the system's words; a clause after the AppHost's name.</comment>
+  </data>
 </root>

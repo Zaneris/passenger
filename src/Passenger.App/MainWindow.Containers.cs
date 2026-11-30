@@ -163,7 +163,7 @@ public partial class MainWindow
         }
         if (session.Running.FirstOrDefault(p => p.Kind == RunningKind.Service && p.Services == run && p.Service?.Name == service)?.Service is not { } running)
         {
-            return DotnetLookup.Missing(Refusals.NotRunning(service, run.Name).Shown);
+            return DotnetLookup.Missing(Refusals.NotRunning(service, run.Name));
         }
         ServiceProgram? found;
         try
@@ -172,14 +172,14 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is ServiceUnreachedException || run.Refused(error))
         {
-            return DotnetLookup.Missing($"{service}: {error.Message}");
+            return DotnetLookup.Missing(ContainerWords.ServiceSaid(service, RefusedException.Of(error)));
         }
         if (session.ContainerRun != run || run.IsStopped)
         {
             return null;
         }
         return found is { WhyNot: null, Recorded: { } place } ? DotnetLookup.Found(found.Id, place)
-            : DotnetLookup.Missing((found?.WhyNot is { } why ? Run.LaunchWords.ServiceNoted(service, why) : Refusals.NotRunning(service, run.Name)).Shown);
+            : DotnetLookup.Missing(found?.WhyNot is { } why ? Run.LaunchWords.ServiceNoted(service, why) : Refusals.NotRunning(service, run.Name));
     }
 
     /// <summary>The window's folder opened: when it holds a Compose file or a Dockerfile, the engine is asked once, off the
@@ -215,14 +215,14 @@ public partial class MainWindow
         if (state.Problem is not { } problem)
         {
             bool limited = dockerfile && settings.BuildKitChecks && state.Limit is not null;
-            Bottom.Problems.ShowContainers(limited ? [new Problem(ProblemSeverity.Warning, state.Limit!, null, null, new TextPosition(0, 0), where)] : []);
+            Bottom.Problems.ShowContainers(limited ? [new Problem(ProblemSeverity.Warning, state.Limit!.English, null, null, new TextPosition(0, 0), where) { Worded = state.Limit }] : []);
             if (limited)
             {
                 status.Say(state.Limit!, ProblemSeverity.Warning, StatusPlace.Problems(Dock, Bottom.Problems, ProblemsTab.Containers));
             }
             return;
         }
-        Bottom.Problems.ShowContainers([new Problem(ProblemSeverity.Warning, problem, null, null, new TextPosition(0, 0), where)]);
+        Bottom.Problems.ShowContainers([new Problem(ProblemSeverity.Warning, problem.English, null, null, new TextPosition(0, 0), where) { Worded = problem }]);
         status.Say(problem, ProblemSeverity.Warning, EnginePlace(state));
     }
 
@@ -287,7 +287,7 @@ public partial class MainWindow
                     ShowEngine(state);
                 }
             });
-            return state.IsWslc ? (Refusals.WslcNoDockerApi.Shown, null)
+            return state.IsWslc ? (Refusals.WslcNoDockerApi, null)
                 : state.Status is EngineStatus.Ready or EngineStatus.NoCompose ? (null, state.Endpoint) : (state.Problem, null);
         };
         CheckEngineFor(next.Folder);

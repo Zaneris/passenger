@@ -80,12 +80,12 @@ public sealed record ContainerTelemetry(string OtlpKey, string ApiKey)
 
     /// <summary>Where the run's logs and traces are read once it is up: the dashboard's API port as published on this machine
     /// (<c>compose port</c>), with its key; null, saying why in <c>Why</c>, when it cannot be read from here.</summary>
-    public async Task<(TelemetrySource? Source, string? Why)> ReadAsync(ContainerEngine engine, IReadOnlyList<string> compose, string folder, CancellationToken cancel)
+    public async Task<(TelemetrySource? Source, Words? Why)> ReadAsync(ContainerEngine engine, IReadOnlyList<string> compose, string folder, CancellationToken cancel)
     {
         (int? published, string said) = await engine.PublishedPortAsync(compose, Service, ApiPort, folder, cancel);
         if (published is not { } port)
         {
-            return (null, $"its dashboard's port could not be read ({said})");
+            return (null, ContainerWords.DashboardPortUnread(said));
         }
         if (Elsewhere(await engine.StateAsync(cancel: cancel)) is { } elsewhere)
         {
@@ -96,10 +96,10 @@ public sealed record ContainerTelemetry(string OtlpKey, string ApiKey)
 
     /// <summary>Why a dashboard on this engine cannot be reached from here: an engine on another machine publishes on its own
     /// loopback, which this machine cannot reach; null on this one (<see cref="WebAddress.OnThisMachine"/>).</summary>
-    public static string? Elsewhere(EngineState engine) =>
+    public static Words? Elsewhere(EngineState engine) =>
         engine is { Endpoint: { } endpoint } && Uri.TryCreate(endpoint, UriKind.Absolute, out Uri? machine)
         && machine.Scheme is "tcp" or "ssh" or "http" or "https" && machine.Host.Length > 0 && !WebAddress.OnThisMachine(machine)
-            ? $"its dashboard runs on {endpoint}, whose loopback this machine cannot read" : null;
+            ? ContainerWords.DashboardElsewhere(endpoint) : null;
 
     /// <summary>A port published on this machine's loopback, as an address.</summary>
     public static Uri Loopback(int port) => new(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}"));

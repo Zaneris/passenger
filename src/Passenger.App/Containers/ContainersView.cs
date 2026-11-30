@@ -21,11 +21,11 @@ public sealed record ContainersParts(Func<ContainerEngine> Engine, ActionWork Wo
 
 /// <summary>What a lookup of a .NET service's program in its container came to: its process there and the place Passenger's
 /// tools reach it by (<see cref="Found"/>), or why it was not reached (<see cref="Missing"/>).</summary>
-public sealed record DotnetLookup(int Process, Profiler.ProfilePlace? Place, string? WhyNot)
+public sealed record DotnetLookup(int Process, Profiler.ProfilePlace? Place, Words? WhyNot)
 {
     public static DotnetLookup Found(int process, Profiler.ProfilePlace place) => new(process, place, null);
 
-    public static DotnetLookup Missing(string why) => new(0, null, why);
+    public static DotnetLookup Missing(Words why) => new(0, null, why);
 }
 
 /// <summary>The Containers window: the engine's Compose projects with their services and containers (stopped ones still
@@ -200,7 +200,7 @@ public sealed class ContainersView : DockPanel
     private string? metricsOf;
     private int metricsAsked;
     private bool metricsLooking;
-    private string? metricsMissing;
+    private Words? metricsMissing;
     private TimeSpan metricsWait;
     private CancellationTokenSource? metricsLater;
 
@@ -214,10 +214,10 @@ public sealed class ContainersView : DockPanel
     public string ProgramLookup { get; private set; } = string.Empty;
 
     /// <summary>What a .NET service's metrics say while its program is looked for.</summary>
-    public static string Looking(string service) => $"Looking for {service}'s program in its container…";
+    public static Words Looking(string service) => ContainerWords.LookingForProgram(service);
 
     /// <summary>What a .NET service's metrics say once a lookup found no program, <paramref name="why"/>, until the next.</summary>
-    public static string LookingAgain(string why) => $"{why}; looking again…";
+    public static Words LookingAgain(Words why) => ContainerWords.LookingAgain(why);
 
     /// <summary>The Telemetry tab's logs and traces, a log's trace and a span's logs the window's actions.</summary>
     public TelemetryView Telemetry { get; }
@@ -431,14 +431,14 @@ public sealed class ContainersView : DockPanel
         int read = ++reads;
         ContainerEngine engine = parts.Engine();
         IReadOnlyList<ContainerEngine> others = FollowOthers();
-        (EngineState state, ContainerSnapshot? snapshot, string? problem, IReadOnlyList<ContainerInfo> elsewhere) = await BackgroundWork.Run(async () =>
+        (EngineState state, ContainerSnapshot? snapshot, Words? problem, IReadOnlyList<ContainerInfo> elsewhere) = await BackgroundWork.Run(async () =>
         {
             Task<IReadOnlyList<ContainerInfo>[]> orchestrated = Task.WhenAll(others.Select(OrchestratedOnAsync));
             EngineState state = await engine.StateAsync(again: true);
             IReadOnlyList<ContainerInfo> elsewhere = [.. (await orchestrated).SelectMany(containers => containers)];
             if (state.Status is not (EngineStatus.Ready or EngineStatus.NoCompose))
             {
-                return (state, (ContainerSnapshot?)null, (string?)null, elsewhere);
+                return (state, (ContainerSnapshot?)null, (Words?)null, elsewhere);
             }
             try
             {
@@ -446,7 +446,7 @@ public sealed class ContainersView : DockPanel
             }
             catch (Exception failed) when (failed is ContainerCommandException or TimeoutException or System.Text.Json.JsonException)
             {
-                return (state, null, failed.Message, elsewhere);
+                return (state, null, RefusedException.Of(failed), elsewhere);
             }
         });
         if (read != reads)
@@ -461,7 +461,7 @@ public sealed class ContainersView : DockPanel
             Snapshot = Snapshot with { Containers = [.. Snapshot.Containers.Concat(elsewhere).OrderBy(c => c.Name, StringComparer.Ordinal)] };
         }
         HasRead = true;
-        empty.Say(state.Problem ?? (problem is null ? ContainerWords.EngineHoldsNothing : Words.Verbatim(problem)));
+        empty.Say(state.Problem ?? problem ?? ContainerWords.EngineHoldsNothing);
         Fill();
         if (revealing is { } project && Choose(r => r.Key == project))
         {
@@ -771,7 +771,7 @@ public sealed class ContainersView : DockPanel
             Metered(true);
             if (found.WhyNot is { } why)
             {
-                ProgramLookup = $"not reached: {why}";
+                ProgramLookup = $"not reached: {why.English}";
                 Metrics.Show(null, null, LookingAgain(why));
                 LookLater(project, service);
                 return;

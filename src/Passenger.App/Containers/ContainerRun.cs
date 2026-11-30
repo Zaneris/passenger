@@ -406,7 +406,7 @@ public static class ContainerPlans
         List<string> files = [.. configuration.ComposeFiles.Where(File.Exists)];
         if (files.Count == 0)
         {
-            throw new ContainerCommandException(configuration.ComposeFiles.Count == 0 ? "It names no compose file" : $"{configuration.ComposeFiles[0]} is not there");
+            throw new ContainerCommandException(configuration.ComposeFiles.Count == 0 ? ContainerWords.NamesNoComposeFile : ContainerWords.ComposeFileMissing(configuration.ComposeFiles[0]));
         }
         string runsIn = Path.GetDirectoryName(files[0])!;
         ComposeModel model = await ComposeModel.ReadAsync(engine, Words(files, configuration, runsIn), runsIn, cancel);
@@ -1363,7 +1363,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         }
         if (Plan.Telemetry is { } dashboard)
         {
-            (telemetry, string? why) = await dashboard.ReadAsync(engine, Plan.Compose, Plan.Folder, cancel);
+            (telemetry, Words? why) = await dashboard.ReadAsync(engine, Plan.Compose, Plan.Folder, cancel);
             if (why is not null)
             {
                 Notes.Add(LaunchWords.NoLogsAndTraces(why));

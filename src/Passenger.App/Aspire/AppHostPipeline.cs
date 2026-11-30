@@ -24,7 +24,7 @@ public enum DeployNeeds
 /// without running any step, and one before it refuses as an operation it does not know; its deploy steps those the
 /// <c>deploy</c> step runs after, as Aspire's own words for it say every deploy step is, and what each needs from the steps
 /// it runs. Pure.</summary>
-public static class AppHostPipeline
+public static partial class AppHostPipeline
 {
     /// <summary>The step that writes an AppHost's files (Docker Compose's, Bicep, Helm's charts).</summary>
     public const string Publish = "publish";
@@ -74,14 +74,14 @@ public static class AppHostPipeline
 
     /// <summary>Why an AppHost of an Aspire version is not asked for its steps: one not known, or one before the first
     /// that lists them; null when it is.</summary>
-    public static string? WhyNotListed(string? hostingVersion)
+    public static Words? WhyNotListed(string? hostingVersion)
     {
         if (hostingVersion is null || !Version.TryParse(hostingVersion.Split('-', '+')[0], out Version? version))
         {
-            return "its Aspire version is not known, so its deploy steps are not read";
+            return VersionUnknown;
         }
         return version < FirstListing
-            ? $"its Aspire, {hostingVersion}, lists no deploy steps: Aspire {FirstListing.Major}.{FirstListing.Minor} is the first that does"
+            ? VersionListsNoSteps(hostingVersion, $"{FirstListing.Major}.{FirstListing.Minor}")
             : null;
     }
 

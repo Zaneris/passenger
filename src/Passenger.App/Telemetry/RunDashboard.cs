@@ -104,10 +104,10 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
                 Notes = [.. plan.Notes, TelemetryWords.SendsElsewhere(plan.Name, Plural.Listed(Words.Names(elsewhere)), elsewhere.Count)],
             };
         }
-        (RunDashboard? dashboard, string? why) = await StartAsync(plan.Name, engine, containers, folder, stateFolder, cancel);
+        (RunDashboard? dashboard, Words? why) = await StartAsync(plan.Name, engine, containers, folder, stateFolder, cancel);
         if (dashboard is null)
         {
-            return plan with { Notes = [.. plan.Notes, TelemetryWords.Uncollected(plan.Name, why ?? string.Empty)] };
+            return plan with { Notes = [.. plan.Notes, TelemetryWords.Uncollected(plan.Name, why ?? ContainerWords.EngineNotReady)] };
         }
         string named = Path.GetFileNameWithoutExtension(plan.Project ?? plan.ProgramName);
         OtlpEnvironment told = OtlpEnvironment.Of(dashboard.Grpc!, dashboard.Http!, dashboard.OtlpKey!, named, own)!;
@@ -139,13 +139,13 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
 
     /// <summary>Brings a dashboard up for a run (<paramref name="name"/>) and waits until it answers: the dashboard, or null and
     /// why not (no Linux engine, one on another machine, an image that could not be pulled, ports unread, no answer).</summary>
-    private static async Task<(RunDashboard? Dashboard, string? Why)> StartAsync(string name, ContainerEngine engine, FolderContainers containers, string? folder,
+    private static async Task<(RunDashboard? Dashboard, Words? Why)> StartAsync(string name, ContainerEngine engine, FolderContainers containers, string? folder,
         string stateFolder, CancellationToken cancel)
     {
         EngineState state = await engine.StateAsync(cancel: cancel);
         if (!state.IsReady)
         {
-            return (null, state.Problem ?? "the container engine is not ready");
+            return (null, state.Problem ?? ContainerWords.EngineNotReady);
         }
         if (ContainerTelemetry.Elsewhere(state) is { } elsewhere)
         {
@@ -171,7 +171,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         }
         catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
         {
-            return (null, $"its dashboard's compose file could not be written: {unwritten.Message}");
+            return (null, TelemetryWords.DashboardComposeUnwritten(unwritten.Message));
         }
         RunDashboard dashboard = new(name, project, ["compose", "-p", project, "-f", file, "--project-directory", runsIn], engine, containers, folder)
         {
@@ -183,7 +183,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
             ChildResult up = await engine.RunAsync([.. dashboard.Compose, "up", "--detach", "--wait", "--", ContainerTelemetry.Service], TimeSpan.FromMinutes(10), cancel, runsIn);
             if (!up.Succeeded)
             {
-                return await dashboard.GoneAsync($"its dashboard did not come up: {ContainerEngine.Said(up, runsIn)}");
+                return await dashboard.GoneAsync(TelemetryWords.DashboardDidNotComeUp(ContainerEngine.Said(up, runsIn)));
             }
             int[] targets = [ContainerTelemetry.ApiPort, ContainerTelemetry.OtlpPort, ContainerTelemetry.OtlpHttpPort];
             int?[] ports = new int?[targets.Length];
@@ -195,7 +195,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
             }
             if (ports is not [{ } api, { } grpc, { } http])
             {
-                return await dashboard.GoneAsync($"its dashboard's ports could not be read ({said})");
+                return await dashboard.GoneAsync(TelemetryWords.DashboardPortsUnread(said));
             }
             dashboard.source = new TelemetrySource(ContainerTelemetry.Loopback(api), keys.ApiKey);
             dashboard.Grpc = ContainerTelemetry.Loopback(grpc).ToString().TrimEnd('/');
@@ -213,7 +213,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
                 {
                     if (Stopwatch.GetElapsedTime(began) > AnswerLimit)
                     {
-                        return await dashboard.GoneAsync(dashboard.source.Unread(unanswered).English);
+                        return await dashboard.GoneAsync(dashboard.source.Unread(unanswered));
                     }
                 }
                 await Task.Delay(TimeSpan.FromMilliseconds(250), cancel);
@@ -226,12 +226,12 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return await dashboard.GoneAsync($"its dashboard did not come up: {failed.Message}");
+            return await dashboard.GoneAsync(TelemetryWords.DashboardDidNotComeUp(failed.Message));
         }
     }
 
     /// <summary>A dashboard that did not come up as it should, taken down: null, and why.</summary>
-    private async Task<(RunDashboard? Dashboard, string? Why)> GoneAsync(string why)
+    private async Task<(RunDashboard? Dashboard, Words? Why)> GoneAsync(Words why)
     {
         await StopAsync();
         return (null, why);

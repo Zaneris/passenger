@@ -23,7 +23,7 @@ public sealed partial class PassengerTools
     {
         AgentCall.Say("Asking the container engine");
         (EngineState state, ContainerSnapshot snapshot) = await EngineHoldsAsync(again: true, cancel);
-        return new ContainersInfo(state.EngineName, state.Status.ToString(), state.Problem, state.Context, state.ServerVersion, state.ComposeVersion,
+        return new ContainersInfo(state.EngineName, state.Status.ToString(), state.Problem?.English, state.Context, state.ServerVersion, state.ComposeVersion,
             [.. snapshot.Projects.Select(p => new ComposeInfo(p.Name, p.Status, [.. p.Services.Select(s => s.Service)]))],
             [.. snapshot.AllContainers.Select(c => new ContainerSummary(c.Name, c.Id, c.Image, c.State, c.Health, c.Project, c.Service, [.. c.Ports.Select(p => p.ToString())],
                 c.IsTestcontainers ? true : null))]);
@@ -113,7 +113,7 @@ public sealed partial class PassengerTools
         (EngineState state, ContainerSnapshot snapshot) = await EngineHoldsAsync(again: false, cancel, containersOnly: true);
         if (state.Problem is { } problem && state.Status is not EngineStatus.NoCompose)
         {
-            throw new InvalidOperationException(problem);
+            throw new InvalidOperationException(problem.English);
         }
         return ContainerRow.Named(snapshot, name) ?? throw new ArgumentException($"No container, Compose project or project/service is named {name}: containers lists them");
     }

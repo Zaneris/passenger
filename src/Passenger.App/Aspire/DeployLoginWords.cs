@@ -17,7 +17,7 @@ public static class DeployLoginWords
             DeployLack.AzureLogin => AspireWords.NeedsAzureLogin(named, steps.Count, missing.Detail),
             DeployLack.Helm => AspireWords.NeedsHelm(named, steps.Count),
             DeployLack.KubernetesContext => AspireWords.NeedsKubernetesContext(named, steps.Count, Plural.Listed(Words.Names(missing.Detail.Split('\n')))),
-            _ => AspireWords.NeedsEngine(named, steps.Count, missing.Detail),
+            _ => AspireWords.NeedsEngine(named, steps.Count, missing.Problem ?? missing.Detail),
         };
     }
 }

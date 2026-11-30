@@ -120,7 +120,7 @@ public sealed partial class BuildRunController
                 EngineState state = await engine.StateAsync(cancel: work.Stopping);
                 if (state.IsWslc || !state.IsReady)
                 {
-                    return (null, BuildWords.NotIntoEngine(request.Shown, state.IsWslc ? Refusals.WslcNoImageLoad : state.Problem ?? string.Empty));
+                    return (null, BuildWords.NotIntoEngine(request.Shown, state.IsWslc ? Refusals.WslcNoImageLoad : state.Problem ?? ContainerWords.EngineDoesNotAnswer(state.EngineName)));
                 }
                 request = request with { LocalRegistry = state.LocalRegistry };
             }
@@ -149,11 +149,11 @@ public sealed partial class BuildRunController
         if (request.Needs != Aspire.DeployNeeds.None)
         {
             work.Say(BuildWords.LookingForNeeds(request.Step));
-            string? engineProblem;
+            Words? engineProblem;
             try
             {
                 engineProblem = request.Needs.HasFlag(Aspire.DeployNeeds.ContainerEngine) && await session.Containers.Engine.StateAsync(cancel: work.Stopping) is { IsReady: false } state
-                    ? state.Problem ?? $"{state.EngineName} does not answer"
+                    ? state.Problem ?? ContainerWords.EngineDoesNotAnswer(state.EngineName)
                     : null;
             }
             catch (OperationCanceledException) when (work.IsStopped)

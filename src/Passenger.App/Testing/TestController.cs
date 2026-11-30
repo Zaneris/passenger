@@ -188,7 +188,7 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>Asks the container engine before a run of a project that references Testcontainers: why it cannot serve
     /// (not running, no CLI), or the <see cref="EngineVariables.DockerHost"/> of its current context, for a test host that has none set.</summary>
-    public Func<CancellationToken, Task<(string? Problem, string? DockerHost)>>? ContainerEngine { get; set; }
+    public Func<CancellationToken, Task<(Words? Problem, string? DockerHost)>>? ContainerEngine { get; set; }
 
     /// <summary>Asks before a run of a Godot project's tests what its test hosts are given and how its Godot starts
     /// (<see cref="GodotTestRuns.Variables"/>), on a worker.</summary>
@@ -417,10 +417,10 @@ public sealed class TestController : IAsyncDisposable
             {
                 // Testcontainers' own words for a missing engine are a page per test; the engine's state says it once.
                 working?.Say(TestingWords.CheckingEngine);
-                (string? engineProblem, dockerHost) = await engine(stop.Token);
+                (Words? engineProblem, dockerHost) = await engine(stop.Token);
                 if (engineProblem is not null)
                 {
-                    Words said = Counted(TestingWords.EngineProblem(Words.Verbatim(engineProblem)));
+                    Words said = Counted(TestingWords.EngineProblem(engineProblem));
                     Summary = said;
                     Message?.Invoke(this, said);
                     return Came(said);

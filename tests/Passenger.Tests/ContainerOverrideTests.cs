@@ -193,7 +193,7 @@ public sealed class ContainerOverrideTests : IDisposable
         }
         foreach (string there in (string[])["tcp://10.0.0.5:2375", "ssh://me@build.example.com", "tcp://localhost.example.com:2375"])
         {
-            Assert.True(ContainerTelemetry.Elsewhere(engine with { Endpoint = there }) is { } said && said.Contains(there, StringComparison.Ordinal),
+            Assert.True(ContainerTelemetry.Elsewhere(engine with { Endpoint = there }) is { } said && said.English.Contains(there, StringComparison.Ordinal),
                 $"An engine at {there} was taken for this machine's, so its run's dashboard would be looked for on this machine's loopback");
         }
     }

@@ -66,8 +66,8 @@ public sealed class EngineChecksTests
             EngineState engine = Ui.AwaitPumped(Waiting.Apart(() => ContainerEngine.Shared.StateAsync()), "the container engine's state");
             if (engine.IsPodman)
             {
-                Ui.WaitFor(() => window.Status == engine.Limit, $"the status bar to say Podman has no BuildKit, not \"{window.Status}\"");
-                Assert.Contains(window.BottomPanel.Problems.ContainerProblems, p => p.Message == engine.Limit);
+                Ui.WaitFor(() => window.Status == engine.Limit?.Shown, $"the status bar to say Podman has no BuildKit, not \"{window.Status}\"");
+                Assert.Contains(window.BottomPanel.Problems.ContainerProblems, p => p.Message == engine.Limit?.English);
                 Assert.DoesNotContain(document.Markers, m => m.Message.StartsWith("BuildKit:", StringComparison.Ordinal));
                 return;
             }

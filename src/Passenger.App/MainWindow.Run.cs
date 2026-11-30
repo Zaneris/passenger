@@ -457,7 +457,7 @@ public partial class MainWindow
         {
             EngineState state = await engine.StateAsync(cancel: cancel);
             return state.IsReady ? await ContainerPlans.ServicesAsync(configuration, projects, engine, cancel)
-                : throw new ContainerCommandException(state.Problem ?? "the container engine is not ready");
+                : throw new ContainerCommandException(state.Problem ?? ContainerWords.EngineNotReady);
         };
 
     /// <summary>Runs the chosen configuration as Run does: null once it runs (<see cref="RunEnd"/> is its end), else why it

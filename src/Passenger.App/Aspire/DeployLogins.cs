@@ -19,11 +19,11 @@ public static partial class DeployLogins
 
     /// <summary>What a step of these needs is missing here, the engine's problem given where it does not answer; null when
     /// each login it needs is here.</summary>
-    public static DeployMissing? Missing(DeployNeeds needs, string? engineProblem)
+    public static DeployMissing? Missing(DeployNeeds needs, Words? engineProblem)
     {
         DeployMissing? why = needs.HasFlag(DeployNeeds.AzureLogin) ? AzureWhyNot() : null;
         why ??= needs.HasFlag(DeployNeeds.KubernetesContext) ? KubernetesWhyNot() : null;
-        return why ?? (needs.HasFlag(DeployNeeds.ContainerEngine) && engineProblem is not null ? new DeployMissing(DeployLack.ContainerEngine, engineProblem) : null);
+        return why ?? (needs.HasFlag(DeployNeeds.ContainerEngine) && engineProblem is not null ? new DeployMissing(DeployLack.ContainerEngine) { Problem = engineProblem } : null);
     }
 
     /// <summary>Why the Azure CLI's login is not here: no az on PATH, or a profile that lists no account; null when it is.</summary>
@@ -144,4 +144,8 @@ public enum DeployLack
 
 /// <summary>What a deploy step lacks here and what was found instead, as the window says it: the Azure CLI's profile that
 /// lists no account, kubectl's files that set no context (one a line, as shown), or the engine's problem.</summary>
-public sealed record DeployMissing(DeployLack Lack, string Detail = "");
+public sealed record DeployMissing(DeployLack Lack, string Detail = "")
+{
+    /// <summary>What the container engine said of itself, where it is the engine that is missing.</summary>
+    public Words? Problem { get; init; }
+}

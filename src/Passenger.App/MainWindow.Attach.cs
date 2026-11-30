@@ -126,7 +126,7 @@ public partial class MainWindow
             catch (Exception failed) when (failed is ContainerToolsException or ContainerCommandException or FileNotFoundException or OperationCanceledException or TimeoutException
                 or System.Text.Json.JsonException)
             {
-                return failed is OperationCanceledException ? DebuggingWords.AttachingStopped(name) : DebuggingWords.CouldNotAttach(name, failed.Message);
+                return failed is OperationCanceledException ? DebuggingWords.AttachingStopped(name) : DebuggingWords.CouldNotAttach(name, RefusedException.Of(failed));
             }
             if (target.WhyNot is { } blocked)
             {

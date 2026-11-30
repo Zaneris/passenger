@@ -140,4 +140,16 @@
     <value>{name} keeps its own {variables}, as its environment sets</value>
     <comment>A run's note: the program keeps its own OpenTelemetry variables.</comment>
   </data>
+  <data name="DashboardComposeUnwritten" xml:space="preserve">
+    <value>its dashboard's compose file could not be written: {problem}</value>
+    <comment>Why a run's logs and traces are not collected: the dashboard's compose file could not be written, {problem} the system's words; a clause after the run's name.</comment>
+  </data>
+  <data name="DashboardDidNotComeUp" xml:space="preserve">
+    <value>its dashboard did not come up: {said}</value>
+    <comment>Why a run's logs and traces are not collected: its dashboard's container did not start, {said} what the engine said; a clause after the run's name.</comment>
+  </data>
+  <data name="DashboardPortsUnread" xml:space="preserve">
+    <value>its dashboard's ports could not be read ({said})</value>
+    <comment>Why a run's logs and traces are not collected: docker compose port failed, {said} what it said; a clause after the run's name.</comment>
+  </data>
 </root>
