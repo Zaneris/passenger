@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Profiler;
 
 /// <summary>A type on the heap: how many objects of it live, the bytes they take themselves (shallow), and the bytes
@@ -75,7 +77,7 @@ public sealed class MemorySnapshot
 
     /// <summary>What it lacks beside a snapshot read from a dump, and why it was read otherwise (<see cref="GcHeapDump"/>);
     /// null for one read from a dump.</summary>
-    public string? Lacks { get; init; }
+    public Words? Lacks { get; init; }
 
     /// <summary>Its heap's objects, or null once let go of.</summary>
     internal HeapGraph? Graph

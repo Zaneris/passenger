@@ -296,4 +296,8 @@
     <value>this window writes no files</value>
     <comment>Why an AppHost's publish's files were not written: the build runs in no window that writes files (after FilesUnwritten's colon).</comment>
   </data>
+  <data name="WroteFile" xml:space="preserve">
+    <value>Wrote {path}</value>
+    <comment>A line of the Build window's console for each file an AppHost's publish wrote: its path, a link to the file.</comment>
+  </data>
 </root>

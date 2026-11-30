@@ -44,7 +44,7 @@ internal sealed class HeapHistory : IAsyncDisposable
 
     /// <summary>How Passenger writes the program's dump itself (<see cref="DumpTool.Find"/>), or why it cannot, found with
     /// the first snapshot.</summary>
-    private (string? Tool, string? WhyNot)? dumpTool;
+    private (string? Tool, Words? WhyNot)? dumpTool;
 
     /// <summary>The snapshots of process <paramref name="processId"/>, each stage told to <paramref name="staged"/> as it begins.</summary>
     public HeapHistory(int processId, Action<string>? staged = null)
@@ -71,12 +71,11 @@ internal sealed class HeapHistory : IAsyncDisposable
             // Neither Passenger's createdump nor the runtime's own can read such a program: its runtime walks its heap itself.
             if (DotnetProcesses.WhyUnreadable(processId) is { } unreadable)
             {
-                return await HeapDumpAsync($"{GcHeapDump.Lacks}: {unreadable}", clock, cancel);
+                return await HeapDumpAsync(ProfilerWords.HeapDumpLacksBecause(GcHeapDump.Lacks, unreadable), clock, cancel);
             }
-            if (dumpTool is (_, string why) && !intoOutput)
+            if (dumpTool is (_, Words why) && !intoOutput)
             {
-                throw new DumpIntoOutputException($"Only the program's runtime can write its memory snapshot, as {why}, and it writes "
-                    + "createdump's progress into the program's output, which a program speaking over its output (a language or MCP server) takes for its own");
+                throw new DumpIntoOutputException(why);
             }
             await ListenAsync(cancel);
             lock (gate)
@@ -138,7 +137,7 @@ internal sealed class HeapHistory : IAsyncDisposable
 
     /// <summary>The snapshot read from the runtime's own GC heap dump (<see cref="GcHeapDump"/>), saying what it lacks: its
     /// objects are where the collection that walked them left them, so the collections up to that one come before it.</summary>
-    private async Task<MemorySnapshot> HeapDumpAsync(string lacks, System.Diagnostics.Stopwatch clock, CancellationToken cancel)
+    private async Task<MemorySnapshot> HeapDumpAsync(Words lacks, System.Diagnostics.Stopwatch clock, CancellationToken cancel)
     {
         await ListenAsync(cancel);
         lock (gate)
@@ -272,7 +271,7 @@ internal sealed class HeapHistory : IAsyncDisposable
     /// <summary>Places a snapshot among the collections held while it was taken, as many as came before it
     /// (<paramref name="before"/>): earlier snapshots are carried up to it and matched with it, then this one is followed
     /// too, through the collections after. With no placing (the collection never heard), its objects are not followed.</summary>
-    private MemorySnapshot Place(HeapGraph graph, Func<List<GcRecord>, int>? before, TimeSpan took, string phases, string? lacks = null)
+    private MemorySnapshot Place(HeapGraph graph, Func<List<GcRecord>, int>? before, TimeSpan took, string phases, Words? lacks = null)
     {
         lock (gate)
         {

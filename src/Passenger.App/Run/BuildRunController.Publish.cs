@@ -293,9 +293,10 @@ public sealed partial class BuildRunController
         {
             foreach (string path in landed.Written)
             {
-                string line = $"Wrote {path}";
+                // A console's line stays as written, in the language of the moment, its path linked wherever the words put it.
+                string line = BuildWords.WroteFile(Words.Verbatim(path)).Shown;
                 parts.Views.Build.Append($"{line}\n");
-                parts.Views.Build.Links.Claim(line, line.Length - path.Length, path.Length, new FileLink(path, new TextPosition(0, 0)));
+                parts.Views.Build.Links.Claim(line, Math.Max(0, line.IndexOf(path, StringComparison.Ordinal)), path.Length, new FileLink(path, new TextPosition(0, 0)));
             }
             session.Publishing.PublishedTo(publish.Project, folder);
             Words files = Plural.Listed(Words.Names(landed.Written.Select(path => Path.GetRelativePath(folder, path))));

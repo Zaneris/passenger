@@ -71,7 +71,7 @@ public partial class MainWindow
     /// behind the match gone to.</summary>
     private void KeepMatches(string text, FilesFound found, bool withKeys)
     {
-        Find.ShowMatches(WindowWords.OccurrencesOf(text).Shown, [.. found.Matches.Select(m => new ToolWindows.Usage(m.Path, m.Line, m.Column, m.Length, m.LineText, Passenger.Languages.CSharp.UsageKind.Other, ProjectNameOf(m.Path)))]);
+        Find.ShowMatches(WindowWords.OccurrencesOf(text), [.. found.Matches.Select(m => new ToolWindows.Usage(m.Path, m.Line, m.Column, m.Length, m.LineText, Passenger.Languages.CSharp.UsageKind.Other, ProjectNameOf(m.Path)))]);
         if (withKeys)
         {
             Dock.Activate(ToolWindowIds.Find);

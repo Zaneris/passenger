@@ -411,11 +411,11 @@ public sealed class FindView : DockPanel
     /// <summary>The visible rows of the search shown.</summary>
     public IReadOnlyList<FindRow> Rows => rows;
 
-    /// <summary>The searches kept, by their tabs' titles, the latest last.</summary>
-    public IReadOnlyList<string> Searches => [.. searches.Select(s => s.Title)];
+    /// <summary>The searches kept, by their tabs' titles in English, the latest last.</summary>
+    public IReadOnlyList<string> Searches => [.. searches.Select(s => s.Title.English)];
 
-    /// <summary>The search shown, by its title.</summary>
-    public string? Shown => current?.Title;
+    /// <summary>The search shown, by its title in English.</summary>
+    public string? Shown => current?.Title.English;
 
     /// <summary>The usages or matches of the search shown, the side shown alone where one is, in the order its rows list
     /// them: Vim mode's quickfix list.</summary>
@@ -463,7 +463,7 @@ public sealed class FindView : DockPanel
     }
 
     /// <summary>What the search shown went without, as it says above its usages; null when it went without nothing.</summary>
-    public string? Without => current?.Without;
+    public Words? Without => current?.Without;
 
     /// <summary>The code beside the tree: the chosen usage's file, scrolled to it.</summary>
     public CodeEditor Preview => preview;
@@ -482,7 +482,7 @@ public sealed class FindView : DockPanel
     /// <summary>A new search's usages in a tab of their own, every group open and the first usage chosen, with what the
     /// search went without above them (<paramref name="without"/>), when it went without anything. Those in generated
     /// code are grouped alike under <see cref="GeneratedGroup"/>, after the rest.</summary>
-    public void Show(string title, IReadOnlyList<Usage> usages, string? without = null)
+    public void Show(Words title, IReadOnlyList<Usage> usages, Words? without = null)
     {
         List<Usage> yours = [.. usages.Where(u => !u.Generated)];
         List<Usage> generated = [.. usages.Where(u => u.Generated)];
@@ -491,7 +491,7 @@ public sealed class FindView : DockPanel
     }
 
     /// <summary>A text search's matches in a tab of their own, grouped by project, then file, the first chosen.</summary>
-    public void ShowMatches(string title, IReadOnlyList<Usage> matches) =>
+    public void ShowMatches(Words title, IReadOnlyList<Usage> matches) =>
         Keep(new Search(title, Projects(matches, 0, ToolWindowWords.MatchesCounted), matches.Count, null, 0, null));
 
     /// <summary>A new search in a tab of its own, shown, its usages following their open files; the oldest goes past the
@@ -532,10 +532,10 @@ public sealed class FindView : DockPanel
                 new FindRow(Words.Verbatim(Path.GetFileName(file.Key)), counted(file.Count()), depth + 1, null, [.. file.OrderBy(u => u.Line).ThenBy(u => u.Column).Select(u =>
                     new FindRow(Words.Verbatim(u.LineText.Trim()), Words.Verbatim((u.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)), depth + 2, u, []))]))]))];
 
-    /// <summary>Shows a kept search again, as a click on its tab does.</summary>
+    /// <summary>Shows a kept search again, as a click on its tab does, by its title in English.</summary>
     public void ShowSearch(string title)
     {
-        if (searches.FirstOrDefault(s => s.Title == title) is { } search)
+        if (searches.FirstOrDefault(s => s.Title.English == title) is { } search)
         {
             ShowSearch(search);
         }
@@ -743,7 +743,7 @@ public sealed class FindView : DockPanel
 
     /// <summary>A search: its usages in the person's own code grouped, and those in generated code under one group of their
     /// own where it has any, with how many each side has.</summary>
-    private sealed record Search(string Title, IReadOnlyList<FindRow> Yours, int YoursCount, FindRow? Generated, int GeneratedCount, string? Without)
+    private sealed record Search(Words Title, IReadOnlyList<FindRow> Yours, int YoursCount, FindRow? Generated, int GeneratedCount, Words? Without)
     {
         /// <summary>Every group at the top, whether shown or not.</summary>
         public IReadOnlyList<FindRow> Roots => Generated is { } made ? [.. Yours, made] : Yours;

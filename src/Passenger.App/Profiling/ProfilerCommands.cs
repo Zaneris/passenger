@@ -1179,7 +1179,7 @@ public sealed class ProfilerCommands
             }
             catch (DumpIntoOutputException only) when (!run.HasExited)
             {
-                if (ask && !await parts.Confirm(ProfilingWords.GetMemorySnapshot, ProfilingWords.TakeIntoOutputAsked(only.Message), ProfilingWords.TakeSnapshotAnswer))
+                if (ask && !await parts.Confirm(ProfilingWords.GetMemorySnapshot, ProfilingWords.TakeIntoOutputAsked(only.Why), ProfilingWords.TakeSnapshotAnswer))
                 {
                     Words declined = ProfilingWords.HeapDeclined(name);
                     parts.Say(declined);
@@ -1195,7 +1195,7 @@ public sealed class ProfilerCommands
                 : ProfilingWords.HeapTakenFromDump(heap.Name, name, heap.Objects, Sizes.Said(heap.Bytes));
             parts.Say(taken);
             work.Tell(true, taken);
-            return (heap, note ?? heap.Lacks);
+            return (heap, note ?? heap.Lacks?.English);
         }
         catch (Exception error) when (error is HeapUnreadableException or ProfilingException or OperationCanceledException || DiagnosticsFailures.Of(error))
         {

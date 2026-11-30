@@ -316,17 +316,17 @@ public sealed class StatusBar
         }
         shownMode = now;
         vimMode.IsVisible = now.Mode is not null;
-        string words = now.Mode switch
+        Words words = now.Mode switch
         {
-            VimMode.Normal => "NORMAL",
-            VimMode.Insert => "INSERT",
-            VimMode.Visual => "VISUAL",
-            VimMode.VisualLine => "VISUAL LINE",
-            VimMode.VisualBlock => "VISUAL BLOCK",
-            VimMode.Replace => "REPLACE",
-            _ => string.Empty,
+            VimMode.Normal => WindowWords.VimNormal,
+            VimMode.Insert => WindowWords.VimInsert,
+            VimMode.Visual => WindowWords.VimVisual,
+            VimMode.VisualLine => WindowWords.VimVisualLine,
+            VimMode.VisualBlock => WindowWords.VimVisualBlock,
+            VimMode.Replace => WindowWords.VimReplace,
+            _ => Words.Verbatim(string.Empty),
         };
-        vimMode.Text = now.Pending.Length > 0 ? $"{words} {now.Pending}" : words;
+        ShownWords.Set(vimMode, TextBlock.TextProperty, now.Pending.Length > 0 ? WindowWords.VimModeTyping(words, Words.Verbatim(now.Pending)) : words);
     }
 
     /// <summary>Vim mode's command line in the editor shown in the place of what the status bar says, what it said put back

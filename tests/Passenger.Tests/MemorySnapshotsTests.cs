@@ -464,7 +464,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         long size = long.Parse(System.Text.RegularExpressions.Regex.Match(Console(window), @"size (\d+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
 
         MemorySnapshot heap = Snapshot(window, 1);
-        Assert.True(heap.Lacks?.StartsWith("Read from the runtime's own GC heap dump", StringComparison.Ordinal) == true, $"The snapshot does not say it came from the heap dump: {heap.Lacks}");
+        Assert.True(heap.Lacks?.English.StartsWith("Read from the runtime's own GC heap dump", StringComparison.Ordinal) == true, $"The snapshot does not say it came from the heap dump: {heap.Lacks}");
         Assert.Contains("read from its runtime's GC heap dump", window.Status, StringComparison.Ordinal);
         MemoryView memory = window.ProfilerView.MemoryPage;
         HeapType hoarded = Assert.Single(memory.TypeRows, t => t.Name == "Hoarded");

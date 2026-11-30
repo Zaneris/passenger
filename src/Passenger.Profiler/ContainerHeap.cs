@@ -90,7 +90,7 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
             }
             if (answer.Kind == HeapWire.IntoOutput)
             {
-                throw new DumpIntoOutputException(Encoding.UTF8.GetString(answer.Body));
+                throw new DumpIntoOutputException(Words.Verbatim(Encoding.UTF8.GetString(answer.Body)));
             }
             if (answer.Kind == HeapWire.Failure)
             {

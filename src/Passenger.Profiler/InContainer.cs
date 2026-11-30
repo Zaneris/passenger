@@ -170,7 +170,7 @@ public static class InContainer
             }
             catch (DumpIntoOutputException only)
             {
-                HeapWire.WriteIntoOutput(output, only.Message);
+                HeapWire.WriteIntoOutput(output, only.Reason.English);
             }
             catch (Exception error) when (error is HeapUnreadableException or ProfilingException || DiagnosticsFailures.Of(error))
             {

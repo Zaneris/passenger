@@ -36,4 +36,28 @@
     <value>Asked {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once</value>
     <comment>What an answer says of a live session's start that asked a program's runtime again.</comment>
   </data>
+  <data name="DumpTraceScoped" xml:space="preserve">
+    <value>this system lets a program be read only by those that started it (ptrace_scope)</value>
+    <comment>Why Passenger cannot write a program's memory dump itself, as a clause after 'as' (ptrace_scope is Linux's setting's name).</comment>
+  </data>
+  <data name="DumpRuntimeUnfound" xml:space="preserve">
+    <value>the program's runtime was not found among what it has loaded</value>
+    <comment>Why Passenger cannot write a program's memory dump itself, as a clause after 'as'.</comment>
+  </data>
+  <data name="DumpNoCreatedump" xml:space="preserve">
+    <value>its runtime has no createdump beside it, in {folder}</value>
+    <comment>Why Passenger cannot write a program's memory dump itself, as a clause after 'as': the runtime's folder (createdump is .NET's dump writer's name).</comment>
+  </data>
+  <data name="OnlyRuntimeDumps" xml:space="preserve">
+    <value>Only the program's runtime can write its memory snapshot, as {why}, and it writes createdump's progress into the program's output, which a program speaking over its output (a language or MCP server) takes for its own</value>
+    <comment>Said before a memory snapshot only the program's runtime can write, into the program's own output: why, as a clause.</comment>
+  </data>
+  <data name="HeapDumpLacks" xml:space="preserve">
+    <value>Read from the runtime's own GC heap dump, which tells each object's type, size and references but names no field or element holding one, shows no field's value or string's text, and names a static field's root without the type declaring it and a local variable's without its method</value>
+    <comment>Under a memory snapshot read from the runtime's own GC heap dump: what it lacks beside one read from a full dump.</comment>
+  </data>
+  <data name="HeapDumpLacksBecause" xml:space="preserve">
+    <value>{lacks}: {why}</value>
+    <comment>Under a memory snapshot read from the runtime's own GC heap dump: what it lacks, then why it was read so.</comment>
+  </data>
 </root>

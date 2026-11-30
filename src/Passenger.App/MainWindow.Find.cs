@@ -225,7 +225,7 @@ public partial class MainWindow
     /// <summary>Usages in a tab of the Find window, which takes the keys where the person still waits for them.</summary>
     private void ShowInFind(Words title, IReadOnlyList<Usage> usages, Words? note)
     {
-        Find.Show(title.Shown, usages, note?.Shown);
+        Find.Show(title, usages, note);
         ShowToolWindow(ToolWindowIds.Find);
         // The usages take the keys where the person still waits for them, once a window just shown has laid out rows to take them.
         if (usagesAsked?.Stands(popups) == true)

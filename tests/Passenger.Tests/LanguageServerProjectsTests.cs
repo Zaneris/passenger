@@ -327,7 +327,7 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         string[] usages = [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => $"{Path.GetFileName(r.Usage!.Path)}: {r.Label}")];
         Assert.True(usages.Length > 0, $"Find Usages on Lib's method, while App's build was held with a new file in it, did not answer: {window.Status}");
         Assert.DoesNotContain(usages, u => u.StartsWith("Caller.cs", StringComparison.Ordinal));
-        Assert.True(window.Find.Without?.Contains("Caller.cs", StringComparison.Ordinal) == true,
+        Assert.True(window.Find.Without?.Shown.Contains("Caller.cs", StringComparison.Ordinal) == true,
             $"The Find window did not say its usages went without App's new caller, so the method reads as used less than it is: {window.Find.Without} [{string.Join("; ", usages)}]");
         Assert.Contains("without Caller.cs", window.Status, StringComparison.Ordinal);
 

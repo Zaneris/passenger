@@ -24,9 +24,7 @@ internal static class GcHeapDump
     private static readonly TimeSpan Limit = TimeSpan.FromMinutes(5);
 
     /// <summary>What such a snapshot lacks beside one read from a dump, in words for the person and for an agent.</summary>
-    public const string Lacks = "Read from the runtime's own GC heap dump, which tells each object's type, size and references but names no field or "
-        + "element holding one, shows no field's value or string's text, and names a static field's root without the type declaring it and a "
-        + "local variable's without its method";
+    public static Words Lacks => ProfilerWords.HeapDumpLacks;
 
     /// <summary>The heap as the runtime's heap dump tells it, and the number of the collection that walked it, whose moves
     /// its objects' addresses are after; with how long the dump took.</summary>

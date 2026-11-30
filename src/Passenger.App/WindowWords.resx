@@ -1985,4 +1985,32 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>No container engine's docker command is installed here</value>
     <comment>Why New Project offers no container set-up: no container engine's command is installed.</comment>
   </data>
+  <data name="VimNormal" xml:space="preserve">
+    <value>NORMAL</value>
+    <comment>Vim mode's mode in the status bar, as Vim names it: Normal mode. Written in capitals, as Vim writes its modes.</comment>
+  </data>
+  <data name="VimInsert" xml:space="preserve">
+    <value>INSERT</value>
+    <comment>Vim mode's mode in the status bar, as Vim names it (-- INSERT -- in Vim): Insert mode.</comment>
+  </data>
+  <data name="VimVisual" xml:space="preserve">
+    <value>VISUAL</value>
+    <comment>Vim mode's mode in the status bar, as Vim names it (-- VISUAL -- in Vim): Visual mode, characters chosen.</comment>
+  </data>
+  <data name="VimVisualLine" xml:space="preserve">
+    <value>VISUAL LINE</value>
+    <comment>Vim mode's mode in the status bar, as Vim names it (-- VISUAL LINE -- in Vim): Visual mode, whole lines chosen.</comment>
+  </data>
+  <data name="VimVisualBlock" xml:space="preserve">
+    <value>VISUAL BLOCK</value>
+    <comment>Vim mode's mode in the status bar, as Vim names it (-- VISUAL BLOCK -- in Vim): Visual mode, a block chosen.</comment>
+  </data>
+  <data name="VimReplace" xml:space="preserve">
+    <value>REPLACE</value>
+    <comment>Vim mode's mode in the status bar, as Vim names it (-- REPLACE -- in Vim): Replace mode.</comment>
+  </data>
+  <data name="VimModeTyping" xml:space="preserve">
+    <value>{mode} {keys}</value>
+    <comment>Vim mode's mode in the status bar with the keys of a command typed so far (NORMAL 2d).</comment>
+  </data>
 </root>
