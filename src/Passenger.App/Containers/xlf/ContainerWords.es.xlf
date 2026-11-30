@@ -4,1121 +4,1121 @@
     <body>
       <trans-unit id="NoContainerChosen">
         <source>No container is chosen in the Containers window</source>
-        <target state="new">No container is chosen in the Containers window</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún contenedor elegido en la ventana Contenedores</target>
         <note>A container's action refused: no container is chosen.</note>
       </trans-unit>
       <trans-unit id="Cannot">
         <source>{name} cannot {action}</source>
-        <target state="new">{name} cannot {action}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no puede ejecutar {action}</target>
         <note>A container's action refused for what is chosen; {action} is the container engine's command (start, stop, restart, pause, remove, pull).</note>
       </trans-unit>
       <trans-unit id="NoServiceChosen">
         <source>No Compose service is chosen in the Containers window</source>
-        <target state="new">No Compose service is chosen in the Containers window</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún servicio de Compose elegido en la ventana Contenedores</target>
         <note>A Compose service's action refused: none is chosen.</note>
       </trans-unit>
       <trans-unit id="ScoutChecking">
         <source>Docker Scout is checking the base images of {file}, sending their package lists to Docker's Scout service</source>
-        <target state="new">Docker Scout is checking the base images of {file}, sending their package lists to Docker's Scout service</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout está comprobando las imágenes base de {file}, y envía sus listas de paquetes al servicio Scout de Docker</target>
         <note>Check Base Images for Vulnerabilities, begun on a Dockerfile.</note>
       </trans-unit>
       <trans-unit id="NotADockerfile">
         <source>The file shown is not a Dockerfile</source>
-        <target state="new">The file shown is not a Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">El archivo mostrado no es un Dockerfile</target>
         <note>Check Base Images for Vulnerabilities refused: the file shown is no Dockerfile.</note>
       </trans-unit>
       <trans-unit id="NothingChosen">
         <source>No container, image, volume or network is chosen in the Containers window</source>
-        <target state="new">No container, image, volume or network is chosen in the Containers window</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún contenedor, imagen, volumen o red elegido en la ventana Contenedores</target>
         <note>Inspect refused: nothing it inspects is chosen.</note>
       </trans-unit>
       <trans-unit id="NoTab">
         <source>Nothing chosen in the Containers window has a {tab} tab</source>
-        <target state="new">Nothing chosen in the Containers window has a {tab} tab</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nada de lo elegido en la ventana Contenedores tiene una pestaña {tab}</target>
         <note>A Containers window tab's action refused: nothing chosen has that tab.</note>
       </trans-unit>
       <trans-unit id="StartDockerDesktop">
         <source>start Docker Desktop</source>
-        <target state="new">start Docker Desktop</target>
+        <target state="translated" state-qualifier="leveraged-mt">iniciar Docker Desktop</target>
         <note>The status bar's link that starts Docker Desktop, after words saying the engine is not running.</note>
       </trans-unit>
       <trans-unit id="StartingDockerDesktop">
         <source>Starting Docker Desktop…</source>
-        <target state="new">Starting Docker Desktop…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Iniciando Docker Desktop…</target>
         <note>The status bar while Docker Desktop starts.</note>
       </trans-unit>
       <trans-unit id="DockerDesktopDidNotStart">
         <source>Docker Desktop did not start: {why}</source>
-        <target state="new">Docker Desktop did not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Desktop no se inició: {why}</target>
         <note>Docker Desktop could not be started, and why.</note>
       </trans-unit>
       <trans-unit id="PruneTitle">
         <source>Prune</source>
-        <target state="new">Prune</target>
+        <target state="translated" state-qualifier="leveraged-mt">Purgar</target>
         <note>Prune's question's title.</note>
       </trans-unit>
       <trans-unit id="PruneAsks">
         <source>Remove {what}? This cannot be undone.</source>
-        <target state="new">Remove {what}? This cannot be undone.</target>
+        <target state="translated" state-qualifier="leveraged-mt">¿Quitar {what}? Esto no se puede deshacer.</target>
         <note>Prune's question: {what} names what goes (stopped containers, dangling images, unused volumes or networks).</note>
       </trans-unit>
       <trans-unit id="Prune">
         <source>Prune</source>
-        <target state="new">Prune</target>
+        <target state="translated" state-qualifier="leveraged-mt">Purgar</target>
         <note>Prune's question's answer that prunes.</note>
       </trans-unit>
       <trans-unit id="RemoveVolumeTitle">
         <source>Remove Volume</source>
-        <target state="new">Remove Volume</target>
+        <target state="translated" state-qualifier="leveraged-mt">Quitar volumen</target>
         <note>A volume's Remove question's title.</note>
       </trans-unit>
       <trans-unit id="RemoveVolumeAsks">
         <source>Remove the volume {volume} and the data it holds? This cannot be undone.</source>
-        <target state="new">Remove the volume {volume} and the data it holds? This cannot be undone.</target>
+        <target state="translated" state-qualifier="leveraged-mt">¿Quitar el volumen {volume} y los datos que contiene? Esto no se puede deshacer.</target>
         <note>A volume's Remove question.</note>
       </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
-        <target state="new">Remove</target>
+        <target state="translated" state-qualifier="leveraged-mt">Quitar</target>
         <note>A volume's Remove question's answer that removes it.</note>
       </trans-unit>
       <trans-unit id="NotRemoved">
         <source>Not removed</source>
-        <target state="new">Not removed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sin quitar</target>
         <note>A volume's Remove question was answered no.</note>
       </trans-unit>
       <trans-unit id="NotInspected">
         <source>{name} could not be inspected: {why}</source>
-        <target state="new">{name} could not be inspected: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo inspeccionar {name}: {why}</target>
         <note>Inspect failed for a container, image, volume or network, and why.</note>
       </trans-unit>
       <trans-unit id="RemovedUnmaskedCopy">
         <source>Removed {file}, Inspect's copy written before Passenger masked the secrets in it</source>
-        <target state="new">Removed {file}, Inspect's copy written before Passenger masked the secrets in it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se quitó {file}, la copia de Inspeccionar escrita antes de que Passenger enmascarara sus secretos</target>
         <note>Passenger removed a copy Inspect wrote before secrets were masked.</note>
       </trans-unit>
       <trans-unit id="RemovedUnmaskedCopies">
         <source>Removed {count, number} of Inspect's copies written before Passenger masked the secrets in them</source>
-        <target state="new">Removed {count, number} of Inspect's copies written before Passenger masked the secrets in them</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se quitaron {count, number} copias de Inspeccionar escritas antes de que Passenger enmascarara sus secretos</target>
         <note>Passenger removed several copies Inspect wrote before secrets were masked.</note>
       </trans-unit>
       <trans-unit id="NoShell">
         <source>{image} has no shell (sh) to open in {container}</source>
-        <target state="new">{image} has no shell (sh) to open in {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{image} no tiene ningún shell (sh) que abrir en {container}</target>
         <note>Open Shell refused: the container's image has no sh.</note>
       </trans-unit>
       <trans-unit id="StartForShell">
         <source>Start {container} to open a shell in it</source>
-        <target state="new">Start {container} to open a shell in it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Inicie {container} para abrir un shell en él</target>
         <note>Open Shell refused: the container is not running.</note>
       </trans-unit>
       <trans-unit id="NoDockerLogin">
         <source>No docker login for {registry} was found in {file}: run docker login {registry} in a terminal, then publish again</source>
-        <target state="new">No docker login for {registry} was found in {file}: run docker login {registry} in a terminal, then publish again</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se encontró ningún docker login para {registry} en {file}: ejecute docker login {registry} en un terminal y vuelva a publicar</target>
         <note>A push to a registry found no login in docker's configuration file ({file}).</note>
       </trans-unit>
       <trans-unit id="Emulation">
         <source>its image is for {image}, which this {engine} engine runs under emulation, where the debugger may not attach</source>
-        <target state="new">its image is for {image}, which this {engine} engine runs under emulation, where the debugger may not attach</target>
+        <target state="translated" state-qualifier="leveraged-mt">su imagen es para {image}, que este motor {engine} ejecuta con emulación, donde puede que el depurador no se asocie</target>
         <note>Why a debugger may not attach in a container whose image is for another processor ({image}: amd64, arm64) than its engine's ({engine}).</note>
       </trans-unit>
       <trans-unit id="ReleaseBuild">
         <source>A Release build: optimized, so under Just My Code none of its code is yours and no breakpoint in it stops</source>
-        <target state="new">A Release build: optimized, so under Just My Code none of its code is yours and no breakpoint in it stops</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una compilación Release: optimizada, así que con Solo mi código nada de su código es suyo y ningún punto de interrupción en él se detiene</target>
         <note>What a person should know of a program in a container built Release, before attaching.</note>
       </trans-unit>
       <trans-unit id="ToolsFor">
         <source>Passenger's container tools for {rid}</source>
-        <target state="new">Passenger's container tools for {rid}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Las herramientas de contenedor de Passenger para {rid}</target>
         <note>What a download of Passenger's container tools is said to be, {rid} the container's system (linux-x64).</note>
       </trans-unit>
       <trans-unit id="OwnBuildMakesTools">
         <source>a build of your own makes them with just container-tools {rid}</source>
-        <target state="new">a build of your own makes them with just container-tools {rid}</target>
+        <target state="translated" state-qualifier="leveraged-mt">una compilación propia las crea con just container-tools {rid}</target>
         <note>Said after a failed download of the container tools by a Passenger built from source, which no release carries them for.</note>
       </trans-unit>
       <trans-unit id="CopyingTools">
         <source>Copying Passenger's container tools into {container}</source>
-        <target state="new">Copying Passenger's container tools into {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Copiando las herramientas de contenedor de Passenger en {container}</target>
         <note>The stage of copying Passenger's container tools into a container to debug or profile its program.</note>
       </trans-unit>
       <trans-unit id="RemoveFromDependsOn">
         <source>Remove {name} from depends_on</source>
-        <target state="new">Remove {name} from depends_on</target>
+        <target state="translated" state-qualifier="leveraged-mt">Quitar {name} de depends_on</target>
         <note>A compose file's fix: remove a service its depends_on names but the file does not declare.</note>
       </trans-unit>
       <trans-unit id="NoServiceNamed">
         <source>the file has no service {name}</source>
-        <target state="new">the file has no service {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">el archivo no tiene ningún servicio {name}</target>
         <note>Why the fix RemoveFromDependsOn is offered.</note>
       </trans-unit>
       <trans-unit id="ChangeTo">
         <source>Change to {name}</source>
-        <target state="new">Change to {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambiar a {name}</target>
         <note>A compose file's fix: change a name the file does not declare to a near one it does.</note>
       </trans-unit>
       <trans-unit id="DeclaredKind">
         <source>{kind, select, service {a service the file declares} network {a network the file declares} volume {a volume the file declares} secret {a secret the file declares} config {a config the file declares} other {a {kind} the file declares}}</source>
-        <target state="new">{kind, select, service {a service the file declares} network {a network the file declares} volume {a volume the file declares} secret {a secret the file declares} config {a config the file declares} other {a {kind} the file declares}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, service {un servicio que declara el archivo} network {una red que declara el archivo} volume {un volumen que declara el archivo} secret {un secreto que declara el archivo} config {una configuración que declara el archivo} other {un {kind} que declara el archivo}}</target>
         <note>Why the fix ChangeTo is offered: the name it changes to is one of the file's ({kind}: service, network, volume, secret, config).</note>
       </trans-unit>
       <trans-unit id="PodmanNoBuildKit">
         <source>Dockerfiles are not checked with BuildKit: Podman has none (it builds with Buildah), and Passenger starts no BuildKit container for its checks</source>
-        <target state="new">Dockerfiles are not checked with BuildKit: Podman has none (it builds with Buildah), and Passenger starts no BuildKit container for its checks</target>
+        <target state="translated" state-qualifier="leveraged-mt">Los Dockerfile no se comprueban con BuildKit: Podman no lo tiene (compila con Buildah), y Passenger no inicia ningún contenedor de BuildKit para sus comprobaciones</target>
         <note>Said where a Dockerfile's problems are, with Podman as the container engine.</note>
       </trans-unit>
       <trans-unit id="ListingRoot">
         <source>Listing /…</source>
-        <target state="new">Listing /…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Enumerando /…</target>
         <note>The Containers window's Files tab while it lists a container's top folder.</note>
       </trans-unit>
       <trans-unit id="FolderEmpty">
         <source>The folder is empty</source>
-        <target state="new">The folder is empty</target>
+        <target state="translated" state-qualifier="leveraged-mt">La carpeta está vacía</target>
         <note>The Containers window's Files tab where a container's folder holds nothing.</note>
       </trans-unit>
       <trans-unit id="Timestamps">
         <source>Timestamps</source>
-        <target state="new">Timestamps</target>
+        <target state="translated" state-qualifier="leveraged-mt">Marcas de tiempo</target>
         <note>The Containers window's Log tab's toggle that shows each line's time.</note>
       </trans-unit>
       <trans-unit id="WaitingForReading">
         <source>Waiting for the engine's first reading…</source>
-        <target state="new">Waiting for the engine's first reading…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esperando la primera lectura del motor…</target>
         <note>The Containers window's Stats tab before the engine's first figures come.</note>
       </trans-unit>
       <trans-unit id="ReadingEngine">
         <source>Reading what the engine holds…</source>
-        <target state="new">Reading what the engine holds…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Leyendo lo que contiene el motor…</target>
         <note>The Containers window while it first reads the engine.</note>
       </trans-unit>
       <trans-unit id="ChooseToSeeLog">
         <source>Choose a container or a Compose project to see its log and stats</source>
-        <target state="new">Choose a container or a Compose project to see its log and stats</target>
+        <target state="translated" state-qualifier="leveraged-mt">Elija un contenedor o un proyecto de Compose para ver su registro y sus estadísticas</target>
         <note>The Containers window's pane with nothing chosen.</note>
       </trans-unit>
       <trans-unit id="EngineHoldsNothing">
         <source>The engine holds no containers, images, volumes or networks</source>
-        <target state="new">The engine holds no containers, images, volumes or networks</target>
+        <target state="translated" state-qualifier="leveraged-mt">El motor no contiene contenedores, imágenes, volúmenes ni redes</target>
         <note>The Containers window where the engine holds nothing.</note>
       </trans-unit>
       <trans-unit id="Stopped">
         <source>Stopped</source>
-        <target state="new">Stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">Detenido</target>
         <note>A container command stopped before it ended, said after its words (docker stop web failed: Stopped).</note>
       </trans-unit>
       <trans-unit id="CommandDone">
         <source>{command}: done</source>
-        <target state="new">{command}: done</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command}: hecho</target>
         <note>A container command that succeeded, by its words (docker stop web).</note>
       </trans-unit>
       <trans-unit id="CommandFailed">
         <source>{command} failed: {why}</source>
-        <target state="new">{command} failed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} falló: {why}</target>
         <note>A container command that failed, by its words, and why.</note>
       </trans-unit>
       <trans-unit id="NotStartedTip">
         <source>Not started: {why}; {startsIt}</source>
-        <target state="new">Not started: {why}; {startsIt}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sin iniciar: {why}; {startsIt}</target>
         <note>The tip of a service its run left unstarted in the Containers window: why, and what starts it.</note>
       </trans-unit>
       <trans-unit id="UseImage">
         <source>Use {image}</source>
-        <target state="new">Use {image}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Usar {image}</target>
         <note>A Dockerfile's fix: use the base image Docker Scout recommends.</note>
       </trans-unit>
       <trans-unit id="ScoutRecommends">
         <source>The base image Docker Scout recommends in place of {image}</source>
-        <target state="new">The base image Docker Scout recommends in place of {image}</target>
+        <target state="translated" state-qualifier="leveraged-mt">La imagen base que Docker Scout recomienda en lugar de {image}</target>
         <note>Why the fix UseImage is offered.</note>
       </trans-unit>
       <trans-unit id="NotMadeTitle">
         <source>{count, plural, one {A container Passenger did not make for this folder} other {Containers Passenger did not make for this folder}}</source>
-        <target state="new">{count, plural, one {A container Passenger did not make for this folder} other {Containers Passenger did not make for this folder}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Un contenedor que Passenger no creó para esta carpeta} other {Contenedores que Passenger no creó para esta carpeta}}</target>
         <note>The title of the question before a run replaces containers of its Compose project Passenger did not make.</note>
       </trans-unit>
       <trans-unit id="WouldReplace">
         <source>{count, plural, one {{configuration} would replace {containers} of the Compose project {project}: Compose makes it again with Passenger's settings for this run.} other {{configuration} would replace {containers} of the Compose project {project}: Compose makes them again with Passenger's settings for this run.}}</source>
-        <target state="new">{count, plural, one {{configuration} would replace {containers} of the Compose project {project}: Compose makes it again with Passenger's settings for this run.} other {{configuration} would replace {containers} of the Compose project {project}: Compose makes them again with Passenger's settings for this run.}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{configuration} reemplazaría {containers} del proyecto de Compose {project}: Compose lo vuelve a crear con la configuración de Passenger para esta ejecución.} other {{configuration} reemplazaría {containers} del proyecto de Compose {project}: Compose los vuelve a crear con la configuración de Passenger para esta ejecución.}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
       <trans-unit id="ReplaceThenRun">
         <source>{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</source>
-        <target state="new">{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Reemplazarlos lo ejecuta, y el contenedor pasa a ser de la ejecución: Detener lo quita. Cancelar no ejecuta nada y lo deja como está.} other {Reemplazarlos lo ejecuta, y los contenedores pasan a ser de la ejecución: Detener los quita. Cancelar no ejecuta nada y los deja como están.}}</target>
         <note>The question's second paragraph, on what each answer does.</note>
       </trans-unit>
       <trans-unit id="NothingAtAllChosen">
         <source>No container, project, image, volume or network is chosen in the Containers window</source>
-        <target state="new">No container, project, image, volume or network is chosen in the Containers window</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún contenedor, proyecto, imagen, volumen o red elegido en la ventana Contenedores</target>
         <note>A container action refused: nothing is chosen.</note>
       </trans-unit>
       <trans-unit id="ComposeFilesElsewhere">
         <source>{project}'s compose files are not on this computer</source>
-        <target state="new">{project}'s compose files are not on this computer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Los archivos de Compose de {project} no están en este equipo</target>
         <note>Pull refused for a Compose project whose files are not here.</note>
       </trans-unit>
       <trans-unit id="NamelessImage">
         <source>An image with no name has nothing to pull</source>
-        <target state="new">An image with no name has nothing to pull</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una imagen sin nombre no tiene nada que extraer</target>
         <note>Pull refused for an image with no name.</note>
       </trans-unit>
       <trans-unit id="KindCannot">
         <source>A {kind} cannot {action}</source>
-        <target state="new">A {kind} cannot {action}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un {kind} no puede ejecutar {action}</target>
         <note>A container action refused for what is chosen; {kind} is the engine's (image, volume, network), {action} the engine's command (start, stop, pause).</note>
       </trans-unit>
       <trans-unit id="Doing">
         <source>{action, select, start {Starting {name}…} stop {Stopping {name}…} restart {Restarting {name}…} pause {Pausing {name}…} unpause {Unpausing {name}…} remove {Removing {name}…} pull {Pulling {name}…} other {{action} {name}…}}</source>
-        <target state="new">{action, select, start {Starting {name}…} stop {Stopping {name}…} restart {Restarting {name}…} pause {Pausing {name}…} unpause {Unpausing {name}…} remove {Removing {name}…} pull {Pulling {name}…} other {{action} {name}…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{action, select, start {Iniciando {name}…} stop {Deteniendo {name}…} restart {Reiniciando {name}…} pause {Pausando {name}…} unpause {Reanudando {name}…} remove {Quitando {name}…} pull {Extrayendo {name}…} other {{action} {name}…}}</target>
         <note>A container action's stage while it runs; {name} is the container, the project or (pull) the image.</note>
       </trans-unit>
       <trans-unit id="PruneWhat">
         <source>{kind, select, image {every dangling image} volume {every volume no container uses} network {every network no container uses} other {every stopped container}}</source>
-        <target state="new">{kind, select, image {every dangling image} volume {every volume no container uses} network {every network no container uses} other {every stopped container}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, image {todas las imágenes pendientes} volume {todos los volúmenes que no usa ningún contenedor} network {todas las redes que no usa ningún contenedor} other {todos los contenedores detenidos}}</target>
         <note>What a prune removes, said in PruneAsks.</note>
       </trans-unit>
       <trans-unit id="NoDockerfileAdds">
         <source>no Dockerfile: Docker Support adds one</source>
-        <target state="new">no Dockerfile: Docker Support adds one</target>
+        <target state="translated" state-qualifier="leveraged-mt">sin Dockerfile: la compatibilidad con Docker agrega uno</target>
         <note>A project in the Add Docker Support dialog that has no Dockerfile yet.</note>
       </trans-unit>
       <trans-unit id="ImageFor">
         <source>{image}, for {projects}</source>
-        <target state="new">{image}, for {projects}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{image}, para {projects}</target>
         <note>A backing service in the Add Docker Support dialog: its image and the projects that use it.</note>
       </trans-unit>
       <trans-unit id="PuttingBack">
         <source>Putting {name} back: copying it from another disk…</source>
-        <target state="new">Putting {name} back: copying it from another disk…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Restaurando {name}: copiándolo desde otro disco…</target>
         <note>Undo of setting up container files where the folder is on another disk than the Trash.</note>
       </trans-unit>
       <trans-unit id="SettingAside">
         <source>Setting {name} aside: copying it to another disk…</source>
-        <target state="new">Setting {name} aside: copying it to another disk…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apartando {name}: copiándolo a otro disco…</target>
         <note>Setting a folder aside where it is on another disk than the Trash.</note>
       </trans-unit>
       <trans-unit id="ForComposeFile">
         <source>Generated for {file}</source>
-        <target state="new">Generated for {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Generada para {file}</target>
         <note>Edit Configurations: where a Compose configuration comes from, in its note: its compose file.</note>
       </trans-unit>
       <trans-unit id="ForComposeFiles">
         <source>Generated for {file} with {others}</source>
-        <target state="new">Generated for {file} with {others}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Generada para {file} con {others}</target>
         <note>Edit Configurations: where a Compose configuration comes from, in its note: its compose file and the files laid over it.</note>
       </trans-unit>
       <trans-unit id="ForDockerfile">
         <source>Generated for {project}'s {dockerfile}</source>
-        <target state="new">Generated for {project}'s {dockerfile}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Generada para {dockerfile} de {project}</target>
         <note>Edit Configurations: where a Dockerfile configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="ForSdkContainer">
         <source>Generated for {project}, whose project has the .NET SDK make its container</source>
-        <target state="new">Generated for {project}, whose project has the .NET SDK make its container</target>
+        <target state="translated" state-qualifier="leveraged-mt">Generada para {project}, cuyo proyecto hace que el SDK de .NET cree su contenedor</target>
         <note>Edit Configurations: where an SDK container configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="ForComposeProject">
         <source>Generated for the Docker Compose project {project}</source>
-        <target state="new">Generated for the Docker Compose project {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Generada para el proyecto de Docker Compose {project}</target>
         <note>Edit Configurations: where a Docker Compose project's (.dcproj) configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="FromComposeProfile">
         <source>Generated from the launch profile {profile} of the Docker Compose project {project}</source>
-        <target state="new">Generated from the launch profile {profile} of the Docker Compose project {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Generada a partir del perfil de inicio {profile} del proyecto de Docker Compose {project}</target>
         <note>Edit Configurations: where a Docker Compose project's launch profile's configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="WindowsContainer">
         <source>{project}'s Dockerfile builds a Windows container (its DockerDefaultTargetOS), and Passenger runs Linux containers</source>
-        <target state="new">{project}'s Dockerfile builds a Windows container (its DockerDefaultTargetOS), and Passenger runs Linux containers</target>
+        <target state="translated" state-qualifier="leveraged-mt">El Dockerfile de {project} compila un contenedor de Windows (su DockerDefaultTargetOS), y Passenger ejecuta contenedores de Linux</target>
         <note>Why a Dockerfile configuration cannot run here, after its name and "cannot run here:"; DockerDefaultTargetOS is an MSBuild property, kept as written.</note>
       </trans-unit>
       <trans-unit id="AddDockerSupportCommand">
         <source>Add Docker Support</source>
-        <target state="new">Add Docker Support</target>
+        <target state="translated" state-qualifier="leveraged-mt">Agregar compatibilidad con Docker</target>
         <note>The name Undo and Local History give Add Docker Support's change of a project's files.</note>
       </trans-unit>
       <trans-unit id="AddDockerComposeCommand">
         <source>Add Docker Compose</source>
-        <target state="new">Add Docker Compose</target>
+        <target state="translated" state-qualifier="leveraged-mt">Agregar Docker Compose</target>
         <note>The name Undo and Local History give Add Docker Compose's change of a solution's files.</note>
       </trans-unit>
       <trans-unit id="TheFolder">
         <source>the folder {name}</source>
-        <target state="new">the folder {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">la carpeta {name}</target>
         <note>What else a command changes besides files, as the question before its Undo names it: a folder a new service's setup made.</note>
       </trans-unit>
       <trans-unit id="FolderNotKept">
         <source>{name} was not kept to be made again</source>
-        <target state="new">{name} was not kept to be made again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no se conservó para volver a crearse</target>
         <note>Why Redo cannot make a new service's folder again: what Undo set aside of it is gone.</note>
       </trans-unit>
       <trans-unit id="FolderNotPutBack">
         <source>{name} could not be put back: {why}</source>
-        <target state="new">{name} could not be put back: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo restaurar {name}: {why}</target>
         <note>Why Redo could not put a new service's folder back; {why} is the system's words.</note>
       </trans-unit>
       <trans-unit id="FolderNotSetAside">
         <source>{name} could not be set aside: {why}</source>
-        <target state="new">{name} could not be set aside: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo apartar {name}: {why}</target>
         <note>Why Undo could not set a new service's folder aside; {why} is the system's words.</note>
       </trans-unit>
       <trans-unit id="ComposeNeedsSolution">
         <source>Add Docker Compose needs a solution: open one, and its projects become the compose file's services</source>
-        <target state="new">Add Docker Compose needs a solution: open one, and its projects become the compose file's services</target>
+        <target state="translated" state-qualifier="leveraged-mt">Agregar Docker Compose necesita una solución: abra una, y sus proyectos se convierten en los servicios del archivo de Compose</target>
         <note>The status bar as Add Docker Compose is asked with no solution open.</note>
       </trans-unit>
       <trans-unit id="ContainersOf">
         <source>Containers of {service}</source>
-        <target state="new">Containers of {service}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Contenedores de {service}</target>
         <note>The title of Scale's box: how many containers the Compose service runs.</note>
       </trans-unit>
       <trans-unit id="ScaleRange">
         <source>A number from 0 to 100</source>
-        <target state="new">A number from 0 to 100</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un número de 0 a 100</target>
         <note>Why Scale's box refused what was typed.</note>
       </trans-unit>
       <trans-unit id="ReadingDetails">
         <source>Reading what the engine says of {container}…</source>
-        <target state="new">Reading what the engine says of {container}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Leyendo lo que dice el motor de {container}…</target>
         <note>A container's Details tab while docker inspect is asked of it.</note>
       </trans-unit>
       <trans-unit id="EngineSaysNothing">
         <source>The engine says nothing of {container}</source>
-        <target state="new">The engine says nothing of {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">El motor no dice nada de {container}</target>
         <note>A container's Details tab where docker inspect answered nothing of it.</note>
       </trans-unit>
       <trans-unit id="DetailsImage">
         <source>Image</source>
-        <target state="new">Image</target>
+        <target state="translated" state-qualifier="leveraged-mt">Imagen</target>
         <note>A row of a container's Details tab: its image; and the Details tab's heading over an image's.</note>
       </trans-unit>
       <trans-unit id="DetailsRestarts">
         <source>Restarts</source>
-        <target state="new">Restarts</target>
+        <target state="translated" state-qualifier="leveraged-mt">Reinicios</target>
         <note>A row of a container's Details tab: how many times the engine restarted it.</note>
       </trans-unit>
       <trans-unit id="RestartsWith">
         <source>{count, number, integer} (restarted {policy})</source>
-        <target state="new">{count, number, integer} (restarted {policy})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} (se reinicia {policy})</target>
         <note>A container's restarts in its Details tab: how many, and its restart policy (always, unless stopped, on failure).</note>
       </trans-unit>
       <trans-unit id="PolicyAlways">
         <source>always</source>
-        <target state="new">always</target>
+        <target state="translated" state-qualifier="leveraged-mt">siempre</target>
         <note>A container's restart policy always, in its restarts (restarted always).</note>
       </trans-unit>
       <trans-unit id="PolicyUnlessStopped">
         <source>unless stopped</source>
-        <target state="new">unless stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">salvo si se detiene</target>
         <note>A container's restart policy unless-stopped, in its restarts (restarted unless stopped).</note>
       </trans-unit>
       <trans-unit id="PolicyOnFailure">
         <source>on failure</source>
-        <target state="new">on failure</target>
+        <target state="translated" state-qualifier="leveraged-mt">en caso de error</target>
         <note>A container's restart policy on-failure, in its restarts (restarted on failure).</note>
       </trans-unit>
       <trans-unit id="DetailsLastExit">
         <source>Last exit</source>
-        <target state="new">Last exit</target>
+        <target state="translated" state-qualifier="leveraged-mt">Última salida</target>
         <note>A row of a container's Details tab: how it last ended.</note>
       </trans-unit>
       <trans-unit id="LastExit">
         <source>Exit code {code}, {when}</source>
-        <target state="new">Exit code {code}, {when}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Código de salida {code}, {when}</target>
         <note>A container's last exit in its Details tab: its exit code and when (a time of day, or a date and time).</note>
       </trans-unit>
       <trans-unit id="DetailsError">
         <source>Error</source>
-        <target state="new">Error</target>
+        <target state="translated" state-qualifier="leveraged-mt">Error</target>
         <note>A row of a container's Details tab: the engine's error starting or running it.</note>
       </trans-unit>
       <trans-unit id="DetailsContainer">
         <source>Container</source>
-        <target state="new">Container</target>
+        <target state="translated" state-qualifier="leveraged-mt">Contenedor</target>
         <note>A container's Details tab's heading over what the engine says of it.</note>
       </trans-unit>
       <trans-unit id="DetailsCheck">
         <source>Check</source>
-        <target state="new">Check</target>
+        <target state="translated" state-qualifier="leveraged-mt">Comprobación</target>
         <note>A row of a container's Details tab: the command its health check runs.</note>
       </trans-unit>
       <trans-unit id="DetailsStatus">
         <source>Status</source>
-        <target state="new">Status</target>
+        <target state="translated" state-qualifier="leveraged-mt">Estado</target>
         <note>A row of a container's Details tab: its health check's state (healthy, unhealthy, starting).</note>
       </trans-unit>
       <trans-unit id="UnhealthyStreak">
         <source>unhealthy: its last {count, plural, one {# check} other {# checks}} failed</source>
-        <target state="new">unhealthy: its last {count, plural, one {# check} other {# checks}} failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">incorrecto: sus últimas {count, plural, one {# comprobación falló} many {# de comprobaciones fallaron} other {# comprobaciones fallaron}}</target>
         <note>A container's health in its Details tab where its last checks failed: how many.</note>
       </trans-unit>
       <trans-unit id="ProbeAt">
         <source>{when}, exit {code}</source>
-        <target state="new">{when}, exit {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{when}, salida {code}</target>
         <note>A row of a container's Details tab: one of its health check's runs, when it started and its exit code.</note>
       </trans-unit>
       <trans-unit id="ProbeUntimed">
         <source>A check, exit {code}</source>
-        <target state="new">A check, exit {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una comprobación, salida {code}</target>
         <note>A row of a container's Details tab: one of its health check's runs, with no time read, and its exit code.</note>
       </trans-unit>
       <trans-unit id="PrintedNothing">
         <source>(printed nothing)</source>
-        <target state="new">(printed nothing)</target>
+        <target state="translated" state-qualifier="leveraged-mt">(no imprimió nada)</target>
         <note>A health check's run's output in a container's Details tab where it printed nothing.</note>
       </trans-unit>
       <trans-unit id="DetailsPorts">
         <source>Ports</source>
-        <target state="new">Ports</target>
+        <target state="translated" state-qualifier="leveraged-mt">Puertos</target>
         <note>A container's Details tab's heading over its ports.</note>
       </trans-unit>
       <trans-unit id="NotPublished">
         <source>Not published</source>
-        <target state="new">Not published</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sin publicar</target>
         <note>A port a container exposes but publishes on no port of the host, in its Details tab.</note>
       </trans-unit>
       <trans-unit id="HostPort">
         <source>Host port {port}</source>
-        <target state="new">Host port {port}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Puerto del host {port}</target>
         <note>A port a container publishes, in its Details tab, while it is not running: the host's port.</note>
       </trans-unit>
       <trans-unit id="DetailsDependsOn">
         <source>Depends on</source>
-        <target state="new">Depends on</target>
+        <target state="translated" state-qualifier="leveraged-mt">Depende de</target>
         <note>A container's Details tab's heading over the services it waits for.</note>
       </trans-unit>
       <trans-unit id="OnceHealthy">
         <source>Once it is healthy</source>
-        <target state="new">Once it is healthy</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cuando esté en buen estado</target>
         <note>When a container starts after a service it depends on (service_healthy).</note>
       </trans-unit>
       <trans-unit id="OnceSucceeded">
         <source>Once it has run to success</source>
-        <target state="new">Once it has run to success</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cuando se haya ejecutado correctamente</target>
         <note>When a container starts after a service it depends on (service_completed_successfully).</note>
       </trans-unit>
       <trans-unit id="OnceStarted">
         <source>Once it has started</source>
-        <target state="new">Once it has started</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cuando se haya iniciado</target>
         <note>When a container starts after a service it depends on (service_started).</note>
       </trans-unit>
       <trans-unit id="RestartedWithIt">
         <source>{condition}, restarted with it</source>
-        <target state="new">{condition}, restarted with it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{condition}, reiniciado con él</target>
         <note>When a container starts after a service it depends on, and that it restarts as the service does.</note>
       </trans-unit>
       <trans-unit id="DetailsMounts">
         <source>Mounts</source>
-        <target state="new">Mounts</target>
+        <target state="translated" state-qualifier="leveraged-mt">Montajes</target>
         <note>A container's Details tab's heading over its mounts.</note>
       </trans-unit>
       <trans-unit id="MountReadOnly">
         <source>{mount} (read-only)</source>
-        <target state="new">{mount} (read-only)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{mount} (solo lectura)</target>
         <note>A mount in a Details tab (a container's, an Aspire resource's volume) that is read-only: its kind and source.</note>
       </trans-unit>
       <trans-unit id="DetailsNetworks">
         <source>Networks</source>
-        <target state="new">Networks</target>
+        <target state="translated" state-qualifier="leveraged-mt">Redes</target>
         <note>A container's Details tab's heading over its networks.</note>
       </trans-unit>
       <trans-unit id="DetailsName">
         <source>Name</source>
-        <target state="new">Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nombre</target>
         <note>A row of an image's Details tab: its name.</note>
       </trans-unit>
       <trans-unit id="DetailsId">
         <source>Id</source>
-        <target state="new">Id</target>
+        <target state="translated" state-qualifier="leveraged-mt">Id.</target>
         <note>A row of an image's Details tab: its id.</note>
       </trans-unit>
       <trans-unit id="DetailsSize">
         <source>Size</source>
-        <target state="new">Size</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tamaño</target>
         <note>A row of an image's Details tab: its size.</note>
       </trans-unit>
       <trans-unit id="DetailsVulnerabilities">
         <source>Vulnerabilities</source>
-        <target state="new">Vulnerabilities</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vulnerabilidades</target>
         <note>An image's Details tab's heading over what Docker Scout says of it.</note>
       </trans-unit>
       <trans-unit id="ScoutName">
         <source>Docker Scout</source>
-        <target state="new">Docker Scout</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout</target>
         <note>The product's name, a row of an image's Details tab: what it says of the image.</note>
       </trans-unit>
       <trans-unit id="ScoutCheckingImage">
         <source>Checking {image}…</source>
-        <target state="new">Checking {image}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Comprobando {image}…</target>
         <note>An image's Details tab while Docker Scout checks the image.</note>
       </trans-unit>
       <trans-unit id="CheckWithScout">
         <source>Check with Docker Scout</source>
-        <target state="new">Check with Docker Scout</target>
+        <target state="translated" state-qualifier="leveraged-mt">Comprobar con Docker Scout</target>
         <note>The link in an image's Details tab asking Docker Scout of its known vulnerabilities.</note>
       </trans-unit>
       <trans-unit id="ScoutAsk">
         <source>Ask Docker Scout for {image}'s known vulnerabilities</source>
-        <target state="new">Ask Docker Scout for {image}'s known vulnerabilities</target>
+        <target state="translated" state-qualifier="leveraged-mt">Preguntar a Docker Scout por las vulnerabilidades conocidas de {image}</target>
         <note>The tip of Check with Docker Scout.</note>
       </trans-unit>
       <trans-unit id="CheckAgain">
         <source>Check again</source>
-        <target state="new">Check again</target>
+        <target state="translated" state-qualifier="leveraged-mt">Volver a comprobar</target>
         <note>The link in an image's Details tab asking Docker Scout again.</note>
       </trans-unit>
       <trans-unit id="ScoutAskAgain">
         <source>Ask Docker Scout for {image}'s known vulnerabilities again</source>
-        <target state="new">Ask Docker Scout for {image}'s known vulnerabilities again</target>
+        <target state="translated" state-qualifier="leveraged-mt">Volver a preguntar a Docker Scout por las vulnerabilidades conocidas de {image}</target>
         <note>The tip of Check again.</note>
       </trans-unit>
       <trans-unit id="DetailsFound">
         <source>Found</source>
-        <target state="new">Found</target>
+        <target state="translated" state-qualifier="leveraged-mt">Encontradas</target>
         <note>A row of an image's Details tab: Docker Scout's counts of its vulnerabilities by severity.</note>
       </trans-unit>
       <trans-unit id="DetailsBaseImage">
         <source>Base image</source>
-        <target state="new">Base image</target>
+        <target state="translated" state-qualifier="leveraged-mt">Imagen base</target>
         <note>A row of an image's Details tab: the tag of its base Docker Scout recommends.</note>
       </trans-unit>
       <trans-unit id="ScoutRecommendsTag">
         <source>Scout recommends its tag {tag}</source>
-        <target state="new">Scout recommends its tag {tag}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scout recomienda su etiqueta {tag}</target>
         <note>The base image's tag Docker Scout recommends, in an image's Details tab.</note>
       </trans-unit>
       <trans-unit id="CveFixed">
         <source>{severity}: {package}, fixed in {version}</source>
-        <target state="new">{severity}: {package}, fixed in {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{severity}: {package}, corregida en {version}</target>
         <note>A vulnerability in an image's Details tab: its severity as Scout says it (critical, high), the package and its version, and the version that fixes it.</note>
       </trans-unit>
       <trans-unit id="CveUnfixed">
         <source>{severity}: {package}, no fix yet</source>
-        <target state="new">{severity}: {package}, no fix yet</target>
+        <target state="translated" state-qualifier="leveraged-mt">{severity}: {package}, sin corrección todavía</target>
         <note>A vulnerability in an image's Details tab no version fixes yet: its severity as Scout says it (critical, high), the package and its version.</note>
       </trans-unit>
       <trans-unit id="ScoutSends">
         <source>Docker Scout makes the image's package list (its SBOM) on this machine and sends it to Docker's Scout service under your Docker login, to match it with known vulnerabilities; an image this machine lacks it reads from its registry first. Passenger sends nothing itself.</source>
-        <target state="new">Docker Scout makes the image's package list (its SBOM) on this machine and sends it to Docker's Scout service under your Docker login, to match it with known vulnerabilities; an image this machine lacks it reads from its registry first. Passenger sends nothing itself.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout crea la lista de paquetes de la imagen (su SBOM) en este equipo y la envía al servicio Scout de Docker con su inicio de sesión de Docker, para compararla con las vulnerabilidades conocidas; una imagen que falta en este equipo la lee antes de su registro. Passenger no envía nada por sí mismo.</target>
         <note>What a check with Docker Scout sends, said before the person asks for one.</note>
       </trans-unit>
       <trans-unit id="EndedForMemory">
         <source>Ended by the kernel for want of memory</source>
-        <target state="new">Ended by the kernel for want of memory</target>
+        <target state="translated" state-qualifier="leveraged-mt">Terminado por el kernel por falta de memoria</target>
         <note>A container's error in its Details tab where the kernel ended it for want of memory (OOMKilled).</note>
       </trans-unit>
       <trans-unit id="EndedForMemoryAfter">
         <source>ended by the kernel for want of memory</source>
-        <target state="new">ended by the kernel for want of memory</target>
+        <target state="translated" state-qualifier="leveraged-mt">terminado por el kernel por falta de memoria</target>
         <note>After the engine's error in a container's Details tab, a semicolon before it: the kernel also ended it for want of memory.</note>
       </trans-unit>
       <trans-unit id="StartToBrowse">
         <source>Start {container} to browse its files</source>
-        <target state="new">Start {container} to browse its files</target>
+        <target state="translated" state-qualifier="leveraged-mt">Inicie {container} para examinar sus archivos</target>
         <note>Why the Containers window's Files tab lists nothing: the container is not running.</note>
       </trans-unit>
       <trans-unit id="NoLsToList">
         <source>{image} has no ls to list its files</source>
-        <target state="new">{image} has no ls to list its files</target>
+        <target state="translated" state-qualifier="leveraged-mt">{image} no tiene ls para enumerar sus archivos</target>
         <note>Why the Containers window's Files tab lists nothing: the container's image has no ls command.</note>
       </trans-unit>
       <trans-unit id="NotCopiedOut">
         <source>{path} is no file of the container's that Passenger copies out</source>
-        <target state="new">{path} is no file of the container's that Passenger copies out</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} no es ningún archivo del contenedor que Passenger copie fuera</target>
         <note>Why a container's file was not opened: its path is none Passenger copies into its cache.</note>
       </trans-unit>
       <trans-unit id="NotAFile">
         <source>{path} is not a file</source>
-        <target state="new">{path} is not a file</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} no es un archivo</target>
         <note>Why a container's file was not opened: what the path names is not a file.</note>
       </trans-unit>
       <trans-unit id="CopyTookTooLong">
         <source>Copying {path} out of the container took too long</source>
-        <target state="new">Copying {path} out of the container took too long</target>
+        <target state="translated" state-qualifier="leveraged-mt">Copiar {path} fuera del contenedor tardó demasiado</target>
         <note>Why a container's file was not opened: docker cp did not end in time.</note>
       </trans-unit>
       <trans-unit id="NotCopiedBecause">
         <source>{path} could not be copied out of the container: {why}</source>
-        <target state="new">{path} could not be copied out of the container: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo copiar {path} fuera del contenedor: {why}</target>
         <note>Why a container's file was not opened, with the system's words.</note>
       </trans-unit>
       <trans-unit id="CopyFailed">
         <source>docker cp failed</source>
-        <target state="new">docker cp failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">docker cp falló</target>
         <note>Why a container's file was not opened, where docker cp failed saying nothing.</note>
       </trans-unit>
       <trans-unit id="IsAFolder">
         <source>{path} is a folder</source>
-        <target state="new">{path} is a folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} es una carpeta</target>
         <note>Why a container's file was not opened: the path names a folder.</note>
       </trans-unit>
       <trans-unit id="LargerThan16">
         <source>{path} is larger than 16 MB</source>
-        <target state="new">{path} is larger than 16 MB</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} ocupa más de 16 MB</target>
         <note>Why a container's file was not opened: it is larger than the most Passenger copies out (16 MB).</note>
       </trans-unit>
       <trans-unit id="CopyLeadsOut">
         <source>{path} could not be copied: its place in Passenger's cache leads out of it</source>
-        <target state="new">{path} could not be copied: its place in Passenger's cache leads out of it</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo copiar {path}: su lugar en la caché de Passenger lleva fuera de ella</target>
         <note>Why a container's file was not opened: a link would lead its copy out of Passenger's cache.</note>
       </trans-unit>
       <trans-unit id="FilesNoContainer">
         <source>No container is chosen</source>
-        <target state="new">No container is chosen</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ningún contenedor elegido</target>
         <note>Why the Containers window's Files tab opened no file: no container is chosen.</note>
       </trans-unit>
       <trans-unit id="HasDockerfile">
         <source>{project} has a Dockerfile already: {path}</source>
-        <target state="new">{project} has a Dockerfile already: {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ya tiene un Dockerfile: {path}</target>
         <note>Why Add Docker Support wrote nothing: the project has a Dockerfile.</note>
       </trans-unit>
       <trans-unit id="DockerSupportNotAdded">
         <source>Docker Support could not be added to {project}: {why}</source>
-        <target state="new">Docker Support could not be added to {project}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo agregar compatibilidad con Docker a {project}: {why}</target>
         <note>Why Add Docker Support did not end as asked.</note>
       </trans-unit>
       <trans-unit id="SolutionFolderPlace">
         <source>{solution}'s folder</source>
-        <target state="new">{solution}'s folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">la carpeta de {solution}</target>
         <note>Where Add Docker Support put a .dockerignore: the solution's folder (DockerfileAdded's {at}).</note>
       </trans-unit>
       <trans-unit id="NuGetConfigLine">
         <source>the line keeping nuget.config, which may hold a feed's password, out of the image</source>
-        <target state="new">the line keeping nuget.config, which may hold a feed's password, out of the image</target>
+        <target state="translated" state-qualifier="leveraged-mt">la línea que deja nuget.config, que puede contener la contraseña de una fuente, fuera de la imagen</target>
         <note>What an Add gave a .dockerignore that kept nuget.config, at the end of what the status bar says it did.</note>
       </trans-unit>
       <trans-unit id="DockerfileAdded">
         <source>Added a Dockerfile to {project}</source>
-        <target state="new">Added a Dockerfile to {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se agregó un Dockerfile a {project}</target>
         <note>The status bar once Add Docker Support wrote a Dockerfile.</note>
       </trans-unit>
       <trans-unit id="DockerfileAndIgnoreAdded">
         <source>Added a Dockerfile to {project}, and a .dockerignore at {at}</source>
-        <target state="new">Added a Dockerfile to {project}, and a .dockerignore at {at}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se agregó un Dockerfile a {project}, y un .dockerignore en {at}</target>
         <note>The status bar once Add Docker Support wrote a Dockerfile and a .dockerignore where the build's context had none; {at} is the solution's folder or a path.</note>
       </trans-unit>
       <trans-unit id="DockerfileAndIgnoreLine">
         <source>Added a Dockerfile to {project}, and to the .dockerignore at {at} {line}</source>
-        <target state="new">Added a Dockerfile to {project}, and to the .dockerignore at {at} {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se agregó un Dockerfile a {project}, y al .dockerignore de {at} {line}</target>
         <note>The status bar once Add Docker Support wrote a Dockerfile and gave the .dockerignore there a line; {line} is NuGetConfigLine.</note>
       </trans-unit>
       <trans-unit id="BuildsWithSdk">
         <source>{project} builds its image with the SDK: dotnet publish /t:{target} makes {image}</source>
-        <target state="new">{project} builds its image with the SDK: dotnet publish /t:{target} makes {image}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} compila su imagen con el SDK: dotnet publish /t:{target} crea {image}</target>
         <note>The status bar once Add Docker Support set the SDK's container properties in a project: the MSBuild target (PublishContainer) and the image's name.</note>
       </trans-unit>
       <trans-unit id="ProjectNotChanged">
         <source>{project} could not be changed: {why}</source>
-        <target state="new">{project} could not be changed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo cambiar {project}: {why}</target>
         <note>Why Add Docker Support with the SDK did not end as asked: the project file could not be changed.</note>
       </trans-unit>
       <trans-unit id="HasComposeFile">
         <source>{solution} has a compose file already: {path}</source>
-        <target state="new">{solution} has a compose file already: {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{solution} ya tiene un archivo de Compose: {path}</target>
         <note>Why Add Docker Compose wrote nothing: the solution's folder has a compose file.</note>
       </trans-unit>
       <trans-unit id="NoProjectRuns">
         <source>{solution} has no project that runs, for compose.yaml to run</source>
-        <target state="new">{solution} has no project that runs, for compose.yaml to run</target>
+        <target state="translated" state-qualifier="leveraged-mt">{solution} no tiene ningún proyecto que se ejecute, para que lo ejecute compose.yaml</target>
         <note>Why Add Docker Compose did not open: no project of the solution makes a program.</note>
       </trans-unit>
       <trans-unit id="ComposeNeedsSolutionAlone">
         <source>Add Docker Compose needs a solution</source>
-        <target state="new">Add Docker Compose needs a solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">Agregar Docker Compose necesita una solución</target>
         <note>Why Add Docker Compose wrote nothing: no solution is open.</note>
       </trans-unit>
       <trans-unit id="NoProjectChosenForCompose">
         <source>No project was chosen for compose.yaml</source>
-        <target state="new">No project was chosen for compose.yaml</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se eligió ningún proyecto para compose.yaml</target>
         <note>Why Add Docker Compose wrote nothing: none of the projects asked is the solution's.</note>
       </trans-unit>
       <trans-unit id="ComposeNotAdded">
         <source>compose.yaml could not be added to {solution}: {why}</source>
-        <target state="new">compose.yaml could not be added to {solution}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo agregar compose.yaml a {solution}: {why}</target>
         <note>Why Add Docker Compose did not end as asked.</note>
       </trans-unit>
       <trans-unit id="ComposeAdded">
         <source>Added compose.yaml to {solution}</source>
-        <target state="new">Added compose.yaml to {solution}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se agregó compose.yaml a {solution}</target>
         <note>The status bar once Add Docker Compose wrote compose.yaml.</note>
       </trans-unit>
       <trans-unit id="ComposeAndDockerfilesAdded">
         <source>Added compose.yaml to {solution}, and a Dockerfile to {projects}</source>
-        <target state="new">Added compose.yaml to {solution}, and a Dockerfile to {projects}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Se agregó compose.yaml a {solution}, y un Dockerfile a {projects}</target>
         <note>The status bar once Add Docker Compose wrote compose.yaml and Dockerfiles for the projects that had none.</note>
       </trans-unit>
       <trans-unit id="AddedToItsIgnore">
         <source>{said}; added to its .dockerignore {line}</source>
-        <target state="new">{said}; added to its .dockerignore {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}; se agregó a su .dockerignore {line}</target>
         <note>What Add Docker Compose did, then that it gave the .dockerignore a line; {line} is NuGetConfigLine.</note>
       </trans-unit>
       <trans-unit id="NoComposeToJoin">
         <source>The solution has no compose file to add a service to</source>
-        <target state="new">The solution has no compose file to add a service to</target>
+        <target state="translated" state-qualifier="leveraged-mt">La solución no tiene ningún archivo de Compose al que agregar un servicio</target>
         <note>Why a project could not join the solution's compose file: it has none.</note>
       </trans-unit>
       <trans-unit id="JoinedCompose">
         <source>{project} joined {file} as the service {service}</source>
-        <target state="new">{project} joined {file} as the service {service}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} se unió a {file} como el servicio {service}</target>
         <note>The status bar once a project joined the solution's compose file as a service.</note>
       </trans-unit>
       <trans-unit id="AddedToTheIgnore">
         <source>{said}; added to the .dockerignore {line}</source>
-        <target state="new">{said}; added to the .dockerignore {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}; se agregó al .dockerignore {line}</target>
         <note>What joining a compose file did, then that it gave the .dockerignore a line; {line} is NuGetConfigLine.</note>
       </trans-unit>
       <trans-unit id="NotJoinedCompose">
         <source>{project} could not join {file}: {why}</source>
-        <target state="new">{project} could not join {file}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} no pudo unirse a {file}: {why}</target>
         <note>Why a project could not join the solution's compose file.</note>
       </trans-unit>
       <trans-unit id="NoItemsFolder">
         <source>{solution} has no {folder} folder after one was added</source>
-        <target state="new">{solution} has no {folder} folder after one was added</target>
+        <target state="translated" state-qualifier="leveraged-mt">{solution} no tiene ninguna carpeta {folder} después de agregar una</target>
         <note>Why compose.yaml was not listed in the solution: its Solution Items folder was not there after Passenger added it.</note>
       </trans-unit>
       <trans-unit id="NotAService">
         <source>{project} is not a service: it makes no program to run in a container</source>
-        <target state="new">{project} is not a service: it makes no program to run in a container</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} no es un servicio: no crea ningún programa que ejecutar en un contenedor</target>
         <note>Why Add Docker Support is greyed on a project: it makes no program (a library, a test project).</note>
       </trans-unit>
       <trans-unit id="StillBeingRead">
         <source>{project} is still being read: Docker's files are written once its image, aspnet or runtime, is known</source>
-        <target state="new">{project} is still being read: Docker's files are written once its image, aspnet or runtime, is known</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} aún se está leyendo: los archivos de Docker se escriben cuando se conozca su imagen, aspnet o runtime</target>
         <note>Why Docker's files are not written yet: MSBuild is still evaluating the project.</note>
       </trans-unit>
       <trans-unit id="LocalConnectionReached">
         <source>{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to {reached}''s connection string</source>
-        <target state="new">{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to {reached}''s connection string</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} ejecuta {project}, cuyo {file} da la cadena de conexión {name} en {local}, que en su contenedor es el propio contenedor: establezca {variable} en el entorno del servicio en la cadena de conexión de {reached}</target>
         <note>A compose file's warning on a .NET service whose settings give a connection string at this machine's own host: the service of the file it reaches.</note>
       </trans-unit>
       <trans-unit id="LocalConnectionUnreached">
         <source>{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to where it runs (a service of this file by its name, host.docker.internal for this machine)</source>
-        <target state="new">{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to where it runs (a service of this file by its name, host.docker.internal for this machine)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} ejecuta {project}, cuyo {file} da la cadena de conexión {name} en {local}, que en su contenedor es el propio contenedor: establezca {variable} en el entorno del servicio en el lugar donde se ejecuta (un servicio de este archivo por su nombre, host.docker.internal para este equipo)</target>
         <note>A compose file's warning on a .NET service whose settings give a connection string at this machine's own host, the service it reaches not known.</note>
       </trans-unit>
       <trans-unit id="ConnectionNeverSet">
         <source>{service} runs {project}, which reads the connection string {name}: the service''s environment never sets {variable}</source>
-        <target state="new">{service} runs {project}, which reads the connection string {name}: the service''s environment never sets {variable}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} ejecuta {project}, que lee la cadena de conexión {name}: el entorno del servicio nunca establece {variable}</target>
         <note>A compose file's warning on a .NET service that reads a connection string its environment never sets.</note>
       </trans-unit>
       <trans-unit id="ToConnectionString">
         <source>to {service}''s connection string</source>
-        <target state="new">to {service}''s connection string</target>
+        <target state="translated" state-qualifier="leveraged-mt">en la cadena de conexión de {service}</target>
         <note>What a compose file's fix sets a connection string's variable to: the connection string of a service of the file.</note>
       </trans-unit>
       <trans-unit id="ToValueYouFill">
         <source>to a value you fill in</source>
-        <target state="new">to a value you fill in</target>
+        <target state="translated" state-qualifier="leveraged-mt">en un valor que usted rellena</target>
         <note>What a compose file's fix sets a connection string's variable to: a value the person types.</note>
       </trans-unit>
       <trans-unit id="ProjectsCount">
         <source>{count, plural, one {# project} other {# projects}}</source>
-        <target state="new">{count, plural, one {# project} other {# projects}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# proyecto} many {# de proyectos} other {# proyectos}}</target>
         <note>The count at the right of the Containers window's Compose heading: how many Compose projects it lists.</note>
       </trans-unit>
       <trans-unit id="AppHostsCount">
         <source>{count, plural, one {# AppHost} other {# AppHosts}}</source>
-        <target state="new">{count, plural, one {# AppHost} other {# AppHosts}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# AppHost} many {# de AppHosts} other {# AppHosts}}</target>
         <note>The count at the right of the Containers window's Aspire heading: how many AppHosts it lists (AppHost is Aspire's name).</note>
       </trans-unit>
       <trans-unit id="ContainersCount">
         <source>{count, plural, one {# container} other {# containers}}</source>
-        <target state="new">{count, plural, one {# container} other {# containers}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# contenedor} many {# de contenedores} other {# contenedores}}</target>
         <note>The muted words after a Compose service's name in the Containers window where it runs several containers.</note>
       </trans-unit>
       <trans-unit id="NotStarted">
         <source>Not started</source>
-        <target state="new">Not started</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sin iniciar</target>
         <note>The muted words after a .NET service's name in the Containers window where its run left it unstarted (its configuration says Don't start).</note>
       </trans-unit>
       <trans-unit id="NamedStatus">
         <source>{name}: {status}</source>
-        <target state="new">{name}: {status}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {status}</target>
         <note>A container in the tip on a row's state mark in the Containers window: its name, then its status as the engine says it (Up 2 minutes); several are listed one after another.</note>
       </trans-unit>
       <trans-unit id="ContainerTip">
         <source>{name} ({id})
 {image}
 {status}</source>
-        <target state="new">{name} ({id})
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({id})
 {image}
 {status}</target>
         <note>The tip on a container's row in the Containers window: its name and id, its image, and its status as the engine says it, each on a line of its own.</note>
       </trans-unit>
       <trans-unit id="ContainersHeading">
         <source>Containers</source>
-        <target state="new">Containers</target>
+        <target state="translated" state-qualifier="leveraged-mt">Contenedores</target>
         <note>A heading of the Containers window: the containers no Compose project, AppHost or test made.</note>
       </trans-unit>
       <trans-unit id="ImagesHeading">
         <source>Images</source>
-        <target state="new">Images</target>
+        <target state="translated" state-qualifier="leveraged-mt">Imágenes</target>
         <note>A heading of the Containers window: the engine's images.</note>
       </trans-unit>
       <trans-unit id="VolumesHeading">
         <source>Volumes</source>
-        <target state="new">Volumes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Volúmenes</target>
         <note>A heading of the Containers window: the engine's volumes.</note>
       </trans-unit>
       <trans-unit id="NetworksHeading">
         <source>Networks</source>
-        <target state="new">Networks</target>
+        <target state="translated" state-qualifier="leveraged-mt">Redes</target>
         <note>A heading of the Containers window: the engine's networks.</note>
       </trans-unit>
       <trans-unit id="NoKnownVulnerabilities">
         <source>No known vulnerabilities</source>
-        <target state="new">No known vulnerabilities</target>
+        <target state="translated" state-qualifier="leveraged-mt">No hay vulnerabilidades conocidas</target>
         <note>What Docker Scout found of an image with no known vulnerabilities: an image's Details tab, a Dockerfile's base image.</note>
       </trans-unit>
       <trans-unit id="SeverityCount">
         <source>{count, number} {severity}</source>
-        <target state="new">{count, number} {severity}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} {severity}</target>
         <note>How many of an image's known vulnerabilities have a severity, its severity as Docker Scout names it (critical, high, medium, low, unspecified); several are listed one after another, critical first (2 critical, 5 high).</note>
       </trans-unit>
       <trans-unit id="ScoutMissing">
         <source>Docker Scout is not installed: it comes with Docker Desktop, or install the docker-scout CLI plugin (github.com/docker/scout-cli)</source>
-        <target state="new">Docker Scout is not installed: it comes with Docker Desktop, or install the docker-scout CLI plugin (github.com/docker/scout-cli)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout no está instalado: viene con Docker Desktop, o instale el complemento de la CLI docker-scout (github.com/docker/scout-cli)</target>
         <note>Why Docker Scout could not check an image: the docker CLI has no scout plugin. docker-scout is the plugin's name.</note>
       </trans-unit>
       <trans-unit id="ScoutCouldNotCheck">
         <source>Docker Scout could not check {image}: {said}</source>
-        <target state="new">Docker Scout could not check {image}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout no pudo comprobar {image}: {said}</target>
         <note>Why Docker Scout could not check an image: then what the docker CLI said.</note>
       </trans-unit>
       <trans-unit id="ScoutReportUnread">
         <source>Docker Scout's report on {image} does not read: {problem}</source>
-        <target state="new">Docker Scout's report on {image} does not read: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">El informe de Docker Scout sobre {image} no se puede leer: {problem}</target>
         <note>Why Docker Scout's answer on an image was not read: then the JSON reader's message.</note>
       </trans-unit>
       <trans-unit id="ScoutSaid">
         <source>Docker Scout: {problem}</source>
-        <target state="new">Docker Scout: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout: {problem}</target>
         <note>A warning on a Dockerfile's FROM line where Docker Scout could not check its image: then why.</note>
       </trans-unit>
       <trans-unit id="ScoutFound">
         <source>Docker Scout: {image} has {counts}</source>
-        <target state="new">Docker Scout: {image} has {counts}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout: {image} tiene {counts}</target>
         <note>A warning on a Dockerfile's FROM line whose image has critical or high vulnerabilities: its counts by severity (1 critical, 1 high, 1 medium).</note>
       </trans-unit>
       <trans-unit id="ScoutFoundRecommends">
         <source>Docker Scout: {image} has {counts}; Scout recommends {recommended}</source>
-        <target state="new">Docker Scout: {image} has {counts}; Scout recommends {recommended}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout: {image} tiene {counts}; Scout recomienda {recommended}</target>
         <note>A warning on a Dockerfile's FROM line whose image has critical or high vulnerabilities: its counts by severity (1 critical, 1 high, 1 medium), then the image with the tag Docker Scout recommends in its place.</note>
       </trans-unit>
       <trans-unit id="RowHasNoTab">
         <source>{row} has no {tab} tab in the Containers window</source>
-        <target state="new">{row} has no {tab} tab in the Containers window</target>
+        <target state="translated" state-qualifier="leveraged-mt">{row} no tiene pestaña {tab} en la ventana Contenedores</target>
         <note>A Containers window tab's action refused: the row chosen (a project, an image, a volume…) has no such tab.</note>
       </trans-unit>
       <trans-unit id="NoDockerCommand">
         <source>No docker command was found: install Docker Desktop, OrbStack, Colima, Rancher Desktop or Podman</source>
-        <target state="new">No docker command was found: install Docker Desktop, OrbStack, Colima, Rancher Desktop or Podman</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se encontró ningún comando docker: instale Docker Desktop, OrbStack, Colima, Rancher Desktop o Podman</target>
         <note>The container engine's problem where no docker command is on the PATH.</note>
       </trans-unit>
       <trans-unit id="NoDockerCommandOrWslc">
         <source>No docker command was found: install Docker Desktop, OrbStack, Colima, Rancher Desktop or Podman, or WSL, whose wslc runs {containers}</source>
-        <target state="new">No docker command was found: install Docker Desktop, OrbStack, Colima, Rancher Desktop or Podman, or WSL, whose wslc runs {containers}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se encontró ningún comando docker: instale Docker Desktop, OrbStack, Colima, Rancher Desktop o Podman, o WSL, cuyo wslc ejecuta {containers}</target>
         <note>The container engine's problem on Windows where neither docker nor wslc is found; {containers} is WSL Containers' name.</note>
       </trans-unit>
       <trans-unit id="NoWslcCommand">
         <source>No wslc command was found: {containers} comes with WSL (wsl --install, or wsl --update)</source>
-        <target state="new">No wslc command was found: {containers} comes with WSL (wsl --install, or wsl --update)</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se encontró ningún comando wslc: {containers} viene con WSL (wsl --install, o wsl --update)</target>
         <note>The container engine's problem where WSL Containers is chosen and no wslc is found; {containers} is its name.</note>
       </trans-unit>
       <trans-unit id="EngineDidNotAnswer">
         <source>The container engine did not answer: {problem}</source>
-        <target state="new">The container engine did not answer: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">El motor de contenedores no respondió: {problem}</target>
         <note>The container engine's problem where docker version could not run; {problem} is why, in the system's words.</note>
       </trans-unit>
       <trans-unit id="EngineNotRunning">
         <source>{engine} isn't running: {start}</source>
-        <target state="new">{engine} isn't running: {start}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{engine} no se está ejecutando: {start}</target>
         <note>The container engine's problem where its CLI answers but its engine does not; {engine} is Docker or Podman, {start} what to do (EngineStart…).</note>
       </trans-unit>
       <trans-unit id="EngineNotRunningIn">
         <source>{engine} isn't running (context {context}): {start}</source>
-        <target state="new">{engine} isn't running (context {context}): {start}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{engine} no se está ejecutando (contexto {context}): {start}</target>
         <note>The container engine's problem where the engine of a docker context does not answer; {engine} is Docker or Podman, {context} the context's name, {start} what to do (EngineStart…).</note>
       </trans-unit>
       <trans-unit id="EngineStartPodmanSocket">
         <source>start its socket (systemctl --user start podman.socket)</source>
-        <target state="new">start its socket (systemctl --user start podman.socket)</target>
+        <target state="translated" state-qualifier="leveraged-mt">inicie su socket (systemctl --user start podman.socket)</target>
         <note>What to do where Podman isn't running on Linux, after EngineNotRunning's colon.</note>
       </trans-unit>
       <trans-unit id="EngineStartPodmanMachine">
         <source>start its machine (podman machine start)</source>
-        <target state="new">start its machine (podman machine start)</target>
+        <target state="translated" state-qualifier="leveraged-mt">inicie su máquina (podman machine start)</target>
         <note>What to do where Podman's machine isn't running, after EngineNotRunning's colon.</note>
       </trans-unit>
       <trans-unit id="EngineStartLinux">
         <source>start it (sudo systemctl start docker), or another context's (docker context use)</source>
-        <target state="new">start it (sudo systemctl start docker), or another context's (docker context use)</target>
+        <target state="translated" state-qualifier="leveraged-mt">inícielo (sudo systemctl start docker), o el de otro contexto (docker context use)</target>
         <note>What to do where Docker isn't running on Linux, after EngineNotRunning's colon.</note>
       </trans-unit>
       <trans-unit id="EngineStartElsewhere">
         <source>start it, or choose another context (docker context use)</source>
-        <target state="new">start it, or choose another context (docker context use)</target>
+        <target state="translated" state-qualifier="leveraged-mt">inícielo, o elija otro contexto (docker context use)</target>
         <note>What to do where Docker isn't running and no Docker Desktop is installed, after EngineNotRunning's colon.</note>
       </trans-unit>
       <trans-unit id="WindowsContainersOnly">
         <source>Docker runs Windows containers: switch Docker Desktop to Linux containers</source>
-        <target state="new">Docker runs Windows containers: switch Docker Desktop to Linux containers</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker ejecuta contenedores de Windows: cambie Docker Desktop a contenedores de Linux</target>
         <note>The container engine's problem where Docker Desktop runs Windows containers.</note>
       </trans-unit>
       <trans-unit id="PodmanSocketDown">
         <source>Podman's API socket, which docker compose talks to, is not running: systemctl --user enable --now podman.socket</source>
-        <target state="new">Podman's API socket, which docker compose talks to, is not running: systemctl --user enable --now podman.socket</target>
+        <target state="translated" state-qualifier="leveraged-mt">El socket de la API de Podman, con el que habla docker compose, no se está ejecutando: systemctl --user enable --now podman.socket</target>
         <note>The container engine's problem where Podman's API socket is not running.</note>
       </trans-unit>
       <trans-unit id="PodmanNoComposeV2">
         <source>podman compose found no Docker Compose v2 to run: install docker-compose on the PATH or as Docker's CLI plugin (podman-compose does not serve)</source>
-        <target state="new">podman compose found no Docker Compose v2 to run: install docker-compose on the PATH or as Docker's CLI plugin (podman-compose does not serve)</target>
+        <target state="translated" state-qualifier="leveraged-mt">podman compose no encontró ningún Docker Compose v2 que ejecutar: instale docker-compose en el PATH o como complemento de la CLI de Docker (podman-compose no sirve)</target>
         <note>The container engine's problem where Podman's own command finds no Docker Compose v2.</note>
       </trans-unit>
       <trans-unit id="NoComposeV2">
         <source>Docker Compose v2 (docker compose) is not installed beside the docker command</source>
-        <target state="new">Docker Compose v2 (docker compose) is not installed beside the docker command</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Compose v2 (docker compose) no está instalado junto al comando docker</target>
         <note>The container engine's problem where docker has no compose command.</note>
       </trans-unit>
       <trans-unit id="WslcDidNotAnswer">
         <source>{containers} did not answer: {problem}</source>
-        <target state="new">{containers} did not answer: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{containers} no respondió: {problem}</target>
         <note>The container engine's problem where wslc info could not run; {containers} is WSL Containers' name, {problem} why, in the system's words.</note>
       </trans-unit>
       <trans-unit id="WslcNotAnswering">
         <source>{containers} isn't answering: {said}</source>
-        <target state="new">{containers} isn't answering: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{containers} no responde: {said}</target>
         <note>The container engine's problem where wslc answers but its session manager does not; {containers} is WSL Containers' name, {said} what wslc said.</note>
       </trans-unit>
       <trans-unit id="EngineDoesNotAnswer">
         <source>{engine} does not answer</source>
-        <target state="new">{engine} does not answer</target>
+        <target state="translated" state-qualifier="leveraged-mt">{engine} no responde</target>
         <note>Why a step needing the container engine cannot run, where the engine said no problem of its own; {engine} is Docker, Podman or WSL Containers.</note>
       </trans-unit>
       <trans-unit id="EngineNotReady">
         <source>the container engine is not ready</source>
-        <target state="new">the container engine is not ready</target>
+        <target state="translated" state-qualifier="leveraged-mt">el motor de contenedores no está listo</target>
         <note>Why containers cannot be listed or run, where the engine said no problem of its own; a clause after another's colon.</note>
       </trans-unit>
       <trans-unit id="LookingForProgram">
         <source>Looking for {service}'s program in its container…</source>
-        <target state="new">Looking for {service}'s program in its container…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Buscando el programa de {service} en su contenedor…</target>
         <note>A .NET service's metrics pane in the Containers window while its program is looked for in its container.</note>
       </trans-unit>
       <trans-unit id="LookingAgain">
         <source>{why}; looking again…</source>
-        <target state="new">{why}; looking again…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}; volviendo a buscar…</target>
         <note>A .NET service's metrics pane once a lookup found no program, {why}, until the next lookup.</note>
       </trans-unit>
       <trans-unit id="ServiceSaid">
         <source>{service}: {problem}</source>
-        <target state="new">{service}: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service}: {problem}</target>
         <note>Why a .NET service's program was not reached: the service's name, then what it said.</note>
       </trans-unit>
       <trans-unit id="DashboardElsewhere">
         <source>its dashboard runs on {endpoint}, whose loopback this machine cannot read</source>
-        <target state="new">its dashboard runs on {endpoint}, whose loopback this machine cannot read</target>
+        <target state="translated" state-qualifier="leveraged-mt">su panel se ejecuta en {endpoint}, cuyo bucle invertido no puede leer este equipo</target>
         <note>Why a container run's logs and traces cannot be read: the engine is on another machine, {endpoint} its address; a clause after the run's name.</note>
       </trans-unit>
       <trans-unit id="DashboardPortUnread">
         <source>its dashboard's port could not be read ({said})</source>
-        <target state="new">its dashboard's port could not be read ({said})</target>
+        <target state="translated" state-qualifier="leveraged-mt">no se pudo leer el puerto de su panel ({said})</target>
         <note>Why a container run's logs and traces cannot be read: docker compose port failed, {said} what it said; a clause after the run's name.</note>
       </trans-unit>
       <trans-unit id="NamesNoComposeFile">
         <source>It names no compose file</source>
-        <target state="new">It names no compose file</target>
+        <target state="translated" state-qualifier="leveraged-mt">No designa ningún archivo de Compose</target>
         <note>Why a run configuration's compose services cannot be read: it names no compose file.</note>
       </trans-unit>
       <trans-unit id="ComposeFileMissing">
         <source>{file} is not there</source>
-        <target state="new">{file} is not there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no existe</target>
         <note>Why a run configuration's compose services cannot be read: its compose file, {file}, is gone.</note>
       </trans-unit>
       <trans-unit id="LogUnfollowed">
         <source>{container}: {why}</source>
-        <target state="new">{container}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{container}: {why}</target>
         <note>The Containers window's log of several containers: one container's log could not be followed, its name, then why.</note>
       </trans-unit>
       <trans-unit id="SetInEnvironment">
         <source>Set {variable} in {service}'s environment</source>
-        <target state="new">Set {variable} in {service}'s environment</target>
+        <target state="translated" state-qualifier="leveraged-mt">Establecer {variable} en el entorno de {service}</target>
         <note>A fix of a compose file: set a variable a service's code reads in that service's environment; {variable} and {service} as written.</note>
       </trans-unit>
       <trans-unit id="DeclareAtTopLevel">
         <source>Declare {name} at the top level</source>
-        <target state="new">Declare {name} at the top level</target>
+        <target state="translated" state-qualifier="leveraged-mt">Declarar {name} en el nivel superior</target>
         <note>A fix of a compose file: declare a network, volume, secret or config a service uses under its top-level key; {name} as written.</note>
       </trans-unit>
       <trans-unit id="UnderKeyReadFrom">
         <source>under {key}, read from {file}</source>
-        <target state="new">under {key}, read from {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">bajo {key}, leído de {file}</target>
         <note>The detail of the fix declaring a secret or config at a compose file's top level: {key} the top-level key (secrets), {file} the file it is read from, as written.</note>
       </trans-unit>
       <trans-unit id="UnderKey">
         <source>under {key}</source>
-        <target state="new">under {key}</target>
+        <target state="translated" state-qualifier="leveraged-mt">bajo {key}</target>
         <note>The detail of the fix declaring a name at a compose file's top level: {key} the top-level key (networks), as written.</note>
       </trans-unit>
       <trans-unit id="StatsEndedWith">
         <source>docker stats ended with {code}</source>
-        <target state="new">docker stats ended with {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">docker stats terminó con {code}</target>
         <note>Why a container's stats stopped: docker stats ended saying nothing; {code} its exit code (exit code 1). docker stats is a command, as written.</note>
       </trans-unit>
       <trans-unit id="StatsEnded">
         <source>docker stats ended: {said}</source>
-        <target state="new">docker stats ended: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">docker stats terminó: {said}</target>
         <note>Why a container's stats stopped: docker stats ended; {said} what it said last, in its words. docker stats is a command, as written.</note>
       </trans-unit>
       <trans-unit id="BuildKitCheckFailed">
         <source>BuildKit: BuildKit's check failed</source>
-        <target state="new">BuildKit: BuildKit's check failed</target>
+        <target state="translated" state-qualifier="leveraged-mt">BuildKit: la comprobación de BuildKit falló</target>
         <note>A warning BuildKit's checks gave a Dockerfile with no words of its own.</note>
       </trans-unit>
       <trans-unit id="ServiceSays">
         <source>{service}: {said}</source>
-        <target state="new">{service}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service}: {said}</target>
         <note>A container run's console: a line about one of its services, {service} its name, {said} what happened to it.</note>
       </trans-unit>
       <trans-unit id="PortTakenFirst">
         <source>{service}'s port {was} was taken before the engine could publish it: published on {now} instead</source>
-        <target state="new">{service}'s port {was} was taken before the engine could publish it: published on {now} instead</target>
+        <target state="translated" state-qualifier="leveraged-mt">El puerto {was} de {service} se ocupó antes de que el motor pudiera publicarlo: se publicó en {now} en su lugar</target>
         <note>A container run's console: a service's port another program took first, {was} the port asked, {now} the one it was published on; {service} the service's name.</note>
       </trans-unit>
       <trans-unit id="OverrideUnwritten">
         <source>Passenger's override could not be written again: {why}</source>
-        <target state="new">Passenger's override could not be written again: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo volver a escribir la invalidación de Passenger: {why}</target>
         <note>A container run's console, as an error: the Compose override Passenger writes for the run could not be written again; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="WatchEnded">
         <source>Compose's watch of {services} ended with {code}</source>
-        <target state="new">Compose's watch of {services} ended with {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">La vigilancia de Compose de {services} terminó con {code}</target>
         <note>A container run's console, as an error: docker compose watch ended while the run lasts; {services} the services it watched, {code} its exit code (exit code 1).</note>
       </trans-unit>
       <trans-unit id="WatchUnstarted">
         <source>Compose's watch could not start: {why}</source>
-        <target state="new">Compose's watch could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">La vigilancia de Compose no se pudo iniciar: {why}</target>
         <note>A container run's console, as an error: docker compose watch could not start; {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="NoBuildChanged">
         <source>No service's build changed: nothing restarted</source>
-        <target state="new">No service's build changed: nothing restarted</target>
+        <target state="translated" state-qualifier="leveraged-mt">No cambió la compilación de ningún servicio: no se reinició nada</target>
         <note>A container run's console: a restart of the services whose builds changed found none.</note>
       </trans-unit>
       <trans-unit id="BuildsChanged">
         <source>{count, plural, one {its build changed} other {their builds changed}}</source>
-        <target state="new">{count, plural, one {its build changed} other {their builds changed}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {su compilación cambió} other {sus compilaciones cambiaron}}</target>
         <note>Why a container run's services start or restart, where nothing else is said: their builds changed; {count} how many services.</note>
       </trans-unit>
       <trans-unit id="StartingBecause">
         <source>Starting {services}: {why}</source>
-        <target state="new">Starting {services}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Iniciando {services}: {why}</target>
         <note>A container run's console: services it starts, {services} their names, {why} why.</note>
       </trans-unit>
       <trans-unit id="RestartingBecause">
         <source>Restarting {services}: {why}</source>
-        <target state="new">Restarting {services}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Reiniciando {services}: {why}</target>
         <note>A container run's console: services it restarts, {services} their names, {why} why.</note>
       </trans-unit>
     </body>
