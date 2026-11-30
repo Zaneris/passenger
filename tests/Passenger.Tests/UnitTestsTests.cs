@@ -362,7 +362,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal("3", Count(window, "All Tests"));
 
         Ui.Click(tree.ContainerFromItem(window.Tests.Tree.Rows.Single(r => r.Name == "Twice_two"))!);
-        Ui.Press(window, OperatingSystem.IsMacOS() ? "BACK_SPACE" : "DELETE");
+        Ui.Press(window, new Keystroke(ListKeys.RemoveKey, Avalonia.Input.KeyModifiers.None).Notation());
         Assert.DoesNotContain(Shown(window), r => r.Trim() is "Twice_two" or "DoublerTests");
         window.Close();
 
@@ -394,7 +394,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.Click(rows.ContainerFromItem(again.Tests.Tree.Rows.Single(r => r.Kind == TestNodeKind.Project))!);
         Ui.Run(again, AppActions.NewTestSession);
         Ui.Click(rows.ContainerFromItem(again.Tests.Tree.Rows.Single(r => r.Name == "SumTests"))!);
-        Ui.Press(again, OperatingSystem.IsMacOS() ? "BACK_SPACE" : "DELETE");
+        Ui.Press(again, new Keystroke(ListKeys.RemoveKey, Avalonia.Input.KeyModifiers.None).Notation());
         Assert.DoesNotContain(Shown(again), r => r.Trim() == "SumTests");
         again.OpenFile(Source);
         Ui.Settle();
@@ -1541,7 +1541,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal(int.Parse(Count(window, "Failed Tests"), System.Globalization.CultureInfo.CurrentCulture), ShownTests(window));
         Assert.Equal([true, false], new[] { "Failed Tests", "All Tests" }.Select(f => Filter(window, f).IsChecked == true));
 
-        Ui.Click(Filter(window, "Ignored Tests"), modifiers: OperatingSystem.IsMacOS() ? Avalonia.Input.RawInputModifiers.Meta : Avalonia.Input.RawInputModifiers.Control);
+        Ui.Click(Filter(window, "Ignored Tests"), modifiers: (Avalonia.Input.RawInputModifiers)Keystroke.Command);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    SumTests", "      Not_yet", "      Two_and_two_make_five"], Shown(window));
         Assert.Equal(2, ShownTests(window));
 

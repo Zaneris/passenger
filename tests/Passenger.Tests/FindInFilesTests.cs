@@ -144,7 +144,7 @@ public sealed class FindInFilesTests : IDisposable
         FindInFilesPopup popup = Assert.IsType<FindInFilesPopup>(window.Popup);
         popup.Words = true;
         Ui.Search(popup, "count");
-        Ui.Press(window, OperatingSystem.IsMacOS() ? "meta ENTER" : "control ENTER");
+        Ui.Press(window, Ui.Command("ENTER"));
         IReadOnlyList<Passenger.App.ToolWindows.Usage> places = window.Find.Places;
         Assert.True(places.Count == 3 && window.Find.Selected?.Usage == places[0], $"The search did not open in the Find window with its first of three matches chosen: {places.Count} matches");
 
