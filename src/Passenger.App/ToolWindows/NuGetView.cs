@@ -70,6 +70,14 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     public string? MovesTo => UpdateVersion ?? Fixes.Values.Select(f => f.Version).Max(VersionOrder.Instance);
 
     public IReadOnlyList<string> AvailableVersions { get; init; } = [];
+
+    /// <summary>Whether a project's version of it is said by nothing (a floating version not restored, none given), which
+    /// its line says beside the versions known (<see cref="Version"/>, which holds only those).</summary>
+    public bool VersionUnknown { get; init; }
+
+    /// <summary>Its versions as its line says them: those known, and that a project's is unknown where one is.</summary>
+    public Words VersionsSaid => !VersionUnknown ? Words.Verbatim(Version)
+        : Version.Length > 0 ? Clauses.Beside(Words.Verbatim(Version), ToolWindowWords.UnknownVersion) : ToolWindowWords.UnknownVersion;
 }
 
 /// <summary>The NuGet window, its Packages and Sources tabs in its header. Packages: the projects' packages with nothing
@@ -1338,7 +1346,7 @@ public sealed partial class NuGetView : DockPanel
         {
             id.Text = row.Id;
             id.Classes.Set(StyleClasses.Strong, row.IsInstalled);
-            version.Text = row.MovesTo is { } latest ? $"{row.Version} → {latest}" : row.Version;
+            ShownWords.Set(version, TextBlock.TextProperty, row.MovesTo is { } latest ? ToolWindowWords.VersionMovesTo(row.VersionsSaid, Words.Verbatim(latest)) : row.VersionsSaid);
             transitive.IsVisible = row.IsTransitive;
             deprecated.IsVisible = row.IsDeprecated;
             ShownWords.Set(deprecated, ToolTip.TipProperty, row.Deprecated is { } said ? DeprecationTip(said.Version, said.Said) : null);

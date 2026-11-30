@@ -2294,4 +2294,8 @@ Hold {key} to select multiple filters</value>
     <value>All Feeds</value>
     <comment>The NuGet window's choice of the feeds searched: every enabled feed at once; and what it searches then (Searching All Feeds…).</comment>
   </data>
+  <data name="VersionMovesTo" xml:space="preserve">
+    <value>{version} → {latest}</value>
+    <comment>A package's line in the Updates tab: the versions the projects have (or unknown), then the version an update moves them to.</comment>
+  </data>
 </root>

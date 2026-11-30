@@ -107,9 +107,10 @@ public sealed partial class NuGetView
                         Dictionary<string, string> moves = Moves(answer.Chosen, package.Value);
                         Words? held = Held(answer, package.Value);
                         PackageRow? row = moves.Count > 0 || held is not null
-                            ? new PackageRow(package.Key, string.Join(", ", at.Select(v => v.Shown ?? ToolWindowWords.UnknownVersion.Shown).Distinct(StringComparer.OrdinalIgnoreCase)),
+                            ? new PackageRow(package.Key, string.Join(", ", at.Select(v => v.Shown).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)),
                                 string.Empty, string.Empty, 0, package.Value)
                             {
+                                VersionUnknown = at.Any(v => v.Shown is null),
                                 UpdateVersion = moves.Values.Max(VersionOrder.Instance),
                                 Moves = moves,
                                 HeldBack = held,
