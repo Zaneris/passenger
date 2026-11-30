@@ -169,17 +169,13 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
         }
     }
 
-    /// <summary>New Solution's WinUI App, Passenger's template, made packaged (its default), restoring from nuget.org: Run
-    /// registers its build's package as a development package, saying so, Windows starts it through Passenger's starter,
-    /// and Stop ends it; Debug holds it at its start, stops in its window's constructor, and let go, the Live Visual Tree shows
-    /// it. Its package is named alike in every run, so each registration replaces the last. It needs Windows App Runtime 2.7
-    /// and Developer Mode; its window shows on the desktop, where Windows starts a package's.</summary>
+    /// <summary>New Solution's WinUI App, Passenger's template, made packaged (its default): a window nobody sees refuses to run
+    /// it, as Windows would open it on the person's screen; in the person's, Run registers its build's package, saying so,
+    /// Windows starts it through Passenger's starter, and Stop ends it; Debug holds it at its start, stops in its window's
+    /// constructor, and let go, the Live Visual Tree shows it. Each run's package is named alike, replacing the last; its
+    /// runs need Windows App Runtime 2.7 and Developer Mode, its window shown on the desktop, where Windows starts a package's.</summary>
     private void A_packaged_app_new_solution_makes_is_registered_runs_as_windows_starts_it_and_debugged_stops()
     {
-        if (OperatingSystem.IsWindows() && Passenger.App.Run.WindowsPackages.WhyNotRegistered() is { } off)
-        {
-            Assert.Skip(off.English);
-        }
         using IDisposable hang = Limits.BeginHang();
         string folder = TestFolders.Create("winui-made-");
         TestFolders.Write(folder, "nuget.config", TestRun.FromNuGetOrg);
@@ -212,6 +208,22 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             string manifest = Path.Combine(projectFolder, "Package.appxmanifest");
             File.WriteAllText(manifest, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(manifest), "<Identity Name=\"[^\"]+\"", "<Identity Name=\"Passenger.Tests.Packed\""));
 
+            Ui.WaitFor(() => window.Configurations.Any(c => c.Packaged), () => $"the package's configuration among [{string.Join(", ", window.Configurations.Select(c => c.Name))}]", Slow);
+            Assert.True(window.SelectConfiguration(window.Configurations.First(c => c.Packaged).Name));
+            Words? unseen = Ui.Await(window.RunAsync(), "the package's build and a window nobody sees refusing its run", Slow);
+            Assert.True(unseen?.English.EndsWith(Refusals.PackageOpensOnPersonsScreen.English, StringComparison.Ordinal) == true,
+                $"A window nobody sees ran the package, whose window Windows opens on the person's screen, saying {unseen?.English ?? "nothing"}:\n{Output(window)}");
+            Assert.DoesNotContain("as a development package", Output(window), StringComparison.Ordinal);
+            if (OperatingSystem.IsWindows() && Passenger.App.Run.WindowsPackages.WhyNotRegistered() is { } off)
+            {
+                Assert.Skip(off.English);
+            }
+            string opened = window.Folder!;
+            window.Close();
+            window = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false, Unseen = false };
+            window.Show();
+            window.OpenFolder(opened);
+            Ui.Settle();
             Ui.WaitFor(() => window.Configurations.Any(c => c.Packaged), () => $"the package's configuration among [{string.Join(", ", window.Configurations.Select(c => c.Name))}]", Slow);
             Assert.True(window.SelectConfiguration(window.Configurations.First(c => c.Packaged).Name));
             if (Ui.Await(window.RunAsync(), "the package's build, registration and start", Slow) is { } refused)

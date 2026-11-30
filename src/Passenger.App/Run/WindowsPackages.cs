@@ -46,10 +46,9 @@ public static partial class WindowsPackages
         Microsoft.Win32.Registry.GetValue(DeveloperMode, "AllowDevelopmentWithoutDevLicense", 0) is 1 ? null : LaunchWords.PackagesNeedDeveloperMode;
 
     /// <summary>The build's package laid out and registered for the person: its files copied into its layout where they
-    /// changed, then the layout's manifest registered (any running instance of it ended first), each step said, and for a run
-    /// nobody sees (<paramref name="unseen"/>) that its windows show anyway. The package, else why not.</summary>
-    public static async Task<(WindowsPackage? Package, Words? Problem)> RegisterAsync(string name, WindowsPackageLaunch launch, bool unseen, Action<Words> say,
-        CancellationToken cancel)
+    /// changed, then the layout's manifest registered (any running instance of it ended first), each step said. The package,
+    /// else why not.</summary>
+    public static async Task<(WindowsPackage? Package, Words? Problem)> RegisterAsync(string name, WindowsPackageLaunch launch, Action<Words> say, CancellationToken cancel)
     {
         if (WhyNotRegistered() is { } off)
         {
@@ -109,10 +108,6 @@ public static partial class WindowsPackages
             return (null, LaunchWords.CannotRun(name, LaunchWords.PackageNotRegistered(why)));
         }
         say(LaunchWords.PackageRegistered(identity.Name));
-        if (unseen)
-        {
-            say(LaunchWords.PackageWindowsShown(name));
-        }
         return (new WindowsPackage(full, family, application, layout.Folder), null);
     }
 

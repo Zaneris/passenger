@@ -1406,7 +1406,7 @@ public sealed partial class BuildRunController
             if (plan.Package is { } launch && OperatingSystem.IsWindows())
             {
                 List<Words> registered = [];
-                (package, Words? unregistered) = await WindowsPackages.RegisterAsync(chosen.Name, launch, plan.Unseen, registered.Add, work.Stopping);
+                (package, Words? unregistered) = await WindowsPackages.RegisterAsync(chosen.Name, launch, registered.Add, work.Stopping);
                 if (package is null)
                 {
                     return Said(unregistered!);
@@ -3011,7 +3011,7 @@ public sealed partial class BuildRunController
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private async Task<Words?> DebugPackageAsync(LaunchPlan plan, WindowsPackageLaunch launch, Working work, BuiltEdits? edits)
     {
-        (WindowsPackage? package, Words? unregistered) = await WindowsPackages.RegisterAsync(plan.Name, launch, plan.Unseen, said => work.Say(said), work.Stopping);
+        (WindowsPackage? package, Words? unregistered) = await WindowsPackages.RegisterAsync(plan.Name, launch, said => work.Say(said), work.Stopping);
         if (package is null)
         {
             return unregistered;

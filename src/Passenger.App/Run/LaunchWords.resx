@@ -2580,10 +2580,6 @@
     <value>Registered {package} as a development package for this user, which stays registered as a deploy leaves it: Settings › Apps removes it</value>
     <comment>A run's note: a packaged Windows app was registered from its build; Settings › Apps is Windows' own page.</comment>
   </data>
-  <data name="PackageWindowsShown" xml:space="preserve">
-    <value>Windows shows {name}'s windows on the desktop, where it starts a package's, though nobody sees this Passenger</value>
-    <comment>A run's note: a packaged Windows app's windows show though the run is one nobody sees (an agent's).</comment>
-  </data>
   <data name="TheRunConfiguration" xml:space="preserve">
     <value>the run configuration {name}</value>
     <comment>What else a command changes besides files, as the question before its Undo names it: a run configuration's changes kept with the folder.</comment>

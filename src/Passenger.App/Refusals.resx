@@ -48,6 +48,10 @@
     <value>Windows Forms draws only on Windows, where its designer runs</value>
     <comment>A form's design asked for off Windows, where Windows Forms draws nothing.</comment>
   </data>
+  <data name="PackageOpensOnPersonsScreen" xml:space="preserve">
+    <value>it runs as a Windows app package, whose windows Windows opens on the person's screen whoever starts it, and a Passenger nobody sees opens none there: built unpackaged (WindowsPackageType None) it runs on a desktop of its own, where nobody sees it, and a person's Passenger (--mcp-attach) runs it on their screen</value>
+    <comment>Run, Debug or Profile of a packaged Windows app (a WinUI app of WindowsPackageType MSIX) asked of a Passenger nobody sees (an agent's): Windows starts a package on the person's desktop.</comment>
+  </data>
   <data name="NoFormDesign" xml:space="preserve">
     <value>No form's design is shown: open a form's code or its .Designer.cs and show its design</value>
     <comment>A design's action asked for while no form's design has the keys, or the Toolbox while none is shown.</comment>
