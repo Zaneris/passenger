@@ -1553,10 +1553,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "A file's structure, indented, each part with its line: C#'s types and members, a web language's symbols, XAML's " +
         "elements with what names them (x:Class, x:Name, x:Key, a style's selector), an MSBuild file's properties with their " +
         "values, items, targets and imports, a Godot scene's nodes with their scripts, instances and signals' connections, a " +
-        "Markdown file's headings.")]
-    public Task<string> Outline(string path, int? from = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+        "Markdown file's headings. With metrics, each C# type's and member's code metrics after its line: maintainability index, " +
+        "cyclomatic complexity, depth of inheritance, class coupling, source and executable lines.")]
+    public Task<string> Outline(string path, int? from = null, bool metrics = false, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
-        List<string> parts = [.. (await OutlineTextAsync(path, cancel)).Split('\n')];
+        List<string> parts = [.. (await OutlineTextAsync(path, metrics, cancel)).Split('\n')];
         if (from is int first)
         {
             int at = parts.FindIndex(p => OutlineLine(p) >= first);
@@ -1567,11 +1568,16 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>The line of the file an outline's part says it is at, null where it says none of the file's own.</summary>
     private static int? OutlineLine(string part) =>
-        System.Text.RegularExpressions.Regex.Match(part, @"line (\d+)\)$") is { Success: true } found && int.TryParse(found.Groups[1].ValueSpan, out int line) ? line : null;
+        System.Text.RegularExpressions.Regex.Match(part, @"line (\d+)(?:; [^)]*)?\)$") is { Success: true } found && int.TryParse(found.Groups[1].ValueSpan, out int line) ? line : null;
 
-    /// <summary>A file's structure as outline answers it, whole.</summary>
-    private async Task<string> OutlineTextAsync(string path, CancellationToken cancel)
+    /// <summary>A file's structure as outline answers it, whole; with <paramref name="metrics"/>, a C# file's types and members
+    /// each with its code metrics.</summary>
+    private async Task<string> OutlineTextAsync(string path, bool metrics, CancellationToken cancel)
     {
+        if (metrics && Languages.Language.ForPath(Resolve(path)) != Languages.Language.CSharp)
+        {
+            throw new ArgumentException("metrics are measured of a C# file's types and members alone");
+        }
         if (Languages.Language.ForPath(Resolve(path)) == Languages.Language.Markdown)
         {
             OpenDocument markdown = await DocumentAsync(path, cancel);
@@ -1612,13 +1618,43 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         ServerServed server = (ServerServed)served;
         Outline<Navigation.SymbolRow> symbols = await Navigation.FileOutline.Served(server.Lsp).ReadAsync(server.Document.Path, null, cancel);
-        return symbols.Rows.Count == 0 ? "Nothing is declared in this file" : SymbolLines(symbols);
+        return symbols.Rows.Count == 0 ? "Nothing is declared in this file"
+            : SymbolLines(symbols, metrics ? await MeasuredAsync(server.Document, cancel) : null);
     }
 
     /// <summary>An outline's rows as an agent reads them: each indented by its depth, its type after its name, with its kind
-    /// and line.</summary>
-    private static string SymbolLines(Outline<Navigation.SymbolRow> outline) =>
-        string.Join('\n', outline.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name}{(row.Detail is { } detail ? " " + detail.English : string.Empty)} ({SymbolKinds.Name(row.Kind)}, line {row.Position.Line + 1})"));
+    /// and line, and where <paramref name="measured"/> has the row's declaration (by its line from zero), its code metrics.</summary>
+    private static string SymbolLines(Outline<Navigation.SymbolRow> outline, ILookup<int, Roslyn.Extension.CodeMetricsNode>? measured = null) =>
+        string.Join('\n', outline.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name}{(row.Detail is { } detail ? " " + detail.English : string.Empty)} " +
+            $"({SymbolKinds.Name(row.Kind)}, line {row.Position.Line + 1}{(measured is null ? string.Empty : MetricsOf(measured[row.Position.Line], row.Name))})"));
+
+    /// <summary>The code metrics of the types and members a C# file declares, as Calculate Code Metrics measures its project,
+    /// by the editor's line (from zero) each declares its name on.</summary>
+    private async Task<ILookup<int, Roslyn.Extension.CodeMetricsNode>> MeasuredAsync(OpenDocument file, CancellationToken cancel)
+    {
+        CSharp.CSharpService csharp = Session.CSharp ?? throw new RefusedException(Session.WhyNoCSharp);
+        ProjectModel project = Session.ProjectOf(file.Path) ?? throw new ArgumentException($"{Relative(file.Path)} is in none of the solution's projects, whose code metrics are measured");
+        Roslyn.Extension.CodeMetricsReport report = await csharp.CodeMetricsAsync([project.Path], cancel);
+        ServerLines lines = ServerLines.Of(file.Text.Snapshot);
+        return report.Projects.SelectMany(p => p.Children).SelectMany(Declared)
+            .Where(node => node.Source is { } source && PathNames.Same(source.Path, file.Path))
+            .ToLookup(node => lines.Text.GetPosition(lines.OffsetOf(node.Source!.At.Line, node.Source.At.Character)).Line);
+
+        static IEnumerable<Roslyn.Extension.CodeMetricsNode> Declared(Roslyn.Extension.CodeMetricsNode node) => node.Children.SelectMany(Declared).Prepend(node);
+    }
+
+    /// <summary>A declaration's code metrics as outline says them after its line, the one of its line named as the row is where
+    /// several share it; empty where none was measured.</summary>
+    private static string MetricsOf(IEnumerable<Roslyn.Extension.CodeMetricsNode> onLine, string name)
+    {
+        Roslyn.Extension.CodeMetricsNode[] nodes = [.. onLine];
+        if ((nodes.FirstOrDefault(n => n.Name.StartsWith(name.Split('(')[0], StringComparison.Ordinal)) ?? nodes.FirstOrDefault()) is not { Values: { } values })
+        {
+            return string.Empty;
+        }
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"; maintainability {values.Maintainability}, complexity {values.Complexity}" +
+            $"{(values.Inheritance is int depth ? $", inheritance {depth}" : string.Empty)}, coupling {values.Coupling}, {values.SourceLines} source lines, {values.ExecutableLines} executable");
+    }
 
     /// <summary>A scene's outline as Structure shows it: each node by its name and class at its line, its script's and
     /// instance's files, and its signals' connections with the method each calls.</summary>

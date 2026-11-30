@@ -2442,7 +2442,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>The server counts a line at each break in Separators.cs's and Separated.cs's comments that the editor does
     /// not, so a place it names is read in the file's own text, a file not open as it is on disk: Go to Symbol's rows, Go to
-    /// Declaration and Implementation, what an agent asks of the code, and the lines an agent's refactoring changed.</summary>
+    /// Declaration and Implementation, what an agent asks of the code (an outline's code metrics too), and the lines an agent's
+    /// refactoring changed.</summary>
     private void Go_to_symbol_declaration_implementation_and_a_refactorings_changed_lines_are_the_editors_below_line_breaks_only_roslyn_counts()
     {
         MainWindow window = project.Open("Separated.cs");
@@ -2493,6 +2494,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Contains(System.Text.Json.JsonDocument.Parse(((ModelContextProtocol.Protocol.TextContentBlock)symbols.Content[0]).Text).RootElement.EnumerateArray(),
             s => s.GetProperty("line").GetInt32() == 7);
         Assert.Contains("FirstSeparated (class, line 7)", Await(tools.Outline("Separated.cs"), "the outline an agent asks for"), StringComparison.Ordinal);
+        // Its code metrics, asked with it, stand on the editor's lines too.
+        string[] measured = Await(tools.Outline("Separated.cs", metrics: true), "the outline an agent asks for with its code metrics").Split('\n');
+        Assert.True(measured.Any(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"^FirstSeparated \(class, line 7; maintainability \d+, complexity \d+, inheritance \d+, coupling \d+, \d+ source lines, \d+ executable\)$"))
+            && measured.Count(l => l.Contains("(method, line ", StringComparison.Ordinal) && l.Contains("; maintainability ", StringComparison.Ordinal)) == 3,
+            $"The outline with metrics had none on FirstSeparated's line or the three Value methods':\n{string.Join('\n', measured)}");
 
         // A parameter added to Separators.Value: its declaration on the editor's line 4, its call in Separated.cs on 14.
         System.Text.Json.JsonElement options = System.Text.Json.JsonDocument.Parse("{\"parameters\": [{\"type\": \"int\", \"name\": \"extra\", \"callValue\": \"0\"}]}").RootElement;
