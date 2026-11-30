@@ -63,7 +63,7 @@ public sealed class ContainerProfilingTests(ContainerProfilingTests.Spins.Built 
             Assert.True(snapshot.HotSpots.Take(5).Any(h => h.Name.StartsWith("Hot.Spin", StringComparison.Ordinal)),
                 $"The hot method is not among the container program's first hot spots: {string.Join(", ", snapshot.HotSpots.Take(5).Select(h => $"{h.Name} {h.Self}"))}");
             Assert.Contains(window.ProfilerView.Rows, r => r.Node.Name.StartsWith("Hot.Spin", StringComparison.Ordinal));
-            Assert.Equal(FramesView.InContainer(container), window.ProfilerView.FramesPage.Placeholder);
+            Assert.Equal(FramesView.InContainer(container).English, window.ProfilerView.FramesPage.Placeholder);
 
             Ui.WaitFor(() => !Spins.Top(container).Contains(ContainerTools.Executable, StringComparison.Ordinal), "the tools' recording in the container to end with the snapshot");
             int kept = Spins.Kept(container);

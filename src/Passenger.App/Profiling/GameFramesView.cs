@@ -13,15 +13,19 @@ namespace Passenger.App.Profiling;
 /// Godot's API, a server, the renderer), or one function or stage of it once opened, with its own time, its time with what it
 /// called, its calls and its time in Godot's API (milliseconds; null where it has none), and the script function or C#
 /// method it opens.</summary>
-public sealed class GameRow(string name, string? place, double? own, double? all, int? calls, double? engine, IReadOnlyList<GameRow> children, int depth = 0)
+public sealed class GameRow(Words name, Words? place, double? own, double? all, int? calls, double? engine, IReadOnlyList<GameRow> children, int depth = 0)
     : Observable, ITreeRow
 {
     private bool isExpanded;
 
-    public string Name { get; } = name;
+    /// <summary>A kind of work's name, or a function's or stage's own, said as written.</summary>
+    public Words Name { get; } = name;
 
     /// <summary>Where it is ("wander.gd:10"), or what more it says ("GPU 1.2 ms").</summary>
-    public string? Place { get; } = place;
+    public Words? Place { get; } = place;
+
+    /// <summary>Whether the table opens it as it fills: GDScript's kind and the C# the engine called.</summary>
+    public bool OpensAtFirst { get; init; }
 
     public double? Own { get; } = own;
 
@@ -59,9 +63,7 @@ public sealed class GameFramesView : DockPanel
     private const double NumberWidth = 92;
 
     /// <summary>What the page says of how the languages meet, under the summary.</summary>
-    public const string Joining = "Godot measures GDScript by function and frame, not by caller, and the C# samples see GDScript only as Godot's own code, "
-        + "so the two are joined by frame: a C# method a GDScript function calls counts in that function's time in all, and a GDScript function C# calls "
-        + "in the time of C#'s call into Godot (GodotObject.Call, say).";
+    public static Words Joining => ProfilingWords.GameFramesJoining;
 
     private readonly FrameChart chart;
     private readonly TextBlock summary;
@@ -80,8 +82,9 @@ public sealed class GameFramesView : DockPanel
         chart = new FrameChart();
         chart.Chosen += (_, _) => Fill();
         ScrollViewer strip = FramesTable.Strip(chart);
-        StackPanel legend = FramesTable.Legend([("Physics", TokenKeys.Graph_1), ("GDScript", TokenKeys.Graph_0), ("C# (sampled)", TokenKeys.Graph_2), ("Godot", TokenKeys.TextMuted)]);
-        summary = FramesTable.Muted(string.Empty);
+        StackPanel legend = FramesTable.Legend([(ProfilingWords.PhysicsLegend, TokenKeys.Graph_1), (Words.Verbatim(Script), TokenKeys.Graph_0), (ProfilingWords.SampledCSharpLegend, TokenKeys.Graph_2),
+            (Words.Verbatim(Engine), TokenKeys.TextMuted)]);
+        summary = FramesTable.Muted(Words.Verbatim(string.Empty));
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Hair);
         summary.TextWrapping = TextWrapping.Wrap;
         TextBlock joining = FramesTable.Muted(Joining);
@@ -102,12 +105,9 @@ public sealed class GameFramesView : DockPanel
         table = FramesTable.Table(rows, () => RowOf(titles));
         TreeKeys.Attach<GameRow>(table, Toggle, OpenRow);
         shown = new BandOverTable(new StackPanel { Children = { new DockPanel { Children = { legend, frameLink } }, strip, summary, joining } }, titles, table);
-        placeholder = FramesTable.Placeholder(NoFrames);
+        placeholder = FramesTable.Placeholder(ProfilingWords.NoGodotFrames);
         Children.Add(new Panel { Children = { shown, placeholder } });
     }
-
-    /// <summary>What the page says of a game's run that recorded no frames.</summary>
-    private const string NoFrames = "No Godot frames in this run. Passenger records a Godot game's own frame profile beside its samples when it profiles one Run, Debug or Profile started.";
 
     /// <summary>A GDScript function's row opened: its script, at its line.</summary>
     public event EventHandler<(ScriptFunction Function, string Folder)>? FunctionOpened;
@@ -157,7 +157,7 @@ public sealed class GameFramesView : DockPanel
         chart.Frames = [.. shownFrames.Select((f, i) => Parts(f, joined.FrameMs[i]))];
         shown.IsVisible = shownFrames.Count > 0;
         placeholder.IsVisible = shownFrames.Count == 0;
-        placeholder.Text = game.Why ?? NoFrames;
+        placeholder.Say(game.Why ?? ProfilingWords.NoGodotFrames);
         Fill();
     }
 
@@ -203,50 +203,55 @@ public sealed class GameFramesView : DockPanel
         }
         IReadOnlyList<GameFrame> over = Chosen is { } frame ? [frame] : frames;
         GameJoin within = Chosen is not null ? join(over) : joined;
-        ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(Said(game, over, within)));
+        ShownWords.Set(summary, TextBlock.TextProperty, Said(game, over, within));
         ShownWords.Set(frameLink, ContentControl.ContentProperty, Opened is not { } opened ? null
-            : Chosen is not null ? ProfilingWords.OpenFrameCalls(opened.Number.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            : ProfilingWords.OpenSlowestFrameCalls(opened.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), Numbers.Fixed(opened.FrameMs, 1)));
+            : Chosen is not null ? ProfilingWords.OpenFrameCalls(FramesView.FrameNumber(opened.Number))
+            : ProfilingWords.OpenSlowestFrameCalls(FramesView.FrameNumber(opened.Number), Numbers.Fixed(opened.FrameMs, 1)));
         frameLink.IsVisible = Opened is not null;
         foreach (GameRow kind in Kinds(game, over, within))
         {
             rows.Add(kind);
         }
-        foreach (GameRow kind in rows.Where(r => r.Expands && r.Name is Script or Sharp).ToList())
+        foreach (GameRow kind in rows.Where(r => r.Expands && r.OpensAtFirst).ToList())
         {
             Toggle(kind);
         }
         table.SelectedItem = rows.FirstOrDefault();
     }
 
+    /// <summary>The language's name, the kind of work its functions' rows are under.</summary>
     private const string Script = "GDScript";
-    private const string Sharp = "C# the engine called (sampled)";
+
+    /// <summary>The engine's name, the legend's for the frames' time beyond what the rest name.</summary>
+    private const string Engine = "Godot";
 
     /// <summary>The table's kinds of work over some frames, each with its rows.</summary>
     private static IReadOnlyList<GameRow> Kinds(GameProfile game, IReadOnlyList<GameFrame> over, GameJoin within)
     {
         List<GameRow> kinds = [];
         IReadOnlyList<ScriptSpot> spots = game.Spots(over);
-        List<GameRow> scripts = [.. spots.Where(s => !s.Function.IsEngineCall).Select(s => new GameRow(s.Function.Name, PlaceOf(s.Function), s.SelfMs, s.TotalMs, s.Calls, s.EngineMs, [], 1) { Function = s.Function })];
-        kinds.Add(new GameRow(Script, null, scripts.Sum(s => s.Own), null, null, scripts.Sum(s => s.Engine), scripts));
-        List<GameRow> sharp = [.. within.CSharp.Take(200).Select(m => new GameRow(m.Name, m.Name.StartsWith('[') ? "Godot's native code, scripts it ran among it" : null,
+        List<GameRow> scripts = [.. spots.Where(s => !s.Function.IsEngineCall).Select(s => new GameRow(Words.Verbatim(s.Function.Name), Words.Verbatim(PlaceOf(s.Function)),
+            s.SelfMs, s.TotalMs, s.Calls, s.EngineMs, [], 1) { Function = s.Function })];
+        kinds.Add(new GameRow(Words.Verbatim(Script), null, scripts.Sum(s => s.Own), null, null, scripts.Sum(s => s.Engine), scripts) { OpensAtFirst = true });
+        List<GameRow> sharp = [.. within.CSharp.Take(200).Select(m => new GameRow(Words.Verbatim(m.Name), m.Name.StartsWith('[') ? ProfilingWords.GodotNativeCode : null,
             m.Self * within.SampleMs, m.Total * within.SampleMs, null, null, [], 1) { Method = m })];
-        kinds.Add(new GameRow(Sharp, null, within.FrameMs.Sum(), null, null, null, sharp));
-        List<GameRow> engine = [.. spots.Where(s => s.Function.IsEngineCall).Select(s => new GameRow(s.Function.Name, $"from {Path.GetFileName(s.Function.File)}", s.SelfMs, s.TotalMs, s.Calls, null, [], 1))];
+        kinds.Add(new GameRow(ProfilingWords.EngineCalledCSharp, null, within.FrameMs.Sum(), null, null, null, sharp) { OpensAtFirst = true });
+        List<GameRow> engine = [.. spots.Where(s => s.Function.IsEngineCall).Select(s => new GameRow(Words.Verbatim(s.Function.Name), ProfilingWords.CalledFrom(Path.GetFileName(s.Function.File)),
+            s.SelfMs, s.TotalMs, s.Calls, null, [], 1))];
         if (engine.Count > 0)
         {
-            kinds.Add(new GameRow("Scripts' calls into Godot's API", null, engine.Sum(e => e.Own), null, engine.Sum(e => e.Calls), null, engine));
+            kinds.Add(new GameRow(ProfilingWords.ScriptsCallsIntoGodot, null, engine.Sum(e => e.Own), null, engine.Sum(e => e.Calls), null, engine));
         }
         foreach (IGrouping<string, ServerWork> server in GameProfile.Servers(over).GroupBy(s => s.Server))
         {
-            List<GameRow> functions = [.. server.Select(f => new GameRow(f.Function, null, f.Ms, null, null, null, [], 1))];
-            kinds.Add(new GameRow(server.Key, "server", functions.Sum(f => f.Own), null, null, null, functions));
+            List<GameRow> functions = [.. server.Select(f => new GameRow(Words.Verbatim(f.Function), null, f.Ms, null, null, null, [], 1))];
+            kinds.Add(new GameRow(Words.Verbatim(server.Key), ProfilingWords.ServerKind, functions.Sum(f => f.Own), null, null, null, functions));
         }
         IReadOnlyList<RenderArea> rendered = GameProfile.Rendered(over);
         if (rendered.Count > 0)
         {
-            List<GameRow> stages = [.. rendered.Select(a => new GameRow(a.Name, $"GPU {Numbers.Fixed(a.GpuMs, 1)} ms", a.CpuMs, null, null, null, [], 1))];
-            kinds.Add(new GameRow("Rendering (CPU)", game.Gpu, stages.Sum(s => s.Own), null, null, null, stages));
+            List<GameRow> stages = [.. rendered.Select(a => new GameRow(Words.Verbatim(a.Name), ProfilingWords.StageOnGpu(Numbers.Fixed(a.GpuMs, 1)), a.CpuMs, null, null, null, [], 1))];
+            kinds.Add(new GameRow(ProfilingWords.RenderingOnCpu, game.Gpu, stages.Sum(s => s.Own), null, null, null, stages));
         }
         return kinds;
     }
@@ -254,29 +259,28 @@ public sealed class GameFramesView : DockPanel
     /// <summary>A script function's place, as the table names it: its file's name and line.</summary>
     private static string PlaceOf(ScriptFunction function) => $"{Path.GetFileName(function.File)}:{function.Line}";
 
-    private string Said(GameProfile game, IReadOnlyList<GameFrame> over, GameJoin within)
+    private Words Said(GameProfile game, IReadOnlyList<GameFrame> over, GameJoin within)
     {
         if (over.Count == 0)
         {
-            return string.Empty;
+            return Words.Verbatim(string.Empty);
         }
-        string drawn = !game.Draws ? " It ran headless, so Godot drew nothing: no render stages."
-            : over.Any(f => f.Rendered.Count > 0) ? string.Empty
-            : " Godot's renderer told no stages of these frames.";
+        // The select case of the summaries' sentence on what Godot drew.
+        string drawn = !game.Draws ? "headless" : over.Any(f => f.Rendered.Count > 0) ? "drawn" : "unstaged";
         double physics = over.Sum(f => Math.Max(0, f.FrameMs - f.ProcessMs));
         double script = over.Sum(f => f.ScriptMs);
         double sharp = within.FrameMs.Sum();
         double all = over.Sum(f => f.FrameMs);
+        string godot = Numbers.Fixed(Math.Max(0, all - physics - script - sharp), 1);
         if (Chosen is { } one)
         {
-            return $"Frame {one.Number} at {Numbers.Fixed(one.StartMs - origin, 0)} ms: {Numbers.Fixed(one.FrameMs, 1)} ms; physics {Numbers.Fixed(physics, 1)} ms, GDScript's own {Numbers.Fixed(script, 1)} ms, "
-                + $"C# {Numbers.Fixed(sharp, 1)} ms (sampled), Godot's own {Numbers.Fixed(Math.Max(0, all - physics - script - sharp), 1)} ms.{drawn}";
+            return ProfilingWords.GameFrameSummary(FramesView.FrameNumber(one.Number), Numbers.Fixed(one.StartMs - origin, 0), Numbers.Fixed(one.FrameMs, 1), Numbers.Fixed(physics, 1),
+                Numbers.Fixed(script, 1), Numbers.Fixed(sharp, 1), godot, drawn);
         }
         double[] times = [.. over.Select(f => f.FrameMs).Order()];
         GameFrame longest = over.MaxBy(f => f.FrameMs)!;
-        return $"{game.Engine}, {Numbers.Said(over.Count)} {Plural.Noun(over.Count, "frame")}: {Numbers.Fixed(UiFrames.Percentile(times, 0.5), 1)} ms at the median, {Numbers.Fixed(longest.FrameMs, 1)} ms at the longest "
-            + $"(frame {longest.Number}); physics {Numbers.Fixed(physics, 1)} ms, GDScript's own {Numbers.Fixed(script, 1)} ms, C# {Numbers.Fixed(sharp, 1)} ms (sampled), Godot's own {Numbers.Fixed(Math.Max(0, all - physics - script - sharp), 1)} ms "
-            + $"in all.{drawn} Choose a frame for its own.";
+        return ProfilingWords.GameFramesSummary(game.Engine, over.Count, Numbers.Fixed(UiFrames.Percentile(times, 0.5), 1), Numbers.Fixed(longest.FrameMs, 1),
+            FramesView.FrameNumber(longest.Number), Numbers.Fixed(physics, 1), Numbers.Fixed(script, 1), Numbers.Fixed(sharp, 1), godot, drawn);
     }
 
     /// <summary>A function's row opened: its script at its line, or its C# source; false for any other row.</summary>
@@ -299,7 +303,7 @@ public sealed class GameFramesView : DockPanel
     /// and calls in their columns.</summary>
     private Control RowOf(ColumnTitles titles)
     {
-        TextBlock place = FramesTable.Muted(string.Empty);
+        TextBlock place = FramesTable.Muted(Words.Verbatim(string.Empty));
         place.VerticalAlignment = VerticalAlignment.Center;
         place.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         place.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -310,14 +314,14 @@ public sealed class GameFramesView : DockPanel
         {
             chevron.Expands = shown.Children.Count > 0;
             chevron.IsOpen = shown.IsExpanded;
-            name.Text = shown.Name;
+            ShownWords.Set(name, TextBlock.TextProperty, shown.Name);
             name.Classes.Set(StyleClasses.Strong, shown.Depth == 0);
-            ShownWords.Set(place, TextBlock.TextProperty, Words.Verbatim(shown.Place ?? string.Empty));
+            ShownWords.Set(place, TextBlock.TextProperty, shown.Place ?? Words.Verbatim(string.Empty));
             named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
-            FramesTable.Put(numbers[0], shown.Own is { } own ? $"{Numbers.Fixed(own, 1)} ms" : string.Empty);
-            FramesTable.Put(numbers[1], shown.All is { } all ? $"{Numbers.Fixed(all, 1)} ms" : string.Empty);
-            FramesTable.Put(numbers[2], shown.Calls is { } calls ? Numbers.Said(calls) : string.Empty);
-            FramesTable.Put(numbers[3], shown.Engine is { } engine ? $"{Numbers.Fixed(engine, 1)} ms" : string.Empty);
+            FramesTable.PutMs(numbers[0], shown.Own);
+            FramesTable.PutMs(numbers[1], shown.All);
+            FramesTable.PutCount(numbers[2], shown.Calls);
+            FramesTable.PutMs(numbers[3], shown.Engine);
         });
     }
 }

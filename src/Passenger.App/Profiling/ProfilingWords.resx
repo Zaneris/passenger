@@ -505,4 +505,100 @@
     <value>Building the shortest paths to roots…</value>
     <comment>The Memory tab while it works out the shortest paths from the GC roots to the objects chosen.</comment>
   </data>
+  <data name="MeasureLegend" xml:space="preserve">
+    <value>Measure</value>
+    <comment>The Avalonia Frames page's legend: the part of a frame's bar spent measuring.</comment>
+  </data>
+  <data name="ArrangeLegend" xml:space="preserve">
+    <value>Arrange</value>
+    <comment>The Avalonia Frames page's legend: the part of a frame's bar spent arranging.</comment>
+  </data>
+  <data name="RenderLegend" xml:space="preserve">
+    <value>Render</value>
+    <comment>The Avalonia Frames page's legend: the part of a frame's bar spent recording what to render.</comment>
+  </data>
+  <data name="OtherUiWorkLegend" xml:space="preserve">
+    <value>Other UI work</value>
+    <comment>The Avalonia Frames page's legend: the rest of a frame's work on the UI thread.</comment>
+  </data>
+  <data name="CompositorLegend" xml:space="preserve">
+    <value>Compositor</value>
+    <comment>The Avalonia Frames page's legend: the part of a frame's bar the compositor spent drawing it.</comment>
+  </data>
+  <data name="PhysicsLegend" xml:space="preserve">
+    <value>Physics</value>
+    <comment>The Godot Frames page's legend: the part of a frame's bar spent on physics steps.</comment>
+  </data>
+  <data name="SampledCSharpLegend" xml:space="preserve">
+    <value>C# (sampled)</value>
+    <comment>The Godot Frames page's legend: the part of a frame's bar spent in the C# the engine called, as sampled.</comment>
+  </data>
+  <data name="NoAvaloniaFrames" xml:space="preserve">
+    <value>No Avalonia frames in this run. Passenger records an Avalonia app's frames, layout and rendering when it profiles one it launched (Profile) or one Run or Debug started (Attach Profiler).</value>
+    <comment>The Frames page of a run with no Avalonia frames. Profile and Attach Profiler are commands' titles.</comment>
+  </data>
+  <data name="AvaloniaFramesInContainer" xml:space="preserve">
+    <value>No Avalonia frames in this run: it ran in container {container}, where Passenger puts no inspector to record an Avalonia app's frames, layout and rendering. Profile the app on this machine (Profile, or Attach Profiler to what Run or Debug started there) for them.</value>
+    <comment>The Frames page of a run in a container. {container} is the container's name; Profile and Attach Profiler are commands' titles.</comment>
+  </data>
+  <data name="AvaloniaFramesSummary" xml:space="preserve">
+    <value>{frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms on the UI thread at the median, {longest} ms at the longest (frame {number}); measuring {measuring} ms, arranging {arranging} ms, rendering {rendering} ms, the compositor {compositor} ms in all. Choose a frame for its own.</value>
+    <comment>The Avalonia Frames page's line over its table: the frames' times. {number} is the longest frame's number; the other arguments are milliseconds, written.</comment>
+  </data>
+  <data name="AvaloniaFrameSummary" xml:space="preserve">
+    <value>Frame {number} at {at} ms: {duration} ms on the UI thread, {measurePasses, plural, one {{measurePasses, number} measure pass} other {{measurePasses, number} measure passes}} and {arrangePasses, plural, one {{arrangePasses, number} arrange pass} other {{arrangePasses, number} arrange passes}} ({measures, plural, one {{measures, number} measure} other {{measures, number} measures}}, {arranges, plural, one {{arranges, number} arrange} other {{arranges, number} arranges}}); measuring {measuring} ms, arranging {arranging} ms, rendering {rendering} ms, then the compositor {compositor} ms.</value>
+    <comment>The Avalonia Frames page's line over its table for the frame chosen. {at} is when the frame began, in milliseconds from the run's start; the times are milliseconds, written.</comment>
+  </data>
+  <data name="ControlsOfType" xml:space="preserve">
+    <value>{count, plural, one {{count, number} control} other {{count, number} controls}}</value>
+    <comment>The tip of a control type's row on the Avalonia Frames page: how many of its controls the frames laid out.</comment>
+  </data>
+  <data name="Milliseconds" xml:space="preserve">
+    <value>{ms} ms</value>
+    <comment>A time in a Frames page's column, in milliseconds.</comment>
+  </data>
+  <data name="GameFramesJoining" xml:space="preserve">
+    <value>Godot measures GDScript by function and frame, not by caller, and the C# samples see GDScript only as Godot's own code, so the two are joined by frame: a C# method a GDScript function calls counts in that function's time in all, and a GDScript function C# calls in the time of C#'s call into Godot (GodotObject.Call, say).</value>
+    <comment>The Godot Frames page's note under its summary on how its two languages' times meet. GodotObject.Call is a method's name.</comment>
+  </data>
+  <data name="NoGodotFrames" xml:space="preserve">
+    <value>No Godot frames in this run. Passenger records a Godot game's own frame profile beside its samples when it profiles one Run, Debug or Profile started.</value>
+    <comment>The Godot Frames page of a game's run that recorded no frames. Run, Debug and Profile are commands' titles.</comment>
+  </data>
+  <data name="GameFrameSummary" xml:space="preserve">
+    <value>Frame {number} at {at} ms: {duration} ms; physics {physics} ms, GDScript's own {script} ms, C# {sharp} ms (sampled), Godot's own {godot} ms.{drawn, select, headless { It ran headless, so Godot drew nothing: no render stages.} unstaged { Godot's renderer told no stages of these frames.} other {}}</value>
+    <comment>The Godot Frames page's line over its table for the frame chosen: its times in milliseconds, written; {drawn} is headless where the game drew nothing, unstaged where Godot's renderer told no stages of it.</comment>
+  </data>
+  <data name="GameFramesSummary" xml:space="preserve">
+    <value>{engine}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms at the median, {longest} ms at the longest (frame {number}); physics {physics} ms, GDScript's own {script} ms, C# {sharp} ms (sampled), Godot's own {godot} ms in all.{drawn, select, headless { It ran headless, so Godot drew nothing: no render stages.} unstaged { Godot's renderer told no stages of these frames.} other {}} Choose a frame for its own.</value>
+    <comment>The Godot Frames page's line over its table: {engine} names the engine and its version (Godot 4.7.2), then the frames' times in milliseconds, written; {drawn} is headless where the game drew nothing, unstaged where Godot's renderer told no stages of these frames.</comment>
+  </data>
+  <data name="EngineCalledCSharp" xml:space="preserve">
+    <value>C# the engine called (sampled)</value>
+    <comment>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</comment>
+  </data>
+  <data name="ScriptsCallsIntoGodot" xml:space="preserve">
+    <value>Scripts' calls into Godot's API</value>
+    <comment>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</comment>
+  </data>
+  <data name="RenderingOnCpu" xml:space="preserve">
+    <value>Rendering (CPU)</value>
+    <comment>A kind of work in the Godot Frames page's table: the renderer's stages, timed on the CPU.</comment>
+  </data>
+  <data name="GodotNativeCode" xml:space="preserve">
+    <value>Godot's native code, scripts it ran among it</value>
+    <comment>What a C# row of the Godot Frames page stands for where the samples saw Godot's own native code.</comment>
+  </data>
+  <data name="CalledFrom" xml:space="preserve">
+    <value>from {file}</value>
+    <comment>Where a call into Godot's API was made, beside its row on the Godot Frames page: the script file's name.</comment>
+  </data>
+  <data name="ServerKind" xml:space="preserve">
+    <value>server</value>
+    <comment>What a row of the Godot Frames page is: one of Godot's servers, named beside it.</comment>
+  </data>
+  <data name="StageOnGpu" xml:space="preserve">
+    <value>GPU {ms} ms</value>
+    <comment>A render stage's time on the GPU, beside its row on the Godot Frames page, in milliseconds.</comment>
+  </data>
 </root>

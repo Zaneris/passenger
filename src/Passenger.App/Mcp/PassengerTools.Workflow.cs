@@ -809,7 +809,7 @@ public sealed partial class PassengerTools
             HeapNote = heapNote,
             CutShort = snapshot.CutShort is null ? null : read.Message.English,
             Frames = snapshot.Place is { } elsewhere && Passenger.Profiler.UiFrames.RanAvalonia(snapshot.HotSpots)
-                ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = Profiling.FramesView.InContainer(elsewhere.Where) }
+                ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = Profiling.FramesView.InContainer(elsewhere.Where).English }
                 : UiFramesOf(snapshot.UiFrames, Math.Clamp(top, 1, 200), inspected),
             Godot = GameFramesOf(snapshot, Math.Clamp(top, 1, 200)),
             // A program Profile started that said it needs a terminal, as the Profiler window offers one.
@@ -894,7 +894,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<Passenger.Profiler.GameFrame> frames = snapshot.GameFrames;
         if (frames.Count == 0)
         {
-            return new GameFramesInfo(0, 0, 0, 0, 0, 0, [], []) { Why = game.Why ?? "Godot sent no frames while the game was profiled" };
+            return new GameFramesInfo(0, 0, 0, 0, 0, 0, [], []) { Why = game.Why?.English ?? "Godot sent no frames while the game was profiled" };
         }
         Passenger.Profiler.GameJoin joined = snapshot.Joined(frames);
         double[] times = [.. frames.Select(f => f.FrameMs).Order()];
@@ -1196,7 +1196,7 @@ public sealed record GameFramesInfo(int Count, double MedianMs, double LongestMs
     IReadOnlyList<ScriptFunctionInfo> GDScript, IReadOnlyList<ProfileFrame> CSharp)
 {
     /// <summary>How the two languages are joined: by frame, not by call.</summary>
-    public string Joined => Profiling.GameFramesView.Joining;
+    public string Joined => Profiling.GameFramesView.Joining.English;
 
     /// <summary>Why there are none, when there are none.</summary>
     public string? Why { get; init; }
