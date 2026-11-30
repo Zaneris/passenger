@@ -640,7 +640,7 @@ public sealed class MemoryView : DockPanel
         Avalonia.Controls.Documents.Run named = new();
         TextBlock root = Cell();
         root.Inlines = [kind, named];
-        StackPanel step = new() { Orientation = Orientation.Horizontal, Children = { chevron, text, root } };
+        ShrinkingRow step = new() { Children = { chevron, text, root } };
         return step.Showing<RetentionRow>(row =>
         {
             step.Margin = new Thickness(row.Depth * Gaps.Indent, 0, 0, 0);
@@ -663,7 +663,8 @@ public sealed class MemoryView : DockPanel
         TextBlock letGo = MutedText.Caption(ProfilingWords.ObjectsLetGo);
         letGo.VerticalAlignment = VerticalAlignment.Center;
         TextBlock said = Muted(string.Empty);
-        StackPanel head = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { name, letGo } };
+        ShrinkingRow.SetKeepsWidth(letGo, true);
+        ShrinkingRow head = new() { Spacing = Gaps.Small, Children = { name, letGo } };
         StackPanel row = new() { Margin = new Thickness(Gaps.Hair, Gaps.Tight), Children = { head, said } };
         return row.Showing<SnapshotRow>(listed =>
         {

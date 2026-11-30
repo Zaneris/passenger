@@ -187,7 +187,7 @@ public sealed class FramesView : DockPanel
     /// time and counts in their columns.</summary>
     private Control RowOf(ColumnTitles titles)
     {
-        (StackPanel named, RowExpander chevron, TextBlock name) = FramesTable.Named<LayoutRow>(Toggle);
+        (ShrinkingRow named, RowExpander chevron, TextBlock name) = FramesTable.Named<LayoutRow>(Toggle);
         TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number()];
         Grid row = titles.Row([named, .. numbers]);
         return row.Showing<LayoutRow>(shown =>

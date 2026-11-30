@@ -54,13 +54,14 @@ internal static class FramesTable
     /// <summary>What the page says in its table's place while it shows no frames.</summary>
     public static EmptyState Placeholder(Words text) => new(text);
 
-    /// <summary>A row's chevron and name, with its other words (<paramref name="beside"/>) after the name; a press on the
-    /// chevron toggles the row's <typeparamref name="T"/>, which the row holds as its data.</summary>
-    public static (StackPanel Named, RowExpander Chevron, TextBlock Name) Named<T>(Action<T> toggle, params Control[] beside)
+    /// <summary>A row's chevron and name, with its other words (<paramref name="beside"/>) after the name, which narrowed
+    /// give way first, then the name, each ending in an ellipsis; a press on the chevron toggles the row's
+    /// <typeparamref name="T"/>, which the row holds as its data.</summary>
+    public static (ShrinkingRow Named, RowExpander Chevron, TextBlock Name) Named<T>(Action<T> toggle, params Control[] beside)
     {
         RowExpander chevron = RowExpander.Of(toggle);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        StackPanel named = new() { Orientation = Orientation.Horizontal, Children = { chevron, name } };
+        ShrinkingRow named = new() { Children = { chevron, name } };
         named.Children.AddRange(beside);
         return (named, chevron, name);
     }

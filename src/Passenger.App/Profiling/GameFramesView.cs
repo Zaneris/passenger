@@ -307,7 +307,7 @@ public sealed class GameFramesView : DockPanel
         place.VerticalAlignment = VerticalAlignment.Center;
         place.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         place.TextTrimming = TextTrimming.CharacterEllipsis;
-        (StackPanel named, RowExpander chevron, TextBlock name) = FramesTable.Named<GameRow>(Toggle, place);
+        (ShrinkingRow named, RowExpander chevron, TextBlock name) = FramesTable.Named<GameRow>(Toggle, place);
         TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number()];
         Grid row = titles.Row([named, .. numbers]);
         return row.Showing<GameRow>(shown =>
