@@ -1,0 +1,681 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../EditorWords.resx">
+    <body>
+      <trans-unit id="FollowsCommitChoice">
+        <source>{path}
+
+Follows the file chosen in the Commit window; pin the tab or edit in it to keep it</source>
+        <target state="new">{path}
+
+Follows the file chosen in the Commit window; pin the tab or edit in it to keep it</target>
+        <note>The tip of a diff's tab that follows the Commit window's choice; {path} is its file's path.</note>
+      </trans-unit>
+      <trans-unit id="UndoNamed">
+        <source>Undo {command}</source>
+        <target state="new">Undo {command}</target>
+        <note>What Undo of a command of several files does, as its work and its writes name it; {command} is the command's name (Rename Foo to Bar).</note>
+      </trans-unit>
+      <trans-unit id="RedoNamed">
+        <source>Redo {command}</source>
+        <target state="new">Redo {command}</target>
+        <note>What Redo of a command of several files does, as its work and its writes name it; {command} is the command's name (Rename Foo to Bar).</note>
+      </trans-unit>
+      <trans-unit id="Writing">
+        <source>{what}: writing…</source>
+        <target state="new">{what}: writing…</target>
+        <note>The window's work while a command writes files that are not open; {what} is the command (Undo Rename Foo to Bar).</note>
+      </trans-unit>
+      <trans-unit id="WritingFiles">
+        <source>{what}: writing {files}…</source>
+        <target state="new">{what}: writing {files}…</target>
+        <note>The window's work while a command writes files that are not open; {what} is the command, {files} the names of those it has yet to write, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="WritingFilesAndMore">
+        <source>{what}: writing {files} and {more, number} more…</source>
+        <target state="new">{what}: writing {files} and {more, number} more…</target>
+        <note>The window's work while a command writes files that are not open; {what} is the command, {files} the names of the first three it has yet to write, apart by commas, {more} how many more.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeSaved">
+        <source>{file} could not be saved: {why}</source>
+        <target state="new">{file} could not be saved: {why}</target>
+        <note>Why files were not handed to another program (a build, Git, a restore): {file} is the file's name, {why} the system's or Passenger's words.</note>
+      </trans-unit>
+      <trans-unit id="StoppedWhileSaving">
+        <source>Stopped while {file} was being saved</source>
+        <target state="new">Stopped while {file} was being saved</target>
+        <note>Why files were not handed to another program: the work was stopped while it waited for {file}, a file's name, to be saved.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToBeSaved">
+        <source>Waiting for {files} to be saved…</source>
+        <target state="new">Waiting for {files} to be saved…</target>
+        <note>The status bar while saves still land before files are handed to another program; {files} names the files, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="OpenToStart">
+        <source>Open a solution, project or folder to start</source>
+        <target state="new">Open a solution, project or folder to start</target>
+        <note>The editors' words while no folder is open, under Passenger's name.</note>
+      </trans-unit>
+      <trans-unit id="OpenAFile">
+        <source>Open a file from the Explorer or with {goToFile}</source>
+        <target state="new">Open a file from the Explorer or with {goToFile}</target>
+        <note>The editors' words while a folder is open and no file shows, under its name; {goToFile} is the action Go to File with its keys (Go to File (⌘P)).</note>
+      </trans-unit>
+      <trans-unit id="WindowTitle">
+        <source>{folder} – {file}</source>
+        <target state="new">{folder} – {file}</target>
+        <note>An editor window's title: the open folder's name, then the name of the file its editors last worked in.</note>
+      </trans-unit>
+      <trans-unit id="Preview">
+        <source>Preview</source>
+        <target state="new">Preview</target>
+        <note>The tip of the button over a file's tabs that shows or hides its preview (an SVG's, an HTML page's, a XAML view's).</note>
+      </trans-unit>
+      <trans-unit id="HiddenTabs">
+        <source>Hidden Tabs</source>
+        <target state="new">Hidden Tabs</target>
+        <note>The tip of the button over the tabs listing those the strip has no room to show.</note>
+      </trans-unit>
+      <trans-unit id="CodeOnly">
+        <source>Code Only</source>
+        <target state="new">Code Only</target>
+        <note>The tip of a Windows Forms file's layout button showing its code alone.</note>
+      </trans-unit>
+      <trans-unit id="CodeAndDesign">
+        <source>Code and Design</source>
+        <target state="new">Code and Design</target>
+        <note>The tip of a Windows Forms file's layout button showing its code and its design together.</note>
+      </trans-unit>
+      <trans-unit id="DesignOnly">
+        <source>Design Only</source>
+        <target state="new">Design Only</target>
+        <note>The tip of a Windows Forms file's layout button showing its design alone.</note>
+      </trans-unit>
+      <trans-unit id="DesignBesideCode">
+        <source>Design Beside the Code</source>
+        <target state="new">Design Beside the Code</target>
+        <note>The tip of a Windows Forms file's layout button while both show: pressed, it stands the design beside the code.</note>
+      </trans-unit>
+      <trans-unit id="DesignUnderCode">
+        <source>Design Under the Code</source>
+        <target state="new">Design Under the Code</target>
+        <note>The tip of a Windows Forms file's layout button while both show: pressed, it stands the design under the code.</note>
+      </trans-unit>
+      <trans-unit id="PreviewBesideEditor">
+        <source>Preview Beside the Editor</source>
+        <target state="new">Preview Beside the Editor</target>
+        <note>The tip of a Markdown file's layout button while both show: pressed, it stands the preview beside the editor.</note>
+      </trans-unit>
+      <trans-unit id="PreviewUnderEditor">
+        <source>Preview Under the Editor</source>
+        <target state="new">Preview Under the Editor</target>
+        <note>The tip of a Markdown file's layout button while both show: pressed, it stands the preview under the editor.</note>
+      </trans-unit>
+      <trans-unit id="Conflicted">
+        <source>This file has merge conflicts</source>
+        <target state="new">This file has merge conflicts</target>
+        <note>The banner over a file Git has in conflict, before its Merge… link.</note>
+      </trans-unit>
+      <trans-unit id="BannerApart">
+        <source>{first}  ·  {then}</source>
+        <target state="new">{first}  ·  {then}</target>
+        <note>The banner over a file saying more than one thing of it: where it comes from, its conflict, a notice, its encoding.</note>
+      </trans-unit>
+      <trans-unit id="PreviousOccurrence">
+        <source>Previous occurrence</source>
+        <target state="new">Previous occurrence</target>
+        <note>The tip of the Find bar's up arrow.</note>
+      </trans-unit>
+      <trans-unit id="NextOccurrence">
+        <source>Next occurrence</source>
+        <target state="new">Next occurrence</target>
+        <note>The tip of the Find bar's down arrow.</note>
+      </trans-unit>
+      <trans-unit id="FindField">
+        <source>Find</source>
+        <target state="new">Find</target>
+        <note>The Find bar's field for what to find, while empty, and its name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceField">
+        <source>Replace</source>
+        <target state="new">Replace</target>
+        <note>The Find bar's field for what replaces each match, while empty, and its name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceOne">
+        <source>Replace</source>
+        <target state="new">Replace</target>
+        <note>The Find bar's button replacing the match shown.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceAll">
+        <source>Replace All</source>
+        <target state="new">Replace All</target>
+        <note>The Find bar's button replacing every match.</note>
+      </trans-unit>
+      <trans-unit id="ShowTextToReplace">
+        <source>Show the file's Text to replace in it</source>
+        <target state="new">Show the file's Text to replace in it</target>
+        <note>The tip of the Find bar's replace row over a table, where it replaces nothing: the file's Text tab is where it does.</note>
+      </trans-unit>
+      <trans-unit id="Searching">
+        <source>Searching…</source>
+        <target state="new">Searching…</target>
+        <note>The Find bar's count while a search runs off the window's thread.</note>
+      </trans-unit>
+      <trans-unit id="NoResults">
+        <source>0 results</source>
+        <target state="new">0 results</target>
+        <note>The Find bar's count when nothing matches.</note>
+      </trans-unit>
+      <trans-unit id="MatchOf">
+        <source>{at, number}/{count, number}</source>
+        <target state="new">{at, number}/{count, number}</target>
+        <note>The Find bar's count: the match shown and how many there are (2/5).</note>
+      </trans-unit>
+      <trans-unit id="MatchOfMore">
+        <source>{at, number}/{count, number}+</source>
+        <target state="new">{at, number}/{count, number}+</target>
+        <note>The Find bar's count where it stopped counting: the match shown and how many it found, with more past them.</note>
+      </trans-unit>
+      <trans-unit id="Replaced">
+        <source>Replaced {count, number}</source>
+        <target state="new">Replaced {count, number}</target>
+        <note>What the Find bar's Replace All came to, in its count's place: how many matches it replaced.</note>
+      </trans-unit>
+      <trans-unit id="NothingReplaced">
+        <source>Nothing was replaced: {why}.</source>
+        <target state="new">Nothing was replaced: {why}.</target>
+        <note>What the Find bar's Replace All came to when it replaced nothing, and why (the text it would make is too long).</note>
+      </trans-unit>
+      <trans-unit id="StoppedNothingReplaced">
+        <source>{why} Nothing was replaced.</source>
+        <target state="new">{why} Nothing was replaced.</target>
+        <note>What the Find bar's Replace All came to when its search stopped first; {why} is why it stopped, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="HiddenTabsCounted">
+        <source>{count, plural, one {# Hidden Tab} other {# Hidden Tabs}}</source>
+        <target state="new">{count, plural, one {# Hidden Tab} other {# Hidden Tabs}}</target>
+        <note>The title of the list of tabs the strip has no room to show.</note>
+      </trans-unit>
+      <trans-unit id="AFilesName">
+        <source>A file's name</source>
+        <target state="new">A file's name</target>
+        <note>The field of the list of hidden tabs while empty: what to type to narrow it.</note>
+      </trans-unit>
+      <trans-unit id="NoHiddenTabHolds">
+        <source>No hidden tab's name holds it</source>
+        <target state="new">No hidden tab's name holds it</target>
+        <note>The list of hidden tabs when no tab's name holds what is typed.</note>
+      </trans-unit>
+      <trans-unit id="LoadingFont">
+        <source>Loading the font…</source>
+        <target state="new">Loading the font…</target>
+        <note>A font file's tab while its font is read.</note>
+      </trans-unit>
+      <trans-unit id="LoadingImage">
+        <source>Loading the image…</source>
+        <target state="new">Loading the image…</target>
+        <note>An image file's tab while its picture is read.</note>
+      </trans-unit>
+      <trans-unit id="Pixels">
+        <source>{width} × {height} pixels</source>
+        <target state="new">{width} × {height} pixels</target>
+        <note>An image's size in pixels, over its preview.</note>
+      </trans-unit>
+      <trans-unit id="PixelsOfFrames">
+        <source>{width} × {height} pixels · the first of its {frames, number} frames</source>
+        <target state="new">{width} × {height} pixels · the first of its {frames, number} frames</target>
+        <note>An animated image's size in pixels, over its preview, which shows its first frame.</note>
+      </trans-unit>
+      <trans-unit id="ImagePreview">
+        <source>Image preview</source>
+        <target state="new">Image preview</target>
+        <note>An image's preview's name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="LocalFont">
+        <source>{family} · Local font</source>
+        <target state="new">{family} · Local font</target>
+        <note>The first line of a font file's preview: the font's family and where it is.</note>
+      </trans-unit>
+      <trans-unit id="FontUppercase">
+        <source>Uppercase A–Z</source>
+        <target state="new">Uppercase A–Z</target>
+        <note>A font file's preview: the sample of its capital letters.</note>
+      </trans-unit>
+      <trans-unit id="FontLowercase">
+        <source>Lowercase a–z</source>
+        <target state="new">Lowercase a–z</target>
+        <note>A font file's preview: the sample of its small letters.</note>
+      </trans-unit>
+      <trans-unit id="FontDigits">
+        <source>Digits 0–9</source>
+        <target state="new">Digits 0–9</target>
+        <note>A font file's preview: the sample of its digits.</note>
+      </trans-unit>
+      <trans-unit id="FontSymbols">
+        <source>Printable ASCII punctuation and symbols</source>
+        <target state="new">Printable ASCII punctuation and symbols</target>
+        <note>A font file's preview: the sample of its punctuation and symbols.</note>
+      </trans-unit>
+      <trans-unit id="AllGlyphsPresent">
+        <source>All printable ASCII glyphs are present.</source>
+        <target state="new">All printable ASCII glyphs are present.</target>
+        <note>A font file's preview when the font draws every printable ASCII character itself.</note>
+      </trans-unit>
+      <trans-unit id="MissingGlyphs">
+        <source>Missing glyphs (no substitution): {glyphs}</source>
+        <target state="new">Missing glyphs (no substitution): {glyphs}</target>
+        <note>A font file's preview: the characters the font lacks, by code point (U+0041), none drawn by another font.</note>
+      </trans-unit>
+      <trans-unit id="NoWebKitGtk">
+        <source>The HTML preview needs WebKitGTK 4.1, which this system lacks: install it (libwebkit2gtk-4.1-0 on Ubuntu and Debian, webkit2gtk4.1 on Fedora) and open the file again</source>
+        <target state="new">The HTML preview needs WebKitGTK 4.1, which this system lacks: install it (libwebkit2gtk-4.1-0 on Ubuntu and Debian, webkit2gtk4.1 on Fedora) and open the file again</target>
+        <note>An HTML file's preview on a Linux without the web view it needs, in the page's place.</note>
+      </trans-unit>
+      <trans-unit id="OpenWhereWent">
+        <source>Open</source>
+        <target state="new">Open</target>
+        <note>The link in the banner over an HTML preview opening where its page would have gone.</note>
+      </trans-unit>
+      <trans-unit id="OpenInEditor">
+        <source>Open in Editor</source>
+        <target state="new">Open in Editor</target>
+        <note>The link in the banner over an HTML preview opening the file of this machine its page would have gone to.</note>
+      </trans-unit>
+      <trans-unit id="KeptFromGoing">
+        <source>The page was kept from going to {address}</source>
+        <target state="new">The page was kept from going to {address}</target>
+        <note>The banner over an HTML preview whose page would have left itself, by a link or its own script; {address} is where it would have gone.</note>
+      </trans-unit>
+      <trans-unit id="KeptFromGoingNever">
+        <source>The page was kept from going to {address}, another machine's or a device's, which is never opened</source>
+        <target state="new">The page was kept from going to {address}, another machine's or a device's, which is never opened</target>
+        <note>The banner over an HTML preview whose page would have gone to a file of another machine or a device, which Passenger never opens.</note>
+      </trans-unit>
+      <trans-unit id="NotServed">
+        <source>Not served to the page: {files}</source>
+        <target state="new">Not served to the page: {files}</target>
+        <note>The banner over an HTML preview: the files its page asked for that were refused, each with why.</note>
+      </trans-unit>
+      <trans-unit id="NotServedBecause">
+        <source>{file} {why}</source>
+        <target state="new">{file} {why}</target>
+        <note>A file an HTML preview's page asked for that was refused, and why (secrets.json as .gitignore leaves it out).</note>
+      </trans-unit>
+      <trans-unit id="NameBeginsWithDot">
+        <source>as its name begins with a dot</source>
+        <target state="new">as its name begins with a dot</target>
+        <note>Why an HTML preview's page is not given a file of its folder, after the file's name.</note>
+      </trans-unit>
+      <trans-unit id="InFolderBeginningWithDot">
+        <source>as it is in {folder}, whose name begins with a dot</source>
+        <target state="new">as it is in {folder}, whose name begins with a dot</target>
+        <note>Why an HTML preview's page is not given a file of its folder, after the file's name: a folder it is in is one whose name begins with a dot.</note>
+      </trans-unit>
+      <trans-unit id="GitIgnoreLeavesOut">
+        <source>as .gitignore leaves it out</source>
+        <target state="new">as .gitignore leaves it out</target>
+        <note>Why an HTML preview's page is not given a file of its folder, after the file's name.</note>
+      </trans-unit>
+      <trans-unit id="ThenAlso">
+        <source>{before}; {next}</source>
+        <target state="new">{before}; {next}</target>
+        <note>One more in a list of things a banner or a refusal says, after those before it.</note>
+      </trans-unit>
+      <trans-unit id="NotesShownAgain">
+        <source>Help, What's New shows these notes again.</source>
+        <target state="new">Help, What's New shows these notes again.</target>
+        <note>Under the title of the release notes shown after an update.</note>
+      </trans-unit>
+      <trans-unit id="NotesFollow">
+        <source>{versions} notes follow. Help, What's New shows these notes again.</source>
+        <target state="new">{versions} notes follow. Help, What's New shows these notes again.</target>
+        <note>Under the title of the release notes shown after an update that passed over versions, whose notes follow; {versions} names them (0.4.4's and 0.4.3's).</note>
+      </trans-unit>
+      <trans-unit id="VersionsOwn">
+        <source>{version}'s</source>
+        <target state="new">{version}'s</target>
+        <note>A version whose release notes follow those of the version shown first, in a list of them (0.4.4's).</note>
+      </trans-unit>
+      <trans-unit id="TaskDone">
+        <source>Done</source>
+        <target state="new">Done</target>
+        <note>A Markdown task's mark, for a screen reader: the task is ticked.</note>
+      </trans-unit>
+      <trans-unit id="TaskNotDone">
+        <source>Not done</source>
+        <target state="new">Not done</target>
+        <note>A Markdown task's mark, for a screen reader: the task is not ticked.</note>
+      </trans-unit>
+      <trans-unit id="SvgNone">
+        <source>The file holds no SVG to draw</source>
+        <target state="new">The file holds no SVG to draw</target>
+        <note>Why an SVG file's preview draws nothing: it holds no element.</note>
+      </trans-unit>
+      <trans-unit id="SvgRoot">
+        <source>The file's root is &lt;{root}&gt;, where an SVG's is &lt;svg&gt;</source>
+        <target state="new">The file's root is &lt;{root}&gt;, where an SVG's is &lt;svg&gt;</target>
+        <note>Why an SVG file's preview draws nothing: its first element is another than svg.</note>
+      </trans-unit>
+      <trans-unit id="SvgTooDeep">
+        <source>The SVG is nested too deeply to draw</source>
+        <target state="new">The SVG is nested too deeply to draw</target>
+        <note>Why an SVG file's preview draws nothing.</note>
+      </trans-unit>
+      <trans-unit id="SvgXmlUnread">
+        <source>The SVG's XML does not read: {why}</source>
+        <target state="new">The SVG's XML does not read: {why}</target>
+        <note>Why an SVG file's preview draws nothing; {why} is the XML reader's words.</note>
+      </trans-unit>
+      <trans-unit id="SvgUndrawn">
+        <source>The SVG could not be drawn: {why}</source>
+        <target state="new">The SVG could not be drawn: {why}</target>
+        <note>Why an SVG file's preview draws nothing; {why} is the drawing library's words.</note>
+      </trans-unit>
+      <trans-unit id="SvgSizeless">
+        <source>The SVG has nothing of a size to draw</source>
+        <target state="new">The SVG has nothing of a size to draw</target>
+        <note>Why an SVG file's preview draws nothing: it is no wider or taller than nothing, or past the largest drawn.</note>
+      </trans-unit>
+      <trans-unit id="SvgOutsideFolder">
+        <source>{files}, outside the SVG's folder</source>
+        <target state="new">{files}, outside the SVG's folder</target>
+        <note>What an SVG's preview leaves out: the files it names outside its own folder.</note>
+      </trans-unit>
+      <trans-unit id="SvgOnTheWeb">
+        <source>{addresses}, on the web</source>
+        <target state="new">{addresses}, on the web</target>
+        <note>What an SVG's preview leaves out: the web addresses it names.</note>
+      </trans-unit>
+      <trans-unit id="SvgNotDrawn">
+        <source>Not drawn: {what}</source>
+        <target state="new">Not drawn: {what}</target>
+        <note>The banner over an SVG's preview: what it names that is not drawn, and why.</note>
+      </trans-unit>
+      <trans-unit id="SvgPreviewName">
+        <source>SVG preview</source>
+        <target state="new">SVG preview</target>
+        <note>An SVG file's preview's name for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="NavigationBar">
+        <source>Navigation bar</source>
+        <target state="new">Navigation bar</target>
+        <note>What a screen reader and Next Region call the bar over an editor naming where its caret is in the file's outline.</note>
+      </trans-unit>
+      <trans-unit id="MembersOf">
+        <source>Members of {type}</source>
+        <target state="new">Members of {type}</target>
+        <note>The title of the list a navigation bar's part opens on a type: its members.</note>
+      </trans-unit>
+      <trans-unit id="InPart">
+        <source>In {part}</source>
+        <target state="new">In {part}</target>
+        <note>The title of the list a navigation bar's part opens: what stands in the part named (a namespace, a member, a heading).</note>
+      </trans-unit>
+      <trans-unit id="NamedKind">
+        <source>{name}, {kind}</source>
+        <target state="new">{name}, {kind}</target>
+        <note>A navigation bar's part for a screen reader: its name, then its kind (Cart, class).</note>
+      </trans-unit>
+      <trans-unit id="ReplaceBoxTip">
+        <source>{keys} puts a line break in here, never Find Previous. With Regex on, \n, \t and \\ are a line break, a tab and a backslash, and $1 or $'{name}' a group</source>
+        <target state="new">{keys} puts a line break in here, never Find Previous. With Regex on, \n, \t and \\ are a line break, a tab and a backslash, and $1 or $'{name}' a group</target>
+        <note>The tip of a replacement's field (the Find bar's, Find in Files'); {keys} is the key that puts a line break in it (Shift+Enter). Keep \n, \t, \\, $1 and ${name} as written: they are what is typed.</note>
+      </trans-unit>
+      <trans-unit id="PinThousands">
+        <source>{thousands, number}k</source>
+        <target state="new">{thousands, number}k</target>
+        <note>An error pin's count in the gutter past 999, in thousands (12k).</note>
+      </trans-unit>
+      <trans-unit id="PinMany">
+        <source>99k+</source>
+        <target state="new">99k+</target>
+        <note>An error pin's count in the gutter past 99,999.</note>
+      </trans-unit>
+      <trans-unit id="MadeByGenerator">
+        <source>Made by {generator} for {project}</source>
+        <target state="new">Made by {generator} for {project}</target>
+        <note>The banner over a generator's code copied for reading, while it is followed: the generator's type and the project it ran for.</note>
+      </trans-unit>
+      <trans-unit id="CopiedEarlier">
+        <source>Copied in an earlier run and followed no longer: shown as its generator made it then</source>
+        <target state="new">Copied in an earlier run and followed no longer: shown as its generator made it then</target>
+        <note>The banner over a generator's code copied for reading in an earlier run, which this run no longer follows.</note>
+      </trans-unit>
+      <trans-unit id="Undo">
+        <source>Undo</source>
+        <target state="new">Undo</target>
+        <note>The title and the answer of the question before Undo takes back a command of several files.</note>
+      </trans-unit>
+      <trans-unit id="Redo">
+        <source>Redo</source>
+        <target state="new">Redo</target>
+        <note>The title and the answer of the question before Redo makes a command of several files again.</note>
+      </trans-unit>
+      <trans-unit id="UndoAsks">
+        <source>Undo {command}?</source>
+        <target state="new">Undo {command}?</target>
+        <note>The question before Undo takes back a command of several files; {command} is its name (Rename Widget to Gadget).</note>
+      </trans-unit>
+      <trans-unit id="RedoAsks">
+        <source>Redo {command}?</source>
+        <target state="new">Redo {command}?</target>
+        <note>The question before Redo makes a command of several files again; {command} is its name.</note>
+      </trans-unit>
+      <trans-unit id="UndoAsksOne">
+        <source>Undo {command}? It {does}.</source>
+        <target state="new">Undo {command}? It {does}.</target>
+        <note>The question before Undo takes back a command of several files, saying what it does; {does} is one of the clauses that follow (changes Uses.cs).</note>
+      </trans-unit>
+      <trans-unit id="RedoAsksOne">
+        <source>Redo {command}? It {does}.</source>
+        <target state="new">Redo {command}? It {does}.</target>
+        <note>The question before Redo makes a command of several files again, saying what it does; {does} is one of the clauses that follow.</note>
+      </trans-unit>
+      <trans-unit id="UndoAsksMany">
+        <source>Undo {command}? It {does}, and {last}.</source>
+        <target state="new">Undo {command}? It {does}, and {last}.</target>
+        <note>The question before Undo takes back a command of several files, saying all it does; {does} is all but the last of the clauses that follow, {last} the last.</note>
+      </trans-unit>
+      <trans-unit id="RedoAsksMany">
+        <source>Redo {command}? It {does}, and {last}.</source>
+        <target state="new">Redo {command}? It {does}, and {last}.</target>
+        <note>The question before Redo makes a command of several files again, saying all it does; {does} is all but the last of the clauses that follow, {last} the last.</note>
+      </trans-unit>
+      <trans-unit id="ClauseThen">
+        <source>{before}, {next}</source>
+        <target state="new">{before}, {next}</target>
+        <note>One more of what Undo or Redo does, in its question, after those before it.</note>
+      </trans-unit>
+      <trans-unit id="ItChanges">
+        <source>changes {files}</source>
+        <target state="new">changes {files}</target>
+        <note>What Undo or Redo does, in its question after "It": the files whose text it changes, and what else it changes (Uses.cs and run configurations).</note>
+      </trans-unit>
+      <trans-unit id="ItRenamesBack">
+        <source>renames {file} back to {name}</source>
+        <target state="new">renames {file} back to {name}</target>
+        <note>What Undo does, in its question after "It": a file or folder it renames to the name it had.</note>
+      </trans-unit>
+      <trans-unit id="ItRenames">
+        <source>renames {file} to {name}</source>
+        <target state="new">renames {file} to {name}</target>
+        <note>What Redo does, in its question after "It": a file or folder it renames again.</note>
+      </trans-unit>
+      <trans-unit id="ItMovesBack">
+        <source>moves {file} back to {folder}/{name}</source>
+        <target state="new">moves {file} back to {folder}/{name}</target>
+        <note>What Undo does, in its question after "It": a file or folder it moves back to the folder it was in.</note>
+      </trans-unit>
+      <trans-unit id="ItMoves">
+        <source>moves {file} to {folder}/{name}</source>
+        <target state="new">moves {file} to {folder}/{name}</target>
+        <note>What Redo does, in its question after "It": a file or folder it moves again.</note>
+      </trans-unit>
+      <trans-unit id="ItBringsBack">
+        <source>brings back {files}</source>
+        <target state="new">brings back {files}</target>
+        <note>What Undo or Redo does, in its question after "It": the files it brings back from the Trash.</note>
+      </trans-unit>
+      <trans-unit id="ItDeletes">
+        <source>deletes {files}</source>
+        <target state="new">deletes {files}</target>
+        <note>What Undo or Redo does, in its question after "It": the files it moves to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="TheCopies">
+        <source>{count, plural, one {the copy {names}} other {the copies {names}}}</source>
+        <target state="new">{count, plural, one {the copy {names}} other {the copies {names}}}</target>
+        <note>Copies a command made, among the files Undo deletes or Redo brings back, told from files of the same names it replaced.</note>
+      </trans-unit>
+      <trans-unit id="TakenItsPlace">
+        <source>commands made since have taken its place</source>
+        <target state="new">commands made since have taken its place</target>
+        <note>Why Undo or Redo cannot take a command back or make it again: the history let it go.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerThere">
+        <source>{file} is no longer there</source>
+        <target state="new">{file} is no longer there</target>
+        <note>Why Undo or Redo cannot put a command's files as they were: a file is gone.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyThere">
+        <source>{file} is already there</source>
+        <target state="new">{file} is already there</target>
+        <note>Why Undo or Redo cannot put a command's files as they were: a file stands where it would put one.</note>
+      </trans-unit>
+      <trans-unit id="EditsNotSaved">
+        <source>{file} has edits not saved</source>
+        <target state="new">{file} has edits not saved</target>
+        <note>Why Undo or Redo cannot move a command's file to the Trash: it is open with edits not saved.</note>
+      </trans-unit>
+      <trans-unit id="DeletedOutright">
+        <source>{file} was deleted outright, not kept in the Trash</source>
+        <target state="new">{file} was deleted outright, not kept in the Trash</target>
+        <note>Why Undo or Redo cannot bring a command's file back: the Trash did not keep it.</note>
+      </trans-unit>
+      <trans-unit id="NoLongerInTrash">
+        <source>{file} is no longer in the Trash</source>
+        <target state="new">{file} is no longer in the Trash</target>
+        <note>Why Undo or Redo cannot bring a command's file back from the Trash.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSince">
+        <source>{file} has been changed since</source>
+        <target state="new">{file} has been changed since</target>
+        <note>Why Undo or Redo cannot put a command's file as it was: it changed after the command.</note>
+      </trans-unit>
+      <trans-unit id="SeveralChangedSince">
+        <source>{count, plural, one {{files} has been changed since} other {{files} have been changed since}}</source>
+        <target state="new">{count, plural, one {{files} has been changed since} other {{files} have been changed since}}</target>
+        <note>Why a command's open files could not all take their undo steps back; {files} names them, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="MadeSince">
+        <source>{file} has been made since</source>
+        <target state="new">{file} has been made since</target>
+        <note>Why Undo or Redo cannot move a command's folder: a file was made in it after the command.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeRead">
+        <source>{file} could not be read: {why}</source>
+        <target state="new">{file} could not be read: {why}</target>
+        <note>Why Undo or Redo cannot look at a command's file; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBePutBack">
+        <source>{file} could not be put back: {why}</source>
+        <target state="new">{file} could not be put back: {why}</target>
+        <note>Why a command's file could not come back from the Trash; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotGoToTrash">
+        <source>{file} could not be moved to the Trash: {why}</source>
+        <target state="new">{file} could not be moved to the Trash: {why}</target>
+        <note>Why a command's file could not go to the Trash; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeWritten">
+        <source>{file} could not be written: {why}</source>
+        <target state="new">{file} could not be written: {why}</target>
+        <note>Why a command's file could not be written; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotBeDeleted">
+        <source>{file} could not be deleted: {why}</source>
+        <target state="new">{file} could not be deleted: {why}</target>
+        <note>Why a command's file could not be deleted; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NotAllPutBack">
+        <source>{refused}; what it had done could not all be put back: {left}</source>
+        <target state="new">{refused}; what it had done could not all be put back: {left}</target>
+        <note>Why a command (or its Undo or Redo) stopped partway, and what of what it had done by then could not be taken back.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotGoBack">
+        <source>{file} could not go back to {name}: {why}</source>
+        <target state="new">{file} could not go back to {name}: {why}</target>
+        <note>Why a command's move could not be taken back.</note>
+      </trans-unit>
+      <trans-unit id="NotMovedToTrash">
+        <source>{file} was not moved to the Trash</source>
+        <target state="new">{file} was not moved to the Trash</target>
+        <note>Why a command cannot bring back a file it did not move to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="SavedBeforeMove">
+        <source>{file} could not be saved before it moved</source>
+        <target state="new">{file} could not be saved before it moved</target>
+        <note>Why a file or folder was not moved: an open file in it could not be saved first.</note>
+      </trans-unit>
+      <trans-unit id="ChangedOnDisk">
+        <source>it changed on disk since it was last loaded or saved</source>
+        <target state="new">it changed on disk since it was last loaded or saved</target>
+        <note>Why a file was not saved, after its name: another program changed it.</note>
+      </trans-unit>
+      <trans-unit id="StaysUnsaved">
+        <source>{file} stays open, unsaved: {why}</source>
+        <target state="new">{file} stays open, unsaved: {why}</target>
+        <note>Why a file's tab did not close: it could not be saved.</note>
+      </trans-unit>
+      <trans-unit id="NoClosedTab">
+        <source>No closed tab can be opened again</source>
+        <target state="new">No closed tab can be opened again</target>
+        <note>Why Reopen Closed Tab opened nothing.</note>
+      </trans-unit>
+      <trans-unit id="UndoWaits">
+        <source>Undo waits for the one under way…</source>
+        <target state="new">Undo waits for the one under way…</target>
+        <note>The status bar while an Undo waits for an Undo or Redo under way.</note>
+      </trans-unit>
+      <trans-unit id="RedoWaits">
+        <source>Redo waits for the one under way…</source>
+        <target state="new">Redo waits for the one under way…</target>
+        <note>The status bar while a Redo waits for an Undo or Redo under way.</note>
+      </trans-unit>
+      <trans-unit id="UndoWaitsFor">
+        <source>Undo waits for {command} to be made…</source>
+        <target state="new">Undo waits for {command} to be made…</target>
+        <note>The status bar while an Undo waits for the command it would take back to be made.</note>
+      </trans-unit>
+      <trans-unit id="RedoWaitsFor">
+        <source>Redo waits for {command} to be made…</source>
+        <target state="new">Redo waits for {command} to be made…</target>
+        <note>The status bar while a Redo waits for the command it would make again to be made.</note>
+      </trans-unit>
+      <trans-unit id="CannotUndo">
+        <source>Cannot undo {command}: {why}</source>
+        <target state="new">Cannot undo {command}: {why}</target>
+        <note>The status bar when Undo could not take a command back, and why.</note>
+      </trans-unit>
+      <trans-unit id="CannotRedo">
+        <source>Cannot redo {command}: {why}</source>
+        <target state="new">Cannot redo {command}: {why}</target>
+        <note>The status bar when Redo could not make a command again, and why.</note>
+      </trans-unit>
+      <trans-unit id="Undone">
+        <source>Undone: {command}</source>
+        <target state="new">Undone: {command}</target>
+        <note>The status bar once Undo took a command back.</note>
+      </trans-unit>
+      <trans-unit id="Redone">
+        <source>Redone: {command}</source>
+        <target state="new">Redone: {command}</target>
+        <note>The status bar once Redo made a command again.</note>
+      </trans-unit>
+      <trans-unit id="DetailsSummary">
+        <source>Details</source>
+        <target state="new">Details</target>
+        <note>What a Markdown file's &lt;details&gt; element with no &lt;summary&gt; shows as its title, as a browser does.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

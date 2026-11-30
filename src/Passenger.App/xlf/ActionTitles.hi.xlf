@@ -1,0 +1,2712 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../ActionTitles.resx">
+    <body>
+      <trans-unit id="OpenSolution">
+        <source>Open Solution…</source>
+        <target state="new">Open Solution…</target>
+        <note>The title of the action app.openSolution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="OpenFolder">
+        <source>Open Folder…</source>
+        <target state="new">Open Folder…</target>
+        <note>The title of the action app.openFolder, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="OpenFile">
+        <source>Open File…</source>
+        <target state="new">Open File…</target>
+        <note>The title of the action app.openFile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewSolution">
+        <source>New Solution…</source>
+        <target state="new">New Solution…</target>
+        <note>The title of the action app.newSolution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewProject">
+        <source>New Project…</source>
+        <target state="new">New Project…</target>
+        <note>The title of the action app.newProject, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Exit">
+        <source>Exit</source>
+        <target state="new">Exit</target>
+        <note>The title of the action app.exit in the File menu, where no application menu names it.</note>
+      </trans-unit>
+      <trans-unit id="QuitPassenger">
+        <source>Quit Passenger</source>
+        <target state="new">Quit Passenger</target>
+        <note>The title of the action app.exit in macOS's application menu.</note>
+      </trans-unit>
+      <trans-unit id="NextProjectWindow">
+        <source>Next Solution Window</source>
+        <target state="new">Next Solution Window</target>
+        <note>The title of the action app.nextProjectWindow, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousProjectWindow">
+        <source>Previous Solution Window</source>
+        <target state="new">Previous Solution Window</target>
+        <note>The title of the action app.previousProjectWindow, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FileEncoding">
+        <source>File Encoding</source>
+        <target state="new">File Encoding</target>
+        <note>The title of the action app.fileEncoding, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="LineSeparatorsCrlf">
+        <source>CRLF - Windows ({escaped})</source>
+        <target state="new">CRLF - Windows ({escaped})</target>
+        <note>The Line Separators menu's item turning a file's lines to CRLF; {escaped} is the break escaped, \r\n.</note>
+      </trans-unit>
+      <trans-unit id="LineSeparatorsLf">
+        <source>LF - Unix and macOS ({escaped})</source>
+        <target state="new">LF - Unix and macOS ({escaped})</target>
+        <note>The Line Separators menu's item turning a file's lines to LF; {escaped} is the break escaped, \n.</note>
+      </trans-unit>
+      <trans-unit id="LineSeparatorsCr">
+        <source>CR - Classic Mac OS ({escaped})</source>
+        <target state="new">CR - Classic Mac OS ({escaped})</target>
+        <note>The Line Separators menu's item turning a file's lines to CR; {escaped} is the break escaped, \r.</note>
+      </trans-unit>
+      <trans-unit id="FileIndentation">
+        <source>File Indentation</source>
+        <target state="new">File Indentation</target>
+        <note>The title of the action app.fileIndentation, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ConvertIndentationToTabs">
+        <source>Convert Indentation to Tabs</source>
+        <target state="new">Convert Indentation to Tabs</target>
+        <note>The title of the action app.convertIndentation.tabs, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ConvertIndentationToSpaces">
+        <source>Convert Indentation to Spaces</source>
+        <target state="new">Convert Indentation to Spaces</target>
+        <note>The title of the action app.convertIndentation.spaces, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="TargetFramework">
+        <source>Target Framework</source>
+        <target state="new">Target Framework</target>
+        <note>The title of the action app.code.targetFramework, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Save">
+        <source>Save</source>
+        <target state="new">Save</target>
+        <note>The title of the action app.save, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SaveAll">
+        <source>Save All</source>
+        <target state="new">Save All</target>
+        <note>The title of the action app.saveAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseTab">
+        <source>Close Tab</source>
+        <target state="new">Close Tab</target>
+        <note>The title of the action app.closeTab, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseTabInMenu">
+        <source>Close</source>
+        <target state="new">Close</target>
+        <note>Close Tab's title on a tab's own menu.</note>
+      </trans-unit>
+      <trans-unit id="NextTab">
+        <source>Next Tab</source>
+        <target state="new">Next Tab</target>
+        <note>The title of the action app.nextTab, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousTab">
+        <source>Previous Tab</source>
+        <target state="new">Previous Tab</target>
+        <note>The title of the action app.previousTab, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Switcher">
+        <source>Switcher</source>
+        <target state="new">Switcher</target>
+        <note>The title of the action app.switcher, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SwitcherBackward">
+        <source>Switcher Backward</source>
+        <target state="new">Switcher Backward</target>
+        <note>The title of the action app.switcherBackward, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToFile">
+        <source>Go to File</source>
+        <target state="new">Go to File</target>
+        <note>The title of the action app.goToFile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToLine">
+        <source>Go to Line:Column</source>
+        <target state="new">Go to Line:Column</target>
+        <note>The title of the action app.goToLine, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToSymbol">
+        <source>Go to Symbol</source>
+        <target state="new">Go to Symbol</target>
+        <note>The title of the action app.goToSymbol, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToEverything">
+        <source>Search Everywhere</source>
+        <target state="new">Search Everywhere</target>
+        <note>The title of the action app.goToEverything, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FileStructure">
+        <source>File Structure</source>
+        <target state="new">File Structure</target>
+        <note>The title of the action app.fileStructure, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="JumpToNavigationBar">
+        <source>Jump to Navigation Bar</source>
+        <target state="new">Jump to Navigation Bar</target>
+        <note>The title of the action app.jumpToNavigationBar, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToRelated">
+        <source>Go to Related File</source>
+        <target state="new">Go to Related File</target>
+        <note>The title of the action app.goToRelated, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindAction">
+        <source>Find Action…</source>
+        <target state="new">Find Action…</target>
+        <note>The title of the action app.findAction, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindInFiles">
+        <source>Find in Files…</source>
+        <target state="new">Find in Files…</target>
+        <note>The title of the action app.findInFiles, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RecentFiles">
+        <source>Recent Files</source>
+        <target state="new">Recent Files</target>
+        <note>The title of the action app.recentFiles, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RecentChangedFiles">
+        <source>Recently Changed Files</source>
+        <target state="new">Recently Changed Files</target>
+        <note>The title of the action app.recentChangedFiles, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RecentLocations">
+        <source>Recent Locations</source>
+        <target state="new">Recent Locations</target>
+        <note>The title of the action app.recentLocations, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="LastEditLocation">
+        <source>Last Edit Location</source>
+        <target state="new">Last Edit Location</target>
+        <note>The title of the action app.lastEditLocation, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextEditLocation">
+        <source>Next Edit Location</source>
+        <target state="new">Next Edit Location</target>
+        <note>The title of the action app.nextEditLocation, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleBookmark">
+        <source>Toggle Bookmark</source>
+        <target state="new">Toggle Bookmark</target>
+        <note>The title of the action app.bookmarks.toggle, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextBookmark">
+        <source>Next Bookmark</source>
+        <target state="new">Next Bookmark</target>
+        <note>The title of the action app.bookmarks.next, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousBookmark">
+        <source>Previous Bookmark</source>
+        <target state="new">Previous Bookmark</target>
+        <note>The title of the action app.bookmarks.previous, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleNumberedBookmark">
+        <source>Toggle Bookmark {digit}</source>
+        <target state="new">Toggle Bookmark {digit}</target>
+        <note>The title of Toggle Bookmark 0 to 9; {digit} is the bookmark's digit, the key that goes to it.</note>
+      </trans-unit>
+      <trans-unit id="GoToNumberedBookmark">
+        <source>Go to Bookmark {digit}</source>
+        <target state="new">Go to Bookmark {digit}</target>
+        <note>The title of Go to Bookmark 0 to 9; {digit} is the bookmark's digit, the key that goes to it.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceInFiles">
+        <source>Replace in Files…</source>
+        <target state="new">Replace in Files…</target>
+        <note>The title of the action app.replaceInFiles, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowSettings">
+        <source>Settings…</source>
+        <target state="new">Settings…</target>
+        <note>The title of the action app.settings, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowLog">
+        <source>Show Log in {fileManager}</source>
+        <target state="new">Show Log in {fileManager}</target>
+        <note>The title of the action app.showLog; {fileManager} is the system's file manager: Finder, Explorer, File Manager.</note>
+      </trans-unit>
+      <trans-unit id="About">
+        <source>About</source>
+        <target state="new">About</target>
+        <note>The title of the action app.about, in the Help menu where it is no application menu's.</note>
+      </trans-unit>
+      <trans-unit id="AboutPassenger">
+        <source>About Passenger</source>
+        <target state="new">About Passenger</target>
+        <note>The title of the action app.about in macOS's application menu.</note>
+      </trans-unit>
+      <trans-unit id="CheckForUpdates">
+        <source>Check for Updates…</source>
+        <target state="new">Check for Updates…</target>
+        <note>The title of the action app.checkForUpdates, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RestartToUpdate">
+        <source>Restart to Update</source>
+        <target state="new">Restart to Update</target>
+        <note>The title of the action app.restartToUpdate, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="WhatsNew">
+        <source>What's New</source>
+        <target state="new">What's New</target>
+        <note>The title of the action app.whatsNew, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Profile">
+        <source>Profile</source>
+        <target state="new">Profile</target>
+        <note>The title of the action app.profile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AttachProfiler">
+        <source>Attach Profiler to Running Program</source>
+        <target state="new">Attach Profiler to Running Program</target>
+        <note>The title of the action app.profiler.attach, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MemorySnapshot">
+        <source>Get Memory Snapshot</source>
+        <target state="new">Get Memory Snapshot</target>
+        <note>The title of the action app.profiler.memorySnapshot, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SelectElement">
+        <source>Select Element</source>
+        <target state="new">Select Element</target>
+        <note>The title of the action app.liveTree.selectElement, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SelectIn3D">
+        <source>Select Element Among 3D Nodes</source>
+        <target state="new">Select Element Among 3D Nodes</target>
+        <note>The title of the action app.liveTree.selectIn3D, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PauseGameLoop">
+        <source>Pause Game Loop</source>
+        <target state="new">Pause Game Loop</target>
+        <note>The title of the action app.godot.pauseLoop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextFrame">
+        <source>Next Frame</source>
+        <target state="new">Next Frame</target>
+        <note>The title of the action app.godot.nextFrame, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GameKeys">
+        <source>Give the Keys to the Game</source>
+        <target state="new">Give the Keys to the Game</target>
+        <note>The title of the action app.godot.gameKeys, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MuteGameAudio">
+        <source>Mute Game Audio</source>
+        <target state="new">Mute Game Audio</target>
+        <note>The title of the action app.godot.muteAudio, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnmuteGameAudio">
+        <source>Unmute Game Audio</source>
+        <target state="new">Unmute Game Audio</target>
+        <note>Mute Game Audio's title while the game's audio is muted.</note>
+      </trans-unit>
+      <trans-unit id="GodotScriptEditor">
+        <source>Make Passenger Godot's Script Editor…</source>
+        <target state="new">Make Passenger Godot's Script Editor…</target>
+        <note>The title of the action app.godot.scriptEditor, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GodotScriptTemplates">
+        <source>Write C# Script Templates for Godot…</source>
+        <target state="new">Write C# Script Templates for Godot…</target>
+        <note>The title of the action app.godot.scriptTemplates, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GodotOpenInEditor">
+        <source>Open in Godot Editor</source>
+        <target state="new">Open in Godot Editor</target>
+        <note>The title of the action app.godot.openInEditor, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GodotAddon">
+        <source>Install Passenger's Godot Addon…</source>
+        <target state="new">Install Passenger's Godot Addon…</target>
+        <note>The title of the action app.godot.addon, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GodotProject">
+        <source>Godot Project</source>
+        <target state="new">Godot Project</target>
+        <note>The title of the action app.godot.project, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="InstallGodotTemplates">
+        <source>Install Godot Export Templates…</source>
+        <target state="new">Install Godot Export Templates…</target>
+        <note>The title of the action app.godot.installTemplates, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GodotSolution">
+        <source>Make Godot's Solution</source>
+        <target state="new">Make Godot's Solution</target>
+        <note>The title of the action app.godot.solution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="TrustFolder">
+        <source>Trust Folder</source>
+        <target state="new">Trust Folder</target>
+        <note>The title of the action app.trustFolder, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="InstallDotnetSdk">
+        <source>Install .NET SDK…</source>
+        <target state="new">Install .NET SDK…</target>
+        <note>The title of the action app.dotnet.install, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddDotnetToPath">
+        <source>Add .NET to the Shell's PATH…</source>
+        <target state="new">Add .NET to the Shell's PATH…</target>
+        <note>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddCommand">
+        <source>Add the {command} Command…</source>
+        <target state="new">Add the {command} Command…</target>
+        <note>The title of the action app.command.add; {command} is the command's name, passenger-ide.</note>
+      </trans-unit>
+      <trans-unit id="RemoveCommand">
+        <source>Remove the {command} Command…</source>
+        <target state="new">Remove the {command} Command…</target>
+        <note>The title of the action app.command.remove; {command} is the command's name, passenger-ide.</note>
+      </trans-unit>
+      <trans-unit id="InstallWorkloads">
+        <source>Install Workloads…</source>
+        <target state="new">Install Workloads…</target>
+        <note>The title of the action app.dotnet.installWorkloads, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="InstallAndroidDependencies">
+        <source>Install Android SDK and Java…</source>
+        <target state="new">Install Android SDK and Java…</target>
+        <note>The title of the action app.android.install, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MakeMobileEdits">
+        <source>Make the Mobile Edits</source>
+        <target state="new">Make the Mobile Edits</target>
+        <note>The title of the action app.mobile.makeEdits, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="KeepAssembliesWhole">
+        <source>Keep .NET's Assemblies Whole in Debug</source>
+        <target state="new">Keep .NET's Assemblies Whole in Debug</target>
+        <note>The title of the action app.mobile.keepAssembliesWhole, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="TestEndpoint">
+        <source>Test Request</source>
+        <target state="new">Test Request</target>
+        <note>The title of the action app.endpoints.test, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="TestEndpointNamed">
+        <source>Send ''{request}''</source>
+        <target state="new">Send ''{request}''</target>
+        <note>Test Request's title in an .http file's gutter menu; {request} is the request's name.</note>
+      </trans-unit>
+      <trans-unit id="TestEndpointTo">
+        <source>Send {method} {url}</source>
+        <target state="new">Send {method} {url}</target>
+        <note>Test Request's title in an .http file's gutter menu for a request of no name; {method} and {url} are its method and address.</note>
+      </trans-unit>
+      <trans-unit id="GenerateOpenApiRequests">
+        <source>Generate Requests from OpenAPI</source>
+        <target state="new">Generate Requests from OpenAPI</target>
+        <note>The title of the action app.endpoints.openApiRequests, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NameOpenApiDocument">
+        <source>Name OpenAPI Document…</source>
+        <target state="new">Name OpenAPI Document…</target>
+        <note>The title of the action app.endpoints.openApiDocument, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RequestsCommandConsole">
+        <source>Open Command in SQL Console</source>
+        <target state="new">Open Command in SQL Console</target>
+        <note>The title of the action app.requests.commandConsole, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseRefresh">
+        <source>Refresh Database Connections</source>
+        <target state="new">Refresh Database Connections</target>
+        <note>The title of the action app.database.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseConnect">
+        <source>Open Database Connection</source>
+        <target state="new">Open Database Connection</target>
+        <note>The title of the action app.database.connect, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseAdd">
+        <source>New Database Connection…</source>
+        <target state="new">New Database Connection…</target>
+        <note>The title of the action app.database.add, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseConnectionEdit">
+        <source>Edit Database Connection…</source>
+        <target state="new">Edit Database Connection…</target>
+        <note>The title of the action app.database.connectionEdit, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseConnectionRename">
+        <source>Rename Database Connection…</source>
+        <target state="new">Rename Database Connection…</target>
+        <note>The title of the action app.database.connectionRename, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseConnectionRemove">
+        <source>Remove Database Connection…</source>
+        <target state="new">Remove Database Connection…</target>
+        <note>The title of the action app.database.connectionRemove, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseOpenTable">
+        <source>Open Table Data</source>
+        <target state="new">Open Table Data</target>
+        <note>The title of the action app.database.openTable, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseCancel">
+        <source>Stop Database Operation</source>
+        <target state="new">Stop Database Operation</target>
+        <note>The title of the action app.database.cancel, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseShowDdl">
+        <source>Show DDL</source>
+        <target state="new">Show DDL</target>
+        <note>The title of the action app.database.showDdl, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseScriptCreate">
+        <source>Generate Create Script</source>
+        <target state="new">Generate Create Script</target>
+        <note>The title of the action app.database.scriptCreate, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseScriptAlter">
+        <source>Generate Alter Script</source>
+        <target state="new">Generate Alter Script</target>
+        <note>The title of the action app.database.scriptAlter, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseScriptDrop">
+        <source>Generate Drop Script</source>
+        <target state="new">Generate Drop Script</target>
+        <note>The title of the action app.database.scriptDrop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseConsole">
+        <source>Open Query Console</source>
+        <target state="new">Open Query Console</target>
+        <note>The title of the action app.database.console, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseRun">
+        <source>Run Statement</source>
+        <target state="new">Run Statement</target>
+        <note>The title of the action app.database.run, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseRunStop">
+        <source>Stop Statement</source>
+        <target state="new">Stop Statement</target>
+        <note>The title of the action app.database.runStop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseRunFile">
+        <source>Run SQL File</source>
+        <target state="new">Run SQL File</target>
+        <note>The title of the action app.database.runFile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseHistory">
+        <source>Query History</source>
+        <target state="new">Query History</target>
+        <note>The title of the action app.database.history, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseExplain">
+        <source>Explain Plan</source>
+        <target state="new">Explain Plan</target>
+        <note>The title of the action app.database.explain, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseCommit">
+        <source>Commit</source>
+        <target state="new">Commit</target>
+        <note>The title of the action app.database.commit, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseRollback">
+        <source>Roll Back</source>
+        <target state="new">Roll Back</target>
+        <note>The title of the action app.database.rollback, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseSubmit">
+        <source>Submit Changes</source>
+        <target state="new">Submit Changes</target>
+        <note>The title of the action app.database.submit, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseRevert">
+        <source>Revert Changes</source>
+        <target state="new">Revert Changes</target>
+        <note>The title of the action app.database.revert, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseAddRow">
+        <source>Add Row</source>
+        <target state="new">Add Row</target>
+        <note>The title of the action app.database.addRow, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseAddNamedRow">
+        <source>Add {noun, select, document {Document} item {Item} other {Row}}</source>
+        <target state="new">Add {noun, select, document {Document} item {Item} other {Row}}</target>
+        <note>Add Row's title on a table of documents; {noun} is document (a collection's) or item (DynamoDB's).</note>
+      </trans-unit>
+      <trans-unit id="DatabaseDeleteRows">
+        <source>Delete Rows</source>
+        <target state="new">Delete Rows</target>
+        <note>The title of the action app.database.deleteRows, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseDeleteNamedRows">
+        <source>Delete {noun, select, document {Documents} item {Items} other {Rows}}</source>
+        <target state="new">Delete {noun, select, document {Documents} item {Items} other {Rows}}</target>
+        <note>Delete Rows' title on a table of documents; {noun} is document (a collection's) or item (DynamoDB's).</note>
+      </trans-unit>
+      <trans-unit id="DatabaseExpire">
+        <source>Set Time to Live…</source>
+        <target state="new">Set Time to Live…</target>
+        <note>The title of the action app.database.expire, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseSignIn">
+        <source>Sign In…</source>
+        <target state="new">Sign In…</target>
+        <note>The title of the action app.database.signIn, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseDiagramMermaid">
+        <source>Copy Schema Diagram as Mermaid</source>
+        <target state="new">Copy Schema Diagram as Mermaid</target>
+        <note>The title of the action app.database.diagramMermaid, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseSignOut">
+        <source>Sign Out</source>
+        <target state="new">Sign Out</target>
+        <note>The title of the action app.database.signOut, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseReadOnly">
+        <source>Read-Only Connection</source>
+        <target state="new">Read-Only Connection</target>
+        <note>The title of the action app.database.readOnly, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseProduction">
+        <source>Production Connection</source>
+        <target state="new">Production Connection</target>
+        <note>The title of the action app.database.production, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseExport">
+        <source>Export Data…</source>
+        <target state="new">Export Data…</target>
+        <note>The title of the action app.database.export, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseImport">
+        <source>Import Data…</source>
+        <target state="new">Import Data…</target>
+        <note>The title of the action app.database.import, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseDiagram">
+        <source>Show Schema Diagram</source>
+        <target state="new">Show Schema Diagram</target>
+        <note>The title of the action app.database.diagram, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseCompare">
+        <source>Compare Schemas…</source>
+        <target state="new">Compare Schemas…</target>
+        <note>The title of the action app.database.compare, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CopyAsCsv">
+        <source>Copy as CSV</source>
+        <target state="new">Copy as CSV</target>
+        <note>The title of the action app.table.copyAsCsv, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CopyAsTsv">
+        <source>Copy as Tab-Separated</source>
+        <target state="new">Copy as Tab-Separated</target>
+        <note>The title of the action app.table.copyAsTsv, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CopyAsJson">
+        <source>Copy as JSON</source>
+        <target state="new">Copy as JSON</target>
+        <note>The title of the action app.table.copyAsJson, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CopyAsInserts">
+        <source>Copy as SQL Inserts</source>
+        <target state="new">Copy as SQL Inserts</target>
+        <note>The title of the action app.table.copyAsInserts, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsRefresh">
+        <source>Refresh Migrations</source>
+        <target state="new">Refresh Migrations</target>
+        <note>The title of the action app.migrations.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddMigration">
+        <source>Add Migration…</source>
+        <target state="new">Add Migration…</target>
+        <note>The title of the action app.migrations.add, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveLastMigration">
+        <source>Remove Last Migration</source>
+        <target state="new">Remove Last Migration</target>
+        <note>The title of the action app.migrations.removeLast, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateDatabase">
+        <source>Update Database</source>
+        <target state="new">Update Database</target>
+        <note>The title of the action app.migrations.update, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateDatabaseTo">
+        <source>Update Database to Chosen Migration</source>
+        <target state="new">Update Database to Chosen Migration</target>
+        <note>The title of the action app.migrations.updateTo, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateDatabaseToNamed">
+        <source>Update Database to {migration}</source>
+        <target state="new">Update Database to {migration}</target>
+        <note>Update Database to Chosen Migration's title; {migration} is the migration chosen in the Migrations window.</note>
+      </trans-unit>
+      <trans-unit id="ScriptMigrations">
+        <source>Script Migrations…</source>
+        <target state="new">Script Migrations…</target>
+        <note>The title of the action app.migrations.script, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="BundleMigrations">
+        <source>Bundle Migrations</source>
+        <target state="new">Bundle Migrations</target>
+        <note>The title of the action app.migrations.bundle, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsFix">
+        <source>Fix What Migrations Lack</source>
+        <target state="new">Fix What Migrations Lack</target>
+        <note>The title of the action app.migrations.fix, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsEnvironment">
+        <source>Choose Migrations Environment…</source>
+        <target state="new">Choose Migrations Environment…</target>
+        <note>The title of the action app.migrations.environment, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsDatabase">
+        <source>Open Context's Database</source>
+        <target state="new">Open Context's Database</target>
+        <note>The title of the action app.migrations.database, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MigrationsDatabaseOf">
+        <source>Open {context}'s Database</source>
+        <target state="new">Open {context}'s Database</target>
+        <note>Open Context's Database's title; {context} is the DbContext Migrations shows.</note>
+      </trans-unit>
+      <trans-unit id="ContainersRefresh">
+        <source>Refresh</source>
+        <target state="new">Refresh</target>
+        <note>The title of the action app.containers.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerStart">
+        <source>Start</source>
+        <target state="new">Start</target>
+        <note>The title of the action app.containers.start, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerStop">
+        <source>Stop</source>
+        <target state="new">Stop</target>
+        <note>The title of the action app.containers.stop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerRestart">
+        <source>Restart</source>
+        <target state="new">Restart</target>
+        <note>The title of the action app.containers.restart, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerPause">
+        <source>Pause or Unpause</source>
+        <target state="new">Pause or Unpause</target>
+        <note>The title of the action app.containers.pause, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerRemove">
+        <source>Remove</source>
+        <target state="new">Remove</target>
+        <note>The title of the action app.containers.remove, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerScale">
+        <source>Scale Service…</source>
+        <target state="new">Scale Service…</target>
+        <note>The title of the action app.containers.scale, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerPull">
+        <source>Pull</source>
+        <target state="new">Pull</target>
+        <note>The title of the action app.containers.pull, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerPrune">
+        <source>Prune…</source>
+        <target state="new">Prune…</target>
+        <note>The title of the action app.containers.prune, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerInspect">
+        <source>Inspect</source>
+        <target state="new">Inspect</target>
+        <note>The title of the action app.containers.inspect, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ScoutBaseImages">
+        <source>Check Base Images with Docker Scout</source>
+        <target state="new">Check Base Images with Docker Scout</target>
+        <note>The title of the action app.containers.scoutBaseImages, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainerShell">
+        <source>Open Shell</source>
+        <target state="new">Open Shell</target>
+        <note>The title of the action app.containers.shell, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainersLog">
+        <source>Show Container Log</source>
+        <target state="new">Show Container Log</target>
+        <note>The title of the action app.containers.log, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainersStats">
+        <source>Show Container Stats</source>
+        <target state="new">Show Container Stats</target>
+        <note>The title of the action app.containers.stats, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainersFiles">
+        <source>Show Container Files</source>
+        <target state="new">Show Container Files</target>
+        <note>The title of the action app.containers.files, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainersDetails">
+        <source>Show Container Details</source>
+        <target state="new">Show Container Details</target>
+        <note>The title of the action app.containers.details, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainersTelemetry">
+        <source>Show Container Telemetry</source>
+        <target state="new">Show Container Telemetry</target>
+        <note>The title of the action app.containers.telemetry, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainersLogFind">
+        <source>Find in Container Logs</source>
+        <target state="new">Find in Container Logs</target>
+        <note>The title of the action app.containers.logFind, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainersShowTrace">
+        <source>Show Container Log Trace</source>
+        <target state="new">Show Container Log Trace</target>
+        <note>The title of the action app.containers.showTrace, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContainersShowRelatedLogs">
+        <source>Show Related Container Logs</source>
+        <target state="new">Show Related Container Logs</target>
+        <note>The title of the action app.containers.showRelatedLogs, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ServiceDebug">
+        <source>Debug Service</source>
+        <target state="new">Debug Service</target>
+        <note>The title of the action app.service.debug, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ServiceDebugReplica">
+        <source>Debug Replica (Every Replica Next Run)</source>
+        <target state="new">Debug Replica (Every Replica Next Run)</target>
+        <note>Debug Service's title on one replica of several the Aspire window chose: what it keeps for the next run is every replica's.</note>
+      </trans-unit>
+      <trans-unit id="ServiceAttach">
+        <source>Attach to Service</source>
+        <target state="new">Attach to Service</target>
+        <note>The title of the action app.service.attach, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ServiceRun">
+        <source>Run Service without Debugger</source>
+        <target state="new">Run Service without Debugger</target>
+        <note>The title of the action app.service.runWithoutDebugger, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ServiceRunReplica">
+        <source>Run Replica without Debugger (Every Replica Next Run)</source>
+        <target state="new">Run Replica without Debugger (Every Replica Next Run)</target>
+        <note>Run Service without Debugger's title on one replica of several the Aspire window chose: what it keeps for the next run is every replica's.</note>
+      </trans-unit>
+      <trans-unit id="ServiceProfile">
+        <source>Profile Service</source>
+        <target state="new">Profile Service</target>
+        <note>The title of the action app.service.profile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AvaloniaOverlay">
+        <source>Avalonia Debug Overlay: {overlay}</source>
+        <target state="new">Avalonia Debug Overlay: {overlay}</target>
+        <note>The title of each of Avalonia's renderer debug overlays; {overlay} is the overlay's name, which its own menu shows alone.</note>
+      </trans-unit>
+      <trans-unit id="Find">
+        <source>Find</source>
+        <target state="new">Find</target>
+        <note>The title of the action app.find, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Replace">
+        <source>Replace</source>
+        <target state="new">Replace</target>
+        <note>The title of the action app.replace, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindNext">
+        <source>Find Next</source>
+        <target state="new">Find Next</target>
+        <note>The title of the action app.findNext, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindPrevious">
+        <source>Find Previous</source>
+        <target state="new">Find Previous</target>
+        <note>The title of the action app.findPrevious, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindWordAtCaret">
+        <source>Find Word at Caret</source>
+        <target state="new">Find Word at Caret</target>
+        <note>The title of the action app.findWordAtCaret, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindPreviousWordAtCaret">
+        <source>Find Previous Word at Caret</source>
+        <target state="new">Find Previous Word at Caret</target>
+        <note>The title of the action app.findPreviousWordAtCaret, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindInSelection">
+        <source>Find in Selection</source>
+        <target state="new">Find in Selection</target>
+        <note>The title of the action app.findInSelection, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="IncrementalSearch">
+        <source>Incremental Search</source>
+        <target state="new">Incremental Search</target>
+        <note>The title of the action app.incrementalSearch, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SelectOpenedFile">
+        <source>Select Opened File</source>
+        <target state="new">Select Opened File</target>
+        <note>The title of the action app.explorer.selectOpenedFile, the Explorer header's button's too.</note>
+      </trans-unit>
+      <trans-unit id="DeleteRow">
+        <source>Delete…</source>
+        <target state="new">Delete…</target>
+        <note>The editor's Delete on an Explorer row whose files go to the Trash.</note>
+      </trans-unit>
+      <trans-unit id="RemoveRow">
+        <source>Remove…</source>
+        <target state="new">Remove…</target>
+        <note>The editor's Delete on an Explorer row that leaves its files on disk (a project's).</note>
+      </trans-unit>
+      <trans-unit id="SwitchExplorerView">
+        <source>Switch Explorer View</source>
+        <target state="new">Switch Explorer View</target>
+        <note>The title of the action app.explorer.switchView, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewFile">
+        <source>New File…</source>
+        <target state="new">New File…</target>
+        <note>The title of the action app.explorer.newFile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewFolder">
+        <source>New Folder…</source>
+        <target state="new">New Folder…</target>
+        <note>The title of the action app.explorer.newFolder, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewType">
+        <source>Class/Interface…</source>
+        <target state="new">Class/Interface…</target>
+        <note>The title of the action app.explorer.newType, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewItem">
+        <source>New Item…</source>
+        <target state="new">New Item…</target>
+        <note>The title of the action app.explorer.newItem, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewRepositoryFile">
+        <source>New {file} File</source>
+        <target state="new">New {file} File</target>
+        <note>The title of New .editorconfig File, New .gitignore File and New .gitattributes File; {file} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="OpenRepositoryFile">
+        <source>Open {file}</source>
+        <target state="new">Open {file}</target>
+        <note>New .editorconfig File's (and the like's) title in the Explorer's Add menu where the folder has one already; {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryFileInMenu">
+        <source>{file} File</source>
+        <target state="new">{file} File</target>
+        <note>New .editorconfig File's (and the like's) title in the Explorer's Add menu; {file} is the file's name.</note>
+      </trans-unit>
+      <trans-unit id="NewSolutionFolder">
+        <source>New Solution Folder…</source>
+        <target state="new">New Solution Folder…</target>
+        <note>The title of the action app.explorer.newSolutionFolder, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddExistingProject">
+        <source>Add Existing Project…</source>
+        <target state="new">Add Existing Project…</target>
+        <note>The title of the action app.explorer.addExistingProject, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddExistingItem">
+        <source>Add Existing Item…</source>
+        <target state="new">Add Existing Item…</target>
+        <note>The title of the action app.explorer.addExistingItem, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddReference">
+        <source>Add Reference…</source>
+        <target state="new">Add Reference…</target>
+        <note>The title of the action app.explorer.addReference, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddDockerSupport">
+        <source>Add Docker Support…</source>
+        <target state="new">Add Docker Support…</target>
+        <note>The title of the action app.explorer.addDockerSupport, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddDockerCompose">
+        <source>Add Docker Compose…</source>
+        <target state="new">Add Docker Compose…</target>
+        <note>The title of the action app.explorer.addDockerCompose, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddAspireOrchestration">
+        <source>Add Aspire Orchestration…</source>
+        <target state="new">Add Aspire Orchestration…</target>
+        <note>The title of the action app.explorer.addAspireOrchestration, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddAspireOrchestrationInMenu">
+        <source>Aspire Orchestration…</source>
+        <target state="new">Aspire Orchestration…</target>
+        <note>Add Aspire Orchestration's title in the Explorer row menu's Add submenu.</note>
+      </trans-unit>
+      <trans-unit id="ManageNuGet">
+        <source>Manage NuGet Packages</source>
+        <target state="new">Manage NuGet Packages</target>
+        <note>The title of the action app.explorer.manageNuGet, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ManageNuGetForSolution">
+        <source>Manage NuGet Packages for Solution</source>
+        <target state="new">Manage NuGet Packages for Solution</target>
+        <note>The title of the action app.explorer.manageNuGetForSolution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ManageUserSecrets">
+        <source>Manage User Secrets</source>
+        <target state="new">Manage User Secrets</target>
+        <note>The title of the action app.explorer.manageUserSecrets, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="EditProjectFile">
+        <source>Edit Project File</source>
+        <target state="new">Edit Project File</target>
+        <note>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnloadProject">
+        <source>Unload Project</source>
+        <target state="new">Unload Project</target>
+        <note>The title of the action app.explorer.unloadProject, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ReloadProject">
+        <source>Reload Project</source>
+        <target state="new">Reload Project</target>
+        <note>The title of the action app.explorer.reloadProject, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="IncludeInProject">
+        <source>Include in Project</source>
+        <target state="new">Include in Project</target>
+        <note>The title of the action app.explorer.includeInProject, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExcludeFromProject">
+        <source>Exclude from Project</source>
+        <target state="new">Exclude from Project</target>
+        <note>The title of the action app.explorer.excludeFromProject, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CompareFiles">
+        <source>Compare Files</source>
+        <target state="new">Compare Files</target>
+        <note>The title of the action app.explorer.compareFiles, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CompareWith">
+        <source>Compare With…</source>
+        <target state="new">Compare With…</target>
+        <note>Compare Files' title on one file chosen in the Explorer, which asks what to compare it with.</note>
+      </trans-unit>
+      <trans-unit id="CopyPath">
+        <source>Copy Path</source>
+        <target state="new">Copy Path</target>
+        <note>The title of the action app.explorer.copyPath, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RevealInFileManager">
+        <source>Show in {fileManager}</source>
+        <target state="new">Show in {fileManager}</target>
+        <note>The title of the action app.explorer.reveal on Windows and Linux; {fileManager} is the system's file manager: Explorer, File Manager.</note>
+      </trans-unit>
+      <trans-unit id="RevealInFinder">
+        <source>Reveal in Finder</source>
+        <target state="new">Reveal in Finder</target>
+        <note>The title of the action app.explorer.reveal on macOS, as Finder names it.</note>
+      </trans-unit>
+      <trans-unit id="OpenInTerminal">
+        <source>Open in Terminal</source>
+        <target state="new">Open in Terminal</target>
+        <note>The title of the action app.explorer.openInTerminal, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="OpenInTerminalInMenu">
+        <source>Terminal</source>
+        <target state="new">Terminal</target>
+        <note>Open in Terminal's title in the Explorer row menu's Open In submenu.</note>
+      </trans-unit>
+      <trans-unit id="OpenInBrowser">
+        <source>Open in Browser</source>
+        <target state="new">Open in Browser</target>
+        <note>The title of the action app.explorer.openInBrowser, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="OpenInBrowserInMenu">
+        <source>Browser</source>
+        <target state="new">Browser</target>
+        <note>Open in Browser's title in the Explorer row menu's Open In submenu.</note>
+      </trans-unit>
+      <trans-unit id="Build">
+        <source>Build Solution</source>
+        <target state="new">Build Solution</target>
+        <note>The title of the action app.build, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RebuildSolution">
+        <source>Rebuild Solution</source>
+        <target state="new">Rebuild Solution</target>
+        <note>The title of the action app.build.rebuildSolution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CleanSolution">
+        <source>Clean Solution</source>
+        <target state="new">Clean Solution</target>
+        <note>The title of the action app.build.cleanSolution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="BuildSelected">
+        <source>Build Selected Projects</source>
+        <target state="new">Build Selected Projects</target>
+        <note>The title of the action app.build.selected, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RebuildSelected">
+        <source>Rebuild Selected Projects</source>
+        <target state="new">Rebuild Selected Projects</target>
+        <note>The title of the action app.build.rebuildSelected, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CleanSelected">
+        <source>Clean Selected Projects</source>
+        <target state="new">Clean Selected Projects</target>
+        <note>The title of the action app.build.cleanSelected, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Publish">
+        <source>Publish…</source>
+        <target state="new">Publish…</target>
+        <note>The title of the action app.build.publish, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PublishAgain">
+        <source>Publish Again</source>
+        <target state="new">Publish Again</target>
+        <note>The title of the action app.build.publishAgain, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunProgram">
+        <source>Run</source>
+        <target state="new">Run</target>
+        <note>The title of the action app.run, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Debug">
+        <source>Debug</source>
+        <target state="new">Debug</target>
+        <note>The title of the action app.debug, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunCurrentScene">
+        <source>Run Current Scene</source>
+        <target state="new">Run Current Scene</target>
+        <note>The title of the action app.run.currentScene, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunAnotherCopy">
+        <source>Run Another Copy</source>
+        <target state="new">Run Another Copy</target>
+        <note>The title of the action app.run.anotherCopy, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DebugAnotherCopy">
+        <source>Debug Another Copy</source>
+        <target state="new">Debug Another Copy</target>
+        <note>The title of the action app.debug.anotherCopy, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunInTerminal">
+        <source>Run in the Terminal</source>
+        <target state="new">Run in the Terminal</target>
+        <note>The title of the action app.run.inTerminal, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DebugInTerminal">
+        <source>Debug in the Terminal</source>
+        <target state="new">Debug in the Terminal</target>
+        <note>The title of the action app.debug.inTerminal, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ProfileInTerminal">
+        <source>Profile in the Terminal</source>
+        <target state="new">Profile in the Terminal</target>
+        <note>The title of the action app.profile.inTerminal, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunHere">
+        <source>Run This Program</source>
+        <target state="new">Run This Program</target>
+        <note>The title of the action app.run.here, which runs the program at hand (the file shown, the Explorer's row).</note>
+      </trans-unit>
+      <trans-unit id="RunHereNamed">
+        <source>Run ''{configuration}''</source>
+        <target state="new">Run ''{configuration}''</target>
+        <note>Run This Program's title where the program at hand has a run configuration; {configuration} is its name.</note>
+      </trans-unit>
+      <trans-unit id="DebugHere">
+        <source>Debug This Program</source>
+        <target state="new">Debug This Program</target>
+        <note>The title of the action app.debug.here, which debugs the program at hand (the file shown, the Explorer's row).</note>
+      </trans-unit>
+      <trans-unit id="DebugHereNamed">
+        <source>Debug ''{configuration}''</source>
+        <target state="new">Debug ''{configuration}''</target>
+        <note>Debug This Program's title where the program at hand has a run configuration; {configuration} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ProfileHere">
+        <source>Profile This Program</source>
+        <target state="new">Profile This Program</target>
+        <note>The title of the action app.profile.here, which profiles the program at hand (the file shown, the Explorer's row).</note>
+      </trans-unit>
+      <trans-unit id="ProfileHereNamed">
+        <source>Profile ''{configuration}''</source>
+        <target state="new">Profile ''{configuration}''</target>
+        <note>Profile This Program's title where the program at hand has a run configuration; {configuration} is its name.</note>
+      </trans-unit>
+      <trans-unit id="Stop">
+        <source>Stop</source>
+        <target state="new">Stop</target>
+        <note>The title of the action app.stop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StopAll">
+        <source>Stop All</source>
+        <target state="new">Stop All</target>
+        <note>The title of the action app.stopAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Rerun">
+        <source>Rerun</source>
+        <target state="new">Rerun</target>
+        <note>The title of the action app.rerun, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="EditConfigurations">
+        <source>Edit Configurations…</source>
+        <target state="new">Edit Configurations…</target>
+        <note>The title of the action app.editConfigurations, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunAnything">
+        <source>Run Anything…</source>
+        <target state="new">Run Anything…</target>
+        <note>The title of the action app.runAnything, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseRunConfiguration">
+        <source>Choose and Run…</source>
+        <target state="new">Choose and Run…</target>
+        <note>The title of the action app.chooseRunConfiguration, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseDebugConfiguration">
+        <source>Choose and Debug…</source>
+        <target state="new">Choose and Debug…</target>
+        <note>The title of the action app.chooseDebugConfiguration, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseRunTarget">
+        <source>Choose Where It Runs…</source>
+        <target state="new">Choose Where It Runs…</target>
+        <note>The title of the action app.chooseRunTarget, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseBuildConfiguration">
+        <source>Choose Build Configuration…</source>
+        <target state="new">Choose Build Configuration…</target>
+        <note>The title of the action app.chooseBuildConfiguration, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SaveAsLaunchProfile">
+        <source>Save as Launch Profile</source>
+        <target state="new">Save as Launch Profile</target>
+        <note>The title of the action app.saveAsLaunchProfile, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowBuild">
+        <source>Build Tool Window</source>
+        <target state="new">Build Tool Window</target>
+        <note>The title of the action showing the Build tool window, where Build alone builds.</note>
+      </trans-unit>
+      <trans-unit id="ShowRun">
+        <source>Run Tool Window</source>
+        <target state="new">Run Tool Window</target>
+        <note>The title of the action showing the Run tool window, where Run alone runs a program.</note>
+      </trans-unit>
+      <trans-unit id="ShowAspire">
+        <source>Aspire Tool Window</source>
+        <target state="new">Aspire Tool Window</target>
+        <note>The title of the action showing the Aspire tool window.</note>
+      </trans-unit>
+      <trans-unit id="AspireRefresh">
+        <source>Refresh Aspire Resources</source>
+        <target state="new">Refresh Aspire Resources</target>
+        <note>The title of the action app.aspire.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireDiscover">
+        <source>Discover Aspire AppHosts</source>
+        <target state="new">Discover Aspire AppHosts</target>
+        <note>The title of the action app.aspire.discover, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireCommand">
+        <source>Run Aspire Resource Command…</source>
+        <target state="new">Run Aspire Resource Command…</target>
+        <note>The title of the action app.aspire.command, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireLogFind">
+        <source>Find in Aspire Logs</source>
+        <target state="new">Find in Aspire Logs</target>
+        <note>The title of the action app.aspire.logFind, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireShowTrace">
+        <source>Show Aspire Log Trace</source>
+        <target state="new">Show Aspire Log Trace</target>
+        <note>The title of the action app.aspire.showTrace, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireShowRelatedLogs">
+        <source>Show Related Aspire Logs</source>
+        <target state="new">Show Related Aspire Logs</target>
+        <note>The title of the action app.aspire.showRelatedLogs, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireResources">
+        <source>Show Aspire Resources</source>
+        <target state="new">Show Aspire Resources</target>
+        <note>The title of the action app.aspire.resources, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireConsole">
+        <source>Show Aspire Log</source>
+        <target state="new">Show Aspire Log</target>
+        <note>The title of the action app.aspire.console, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireTelemetry">
+        <source>Show Aspire Telemetry</source>
+        <target state="new">Show Aspire Telemetry</target>
+        <note>The title of the action app.aspire.telemetry, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireStats">
+        <source>Show Aspire Stats</source>
+        <target state="new">Show Aspire Stats</target>
+        <note>The title of the action app.aspire.stats, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireGraph">
+        <source>Show Aspire Graph</source>
+        <target state="new">Show Aspire Graph</target>
+        <note>The title of the action app.aspire.graph, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireGraphMermaid">
+        <source>Copy Aspire Graph as Mermaid</source>
+        <target state="new">Copy Aspire Graph as Mermaid</target>
+        <note>The title of the action app.aspire.graphMermaid, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireLogs">
+        <source>Show Aspire Structured logs</source>
+        <target state="new">Show Aspire Structured logs</target>
+        <note>The title of the action app.aspire.logs, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireTraces">
+        <source>Show Aspire Traces</source>
+        <target state="new">Show Aspire Traces</target>
+        <note>The title of the action app.aspire.traces, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireAppHostConsole">
+        <source>Show Aspire AppHost Log</source>
+        <target state="new">Show Aspire AppHost Log</target>
+        <note>The title of the action app.aspire.appHostConsole, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireOpenLink">
+        <source>Open Aspire Resource Endpoint</source>
+        <target state="new">Open Aspire Resource Endpoint</target>
+        <note>The title of the action app.aspire.openLink, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireSource">
+        <source>Open Aspire Resource Source</source>
+        <target state="new">Open Aspire Resource Source</target>
+        <note>The title of the action app.aspire.source, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AspireContainer">
+        <source>Show Aspire Resource Container</source>
+        <target state="new">Show Aspire Resource Container</target>
+        <note>The title of the action app.aspire.container, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowProblems">
+        <source>Problems</source>
+        <target state="new">Problems</target>
+        <note>The title of the action showing the Problems tool window, whose own title carries a count.</note>
+      </trans-unit>
+      <trans-unit id="ShowFind">
+        <source>Find Tool Window</source>
+        <target state="new">Find Tool Window</target>
+        <note>The title of the action showing the Find tool window, where Find alone is the editor's search.</note>
+      </trans-unit>
+      <trans-unit id="ToggleSolutionAnalysis">
+        <source>Toggle Solution-Wide Analysis</source>
+        <target state="new">Toggle Solution-Wide Analysis</target>
+        <note>The title of the action app.toggleSolutionAnalysis, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RestartCSharpServer">
+        <source>Restart C# Language Server</source>
+        <target state="new">Restart C# Language Server</target>
+        <note>The title of the action app.restartCSharpServer, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowDebug">
+        <source>Debug Tool Window</source>
+        <target state="new">Debug Tool Window</target>
+        <note>The title of the action showing the Debug tool window, where Debug alone debugs a program.</note>
+      </trans-unit>
+      <trans-unit id="HideToolWindow">
+        <source>Hide Active Tool Window</source>
+        <target state="new">Hide Active Tool Window</target>
+        <note>The title of the action app.hideToolWindow, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseToolWindow">
+        <source>Close Active Tool Window</source>
+        <target state="new">Close Active Tool Window</target>
+        <note>The title of the action app.closeToolWindow, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DockToolWindow">
+        <source>Dock Tool Window</source>
+        <target state="new">Dock Tool Window</target>
+        <note>The title of the action app.dockToolWindow, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DockToolWindowIn">
+        <source>Dock {window} in {place}</source>
+        <target state="new">Dock {window} in {place}</target>
+        <note>Dock Tool Window's title on a tool window's tab among the editors; {window} is the window and {place} where it docks.</note>
+      </trans-unit>
+      <trans-unit id="Back">
+        <source>Back</source>
+        <target state="new">Back</target>
+        <note>The title of the action app.back, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Forward">
+        <source>Forward</source>
+        <target state="new">Forward</target>
+        <note>The title of the action app.forward, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Complete">
+        <source>Basic Completion</source>
+        <target state="new">Basic Completion</target>
+        <note>The title of the action app.code.complete, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="QuickFix">
+        <source>Show Context Actions</source>
+        <target state="new">Show Context Actions</target>
+        <note>The title of the action app.code.quickFix, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Rename">
+        <source>Rename…</source>
+        <target state="new">Rename…</target>
+        <note>The title of the action app.code.rename, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToDeclaration">
+        <source>Go to Declaration</source>
+        <target state="new">Go to Declaration</target>
+        <note>The title of the action app.code.goToDeclaration, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToImplementation">
+        <source>Go to Implementation</source>
+        <target state="new">Go to Implementation</target>
+        <note>The title of the action app.code.goToImplementation, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToTypeDeclaration">
+        <source>Go to Type Declaration</source>
+        <target state="new">Go to Type Declaration</target>
+        <note>The title of the action app.code.goToTypeDeclaration, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="BaseSymbols">
+        <source>Base Symbols</source>
+        <target state="new">Base Symbols</target>
+        <note>The title of the action app.code.baseSymbols, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DerivedSymbols">
+        <source>Derived Symbols</source>
+        <target state="new">Derived Symbols</target>
+        <note>The title of the action app.code.derivedSymbols, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindUsages">
+        <source>Find Usages</source>
+        <target state="new">Find Usages</target>
+        <note>The title of the action app.code.findUsages, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowUsages">
+        <source>Show Usages</source>
+        <target state="new">Show Usages</target>
+        <note>The title of the action app.code.showUsages, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="HighlightUsages">
+        <source>Highlight Usages in File</source>
+        <target state="new">Highlight Usages in File</target>
+        <note>The title of the action app.code.highlightUsages, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Reformat">
+        <source>Reformat Code</source>
+        <target state="new">Reformat Code</target>
+        <note>The title of the action app.code.reformat, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CodeCleanup">
+        <source>Code Cleanup</source>
+        <target state="new">Code Cleanup</target>
+        <note>The title of the action app.code.cleanup, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="OrderScriptParts">
+        <source>Order Script's Parts</source>
+        <target state="new">Order Script's Parts</target>
+        <note>The title of the action app.code.orderScriptParts, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindUnusedStepDefinitions">
+        <source>Find Unused Step Definitions</source>
+        <target state="new">Find Unused Step Definitions</target>
+        <note>The title of the action app.code.findUnusedStepDefinitions, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="InsertStep">
+        <source>Insert Step into Feature</source>
+        <target state="new">Insert Step into Feature</target>
+        <note>The title of the action app.steps.insert, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ReformatWithPrettier">
+        <source>Reformat with Prettier</source>
+        <target state="new">Reformat with Prettier</target>
+        <note>The title of the action app.code.reformatWithPrettier, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FixEslintProblems">
+        <source>Fix ESLint Problems</source>
+        <target state="new">Fix ESLint Problems</target>
+        <note>The title of the action app.code.fixEslintProblems, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RefactorThis">
+        <source>Refactor This…</source>
+        <target state="new">Refactor This…</target>
+        <note>The title of the action app.code.refactorThis, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Generate">
+        <source>Generate…</source>
+        <target state="new">Generate…</target>
+        <note>The title of the action app.code.generate, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExtractMethod">
+        <source>Extract Method…</source>
+        <target state="new">Extract Method…</target>
+        <note>The title of the action app.code.extractMethod, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="IntroduceVariable">
+        <source>Introduce Variable…</source>
+        <target state="new">Introduce Variable…</target>
+        <note>The title of the action app.code.introduceVariable, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Inline">
+        <source>Inline…</source>
+        <target state="new">Inline…</target>
+        <note>The title of the action app.code.inline, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ParameterInfo">
+        <source>Parameter Info</source>
+        <target state="new">Parameter Info</target>
+        <note>The title of the action app.code.parameterInfo, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextOverload">
+        <source>Next Overload</source>
+        <target state="new">Next Overload</target>
+        <note>The title of the action app.code.nextOverload, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousOverload">
+        <source>Previous Overload</source>
+        <target state="new">Previous Overload</target>
+        <note>The title of the action app.code.previousOverload, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CompletionFilter">
+        <source>Completion Filter: {kind}</source>
+        <target state="new">Completion Filter: {kind}</target>
+        <note>The title of each of the completion list's filters by kind of member; {kind} is the kind (Methods, Properties).</note>
+      </trans-unit>
+      <trans-unit id="SurroundWith">
+        <source>Surround With…</source>
+        <target state="new">Surround With…</target>
+        <note>The title of the action app.code.surroundWith, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CompleteStatement">
+        <source>Complete Current Statement</source>
+        <target state="new">Complete Current Statement</target>
+        <note>The title of the action app.code.completeStatement, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="OptimizeUsings">
+        <source>Optimize Imports</source>
+        <target state="new">Optimize Imports</target>
+        <note>The title of the action app.code.optimizeUsings, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SafeDelete">
+        <source>Safe Delete…</source>
+        <target state="new">Safe Delete…</target>
+        <note>The title of the action app.code.safeDelete, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="IntroduceField">
+        <source>Introduce Field…</source>
+        <target state="new">Introduce Field…</target>
+        <note>The title of the action app.code.introduceField, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="IntroduceParameter">
+        <source>Introduce Parameter…</source>
+        <target state="new">Introduce Parameter…</target>
+        <note>The title of the action app.code.introduceParameter, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="EncapsulateField">
+        <source>Encapsulate Field…</source>
+        <target state="new">Encapsulate Field…</target>
+        <note>The title of the action app.code.encapsulateField, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ChangeSignature">
+        <source>Change Signature…</source>
+        <target state="new">Change Signature…</target>
+        <note>The title of the action app.code.changeSignature, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExtractInterface">
+        <source>Extract Interface…</source>
+        <target state="new">Extract Interface…</target>
+        <note>The title of the action app.code.extractInterface, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Move">
+        <source>Move…</source>
+        <target state="new">Move…</target>
+        <note>The title of the action app.code.move, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PullMembersUp">
+        <source>Pull Members Up…</source>
+        <target state="new">Pull Members Up…</target>
+        <note>The title of the action app.code.pullMembersUp, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PushMembersDown">
+        <source>Push Members Down…</source>
+        <target state="new">Push Members Down…</target>
+        <note>The title of the action app.code.pushMembersDown, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResource">
+        <source>Extract Resource…</source>
+        <target state="new">Extract Resource…</target>
+        <note>The title of the action app.code.extractResource, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyle">
+        <source>Extract Style…</source>
+        <target state="new">Extract Style…</target>
+        <note>The title of the action app.code.extractStyle, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="QuickDocumentation">
+        <source>Quick Documentation</source>
+        <target state="new">Quick Documentation</target>
+        <note>The title of the action app.code.quickDocumentation, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContextHelp">
+        <source>Context Help</source>
+        <target state="new">Context Help</target>
+        <note>The title of the action app.contextHelp, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextError">
+        <source>Next Highlighted Error</source>
+        <target state="new">Next Highlighted Error</target>
+        <note>The title of the action app.code.nextError, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousError">
+        <source>Previous Highlighted Error</source>
+        <target state="new">Previous Highlighted Error</target>
+        <note>The title of the action app.code.previousError, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextErrorInSolution">
+        <source>Next Error in Solution</source>
+        <target state="new">Next Error in Solution</target>
+        <note>The title of the action app.code.nextErrorInSolution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousErrorInSolution">
+        <source>Previous Error in Solution</source>
+        <target state="new">Previous Error in Solution</target>
+        <note>The title of the action app.code.previousErrorInSolution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextOccurrence">
+        <source>Next Occurrence</source>
+        <target state="new">Next Occurrence</target>
+        <note>The title of the action app.find.nextOccurrence, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousOccurrence">
+        <source>Previous Occurrence</source>
+        <target state="new">Previous Occurrence</target>
+        <note>The title of the action app.find.previousOccurrence, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="InspectThis">
+        <source>Inspect This…</source>
+        <target state="new">Inspect This…</target>
+        <note>The title of the action app.hierarchy.inspectThis, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunInspectionByName">
+        <source>Run Inspection by Name…</source>
+        <target state="new">Run Inspection by Name…</target>
+        <note>The title of the action app.code.runInspectionByName, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FocusEditor">
+        <source>Focus Editor</source>
+        <target state="new">Focus Editor</target>
+        <note>The title of the action app.focusEditor, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextRegion">
+        <source>Next Region</source>
+        <target state="new">Next Region</target>
+        <note>The title of the action app.nextRegion, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousRegion">
+        <source>Previous Region</source>
+        <target state="new">Previous Region</target>
+        <note>The title of the action app.previousRegion, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ReadAsText">
+        <source>Read as Text</source>
+        <target state="new">Read as Text</target>
+        <note>The title of the action app.readAsText, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleBreakpoint">
+        <source>Toggle Breakpoint</source>
+        <target state="new">Toggle Breakpoint</target>
+        <note>The title of the action app.debug.toggleBreakpoint, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleTemporaryBreakpoint">
+        <source>Toggle Temporary Breakpoint</source>
+        <target state="new">Toggle Temporary Breakpoint</target>
+        <note>The title of the action app.debug.toggleTemporaryBreakpoint, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleMethodBreakpoint">
+        <source>Toggle Method Breakpoint</source>
+        <target state="new">Toggle Method Breakpoint</target>
+        <note>The title of the action app.debug.toggleMethodBreakpoint, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleSnapshotPoint">
+        <source>Toggle Snapshot Point</source>
+        <target state="new">Toggle Snapshot Point</target>
+        <note>The title of the action app.debug.toggleSnapshotPoint, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleBreakpointEnabled">
+        <source>Toggle Breakpoint Enabled</source>
+        <target state="new">Toggle Breakpoint Enabled</target>
+        <note>The title of the action app.debug.toggleBreakpointEnabled, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RecordCalls">
+        <source>Record Calls</source>
+        <target state="new">Record Calls</target>
+        <note>The title of the action app.debug.recordCalls, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepBack">
+        <source>Step Back</source>
+        <target state="new">Step Back</target>
+        <note>The title of the action app.debug.stepBack, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepForward">
+        <source>Step Forward</source>
+        <target state="new">Step Forward</target>
+        <note>The title of the action app.debug.stepForward, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MuteBreakpoints">
+        <source>Mute Breakpoints</source>
+        <target state="new">Mute Breakpoints</target>
+        <note>The title of the action app.debug.muteBreakpoints, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="JustMyCode">
+        <source>Just My Code</source>
+        <target state="new">Just My Code</target>
+        <note>The title of the action app.debug.justMyCode, as the menus, Find Action and its tips show it; checked while steps and stops keep to the user's own code. Just My Code is the feature's name.</note>
+      </trans-unit>
+      <trans-unit id="Resume">
+        <source>Resume Program</source>
+        <target state="new">Resume Program</target>
+        <note>The title of the action app.debug.resume, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ResumeGameLoop">
+        <source>Resume Game Loop</source>
+        <target state="new">Resume Game Loop</target>
+        <note>Pause Game Loop's title while the Godot game's loop is paused.</note>
+      </trans-unit>
+      <trans-unit id="Pause">
+        <source>Pause Program</source>
+        <target state="new">Pause Program</target>
+        <note>The title of the action app.debug.pause, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepOver">
+        <source>Step Over</source>
+        <target state="new">Step Over</target>
+        <note>The title of the action app.debug.stepOver, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepInto">
+        <source>Step Into</source>
+        <target state="new">Step Into</target>
+        <note>The title of the action app.debug.stepInto, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SmartStepInto">
+        <source>Smart Step Into</source>
+        <target state="new">Smart Step Into</target>
+        <note>The title of the action app.debug.smartStepInto, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepOut">
+        <source>Step Out</source>
+        <target state="new">Step Out</target>
+        <note>The title of the action app.debug.stepOut, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunToCursor">
+        <source>Run to Cursor</source>
+        <target state="new">Run to Cursor</target>
+        <note>The title of the action app.debug.runToCursor, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SetNextStatement">
+        <source>Set Next Statement</source>
+        <target state="new">Set Next Statement</target>
+        <note>The title of the action app.debug.setNextStatement, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExtendSelection">
+        <source>Extend Selection</source>
+        <target state="new">Extend Selection</target>
+        <note>The title of the action app.editor.extendSelection, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CallHierarchy">
+        <source>Call Hierarchy</source>
+        <target state="new">Call Hierarchy</target>
+        <note>The title of the action app.hierarchy.calls, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="TypeHierarchy">
+        <source>Type Hierarchy</source>
+        <target state="new">Type Hierarchy</target>
+        <note>The title of the action app.hierarchy.types, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShrinkSelection">
+        <source>Shrink Selection</source>
+        <target state="new">Shrink Selection</target>
+        <note>The title of the action app.editor.shrinkSelection, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MethodUp">
+        <source>Method Up</source>
+        <target state="new">Method Up</target>
+        <note>The title of the action app.editor.methodUp, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MethodDown">
+        <source>Method Down</source>
+        <target state="new">Method Down</target>
+        <note>The title of the action app.editor.methodDown, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextUsage">
+        <source>Next Usage</source>
+        <target state="new">Next Usage</target>
+        <note>The title of the action app.editor.nextUsage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousUsage">
+        <source>Previous Usage</source>
+        <target state="new">Previous Usage</target>
+        <note>The title of the action app.editor.previousUsage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToContainingDeclaration">
+        <source>Go to Containing Declaration</source>
+        <target state="new">Go to Containing Declaration</target>
+        <note>The title of the action app.editor.goToContainingDeclaration, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SelectContainingDeclaration">
+        <source>Select Containing Declaration</source>
+        <target state="new">Select Containing Declaration</target>
+        <note>The title of the action app.editor.selectContainingDeclaration, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CodeBlockStart">
+        <source>Move Caret to Code Block Start</source>
+        <target state="new">Move Caret to Code Block Start</target>
+        <note>The title of the action app.editor.codeBlockStart, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CodeBlockEnd">
+        <source>Move Caret to Code Block End</source>
+        <target state="new">Move Caret to Code Block End</target>
+        <note>The title of the action app.editor.codeBlockEnd, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CodeBlockStartWithSelection">
+        <source>Move Caret to Code Block Start with Selection</source>
+        <target state="new">Move Caret to Code Block Start with Selection</target>
+        <note>The title of the action app.editor.codeBlockStartWithSelection, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CodeBlockEndWithSelection">
+        <source>Move Caret to Code Block End with Selection</source>
+        <target state="new">Move Caret to Code Block End with Selection</target>
+        <note>The title of the action app.editor.codeBlockEndWithSelection, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToRegion">
+        <source>Go to Region</source>
+        <target state="new">Go to Region</target>
+        <note>The title of the action app.goToRegion, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="QuickImplementations">
+        <source>Quick Implementations</source>
+        <target state="new">Quick Implementations</target>
+        <note>The title of the action app.code.quickImplementations, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ErrorDescription">
+        <source>Error Description</source>
+        <target state="new">Error Description</target>
+        <note>The title of the action app.code.errorDescription, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExpressionTypeInfo">
+        <source>Expression Type Info</source>
+        <target state="new">Expression Type Info</target>
+        <note>The title of the action app.code.expressionTypeInfo, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowFilePath">
+        <source>Show File Path</source>
+        <target state="new">Show File Path</target>
+        <note>The title of the action app.showFilePath, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CollapseSelection">
+        <source>Collapse Selection</source>
+        <target state="new">Collapse Selection</target>
+        <note>The title of the action app.editor.collapseSelection, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CollapseBlock">
+        <source>Collapse Block</source>
+        <target state="new">Collapse Block</target>
+        <note>The title of the action app.editor.collapseBlock, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PasteFromHistory">
+        <source>Paste from History</source>
+        <target state="new">Paste from History</target>
+        <note>The title of the action app.editor.pasteFromHistory, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CopyReference">
+        <source>Copy Reference</source>
+        <target state="new">Copy Reference</target>
+        <note>The title of the action app.copyReference, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SmartTypeCompletion">
+        <source>Smart Type Completion</source>
+        <target state="new">Smart Type Completion</target>
+        <note>The title of the action app.code.smartTypeCompletion, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewBranch">
+        <source>New Branch…</source>
+        <target state="new">New Branch…</target>
+        <note>The title of the action app.vcs.newBranch, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CommitAndPush">
+        <source>Commit and Push…</source>
+        <target state="new">Commit and Push…</target>
+        <note>The title of the action app.vcs.commitAndPush, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="VcsOperations">
+        <source>VCS Operations</source>
+        <target state="new">VCS Operations</target>
+        <note>The title of the action app.vcs.operations, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ForceStepInto">
+        <source>Force Step Into</source>
+        <target state="new">Force Step Into</target>
+        <note>The title of the action app.debug.forceStepInto, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ForceStepOver">
+        <source>Force Step Over</source>
+        <target state="new">Force Step Over</target>
+        <note>The title of the action app.debug.forceStepOver, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ForceRunToCursor">
+        <source>Force Run to Cursor</source>
+        <target state="new">Force Run to Cursor</target>
+        <note>The title of the action app.debug.forceRunToCursor, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveAllBreakpoints">
+        <source>Remove All Breakpoints</source>
+        <target state="new">Remove All Breakpoints</target>
+        <note>The title of the action app.debug.removeAllBreakpoints, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionSettings">
+        <source>Exception Settings…</source>
+        <target state="new">Exception Settings…</target>
+        <note>The title of the action app.debug.exceptionSettings, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CancelBuild">
+        <source>Cancel Build</source>
+        <target state="new">Cancel Build</target>
+        <note>The title of the action app.build.cancel, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowExecutionPoint">
+        <source>Show Execution Point</source>
+        <target state="new">Show Execution Point</target>
+        <note>The title of the action app.debug.showExecutionPoint, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MoveStatementUp">
+        <source>Move Statement Up</source>
+        <target state="new">Move Statement Up</target>
+        <note>The title of the action app.editor.moveStatementUp, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MoveStatementDown">
+        <source>Move Statement Down</source>
+        <target state="new">Move Statement Down</target>
+        <note>The title of the action app.editor.moveStatementDown, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MoveElementLeft">
+        <source>Move Element Left</source>
+        <target state="new">Move Element Left</target>
+        <note>The title of the action app.editor.moveElementLeft, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MoveElementRight">
+        <source>Move Element Right</source>
+        <target state="new">Move Element Right</target>
+        <note>The title of the action app.editor.moveElementRight, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Unwrap">
+        <source>Unwrap</source>
+        <target state="new">Unwrap</target>
+        <note>The title of the action app.editor.unwrap, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AutoIndentLines">
+        <source>Auto-Indent Lines</source>
+        <target state="new">Auto-Indent Lines</target>
+        <note>The title of the action app.editor.autoIndentLines, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AttachToProcess">
+        <source>Attach to Process…</source>
+        <target state="new">Attach to Process…</target>
+        <note>The title of the action app.debug.attachToProcess, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ReattachToProcess">
+        <source>Reattach to Process…</source>
+        <target state="new">Reattach to Process…</target>
+        <note>The title of the action app.debug.reattachToProcess, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Detach">
+        <source>Detach</source>
+        <target state="new">Detach</target>
+        <note>The title of the action app.debug.detach, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ApplyHotReloadChanges">
+        <source>Apply Hot Reload Changes</source>
+        <target state="new">Apply Hot Reload Changes</target>
+        <note>The title of the action app.debug.applyHotReloadChanges, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Evaluate">
+        <source>Evaluate Expression…</source>
+        <target state="new">Evaluate Expression…</target>
+        <note>The title of the action app.debug.evaluate, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddToWatches">
+        <source>Add to Watches</source>
+        <target state="new">Add to Watches</target>
+        <note>The title of the action app.debug.addToWatches, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="QuickEvaluate">
+        <source>Quick Evaluate Expression</source>
+        <target state="new">Quick Evaluate Expression</target>
+        <note>The title of the action app.debug.quickEvaluate, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PinToLine">
+        <source>Pin to Line</source>
+        <target state="new">Pin to Line</target>
+        <note>The title of the action app.debug.pinToLine, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnpinFromLine">
+        <source>Unpin from Line</source>
+        <target state="new">Unpin from Line</target>
+        <note>Pin to Line's title on an expression pinned to the caret's line already.</note>
+      </trans-unit>
+      <trans-unit id="MarkObject">
+        <source>Mark Object</source>
+        <target state="new">Mark Object</target>
+        <note>The title of the action app.debug.markObject, as the menus, Find Action and its tips show it: gives the chosen Variables row's object a name every expression may use.</note>
+      </trans-unit>
+      <trans-unit id="UnmarkObject">
+        <source>Unmark Object {mark}</source>
+        <target state="new">Unmark Object {mark}</target>
+        <note>Mark Object's title on a row of a marked object: takes its mark ($1) off.</note>
+      </trans-unit>
+      <trans-unit id="ShowContextMenu">
+        <source>Show Context Menu</source>
+        <target state="new">Show Context Menu</target>
+        <note>The title of the action app.contextMenu, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunTests">
+        <source>Run Unit Tests</source>
+        <target state="new">Run Unit Tests</target>
+        <note>The title of the action app.tests.run, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DebugTests">
+        <source>Debug Unit Tests</source>
+        <target state="new">Debug Unit Tests</target>
+        <note>The title of the action app.tests.debug, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTests">
+        <source>Run All Tests</source>
+        <target state="new">Run All Tests</target>
+        <note>The title of the action app.tests.runAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunTestsUntilFailure">
+        <source>Run Unit Tests Until Failure</source>
+        <target state="new">Run Unit Tests Until Failure</target>
+        <note>The title of the action app.tests.runUntilFailure, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RerunTests">
+        <source>Rerun Unit Tests</source>
+        <target state="new">Rerun Unit Tests</target>
+        <note>The title of the action app.tests.rerun, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RerunFailedTests">
+        <source>Rerun Failed Tests</source>
+        <target state="new">Rerun Failed Tests</target>
+        <note>The title of the action app.tests.rerunFailed, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StopTests">
+        <source>Stop Unit Tests</source>
+        <target state="new">Stop Unit Tests</target>
+        <note>The title of the action app.tests.stop, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewTestSession">
+        <source>New Unit Test Session</source>
+        <target state="new">New Unit Test Session</target>
+        <note>The title of the action app.tests.newSession, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AppendToTestSession">
+        <source>Append to Unit Test Session</source>
+        <target state="new">Append to Unit Test Session</target>
+        <note>The title of the action app.tests.appendToSession, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RunTestSession">
+        <source>Run Current Unit Test Session</source>
+        <target state="new">Run Current Unit Test Session</target>
+        <note>The title of the action app.tests.runSession, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowAllTests">
+        <source>Show All Unit Tests</source>
+        <target state="new">Show All Unit Tests</target>
+        <note>The title of the action app.tests.showAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RenameTestSession">
+        <source>Rename Unit Test Session…</source>
+        <target state="new">Rename Unit Test Session…</target>
+        <note>The title of the action app.tests.renameSession, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowTestSession">
+        <source>Show Current Unit Test Session</source>
+        <target state="new">Show Current Unit Test Session</target>
+        <note>The title of the action app.tests.showSession, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="TestsQuickList">
+        <source>Unit Test Operations</source>
+        <target state="new">Unit Test Operations</target>
+        <note>The title of the action app.tests.quickList, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToTest">
+        <source>Go to Test</source>
+        <target state="new">Go to Test</target>
+        <note>The title of the action app.goToTest, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CoverTests">
+        <source>Run Unit Tests with Coverage</source>
+        <target state="new">Run Unit Tests with Coverage</target>
+        <note>The title of the action app.tests.cover, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CoverAllTests">
+        <source>Run All Tests with Coverage</source>
+        <target state="new">Run All Tests with Coverage</target>
+        <note>The title of the action app.tests.coverAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ClearCoverage">
+        <source>Clear Coverage</source>
+        <target state="new">Clear Coverage</target>
+        <note>The title of the action app.tests.clearCoverage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExportCoverage">
+        <source>Export Coverage as Cobertura…</source>
+        <target state="new">Export Coverage as Cobertura…</target>
+        <note>The title of the action app.tests.exportCoverage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowDebugMemory">
+        <source>Memory</source>
+        <target state="new">Memory</target>
+        <note>The title of the action app.showDebugMemory, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowDebugSnapshots">
+        <source>Snapshots</source>
+        <target state="new">Snapshots</target>
+        <note>The title of the action app.showDebugSnapshots, as the menus, Find Action and its tips show it: the Debug window's tab of the snapshots taken.</note>
+      </trans-unit>
+      <trans-unit id="ShowDebugTimeline">
+        <source>Timeline</source>
+        <target state="new">Timeline</target>
+        <note>The title of the action app.showDebugTimeline, as the menus, Find Action and its tips show it: the Debug window's tab of the calls recorded.</note>
+      </trans-unit>
+      <trans-unit id="FindClones">
+        <source>Find Code Clones</source>
+        <target state="new">Find Code Clones</target>
+        <note>The title of the action app.code.findClones, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FindClonesOfSelection">
+        <source>Find Clones of Selection</source>
+        <target state="new">Find Clones of Selection</target>
+        <note>The title of the action app.code.findClonesOfSelection, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CompareClones">
+        <source>Compare Clones Side by Side</source>
+        <target state="new">Compare Clones Side by Side</target>
+        <note>The title of the action app.clones.compare, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExtractClones">
+        <source>Extract Method from Clones…</source>
+        <target state="new">Extract Method from Clones…</target>
+        <note>The title of the action app.clones.extractMethod, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CreateFake">
+        <source>Create Fake…</source>
+        <target state="new">Create Fake…</target>
+        <note>The title of the action app.code.createFake, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FillArgumentsWithDoubles">
+        <source>Fill Arguments with Doubles</source>
+        <target state="new">Fill Arguments with Doubles</target>
+        <note>The title of the action app.code.fillArgumentsWithDoubles, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CalculateCodeMetrics">
+        <source>Calculate Code Metrics</source>
+        <target state="new">Calculate Code Metrics</target>
+        <note>The project and solution action that opens the Code Metrics report.</note>
+      </trans-unit>
+      <trans-unit id="ShowDependencyMap">
+        <source>Show Dependency Map</source>
+        <target state="new">Show Dependency Map</target>
+        <note>The title of the action app.showDependencyMap, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousTesting">
+        <source>Continuous Testing</source>
+        <target state="new">Continuous Testing</target>
+        <note>The title of the action app.tests.continuous, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="TestsAtLine">
+        <source>Tests Running This Line…</source>
+        <target state="new">Tests Running This Line…</target>
+        <note>The title of the action app.tests.atLine, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SplitRight">
+        <source>Split Right</source>
+        <target state="new">Split Right</target>
+        <note>The title of the action app.editor.splitRight, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SplitDown">
+        <source>Split Down</source>
+        <target state="new">Split Down</target>
+        <note>The title of the action app.editor.splitDown, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MoveToOppositeGroup">
+        <source>Move to Opposite Group</source>
+        <target state="new">Move to Opposite Group</target>
+        <note>The title of the action app.editor.moveToOppositeGroup, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="OpenInNewWindow">
+        <source>Open Tab in New Window</source>
+        <target state="new">Open Tab in New Window</target>
+        <note>The title of the action app.editor.openInNewWindow, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ReopenClosedTab">
+        <source>Reopen Closed Tab</source>
+        <target state="new">Reopen Closed Tab</target>
+        <note>The title of the action app.editor.reopenClosedTab, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PinTab">
+        <source>Pin Tab</source>
+        <target state="new">Pin Tab</target>
+        <note>The title of the action app.editor.pinTab, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnpinTab">
+        <source>Unpin Tab</source>
+        <target state="new">Unpin Tab</target>
+        <note>Pin Tab's title on a pinned tab.</note>
+      </trans-unit>
+      <trans-unit id="CloseOtherTabs">
+        <source>Close Other Tabs</source>
+        <target state="new">Close Other Tabs</target>
+        <note>The title of the action app.editor.closeOthers, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseAllTabs">
+        <source>Close All Tabs</source>
+        <target state="new">Close All Tabs</target>
+        <note>The title of the action app.editor.closeAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseUnpinned">
+        <source>Close All but Pinned</source>
+        <target state="new">Close All but Pinned</target>
+        <note>The title of the action app.editor.closeUnpinned, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseTabsLeft">
+        <source>Close Tabs to the Left</source>
+        <target state="new">Close Tabs to the Left</target>
+        <note>The title of the action app.editor.closeLeft, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseTabsRight">
+        <source>Close Tabs to the Right</source>
+        <target state="new">Close Tabs to the Right</target>
+        <note>The title of the action app.editor.closeRight, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Unsplit">
+        <source>Unsplit</source>
+        <target state="new">Unsplit</target>
+        <note>The title of the action app.editor.unsplit, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UnsplitAll">
+        <source>Unsplit All</source>
+        <target state="new">Unsplit All</target>
+        <note>The title of the action app.editor.unsplitAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SoftWrap">
+        <source>Soft-Wrap</source>
+        <target state="new">Soft-Wrap</target>
+        <note>The title of the action app.editor.softWrap, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowWhitespaces">
+        <source>Show Whitespaces</source>
+        <target state="new">Show Whitespaces</target>
+        <note>The title of the action app.editor.showWhitespaces, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="IncreaseFontSize">
+        <source>Increase Font Size</source>
+        <target state="new">Increase Font Size</target>
+        <note>The title of the action app.editor.increaseFontSize, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DecreaseFontSize">
+        <source>Decrease Font Size</source>
+        <target state="new">Decrease Font Size</target>
+        <note>The title of the action app.editor.decreaseFontSize, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ResetFontSize">
+        <source>Reset Font Size</source>
+        <target state="new">Reset Font Size</target>
+        <note>The title of the action app.editor.resetFontSize, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="XamlPreview">
+        <source>XAML Preview</source>
+        <target state="new">XAML Preview</target>
+        <note>The title of the action app.editor.xamlPreview, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="BuildForPreview">
+        <source>Build for XAML Preview</source>
+        <target state="new">Build for XAML Preview</target>
+        <note>The title of the action app.xaml.buildForPreview, which the XAML preview's link shows too.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownPreview">
+        <source>Markdown Preview</source>
+        <target state="new">Markdown Preview</target>
+        <note>The title of the action app.editor.markdownPreview, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownEditorOnly">
+        <source>Editor Only</source>
+        <target state="new">Editor Only</target>
+        <note>The title of the action app.editor.markdownEditorOnly, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownEditorAndPreview">
+        <source>Editor and Preview</source>
+        <target state="new">Editor and Preview</target>
+        <note>The title of the action app.editor.markdownEditorAndPreview, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownPreviewOnly">
+        <source>Preview Only</source>
+        <target state="new">Preview Only</target>
+        <note>The title of the action app.editor.markdownPreviewOnly, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormCodeOnly">
+        <source>View Code</source>
+        <target state="new">View Code</target>
+        <note>The title of the action app.editor.formCodeOnly, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormCodeAndDesign">
+        <source>Code and Design</source>
+        <target state="new">Code and Design</target>
+        <note>The title of the action app.editor.formCodeAndDesign, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormDesignOnly">
+        <source>View Designer</source>
+        <target state="new">View Designer</target>
+        <note>The title of the action app.editor.formDesignOnly, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormDelete">
+        <source>Delete</source>
+        <target state="new">Delete</target>
+        <note>The title of the action app.design.delete, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormBringToFront">
+        <source>Bring to Front</source>
+        <target state="new">Bring to Front</target>
+        <note>The title of the action app.design.bringToFront, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSendToBack">
+        <source>Send to Back</source>
+        <target state="new">Send to Back</target>
+        <note>The title of the action app.design.sendToBack, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormMoveUp">
+        <source>Move Up</source>
+        <target state="new">Move Up</target>
+        <note>The title of the action app.design.moveUp, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormMoveDown">
+        <source>Move Down</source>
+        <target state="new">Move Down</target>
+        <note>The title of the action app.design.moveDown, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SvgPreview">
+        <source>SVG Preview</source>
+        <target state="new">SVG Preview</target>
+        <note>The title of the action app.editor.svgPreview, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="HtmlPreview">
+        <source>HTML Preview</source>
+        <target state="new">HTML Preview</target>
+        <note>The title of the action app.editor.htmlPreview, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseSolution">
+        <source>Close Solution</source>
+        <target state="new">Close Solution</target>
+        <note>The title of the action app.closeSolution, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RestoreDefaultLayout">
+        <source>Restore Default Layout</source>
+        <target state="new">Restore Default Layout</target>
+        <note>The title of the action app.window.restoreDefaultLayout, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewTerminalSession">
+        <source>New Terminal Session</source>
+        <target state="new">New Terminal Session</target>
+        <note>The title of the action app.terminal.newSession, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="MaximizeToolWindow">
+        <source>Maximize Tool Window</source>
+        <target state="new">Maximize Tool Window</target>
+        <note>The title of the action app.window.maximize, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="HideAllToolWindows">
+        <source>Hide All Tool Windows</source>
+        <target state="new">Hide All Tool Windows</target>
+        <note>The title of the action app.window.hideAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="HideSideWindows">
+        <source>Hide Side Windows</source>
+        <target state="new">Hide Side Windows</target>
+        <note>The title of the action app.window.hideSides, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="LastToolWindow">
+        <source>Jump to Last Tool Window</source>
+        <target state="new">Jump to Last Tool Window</target>
+        <note>The title of the action app.window.last, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloseToolTab">
+        <source>Close Tool Window Tab</source>
+        <target state="new">Close Tool Window Tab</target>
+        <note>The title of the action app.window.closeTab, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ZoomIn">
+        <source>Zoom In</source>
+        <target state="new">Zoom In</target>
+        <note>The title of the action app.window.zoomIn, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ZoomOut">
+        <source>Zoom Out</source>
+        <target state="new">Zoom Out</target>
+        <note>The title of the action app.window.zoomOut, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ResetZoom">
+        <source>Reset Zoom</source>
+        <target state="new">Reset Zoom</target>
+        <note>The title of the action app.window.resetZoom, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FullScreen">
+        <source>Full Screen</source>
+        <target state="new">Full Screen</target>
+        <note>The title of the action app.window.fullScreen, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextSplit">
+        <source>Next Split</source>
+        <target state="new">Next Split</target>
+        <note>The title of the action app.editor.nextSplit, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousSplit">
+        <source>Previous Split</source>
+        <target state="new">Previous Split</target>
+        <note>The title of the action app.editor.previousSplit, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExpandAll">
+        <source>Expand All</source>
+        <target state="new">Expand All</target>
+        <note>The title of the action app.window.expandAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CollapseAll">
+        <source>Collapse All</source>
+        <target state="new">Collapse All</target>
+        <note>The title of the action app.window.collapseAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="EndpointsRefresh">
+        <source>Refresh Endpoints</source>
+        <target state="new">Refresh Endpoints</target>
+        <note>The title of the action app.endpoints.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GitLogRefresh">
+        <source>Refresh Git Log</source>
+        <target state="new">Refresh Git Log</target>
+        <note>The title of the action app.vcs.refreshLog, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="IlViewerRefresh">
+        <source>Refresh Compiled Code</source>
+        <target state="new">Refresh Compiled Code</target>
+        <note>The title of the action app.ilViewer.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CommitSigning">
+        <source>Commit Signing…</source>
+        <target state="new">Commit Signing…</target>
+        <note>The title of the action app.vcs.commitSigning, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CommitRefresh">
+        <source>Refresh Changes</source>
+        <target state="new">Refresh Changes</target>
+        <note>The title of the action app.vcs.refreshChanges, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GroupByDirectory">
+        <source>Group by Directory</source>
+        <target state="new">Group by Directory</target>
+        <note>The title of the action app.vcs.groupByDirectory, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CommitMessageHistory">
+        <source>Commit Message History</source>
+        <target state="new">Commit Message History</target>
+        <note>The title of the action app.vcs.commitMessageHistory, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NuGetRefresh">
+        <source>Refresh NuGet</source>
+        <target state="new">Refresh NuGet</target>
+        <note>The title of the action app.nuget.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NuGetUpdateAll">
+        <source>Update All NuGet Packages</source>
+        <target state="new">Update All NuGet Packages</target>
+        <note>The title of the action app.nuget.updateAll, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NuGetUpdateEverywhere">
+        <source>Update NuGet Package in All Projects</source>
+        <target state="new">Update NuGet Package in All Projects</target>
+        <note>The title of the action app.nuget.updateEverywhere, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NuGetUpdateSelected">
+        <source>Update Selected NuGet Packages</source>
+        <target state="new">Update Selected NuGet Packages</target>
+        <note>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="LiveTreeRefresh">
+        <source>Refresh Live Visual Tree</source>
+        <target state="new">Refresh Live Visual Tree</target>
+        <note>The title of the action app.liveTree.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="EditBreakpoint">
+        <source>Edit Breakpoint…</source>
+        <target state="new">Edit Breakpoint…</target>
+        <note>The title of the action app.breakpoints.edit, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ViewBreakpoints">
+        <source>View Breakpoints and Exceptions…</source>
+        <target state="new">View Breakpoints and Exceptions…</target>
+        <note>The title of the action app.breakpoints.view, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ExportBreakpoints">
+        <source>Export Breakpoints…</source>
+        <target state="new">Export Breakpoints…</target>
+        <note>The title of the action app.breakpoints.export, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ImportBreakpoints">
+        <source>Import Breakpoints…</source>
+        <target state="new">Import Breakpoints…</target>
+        <note>The title of the action app.breakpoints.import, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowCommit">
+        <source>Commit Tool Window</source>
+        <target state="new">Commit Tool Window</target>
+        <note>The title of the action showing the Commit tool window, where Commit alone is the commit's own.</note>
+      </trans-unit>
+      <trans-unit id="Commit">
+        <source>Commit…</source>
+        <target state="new">Commit…</target>
+        <note>The title of the action app.vcs.commit, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Push">
+        <source>Push…</source>
+        <target state="new">Push…</target>
+        <note>The title of the action app.vcs.push, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Branches">
+        <source>Branches…</source>
+        <target state="new">Branches…</target>
+        <note>The title of the action app.vcs.branches, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NextChange">
+        <source>Next Change</source>
+        <target state="new">Next Change</target>
+        <note>The title of the action app.vcs.nextChange, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PreviousChange">
+        <source>Previous Change</source>
+        <target state="new">Previous Change</target>
+        <note>The title of the action app.vcs.previousChange, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="RollbackLines">
+        <source>Rollback Lines</source>
+        <target state="new">Rollback Lines</target>
+        <note>The title of the action app.vcs.rollbackLines, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Stage">
+        <source>Stage</source>
+        <target state="new">Stage</target>
+        <note>The title of the action app.vcs.stage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Unstage">
+        <source>Unstage</source>
+        <target state="new">Unstage</target>
+        <note>The title of the action app.vcs.unstage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowDiff">
+        <source>Show Diff</source>
+        <target state="new">Show Diff</target>
+        <note>The title of the action app.vcs.showDiff, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DiffSettings">
+        <source>Diff Settings</source>
+        <target state="new">Diff Settings</target>
+        <note>The title of the action app.vcs.diffSettings, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DiffJumpToSource">
+        <source>Jump to Source</source>
+        <target state="new">Jump to Source</target>
+        <note>The title of the action app.vcs.diffJumpToSource, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Annotate">
+        <source>Annotate with Git Blame</source>
+        <target state="new">Annotate with Git Blame</target>
+        <note>The title of the action app.vcs.annotate, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateProject">
+        <source>Update Project…</source>
+        <target state="new">Update Project…</target>
+        <note>The title of the action app.vcs.update, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Fetch">
+        <source>Fetch</source>
+        <target state="new">Fetch</target>
+        <note>The title of the action app.vcs.fetch, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="UpdateSubmodules">
+        <source>Update Submodules</source>
+        <target state="new">Update Submodules</target>
+        <note>The title of the action app.vcs.updateSubmodules, as the menus, Find Action and its tips show it: each Git submodule checked out at the commit its repository records, set up first where it is not yet.</note>
+      </trans-unit>
+      <trans-unit id="Stash">
+        <source>Stash Changes…</source>
+        <target state="new">Stash Changes…</target>
+        <note>The title of the action app.vcs.stash, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="Unstash">
+        <source>Unstash Changes…</source>
+        <target state="new">Unstash Changes…</target>
+        <note>The title of the action app.vcs.unstash, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CloneRepository">
+        <source>Clone Repository…</source>
+        <target state="new">Clone Repository…</target>
+        <note>The title of the action app.vcs.clone, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CreateRepository">
+        <source>Create Git Repository</source>
+        <target state="new">Create Git Repository</target>
+        <note>The title of the action app.vcs.createRepository, which the Commit and Git windows offer where the folder is in no repository.</note>
+      </trans-unit>
+      <trans-unit id="ResolveConflicts">
+        <source>Resolve Conflicts…</source>
+        <target state="new">Resolve Conflicts…</target>
+        <note>The title of the action app.vcs.resolveConflicts, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ContinueRebase">
+        <source>Continue Rebase</source>
+        <target state="new">Continue Rebase</target>
+        <note>The title of the action app.vcs.continueRebase, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="SkipRebase">
+        <source>Skip Commit</source>
+        <target state="new">Skip Commit</target>
+        <note>The title of the action app.vcs.skipRebase, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AbortRebase">
+        <source>Abort Rebase</source>
+        <target state="new">Abort Rebase</target>
+        <note>The title of the action app.vcs.abortRebase, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AbortMerge">
+        <source>Abort Merge</source>
+        <target state="new">Abort Merge</target>
+        <note>The title of the action app.vcs.abortMerge, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AbortCherryPick">
+        <source>Abort Cherry-Pick</source>
+        <target state="new">Abort Cherry-Pick</target>
+        <note>The title of the action app.vcs.abortCherryPick, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AbortRevert">
+        <source>Abort Revert</source>
+        <target state="new">Abort Revert</target>
+        <note>The title of the action app.vcs.abortRevert, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="InteractiveRebase">
+        <source>Interactively Rebase from Here…</source>
+        <target state="new">Interactively Rebase from Here…</target>
+        <note>The title of the action app.vcs.interactiveRebase, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewTag">
+        <source>New Tag…</source>
+        <target state="new">New Tag…</target>
+        <note>The title of the action app.vcs.newTag, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="NewWorktree">
+        <source>New Worktree…</source>
+        <target state="new">New Worktree…</target>
+        <note>The title of the action app.vcs.newWorktree, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ManageRemotes">
+        <source>Manage Remotes…</source>
+        <target state="new">Manage Remotes…</target>
+        <note>The title of the action app.vcs.manageRemotes, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PushTo">
+        <source>Push to…</source>
+        <target state="new">Push to…</target>
+        <note>The title of the action app.vcs.pushTo, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowHistory">
+        <source>Show History</source>
+        <target state="new">Show History</target>
+        <note>The title of the action app.vcs.showHistory, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowHistoryForSelection">
+        <source>Show History for Selection…</source>
+        <target state="new">Show History for Selection…</target>
+        <note>The title of the action app.vcs.showHistoryForSelection, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithBranch">
+        <source>Compare with Branch or Tag…</source>
+        <target state="new">Compare with Branch or Tag…</target>
+        <note>The title of the action app.vcs.compareWithBranch, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithRevision">
+        <source>Compare with Revision…</source>
+        <target state="new">Compare with Revision…</target>
+        <note>The title of the action app.vcs.compareWithRevision, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GetFromBranch">
+        <source>Get from Branch or Tag…</source>
+        <target state="new">Get from Branch or Tag…</target>
+        <note>The title of the action app.vcs.getFromBranch, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="AddToGitIgnore">
+        <source>Add to .gitignore</source>
+        <target state="new">Add to .gitignore</target>
+        <note>The title of the action app.vcs.addToGitIgnore, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="GoToIgnoringLine">
+        <source>Go to Ignoring Line</source>
+        <target state="new">Go to Ignoring Line</target>
+        <note>The title of the action app.vcs.goToIgnoringLine, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowLocalHistory">
+        <source>Show Local History…</source>
+        <target state="new">Show Local History…</target>
+        <note>The title of the action app.localHistory.show, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowLocalHistoryInMenu">
+        <source>Show History…</source>
+        <target state="new">Show History…</target>
+        <note>Show Local History's title in the Local History menus.</note>
+      </trans-unit>
+      <trans-unit id="ShowProjectHistory">
+        <source>Show Local History for Project…</source>
+        <target state="new">Show Local History for Project…</target>
+        <note>The title of the action app.localHistory.showProject, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ShowProjectHistoryInMenu">
+        <source>Show Project History…</source>
+        <target state="new">Show Project History…</target>
+        <note>Show Project History's title in the Local History menus.</note>
+      </trans-unit>
+      <trans-unit id="RecentChanges">
+        <source>Recent Changes</source>
+        <target state="new">Recent Changes</target>
+        <note>The title of the action app.localHistory.recentChanges, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="PutLabel">
+        <source>Put Label…</source>
+        <target state="new">Put Label…</target>
+        <note>The title of the action app.localHistory.putLabel, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../DotnetReleases.resx">
+    <body>
+      <trans-unit id="NoneForSystem">
+        <source>Microsoft publishes no .NET SDK {sdk} for {system}</source>
+        <target state="new">Microsoft publishes no .NET SDK {sdk} for {system}</target>
+        <note>Why no SDK can be installed: none is published for this system; {sdk} the SDK wanted (a version, ".NET 10.0's newest" or "the newest supported"), {system} the system's runtime identifier ("osx-arm64").</note>
+      </trans-unit>
+      <trans-unit id="NoneRolling">
+        <source>Microsoft publishes no .NET SDK {sdk} for {system} (global.json's rollForward {roll})</source>
+        <target state="new">Microsoft publishes no .NET SDK {sdk} for {system} (global.json's rollForward {roll})</target>
+        <note>Why no SDK can be installed: none global.json's rollForward allows is published for this system; {sdk} the SDK wanted, {system} the system's runtime identifier, {roll} the rollForward value (latestFeature); global.json and rollForward are names.</note>
+      </trans-unit>
+      <trans-unit id="NoneReleased">
+        <source>Microsoft publishes no .NET SDK {sdk} for {system} but prereleases, which global.json's allowPrerelease refuses</source>
+        <target state="new">Microsoft publishes no .NET SDK {sdk} for {system} but prereleases, which global.json's allowPrerelease refuses</target>
+        <note>Why no SDK can be installed: only prereleases are published and global.json refuses them; {sdk} the SDK wanted, {system} the system's runtime identifier; global.json and allowPrerelease are names.</note>
+      </trans-unit>
+      <trans-unit id="ChannelNewest">
+        <source>.NET {channel}'s newest</source>
+        <target state="new">.NET {channel}'s newest</target>
+        <note>The SDK wanted, as a sentence names it after ".NET SDK": a channel's newest; {channel} the channel ("10.0").</note>
+      </trans-unit>
+      <trans-unit id="NewestSupported">
+        <source>the newest supported</source>
+        <target state="new">the newest supported</target>
+        <note>The SDK wanted, as a sentence names it after ".NET SDK": the newest Microsoft supports.</note>
+      </trans-unit>
+      <trans-unit id="ReadOverInsecure">
+        <source>{address} would be read over {scheme}, not HTTPS</source>
+        <target state="new">{address} would be read over {scheme}, not HTTPS</target>
+        <note>Why .NET's release metadata was not read: its address is not secure; {address} the address, {scheme} its scheme (http).</note>
+      </trans-unit>
+      <trans-unit id="Answered">
+        <source>{address} answered {status} {reason}</source>
+        <target state="new">{address} answered {status} {reason}</target>
+        <note>Why .NET's release metadata was not read: the server refused it; {address} the address, {status} the HTTP status code and {reason} its words ("404 Not Found").</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerInTime">
+        <source>{address} gave no answer in time</source>
+        <target state="new">{address} gave no answer in time</target>
+        <note>Why .NET's release metadata was not read: the server did not answer; {address} the address.</note>
+      </trans-unit>
+      <trans-unit id="Unreadable">
+        <source>{address} could not be read: {why}</source>
+        <target state="new">{address} could not be read: {why}</target>
+        <note>Why .NET's release metadata was not read; {address} the address, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NotMetadata">
+        <source>{address} is not .NET's release metadata: {why}</source>
+        <target state="new">{address} is not .NET's release metadata: {why}</target>
+        <note>Why .NET's release metadata was not read: the answer is not what Microsoft publishes; {address} the address, {why} the reader's words.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
