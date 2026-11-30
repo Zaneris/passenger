@@ -1610,7 +1610,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="Unchanged">
         <source>Unchanged</source>
-        <target state="new">Unchanged</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਨਾਂ ਬਦਲਾਅ</target>
         <note>A secret's box in the connection dialog where one is kept: left empty, it stays.</note>
       </trans-unit>
       <trans-unit id="AccountsName">
