@@ -4,17 +4,17 @@
     <body>
       <trans-unit id="PipeOthers">
         <source>{name} has its runtime connect to {pipe}, a named pipe another user could have made</source>
-        <target state="new">{name} has its runtime connect to {pipe}, a named pipe another user could have made</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਇਸ ਦੇ ਰਨਟਾਈਮ ਨੂੰ {pipe} ਨਾਲ ਕਨੈਕਟ ਕਰਾਉਂਦਾ ਹੈ, ਇੱਕ named pipe ਜਿਸ ਨੂੰ ਕੋਈ ਹੋਰ ਯੂਜ਼ਰ ਬਣਾ ਸਕਦਾ ਸੀ</target>
         <note>Why a service is not started on Windows: a variable has its runtime connect to a named pipe; {name} the variable, {pipe} the pipe it names.</note>
       </trans-unit>
       <trans-unit id="NotFullPath">
         <source>{name} names {path}, which is no full path to a file of the person's own</source>
-        <target state="new">{name} names {path}, which is no full path to a file of the person's own</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} {path} ਦਾ ਨਾਂ ਦਿੰਦਾ ਹੈ, ਜੋ ਤੁਹਾਡੀ ਆਪਣੀ ਕਿਸੇ ਫ਼ਾਈਲ ਦਾ ਪੂਰਾ ਪਾਥ ਨਹੀਂ ਹੈ</target>
         <note>Why a service is not started: a variable loading code names no full path; {name} the variable, {path} what it names.</note>
       </trans-unit>
       <trans-unit id="LoadsOutside">
         <source>{name} loads {path}, outside the folders only the person and the system write, where another user could have put it</source>
-        <target state="new">{name} loads {path}, outside the folders only the person and the system write, where another user could have put it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} {path} ਲੋਡ ਕਰਦਾ ਹੈ, ਜੋ ਉਨ੍ਹਾਂ ਫੋਲਡਰਾਂ ਤੋਂ ਬਾਹਰ ਹੈ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਸਿਰਫ਼ ਤੁਸੀਂ ਅਤੇ ਸਿਸਟਮ ਲਿਖਦੇ ਹੋ, ਜਿੱਥੇ ਕੋਈ ਹੋਰ ਯੂਜ਼ਰ ਇਸ ਨੂੰ ਰੱਖ ਸਕਦਾ ਸੀ</target>
         <note>Why a service is not started: a variable loads code from where another user may write; {name} the variable, {path} the file it loads.</note>
       </trans-unit>
     </body>
