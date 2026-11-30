@@ -2495,4 +2495,312 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>parameter {parameter}</value>
     <comment>What a screen reader is told as the caret moves to another of Parameter Info's parameters; {parameter} the parameter (int count).</comment>
   </data>
+  <data name="TemplateFor" xml:space="preserve">
+    <value>Simple "for" loop</value>
+    <comment>What the built-in live template for is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateForr" xml:space="preserve">
+    <value>Reverse 'for' loop</value>
+    <comment>What the built-in live template forr is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateForeach" xml:space="preserve">
+    <value>foreach block</value>
+    <comment>What the built-in live template foreach is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateIf" xml:space="preserve">
+    <value>if statement</value>
+    <comment>What the built-in live template if is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateElse" xml:space="preserve">
+    <value>else statement</value>
+    <comment>What the built-in live template else is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateWhile" xml:space="preserve">
+    <value>while loop</value>
+    <comment>What the built-in live template while is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateDo" xml:space="preserve">
+    <value>do...while loop</value>
+    <comment>What the built-in live template do is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateSwitch" xml:space="preserve">
+    <value>switch statement</value>
+    <comment>What the built-in live template switch is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateTry" xml:space="preserve">
+    <value>try catch</value>
+    <comment>What the built-in live template try is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateTryf" xml:space="preserve">
+    <value>try finally</value>
+    <comment>What the built-in live template tryf is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateUsing" xml:space="preserve">
+    <value>using statement</value>
+    <comment>What the built-in live template using is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateLock" xml:space="preserve">
+    <value>lock statement</value>
+    <comment>What the built-in live template lock is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateCw" xml:space="preserve">
+    <value>Console.WriteLine</value>
+    <comment>What the built-in live template cw is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateThr" xml:space="preserve">
+    <value>throw new</value>
+    <comment>What the built-in live template thr is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateProp" xml:space="preserve">
+    <value>Property</value>
+    <comment>What the built-in live template prop is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplatePropg" xml:space="preserve">
+    <value>Property with a 'get' accessor</value>
+    <comment>What the built-in live template propg is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateCtor" xml:space="preserve">
+    <value>Constructor</value>
+    <comment>What the built-in live template ctor is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateSvm" xml:space="preserve">
+    <value>'void Main' method</value>
+    <comment>What the built-in live template svm is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateSim" xml:space="preserve">
+    <value>'int Main' method</value>
+    <comment>What the built-in live template sim is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateClass" xml:space="preserve">
+    <value>Class</value>
+    <comment>What the built-in live template class is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateRecord" xml:space="preserve">
+    <value>Record</value>
+    <comment>What the built-in live template record is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateInterface" xml:space="preserve">
+    <value>Interface</value>
+    <comment>What the built-in live template interface is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateStruct" xml:space="preserve">
+    <value>Struct</value>
+    <comment>What the built-in live template struct is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateEnum" xml:space="preserve">
+    <value>Enum</value>
+    <comment>What the built-in live template enum is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateCast" xml:space="preserve">
+    <value>cast</value>
+    <comment>What the built-in live template cast is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateParentheses" xml:space="preserve">
+    <value>parentheses</value>
+    <comment>What the built-in live template () is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateBraces" xml:space="preserve">
+    <value>braces</value>
+    <comment>What the built-in live template {} is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateIfDirective" xml:space="preserve">
+    <value>#if directive</value>
+    <comment>What the built-in live template #if is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateRegion" xml:space="preserve">
+    <value>#region directive</value>
+    <comment>What the built-in live template #region is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateNamespace" xml:space="preserve">
+    <value>namespace declaration</value>
+    <comment>What the built-in live template namespace is, as Settings › Live Templates and completion say it.</comment>
+  </data>
+  <data name="TemplateTag" xml:space="preserve">
+    <value>tag</value>
+    <comment>What XAML's Surround With tag template is, as Settings and the surround list say it.</comment>
+  </data>
+  <data name="TemplateSurroundWith" xml:space="preserve">
+    <value>Surround with &lt;{element}&gt;</value>
+    <comment>What one of XAML's Surround With layout templates is: the element it wraps the code in.</comment>
+  </data>
+  <data name="MacroConstant" xml:space="preserve">
+    <value>Constant value</value>
+    <comment>A live template macro, as Choose macro lists it: the value given.</comment>
+  </data>
+  <data name="MacroConstantArgument" xml:space="preserve">
+    <value>Constant value</value>
+    <comment>What a constant macro's argument is, as Edit variables labels it.</comment>
+  </data>
+  <data name="MacroTypeName" xml:space="preserve">
+    <value>Containing type name</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="MacroNamespace" xml:space="preserve">
+    <value>Containing namespace</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="MacroFileName" xml:space="preserve">
+    <value>Current file name</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="MacroFileNameWithoutExtension" xml:space="preserve">
+    <value>Current file name without extension</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="MacroDate" xml:space="preserve">
+    <value>Current date in specified format</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="MacroTime" xml:space="preserve">
+    <value>Current date and time in specified format</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="MacroFormatArgument" xml:space="preserve">
+    <value>format</value>
+    <comment>What a date or time macro's argument is, as Edit variables labels it.</comment>
+  </data>
+  <data name="MacroUserName" xml:space="preserve">
+    <value>Short name of the current user</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="MacroGuid" xml:space="preserve">
+    <value>New GUID</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="MacroLineNumber" xml:space="preserve">
+    <value>Current line number</value>
+    <comment>A live template macro, as Choose macro lists it.</comment>
+  </data>
+  <data name="ShaderTypeDetail" xml:space="preserve">
+    <value>shader type</value>
+    <comment>Completion's detail of a Godot shader type (spatial, canvas_item) after shader_type.</comment>
+  </data>
+  <data name="RenderModeDetail" xml:space="preserve">
+    <value>render mode</value>
+    <comment>Completion's detail of a Godot shader's render mode.</comment>
+  </data>
+  <data name="RenderModeOf" xml:space="preserve">
+    <value>A render mode of {type} shaders</value>
+    <comment>What completion says beside a Godot shader's render mode: its shader type.</comment>
+  </data>
+  <data name="StencilModeDetail" xml:space="preserve">
+    <value>stencil mode</value>
+    <comment>Completion's detail of a Godot shader's stencil mode.</comment>
+  </data>
+  <data name="StencilModeOf" xml:space="preserve">
+    <value>A stencil mode of {type} shaders</value>
+    <comment>What completion says beside a Godot shader's stencil mode: its shader type.</comment>
+  </data>
+  <data name="HintDetail" xml:space="preserve">
+    <value>hint</value>
+    <comment>Completion's detail of a Godot shader uniform's hint.</comment>
+  </data>
+  <data name="UniformHint" xml:space="preserve">
+    <value>A uniform hint</value>
+    <comment>What completion says beside a Godot shader uniform's hint, its shader's type not known.</comment>
+  </data>
+  <data name="UniformHintOf" xml:space="preserve">
+    <value>A uniform hint of {type} shaders</value>
+    <comment>What completion says beside a Godot shader uniform's hint: its shader type.</comment>
+  </data>
+  <data name="StageFunctionOf" xml:space="preserve">
+    <value>A function {type}''s {function}() may call</value>
+    <comment>What completion says under a Godot shader stage's function: the shader type and the processor function it may be called in.</comment>
+  </data>
+  <data name="ShaderTypeWord" xml:space="preserve">
+    <value>type</value>
+    <comment>Completion's detail of a Godot shading language built-in type (vec3).</comment>
+  </data>
+  <data name="ShaderKeywordWord" xml:space="preserve">
+    <value>keyword</value>
+    <comment>Completion's detail of a Godot shading language keyword.</comment>
+  </data>
+  <data name="ShaderIncludeDetail" xml:space="preserve">
+    <value>shader include</value>
+    <comment>Completion's detail of a .gdshaderinc file offered after #include.</comment>
+  </data>
+  <data name="ShaderKind" xml:space="preserve">
+    <value>{kind, select, uniform {uniform} varying {varying} constant {constant} struct {struct} function {function} define {define} parameter {parameter} other {local}}</value>
+    <comment>What a name a Godot shader declares is, as completion's detail and Go to Declaration's list say it.</comment>
+  </data>
+  <data name="ShaderKindName" xml:space="preserve">
+    <value>{kind} {name}</value>
+    <comment>A name a Godot shader declares as Go to Declaration's list names it: what it is (ShaderKind) and its name.</comment>
+  </data>
+  <data name="EditorAutoloadDetail" xml:space="preserve">
+    <value>autoload the open Godot editor holds</value>
+    <comment>Completion's detail of an autoload's path only the open Godot editor knows.</comment>
+  </data>
+  <data name="AutoloadDetail" xml:space="preserve">
+    <value>autoload · {file}</value>
+    <comment>Completion's detail of an autoload's path: the file it loads.</comment>
+  </data>
+  <data name="EditorNodeDetail" xml:space="preserve">
+    <value>node of the scene the open Godot editor edits</value>
+    <comment>Completion's detail of a node path the open Godot editor answers.</comment>
+  </data>
+  <data name="EditorSignalDetail" xml:space="preserve">
+    <value>signal of {type}, as the open Godot editor answers</value>
+    <comment>Completion's detail of a signal the open Godot editor answers: the type that has it.</comment>
+  </data>
+  <data name="GherkinScenario" xml:space="preserve">
+    <value>A scenario: an example of the feature''s behaviour</value>
+    <comment>What completion says beside Gherkin's Scenario keyword.</comment>
+  </data>
+  <data name="GherkinOutline" xml:space="preserve">
+    <value>A scenario run once for each of its examples</value>
+    <comment>What completion says beside Gherkin's Scenario Outline keyword.</comment>
+  </data>
+  <data name="GherkinBackground" xml:space="preserve">
+    <value>Steps run before each scenario</value>
+    <comment>What completion says beside Gherkin's Background keyword.</comment>
+  </data>
+  <data name="GherkinExamples" xml:space="preserve">
+    <value>An outline''s examples: a table of values, one run each</value>
+    <comment>What completion says beside Gherkin's Examples keyword.</comment>
+  </data>
+  <data name="GherkinRule" xml:space="preserve">
+    <value>A business rule the scenarios under it illustrate</value>
+    <comment>What completion says beside Gherkin's Rule keyword.</comment>
+  </data>
+  <data name="GherkinStep" xml:space="preserve">
+    <value>A step</value>
+    <comment>What completion says beside a Gherkin step keyword (Given, When, Then, And, But).</comment>
+  </data>
+  <data name="GherkinDocString" xml:space="preserve">
+    <value>A doc string: text the step above takes, to a line of the same</value>
+    <comment>What completion says beside a Gherkin doc string's delimiter.</comment>
+  </data>
+  <data name="GherkinFeature" xml:space="preserve">
+    <value>The feature the file describes</value>
+    <comment>What completion says beside Gherkin's Feature keyword.</comment>
+  </data>
+  <data name="GherkinHeaderDetail" xml:space="preserve">
+    <value>header</value>
+    <comment>Completion's detail of a Gherkin header keyword (Feature, Scenario, Examples).</comment>
+  </data>
+  <data name="GherkinStepDetail" xml:space="preserve">
+    <value>step</value>
+    <comment>Completion's detail of a Gherkin step keyword.</comment>
+  </data>
+  <data name="GherkinLanguageDetail" xml:space="preserve">
+    <value>language</value>
+    <comment>Completion's detail of a language a feature file's # language: line names.</comment>
+  </data>
+  <data name="GherkinKeywordsIn" xml:space="preserve">
+    <value>Gherkin''s keywords in {language}</value>
+    <comment>What completion says beside a language a feature file's # language: line names: the language's name.</comment>
+  </data>
+  <data name="GherkinTagDetail" xml:space="preserve">
+    <value>tag</value>
+    <comment>Completion's detail of a tag the project's features use.</comment>
+  </data>
+  <data name="GherkinTag" xml:space="preserve">
+    <value>A tag of the project''s features</value>
+    <comment>What completion says beside a tag the project's features use.</comment>
+  </data>
+  <data name="InComposeFile" xml:space="preserve">
+    <value>{file}: {said}</value>
+    <comment>A warning on code reading a connection string a compose file's service never sets: the compose file and what its check says.</comment>
+  </data>
 </root>

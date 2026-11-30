@@ -231,7 +231,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
 
         EditorFix ReadFix(OpenDocument file, TextRange range, Containers.ComposeGap gap) =>
             new(AssistWords.SetInEnvironment(Words.Verbatim(gap.Variable), Words.Verbatim(gap.Service)),
-                AssistWords.InFileTo(Words.Verbatim(Path.GetFileName(gap.Compose)), Words.Verbatim(gap.Fix!.Value.Detail)), range, string.Empty)
+                AssistWords.InFileTo(Words.Verbatim(Path.GetFileName(gap.Compose)), gap.Fix!.Value.Detail), range, string.Empty)
             {
                 // Its warning as it stands when chosen, refused once the compose file's check no longer finds the gap.
                 Again = _ => context.CSharp?.For(file)?.ComposeGapsOn(null).FirstOrDefault(m => m.Gap.Same(gap)) is { } now ? ReadFix(file, now.Range, now.Gap) : null,

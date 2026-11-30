@@ -66,10 +66,10 @@ public class GDScriptFormatterTests
     private void A_script_that_does_not_parse_is_left_as_it_is_saying_why()
     {
         GDScriptFormatted refused = GDScriptFormatter.Format("func f(:\n\tpass\n", new GDScriptFormatOptions());
-        Assert.StartsWith("the script does not parse", refused.Refused, StringComparison.Ordinal);
+        Assert.StartsWith("the script does not parse", refused.Refused?.English, StringComparison.Ordinal);
         Assert.Empty(refused.Edits);
-        Assert.Equal("its tokens", GDScriptFormatter.Differs("var a = b+c\n", "var a = b+d\n"));
-        Assert.Equal("its comments", GDScriptFormatter.Differs("var a = 1 # one\n", "var a = 1 # two\n"));
+        Assert.Equal("its tokens", GDScriptFormatter.Differs("var a = b+c\n", "var a = b+d\n")?.English);
+        Assert.Equal("its comments", GDScriptFormatter.Differs("var a = 1 # one\n", "var a = 1 # two\n")?.English);
         Assert.Null(GDScriptFormatter.Differs("var a = [\n\t1\n]\n", "var a = [\n\t1,\n]\n"));
     }
 
@@ -102,14 +102,14 @@ public class GDScriptFormatterTests
             + "func _private():\n\tpass\n\n\nclass Inner:\n\tvar x := 1\n", ordered.Text);
         Assert.Empty(GDScriptFormatter.OrderParts(ordered.Text).Edits);
         Assert.Contains("'size''s value reads 'speed', which would come after it",
-            GDScriptFormatter.OrderParts("extends Node\n\nvar speed := 2.0\n@export var size := speed * 2\n").Refused);
-        Assert.Contains("export groups", GDScriptFormatter.OrderParts("extends Node\n\nvar a := 1\n@export_group(\"G\")\n@export var b := 2\n").Refused);
+            GDScriptFormatter.OrderParts("extends Node\n\nvar speed := 2.0\n@export var size := speed * 2\n").Refused?.English);
+        Assert.Contains("export groups", GDScriptFormatter.OrderParts("extends Node\n\nvar a := 1\n@export_group(\"G\")\n@export var b := 2\n").Refused?.English);
     }
 
     private void Order_parts_is_refused_where_a_value_that_calls_would_run_on_the_other_side_of_another()
     {
         const string Record = "\n\nfunc record(what):\n\treturn what\n";
-        string? Refused(string variables) => GDScriptFormatter.OrderParts($"extends Node\n\n{variables}{Record}").Refused;
+        string? Refused(string variables) => GDScriptFormatter.OrderParts($"extends Node\n\n{variables}{Record}").Refused?.English;
         Assert.Contains("'second''s value would run before '_first''s", Refused("var _first = record(\"first\")\nvar second = record(\"second\")\n"));
         Assert.Contains("'exported''s value would run before 'plain''s", Refused("var plain = record(\"a\")\n@export var exported = record(\"b\")\n"));
         // A call may read what a value it passes sets, however plain that value.
@@ -132,7 +132,7 @@ public class GDScriptFormatterTests
         string text = "func b( ):\n\tpass\nvar deep = " + new string('(', 2_000) + "1" + new string(')', 2_000) + "\nvar a=1\n";
         foreach (GDScriptFormatted refused in (GDScriptFormatted[])[GDScriptFormatter.Format(text, new GDScriptFormatOptions()), GDScriptFormatter.OrderParts(text)])
         {
-            Assert.Equal((text, "the script is nested too deeply for Passenger to read whole"), (refused.Text, refused.Refused));
+            Assert.Equal((text, "the script is nested too deeply for Passenger to read whole"), (refused.Text, refused.Refused?.English));
         }
     }
 }

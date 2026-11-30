@@ -187,10 +187,11 @@ internal static class StaleCallers
         FileLinePositionSpan where = place.GetMappedLineSpan();
         FileLinePositionSpan caller = call.Location.GetMappedLineSpan();
         string shown = member.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
+        Wording said = Wordings.SignatureNeedsRestart(Kind(member), shown, Path.GetFileName(caller.Path),
+            (caller.StartLinePosition.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
         return new HotReloadProblem(
             DeletingMember,
-            $"Changing the signature of {Kind(member)} '{shown}' requires restarting the application: "
-                + $"{Path.GetFileName(caller.Path)}:{caller.StartLinePosition.Line + 1} still calls it as it was",
+            said.English,
             Error: true,
             RestartRequired: true,
             where.Path,
@@ -198,16 +199,17 @@ internal static class StaleCallers
             where.StartLinePosition.Character,
             where.EndLinePosition.Line,
             where.EndLinePosition.Character,
-            after.GetProject(project)?.Name);
+            after.GetProject(project)?.Name,
+            said);
     }
 
-    private static string Kind(ISymbol member) => member switch
+    private static Wordings.ChangedKind Kind(ISymbol member) => member switch
     {
-        IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } => "constructor",
-        IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator or MethodKind.Conversion } => "operator",
-        IPropertySymbol { IsIndexer: true } => "indexer",
-        IPropertySymbol => "property",
-        IEventSymbol => "event",
-        _ => "method",
+        IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } => Wordings.ChangedKind.Constructor,
+        IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator or MethodKind.Conversion } => Wordings.ChangedKind.Operator,
+        IPropertySymbol { IsIndexer: true } => Wordings.ChangedKind.Indexer,
+        IPropertySymbol => Wordings.ChangedKind.Property,
+        IEventSymbol => Wordings.ChangedKind.Event,
+        _ => Wordings.ChangedKind.Method,
     };
 }

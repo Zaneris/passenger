@@ -564,4 +564,80 @@
     <value>Add ''return {value}''</value>
     <comment>A quick fix's title; {value} the value returned, as written.</comment>
   </data>
+  <data name="FormatReadInPart" xml:space="preserve">
+    <value>the script is nested too deeply for Passenger to read whole</value>
+    <comment>Why Reformat Code or Order Script Parts left a GDScript as it is: it is nested past what Passenger reads.</comment>
+  </data>
+  <data name="FormatUnparsed" xml:space="preserve">
+    <value>the script does not parse: {why}</value>
+    <comment>Why Reformat Code or Order Script Parts left a GDScript as it is: Godot's parser's first error.</comment>
+  </data>
+  <data name="FormatTokensUnread" xml:space="preserve">
+    <value>the script''s tokens do not read</value>
+    <comment>Why Reformat Code left a GDScript as it is: a token is an error.</comment>
+  </data>
+  <data name="FormatWouldChange" xml:space="preserve">
+    <value>laying it out would change what it says ({what})</value>
+    <comment>Why Reformat Code left a GDScript as it is: what of it the layout would change (ItsTokens, ItsComments, ItsTree).</comment>
+  </data>
+  <data name="OrderWouldChange" xml:space="preserve">
+    <value>ordering it would change what it says ({what})</value>
+    <comment>Why Order Script Parts left a GDScript as it is: what of it the new order would change (ItsMembers, ItsComments, WouldNotParse).</comment>
+  </data>
+  <data name="ItsTokens" xml:space="preserve">
+    <value>its tokens</value>
+    <comment>What of a GDScript a layout would change (FormatWouldChange's {what}).</comment>
+  </data>
+  <data name="ItsComments" xml:space="preserve">
+    <value>its comments</value>
+    <comment>What of a GDScript a layout or new order would change.</comment>
+  </data>
+  <data name="ItsTree" xml:space="preserve">
+    <value>its tree</value>
+    <comment>What of a GDScript a layout would change: the tree Godot's parser reads.</comment>
+  </data>
+  <data name="ItsMembers" xml:space="preserve">
+    <value>its members</value>
+    <comment>What of a GDScript a new order would change: its members as written.</comment>
+  </data>
+  <data name="TokenNoLongerReads" xml:space="preserve">
+    <value>a token no longer reads</value>
+    <comment>What of a GDScript a layout would change: a token of it would be an error.</comment>
+  </data>
+  <data name="WouldNotParse" xml:space="preserve">
+    <value>it would not parse</value>
+    <comment>What of a GDScript a new order would change: it would no longer parse.</comment>
+  </data>
+  <data name="OrderExportGroups" xml:space="preserve">
+    <value>its export groups hold the exports after them by place</value>
+    <comment>Why Order Script Parts left a GDScript as it is.</comment>
+  </data>
+  <data name="OrderRegions" xml:space="preserve">
+    <value>its regions hold the members inside them by place</value>
+    <comment>Why Order Script Parts left a GDScript as it is.</comment>
+  </data>
+  <data name="OrderSharedLine" xml:space="preserve">
+    <value>two of its members share a line</value>
+    <comment>Why Order Script Parts left a GDScript as it is.</comment>
+  </data>
+  <data name="OrderBetweenMembers" xml:space="preserve">
+    <value>something stands between its members that belongs to none</value>
+    <comment>Why Order Script Parts left a GDScript as it is.</comment>
+  </data>
+  <data name="OrderAfterLast" xml:space="preserve">
+    <value>something after its last member belongs to none</value>
+    <comment>Why Order Script Parts left a GDScript as it is.</comment>
+  </data>
+  <data name="OrderReadsLater" xml:space="preserve">
+    <value>''{name}''''s value reads ''{read}'', which would come after it</value>
+    <comment>Why Order Script Parts left a GDScript as it is: a member's value reads a member the order puts after it.</comment>
+  </data>
+  <data name="TheEnum" xml:space="preserve">
+    <value>the enum</value>
+    <comment>An enum with no name, as OrderReadsLater names it.</comment>
+  </data>
+  <data name="OrderRunsBefore" xml:space="preserve">
+    <value>''{later}''''s value would run before ''{earlier}''''s, and one of them calls</value>
+    <comment>Why Order Script Parts left a GDScript as it is: two values, one of which calls, would run the other way round.</comment>
+  </data>
 </root>

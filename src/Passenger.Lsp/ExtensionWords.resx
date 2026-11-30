@@ -652,4 +652,8 @@
     <value>The clones'' code uses a value of {type}, a type the method could not name</value>
     <comment>Why Extract Method from clones is refused; {type} the type as code names it.</comment>
   </data>
+  <data name="SignatureNeedsRestart" xml:space="preserve">
+    <value>Changing the signature of {kind, select, constructor {constructor} operator {operator} indexer {indexer} property {property} event {event} other {method}} ''{member}'' requires restarting the application: {file}:{line} still calls it as it was</value>
+    <comment>Why Hot Reload cannot apply an edit: a member's signature changed while code loaded still calls it as it was; {member} as the compiler names it, {file} and {line} where a call stands.</comment>
+  </data>
 </root>

@@ -279,7 +279,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         });
         if (formatted.Refused is { } why)
         {
-            return CodeActions.Reformatted.Refused(what, Words.Verbatim(why));
+            return CodeActions.Reformatted.Refused(what, why);
         }
         IEnumerable<TextEdit> kept = formatted.Edits;
         if (within is { } range)
@@ -293,7 +293,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         if (within is not null && fitted.Count > 0
             && await BackgroundWork.Run(() => GDScriptFormatter.Differs(snapshot.ToString(), snapshot.Apply(fitted).ToString())) is { } partly)
         {
-            return CodeActions.Reformatted.Refused(what, AssistWords.SelectionWouldChange(Words.Verbatim(partly)));
+            return CodeActions.Reformatted.Refused(what, AssistWords.SelectionWouldChange(partly));
         }
         return CodeActions.Reformatted.Apply(context.Editors, document, asked, fitted, what);
     }
@@ -314,7 +314,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         GDScriptFormatted ordered = await BackgroundWork.Run(() => GDScriptFormatter.OrderParts(text.ReplaceLineEndings("\n"), engine));
         if (ordered.Refused is { } why)
         {
-            return Refusals.NotApplied(what, Words.Verbatim(why));
+            return Refusals.NotApplied(what, why);
         }
         if (ordered.Edits.Count == 0)
         {

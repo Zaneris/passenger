@@ -138,9 +138,9 @@ public sealed class TemplateVariablesDialog : IdeWindow
         showing = true;
         try
         {
-            ShownWords.Set(macro, TextBlock.TextProperty, its is null ? SettingsWords.NoMacroSelected : Words.Verbatim(its.Description));
+            ShownWords.Set(macro, TextBlock.TextProperty, its is null ? SettingsWords.NoMacroSelected : its.Description);
             parameterRow.IsVisible = its?.Parameter is not null;
-            parameterName.Text = its?.Parameter is { } named ? char.ToUpperInvariant(named[0]) + named[1..] : string.Empty;
+            ShownWords.Set(parameterName, TextBlock.TextProperty, its?.Parameter?.Capitalized());
             TypedText.Set(ParameterBox, shown?.Parameter ?? string.Empty);
             EditableBox.IsChecked = shown?.Editable ?? true;
         }
@@ -155,8 +155,6 @@ public sealed class TemplateVariablesDialog : IdeWindow
 /// <summary>Choose macro: "(No macro)" and every macro by what it does; OK, or a double click, chooses.</summary>
 public sealed class ChooseMacroDialog : IdeWindow
 {
-    /// <summary>What "(No macro)" is called in the list.</summary>
-    public const string NoMacro = "(No macro)";
 
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
 
@@ -168,7 +166,7 @@ public sealed class ChooseMacroDialog : IdeWindow
         MinWidth = 360;
         MinHeight = 260;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        list.ItemsSource = (string[])[NoMacro, .. LiveTemplates.Macros.Select(m => m.Description)];
+        list.ItemsSource = (string[])[SettingsWords.NoMacroListed.Shown, .. LiveTemplates.Macros.Select(m => m.Description.Shown)];
         list.SelectedIndex = LiveTemplates.Macros.ToList().FindIndex(m => m.Name == current) + 1;
         ListKeys.Act(list, new ListActs { Open = () => Close(true) });
         OkButton = DialogFooter.Default();

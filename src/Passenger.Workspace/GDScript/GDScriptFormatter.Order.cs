@@ -1,4 +1,5 @@
 using System.Text;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Workspace.GDScript;
@@ -25,7 +26,7 @@ public static partial class GDScriptFormatter
         GDScriptTree tree = GDScriptTree.Parse(text);
         if (tree.Errors.Count > 0)
         {
-            return new GDScriptFormatted([], text, $"the script does not parse: {tree.Errors[0].Message}");
+            return new GDScriptFormatted([], text, GDScriptWords.FormatUnparsed(tree.Errors[0].Message));
         }
         if (tree.Stopped is not null)
         {
@@ -37,11 +38,11 @@ public static partial class GDScriptFormatter
         }
         if (tree.Members.Any(m => m.Node is GDScriptAnnotation))
         {
-            return new GDScriptFormatted([], text, "its export groups hold the exports after them by place");
+            return new GDScriptFormatted([], text, GDScriptWords.OrderExportGroups);
         }
         if (text.Split('\n').Any(l => l.TrimStart().StartsWith("#region", StringComparison.Ordinal)))
         {
-            return new GDScriptFormatted([], text, "its regions hold the members inside them by place");
+            return new GDScriptFormatted([], text, GDScriptWords.OrderRegions);
         }
         // Each member's block: its lines and the comment lines just above it.
         List<(GDScriptMember Member, int Start, int End, int Group, int Index)> blocks = [];
@@ -62,12 +63,12 @@ public static partial class GDScriptFormatter
             }
             if (i > 0 && start < blocks[^1].End)
             {
-                return new GDScriptFormatted([], text, "two of its members share a line");
+                return new GDScriptFormatted([], text, GDScriptWords.OrderSharedLine);
             }
             string gap = text[(i == 0 ? start : blocks[^1].End)..start];
             if (gap.Split('\n').Any(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith('#')))
             {
-                return new GDScriptFormatted([], text, "something stands between its members that belongs to none");
+                return new GDScriptFormatted([], text, GDScriptWords.OrderBetweenMembers);
             }
             // Comments a blank line parts from the member after them go with it too.
             if (i > 0 && gap.Trim().Length > 0)
@@ -80,7 +81,7 @@ public static partial class GDScriptFormatter
         string after = text[blocks[^1].End..];
         if (after.Trim().Length > 0 && !after.Split('\n').All(l => l.Trim().Length == 0 || l.TrimStart().StartsWith('#')))
         {
-            return new GDScriptFormatted([], text, "something after its last member belongs to none");
+            return new GDScriptFormatted([], text, GDScriptWords.OrderAfterLast);
         }
         List<(GDScriptMember Member, int Start, int End, int Group, int Index)> ordered = [.. blocks.OrderBy(b => b.Group)
             .ThenBy(b => GDScriptNodes.NameOf(b.Member.Node)?.StartsWith('_') == true ? 1 : 0).ThenBy(b => b.Index)];
@@ -114,7 +115,7 @@ public static partial class GDScriptFormatter
         }
         if (Unlike(text, tree, laid) is { } why)
         {
-            return new GDScriptFormatted([], text, $"ordering it would change what it says ({why})") { Attempted = laid };
+            return new GDScriptFormatted([], text, GDScriptWords.OrderWouldChange(why)) { Attempted = laid };
         }
         return new GDScriptFormatted([new TextEdit(0, text.Length, laid)], laid, null);
     }
@@ -149,7 +150,7 @@ public static partial class GDScriptFormatter
     /// <summary>Why the new order can't stand: a variable's or constant's value, or an enum's, would read a member coming
     /// after it, where it came before it, or two variables' values running in one phase in the order written would change
     /// places where one calls, which may read or change what the other sets; null where neither.</summary>
-    private static string? Reads(GDScriptTree tree, List<(GDScriptMember Member, int Start, int End, int Group, int Index)> blocks,
+    private static Words? Reads(GDScriptTree tree, List<(GDScriptMember Member, int Start, int End, int Group, int Index)> blocks,
         List<(GDScriptMember Member, int Start, int End, int Group, int Index)> ordered, GodotEngineApi? engine)
     {
         GDScriptAnalysis analysis = new GDScriptAnalyzer(GDScriptProject.Alone(engine)).Analyze(tree, "res://ordered.gd");
@@ -171,10 +172,10 @@ public static partial class GDScriptFormatter
         foreach ((GDScriptMember member, _, _, _, int index) in blocks)
         {
             // What a variable's or constant's value, or an enum's values, read.
-            (string? name, IEnumerable<GDScriptExpression> values) = member.Node switch
+            (Words? name, IEnumerable<GDScriptExpression> values) = member.Node switch
             {
-                GDScriptAssignable { Initializer: { } value } reader => (reader.Identifier?.Name, (IEnumerable<GDScriptExpression>)[value]),
-                GDScriptEnum enumerated => (enumerated.Identifier?.Name ?? "the enum", enumerated.Values.Select(v => v.Value).OfType<GDScriptExpression>()),
+                GDScriptAssignable { Initializer: { } value } reader => (Words.Verbatim(reader.Identifier?.Name ?? string.Empty), (IEnumerable<GDScriptExpression>)[value]),
+                GDScriptEnum enumerated => (enumerated.Identifier?.Name is { } named ? Words.Verbatim(named) : GDScriptWords.TheEnum, enumerated.Values.Select(v => v.Value).OfType<GDScriptExpression>()),
                 _ => (null, []),
             };
             foreach (GDScriptIdentifier read in values.SelectMany(GDScriptNodes.Below).OfType<GDScriptIdentifier>())
@@ -183,7 +184,7 @@ public static partial class GDScriptFormatter
                 int other = analysis.DeclarationOf(read) is { } declared ? byName.GetValueOrDefault(declared.Start, -1) : byWord.GetValueOrDefault(read.Name, -1);
                 if (other >= 0 && other != index && other < index && places[other] > places[index])
                 {
-                    return $"'{name}''s value reads '{read.Name}', which would come after it";
+                    return GDScriptWords.OrderReadsLater(name ?? Words.Verbatim(string.Empty), read.Name);
                 }
             }
         }
@@ -196,7 +197,7 @@ public static partial class GDScriptFormatter
                 if (places[index] < places[valued[i].Index] && PhaseOf(later) == PhaseOf(valued[i].Variable)
                     && (effect == GDScriptEffect.Acts || valued[i].Effect == GDScriptEffect.Acts))
                 {
-                    return $"'{later.Identifier?.Name}''s value would run before '{valued[i].Variable.Identifier?.Name}''s, and one of them calls";
+                    return GDScriptWords.OrderRunsBefore(later.Identifier?.Name ?? string.Empty, valued[i].Variable.Identifier?.Name ?? string.Empty);
                 }
             }
         }
@@ -205,20 +206,20 @@ public static partial class GDScriptFormatter
 
     /// <summary>Why a script ordered anew is not the same script: it no longer parses, or its members, each as written, or
     /// its comments are not those it had; null where they are.</summary>
-    private static string? Unlike(string was, GDScriptTree before, string now)
+    private static Words? Unlike(string was, GDScriptTree before, string now)
     {
         GDScriptTree after = GDScriptTree.Parse(now);
         if (after.Errors.Count > 0)
         {
-            return "it would not parse";
+            return GDScriptWords.WouldNotParse;
         }
         List<string> Members(GDScriptTree tree) => [.. tree.Members.Select(m => tree.Text[m.Start..m.End]).Order(StringComparer.Ordinal)];
         if (!Members(before).SequenceEqual(Members(after)))
         {
-            return "its members";
+            return GDScriptWords.ItsMembers;
         }
         List<string> CommentsOf(string text) => [.. text.Split('\n').Select(l => l.IndexOf('#', StringComparison.Ordinal) is >= 0 and int hash ? l[hash..].TrimEnd() : null)
             .OfType<string>().Order(StringComparer.Ordinal)];
-        return CommentsOf(was).SequenceEqual(CommentsOf(now)) ? null : "its comments";
+        return CommentsOf(was).SequenceEqual(CommentsOf(now)) ? null : GDScriptWords.ItsComments;
     }
 }

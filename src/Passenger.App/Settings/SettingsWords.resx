@@ -3021,4 +3021,16 @@
     <value>choose a theme in {place}</value>
     <comment>The status bar: what a click on words about a theme does, {place} Settings | Appearance.</comment>
   </data>
+  <data name="NoMacroListed" xml:space="preserve">
+    <value>(No macro)</value>
+    <comment>Choose macro's first row: no macro, the variable left empty.</comment>
+  </data>
+  <data name="TemplateNoName" xml:space="preserve">
+    <value>&lt;No Name&gt;</value>
+    <comment>A live template in Settings' list that has neither a shortcut nor a description.</comment>
+  </data>
+  <data name="TemplateListedDescription" xml:space="preserve">
+    <value>({description})</value>
+    <comment>A live template's description after its shortcut in Settings' list.</comment>
+  </data>
 </root>

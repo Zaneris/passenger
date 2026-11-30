@@ -409,15 +409,16 @@ public sealed class HotReload
     /// ENC1008, whose edits wait for a build), in its words: why an edit made did not reach the program.</summary>
     internal static Words NothingApplied(IEnumerable<Problem> problems)
     {
-        List<string> said = [.. problems.Select(p => p.Message.TrimEnd('.')).Distinct(StringComparer.Ordinal)];
-        return said.Count == 0 ? DebuggingWords.NoChangesToApply : DebuggingWords.NoChangesToApplyBecause(string.Join("; ", said.Take(2)), Math.Max(0, said.Count - 2));
+        List<Words> said = [.. problems.Select(p => (p.Worded ?? Words.Verbatim(p.Message)).TrimmedEnd('.')).DistinctBy(p => p.English, StringComparer.Ordinal)];
+        return said.Count == 0 ? DebuggingWords.NoChangesToApply : DebuggingWords.NoChangesToApplyBecause(said.Take(2).Aggregate(Clauses.Then), Math.Max(0, said.Count - 2));
     }
 
     /// <summary>The first edits named, each with its file and line, as the status bar says them.</summary>
     private static Words Describe(IEnumerable<Problem> problems)
     {
         List<Problem> named = [.. problems];
-        string first = string.Join("; ", named.Take(2).Select(p => $"{p.Message} ({p.Where})"));
+        Words first = named.Count == 0 ? Words.Verbatim(string.Empty)
+            : named.Take(2).Select(p => DebuggingWords.EditAt(p.Worded ?? Words.Verbatim(p.Message), p.Where)).Aggregate(Clauses.Then);
         return named.Count > 2 ? DebuggingWords.AndMore(first, named.Count - 2) : first;
     }
 
@@ -433,6 +434,9 @@ public sealed class HotReload
             problem.Id,
             path,
             path is not null ? ServerPlaces.PositionOf(texts(path), at) : new TextPosition(at.Line, at.Character),
-            problem.Project);
+            problem.Project)
+        {
+            Worded = problem.Worded?.Said,
+        };
     }
 }

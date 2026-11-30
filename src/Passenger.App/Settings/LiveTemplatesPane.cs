@@ -380,7 +380,7 @@ public sealed class LiveTemplatesPane : ListPane
         try
         {
             TypedText.Set(ShortcutBox, shown.Abbreviation);
-            TypedText.Set(DescriptionBox, shown.Description);
+            TypedText.Set(DescriptionBox, shown.Described.Shown);
             TypedText.Set(TextBox, shown.Text);
             ReformatBox.IsChecked = shown.Reformat;
             TypedText.Set(MnemonicBox, shown.Mnemonic?.ToString() ?? string.Empty);
@@ -430,12 +430,12 @@ public sealed class LiveTemplatesPane : ListPane
             enabled.IsChecked = template.Enabled;
             setting = false;
             ShownWords.Set(enabled, ToolTip.TipProperty, template.Enabled ? SettingsWords.TemplateOnTip : SettingsWords.TemplateOffTip);
-            string title = template.Abbreviation.Length > 0 ? template.Abbreviation : template.Description.Length > 0 ? template.Description : "<No Name>";
+            string title = template.Abbreviation.Length > 0 ? template.Abbreviation : template.Description.Length > 0 ? template.Described.Shown : SettingsWords.TemplateNoName.Shown;
             name.Inlines!.Clear();
             name.Inlines.Add(new Avalonia.Controls.Documents.Run(title) { FontWeight = FontWeight.Bold });
             if (template.Abbreviation.Length > 0 && template.Description.Length > 0)
             {
-                name.Inlines.Add(new Avalonia.Controls.Documents.Run($" ({template.Description})"));
+                name.Inlines.Add(new Avalonia.Controls.Documents.Run(" " + SettingsWords.TemplateListedDescription(template.Described).Shown));
             }
             name.Classes.Set(StyleClasses.Muted, !template.Enabled);
         });

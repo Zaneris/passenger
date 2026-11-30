@@ -675,7 +675,7 @@ public sealed partial class SettingsDialog : IdeWindow
         AddPage(PostfixPage, () => Postfix,
             [SettingsWords.PostfixWords, .. Languages.CSharp.PostfixTemplates.All.SelectMany(t => (Words[])[Words.Verbatim(t.Name), t.Description, Words.Verbatim(t.Example)])]);
         AddPage(LiveTemplatesPage, () => Templates,
-            [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), Words.Verbatim(t.Description)])]);
+            [SettingsWords.LiveTemplatesWords, .. CSharp.LiveTemplates.BuiltIn.SelectMany(t => (Words[])[Words.Verbatim(t.Abbreviation), t.Described])]);
 
         Add(Declared.AlwaysSelectOpenedFile);
         Add(Declared.OpenFilesWithSingleClick);

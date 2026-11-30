@@ -458,6 +458,26 @@ public static class Wordings
 
     public static Wording TypeUnnamed(string type) => Of($"The clones' code uses a value of {type}, a type the method could not name", nameof(TypeUnnamed), Text("type", type));
 
+    // StaleCallers: a Hot Reload update leaving loaded code calling a changed member as it was.
+
+    /// <summary>What a member whose signature changed is, as <see cref="SignatureNeedsRestart"/> says it.</summary>
+    public enum ChangedKind
+    {
+        Constructor,
+        Operator,
+        Indexer,
+        Property,
+        Event,
+        Method,
+    }
+
+    public static Wording SignatureNeedsRestart(ChangedKind kind, string member, string file, string line)
+    {
+        string what = kind.ToString().ToLowerInvariant();
+        return Of($"Changing the signature of {what} '{member}' requires restarting the application: {file}:{line} still calls it as it was",
+            nameof(SignatureNeedsRestart), Text("kind", what), Text("member", member), Text("file", file), Text("line", line));
+    }
+
     private static Wording Of(string english, string key, params WordingArgument[] arguments) => new(english, key, arguments.Length == 0 ? null : arguments);
 
     private static WordingArgument Text(string name, string text) => new(name, Text: text);

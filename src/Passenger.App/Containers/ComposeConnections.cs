@@ -16,22 +16,25 @@ public sealed record ComposeCode(IReadOnlyList<ProjectModel> Projects, RoslynSes
 /// <summary>A connection string a .NET service's project reads that its environment never sets: the service, the name its
 /// code reads it by, the project, and the value its fix sets (the backing service's connection string where the file
 /// runs the one it reaches, else null, the person's to fill in) with what that value is.</summary>
-internal sealed record ComposeConnection(string Service, string Name, string Project, string? Value, string Detail)
+internal sealed record ComposeConnection(string Service, string Name, string Project, string? Value, string? Reached)
 {
     public string Variable => $"ConnectionStrings__{Name}";
+
+    /// <summary>What its fix sets the variable to: the reached service's connection string, else a value the person fills in.</summary>
+    public Words Detail => Reached is { } service ? ContainerWords.ToConnectionString(service) : ContainerWords.ToValueYouFill;
 }
 
 /// <summary>A connection string a .NET service of an open compose file reads that its environment does not set, as the
 /// file's check last found it, which the service's code is marked with where it reads it: the compose file, the service, the
 /// name, the service's project and the files of its code that read the name (the extension's ConnectionReads answer), what
 /// the check says of it and whether that is the weaker warning (its settings give it at localhost).</summary>
-public sealed record ComposeGap(string Compose, string Service, string Name, string Project, IReadOnlyList<string> ReadIn, string Said, bool Weak)
+public sealed record ComposeGap(string Compose, string Service, string Name, string Project, IReadOnlyList<string> ReadIn, Words Said, bool Weak)
 {
     public string Variable => $"ConnectionStrings__{Name}";
 
     /// <summary>What its fix sets the variable to (null for a value the person fills in) and what that value is; none where
     /// it has no fix (a localhost one of a kind the file does not run).</summary>
-    public (string? Value, string Detail)? Fix { get; init; }
+    public (string? Value, Words Detail)? Fix { get; init; }
 
     /// <summary>Whether two say the same, the files they are read in compared as paths.</summary>
     public bool Same(ComposeGap other) => this with { ReadIn = [] } == other with { ReadIn = [] } && ReadIn.SequenceEqual(other.ReadIn, PathNames.Comparer);
@@ -130,20 +133,22 @@ internal static class ComposeConnections
                         continue;
                     }
                     ComposeConnection? to = Reach(service, name, project, given.Value, runs, backing);
-                    string said = $"{service} runs {projectName}, whose {given.File} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service's environment to "
-                        + (to is null ? "where it runs (a service of this file by its name, host.docker.internal for this machine)" : $"{to.Detail[3..]}");
-                    found.Add(new Finding(ProblemSeverity.Warning, said, path, text.GetPosition(range.Start), range)
+                    Words said = to?.Reached is { } reached ? ContainerWords.LocalConnectionReached(service, projectName, given.File, name, local, variable, reached)
+                        : ContainerWords.LocalConnectionUnreached(service, projectName, given.File, name, local, variable);
+                    found.Add(new Finding(ProblemSeverity.Warning, said.English, path, text.GetPosition(range.Start), range)
                     {
+                        Worded = said,
                         Weak = true,
                         Fixes = to is null ? null : (now, _) => ComposeFixes.SetVariable(now, to.Service, to.Variable, to.Value, to.Detail),
                     });
                     gaps.Add(new ComposeGap(path, service, name, project, readIn, said, Weak: true) { Fix = to is null ? null : (to.Value, to.Detail) });
                     continue;
                 }
-                ComposeConnection missing = Reach(service, name, project, string.Empty, runs, backing) ?? new ComposeConnection(service, name, project, null, "to a value you fill in");
-                string never = $"{service} runs {projectName}, which reads the connection string {name}: the service's environment never sets {missing.Variable}";
-                found.Add(new Finding(ProblemSeverity.Warning, never, path, text.GetPosition(range.Start), range)
+                ComposeConnection missing = Reach(service, name, project, string.Empty, runs, backing) ?? new ComposeConnection(service, name, project, null, null);
+                Words never = ContainerWords.ConnectionNeverSet(service, projectName, name, missing.Variable);
+                found.Add(new Finding(ProblemSeverity.Warning, never.English, path, text.GetPosition(range.Start), range)
                 {
+                    Worded = never,
                     Fixes = (now, _) => ComposeFixes.SetVariable(now, missing.Service, missing.Variable, missing.Value, missing.Detail),
                 });
                 gaps.Add(new ComposeGap(path, service, name, project, readIn, never, Weak: false) { Fix = (missing.Value, missing.Detail) });
@@ -215,7 +220,7 @@ internal static class ComposeConnections
             to = reached is null ? null : backing.Where(b => b.Kind == reached).ToList() is [{ } one] ? one : null;
         }
         return to is { } reach
-            ? new ComposeConnection(service, name, project, reach.Kind.ConnectionString(name, configured, reach.Name), $"to {reach.Name}'s connection string")
+            ? new ComposeConnection(service, name, project, reach.Kind.ConnectionString(name, configured, reach.Name), reach.Name)
             : null;
     }
 }

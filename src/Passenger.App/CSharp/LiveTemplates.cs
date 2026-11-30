@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.Core;
 using Passenger.Languages.CSharp;
 
 namespace Passenger.App.CSharp;
@@ -13,6 +14,20 @@ public sealed record TemplateVariable(string Name, string Macro = "", string Par
 /// its <see cref="Key"/>, the shortcut it ships with, however the person changes it.</summary>
 public sealed record LiveTemplate(string Abbreviation, string Description, TemplateScope Scope, string Text, IReadOnlyList<TemplateVariable> Variables)
 {
+    /// <summary>A built-in one, its description the words it ships with, said in the person's language until they change it.</summary>
+    public LiveTemplate(string abbreviation, Words description, TemplateScope scope, string text, IReadOnlyList<TemplateVariable> variables)
+        : this(abbreviation, description.English, scope, text, variables)
+    {
+        Shipped = description;
+    }
+
+    /// <summary>The words a built-in one ships with as its description; null for the person's own.</summary>
+    public Words? Shipped { get; init; }
+
+    /// <summary>What it says it is, as Settings and completion show it: the words it ships with while its description is
+    /// theirs, else the description the person wrote, as written.</summary>
+    public Words Described => Shipped is { } shipped && shipped.English == Description ? shipped : Words.Verbatim(Description);
+
     /// <summary>What the settings know it by: a built-in one's shortcut as shipped, the person's own a name of its own.</summary>
     public string Key { get; init; } = Abbreviation;
 
@@ -77,7 +92,7 @@ public readonly record struct TemplateSite(string? TypeName, string? Namespace, 
 
 /// <summary>A macro a variable's value may come from: its name, as the template keeps it, what Choose macro shows for
 /// it, the name of its one argument when it takes one, and its value where the template goes.</summary>
-public sealed record TemplateMacro(string Name, string Description, string? Parameter, Func<TemplateSite, string, string?> Value);
+public sealed record TemplateMacro(string Name, Words Description, Words? Parameter, Func<TemplateSite, string, string?> Value);
 
 /// <summary>The C# live templates used every day: the shortcut then Tab, or picked from completion; and the surround
 /// templates, offered by Surround With. The built-in ones are here; what a person changed or added is kept in the
@@ -92,17 +107,17 @@ public static class LiveTemplates
     /// keep.</summary>
     public static IReadOnlyList<TemplateMacro> Macros { get; } =
     [
-        new("constant", "Constant value", "Constant value", (_, value) => value),
-        new("typeName", "Containing type name", null, (site, _) => site.TypeName),
-        new("getCurrentNamespace", "Containing namespace", null, (site, _) => site.Namespace),
-        new("getFileName", "Current file name", null, (site, _) => site.FilePath is { } path ? Path.GetFileName(path) : null),
-        new("getFileNameWithoutExtension", "Current file name without extension", null,
+        new("constant", AssistWords.MacroConstant, AssistWords.MacroConstantArgument, (_, value) => value),
+        new("typeName", AssistWords.MacroTypeName, null, (site, _) => site.TypeName),
+        new("getCurrentNamespace", AssistWords.MacroNamespace, null, (site, _) => site.Namespace),
+        new("getFileName", AssistWords.MacroFileName, null, (site, _) => site.FilePath is { } path ? Path.GetFileName(path) : null),
+        new("getFileNameWithoutExtension", AssistWords.MacroFileNameWithoutExtension, null,
             (site, _) => site.FilePath is { } path ? Path.GetFileNameWithoutExtension(path) : null),
-        new("getCurrentDate", "Current date in specified format", "format", (_, format) => Formatted(DateTime.Now, format, "d")),
-        new("getCurrentTime", "Current date and time in specified format", "format", (_, format) => Formatted(DateTime.Now, format, "g")),
-        new("getUserName", "Short name of the current user", null, (_, _) => Environment.UserName),
-        new("guid", "New GUID", null, (_, _) => Guid.NewGuid().ToString()),
-        new("lineNumber", "Current line number", null, (site, _) => site.Line.ToString(CultureInfo.InvariantCulture)),
+        new("getCurrentDate", AssistWords.MacroDate, AssistWords.MacroFormatArgument, (_, format) => Formatted(DateTime.Now, format, "d")),
+        new("getCurrentTime", AssistWords.MacroTime, AssistWords.MacroFormatArgument, (_, format) => Formatted(DateTime.Now, format, "g")),
+        new("getUserName", AssistWords.MacroUserName, null, (_, _) => Environment.UserName),
+        new("guid", AssistWords.MacroGuid, null, (_, _) => Guid.NewGuid().ToString()),
+        new("lineNumber", AssistWords.MacroLineNumber, null, (site, _) => site.Line.ToString(CultureInfo.InvariantCulture)),
     ];
 
     private static TemplateVariable[] V(params TemplateVariable[] variables) => variables;
@@ -113,45 +128,45 @@ public static class LiveTemplates
 
     public static IReadOnlyList<LiveTemplate> BuiltIn { get; } = [.. new LiveTemplate[]
     {
-        new("for", "Simple \"for\" loop", TemplateScope.Statement, "for (int $INDEX$ = 0; $INDEX$ < $UPPER$; $INDEX$++)\n{\n\t$SELECTION$$END$\n}", V(C("INDEX", "i"), C("UPPER", "length")))
+        new("for", AssistWords.TemplateFor, TemplateScope.Statement, "for (int $INDEX$ = 0; $INDEX$ < $UPPER$; $INDEX$++)\n{\n\t$SELECTION$$END$\n}", V(C("INDEX", "i"), C("UPPER", "length")))
             { Surround = Statements, Mnemonic = '3' },
-        new("forr", "Reverse 'for' loop", TemplateScope.Statement, "for (int $INDEX$ = $MAX$ - 1; $INDEX$ >= 0; $INDEX$--)\n{\n\t$END$\n}", V(C("INDEX", "i"), C("MAX", "length"))),
-        new("foreach", "foreach block", TemplateScope.Statement, "foreach (var $VARIABLE$ in $COLLECTION$)\n{\n\t$SELECTION$$END$\n}", V(C("VARIABLE", "item"), C("COLLECTION", "collection")))
+        new("forr", AssistWords.TemplateForr, TemplateScope.Statement, "for (int $INDEX$ = $MAX$ - 1; $INDEX$ >= 0; $INDEX$--)\n{\n\t$END$\n}", V(C("INDEX", "i"), C("MAX", "length"))),
+        new("foreach", AssistWords.TemplateForeach, TemplateScope.Statement, "foreach (var $VARIABLE$ in $COLLECTION$)\n{\n\t$SELECTION$$END$\n}", V(C("VARIABLE", "item"), C("COLLECTION", "collection")))
             { Surround = Statements },
-        new("if", "if statement", TemplateScope.Statement, "if ($CONDITION$)\n{\n\t$SELECTION$$END$\n}", V(C("CONDITION", "true"))) { Surround = Statements, Mnemonic = '1' },
-        new("else", "else statement", TemplateScope.Statement, "else\n{\n\t$END$\n}", V()),
-        new("while", "while loop", TemplateScope.Statement, "while ($CONDITION$)\n{\n\t$SELECTION$$END$\n}", V(C("CONDITION", "true"))) { Surround = Statements, Mnemonic = '2' },
-        new("do", "do...while loop", TemplateScope.Statement, "do\n{\n\t$SELECTION$$END$\n} while ($CONDITION$);", V(C("CONDITION", "true"))) { Surround = Statements, Mnemonic = '4' },
-        new("switch", "switch statement", TemplateScope.Statement, "switch ($EXPRESSION$)\n{\n\t$END$\n}", V(C("EXPRESSION", "expression"))),
-        new("try", "try catch", TemplateScope.Statement,
+        new("if", AssistWords.TemplateIf, TemplateScope.Statement, "if ($CONDITION$)\n{\n\t$SELECTION$$END$\n}", V(C("CONDITION", "true"))) { Surround = Statements, Mnemonic = '1' },
+        new("else", AssistWords.TemplateElse, TemplateScope.Statement, "else\n{\n\t$END$\n}", V()),
+        new("while", AssistWords.TemplateWhile, TemplateScope.Statement, "while ($CONDITION$)\n{\n\t$SELECTION$$END$\n}", V(C("CONDITION", "true"))) { Surround = Statements, Mnemonic = '2' },
+        new("do", AssistWords.TemplateDo, TemplateScope.Statement, "do\n{\n\t$SELECTION$$END$\n} while ($CONDITION$);", V(C("CONDITION", "true"))) { Surround = Statements, Mnemonic = '4' },
+        new("switch", AssistWords.TemplateSwitch, TemplateScope.Statement, "switch ($EXPRESSION$)\n{\n\t$END$\n}", V(C("EXPRESSION", "expression"))),
+        new("try", AssistWords.TemplateTry, TemplateScope.Statement,
             "try\n{\n\t$SELECTION$\n}\ncatch ($EXCEPTION$ $EX_NAME$)\n{\n\t$SELSTART$Console.WriteLine($EX_NAME$);\n\tthrow;$SELEND$\n}",
             V(C("EXCEPTION", "Exception"), C("EX_NAME", "e"))) { Surround = Statements, Mnemonic = '8' },
-        new("tryf", "try finally", TemplateScope.Statement, "try\n{\n\t$SELECTION$\n}\nfinally\n{\n\t$END$\n}", V()) { Surround = Statements, Mnemonic = '9' },
-        new("using", "using statement", TemplateScope.Statement, "using ($RESOURCE$)\n{\n\t$SELECTION$$END$\n}", V(C("RESOURCE", "resource"))) { Surround = Statements },
-        new("lock", "lock statement", TemplateScope.Statement, "lock ($EXPRESSION$)\n{\n\t$SELECTION$$END$\n}", V(C("EXPRESSION", "this"))) { Surround = Statements, Mnemonic = '5' },
-        new("cw", "Console.WriteLine", TemplateScope.Statement, "Console.WriteLine($END$);", V()),
-        new("thr", "throw new", TemplateScope.Statement, "throw new $EXCEPTION$($END$);", V(C("EXCEPTION", "InvalidOperationException"))),
-        new("prop", "Property", TemplateScope.Member, "public $TYPE$ $NAME$ { get; set; }$END$", V(C("TYPE", "int"), C("NAME", "Name"))),
-        new("propg", "Property with a 'get' accessor", TemplateScope.Member, "public $TYPE$ $NAME$ { get; }$END$", V(C("TYPE", "int"), C("NAME", "Name"))),
+        new("tryf", AssistWords.TemplateTryf, TemplateScope.Statement, "try\n{\n\t$SELECTION$\n}\nfinally\n{\n\t$END$\n}", V()) { Surround = Statements, Mnemonic = '9' },
+        new("using", AssistWords.TemplateUsing, TemplateScope.Statement, "using ($RESOURCE$)\n{\n\t$SELECTION$$END$\n}", V(C("RESOURCE", "resource"))) { Surround = Statements },
+        new("lock", AssistWords.TemplateLock, TemplateScope.Statement, "lock ($EXPRESSION$)\n{\n\t$SELECTION$$END$\n}", V(C("EXPRESSION", "this"))) { Surround = Statements, Mnemonic = '5' },
+        new("cw", AssistWords.TemplateCw, TemplateScope.Statement, "Console.WriteLine($END$);", V()),
+        new("thr", AssistWords.TemplateThr, TemplateScope.Statement, "throw new $EXCEPTION$($END$);", V(C("EXCEPTION", "InvalidOperationException"))),
+        new("prop", AssistWords.TemplateProp, TemplateScope.Member, "public $TYPE$ $NAME$ { get; set; }$END$", V(C("TYPE", "int"), C("NAME", "Name"))),
+        new("propg", AssistWords.TemplatePropg, TemplateScope.Member, "public $TYPE$ $NAME$ { get; }$END$", V(C("TYPE", "int"), C("NAME", "Name"))),
         // The type's own name, not to be typed over.
-        new("ctor", "Constructor", TemplateScope.Member, "public $TYPE$($END$)\n{\n}", V(new TemplateVariable("TYPE", "typeName", Editable: false))),
-        new("svm", "'void Main' method", TemplateScope.Member, "static void Main(string[] args)\n{\n\t$END$\n}", V()),
-        new("sim", "'int Main' method", TemplateScope.Member, "static int Main(string[] args)\n{\n\t$END$\n\treturn 0;\n}", V()),
-        new("class", "Class", TemplateScope.Type, "public class $NAME$\n{\n\t$END$\n}", V(C("NAME", "Name"))),
-        new("record", "Record", TemplateScope.Type, "public record $NAME$($END$);", V(C("NAME", "Name"))),
-        new("interface", "Interface", TemplateScope.Type, "public interface $NAME$\n{\n\t$END$\n}", V(C("NAME", "IName"))),
-        new("struct", "Struct", TemplateScope.Type, "public struct $NAME$\n{\n\t$END$\n}", V(C("NAME", "Name"))),
-        new("enum", "Enum", TemplateScope.Type, "public enum $NAME$\n{\n\t$END$\n}", V(C("NAME", "Name"))),
+        new("ctor", AssistWords.TemplateCtor, TemplateScope.Member, "public $TYPE$($END$)\n{\n}", V(new TemplateVariable("TYPE", "typeName", Editable: false))),
+        new("svm", AssistWords.TemplateSvm, TemplateScope.Member, "static void Main(string[] args)\n{\n\t$END$\n}", V()),
+        new("sim", AssistWords.TemplateSim, TemplateScope.Member, "static int Main(string[] args)\n{\n\t$END$\n\treturn 0;\n}", V()),
+        new("class", AssistWords.TemplateClass, TemplateScope.Type, "public class $NAME$\n{\n\t$END$\n}", V(C("NAME", "Name"))),
+        new("record", AssistWords.TemplateRecord, TemplateScope.Type, "public record $NAME$($END$);", V(C("NAME", "Name"))),
+        new("interface", AssistWords.TemplateInterface, TemplateScope.Type, "public interface $NAME$\n{\n\t$END$\n}", V(C("NAME", "IName"))),
+        new("struct", AssistWords.TemplateStruct, TemplateScope.Type, "public struct $NAME$\n{\n\t$END$\n}", V(C("NAME", "Name"))),
+        new("enum", AssistWords.TemplateEnum, TemplateScope.Type, "public enum $NAME$\n{\n\t$END$\n}", V(C("NAME", "Name"))),
 
         // The surround templates not typed here by a shortcut.
-        new("cast", "cast", TemplateScope.None, "(($TYPE$)$SELECTION$)", V()) { Live = false, Surround = SurroundScope.Expression, Mnemonic = '0' },
-        new("()", "parentheses", TemplateScope.None, "($SELECTION$$END$)", V()) { Live = false, Surround = SurroundScope.Everywhere, Mnemonic = '6' },
-        new("{}", "braces", TemplateScope.None, "{\n\t$SELECTION$$END$\n}", V()) { Live = false, Surround = SurroundScope.Everywhere, Mnemonic = '7' },
-        new("#if", "#if directive", TemplateScope.None, "#if $EXPRESSION$\n$SELECTION$$END$\n#endif", V(C("EXPRESSION", "true")))
+        new("cast", AssistWords.TemplateCast, TemplateScope.None, "(($TYPE$)$SELECTION$)", V()) { Live = false, Surround = SurroundScope.Expression, Mnemonic = '0' },
+        new("()", AssistWords.TemplateParentheses, TemplateScope.None, "($SELECTION$$END$)", V()) { Live = false, Surround = SurroundScope.Everywhere, Mnemonic = '6' },
+        new("{}", AssistWords.TemplateBraces, TemplateScope.None, "{\n\t$SELECTION$$END$\n}", V()) { Live = false, Surround = SurroundScope.Everywhere, Mnemonic = '7' },
+        new("#if", AssistWords.TemplateIfDirective, TemplateScope.None, "#if $EXPRESSION$\n$SELECTION$$END$\n#endif", V(C("EXPRESSION", "true")))
             { Live = false, Surround = SurroundScope.Lines },
-        new("#region", "#region directive", TemplateScope.None, "#region $NAME$\n$SELECTION$$END$\n#endregion", V(C("NAME", "MyRegion")))
+        new("#region", AssistWords.TemplateRegion, TemplateScope.None, "#region $NAME$\n$SELECTION$$END$\n#endregion", V(C("NAME", "MyRegion")))
             { Live = false, Surround = SurroundScope.Lines },
-        new("namespace", "namespace declaration", TemplateScope.None, "namespace $NAME$\n{\n\t$END$$SELECTION$\n}", V(C("NAME", "MyNamespace")))
+        new("namespace", AssistWords.TemplateNamespace, TemplateScope.None, "namespace $NAME$\n{\n\t$END$$SELECTION$\n}", V(C("NAME", "MyNamespace")))
             { Live = false, Surround = SurroundScope.Types },
     }.Select(t => t with { BuiltIn = true })];
 
@@ -160,7 +175,7 @@ public static class LiveTemplates
     /// offered around one element, Avalonia's Panel only in Avalonia's XAML.</summary>
     public static IReadOnlyList<XamlSurround> Xaml { get; } =
     [
-        new(new LiveTemplate("tag", "tag", TemplateScope.None, "<$TAG$$END$>\n\t$SELECTION$\n</$TAG$>", V(C("TAG", "Grid"))) { Live = false, Mnemonic = '1', BuiltIn = true }),
+        new(new LiveTemplate("tag", AssistWords.TemplateTag, TemplateScope.None, "<$TAG$$END$>\n\t$SELECTION$\n</$TAG$>", V(C("TAG", "Grid"))) { Live = false, Mnemonic = '1', BuiltIn = true }),
         Panel("Grid", '2'),
         Panel("StackPanel", '3'),
         Panel("Border", '4') with { OneChild = true },
@@ -173,7 +188,7 @@ public static class LiveTemplates
     ];
 
     private static XamlSurround Panel(string element, char mnemonic) =>
-        new(new LiveTemplate(element, $"Surround with <{element}>", TemplateScope.None, $"<{element}$END$>\n\t$SELECTION$\n</{element}>", V())
+        new(new LiveTemplate(element, AssistWords.TemplateSurroundWith(element), TemplateScope.None, $"<{element}$END$>\n\t$SELECTION$\n</{element}>", V())
             { Live = false, Mnemonic = mnemonic, BuiltIn = true });
 
     /// <summary>What a template's availability is and what it is used in, read from where it is offered.</summary>

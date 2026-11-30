@@ -179,7 +179,7 @@ internal sealed partial class CSharpAssist
         {
             Label = p,
             Kind = CompletionItemKind.Field,
-            Detail = "node of the scene the open Godot editor edits",
+            Detail = AssistWords.EditorNodeDetail.Shown,
             FilterText = p,
             SortText = " " + p,
         }));
@@ -223,7 +223,7 @@ internal sealed partial class CSharpAssist
         {
             Label = s,
             Kind = CompletionItemKind.Event,
-            Detail = $"signal of {own.Engine ?? own.Name}, as the open Godot editor answers",
+            Detail = AssistWords.EditorSignalDetail(own.Engine ?? own.Name).Shown,
             FilterText = s,
             SortText = "~" + s,
         }));

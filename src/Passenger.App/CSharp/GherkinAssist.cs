@@ -36,7 +36,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
     /// <summary>What the window gives the editor's commands of its BDD; null while none is set.</summary>
     public Func<BddSource?>? Source { get; set; }
 
-    private readonly Dictionary<CompletionItem, (string Said, StepSample? Sample, string Insert)> offered = [];
+    private readonly Dictionary<CompletionItem, (Words Said, StepSample? Sample, string Insert)> offered = [];
 
     private BddSource? Bdd => Source?.Invoke();
 
@@ -95,7 +95,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
         string before = asked.GetText(lineStart, caret - lineStart);
         string trimmed = before.TrimStart();
         int indent = before.Length - trimmed.Length;
-        List<(CompletionItem Item, string Said, StepSample? Sample, string Insert)> items = [];
+        List<(CompletionItem Item, Words Said, StepSample? Sample, string Insert)> items = [];
         int start;
         if (StepKeywordOf(analysis.Reading.Dialect, trimmed) is { } keyword && trimmed.Length >= keyword.Length)
         {
@@ -106,13 +106,13 @@ internal sealed partial class GherkinAssist : LanguageAssist
         else if (trimmed.StartsWith('#') && (analysis.Reading.Feature is not { } read || read.Line > line))
         {
             start = lineStart + indent;
-            items.AddRange(GherkinDialects.Languages.Select(l => (Item($"{LanguageLine}{l}", CompletionItemKind.Constant, "language", l),
-                $"Gherkin's keywords in {Passenger.Xaml.Localization.ResourceFiles.LanguageOf(l)}", (StepSample?)null, $"{LanguageLine}{l}")));
+            items.AddRange(GherkinDialects.Languages.Select(l => (Item($"{LanguageLine}{l}", CompletionItemKind.Constant, AssistWords.GherkinLanguageDetail.Shown, l),
+                AssistWords.GherkinKeywordsIn(Passenger.Xaml.Localization.ResourceFiles.LanguageOf(l)), (StepSample?)null, $"{LanguageLine}{l}")));
         }
         else if (trimmed.StartsWith('@'))
         {
             start = lineStart + before.LastIndexOf('@');
-            items.AddRange((await TagsAsync(bdd, shown, analysis)).Select(t => (Item(t, CompletionItemKind.Constant, "tag", t), $"A tag of the project's features", (StepSample?)null, t)));
+            items.AddRange((await TagsAsync(bdd, shown, analysis)).Select(t => (Item(t, CompletionItemKind.Constant, AssistWords.GherkinTagDetail.Shown, t), AssistWords.GherkinTag, (StepSample?)null, t)));
         }
         else if (trimmed.All(c => char.IsLetter(c) || c == ' '))
         {
@@ -130,7 +130,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
             return true;
         }
         offered.Clear();
-        foreach ((CompletionItem item, string said, StepSample? sample, string insert) in items)
+        foreach ((CompletionItem item, Words said, StepSample? sample, string insert) in items)
         {
             offered[item] = (said, sample, insert);
         }
@@ -144,7 +144,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
         new() { Label = label, Kind = kind, Detail = detail, FilterText = label, SortText = sort };
 
     /// <summary>The steps the project's definitions bind for a step of a kind, each written from its definition.</summary>
-    private static IEnumerable<(CompletionItem, string, StepSample?, string)> StepItems(FeatureAnalysis analysis, StepKind kind)
+    private static IEnumerable<(CompletionItem, Words, StepSample?, string)> StepItems(FeatureAnalysis analysis, StepKind kind)
     {
         HashSet<string> written = new(StringComparer.Ordinal);
         foreach (StepBinding binding in analysis.Steps?.Bindings.Where(b => b.Binds(kind)) ?? [])
@@ -152,37 +152,37 @@ internal sealed partial class GherkinAssist : LanguageAssist
             StepSample sample = StepLibrary.SampleOf(binding);
             if (written.Add(sample.Text))
             {
-                yield return (Item(sample.Text, CompletionItemKind.Method, binding.Shown, sample.Text), $"{binding.Shown}\n{binding.Expression}", sample, sample.Text);
+                yield return (Item(sample.Text, CompletionItemKind.Method, binding.Shown, sample.Text), Words.Verbatim($"{binding.Shown}\n{binding.Expression}"), sample, sample.Text);
             }
         }
     }
 
     /// <summary>The keywords Gherkin takes at a line: before the feature its header, after it the headers and steps.</summary>
-    private static IEnumerable<(CompletionItem, string, StepSample?, string)> KeywordItems(FeatureAnalysis analysis, int line)
+    private static IEnumerable<(CompletionItem, Words, StepSample?, string)> KeywordItems(FeatureAnalysis analysis, int line)
     {
         Gherkin.GherkinDialect dialect = analysis.Reading.Dialect;
         bool feature = analysis.Reading.Feature is { } read && read.Line < line;
-        IEnumerable<(string Keyword, string Said, bool Header, int Rank)> keywords = feature
+        IEnumerable<(string Keyword, Words Said, bool Header, int Rank)> keywords = feature
             ?
             [
-                .. dialect.ScenarioKeywords.Select(k => (k, "A scenario: an example of the feature's behaviour", true, 1)),
-                .. dialect.ScenarioOutlineKeywords.Select(k => (k, "A scenario run once for each of its examples", true, 1)),
-                .. dialect.BackgroundKeywords.Select(k => (k, "Steps run before each scenario", true, 2)),
-                .. dialect.ExamplesKeywords.Select(k => (k, "An outline's examples: a table of values, one run each", true, 2)),
-                .. dialect.RuleKeywords.Select(k => (k, "A business rule the scenarios under it illustrate", true, 3)),
+                .. dialect.ScenarioKeywords.Select(k => (k, AssistWords.GherkinScenario, true, 1)),
+                .. dialect.ScenarioOutlineKeywords.Select(k => (k, AssistWords.GherkinOutline, true, 1)),
+                .. dialect.BackgroundKeywords.Select(k => (k, AssistWords.GherkinBackground, true, 2)),
+                .. dialect.ExamplesKeywords.Select(k => (k, AssistWords.GherkinExamples, true, 2)),
+                .. dialect.RuleKeywords.Select(k => (k, AssistWords.GherkinRule, true, 3)),
                 .. dialect.GivenStepKeywords.Concat(dialect.WhenStepKeywords).Concat(dialect.ThenStepKeywords).Concat(dialect.AndStepKeywords).Concat(dialect.ButStepKeywords)
-                    .Where(k => k.Trim() != "*").Select(k => (k.TrimEnd(), "A step", false, 0)),
-                ("\"\"\"", "A doc string: text the step above takes, to a line of the same", false, 4),
-                ("```", "A doc string: text the step above takes, to a line of the same", false, 4),
+                    .Where(k => k.Trim() != "*").Select(k => (k.TrimEnd(), AssistWords.GherkinStep, false, 0)),
+                ("\"\"\"", AssistWords.GherkinDocString, false, 4),
+                ("```", AssistWords.GherkinDocString, false, 4),
             ]
-            : dialect.FeatureKeywords.Select(k => (k, "The feature the file describes", true, 0));
+            : dialect.FeatureKeywords.Select(k => (k, AssistWords.GherkinFeature, true, 0));
         HashSet<string> seen = new(StringComparer.Ordinal);
-        foreach ((string keyword, string said, bool header, int rank) in keywords)
+        foreach ((string keyword, Words said, bool header, int rank) in keywords)
         {
             if (seen.Add(keyword))
             {
                 string insert = header ? keyword + ": " : keyword.StartsWith('"') || keyword.StartsWith('`') ? keyword : keyword + " ";
-                yield return (Item(keyword, CompletionItemKind.Keyword, header ? "header" : "step", $"{rank}{keyword}"), said, null, insert);
+                yield return (Item(keyword, CompletionItemKind.Keyword, (header ? AssistWords.GherkinHeaderDetail : AssistWords.GherkinStepDetail).Shown, $"{rank}{keyword}"), said, null, insert);
             }
         }
     }
@@ -203,7 +203,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
 
     public override void Commit(CompletionItem item, int start)
     {
-        if (!offered.TryGetValue(item, out (string Said, StepSample? Sample, string Insert) chosen))
+        if (!offered.TryGetValue(item, out (Words Said, StepSample? Sample, string Insert) chosen))
         {
             return;
         }
@@ -235,7 +235,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
         context.Editor.ApplyEdits([new TextEdit(start, Math.Max(0, end - start), before + sample.Text)], after);
     }
 
-    public override Words? Describe(CompletionItem item) => offered.TryGetValue(item, out (string Said, StepSample? Sample, string Insert) chosen) ? Words.Verbatim(chosen.Said) : null;
+    public override Words? Describe(CompletionItem item) => offered.TryGetValue(item, out (Words Said, StepSample? Sample, string Insert) chosen) ? chosen.Said : null;
 
     /// <summary>The step keyword a line's text begins with, the longest of the dialect's ("And ", "Gegeben sei ").</summary>
     private static string? StepKeywordOf(Gherkin.GherkinDialect dialect, string text) =>

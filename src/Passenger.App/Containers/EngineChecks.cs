@@ -270,7 +270,10 @@ internal sealed record Finding(ProblemSeverity Severity, string Message, string 
 
     public string? LinkText { get; init; }
 
-    public Problem Problem => new(Severity, Message, null, Path, Position, null) { Link = Link, LinkText = LinkText };
+    /// <summary>What it says in the person's language, where Passenger wrote it; <see cref="Message"/> is its English.</summary>
+    public Words? Worded { get; init; }
+
+    public Problem Problem => new(Severity, Message, null, Path, Position, null) { Link = Link, LinkText = LinkText, Worded = Worded };
 }
 
 /// <summary>What a check found: problems, and hints for the file checked, in its text as checked.</summary>
@@ -427,6 +430,7 @@ internal abstract class EngineCheck : IDisposable
         web.ShowEngine([.. found.Findings.Where(f => f.Range is not null).Select(f =>
             new Marker(f.Range!.Value, f.Severity == ProblemSeverity.Error ? MarkerKind.Error : f.Weak ? MarkerKind.Info : MarkerKind.Warning, f.Message)
             {
+                Worded = f.Worded,
                 Link = f.Link,
                 LinkText = f.LinkText,
             })]);

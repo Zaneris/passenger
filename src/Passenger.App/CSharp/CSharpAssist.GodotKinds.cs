@@ -135,13 +135,13 @@ internal sealed partial class CSharpAssist
         List<CompletionItem> items = [];
         foreach (string path in editor.Where(p => GodotChecks.AutoloadIn(p) is { } named && defined.Autoloads.All(a => a.Name != named.Name)).Distinct(StringComparer.Ordinal))
         {
-            items.Add(new CompletionItem { Label = path, Kind = CompletionItemKind.Module, Detail = "autoload the open Godot editor holds", FilterText = path, SortText = " " + path });
+            items.Add(new CompletionItem { Label = path, Kind = CompletionItemKind.Module, Detail = AssistWords.EditorAutoloadDetail.Shown, FilterText = path, SortText = " " + path });
         }
         foreach (GodotDefined autoload in defined.Autoloads)
         {
             string path = "/root/" + autoload.Name;
             string? loaded = read.Scenes.AutoloadFile(autoload.Name);
-            items.Add(new CompletionItem { Label = path, Kind = CompletionItemKind.Module, Detail = $"autoload · {loaded}", FilterText = path, SortText = " " + path });
+            items.Add(new CompletionItem { Label = path, Kind = CompletionItemKind.Module, Detail = AssistWords.AutoloadDetail(loaded ?? string.Empty).Shown, FilterText = path, SortText = " " + path });
             if (loaded is not null && GodotFileKinds.IsScene(loaded) && read.Scenes.Tree(loaded) is { } tree)
             {
                 items.AddRange(GodotScenes.PathsFrom(tree).Where(p => !p.Path.StartsWith('%')).Select(p => new CompletionItem

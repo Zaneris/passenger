@@ -640,7 +640,7 @@ internal sealed partial class CodeCompletion
             templatesOffered.Clear();
             foreach (LiveTemplate template in Templates.In(scope))
             {
-                templatesOffered[new CompletionItem { Label = template.Abbreviation, Kind = CompletionItemKind.Snippet, Detail = template.Description, SortText = "!" + template.Abbreviation }] = template;
+                templatesOffered[new CompletionItem { Label = template.Abbreviation, Kind = CompletionItemKind.Snippet, Detail = template.Described.Shown, SortText = "!" + template.Abbreviation }] = template;
             }
             templatesFor = (Templates, scope);
         }

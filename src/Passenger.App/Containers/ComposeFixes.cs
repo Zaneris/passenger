@@ -80,7 +80,7 @@ public static partial class ComposeFixes
     /// key; an empty flow collection (<c>{}</c>, <c>[]</c>) made the block it goes in. A value of null is the person's to
     /// fill in, the caret left where it goes. None where the text sets it already, has no such service, or writes its
     /// environment in a form Passenger cannot be sure of (a flow collection with entries); worked out again as it is chosen.</summary>
-    public static IReadOnlyList<EditorFix> SetVariable(TextSnapshot snapshot, string service, string variable, string? value, string detail)
+    public static IReadOnlyList<EditorFix> SetVariable(TextSnapshot snapshot, string service, string variable, string? value, Words detail)
     {
         string text = snapshot.ToString();
         ComposeText read = ComposeText.Of(text);
