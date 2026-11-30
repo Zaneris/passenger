@@ -23,7 +23,7 @@ public class InProcessEndTests
             end.SendEvent(adapter, DapEvents.Output, new Ending(end));
             Assert.True(end.HasEnded, "The event's body did not end the adapter as it was written");
             end.SendEvent(adapter, DapEvents.Terminated, null);
-            Assert.Throws<IOException>(() => adapter.SendEvent(DapEvents.Terminated));
+            Assert.Throws<AdapterEndedException>(() => adapter.SendEvent(DapEvents.Terminated));
         }),
         ("a write that fails while the adapter runs is not let go", () =>
         {

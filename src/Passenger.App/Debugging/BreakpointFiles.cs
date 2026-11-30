@@ -84,20 +84,20 @@ public static class BreakpointFiles
         }
         catch (JsonException error)
         {
-            throw new FormatException($"It is not JSON: {error.Message}");
+            throw new MalformedException(DebuggingWords.BreakpointsNotJson(error.Message));
         }
         if (root.ValueKind != JsonValueKind.Object || JsonMembers.Number(root, FormatName) is not int format)
         {
-            throw new FormatException($"It is no file of breakpoints: it begins with no \"{FormatName}\" number");
+            throw new MalformedException(DebuggingWords.NoBreakpointsFile(FormatName));
         }
         if (format > Format)
         {
-            throw new FormatException($"It is of a later format ({format}) than this Passenger reads ({Format})");
+            throw new MalformedException(DebuggingWords.LaterBreakpointsFormat(format, Format));
         }
         List<KeptBreakpoint> lines = [];
         foreach (JsonElement line in JsonMembers.Items(root, "lines"))
         {
-            (string path, int at) = Place(line, folder, "A line breakpoint");
+            (string path, int at) = Place(line, folder, LineKind);
             int? column = JsonMembers.Number(line, "column") is int written ? Math.Max(0, written - 1) : null;
             lines.Add(new KeptBreakpoint(path, at)
             {
@@ -116,8 +116,8 @@ public static class BreakpointFiles
         List<KeptMethodBreakpoint> methods = [];
         foreach (JsonElement method in JsonMembers.Items(root, "methods"))
         {
-            string name = JsonMembers.Text(method, "name") is { Length: > 0 } named ? named : throw new FormatException("A method breakpoint names no method");
-            (string? path, int at) = JsonMembers.Value(method, "file") is null ? (null, 0) : Place(method, folder, $"The method breakpoint on {name}");
+            string name = JsonMembers.Text(method, "name") is { Length: > 0 } named ? named : throw new MalformedException(DebuggingWords.MethodBreakpointUnnamed);
+            (string? path, int at) = JsonMembers.Value(method, "file") is null ? (null, 0) : Place(method, folder, MethodKind, name);
             methods.Add(new KeptMethodBreakpoint(name)
             {
                 Path = path,
@@ -135,7 +135,7 @@ public static class BreakpointFiles
         List<KeptExceptionBreakpoint> exceptions = [];
         foreach (JsonElement exception in JsonMembers.Items(root, "exceptions"))
         {
-            string type = JsonMembers.Text(exception, "type") is { Length: > 0 } named ? named : throw new FormatException("An exception breakpoint names no type");
+            string type = JsonMembers.Text(exception, "type") is { Length: > 0 } named ? named : throw new MalformedException(DebuggingWords.ExceptionBreakpointUntyped);
             bool any = type == ExceptionBreakpoint.AnyException;
             ExceptionScenarios scenarios;
             try
@@ -145,7 +145,7 @@ public static class BreakpointFiles
             }
             catch (ArgumentException unknown)
             {
-                throw new FormatException($"The exception breakpoint on {type}: {unknown.Message}");
+                throw new MalformedException(DebuggingWords.ExceptionBreakpointScenarios(type, unknown.Message));
             }
             exceptions.Add(new KeptExceptionBreakpoint(any ? null : type)
             {
@@ -220,7 +220,7 @@ public static class BreakpointFiles
         int? limit = JsonMembers.Number(snapshot, "limit");
         if (limit is < 1 or > BreakpointHits.MostCaptures)
         {
-            throw new FormatException($"A snapshot point takes from 1 to {Numbers.Said(BreakpointHits.MostCaptures)} snapshots, not {Numbers.Said(limit!.Value)}");
+            throw new MalformedException(DebuggingWords.SnapshotLimitOutOfRange(BreakpointHits.MostCaptures, limit!.Value));
         }
         return SnapshotPoint.Of(JsonMembers.Texts(snapshot, "expressions"), limit);
     }
@@ -260,7 +260,7 @@ public static class BreakpointFiles
         {
             return new KeptWaitFor { Method = method };
         }
-        (string path, int line) = Place(waited, folder, "What a breakpoint waits for");
+        (string path, int line) = Place(waited, folder, WaitedKind);
         return new KeptWaitFor
         {
             Path = path,
@@ -270,11 +270,19 @@ public static class BreakpointFiles
         };
     }
 
-    /// <summary>A breakpoint's file, found from the folder where it is named from there, and its line from zero.</summary>
-    private static (string Path, int Line) Place(JsonElement breakpoint, string folder, string what)
+    /// <summary>What names a place, as <see cref="DebuggingWords"/>' selects name it: a line breakpoint, a method breakpoint, and
+    /// what a breakpoint waits for.</summary>
+    private const string LineKind = "line";
+    private const string MethodKind = "method";
+    private const string WaitedKind = "waitFor";
+
+    /// <summary>A breakpoint's file, found from the folder where it is named from there, and its line from zero; a refusal
+    /// names what names it (<paramref name="what"/>, a method breakpoint by its <paramref name="method"/>).</summary>
+    private static (string Path, int Line) Place(JsonElement breakpoint, string folder, string what, string method = "")
     {
-        string file = JsonMembers.Text(breakpoint, "file") is { Length: > 0 } named ? named : throw new FormatException($"{what} names no file");
-        int line = JsonMembers.Number(breakpoint, "line") is int written and >= 1 ? written - 1 : throw new FormatException($"{what} in {file} has no line from 1");
+        string file = JsonMembers.Text(breakpoint, "file") is { Length: > 0 } named ? named : throw new MalformedException(DebuggingWords.BreakpointNamesNoFile(what, method));
+        int line = JsonMembers.Number(breakpoint, "line") is int written and >= 1 ? written - 1
+            : throw new MalformedException(DebuggingWords.BreakpointHasNoLine(what, method, file));
         return (PathNames.Canonical(Path.GetFullPath(Path.IsPathRooted(file) ? file : Path.Combine(folder, file))), line);
     }
 

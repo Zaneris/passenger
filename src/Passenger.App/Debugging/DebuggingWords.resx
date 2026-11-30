@@ -1117,4 +1117,136 @@
     <value>Passenger's 32-bit debugger</value>
     <comment>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</comment>
   </data>
+  <data name="BreakpointsNotJson" xml:space="preserve">
+    <value>It is not JSON: {why}</value>
+    <comment>Why a file of breakpoints could not be imported, after "… could not be imported:"; {why} is the JSON reader's words.</comment>
+  </data>
+  <data name="NoBreakpointsFile" xml:space="preserve">
+    <value>It is no file of breakpoints: it begins with no "{name}" number</value>
+    <comment>Why a file could not be imported as breakpoints; {name} is the member a file of breakpoints begins with (passengerBreakpoints), as written.</comment>
+  </data>
+  <data name="LaterBreakpointsFormat" xml:space="preserve">
+    <value>It is of a later format ({format, number, integer}) than this Passenger reads ({read, number, integer})</value>
+    <comment>Why a file of breakpoints could not be imported: a later Passenger wrote it.</comment>
+  </data>
+  <data name="MethodBreakpointUnnamed" xml:space="preserve">
+    <value>A method breakpoint names no method</value>
+    <comment>Why a file of breakpoints could not be imported.</comment>
+  </data>
+  <data name="ExceptionBreakpointUntyped" xml:space="preserve">
+    <value>An exception breakpoint names no type</value>
+    <comment>Why a file of breakpoints could not be imported.</comment>
+  </data>
+  <data name="ExceptionBreakpointScenarios" xml:space="preserve">
+    <value>The exception breakpoint on {type}: {why}</value>
+    <comment>Why a file of breakpoints could not be imported: an exception breakpoint's scenarios do not read; {why} names the one not known.</comment>
+  </data>
+  <data name="SnapshotLimitOutOfRange" xml:space="preserve">
+    <value>A snapshot point takes from 1 to {most, number} snapshots, not {limit, number}</value>
+    <comment>Why a file of breakpoints could not be imported: a snapshot point's limit out of range.</comment>
+  </data>
+  <data name="BreakpointNamesNoFile" xml:space="preserve">
+    <value>{what, select, line {A line breakpoint names no file} method {The method breakpoint on {method} names no file} other {What a breakpoint waits for names no file}}</value>
+    <comment>Why a file of breakpoints could not be imported; {what} is line for a line breakpoint, method for a method breakpoint ({method} its method), else what a breakpoint waits for.</comment>
+  </data>
+  <data name="BreakpointHasNoLine" xml:space="preserve">
+    <value>{what, select, line {A line breakpoint in {file} has no line from 1} method {The method breakpoint on {method} in {file} has no line from 1} other {What a breakpoint waits for in {file} has no line from 1}}</value>
+    <comment>Why a file of breakpoints could not be imported; {what} is line for a line breakpoint, method for a method breakpoint ({method} its method), else what a breakpoint waits for, {file} the file it names.</comment>
+  </data>
+  <data name="BreakpointsFileUnread" xml:space="preserve">
+    <value>It could not be read</value>
+    <comment>Why a file of breakpoints could not be imported: it is not a text file.</comment>
+  </data>
+  <data name="BreakpointsNotImported" xml:space="preserve">
+    <value>{file} could not be imported: {why}</value>
+    <comment>Import Breakpoints failed, and why; {file} is the file picked.</comment>
+  </data>
+  <data name="NoBreakpointImported" xml:space="preserve">
+    <value>{file} held no breakpoint that is not set already</value>
+    <comment>Import Breakpoints added nothing.</comment>
+  </data>
+  <data name="BreakpointsImported" xml:space="preserve">
+    <value>Imported {count, plural, one {# breakpoint} other {# breakpoints}} from {file}</value>
+    <comment>Import Breakpoints done.</comment>
+  </data>
+  <data name="BreakpointsExported" xml:space="preserve">
+    <value>Breakpoints exported to {file}</value>
+    <comment>Export Breakpoints done.</comment>
+  </data>
+  <data name="BreakpointsNotExported" xml:space="preserve">
+    <value>The breakpoints could not be exported: {why}</value>
+    <comment>Export Breakpoints failed, and why.</comment>
+  </data>
+  <data name="ExportBreakpointsCommand" xml:space="preserve">
+    <value>Export Breakpoints</value>
+    <comment>The name Undo and Local History give Export Breakpoints' writing of a file.</comment>
+  </data>
+  <data name="BreakpointsFileType" xml:space="preserve">
+    <value>Breakpoints</value>
+    <comment>The kind of file Export and Import Breakpoints' panels offer (*.json).</comment>
+  </data>
+  <data name="BrowserEndedUndebuggable" xml:space="preserve">
+    <value>{browser} ended as it started, with no remote debugging</value>
+    <comment>A browser started to debug a Blazor app's WebAssembly code that ended at once; {browser} is its name (Google Chrome).</comment>
+  </data>
+  <data name="ProxyMalformed" xml:space="preserve">
+    <value>{variable} takes a proxy's host and port (127.0.0.1:9), not ''{given}''</value>
+    <comment>A malformed value of the environment variable naming a browser's proxy (a test run's); {variable} is its name, {given} the value.</comment>
+  </data>
+  <data name="BrowserNotStarted" xml:space="preserve">
+    <value>Could not start {browser} ({program}): {why}</value>
+    <comment>A browser to debug a Blazor app's WebAssembly code that the system could not start, and the system's words.</comment>
+  </data>
+  <data name="BrowserEndedSaying" xml:space="preserve">
+    <value>{browser} ({program}) ended as it started with {how}, saying: {said}</value>
+    <comment>A browser to debug in that ended at once; {how} is how it ended (exit code 1), {said} its last lines.</comment>
+  </data>
+  <data name="BrowserEndedSilent" xml:space="preserve">
+    <value>{browser} ({program}) ended as it started with {how}, saying nothing</value>
+    <comment>A browser to debug in that ended at once, writing nothing; {how} is how it ended (exit code 1).</comment>
+  </data>
+  <data name="BrowserEndedUncoded" xml:space="preserve">
+    <value>{browser} ({program}) ended as it started, saying: {said}</value>
+    <comment>A browser to debug in that ended at once, its exit code unread; {said} its last lines.</comment>
+  </data>
+  <data name="BrowserDebuggingSlow" xml:space="preserve">
+    <value>{browser} did not start its remote debugging within {while}</value>
+    <comment>A browser to debug in that did not open its remote debugging in time; {while} is how long it was waited for.</comment>
+  </data>
+  <data name="BrowserProxyEnded" xml:space="preserve">
+    <value>.NET's browser debug proxy ({assembly}) ended before it listened: the IDE's log has what it said</value>
+    <comment>.NET's browser debug proxy ended as it started; {assembly} is its file.</comment>
+  </data>
+  <data name="BrowserProxySlow" xml:space="preserve">
+    <value>.NET's browser debug proxy did not listen within {while}</value>
+    <comment>.NET's browser debug proxy did not listen in time.</comment>
+  </data>
+  <data name="BrowserNoPage" xml:space="preserve">
+    <value>The browser has no page to debug</value>
+    <comment>A browser started to debug in that lists no page.</comment>
+  </data>
+  <data name="SessionNotStarted" xml:space="preserve">
+    <value>The debugging session did not start</value>
+    <comment>An attach or launch in a tab of its own whose session never began.</comment>
+  </data>
+  <data name="AttachedAnother" xml:space="preserve">
+    <value>The debugger attached to a different process</value>
+    <comment>An attach whose session's process is not the one asked for.</comment>
+  </data>
+  <data name="SessionEndedDuringLaunch" xml:space="preserve">
+    <value>The workspace or debugging session ended during launch</value>
+    <comment>A launch in a tab of its own whose folder or session ended first.</comment>
+  </data>
+  <data name="HotReloadAttachEnded" xml:space="preserve">
+    <value>The workspace ended during Hot Reload attach</value>
+    <comment>Why a quiet attach for Hot Reload stopped: the folder ended first.</comment>
+  </data>
+  <data name="AdapterMissing" xml:space="preserve">
+    <value>The debug adapter is not beside the app</value>
+    <comment>Passenger's own debug adapter is missing from its install.</comment>
+  </data>
+  <data name="AdapterEnded" xml:space="preserve">
+    <value>The debug adapter has ended</value>
+    <comment>A message to the debug adapter after it ended.</comment>
+  </data>
 </root>

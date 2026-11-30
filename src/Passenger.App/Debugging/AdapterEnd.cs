@@ -181,7 +181,7 @@ public sealed class InProcessEnd : AdapterEnd
             }
             catch (InvalidOperationException completed) when (ended())
             {
-                throw new IOException("The debug adapter has ended", completed);
+                throw new AdapterEndedException(completed);
             }
         }
 
@@ -193,7 +193,7 @@ public sealed class InProcessEnd : AdapterEnd
             }
             catch (InvalidOperationException completed) when (ended())
             {
-                throw new IOException("The debug adapter has ended", completed);
+                throw new AdapterEndedException(completed);
             }
         }
 
@@ -212,4 +212,11 @@ public sealed class InProcessEnd : AdapterEnd
             base.Dispose(disposing);
         }
     }
+}
+
+/// <summary>A message to the debug adapter after it ended, failing as a write to a process's closed pipe does, why said in
+/// each reader's language.</summary>
+public sealed class AdapterEndedException(Exception completed) : IOException(DebuggingWords.AdapterEnded.English, completed), IWordedFailure
+{
+    public Words Why => DebuggingWords.AdapterEnded;
 }

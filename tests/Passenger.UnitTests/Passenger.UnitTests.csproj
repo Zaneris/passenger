@@ -327,9 +327,11 @@
   </ItemGroup>
 
   <!-- How an in-process debug adapter's events reach its session over pipes in memory, and are let go once it ended,
-       compiled in since its project is the app's. -->
+       compiled in since its project is the app's, with the words a write after its end fails in. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Debugging/AdapterEnd.cs" Link="App/AdapterEnd.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Debugging/DebuggingWords.resx" WordsNamespace="Passenger.App.Debugging" />
+    <EmbeddedResource Include="../../src/Passenger.App/Debugging/DebuggingWords.resx" LogicalName="Passenger.App.Debugging.DebuggingWords.resources" WordsNamespace="Passenger.App.Debugging" />
   </ItemGroup>
 
   <!-- Where a breakpoint in Avalonia XAML stops, read from the file's markup alone, compiled in since its project is the

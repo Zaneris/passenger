@@ -1216,16 +1216,16 @@ public sealed partial class DebugController : IDisposable
             {
                 throw new RefusedException(failure);
             }
-            DebugSession session = tab.Session ?? throw new InvalidOperationException("The debugging session did not start");
+            DebugSession session = tab.Session ?? throw new RefusedException(DebuggingWords.SessionNotStarted);
             int processId = await session.ProcessStarted.WaitAsync(Waits.Of(TimeSpan.FromSeconds(30)), cancellation);
             if (attachedProcessId is int expected && processId != expected)
             {
-                throw new InvalidOperationException("The debugger attached to a different process");
+                throw new RefusedException(DebuggingWords.AttachedAnother);
             }
             cancellation.ThrowIfCancellationRequested();
             if (ending || disposed || tab.OpeningStopped || !view.Sessions.Contains(tab))
             {
-                throw new InvalidOperationException("The workspace or debugging session ended during launch");
+                throw new RefusedException(DebuggingWords.SessionEndedDuringLaunch);
             }
             return new DebugLaunch(tab, processId);
         }
@@ -1637,7 +1637,7 @@ public sealed partial class DebugController : IDisposable
             cancellation.ThrowIfCancellationRequested();
             if (disposed || ending)
             {
-                throw new OperationCanceledException("The workspace ended during Hot Reload attach");
+                throw new EndedException(DebuggingWords.HotReloadAttachEnded);
             }
             RunningReload reload = new(name, session, tracked, built, says) { Handlers = handlers, Browser = browser, App = app };
             if (handlers is not null)

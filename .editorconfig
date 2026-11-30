@@ -149,7 +149,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/Mobile/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/{Debugging/**.cs,MainWindow.Attach.cs,MainWindow.HotReload.cs}]
+[src/Passenger.App/{Debugging/**.cs,MainWindow.Attach.cs,MainWindow.HotReload.cs,MainWindow.BreakpointFiles.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/{Aspire/AspireController*.cs,MainWindow.Aspire.cs,MainWindow.AspireActions.cs,MainWindow.ContainerServices.cs}]
@@ -193,7 +193,7 @@ dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0016.severity = warning
 
-[src/Passenger.App/{Debugging/InProcessAdapter,Debugging/WebAssemblyAdapter,Godot/GodotScriptAdapter}.cs]
+[src/Passenger.App/{Debugging/**.cs,Godot/GodotScriptAdapter.cs}]
 dotnet_diagnostic.PSG0016.severity = warning
 
 [src/Passenger.App/{Containers/**.cs,Aspire/**.cs,Profiling/**.cs}]

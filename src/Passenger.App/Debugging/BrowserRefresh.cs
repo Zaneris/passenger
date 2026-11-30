@@ -532,7 +532,7 @@ public sealed class BrowserRefresh : IDisposable
             {
                 return null;
             }
-            byte[] Part(string name) => Convert.FromBase64String(JsonMembers.Text(parameters, name) ?? throw new FormatException($"{name} is not there"));
+            byte[] Part(string name) => Convert.FromBase64String(JsonMembers.Text(parameters, name) ?? throw new FormatException());
             RSA key = RSA.Create();
             key.ImportParameters(new RSAParameters
             {

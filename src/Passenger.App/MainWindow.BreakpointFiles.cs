@@ -36,7 +36,7 @@ public partial class MainWindow
             return;
         }
         string text = BreakpointFiles.Write(session.Debug.Breakpoints.Capture(), folder);
-        string? refused = await ChangeFileAsync("Export Breakpoints", [path], () =>
+        string? refused = await ChangeFileAsync(DebuggingWords.ExportBreakpointsCommand, [path], () =>
         {
             if (File.Exists(path) && FileText.Load(path) is { } had)
             {
@@ -48,7 +48,7 @@ public partial class MainWindow
             }
             return null;
         });
-        Say(refused is null ? $"Breakpoints exported to {PathNames.Shown(path, folder)}" : $"The breakpoints could not be exported: {refused}");
+        Say(refused is null ? DebuggingWords.BreakpointsExported(PathNames.Shown(path, folder)) : DebuggingWords.BreakpointsNotExported(refused));
     }
 
     /// <summary>Import Breakpoints: the breakpoints of a file the person picks added beside those there are, each file it
@@ -62,28 +62,27 @@ public partial class MainWindow
         BreakpointsState read;
         try
         {
-            string text = await BackgroundWork.Run(() => FileText.Load(path)?.Text) ?? throw new FormatException("It could not be read");
+            string text = await BackgroundWork.Run(() => FileText.Load(path)?.Text) ?? throw new MalformedException(DebuggingWords.BreakpointsFileUnread);
             read = BreakpointFiles.Read(text, folder);
         }
         catch (Exception unread) when (unread is FormatException or IOException or UnauthorizedAccessException)
         {
-            Say($"{PathNames.Shown(path, folder)} could not be imported: {unread.Message}");
+            Say(DebuggingWords.BreakpointsNotImported(PathNames.Shown(path, folder), RefusedException.Of(unread)));
             return;
         }
         int added = session.Debug.Breakpoints.Import(read);
-        Say(added == 0 ? $"{PathNames.Shown(path, folder)} held no breakpoint that is not set already"
-            : $"Imported {Plural.Of(added, "breakpoint")} from {PathNames.Shown(path, folder)}");
+        Say(added == 0 ? DebuggingWords.NoBreakpointImported(PathNames.Shown(path, folder)) : DebuggingWords.BreakpointsImported(added, PathNames.Shown(path, folder)));
     }
 
     private async Task<string?> PickBreakpointsFileAsync(bool save)
     {
-        FilePickerFileType type = new("Breakpoints") { Patterns = ["*.json"] };
+        FilePickerFileType type = new(DebuggingWords.BreakpointsFileType.Shown) { Patterns = ["*.json"] };
         IStorageFolder? start = Folder is { } folder ? await StorageProvider.TryGetFolderFromPathAsync(folder) : null;
         if (save)
         {
             IStorageFile? picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Export Breakpoints",
+                Title = ActionTitles.ExportBreakpoints.TrimmedEnd('…').Shown,
                 SuggestedFileName = "breakpoints.json",
                 DefaultExtension = "json",
                 FileTypeChoices = [type],
@@ -93,7 +92,7 @@ public partial class MainWindow
         }
         IReadOnlyList<IStorageFile> chosen = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Import Breakpoints",
+            Title = ActionTitles.ImportBreakpoints.TrimmedEnd('…').Shown,
             FileTypeFilter = [type],
             SuggestedStartLocation = start,
         });
