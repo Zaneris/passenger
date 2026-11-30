@@ -304,4 +304,56 @@
     <value>Export Coverage</value>
     <comment>The name Undo and Local History give Export Coverage's writing of a Cobertura file.</comment>
   </data>
+  <data name="GroupingHierarchy" xml:space="preserve">
+    <value>Test Hierarchy</value>
+    <comment>A grouping of the Tests window's Group By menu: no groups above the test classes.</comment>
+  </data>
+  <data name="GroupingStructure" xml:space="preserve">
+    <value>Project Structure</value>
+    <comment>A grouping of the Tests window's Group By menu: by project, then by folder.</comment>
+  </data>
+  <data name="GroupingProjects" xml:space="preserve">
+    <value>Projects</value>
+    <comment>A grouping of the Tests window's Group By menu: by project.</comment>
+  </data>
+  <data name="GroupingNamespaces" xml:space="preserve">
+    <value>Namespaces</value>
+    <comment>A grouping of the Tests window's Group By menu: by namespace.</comment>
+  </data>
+  <data name="GroupingProjectsNamespaces" xml:space="preserve">
+    <value>Projects and Namespaces</value>
+    <comment>A grouping of the Tests window's Group By menu: by project, then by namespace.</comment>
+  </data>
+  <data name="GroupingCategories" xml:space="preserve">
+    <value>Categories</value>
+    <comment>A grouping of the Tests window's Group By menu: by category.</comment>
+  </data>
+  <data name="GroupingProjectCategories" xml:space="preserve">
+    <value>Project and Categories</value>
+    <comment>A grouping of the Tests window's Group By menu: by project, then by category.</comment>
+  </data>
+  <data name="LevelTargetFramework" xml:space="preserve">
+    <value>Target Framework</value>
+    <comment>A level of the Tests window's Group By menu: tests grouped by the framework they run on.</comment>
+  </data>
+  <data name="LevelProject" xml:space="preserve">
+    <value>Project</value>
+    <comment>A level of the Tests window's Group By menu: tests grouped by project.</comment>
+  </data>
+  <data name="LevelFileSystem" xml:space="preserve">
+    <value>File System</value>
+    <comment>A level of the Tests window's Group By menu: tests grouped by folder.</comment>
+  </data>
+  <data name="LevelNamespace" xml:space="preserve">
+    <value>Namespace</value>
+    <comment>A level of the Tests window's Group By menu: tests grouped by namespace.</comment>
+  </data>
+  <data name="LevelCategory" xml:space="preserve">
+    <value>Category</value>
+    <comment>A level of the Tests window's Group By menu: tests grouped by category.</comment>
+  </data>
+  <data name="LevelDuration" xml:space="preserve">
+    <value>Duration</value>
+    <comment>A level of the Tests window's Group By menu: tests grouped by how long they take.</comment>
+  </data>
 </root>

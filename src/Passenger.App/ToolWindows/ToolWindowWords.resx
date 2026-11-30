@@ -1317,4 +1317,117 @@
     <value>in worktree {worktree}</value>
     <comment>Muted after a local branch's name, where another working tree has it checked out.</comment>
   </data>
+  <data name="PassedTests" xml:space="preserve">
+    <value>Passed Tests</value>
+    <comment>The Tests window's filter of the tests that passed, named in its tip.</comment>
+  </data>
+  <data name="FailedTests" xml:space="preserve">
+    <value>Failed Tests</value>
+    <comment>The Tests window's filter of the tests that failed, named in its tip.</comment>
+  </data>
+  <data name="IgnoredTests" xml:space="preserve">
+    <value>Ignored Tests</value>
+    <comment>The Tests window's filter of the tests skipped, named in its tip.</comment>
+  </data>
+  <data name="TestsNotRun" xml:space="preserve">
+    <value>Tests Not Run</value>
+    <comment>The Tests window's filter of the tests not run, named in its tip.</comment>
+  </data>
+  <data name="RunningTests" xml:space="preserve">
+    <value>Running Tests</value>
+    <comment>The Tests window's filter of the tests running, named in its tip.</comment>
+  </data>
+  <data name="AllTests" xml:space="preserve">
+    <value>All Tests</value>
+    <comment>The Tests window's filter of every test, and the tab of every test beside the sessions' tabs.</comment>
+  </data>
+  <data name="FilterTip" xml:space="preserve">
+    <value>Filter {tests}
+Hold {key} to select multiple filters</value>
+    <comment>The tip of a Tests window's filter: {tests} the tests it shows (Passed Tests), {key} the key that adds a filter to those chosen (Ctrl, ⌘).</comment>
+  </data>
+  <data name="RunTestsItem" xml:space="preserve">
+    <value>Run</value>
+    <comment>A test's menu item: the tests chosen run.</comment>
+  </data>
+  <data name="DebugTestsItem" xml:space="preserve">
+    <value>Debug</value>
+    <comment>A test's menu item: the tests chosen run under the debugger.</comment>
+  </data>
+  <data name="RunUntilFailure" xml:space="preserve">
+    <value>Run Until Failure</value>
+    <comment>A test's menu item: the tests chosen run again and again until one fails.</comment>
+  </data>
+  <data name="RunWithCoverage" xml:space="preserve">
+    <value>Run with Coverage</value>
+    <comment>A test's menu item: the tests chosen run, what code they cover recorded.</comment>
+  </data>
+  <data name="NewTestSession" xml:space="preserve">
+    <value>New Session</value>
+    <comment>A test's menu item: a session of the tests chosen, in a tab of its own.</comment>
+  </data>
+  <data name="AppendToSession" xml:space="preserve">
+    <value>Append to Session</value>
+    <comment>A test's menu item: the tests chosen added to the session shown.</comment>
+  </data>
+  <data name="RemoveFromSession" xml:space="preserve">
+    <value>Remove from {session}</value>
+    <comment>A test's menu item: the tests chosen taken out of the session shown, {session} its name.</comment>
+  </data>
+  <data name="RemoveFromSessionNone" xml:space="preserve">
+    <value>Remove from Session</value>
+    <comment>A test's menu item, greyed while no session is shown: the tests chosen taken out of the session shown.</comment>
+  </data>
+  <data name="FilterTests" xml:space="preserve">
+    <value>Filter tests</value>
+    <comment>The accessible name of the Tests window's search.</comment>
+  </data>
+  <data name="StopTests" xml:space="preserve">
+    <value>Stop</value>
+    <comment>The tip of the Tests window's button stopping the tests running.</comment>
+  </data>
+  <data name="RunSelectedTests" xml:space="preserve">
+    <value>Run Selected Tests</value>
+    <comment>The tip of the Tests window's button running the tests chosen.</comment>
+  </data>
+  <data name="DebugSelectedTests" xml:space="preserve">
+    <value>Debug Selected Tests</value>
+    <comment>The tip of the Tests window's button running the tests chosen under the debugger.</comment>
+  </data>
+  <data name="RunCurrentSession" xml:space="preserve">
+    <value>Run Current Session</value>
+    <comment>The tip of the Tests window's button running the tests of the session shown.</comment>
+  </data>
+  <data name="CloseTestSession" xml:space="preserve">
+    <value>Close Session</value>
+    <comment>The tip of the close button on a test session's tab.</comment>
+  </data>
+  <data name="MoreFailed" xml:space="preserve">
+    <value>…and {count, plural, one {# more failed} other {# more failed}}</value>
+    <comment>The end of a group's failures in the Tests window's details, where it shows only the first: how many more failed.</comment>
+  </data>
+  <data name="TestTitle" xml:space="preserve">
+    <value>{test}, {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</value>
+    <comment>The title of a test's result read as text: the test and its outcome.</comment>
+  </data>
+  <data name="TestOutcome" xml:space="preserve">
+    <value>{test}: {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</value>
+    <comment>The first line of a test's result read as text: the test and its outcome.</comment>
+  </data>
+  <data name="TestsCounted" xml:space="preserve">
+    <value>{count, plural, one {# test} other {# tests}}</value>
+    <comment>How many tests a group or class of the Tests window holds, as the tree shows them.</comment>
+  </data>
+  <data name="EarlierRun" xml:space="preserve">
+    <value>earlier run, {when}</value>
+    <comment>After a test's mark, where its result is an earlier session's run: when that run began.</comment>
+  </data>
+  <data name="EarlierRunChanged" xml:space="preserve">
+    <value>earlier run, {when}; code changed</value>
+    <comment>After a test's mark, where its result is an earlier session's run and its code changed since: when that run began.</comment>
+  </data>
+  <data name="CodeChanged" xml:space="preserve">
+    <value>code changed</value>
+    <comment>After a test's mark, where its code changed since its result.</comment>
+  </data>
 </root>

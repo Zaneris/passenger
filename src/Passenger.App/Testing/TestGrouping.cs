@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Passenger.App.State;
+using Passenger.Core;
 
 namespace Passenger.App.Testing;
 
@@ -26,15 +27,15 @@ public static class TestGroupings
     public static readonly IReadOnlyList<TestGroupLevel> Default = [TestGroupLevel.Project, TestGroupLevel.Namespace];
 
     /// <summary>The predefined groupings.</summary>
-    public static readonly IReadOnlyList<(string Name, IReadOnlyList<TestGroupLevel> Levels)> Predefined =
+    public static readonly IReadOnlyList<(Words Name, IReadOnlyList<TestGroupLevel> Levels)> Predefined =
     [
-        ("Test Hierarchy", []),
-        ("Project Structure", [TestGroupLevel.Project, TestGroupLevel.FileSystem]),
-        ("Projects", [TestGroupLevel.Project]),
-        ("Namespaces", [TestGroupLevel.Namespace]),
-        ("Projects and Namespaces", Default),
-        ("Categories", [TestGroupLevel.Category]),
-        ("Project and Categories", [TestGroupLevel.Project, TestGroupLevel.Category]),
+        (TestingWords.GroupingHierarchy, []),
+        (TestingWords.GroupingStructure, [TestGroupLevel.Project, TestGroupLevel.FileSystem]),
+        (TestingWords.GroupingProjects, [TestGroupLevel.Project]),
+        (TestingWords.GroupingNamespaces, [TestGroupLevel.Namespace]),
+        (TestingWords.GroupingProjectsNamespaces, Default),
+        (TestingWords.GroupingCategories, [TestGroupLevel.Category]),
+        (TestingWords.GroupingProjectCategories, [TestGroupLevel.Project, TestGroupLevel.Category]),
     ];
 
     /// <summary>The grades of a test's time: the most each takes, and its group's name.</summary>
@@ -47,11 +48,15 @@ public static class TestGroupings
         (TimeSpan.MaxValue, "Slowest (>30 sec)"),
     ];
 
-    public static string Title(TestGroupLevel level) => level switch
+    /// <summary>A level as the Group By menu names it.</summary>
+    public static Words Title(TestGroupLevel level) => level switch
     {
-        TestGroupLevel.TargetFramework => "Target Framework",
-        TestGroupLevel.FileSystem => "File System",
-        _ => level.ToString(),
+        TestGroupLevel.TargetFramework => TestingWords.LevelTargetFramework,
+        TestGroupLevel.Project => TestingWords.LevelProject,
+        TestGroupLevel.FileSystem => TestingWords.LevelFileSystem,
+        TestGroupLevel.Namespace => TestingWords.LevelNamespace,
+        TestGroupLevel.Category => TestingWords.LevelCategory,
+        _ => TestingWords.LevelDuration,
     };
 
     /// <summary>The levels as a tree nests them, each once, those this build does not have left out.</summary>

@@ -32,13 +32,13 @@ public sealed class TestsView : DockPanel
 
     /// <summary>The outcome filters after All: the outcome, the name for its tests, and its mark as the tree draws
     /// it.</summary>
-    private static readonly (TestState State, string Name, string Icon, string Brush)[] Filters =
+    private static readonly (TestState State, Words Name, string Icon, string Brush)[] Filters =
     [
-        (TestState.Passed, "Passed Tests", IconKeys.TestPassed, TokenKeys.Test_Passed),
-        (TestState.Failed, "Failed Tests", IconKeys.TestFailed, TokenKeys.Test_Failed),
-        (TestState.Skipped, "Ignored Tests", IconKeys.TestSkipped, TokenKeys.Test_Skipped),
-        (TestState.NotRun, "Tests Not Run", IconKeys.TestNotRun, TokenKeys.Test_NotRun),
-        (TestState.Running, "Running Tests", IconKeys.TestRunning, TokenKeys.Test_Running),
+        (TestState.Passed, ToolWindowWords.PassedTests, IconKeys.TestPassed, TokenKeys.Test_Passed),
+        (TestState.Failed, ToolWindowWords.FailedTests, IconKeys.TestFailed, TokenKeys.Test_Failed),
+        (TestState.Skipped, ToolWindowWords.IgnoredTests, IconKeys.TestSkipped, TokenKeys.Test_Skipped),
+        (TestState.NotRun, ToolWindowWords.TestsNotRun, IconKeys.TestNotRun, TokenKeys.Test_NotRun),
+        (TestState.Running, ToolWindowWords.RunningTests, IconKeys.TestRunning, TokenKeys.Test_Running),
     ];
 
     /// <summary>The key of the tab of every test, beside the sessions' tabs.</summary>
@@ -104,14 +104,14 @@ public sealed class TestsView : DockPanel
         });
         ListMenus.Attach(tree, () => tree.SelectedItem is not TestNode chosen ? [] :
         [
-            ListMenus.Keyed("Run", AppActions.RunTests, () => RunRequested?.Invoke(this, false)),
-            ListMenus.Keyed("Debug", AppActions.DebugTests, () => RunRequested?.Invoke(this, true)),
-            ListMenus.Keyed("Run Until Failure", AppActions.RunTestsUntilFailure, () => UntilFailureRequested?.Invoke(this, EventArgs.Empty)),
-            ListMenus.Keyed("Run with Coverage", AppActions.CoverTests, () => Request(AppActions.CoverTests)),
+            ListMenus.Keyed(ToolWindowWords.RunTestsItem, AppActions.RunTests, () => RunRequested?.Invoke(this, false)),
+            ListMenus.Keyed(ToolWindowWords.DebugTestsItem, AppActions.DebugTests, () => RunRequested?.Invoke(this, true)),
+            ListMenus.Keyed(ToolWindowWords.RunUntilFailure, AppActions.RunTestsUntilFailure, () => UntilFailureRequested?.Invoke(this, EventArgs.Empty)),
+            ListMenus.Keyed(ToolWindowWords.RunWithCoverage, AppActions.CoverTests, () => Request(AppActions.CoverTests)),
             new Separator(),
-            ListMenus.Keyed("New Session", AppActions.NewTestSession, () => Request(AppActions.NewTestSession)),
-            ListMenus.Keyed("Append to Session", AppActions.AppendToTestSession, () => Request(AppActions.AppendToTestSession)),
-            ListMenus.Remove(model.Shown is { } session ? $"Remove from {session.Name}" : "Remove from Session", TakeOutChosen,
+            ListMenus.Keyed(ToolWindowWords.NewTestSession, AppActions.NewTestSession, () => Request(AppActions.NewTestSession)),
+            ListMenus.Keyed(ToolWindowWords.AppendToSession, AppActions.AppendToTestSession, () => Request(AppActions.AppendToTestSession)),
+            ListMenus.Remove(model.Shown is { } session ? ToolWindowWords.RemoveFromSession(session.Name) : ToolWindowWords.RemoveFromSessionNone, TakeOutChosen,
                 model.Shown is null ? Refusals.NoSessionShown : null),
             new Separator(),
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen), chosen.Path is null ? Refusals.TestUnplaced : null),
@@ -145,11 +145,11 @@ public sealed class TestsView : DockPanel
         PaneSplit split = new(new Panel { Children = { tree, placeholder } }, result, "2*,1,3*", "3*,1,2*");
 
         // Above the tree: what changes it, then a filter for each outcome; the search on the right.
-        search = SearchBox.Finding("Filter tests");
+        search = SearchBox.Finding(ToolWindowWords.FilterTests);
         TypedText.Hear(search, () => model.SearchFor(search.Text ?? string.Empty));
         search.KeyDown += OnSearchKey;
-        groupBy = ToolButtons.Of(IconKeys.GroupBy, "Group By", ShowGroupBy);
-        all = Filter(IconKeys.TestAll, TokenKeys.Icon, "All Tests", out allCount);
+        groupBy = ToolButtons.Of(IconKeys.GroupBy, ToolWindowWords.GroupBy, ShowGroupBy);
+        all = Filter(IconKeys.TestAll, TokenKeys.Icon, ToolWindowWords.AllTests, out allCount);
         all.Click += (_, _) =>
         {
             model.ShowOutcomes([]);
@@ -166,7 +166,7 @@ public sealed class TestsView : DockPanel
                 all,
             },
         };
-        foreach ((TestState state, string name, string icon, string brush) in Filters)
+        foreach ((TestState state, Words name, string icon, string brush) in Filters)
         {
             ToggleButton button = Filter(icon, brush, name, out TextBlock count);
             button.Click += (_, _) => Choose(state);
@@ -178,17 +178,17 @@ public sealed class TestsView : DockPanel
         Border topBar = ToolBars.Top(bar);
         ShowFilters();
         ShowPlaceholder();
-        stop = ToolButtons.Of(AppActions.StopTests, IconKeys.Stop, "Stop", Request);
+        stop = ToolButtons.Of(AppActions.StopTests, IconKeys.Stop, ToolWindowWords.StopTests, Request);
         stop.IsEnabled = false;
         Border leftBar = ToolBars.Side(
-            ToolButtons.Of(AppActions.RunAllTests, IconKeys.Run, "Run All Tests", Request),
-            ToolButtons.Of(AppActions.RunTests, IconKeys.RunOutline, "Run Selected Tests", Request),
-            ToolButtons.Of(AppActions.DebugTests, IconKeys.Debug, "Debug Selected Tests", Request),
-            ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, "Run All Tests with Coverage", Request),
-            ToolButtons.Of(AppActions.RerunFailedTests, IconKeys.Rerun, "Rerun Failed Tests", Request),
+            ToolButtons.Of(AppActions.RunAllTests, IconKeys.Run, ActionTitles.RunAllTests, Request),
+            ToolButtons.Of(AppActions.RunTests, IconKeys.RunOutline, ToolWindowWords.RunSelectedTests, Request),
+            ToolButtons.Of(AppActions.DebugTests, IconKeys.Debug, ToolWindowWords.DebugSelectedTests, Request),
+            ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
+            ToolButtons.Of(AppActions.RerunFailedTests, IconKeys.Rerun, ActionTitles.RerunFailedTests, Request),
             stop);
         sessionTabs.Chosen += (_, key) => model.ShowSession(key as TestSession);
-        Button runSession = ToolButtons.Of(AppActions.RunTestSession, IconKeys.Run, "Run Current Session", Request);
+        Button runSession = ToolButtons.Of(AppActions.RunTestSession, IconKeys.Run, ToolWindowWords.RunCurrentSession, Request);
         DockPanel.SetDock(runSession, Dock.Right);
         sessionBar = ToolBars.Top(new DockPanel
         {
@@ -212,10 +212,10 @@ public sealed class TestsView : DockPanel
         {
             drawnSessions = sessions;
             sessionTabs.Clear();
-            sessionTabs.Add(AllTests, "All Tests");
+            sessionTabs.Add(AllTests, ToolWindowWords.AllTests);
             foreach (TestSession session in Model.Sessions)
             {
-                sessionTabs.Add(session, session.Name, () => Model.CloseSession(session), "Close Session");
+                sessionTabs.Add(session, Words.Verbatim(session.Name), () => Model.CloseSession(session), ToolWindowWords.CloseTestSession);
             }
         }
         sessionTabs.Choice = (object?)Model.Shown ?? AllTests;
@@ -342,14 +342,14 @@ public sealed class TestsView : DockPanel
         if (failed.Count > GroupDetailsLimit)
         {
             int more = failing.Count() - GroupDetailsLimit;
-            shown += $"\n\n…and {Numbers.Said(more)} more failed";
+            shown += $"\n\n{ToolWindowWords.MoreFailed(more).Shown}";
         }
         Show(shown);
     }
 
     /// <summary>The chosen row's result as plain text (Read as Text), named by the row and its outcome: the outcome, then the
     /// details shown; null with no row chosen.</summary>
-    public (string Title, string Text)? ChosenAsText()
+    public (Words Title, string Text)? ChosenAsText()
     {
         if (tree.SelectedItem is not TestNode node)
         {
@@ -362,10 +362,11 @@ public sealed class TestsView : DockPanel
             TestState.Failed => "failed",
             TestState.Skipped => "skipped",
             TestState.Running => "running",
-            _ => "not run",
+            _ => "notRun",
         };
         string details = detailsText.Snapshot.ToString();
-        return ($"{node.Name}, {outcome}", details.Length == 0 ? $"{node.Name}: {outcome}" : $"{node.Name}: {outcome}\n\n{details}");
+        string first = ToolWindowWords.TestOutcome(Words.Verbatim(node.Name), outcome).Shown;
+        return (ToolWindowWords.TestTitle(Words.Verbatim(node.Name), outcome), details.Length == 0 ? first : $"{first}\n\n{details}");
     }
 
     /// <summary>The details' text, written only when it changed, from its top.</summary>
@@ -421,9 +422,9 @@ public sealed class TestsView : DockPanel
 
     /// <summary>An outcome's filter: its mark and how many tests have it. A click with Ctrl, ⌘ or Shift held adds it to
     /// those chosen.</summary>
-    private ToggleButton Filter(string icon, string brush, string name, out TextBlock count)
+    private ToggleButton Filter(string icon, string brush, Words name, out TextBlock count)
     {
-        ToggleButton button = ToolButtons.Counted(icon, brush, $"Filter {name}\nHold {KeyWords.Held(Keystroke.Command)} to select multiple filters", out count);
+        ToggleButton button = ToolButtons.Counted(icon, brush, ToolWindowWords.FilterTip(name, Words.Verbatim(KeyWords.Held(Keystroke.Command))), out count);
         button.AddHandler(PointerPressedEvent, (_, e) => adding = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta | KeyModifiers.Shift)) != 0,
             RoutingStrategies.Tunnel, handledEventsToo: true);
         return button;
@@ -502,7 +503,7 @@ public sealed class TestsView : DockPanel
     private void ShowGroupBy()
     {
         List<Control> items = [];
-        foreach ((string name, IReadOnlyList<TestGroupLevel> levels) in TestGroupings.Predefined)
+        foreach ((Words name, IReadOnlyList<TestGroupLevel> levels) in TestGroupings.Predefined)
         {
             items.Add(MenuChoice.Of(name, levels.SequenceEqual(Model.Grouping), () => Model.Group(levels)));
         }
@@ -654,7 +655,7 @@ public sealed class TestsView : DockPanel
 
         /// <summary>A group's or class's tests, as many as the tree shows under it; a test's row has none.</summary>
         private void ShowCount(TestNode node) =>
-            count.Text = node.Kind is TestNodeKind.Method or TestNodeKind.Row ? string.Empty : Plural.Of(node.ShownTests, "test");
+            ShownWords.Set(count, TextBlock.TextProperty, node.Kind is TestNodeKind.Method or TestNodeKind.Row ? null : ToolWindowWords.TestsCounted(node.ShownTests));
 
         /// <summary>A test's mark, a grey ring not run, a blue dot running, a green tick passed, a red cross failed, a grey
         /// dash skipped, how long it took once it ran, and when, where that was an earlier session's run, and whether its
@@ -674,15 +675,15 @@ public sealed class TestsView : DockPanel
             state.ForegroundKey = brush;
             state.Width = state.Height = size;
             state.Margin = new Thickness((StateColumn - size) / 2, 0, ((StateColumn - size) / 2) + Gaps.Small, 0);
-            duration.Text = node.State is TestState.Passed or TestState.Failed && node.Duration > TimeSpan.Zero ? Durations.Said(node.Duration) : string.Empty;
-            earlier.Text = node.Kind is not (TestNodeKind.Method or TestNodeKind.Row) ? string.Empty
-                : node.EarlierRun is { } ran ? $"earlier run, {Earlier(ran)}{(node.CodeChanged ? "; code changed" : string.Empty)}"
-                : node.CodeChanged && node.State is not (TestState.NotRun or TestState.Running) ? "code changed"
-                : string.Empty;
+            ShownWords.Set(duration, TextBlock.TextProperty, node.State is TestState.Passed or TestState.Failed && node.Duration > TimeSpan.Zero ? Durations.Words(node.Duration) : null);
+            ShownWords.Set(earlier, TextBlock.TextProperty, node.Kind is not (TestNodeKind.Method or TestNodeKind.Row) ? null
+                : node.EarlierRun is { } ran ? node.CodeChanged ? ToolWindowWords.EarlierRunChanged(Earlier(ran)) : ToolWindowWords.EarlierRun(Earlier(ran))
+                : node.CodeChanged && node.State is not (TestState.NotRun or TestState.Running) ? ToolWindowWords.CodeChanged
+                : null);
         }
 
         /// <summary>When an earlier session's run began, as short as a row can say it: today's by its time alone.</summary>
-        private static string Earlier(DateTimeOffset ran) =>
-            ran.ToLocalTime().Date == DateTime.Today ? ran.ToLocalTime().ToString("t", System.Globalization.CultureInfo.CurrentCulture) : GitLogView.When(ran).Shown;
+        private static Words Earlier(DateTimeOffset ran) =>
+            ran.ToLocalTime().Date == DateTime.Today ? Words.Verbatim(ran.ToLocalTime().ToString("t", System.Globalization.CultureInfo.CurrentCulture)) : GitLogView.When(ran);
     }
 }
