@@ -496,5 +496,20 @@ public sealed class SqlTextTests
         Assert.Equal(["products", "orders", "reviews", "orders", "products", null],
             new (DiagramBox? From, int Across, int Down)[] { (null, 1, 0), (Box("products"), 1, 0), (Box("orders"), 0, 1), (Box("reviews"), 0, -1), (Box("orders"), -1, 0), (Box("products"), -1, 0) }
                 .Select(arrow => DiagramLayout.Toward(three, arrow.From, arrow.Across, arrow.Down)?.Table.Name));
+        // Copied as Mermaid, each table an entity, each key a line from the table it refers to, what Mermaid cannot read said as written.
+        Assert.Equal("""
+            erDiagram
+                e0["orders"] {
+                    integer id PK
+                    integer product_id FK
+                }
+                e1["products"] {
+                    integer id PK
+                    varchar(40) name "not null"
+                    numeric(6_2) price "numeric(6,2)"
+                }
+                e1 |o--o{ e0 : "orders_product"
+
+            """.ReplaceLineEndings("\n"), DiagramLayout.MermaidOf(new SchemaShape(DatabaseKind.Postgres, "public", [orders, products], [])));
     }
 }

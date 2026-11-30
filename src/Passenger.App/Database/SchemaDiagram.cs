@@ -20,14 +20,17 @@ public sealed class SchemaDiagramTab : IDatabaseTab
     private readonly Action<TableShape> open;
     private readonly Func<IReadOnlyDictionary<string, (double X, double Y)>> places;
     private readonly Action<IReadOnlyDictionary<string, (double X, double Y)>> keep;
+    private readonly Action<string> request;
 
     /// <param name="read">Reads the schema again, null where it failed or was stopped.</param>
     /// <param name="open">Opens a table's rows.</param>
     /// <param name="places">The places the person left its boxes at, kept for the schema.</param>
     /// <param name="keep">Keeps where the person left its boxes.</param>
+    /// <param name="request">Asks for one of the window's actions, as its bar's buttons do.</param>
     public SchemaDiagramTab(DatabaseSource connection, string database, SchemaShape schema, Func<Task<SchemaShape?>> read, Action<TableShape> open,
-        Func<IReadOnlyDictionary<string, (double X, double Y)>> places, Action<IReadOnlyDictionary<string, (double X, double Y)>> keep)
+        Func<IReadOnlyDictionary<string, (double X, double Y)>> places, Action<IReadOnlyDictionary<string, (double X, double Y)>> keep, Action<string> request)
     {
+        this.request = request;
         this.connection = connection;
         this.read = read;
         this.open = open;
@@ -76,6 +79,7 @@ public sealed class SchemaDiagramTab : IDatabaseTab
                     canvas.LayOutAgain();
                     keep(canvas.Places);
                 }), "DatabaseDiagramLayOut"),
+                ToolButtons.Of(AppActions.DatabaseDiagramMermaid, IconKeys.Copy, ActionTitles.DatabaseDiagramMermaid, request),
             },
         }));
         view.Children.Add(canvas);

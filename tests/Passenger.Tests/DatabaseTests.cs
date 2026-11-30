@@ -329,7 +329,7 @@ public sealed class DatabaseTests
                 Passenger.App.Mcp.DatabaseTableInfo ordered = Assert.IsType<Passenger.App.Mcp.DatabaseTableInfo>(Ui.Await(tools.Database(connection: "Shop", table: "Orders"), "an agent's read of Orders"));
                 Assert.StartsWith("CREATE TRIGGER Noted AFTER INSERT ON Orders", Assert.Single(ordered.Triggers).Definition, StringComparison.Ordinal);
             });
-            Flow.Step("the schema diagram chooses a table by the arrows, the nearest that way, and opens it on Enter", () =>
+            Flow.Step("the schema diagram chooses a table by the arrows, the nearest that way, copies as Mermaid and opens a table on Enter", () =>
             {
                 Passenger.App.Workspace.OpenDocument console = window.EditorArea.Active!;
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
@@ -345,6 +345,12 @@ public sealed class DatabaseTests
                     chosen.Add(canvas.Chosen);
                 }
                 Assert.Equal(["Products", "Orders", "Orders", "Products"], chosen);
+                // Copied as Mermaid, as Aspire's graph is: a table an entity, a foreign key a line from the table it refers to.
+                Ui.Click(window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DatabaseDiagramMermaid));
+                string mermaid = window.Copied.FirstOrDefault().Text ?? string.Empty;
+                Assert.True(mermaid.StartsWith("erDiagram\n", StringComparison.Ordinal) && mermaid.Contains("[\"Products\"] {", StringComparison.Ordinal)
+                    && System.Text.RegularExpressions.Regex.IsMatch(mermaid, "\n    e[01] \\|o--o\\{ e[01] : "), $"The diagram copied as Mermaid: {mermaid}");
+                canvas.Focus();
                 Ui.Press(window, "RIGHT");
                 Ui.Press(window, "ENTER");
                 Ui.WaitFor(() => Data(window) is { Reading: false, Table.Name: "Orders" }, () => window.Database.Said.English);

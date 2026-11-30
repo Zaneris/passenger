@@ -123,6 +123,19 @@ public partial class MainWindow
         Add(AppActions.DatabaseScriptDrop, ActionTitles.DatabaseScriptDrop, () => ScriptIntoConsoleAsync(DdlScript.Drop), WhyNotObject, menu: new MenuPlace("Tools/Database", 4, 3));
         Add(AppActions.DatabaseDiagram, ActionTitles.DatabaseDiagram, ShowDiagramAsync, WhyNotSchema, menu: new MenuPlace("Tools/Database", 6, 0));
         Add(AppActions.DatabaseCompare, ActionTitles.DatabaseCompare, CompareSchemasAsync, WhyNotSchema, menu: new MenuPlace("Tools/Database", 6, 1));
+        // The diagram as drawn, for a document: Mermaid's entity-relationship diagram, which renders where Markdown does.
+        actions!.Add(new IdeAction(AppActions.DatabaseDiagramMermaid, ActionTitles.DatabaseDiagramMermaid, ActionGroups.Database, _ =>
+        {
+            if (Editors.Active?.DatabaseTab is SchemaDiagramTab diagram)
+            {
+                IdeErrors.Observe(CopyAsync(DiagramLayout.MermaidOf(diagram.Schema), DatabaseWords.CopiedDiagram(diagram.Schema.Tables.Count)));
+            }
+        })
+        {
+            WhyNot = _ => Editors.Active?.DatabaseTab is SchemaDiagramTab ? null : Refusals.NoSchemaDiagram,
+            Menus = [new MenuPlace("Tools/Database", 6, 2)],
+            Words = ["Export Schema Diagram as Mermaid", "erDiagram", "ER diagram"],
+        });
         actions!.Add(new IdeAction(AppActions.DatabaseRun, ActionTitles.DatabaseRun, ActionGroups.Database, _ => IdeErrors.Observe(RunSqlAsync()))
         {
             WhyNot = _ => Editors.Active is not { Language: var language } || !SqlConsole.Speaks(language) ? Refusals.NoSqlFile
@@ -691,7 +704,7 @@ public partial class MainWindow
         }
         string key = DatabaseController.DiagramKey(source, within, shape.Schema);
         SchemaDiagramTab tab = new(source, within, shape, read, table => IdeErrors.Observe(OpenTableAsync(source, within, new DatabaseTable(shape.Schema, table.Name))),
-            () => controller.DiagramPlaces(key), places => controller.KeepDiagramPlaces(key, places));
+            () => controller.DiagramPlaces(key), places => controller.KeepDiagramPlaces(key, places), action => Request(action));
         Editors.Activate(tab.Document);
     }
 

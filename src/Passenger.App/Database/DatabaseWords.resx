@@ -548,6 +548,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Signed in to Microsoft Entra ID as {account}</value>
     <comment>What Sign In came to for Microsoft Entra ID.</comment>
   </data>
+  <data name="CopiedDiagram" xml:space="preserve">
+    <value>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</value>
+    <comment>The status bar once Copy Schema Diagram as Mermaid put the diagram shown on the clipboard, and how many tables it draws.</comment>
+  </data>
   <data name="CopyCode" xml:space="preserve">
     <value>Copy Code</value>
     <comment>A link beside the code a sign-in's page in the browser asks for, which puts the code on the clipboard.</comment>

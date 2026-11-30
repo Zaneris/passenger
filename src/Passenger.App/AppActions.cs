@@ -271,6 +271,8 @@ public static class AppActions
     // A schema's tables drawn as a diagram, and two schemas compared into a script: no key of Rider's for either.
     public const string DatabaseDiagram = "app.database.diagram";
     public const string DatabaseCompare = "app.database.compare";
+    // The diagram shown copied as Mermaid's text, as Aspire's graph is: no key of Rider's.
+    public const string DatabaseDiagramMermaid = "app.database.diagramMermaid";
     public const string CopyAsCsv = "app.table.copyAsCsv";
     public const string CopyAsTsv = "app.table.copyAsTsv";
     public const string CopyAsJson = "app.table.copyAsJson";
