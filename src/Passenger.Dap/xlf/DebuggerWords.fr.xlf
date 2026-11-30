@@ -2048,6 +2048,11 @@
         <target state="translated" state-qualifier="leveraged-mt">une méthode</target>
         <note>A recorded call whose method the debugger could not read, as a moment of step back debugging names it.</note>
       </trans-unit>
+      <trans-unit id="ExpressionNotEvaluated">
+        <source>The expression could not be evaluated</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’expression n’a pas pu être évaluée</target>
+        <note>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

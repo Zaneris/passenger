@@ -232,6 +232,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Un sous-module Git : un dépôt à part entière, que celui-ci enregistre à un commit. Mettre à jour les sous-modules extrait chacun à ce commit.</target>
         <note>A submodule folder's tip in the Explorer.</note>
       </trans-unit>
+      <trans-unit id="NothingChosen">
+        <source>Nothing is chosen in the Explorer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien n’est sélectionné dans l’Explorateur</target>
+        <note>Why an Explorer action is greyed: no row of the Explorer is chosen.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

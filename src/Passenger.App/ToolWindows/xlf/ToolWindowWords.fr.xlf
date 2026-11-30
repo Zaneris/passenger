@@ -800,6 +800,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{state, select, on {Enregistrement en cours} other {Aucun enregistrement en cours}} : {what}. Chacun a suspendu le programme {held} en moyenne.</target>
         <note>What the Timeline tab says over its moments: whether calls are recorded now, what it keeps, and how long each held the program.</note>
       </trans-unit>
+      <trans-unit id="TimelineFiltered">
+        <source>{said} The filter shows {shown, number, integer} of {all, number, integer}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} Le filtre en affiche {shown, number, integer} sur {all, number, integer}.</target>
+        <note>What the Timeline tab says over its moments while its filter has words: what it says of them all, then how many of them the filter shows.</note>
+      </trans-unit>
       <trans-unit id="AddressPrompt">
         <source>Enter a hexadecimal address or an address expression</source>
         <target state="translated" state-qualifier="leveraged-mt">Saisissez une adresse hexadécimale ou une expression d’adresse</target>

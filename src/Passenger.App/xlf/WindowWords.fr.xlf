@@ -2591,6 +2591,16 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">Récursivement</target>
         <note>A search option's toggle: a directory's subdirectories searched too, its tip with its key.</note>
       </trans-unit>
+      <trans-unit id="SearchHoldsNothing">
+        <source>Nothing holds “{typed}”</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien ne contient « {typed} »</target>
+        <note>What a drop-down's or menu's search says over its list where no item holds what is typed ({typed}, as typed).</note>
+      </trans-unit>
+      <trans-unit id="SearchMatches">
+        <source>“{typed}”: {count, plural, one {# match} other {# matches}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">« {typed} » : {count, plural, one {# correspondance} many {# de correspondances} other {# correspondances}}</target>
+        <note>What a drop-down's or menu's search says over its list: what is typed ({typed}) and how many items hold it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
