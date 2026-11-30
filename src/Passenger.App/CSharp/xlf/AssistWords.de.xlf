@@ -334,7 +334,7 @@
       </trans-unit>
       <trans-unit id="MethodNameEmpty">
         <source>Method name cannot be empty</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Der Methodenname darf nicht leer sein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Methodenname darf nicht leer sein</target>
         <note>Why Change Signature cannot go on: the name field of a GDScript function is empty.</note>
       </trans-unit>
       <trans-unit id="NotMethodName">
@@ -354,7 +354,7 @@
       </trans-unit>
       <trans-unit id="ParameterNameEmpty">
         <source>Parameter name cannot be empty</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Der Parametername darf nicht leer sein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Parametername darf nicht leer sein</target>
         <note>Why Change Signature cannot go on: a GDScript parameter's name is empty.</note>
       </trans-unit>
       <trans-unit id="ParameterNameInvalid">
@@ -3006,7 +3006,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="CompletionKindColour">
         <source>color</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Farbe</target>
+        <target state="translated" state-qualifier="leveraged-mt">Farbe</target>
         <note>What a completion item is, as a screen reader is told it after the item's name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindFile">
@@ -3426,7 +3426,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="GherkinScenario">
         <source>A scenario: an example of the feature''s behavior</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Ein Szenario: ein Beispiel für das Verhalten des Features</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Szenario: ein Beispiel für das Verhalten des Features</target>
         <note>What completion says beside Gherkin's Scenario keyword.</note>
       </trans-unit>
       <trans-unit id="GherkinOutline">
