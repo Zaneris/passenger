@@ -272,7 +272,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// Microsoft's, for .NET's own, and NuGet.org's at first.</summary>
     public string SymbolServerAddresses { get; init; } = "https://msdl.microsoft.com/download/symbols; https://symbols.nuget.org/download/symbols";
 
-    /// <summary>The symbol servers every request for a library's symbols asks, in turn: none unless the person allows them,
+    /// <summary>The symbol servers every request for a library's symbols asks, in turn: none while the person has them off,
     /// else those <see cref="Passenger.Core.SymbolKey.Variable"/> names in place of those listed (a stand-in's, or none),
     /// else those listed.</summary>
     public IReadOnlyList<string> SymbolServersInForce() =>
