@@ -4,167 +4,167 @@
     <body>
       <trans-unit id="SavesOnlyShown">
         <source>Vim mode saves the file shown: :{command} {argument} is not done</source>
-        <target state="new">Vim mode saves the file shown: :{command} {argument} is not done</target>
+        <target state="translated" state-qualifier="leveraged-mt">O modo Vim salva o arquivo exibido: :{command} {argument} não é executado</target>
         <note>Vim mode's answer to :w given a file name, which it does not take; {command} the command as typed (w, update), {argument} what followed it.</note>
       </trans-unit>
       <trans-unit id="EditNeedsName">
         <source>:e opens a file named after it; :e alone is not done</source>
-        <target state="new">:e opens a file named after it; :e alone is not done</target>
+        <target state="translated" state-qualifier="leveraged-mt">:e abre um arquivo cujo nome vem depois dele; :e sozinho não é executado</target>
         <note>Vim mode's answer to :e with no file named.</note>
       </trans-unit>
       <trans-unit id="ActionNeedsName">
         <source>:action runs one of the IDE's actions, named after it by its id or title</source>
-        <target state="new">:action runs one of the IDE's actions, named after it by its id or title</target>
+        <target state="translated" state-qualifier="leveraged-mt">:action executa uma das ações do IDE, nomeada depois dele pelo id ou pelo título</target>
         <note>Vim mode's answer to :action with no action named.</note>
       </trans-unit>
       <trans-unit id="NotDone">
         <source>Vim mode does not do :{command}</source>
-        <target state="new">Vim mode does not do :{command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">O modo Vim não executa :{command}</target>
         <note>Vim mode's answer to an ex command it does not have; {command} the command line as typed after the colon.</note>
       </trans-unit>
       <trans-unit id="NoConfirmFlag">
         <source>:s's c flag (asking at each match) is not done; Find and Replace asks match by match</source>
-        <target state="new">:s's c flag (asking at each match) is not done; Find and Replace asks match by match</target>
+        <target state="translated" state-qualifier="leveraged-mt">O sinalizador c do :s (perguntar a cada correspondência) não é executado; Localizar e Substituir pergunta uma a uma</target>
         <note>Vim mode's answer to :s with the c flag, which it does not take.</note>
       </trans-unit>
       <trans-unit id="PatternUnread">
         <source>The pattern can't be read</source>
-        <target state="new">The pattern can't be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">Não é possível ler o padrão</target>
         <note>Vim mode's answer to a search whose pattern it could not read, where nothing more is known.</note>
       </trans-unit>
       <trans-unit id="GlobalTakes">
         <source>Vim mode's :g does d, s and normal; :g/.../{command} is not done</source>
-        <target state="new">Vim mode's :g does d, s and normal; :g/.../{command} is not done</target>
+        <target state="translated" state-qualifier="leveraged-mt">O :g do modo Vim executa d, s e normal; :g/.../{command} não é executado</target>
         <note>Vim mode's answer to :g running a command it does not take there; {command} the command as typed.</note>
       </trans-unit>
       <trans-unit id="OptionsAsBegun">
         <source>Vim mode's options are as they begin</source>
-        <target state="new">Vim mode's options are as they begin</target>
+        <target state="translated" state-qualifier="leveraged-mt">As opções do modo Vim estão nos valores iniciais</target>
         <note>Vim mode's answer to :set alone where no option differs from how it starts.</note>
       </trans-unit>
       <trans-unit id="OptionIsIndent">
         <source>{option} is the file's indent, which its .editorconfig sets, else its own lines</source>
-        <target state="new">{option} is the file's indent, which its .editorconfig sets, else its own lines</target>
+        <target state="translated" state-qualifier="leveraged-mt">{option} é o recuo do arquivo, definido pelo .editorconfig dele ou, se não houver, pelas próprias linhas</target>
         <note>Vim mode's answer to :set of an indent option (shiftwidth, tabstop, expandtab), which the file's own indentation decides; {option} the option as typed.</note>
       </trans-unit>
       <trans-unit id="OptionIsSetting">
         <source>{option} is Passenger's {setting} (Settings › Editor)</source>
-        <target state="new">{option} is Passenger's {setting} (Settings › Editor)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{option} é a configuração {setting} do Passenger (Configurações › Editor)</target>
         <note>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label.</note>
       </trans-unit>
       <trans-unit id="HighlightedBeforeStop">
         <source>Highlighted {matches, plural, one {# match} other {# matches}}, those found before it stopped: {stopped}</source>
-        <target state="new">Highlighted {matches, plural, one {# match} other {# matches}}, those found before it stopped: {stopped}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{matches, plural, one {# correspondência destacada, a encontrada antes de parar} many {# de correspondências destacadas, as encontradas antes de parar} other {# correspondências destacadas, as encontradas antes de parar}}: {stopped}</target>
         <note>What a Vim search's highlight says where its regex ran past its time limit: the matches found before; {stopped} says the regex stopped.</note>
       </trans-unit>
       <trans-unit id="SaidAndHighlighted">
         <source>{said}. {highlighted}</source>
-        <target state="new">{said}. {highlighted}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}. {highlighted}</target>
         <note>A Vim command's own answer followed by what its search's highlight says, as two sentences.</note>
       </trans-unit>
       <trans-unit id="MappingCommandUnread">
         <source>{command} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set</source>
-        <target state="new">{command} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} não é um comando que o arquivo de mapeamentos do modo Vim lê: ele lê map, noremap, unmap (n, v, x, o e i), let mapleader e set</target>
         <note>A problem of a line of the vimrc Passenger reads; {command} the line's command as written. The commands listed are Vim's own names.</note>
       </trans-unit>
       <trans-unit id="SetNamesOptions">
         <source>set names the options it sets</source>
-        <target state="new">set names the options it sets</target>
+        <target state="translated" state-qualifier="leveraged-mt">set nomeia as opções que define</target>
         <note>A problem of a vimrc line: set with no option.</note>
       </trans-unit>
       <trans-unit id="LetOnlyLeader">
         <source>let sets only mapleader here, not {name}</source>
-        <target state="new">let sets only mapleader here, not {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">let define aqui somente mapleader, não {name}</target>
         <note>A problem of a vimrc line: let of anything but mapleader; {name} what it names.</note>
       </trans-unit>
       <trans-unit id="LeaderOneKey">
         <source>mapleader is one key, not {value}</source>
-        <target state="new">mapleader is one key, not {value}</target>
+        <target state="translated" state-qualifier="leveraged-mt">mapleader é uma única tecla, não {value}</target>
         <note>A problem of a vimrc line: a mapleader of more than one key; {value} as written.</note>
       </trans-unit>
       <trans-unit id="ExprNotDone">
         <source>&lt;expr&gt; mappings are not done: what they press is fixed text here</source>
-        <target state="new">&lt;expr&gt; mappings are not done: what they press is fixed text here</target>
+        <target state="translated" state-qualifier="leveraged-mt">mapeamentos &lt;expr&gt; não são executados: o que eles pressionam é texto fixo aqui</target>
         <note>A problem of a vimrc line: a mapping marked &lt;expr&gt;, which Vim mode does not take.</note>
       </trans-unit>
       <trans-unit id="MappingNamesKeys">
         <source>a mapping names the keys it takes</source>
-        <target state="new">a mapping names the keys it takes</target>
+        <target state="translated" state-qualifier="leveraged-mt">um mapeamento nomeia as teclas que recebe</target>
         <note>A problem of a vimrc line: a mapping with no keys.</note>
       </trans-unit>
       <trans-unit id="NotMappedThere">
         <source>{keys} is not mapped there</source>
-        <target state="new">{keys} is not mapped there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{keys} não está mapeado nesse modo</target>
         <note>A problem of a vimrc line: an unmap of keys no mapping of that mode takes.</note>
       </trans-unit>
       <trans-unit id="MappedToNothing">
         <source>{keys} is mapped to nothing: &lt;Nop&gt; maps a key to do nothing</source>
-        <target state="new">{keys} is mapped to nothing: &lt;Nop&gt; maps a key to do nothing</target>
+        <target state="translated" state-qualifier="leveraged-mt">{keys} está mapeado para nada: &lt;Nop&gt; mapeia uma tecla para não fazer nada</target>
         <note>A problem of a vimrc line: a mapping with keys but nothing they press.</note>
       </trans-unit>
       <trans-unit id="NoPluginFunctions">
         <source>&lt;Plug&gt; and &lt;SID&gt; name a plugin's or script's functions, which Vim mode has none of</source>
-        <target state="new">&lt;Plug&gt; and &lt;SID&gt; name a plugin's or script's functions, which Vim mode has none of</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;Plug&gt; e &lt;SID&gt; nomeiam funções de um plug-in ou script, que o modo Vim não tem</target>
         <note>A problem of a vimrc line: a mapping to a plugin's or script's function.</note>
       </trans-unit>
       <trans-unit id="TopLevelZsZe">
         <source>\zs and \ze only at the pattern's top level</source>
-        <target state="new">\zs and \ze only at the pattern's top level</target>
+        <target state="translated" state-qualifier="leveraged-mt">\zs e \ze somente no nível superior do padrão</target>
         <note>Why a Vim pattern can't be searched for: \zs or \ze inside a group.</note>
       </trans-unit>
       <trans-unit id="PercentAtoms">
         <source>Vim's % atoms other than %( %^ %$ %d %x %u have no counterpart here</source>
-        <target state="new">Vim's % atoms other than %( %^ %$ %d %x %u have no counterpart here</target>
+        <target state="translated" state-qualifier="leveraged-mt">Os átomos % do Vim que não sejam %( %^ %$ %d %x %u não têm equivalente aqui</target>
         <note>Why a Vim pattern can't be searched for: a % atom the editor's search has nothing like.</note>
       </trans-unit>
       <trans-unit id="CountUnclosed">
         <source>a \'{' count never closed</source>
-        <target state="new">a \'{' count never closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">uma contagem \'{' nunca fechada</target>
         <note>Why a Vim pattern can't be searched for: a \{ count with no closing brace.</note>
       </trans-unit>
       <trans-unit id="BothBranches">
         <source>Vim's \&amp; (both branches) has no counterpart here</source>
-        <target state="new">Vim's \&amp; (both branches) has no counterpart here</target>
+        <target state="translated" state-qualifier="leveraged-mt">O \&amp; do Vim (ambos os ramos) não tem equivalente aqui</target>
         <note>Why a Vim pattern can't be searched for: \&amp;, which the editor's search has nothing like.</note>
       </trans-unit>
       <trans-unit id="Lookarounds">
         <source>Vim's \@ lookarounds have no counterpart here; \zs and \ze often do</source>
-        <target state="new">Vim's \@ lookarounds have no counterpart here; \zs and \ze often do</target>
+        <target state="translated" state-qualifier="leveraged-mt">Os lookarounds \@ do Vim não têm equivalente aqui; \zs e \ze muitas vezes servem</target>
         <note>Why a Vim pattern can't be searched for: a \@ lookaround.</note>
       </trans-unit>
       <trans-unit id="RowLineNumbers">
         <source>Show line numbers</source>
-        <target state="new">Show line numbers</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar números de linha</target>
         <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</note>
       </trans-unit>
       <trans-unit id="RowSoftWrap">
         <source>Soft-wrap these files</source>
-        <target state="new">Soft-wrap these files</target>
+        <target state="translated" state-qualifier="leveraged-mt">Quebra automática de linha nestes arquivos</target>
         <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's wrap option.</note>
       </trans-unit>
       <trans-unit id="RowWhitespaces">
         <source>Show whitespaces</source>
-        <target state="new">Show whitespaces</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar espaços em branco</target>
         <note>A row of Settings › Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</note>
       </trans-unit>
       <trans-unit id="CtrlRDoes">
         <source>Redo</source>
-        <target state="new">Redo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Refazer</target>
         <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</note>
       </trans-unit>
       <trans-unit id="CtrlVDoes">
         <source>Visual block mode</source>
-        <target state="new">Visual block mode</target>
+        <target state="translated" state-qualifier="leveraged-mt">Modo de bloco visual</target>
         <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</note>
       </trans-unit>
       <trans-unit id="CtrlODoes">
         <source>Back to the place before</source>
-        <target state="new">Back to the place before</target>
+        <target state="translated" state-qualifier="leveraged-mt">Voltar ao local anterior</target>
         <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</note>
       </trans-unit>
       <trans-unit id="CtrlIDoes">
         <source>On to the place after</source>
-        <target state="new">On to the place after</target>
+        <target state="translated" state-qualifier="leveraged-mt">Avançar para o local seguinte</target>
         <note>Settings › Typing › Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
       </trans-unit>
     </body>
