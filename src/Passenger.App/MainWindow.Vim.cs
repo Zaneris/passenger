@@ -58,7 +58,7 @@ public partial class MainWindow
     private void FollowVim(CodeEditor editor)
     {
         editor.VimAsked += (_, request) => OnVimAsked(editor, request);
-        editor.VimSaid += (_, said) => status.Say(said.Text.Shown, said.Error ? ProblemSeverity.Error : null);
+        editor.VimSaid += (_, said) => status.Say(said.Text, said.Error ? ProblemSeverity.Error : null);
         editor.VimJumped += (_, from) =>
         {
             if (editor == Editors.CodeEditor)
@@ -162,14 +162,14 @@ public partial class MainWindow
         };
         if (vimRunWork is not null)
         {
-            status.Say($"{named} runs inside another command line: Vim mode runs one at a time", ProblemSeverity.Error);
+            status.Say(WindowWords.VimRunsOneAtATime(named), ProblemSeverity.Error);
             return;
         }
         IReadOnlyList<string> commands = Vim.Bars(line);
         IReadOnlyList<VimStop> stops = VimStops(kind);
         if (stops.Count == 0)
         {
-            status.Say($"{named} has no places to run at: the Find window shows no search, and Problems lists none", null);
+            status.Say(WindowWords.VimNoPlaces(named), null);
             return;
         }
         List<string> passed = [];
@@ -230,7 +230,7 @@ public partial class MainWindow
         }
         if (passed.Count > 0)
         {
-            status.Say($"{named} passed over {Plural.Of(passed.Count, "read-only file")}: {Plural.Listed(passed)}", null);
+            status.Say(WindowWords.VimPassedReadOnly(named, passed.Count, Plural.Listed(Words.Names(passed))), null);
         }
     }
 

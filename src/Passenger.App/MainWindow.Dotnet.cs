@@ -190,7 +190,7 @@ public partial class MainWindow
         pathLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath && shellPath is not null;
         hideLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath;
         // The status bar's word of the folder's want, said before the machine's .NET was read, in the banner's words.
-        if (sdkSaid is not null && status.Text == sdkSaid && session.Models.MissingSdk is { } missing && SdkWords(missing).Shown != sdkSaid)
+        if (sdkSaid is not null && status.Text == sdkSaid.Shown && session.Models.MissingSdk is { } missing && SdkWords(missing) != sdkSaid)
         {
             ShowSdk();
         }
@@ -370,7 +370,7 @@ public partial class MainWindow
         });
         if (failed is not null)
         {
-            status.Say(MachineWords.PathUnchanged(failed).Shown, ProblemSeverity.Error, null);
+            status.Say(MachineWords.PathUnchanged(failed), ProblemSeverity.Error, null);
             return null;
         }
         return change.File is { } file ? MachineWords.PathByFile(PathNames.Shown(file, null)) : MachineWords.PathByUser;

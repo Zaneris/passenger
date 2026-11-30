@@ -155,11 +155,11 @@ public partial class MainWindow
     {
         if (Themes.Said is { } said)
         {
-            themesSaid = said.Shown;
-            status.Say(themesSaid, Themes.SaidProblem ? Run.ProblemSeverity.Warning : null,
+            themesSaid = said;
+            status.Say(said, Themes.SaidProblem ? Run.ProblemSeverity.Warning : null,
                 new StatusPlace(SettingsWords.ChooseThemeIn(SettingsDialog.PlaceOf(SettingsDialog.Appearance)), () => ShowSettings().Page = SettingsDialog.Appearance));
         }
-        else if (themesSaid is not null && status.Text == themesSaid)
+        else if (themesSaid is not null && status.Text == themesSaid.Shown)
         {
             status.Text = null;
             themesSaid = null;
@@ -167,7 +167,7 @@ public partial class MainWindow
     }
 
     /// <summary>What the status bar last said of the themes.</summary>
-    private string? themesSaid;
+    private Core.Words? themesSaid;
 
     /// <summary>The window's share of settings come into force: each editor's, the terminal's, the consoles', the menus'
     /// shortcuts and the rest that is this window's.</summary>

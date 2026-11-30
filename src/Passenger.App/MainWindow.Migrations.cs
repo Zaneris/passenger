@@ -421,10 +421,6 @@ public partial class MainWindow
         return string.Join('\n', lines);
     }
 
-    /// <summary>Asks which of several ways to go on (<see cref="ChoiceDialog"/>): the words of the one chosen, or null.</summary>
-    private Task<string?> ChooseAsync(string title, string text, IReadOnlyList<string> choices, string? chosen) =>
-        new ChoiceDialog(title, text, choices, chosen).ShowDialog<string?>(this);
-
     /// <summary>Asks which of several ways to go on in the person's language (<see cref="ChoiceDialog"/>): the words of the
     /// one chosen, or null.</summary>
     private Task<Words?> AskAsync(Words title, Words text, IReadOnlyList<Words> choices, Words? chosen) =>

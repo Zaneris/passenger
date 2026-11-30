@@ -12,16 +12,6 @@ public sealed class ChoiceDialog : IdeWindow
 {
     private readonly CheckBox? notAgain;
 
-    /// <param name="chosen">The choice Enter takes, or null for Cancel, since either answer may change the
-    /// file.</param>
-    /// <param name="detail">What follows the question's words: what it applies to, a box choosing more of the way.</param>
-    /// <param name="refused">Why each way that cannot be taken cannot, by its words.</param>
-    public ChoiceDialog(string title, string text, IReadOnlyList<string> choices, string? chosen, bool offersNotAgain = false,
-        IReadOnlyList<Control>? detail = null, IReadOnlyDictionary<string, string>? refused = null)
-        : this(title, text, [.. choices.Select(c => ((Words)c, (object)c, refused?.GetValueOrDefault(c) is { } why ? Words.Verbatim(why) : null))], chosen, offersNotAgain, detail)
-    {
-    }
-
     /// <summary>Asks in words said in the person's language, closing with the Words of the button chosen, or null.</summary>
     /// <param name="chosen">The choice Enter takes, or null for Cancel.</param>
     /// <param name="refused">Why each way that cannot be taken cannot, by its words.</param>

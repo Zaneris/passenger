@@ -315,7 +315,7 @@ public partial class MainWindow
             }
             if (await BackgroundWork.Run(() => engine.StateAsync()) is { IsReady: false } state)
             {
-                status.Say((state.Problem ?? Refusals.EngineNotRunning).Shown, ProblemSeverity.Warning, EnginePlace(state));
+                status.Say(state.Problem ?? Refusals.EngineNotRunning, ProblemSeverity.Warning, EnginePlace(state));
                 reading.Tell(false, state.Problem ?? Refusals.EngineNotRunning);
                 return;
             }

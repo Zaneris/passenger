@@ -208,7 +208,7 @@ public partial class MainWindow
             mobileHeld = null;
             if (!SayMobile(held))
             {
-                status.Say(held.Text.Shown, held.Severity, held.Problem is { } problem ? LoadProblemPlace(problem) : null);
+                status.Say(held.Text, held.Severity, held.Problem is { } problem ? LoadProblemPlace(problem) : null);
             }
         }
     }
@@ -232,7 +232,7 @@ public partial class MainWindow
         {
             return false;
         }
-        status.Say(words.Shown, said.Severity, null);
+        status.Say(words, said.Severity, null);
         return true;
     }
 

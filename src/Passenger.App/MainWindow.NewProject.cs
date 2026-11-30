@@ -152,7 +152,7 @@ public partial class MainWindow
                 (problem, string said) = await SetUpAsync(made.Projects[0], made.Setup, recording);
                 if (wrote is not null)
                 {
-                    status.Say($"{said}; {wrote}", problem is null ? null : ProblemSeverity.Warning);
+                    status.Say(Clauses.Then(said, wrote), problem is null ? null : ProblemSeverity.Warning);
                 }
             }
             if (problem is null && await UnlandedAsync(recording) is { } unlanded)
@@ -316,7 +316,7 @@ public partial class MainWindow
         TaskCompletionSource<BuildOutcome> building = new(TaskCreationOptions.RunContinuationsAsynchronously);
         BuildSolution(ended => building.TrySetResult(ended));
         BuildOutcome built = await building.Task;
-        status.Say($"{said}; {built.Message.Shown}", problem is null ? null : ProblemSeverity.Warning, buildRun.Place(built));
+        status.Say(Clauses.Then(said, built.Message), problem is null ? null : ProblemSeverity.Warning, buildRun.Place(built));
         return problem;
     }
 
@@ -324,9 +324,10 @@ public partial class MainWindow
     /// words making it so (<see cref="AppActions.GodotScriptEditor"/>).</summary>
     private void OfferGodotEditor(string? said)
     {
-        string title = actions?[AppActions.GodotScriptEditor]?.TitleWhere(actions.Context()).Shown ?? AppActions.GodotScriptEditor;
-        string does = title.TrimEnd('…');
-        status.Say($"{(said is null ? string.Empty : $"{said}; ")}{title} opens its scripts here from Godot's editor", null,
+        Words title = actions?[AppActions.GodotScriptEditor]?.TitleWhere(actions.Context()) ?? Words.Verbatim(AppActions.GodotScriptEditor);
+        string does = title.Shown.TrimEnd('…');
+        Words opens = WindowWords.OpensScriptsFromGodot(title);
+        status.Say(said is null ? opens : Clauses.Then(said, opens), null,
             new StatusPlace(char.ToLowerInvariant(does[0]) + does[1..], () => Request(AppActions.GodotScriptEditor)));
     }
 

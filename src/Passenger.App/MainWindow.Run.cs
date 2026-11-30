@@ -25,8 +25,8 @@ public partial class MainWindow
         {
             return RunAgain.StopAndRerun;
         }
-        ChoiceDialog question = new($"{configuration} Is Running",
-            $"{configuration} runs now. Stop it and {doing} it again, only stop it, or leave it running?", [StopAndRerun, StopAlone], StopAndRerun, offersNotAgain: true);
+        ChoiceDialog question = new(WindowWords.IsRunningTitle(configuration), WindowWords.IsRunningAsked(configuration, doing), [StopAndRerun, StopAlone], StopAndRerun,
+            offersNotAgain: true);
         RunAgainQuestion = question;
         try
         {
@@ -37,12 +37,12 @@ public partial class MainWindow
                     question.Close(null);
                 }
             }));
-            string? answer = await question.ShowDialog<string?>(this);
+            Words? answer = await question.ShowDialog<Words?>(this);
             if (answer is not null && question.NotAgain)
             {
                 ApplySettings(settings with { AskBeforeRerun = false });
             }
-            return answer switch { StopAndRerun => RunAgain.StopAndRerun, StopAlone => RunAgain.Stop, _ => RunAgain.Cancel };
+            return answer == StopAndRerun ? RunAgain.StopAndRerun : answer == StopAlone ? RunAgain.Stop : RunAgain.Cancel;
         }
         finally
         {
@@ -53,8 +53,8 @@ public partial class MainWindow
         }
     }
 
-    private const string StopAndRerun = "Stop and Rerun";
-    private const string StopAlone = "Stop";
+    private static Words StopAndRerun => WindowWords.StopAndRerunAnswer;
+    private static Words StopAlone => WindowWords.StopAnswer;
 
     /// <summary>The question of a start of a configuration that runs, while it is asked.</summary>
     public ChoiceDialog? RunAgainQuestion { get; private set; }

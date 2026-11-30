@@ -1741,4 +1741,36 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Keep Memory Changes</value>
     <comment>The button keeping the edits made in Passenger, writing them over the file on disk.</comment>
   </data>
+  <data name="VimRunsOneAtATime" xml:space="preserve">
+    <value>{command} runs inside another command line: Vim mode runs one at a time</value>
+    <comment>Why a Vim command running in each file or place (:bufdo, :cdo) did not run: another runs.</comment>
+  </data>
+  <data name="VimNoPlaces" xml:space="preserve">
+    <value>{command} has no places to run at: the Find window shows no search, and Problems lists none</value>
+    <comment>Why :cdo or :cfdo did not run.</comment>
+  </data>
+  <data name="VimPassedReadOnly" xml:space="preserve">
+    <value>{command} passed over {count, plural, one {# read-only file} other {# read-only files}}: {files}</value>
+    <comment>What a Vim command run in each file came to where some were read-only.</comment>
+  </data>
+  <data name="OpensScriptsFromGodot" xml:space="preserve">
+    <value>{action} opens its scripts here from Godot's editor</value>
+    <comment>The status bar once a new Godot game opened: the action that makes Passenger Godot's script editor, a click on the words running it.</comment>
+  </data>
+  <data name="IsRunningTitle" xml:space="preserve">
+    <value>{configuration} Is Running</value>
+    <comment>The title of the question before Run, Debug or Profile starts a run configuration that runs already.</comment>
+  </data>
+  <data name="IsRunningAsked" xml:space="preserve">
+    <value>{configuration} runs now. Stop it and {doing, select, debug {debug} profile {profile} other {run}} it again, only stop it, or leave it running?</value>
+    <comment>The question before Run, Debug or Profile starts a run configuration that runs already.</comment>
+  </data>
+  <data name="StopAndRerunAnswer" xml:space="preserve">
+    <value>Stop and Rerun</value>
+    <comment>The button stopping the running program and starting it again.</comment>
+  </data>
+  <data name="StopAnswer" xml:space="preserve">
+    <value>Stop</value>
+    <comment>The button only stopping the running program.</comment>
+  </data>
 </root>

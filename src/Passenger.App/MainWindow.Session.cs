@@ -743,12 +743,12 @@ public partial class MainWindow
                 {
                     return;
                 }
-                status.Say(said.Text.Shown, said.Severity, said.Problem is { } problem ? LoadProblemPlace(problem) : null);
+                status.Say(said.Text, said.Severity, said.Problem is { } problem ? LoadProblemPlace(problem) : null);
             };
             // A start or load running long is warned of with the log, which says where it is; its late end said plainly.
-            service.LoadRanLong += (_, said) => status.Say(said.Text.Shown, said.Severity, said.Severity is null ? null : LogPlace);
+            service.LoadRanLong += (_, said) => status.Say(said.Text, said.Severity, said.Severity is null ? null : LogPlace);
             // A request past its patience is said, never waited on in silence (#1233).
-            service.WaitedLong += (_, said) => status.Say(said.Text.Shown, said.Severity, LogPlace);
+            service.WaitedLong += (_, said) => status.Say(said.Text, said.Severity, LogPlace);
             WatchProblems(service);
             service.FollowIndent(Editors.Active);
         }
@@ -758,7 +758,7 @@ public partial class MainWindow
     }
 
     /// <summary>What the status bar said of the folder's want of a .NET SDK, while it says it.</summary>
-    private string? sdkSaid;
+    private Words? sdkSaid;
 
     /// <summary>The folder's want of a .NET SDK, or its end, shown where a person looks: the status bar, a click on it
     /// downloading the SDK, and each project's row in the Solution view, whose tip has dotnet's words whole.</summary>
@@ -767,7 +767,7 @@ public partial class MainWindow
         if (session.Models.MissingSdk is not { } missing)
         {
             Explorer.Tree.ShowSdk(null);
-            if (sdkSaid is not null && status.Text == sdkSaid)
+            if (sdkSaid is not null && status.Text == sdkSaid.Shown)
             {
                 status.Text = null;
             }
@@ -784,7 +784,7 @@ public partial class MainWindow
     /// <summary>The want of a .NET SDK said in the status bar as an error, a click there opening its download page.</summary>
     private void SaySdk(MissingSdk missing)
     {
-        sdkSaid = SdkWords(missing).Shown;
+        sdkSaid = SdkWords(missing);
         status.Say(sdkSaid, ProblemSeverity.Error, SdkPlace(missing));
     }
 

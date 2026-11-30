@@ -59,9 +59,9 @@ public sealed class StatusBar
     private readonly TextBlock frameworkText;
     private readonly Announcer announcer;
 
-    /// <summary>What was said through <see cref="Say(string, ProblemSeverity?, StatusPlace?, Urgency)"/>, with its mark and place;
+    /// <summary>What was said through <see cref="Say(Words, ProblemSeverity?, StatusPlace?, Urgency)"/>, with its mark and place;
     /// anything else said takes the icon and the place away.</summary>
-    private (string Text, StatusPlace? Place)? standing;
+    private (Words Said, StatusPlace? Place)? standing;
 
     /// <summary>The file and folder the message line last followed (<see cref="ShowFile"/>); null before the first.</summary>
     private (OpenDocument? File, string? Folder)? shownFile;
@@ -95,7 +95,7 @@ public sealed class StatusBar
             {
                 return;
             }
-            if (text.Text != standing?.Text)
+            if (text.Text != standing?.Said.Shown)
             {
                 standing = null;
                 icon.IsVisible = false;
@@ -127,11 +127,11 @@ public sealed class StatusBar
     public StatusPlace? Place => standing?.Place;
 
     /// <summary>Says something, an error or a warning with its icon, and where a click on it shows more: heard at once for
-    /// an error, else the way <paramref name="urgency"/> says.</summary>
-    public void Say(string said, ProblemSeverity? severity, StatusPlace? more = null, Urgency urgency = Urgency.Polite)
+    /// an error, else the way <paramref name="urgency"/> says; said again in the language a change puts in force.</summary>
+    public void Say(Words said, ProblemSeverity? severity, StatusPlace? more = null, Urgency urgency = Urgency.Polite)
     {
         Show(said, severity, more);
-        Heard(said, severity == ProblemSeverity.Error ? Urgency.Assertive : urgency);
+        Heard(said.Shown, severity == ProblemSeverity.Error ? Urgency.Assertive : urgency);
     }
 
     /// <summary>What is said heard, the status bar's words marked as read so.</summary>
@@ -142,10 +142,11 @@ public sealed class StatusBar
     }
 
     /// <summary>Shows something said, unheard: words put back, or a stage heard only where it is not a tick.</summary>
-    private void Show(string said, ProblemSeverity? severity, StatusPlace? more)
+    private void Show(Words said, ProblemSeverity? severity, StatusPlace? more)
     {
         standing = (said, more);
-        text.Text = said;
+        // Set whether or not these words were given last, as the same words said again show over others said since.
+        ShownWords.Set(text, TextBlock.TextProperty, said);
         Placed();
         if (severity is not { } kind)
         {
@@ -170,7 +171,7 @@ public sealed class StatusBar
             text.Text = null;
             return;
         }
-        Show(words, said.Severity, said.Place);
+        Show(Words.Verbatim(words), said.Severity, said.Place);
     }
 
     /// <summary>Where what it says ends, as a caret's rectangle in <paramref name="over"/>'s coordinates: where an input
@@ -202,7 +203,7 @@ public sealed class StatusBar
         working.IsVisible = latest is not null;
         if (!change.Ended)
         {
-            Show(change.Work.Stage.Shown, null, null);
+            Show(change.Work.Stage, null, null);
             Announcer.Live(text, Urgency.Polite);
             announcer.TellStage(change.Work.Stage.Shown);
         }

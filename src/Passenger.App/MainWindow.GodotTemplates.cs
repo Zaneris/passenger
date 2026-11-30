@@ -121,7 +121,7 @@ public partial class MainWindow
         }
         godotTemplatesStyle = Stamp(style);
         KeepWorkspace();
-        status.Say(GodotWording.TemplatesUnfit.Shown, null, new StatusPlace(GodotWording.WriteThemAgain, () => Request(AppActions.GodotScriptTemplates)));
+        status.Say(GodotWording.TemplatesUnfit, null, new StatusPlace(GodotWording.WriteThemAgain, () => Request(AppActions.GodotScriptTemplates)));
     }
 
     /// <summary>Whether the game's project is being given back its leaving out of the templates. A UI-thread field.</summary>
@@ -150,7 +150,7 @@ public partial class MainWindow
             string name = Path.GetFileName(project.Path);
             Words? refused = await ChangeFileAsync(GodotWording.LeaveTemplatesOutCommand, [project.Path],
                 () => ProjectEdits.RemoveCompiled(project.Path, templates));
-            status.Say((refused is null ? GodotWording.TemplatesLeftOutAgain(name) : GodotWording.TemplatesBuilt(name, refused)).Shown, refused is null ? null : ProblemSeverity.Warning);
+            status.Say(refused is null ? GodotWording.TemplatesLeftOutAgain(name) : GodotWording.TemplatesBuilt(name, refused), refused is null ? null : ProblemSeverity.Warning);
         }
         finally
         {
