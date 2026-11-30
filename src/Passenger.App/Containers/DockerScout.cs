@@ -9,11 +9,12 @@ public sealed record ScoutCve(string Id, string Severity, string Package, string
 
 /// <summary>What Docker Scout said of an image: its known vulnerabilities, worst first, and the newer tag of its base it
 /// recommends, where it names one; or why it could not say (no scout, the image unknown, no Docker login).</summary>
-public sealed record ScoutReport(IReadOnlyList<ScoutCve> Cves, string? Recommended, string? Problem)
+public sealed record ScoutReport(IReadOnlyList<ScoutCve> Cves, string? Recommended, Words? Problem)
 {
-    /// <summary>Its counts by severity, critical first, as words ("2 critical, 5 high").</summary>
-    public string Counts => Cves.Count == 0 ? "No known vulnerabilities"
-        : string.Join(", ", DockerScout.Severities.Select(s => (s, Cves.Count(c => c.Severity == s))).Where(c => c.Item2 > 0).Select(c => $"{c.Item2} {c.s}"));
+    /// <summary>Its counts by severity, critical first, each severity as Scout names it ("2 critical, 5 high").</summary>
+    public Words Counts => Cves.Count == 0 ? ContainerWords.NoKnownVulnerabilities
+        : DockerScout.Severities.Select(s => (Severity: s, Count: Cves.Count(c => c.Severity == s))).Where(c => c.Count > 0)
+            .Select(c => ContainerWords.SeverityCount(c.Count, Words.Verbatim(c.Severity))).Aggregate(Clauses.Beside);
 
     /// <summary>Whether it has a critical or high vulnerability, which a Dockerfile's FROM is marked for.</summary>
     public bool Grave => Cves.Any(c => c.Severity is "critical" or "high");
@@ -32,7 +33,7 @@ public static class DockerScout
     public static Words Sends => ContainerWords.ScoutSends;
 
     /// <summary>Why there is no scout, and how to get it.</summary>
-    public const string Missing = "Docker Scout is not installed: it comes with Docker Desktop, or install the docker-scout CLI plugin (github.com/docker/scout-cli)";
+    public static Words Missing => ContainerWords.ScoutMissing;
 
     /// <summary>How long a check may take: a first scan of a large image included.</summary>
     private static readonly TimeSpan Limit = TimeSpan.FromMinutes(3);
@@ -47,13 +48,13 @@ public static class DockerScout
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            return new ScoutReport([], null, error.Message);
+            return new ScoutReport([], null, RefusedException.Of(error));
         }
         if (!cves.Succeeded)
         {
             // Without the plugin the CLI refuses the flags first: its version, asked alone, says whether there is a scout.
             bool missing = IsMissing(cves) || IsMissing(await engine.RunAsync(["scout", "version"], TimeSpan.FromSeconds(20), cancel));
-            return new ScoutReport([], null, missing ? Missing : $"Docker Scout could not check {image}: {ContainerEngine.Said(cves)}");
+            return new ScoutReport([], null, missing ? Missing : ContainerWords.ScoutCouldNotCheck(Words.Verbatim(image), ContainerEngine.Worded(cves)));
         }
         IReadOnlyList<ScoutCve> found;
         try
@@ -62,7 +63,7 @@ public static class DockerScout
         }
         catch (JsonException error)
         {
-            return new ScoutReport([], null, $"Docker Scout's report on {image} does not read: {error.Message}");
+            return new ScoutReport([], null, ContainerWords.ScoutReportUnread(Words.Verbatim(image), Words.Verbatim(error.Message)));
         }
         string? recommended = null;
         try

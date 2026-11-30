@@ -702,4 +702,36 @@
     <value>Networks</value>
     <comment>A heading of the Containers window: the engine's networks.</comment>
   </data>
+  <data name="NoKnownVulnerabilities" xml:space="preserve">
+    <value>No known vulnerabilities</value>
+    <comment>What Docker Scout found of an image with no known vulnerabilities: an image's Details tab, a Dockerfile's base image.</comment>
+  </data>
+  <data name="SeverityCount" xml:space="preserve">
+    <value>{count, number} {severity}</value>
+    <comment>How many of an image's known vulnerabilities have a severity, its severity as Docker Scout names it (critical, high, medium, low, unspecified); several are listed one after another, critical first (2 critical, 5 high).</comment>
+  </data>
+  <data name="ScoutMissing" xml:space="preserve">
+    <value>Docker Scout is not installed: it comes with Docker Desktop, or install the docker-scout CLI plugin (github.com/docker/scout-cli)</value>
+    <comment>Why Docker Scout could not check an image: the docker CLI has no scout plugin. docker-scout is the plugin's name.</comment>
+  </data>
+  <data name="ScoutCouldNotCheck" xml:space="preserve">
+    <value>Docker Scout could not check {image}: {said}</value>
+    <comment>Why Docker Scout could not check an image: then what the docker CLI said.</comment>
+  </data>
+  <data name="ScoutReportUnread" xml:space="preserve">
+    <value>Docker Scout's report on {image} does not read: {problem}</value>
+    <comment>Why Docker Scout's answer on an image was not read: then the JSON reader's message.</comment>
+  </data>
+  <data name="ScoutSaid" xml:space="preserve">
+    <value>Docker Scout: {problem}</value>
+    <comment>A warning on a Dockerfile's FROM line where Docker Scout could not check its image: then why.</comment>
+  </data>
+  <data name="ScoutFound" xml:space="preserve">
+    <value>Docker Scout: {image} has {counts}</value>
+    <comment>A warning on a Dockerfile's FROM line whose image has critical or high vulnerabilities: its counts by severity (1 critical, 1 high, 1 medium).</comment>
+  </data>
+  <data name="ScoutFoundRecommends" xml:space="preserve">
+    <value>Docker Scout: {image} has {counts}; Scout recommends {recommended}</value>
+    <comment>A warning on a Dockerfile's FROM line whose image has critical or high vulnerabilities: its counts by severity (1 critical, 1 high, 1 medium), then the image with the tag Docker Scout recommends in its place.</comment>
+  </data>
 </root>

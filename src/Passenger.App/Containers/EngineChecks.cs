@@ -557,13 +557,17 @@ internal sealed class DockerfileCheck(EngineChecks owner, OpenDocument document,
             TextRange line = Lines(snapshot, base_.Line, base_.Line);
             if (report.Problem is { } problem)
             {
-                found.Add(new Finding(ProblemSeverity.Warning, $"Docker Scout: {problem}", path, snapshot.GetPosition(line.Start), line));
+                Words said = ContainerWords.ScoutSaid(problem);
+                found.Add(new Finding(ProblemSeverity.Warning, said.English, path, snapshot.GetPosition(line.Start), line) { Worded = said });
             }
             else if (report.Grave)
             {
-                string fixedBy = report.Recommended is { } tag ? $"; Scout recommends {base_.Repository}:{tag}" : string.Empty;
-                found.Add(new Finding(ProblemSeverity.Warning, $"Docker Scout: {base_.Image} has {report.Counts}{fixedBy}", path, snapshot.GetPosition(line.Start), line)
+                Words image = Words.Verbatim(base_.Image);
+                Words said = report.Recommended is { } tag ? ContainerWords.ScoutFoundRecommends(image, report.Counts, Words.Verbatim($"{base_.Repository}:{tag}"))
+                    : ContainerWords.ScoutFound(image, report.Counts);
+                found.Add(new Finding(ProblemSeverity.Warning, said.English, path, snapshot.GetPosition(line.Start), line)
                 {
+                    Worded = said,
                     Fixes = report.Recommended is { } recommended ? (now, marked) => Fix(now, marked, base_, recommended) : null,
                 });
             }

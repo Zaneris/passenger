@@ -361,11 +361,16 @@ public sealed class ContainerEngine
     /// <summary>What a failed command said (<see cref="ChildResult.Said"/>), its secrets masked
     /// (<see cref="ContainerSecrets.InSaid"/>: Compose's errors echo what it interpolated, from the .env in the
     /// <paramref name="folder"/> it ran in among the rest) before its lines are joined, a secret of several lines among them.</summary>
-    public static string Said(ChildResult result, string? folder = null)
+    public static string Said(ChildResult result, string? folder = null) => Worded(result, folder).English;
+
+    /// <summary>What a failed command said in each reader's language (<see cref="ChildResult.Worded"/>), its secrets masked
+    /// as <see cref="Said"/> masks them.</summary>
+    public static Words Worded(ChildResult result, string? folder = null)
     {
         Func<string, string> masking = ContainerSecrets.Masking(folder);
         // A secret of several lines is found by its value's own line ends, whatever line ends the CLI wrote.
-        return result.SaidAs(words => masking(words.Replace("\r", string.Empty, StringComparison.Ordinal)));
+        return (result with { Output = masking(result.Output.Replace("\r", string.Empty, StringComparison.Ordinal)),
+            Error = masking(result.Error.Replace("\r", string.Empty, StringComparison.Ordinal)) }).Worded;
     }
 
     /// <summary>The engine's state, asked again once the last answer is <see cref="Fresh"/> no more (or at once when
