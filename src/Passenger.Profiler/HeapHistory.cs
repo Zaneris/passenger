@@ -355,28 +355,16 @@ internal sealed class HeapHistory : IAsyncDisposable
         source.Clr.GCStart += OnStart;
         source.Clr.GCGenerationRange += e => Current(lose: false)?.Range(e.Generation, e.RangeStart, e.RangeUsedLength);
         source.Clr.GCGlobalHeapHistory += _ => Current(lose: false)?.Planned();
-        source.Clr.GCBulkMovedObjectRanges += e =>
+        source.Clr.GCBulkMovedObjectRanges += e => Survived(e.Count, i =>
         {
-            if (Current(lose: true) is { } record)
-            {
-                for (int i = 0; i < e.Count; i++)
-                {
-                    GCBulkMovedObjectRangesValues range = e.Values(i);
-                    record.Survive(range.OldRangeBase, range.NewRangeBase, range.RangeLength);
-                }
-            }
-        };
-        source.Clr.GCBulkSurvivingObjectRanges += e =>
+            GCBulkMovedObjectRangesValues range = e.Values(i);
+            return (range.OldRangeBase, range.NewRangeBase, range.RangeLength);
+        });
+        source.Clr.GCBulkSurvivingObjectRanges += e => Survived(e.Count, i =>
         {
-            if (Current(lose: true) is { } record)
-            {
-                for (int i = 0; i < e.Count; i++)
-                {
-                    GCBulkSurvivingObjectRangesValues range = e.Values(i);
-                    record.Survive(range.RangeBase, range.RangeBase, range.RangeLength);
-                }
-            }
-        };
+            GCBulkSurvivingObjectRangesValues range = e.Values(i);
+            return (range.RangeBase, range.RangeBase, range.RangeLength);
+        });
         source.Clr.GCStop += OnEnd;
         // The stream is read until the program ends or the run is put away.
         listening = HeardToEndAsync(EventPipeReads.ToEndAsync(source, lasting: true));
@@ -394,6 +382,19 @@ internal sealed class HeapHistory : IAsyncDisposable
                 heard.TrySetResult(false);
             }
             waiting.Clear();
+        }
+    }
+
+    /// <summary>The ranges a collection kept, moved or where they were, told the collection being recorded.</summary>
+    private void Survived(int count, Func<int, (ulong From, ulong To, ulong Length)> range)
+    {
+        if (Current(lose: true) is { } record)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                (ulong from, ulong to, ulong length) = range(i);
+                record.Survive(from, to, length);
+            }
         }
     }
 

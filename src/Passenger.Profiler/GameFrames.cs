@@ -196,6 +196,17 @@ public sealed class GameProfile
     /// <summary>Why the frames kept beside the trace could not be read, where they could not; the profile then has none.</summary>
     public string? Why { get; private init; }
 
+    /// <summary>A list the profile writes as its count, then each item.</summary>
+    private static T[] Items<T>(BinaryReader reader, Func<BinaryReader, T> item)
+    {
+        T[] items = new T[reader.ReadInt32()];
+        for (int i = 0; i < items.Length; i++)
+        {
+            items[i] = item(reader);
+        }
+        return items;
+    }
+
     /// <summary>The frames kept beside a trace (<see cref="GameRecording.Write"/>) read back, each placed on the trace's clock
     /// (<paramref name="traceMs"/> turning a time into milliseconds from its start; null for a run of frames alone, timed from
     /// the start of the first frame to arrive); null where none were kept, and none, saying why, where they cannot be read.</summary>
@@ -243,21 +254,9 @@ public sealed class GameProfile
             double physicsMs = reader.ReadDouble();
             double stepMs = reader.ReadDouble();
             double scriptMs = reader.ReadDouble();
-            ServerWork[] servers = new ServerWork[reader.ReadInt32()];
-            for (int s = 0; s < servers.Length; s++)
-            {
-                servers[s] = new ServerWork(reader.ReadString(), reader.ReadString(), reader.ReadDouble());
-            }
-            ScriptWork[] scripts = new ScriptWork[reader.ReadInt32()];
-            for (int s = 0; s < scripts.Length; s++)
-            {
-                scripts[s] = new ScriptWork(reader.ReadInt32(), reader.ReadInt32(), reader.ReadDouble(), reader.ReadDouble(), reader.ReadDouble());
-            }
-            RenderArea[] rendered = new RenderArea[reader.ReadInt32()];
-            for (int r = 0; r < rendered.Length; r++)
-            {
-                rendered[r] = new RenderArea(reader.ReadString(), reader.ReadDouble(), reader.ReadDouble());
-            }
+            ServerWork[] servers = Items(reader, static r => new ServerWork(r.ReadString(), r.ReadString(), r.ReadDouble()));
+            ScriptWork[] scripts = Items(reader, static r => new ScriptWork(r.ReadInt32(), r.ReadInt32(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble()));
+            RenderArea[] rendered = Items(reader, static r => new RenderArea(r.ReadString(), r.ReadDouble(), r.ReadDouble()));
             frames.Add((new GameFrame(number, 0, frameMs, processMs, physicsMs, stepMs, scriptMs, servers, scripts) { Rendered = rendered }, received));
         }
         // A run of frames alone begins as its first frame to arrive did.
