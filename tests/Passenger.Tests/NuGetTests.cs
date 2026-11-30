@@ -336,7 +336,7 @@ public sealed class NuGetTests : IDisposable
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().SingleOrDefault(b => Equals(b.Content, "Updates"))
             ?? throw new Xunit.Sdk.XunitException("NuGet has no Updates tab"));
         Ui.Landed(() => nuget.CanUpdateAll || nuget.Status.StartsWith("No updates", StringComparison.Ordinal), $"the check for updates: {nuget.Status}");
-        string Said(PackageRow row) => $"{row.Id} {row.Version} -> {row.MovesTo ?? "none"} ({row.HeldBack ?? "nothing held back"})";
+        string Said(PackageRow row) => $"{row.Id} {row.Version} -> {row.MovesTo ?? "none"} ({row.HeldBack?.English ?? "nothing held back"})";
         Assert.Equal([$"{Floating} 1.0.0 -> 1.2.0 (2.0.0 is outside 1.* in Lib)", $"{Pinned} 1.0.0 -> none (2.0.0 is outside [1.0.0] in Lib)"],
             nuget.Rows.Select(Said));
         Assert.True(nuget.Status == "1 update available" && nuget.CanUpdateAll,
@@ -344,7 +344,7 @@ public sealed class NuGetTests : IDisposable
 
         PackageRow pinned = nuget.Rows.Single(r => r.Id == Pinned);
         Border? held = Tag(Ui.Row(nuget.PackageList, pinned), "held back");
-        Assert.True(held is { IsVisible: true } && ToolTip.GetTip(held) as string == pinned.HeldBack,
+        Assert.True(held is { IsVisible: true } && ToolTip.GetTip(held) as string == pinned.HeldBack?.Shown,
             $"{Pinned}'s row is {(held?.IsVisible == true ? $"tagged held back, telling \"{ToolTip.GetTip(held)}\"" : "not tagged held back")}");
         ChoosePackage(nuget, pinned);
         Assert.True(nuget.ChosenVersion == "1.0.0" && Labels(nuget, "Lib").SequenceEqual(["Remove"]),
@@ -388,7 +388,7 @@ public sealed class NuGetTests : IDisposable
         nuget.Query = "Passenger.";
         Task searched = nuget.RefreshAsync();
         Ui.Landed(() => searched.IsCompleted && nuget.Rows.Any(r => r.Id == Young), $"the search of the feed: {nuget.Status}");
-        string Listed(string id) => nuget.Rows.Single(r => r.Id == id) is var row ? $"{row.Version} ({row.HeldBack ?? "nothing held back"})" : string.Empty;
+        string Listed(string id) => nuget.Rows.Single(r => r.Id == id) is var row ? $"{row.Version} ({row.HeldBack?.English ?? "nothing held back"})" : string.Empty;
         Assert.Equal(($"1.0.0 ({YoungHeld})", "1.1.0 (nothing held back)"), (Listed(Young), Listed(Excepted)));
         nuget.Query = string.Empty;
         Ui.Settle();
@@ -396,14 +396,14 @@ public sealed class NuGetTests : IDisposable
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().SingleOrDefault(b => Equals(b.Content, "Updates"))
             ?? throw new Xunit.Sdk.XunitException("NuGet has no Updates tab"));
         Ui.Landed(() => nuget.CanUpdateAll || nuget.Status.StartsWith("No updates", StringComparison.Ordinal), $"the check for updates: {nuget.Status}");
-        string Said(PackageRow row) => $"{row.Id} {row.Version} -> {row.MovesTo ?? "none"} ({row.HeldBack ?? "nothing held back"})";
+        string Said(PackageRow row) => $"{row.Id} {row.Version} -> {row.MovesTo ?? "none"} ({row.HeldBack?.English ?? "nothing held back"})";
         Assert.Equal([$"{Excepted} 1.0.0 -> 1.1.0 (nothing held back)",
             $"{Young} 1.0.0 -> none ({YoungHeld})"], nuget.Rows.Select(Said));
         Assert.True(nuget.Status == "1 update available", $"With {Young} 1.1.0 too new and {Excepted} excepted, the Updates tab says \"{nuget.Status}\"");
 
         PackageRow young = nuget.Rows.Single(r => r.Id == Young);
         Border? held = Tag(Ui.Row(nuget.PackageList, young), "held back");
-        Assert.True(held is { IsVisible: true } && ToolTip.GetTip(held) as string == young.HeldBack,
+        Assert.True(held is { IsVisible: true } && ToolTip.GetTip(held) as string == young.HeldBack?.Shown,
             $"{Young}'s row is {(held?.IsVisible == true ? $"tagged held back, telling \"{ToolTip.GetTip(held)}\"" : "not tagged held back")}");
         ChoosePackage(nuget, young);
         Assert.True(nuget.ChosenVersion == "1.0.0", $"{Young} chosen picks {nuget.ChosenVersion}, not the 1.0.0 it has, 1.1.0 being too new for the feed");
@@ -1584,7 +1584,7 @@ public sealed class NuGetTests : IDisposable
         nuget.Kinds = PackageKinds.TransitiveOnly;
         Assert.Same(row, Assert.Single(nuget.Rows));
         nuget.UsedBy = Named(window, "App").Path;
-        Assert.True(nuget.Rows.Count == 0 && !nuget.CanUpdateAll && nuget.UpdateAllWhyNot == "The filters leave no update",
+        Assert.True(nuget.Rows.Count == 0 && !nuget.CanUpdateAll && nuget.UpdateAllWhyNot?.English == "The filters leave no update",
             $"Used By App, which has nothing to fix, the Updates tab lists {nuget.Rows.Count} and Update All is {(nuget.CanUpdateAll ? "on" : $"off: {nuget.UpdateAllWhyNot}")}");
         nuget.UsedBy = null;
         nuget.Kinds = PackageKinds.Referenced;
