@@ -39,8 +39,9 @@ public enum ProblemsTab
 
 /// <summary>A row of Problems: a group (a project or a file, with its count) or a problem, at its depth. A problem of the
 /// current file moves with its text as it is typed, and its row with it, redrawing only where it is. A group's rows are
-/// always shown, so a row neither opens nor closes.</summary>
-public sealed class ProblemRow(int depth, string label, string? detail, Problem? problem) : Observable, ITreeRow
+/// always shown, so a row neither opens nor closes. What it says is kept as Words, said in the language in force where it
+/// is read.</summary>
+public sealed class ProblemRow(int depth, Words said, Words? detail, Problem? problem) : Observable, ITreeRow
 {
     public int Depth { get; } = depth;
 
@@ -48,9 +49,17 @@ public sealed class ProblemRow(int depth, string label, string? detail, Problem?
 
     bool ITreeRow.IsExpanded => false;
 
-    public string Label { get; } = label;
+    /// <summary>What the row says: a problem's message, a group's name, what a run came to.</summary>
+    public Words Said { get; } = said;
 
-    public string? Detail { get; private set; } = detail;
+    /// <summary>What the row says in the language in force.</summary>
+    public string Label => Said.Shown;
+
+    /// <summary>What it says after: a group's count, a problem's place.</summary>
+    public Words? DetailSaid { get; private set; } = detail;
+
+    /// <summary>What it says after, in the language in force.</summary>
+    public string? Detail => DetailSaid?.Shown;
 
     public Problem? Problem { get; private set; } = problem;
 
@@ -61,21 +70,21 @@ public sealed class ProblemRow(int depth, string label, string? detail, Problem?
         Problem = moved;
         if (elsewhere)
         {
-            Detail = moved.Where;
+            DetailSaid = Words.Verbatim(moved.Where);
             Raise(nameof(Detail));
         }
     }
 
     /// <summary>Whether a row made again is this one: the same problem, or the same group, at the same depth, whatever its
     /// detail says now.</summary>
-    internal bool IsSame(ProblemRow made) => Depth == made.Depth && Label == made.Label && Problem == made.Problem;
+    internal bool IsSame(ProblemRow made) => Depth == made.Depth && Said == made.Said && Problem == made.Problem;
 
     /// <summary>Takes the detail the row made again says (a group's count), as this row stays listed in its place.</summary>
-    internal void Retell(string? detail)
+    internal void Retell(Words? detail)
     {
-        if (Detail != detail)
+        if (DetailSaid != detail)
         {
-            Detail = detail;
+            DetailSaid = detail;
             Raise(nameof(Detail));
         }
     }
@@ -105,16 +114,16 @@ public sealed class ProblemsModel
     private int solutionShown;
     private IReadOnlyList<Problem> toolset = [];
     private IReadOnlyList<BindingProblem> bindings = [];
-    private IReadOnlyList<(string Said, string Why)> bindingsUntold = [];
+    private IReadOnlyList<(Words Said, Words Why)> bindingsUntold = [];
     private IReadOnlyList<Problem>? hotReload;
-    private string hotReloadSaid = string.Empty;
+    private Words hotReloadSaid = Words.Verbatim(string.Empty);
     private IReadOnlyList<Problem> containers = [];
     private IReadOnlyList<Problem> containerFiles = [];
     private IReadOnlyList<Problem>? godot;
 
     /// <summary>The places the rule run by name last reports, and what that run came to; null before one.</summary>
     private IReadOnlyList<Problem>? inspection;
-    private string inspectionSaid = string.Empty;
+    private Words inspectionSaid = Words.Verbatim(string.Empty);
 
     /// <summary>What the Godot game launched last has raised, those not yet shown among them (<see cref="RaiseGodot"/>).</summary>
     private readonly List<Problem> godotRaised = [];
@@ -183,7 +192,7 @@ public sealed class ProblemsModel
     internal ObservableCollection<ProblemRow> ShownRows => rows;
 
     /// <summary>What the list says when the tab shown has no rows.</summary>
-    internal string EmptyText { get; private set; } = string.Empty;
+    internal Words EmptyText { get; private set; } = Words.Verbatim(string.Empty);
 
     /// <summary>The row chosen, if one is: the view's list follows it and it follows the list.</summary>
     internal ProblemRow? ChosenRow
@@ -271,7 +280,7 @@ public sealed class ProblemsModel
 
     /// <summary>What the last Hot Reload came to (its words, and its edits by file at their lines), in the Hot Reload tab,
     /// shown when it has problems.</summary>
-    public void ShowHotReload(string said, IReadOnlyList<Problem> problems)
+    public void ShowHotReload(Words said, IReadOnlyList<Problem> problems)
     {
         hotReload = Ordered(problems);
         hotReloadSaid = said;
@@ -284,26 +293,26 @@ public sealed class ProblemsModel
     }
 
     /// <summary>A tab's title, without its count.</summary>
-    public static string TitleOf(ProblemsTab tab) => tab switch
+    public static Words TitleOf(ProblemsTab tab) => tab switch
     {
-        ProblemsTab.File => "File",
-        ProblemsTab.Solution => "Solution",
-        ProblemsTab.Toolset => "Toolset, Environment",
-        ProblemsTab.Bindings => "Bindings",
-        ProblemsTab.HotReload => "Hot Reload",
-        ProblemsTab.Containers => "Containers",
-        ProblemsTab.Godot => "Godot",
-        ProblemsTab.Breakpoints => "Breakpoints",
-        ProblemsTab.Inspection => "Inspection",
-        _ => "Build",
+        ProblemsTab.File => ToolWindowWords.FileTab,
+        ProblemsTab.Solution => ToolWindowWords.SolutionTab,
+        ProblemsTab.Toolset => ToolWindowWords.ToolsetTab,
+        ProblemsTab.Bindings => ToolWindowWords.BindingsTab,
+        ProblemsTab.HotReload => ToolWindowWords.HotReloadTab,
+        ProblemsTab.Containers => ToolWindowWords.ContainersTab,
+        ProblemsTab.Godot => ToolWindowWords.GodotTab,
+        ProblemsTab.Breakpoints => ToolWindowWords.BreakpointsTab,
+        ProblemsTab.Inspection => ToolWindowWords.InspectionTab,
+        _ => ToolWindowWords.BuildTab,
     };
 
     /// <summary>A tab's title with its count, as its button says it.</summary>
-    internal string TitleWithCount(ProblemsTab tab)
+    internal Words TitleWithCount(ProblemsTab tab)
     {
-        (string title, int count) = tab switch
+        (Words title, int count) = tab switch
         {
-            ProblemsTab.File => (fileName is null ? TitleOf(ProblemsTab.File) : $"File: {fileName}", file.Count),
+            ProblemsTab.File => (fileName is null ? TitleOf(ProblemsTab.File) : ToolWindowWords.FileTabOf(fileName), file.Count),
             ProblemsTab.Solution => (TitleOf(tab), solutionCount),
             ProblemsTab.Toolset => (TitleOf(tab), toolset.Count),
             ProblemsTab.Bindings => (TitleOf(tab), bindings.Count),
@@ -316,7 +325,7 @@ public sealed class ProblemsModel
         };
         // A filter counts what it shows.
         count = tab == ProblemsTab.Solution ? solutionShown : CountShown(ProblemsOf(tab), count);
-        return count == 0 ? title : $"{title}  {Numbers.Said(count)}";
+        return count == 0 ? title : ToolWindowWords.TabCounted(title, count);
     }
 
     /// <summary>Whether a tab's button shows: the Solution tab with solution-wide analysis on, Hot Reload's after one, the
@@ -334,11 +343,11 @@ public sealed class ProblemsModel
 
     /// <summary>Why a problem of the tab shown has no fixes to offer, null where it has: none in Toolset, and a failed
     /// binding's are the nearest members of its source's type, when it has any.</summary>
-    internal string? WhyNotFix(Problem problem) =>
-        (problem.Path is null ? Refusals.ProblemNamesNoFile
+    internal Words? WhyNotFix(Problem problem) =>
+        problem.Path is null ? Refusals.ProblemNamesNoFile
         : Shown == ProblemsTab.Toolset ? Refusals.ToolsetUnfixed
         : Shown == ProblemsTab.Bindings && !bindings.Any(b => b.Problem == problem && b.Failure.Nearest.Count > 0) ? Refusals.BindingUnfixed
-        : null)?.Shown;
+        : null;
 
     /// <summary>A problem gone to, as a double-click, Enter or Go to does.</summary>
     internal void GoTo(Problem problem) => Chosen?.Invoke(this, problem);
@@ -564,7 +573,13 @@ public sealed class ProblemsModel
     }
 
     /// <summary>The project a problem is listed under in the Solution tab.</summary>
-    private static string ProjectOf(Problem problem) => problem.Project ?? "Solution";
+    private static string ProjectOf(Problem problem) => problem.Project ?? SolutionGroup;
+
+    /// <summary>The key of the group of problems of no project, said as <see cref="GroupWords"/> says it.</summary>
+    private const string SolutionGroup = "Solution";
+
+    /// <summary>A group's words: its project's name, or for problems of no project the solution's group.</summary>
+    private static Words GroupWords(string group) => group == SolutionGroup ? ToolWindowWords.SolutionGroup : Words.Verbatim(group);
 
     /// <summary>Where a file's row is in the Solution tab; -1 when it has none.</summary>
     private int FileRowOf(string path)
@@ -584,7 +599,7 @@ public sealed class ProblemsModel
     {
         for (int i = 0; i < rows.Count; i++)
         {
-            if (rows[i].Depth == 0 && string.CompareOrdinal(rows[i].Label, project) is int order and >= 0)
+            if (rows[i].Depth == 0 && string.CompareOrdinal(rows[i].Said.English, project) is int order and >= 0)
             {
                 return (i, order == 0);
             }
@@ -631,13 +646,13 @@ public sealed class ProblemsModel
         (int projectAt, bool listed) = ProjectRow(project);
         if (!listed)
         {
-            rows.Insert(projectAt, new ProblemRow(0, project, null, null));
+            rows.Insert(projectAt, new ProblemRow(0, GroupWords(project), null, null));
         }
         (int fileAt, _) = FileRow(path, projectAt);
-        List<ProblemRow> made = new(problems.Length + 1) { new ProblemRow(1, System.IO.Path.GetFileName(path), Count(problems.Length), null) };
+        List<ProblemRow> made = new(problems.Length + 1) { new ProblemRow(1, Words.Verbatim(System.IO.Path.GetFileName(path)), Count(problems.Length), null) };
         foreach (Problem problem in problems)
         {
-            made.Add(new ProblemRow(2, problem.Shown, problem.Where, problem));
+            made.Add(new ProblemRow(2, Told(problem), Words.Verbatim(problem.Where), problem));
         }
         rows.InsertRange(fileAt, made);
         Recount(projectAt, project);
@@ -655,9 +670,9 @@ public sealed class ProblemsModel
         {
             rows.RemoveAt(projectAt);
         }
-        else if (rows[projectAt].Detail != Count(count))
+        else if (rows[projectAt].DetailSaid != Count(count))
         {
-            rows[projectAt] = new ProblemRow(0, project, Count(count), null);
+            rows[projectAt] = new ProblemRow(0, GroupWords(project), Count(count), null);
         }
     }
 
@@ -732,7 +747,7 @@ public sealed class ProblemsModel
 
     /// <summary>What a rule run by name reports, in the Inspection tab, shown, under what the run came to: the filter shows every
     /// severity it reports at, as the rule was asked for whatever severity it has.</summary>
-    public void ShowInspection(string said, IReadOnlyList<Problem> problems)
+    public void ShowInspection(Words said, IReadOnlyList<Problem> problems)
     {
         inspection = Ordered(problems);
         inspectionSaid = said;
@@ -753,7 +768,7 @@ public sealed class ProblemsModel
     public IReadOnlyList<Problem>? InspectionProblems => inspection;
 
     /// <summary>What the rule run by name last came to, as the Inspection tab's first row says it.</summary>
-    public string InspectionSaid => inspectionSaid;
+    public string InspectionSaid => inspectionSaid.Shown;
 
     /// <summary>The errors and warnings the Godot game launched last raised, in the order it raised them.</summary>
     public IReadOnlyList<Problem> GodotProblems => godot ?? [];
@@ -771,7 +786,7 @@ public sealed class ProblemsModel
     /// <summary>The failed bindings, in Bindings, as often as their counts change, with what the apps could not tell of theirs
     /// under them (<see cref="BindingErrors.Untold"/>): the row chosen stays chosen, and another tab shown is left as it is
     /// but for the count on Bindings' own.</summary>
-    public void ShowBindings(IReadOnlyList<BindingProblem> problems, IReadOnlyList<(string Said, string Why)> untold)
+    public void ShowBindings(IReadOnlyList<BindingProblem> problems, IReadOnlyList<(Words Said, Words Why)> untold)
     {
         bindings = [.. problems.OrderBy(b => b.Problem.Severity).ThenBy(b => b.Problem.Path, StringComparer.Ordinal)
             .ThenBy(b => b.Problem.Position.Line).ThenBy(b => b.Problem.Position.Column).ThenBy(b => b.Failure.Id)];
@@ -861,80 +876,80 @@ public sealed class ProblemsModel
         {
             case ProblemsTab.File:
                 FileRows(made, again);
-                EmptyText = (fileName is null ? Refusals.NoFile : "No problems in this file").Shown;
+                EmptyText = fileName is null ? Refusals.NoFile : ToolWindowWords.NoProblemsInFile;
                 break;
             case ProblemsTab.Solution:
                 Grouped(made, (SolutionProblems ?? []).Where(Filter.Passes));
-                EmptyText = "No problems in the solution";
+                EmptyText = ToolWindowWords.NoProblemsInSolution;
                 break;
             case ProblemsTab.Toolset:
                 foreach (IGrouping<string, Problem> project in toolset.Where(Filter.Passes).GroupBy(p => p.Project ?? string.Empty).OrderBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    made.Add(new ProblemRow(0, project.Key, Count(project.Count()), null));
+                    made.Add(new ProblemRow(0, Words.Verbatim(project.Key), Count(project.Count()), null));
                     foreach (Problem problem in project)
                     {
-                        made.Add(new ProblemRow(1, problem.Shown, null, problem));
+                        made.Add(new ProblemRow(1, Told(problem), null, problem));
                     }
                 }
-                EmptyText = "The projects loaded without problems";
+                EmptyText = ToolWindowWords.ProjectsLoadedWell;
                 break;
             case ProblemsTab.Bindings:
                 foreach (IGrouping<string, BindingProblem> file in bindings.Where(b => Filter.Passes(b.Problem)).GroupBy(b => b.Problem.Path ?? string.Empty)
                     .OrderBy(g => g.Key.Length == 0).ThenBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    made.Add(new ProblemRow(0, file.Key.Length > 0 ? System.IO.Path.GetFileName(file.Key) : "Not from XAML", Count(file.Count()), null));
+                    made.Add(new ProblemRow(0, file.Key.Length > 0 ? Words.Verbatim(System.IO.Path.GetFileName(file.Key)) : ToolWindowWords.NotFromXaml, Count(file.Count()), null));
                     foreach (BindingProblem binding in file)
                     {
-                        made.Add(new ProblemRow(1, binding.Problem.Shown, binding.Detail, binding.Problem));
+                        made.Add(new ProblemRow(1, Told(binding.Problem), Words.Verbatim(binding.Detail), binding.Problem));
                     }
                 }
-                foreach ((string said, string why) in bindingsUntold)
+                foreach ((Words said, Words why) in bindingsUntold)
                 {
                     made.Add(new ProblemRow(0, said, why, null));
                 }
-                EmptyText = "No failed bindings: those of an Avalonia, WPF or WinUI app run or debugged here are listed as they fail";
+                EmptyText = ToolWindowWords.NoFailedBindings;
                 break;
             case ProblemsTab.HotReload:
                 made.Add(new ProblemRow(0, hotReloadSaid, null, null));
                 Grouped(made, (hotReload ?? []).Where(Filter.Passes));
-                EmptyText = "Hot Reload applied every change";
+                EmptyText = ToolWindowWords.HotReloadAppliedAll;
                 break;
             case ProblemsTab.Containers:
                 foreach (Problem problem in containers.Where(Filter.Passes))
                 {
-                    made.Add(new ProblemRow(0, problem.Shown, null, problem));
+                    made.Add(new ProblemRow(0, Told(problem), null, problem));
                 }
                 foreach (IGrouping<string, Problem> path in containerFiles.Where(Filter.Passes).GroupBy(p => p.Path ?? string.Empty).OrderBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    made.Add(new ProblemRow(0, System.IO.Path.GetFileName(path.Key), Count(path.Count()), null));
+                    made.Add(new ProblemRow(0, Words.Verbatim(System.IO.Path.GetFileName(path.Key)), Count(path.Count()), null));
                     foreach (Problem problem in path)
                     {
-                        made.Add(new ProblemRow(1, problem.Shown, problem.Where, problem));
+                        made.Add(new ProblemRow(1, Told(problem), Words.Verbatim(problem.Where), problem));
                     }
                 }
-                EmptyText = "The container engine has no problems";
+                EmptyText = ToolWindowWords.EngineWell;
                 break;
             case ProblemsTab.Godot:
                 Grouped(made, (godot ?? []).Where(Filter.Passes));
-                EmptyText = "The Godot game has raised no error or warning";
+                EmptyText = ToolWindowWords.GodotRaisedNothing;
                 break;
             case ProblemsTab.Breakpoints:
                 Grouped(made, breakpoints.Where(Filter.Passes));
-                EmptyText = "Every breakpoint binds, or may yet as its code loads";
+                EmptyText = ToolWindowWords.BreakpointsBind;
                 break;
             case ProblemsTab.Inspection:
                 made.Add(new ProblemRow(0, inspectionSaid, null, null));
                 Grouped(made, (inspection ?? []).Where(Filter.Passes));
-                EmptyText = "The rule reports no place in the solution";
+                EmptyText = ToolWindowWords.RuleReportsNothing;
                 break;
             default:
                 Grouped(made, Problems.Where(Filter.Passes));
-                EmptyText = "No problems from the last build";
+                EmptyText = ToolWindowWords.NoBuildProblems;
                 break;
         }
         if (!Filter.IsNone && ProblemsOf(Shown).Any())
         {
-            EmptyText = "No problems match the filter";
+            EmptyText = ToolWindowWords.NoProblemsMatch;
         }
         rowsOf = Shown;
         if (again)
@@ -949,7 +964,10 @@ public sealed class ProblemsModel
         TabsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private static string Count(int count) => Core.Plural.Of(count, "problem");
+    private static Words Count(int count) => ToolWindowWords.ProblemsCounted(count);
+
+    /// <summary>A problem's words as its row says them: in each reader's language where Passenger's own check said it.</summary>
+    private static Words Told(Problem problem) => problem.Worded ?? Words.Verbatim(problem.Message);
 
     /// <summary>The File tab's rows: the row listed already for a problem listed again (the same problem, as the file lists
     /// one it found again) kept, so a report that adds or takes away a few of thousands makes those rows alone. The rows
@@ -973,7 +991,7 @@ public sealed class ProblemsModel
             }
             else
             {
-                made.Add(new ProblemRow(0, problem.Shown, problem.Where, problem));
+                made.Add(new ProblemRow(0, Told(problem), Words.Verbatim(problem.Where), problem));
             }
         }
     }
@@ -1001,7 +1019,7 @@ public sealed class ProblemsModel
             {
                 projectEnd++;
             }
-            made.Add(new ProblemRow(0, project, Count(projectEnd - at), null));
+            made.Add(new ProblemRow(0, GroupWords(project), Count(projectEnd - at), null));
             while (at < projectEnd)
             {
                 string path = keyed[at].Problem.Path ?? string.Empty;
@@ -1012,19 +1030,19 @@ public sealed class ProblemsModel
                 }
                 if (path.Length > 0)
                 {
-                    made.Add(new ProblemRow(1, System.IO.Path.GetFileName(path), Count(pathEnd - at), null));
+                    made.Add(new ProblemRow(1, Words.Verbatim(System.IO.Path.GetFileName(path)), Count(pathEnd - at), null));
                 }
                 for (; at < pathEnd; at++)
                 {
                     Problem problem = keyed[at].Problem;
-                    made.Add(new ProblemRow(path.Length > 0 ? 2 : 1, problem.Shown, problem.Where, problem));
+                    made.Add(new ProblemRow(path.Length > 0 ? 2 : 1, Told(problem), Words.Verbatim(problem.Where), problem));
                 }
             }
         }
     }
 
     /// <summary>The project a problem is grouped under.</summary>
-    private static string GroupOf(Problem problem) => problem.Project ?? "Solution";
+    private static string GroupOf(Problem problem) => problem.Project ?? SolutionGroup;
 
     /// <summary>Problems by project, then file, then the order they came.</summary>
     private static readonly Comparison<(Problem Problem, int Came)> ByGroup = static (a, b) =>
@@ -1089,11 +1107,11 @@ internal sealed class ProblemRows : ObservableCollection<ProblemRow>
         }
         for (int i = 0; i < start; i++)
         {
-            All[i].Retell(made[i].Detail);
+            All[i].Retell(made[i].DetailSaid);
         }
         for (int i = 1; i <= end; i++)
         {
-            All[Count - i].Retell(made[made.Count - i].Detail);
+            All[Count - i].Retell(made[made.Count - i].DetailSaid);
         }
         if (gone > 0)
         {

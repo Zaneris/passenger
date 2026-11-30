@@ -79,14 +79,14 @@ public sealed class GodotScriptScenesTests
             Ui.WaitFor(() => structure.Rows.Any(r => r.Name == "actors/player.tscn"), () => $"the scene's tree in Structure: {Listed(structure)} ({structure.Said})");
             Assert.Equal([("Main", ": Node2D", 0), ("main.gd", "script", 1), ("scored", "→ Start._on_scored", 1), ("Start", ": Button", 1),
                 ("pressed", "→ Main._on_start_pressed", 2), ("pressed", "→ Main._on_quit_pressed", 2), ("Player", ": CharacterBody2D", 1), ("actors/player.tscn", "instance", 2)],
-                structure.Rows.Select(r => (r.Name, r.Detail ?? string.Empty, r.Depth)));
+                structure.Rows.Select(r => (r.Name, r.Detail?.English ?? string.Empty, r.Depth)));
 
             File.WriteAllText(Path.Combine(folder, "actors", "player.tscn"), Player("Area2D"));
-            Ui.WaitFor(() => structure.Rows.Any(r => r.Name == "Player" && r.Detail == ": Area2D"),
+            Ui.WaitFor(() => structure.Rows.Any(r => r.Name == "Player" && r.Detail?.English == ": Area2D"),
                 () => $"Structure to follow player.tscn written on disk: {Listed(structure)}", TimeSpan.FromSeconds(30));
 
             ListBox list = structure.GetVisualDescendants().OfType<ListBox>().First();
-            Ui.Click(Ui.Row(list, structure.Rows.First(r => r.Detail == "→ Main._on_start_pressed")));
+            Ui.Click(Ui.Row(list, structure.Rows.First(r => r.Detail?.English == "→ Main._on_start_pressed")));
             Ui.WaitFor(() => window.EditorArea.Active?.Name == "main.gd" && window.EditorArea.CodeEditor.Document.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line)
                 .StartsWith("func _on_start_pressed", StringComparison.Ordinal),
                 () => $"the connection to go to its function ({window.EditorArea.Active?.Name}: {window.EditorArea.CodeEditor.Document.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line)}; {window.Status})");

@@ -86,7 +86,7 @@ public sealed class GodotPinsTests : IClassFixture<GodotPinsTests.Game>
             Assert.True(script.ErrorPins.Single(p => p.Line == once - 1) is { Count: 1, Last: "Only once" }, $"The one-time pin says {Pins(script)}");
             CodeEditor editor = window.EditorArea.CodeEditor;
             Assert.Equal(2, editor.Gutter!.Pins.Pins.Count);
-            Assert.Contains(script.ShownAnnotations, a => a.Line == every - 1 && a.Text == "Every frame");
+            Assert.Contains(script.ShownAnnotations, a => a.Line == every - 1 && a.Text.English == "Every frame");
 
             // The console shows each error once, the every-frame one with its count, the game's own lines as it wrote them.
             string console = Run(window);
@@ -98,7 +98,7 @@ public sealed class GodotPinsTests : IClassFixture<GodotPinsTests.Game>
             Assert.True(Occurrences(console, "frame 10\n") == 1 && Occurrences(console, "frame 30\n") == 1, $"The game's own lines were not kept as written: {Tail(window)}");
             Assert.True(fold.Entries.Count == 2, $"The console folds other than two entries:\n{entries}");
             int folded = console.Split('\n').ToList().FindIndex(l => l.StartsWith("ERROR: Every frame", StringComparison.Ordinal));
-            Assert.Contains(run.FoldNotes, n => n.Line == folded && n.Text.StartsWith($"×{Numbers.Said(fold.Entries[0].Count)} · last at ", StringComparison.Ordinal));
+            Assert.Contains(run.FoldNotes, n => n.Line == folded && n.Text.English.StartsWith($"×{Numbers.Said(fold.Entries[0].Count)} · last at ", StringComparison.Ordinal));
             Ui.Click(run.FoldFilter);
             Assert.True(run.Filtered?.Snapshot.ToString() is { } only && only.StartsWith("ERROR: Every frame\n", StringComparison.Ordinal)
                 && Occurrences(only, "ERROR: Only once") == 1 && !only.Contains("frame 10", StringComparison.Ordinal),

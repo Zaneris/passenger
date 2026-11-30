@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.Editor;
 
 /// <summary>How a line-end annotation is drawn.</summary>
@@ -17,9 +19,9 @@ public enum LineAnnotationLook
     Chip,
 }
 
-/// <summary>Text drawn after a line's (from zero) code, part of no document: never selected, copied or
-/// typed over.</summary>
-public readonly record struct LineAnnotation(int Line, string Text, LineAnnotationLook Look);
+/// <summary>Words drawn after a line's (from zero) code, in the language in force as the row is drawn, part of no document:
+/// never selected, copied or typed over.</summary>
+public readonly record struct LineAnnotation(int Line, Words Text, LineAnnotationLook Look);
 
 /// <summary>A stretch that folds: from <see cref="Start"/>, the end of its first line's code where its placeholder
 /// stands while folded, to <see cref="End"/>; folded, the lines after the first are hidden. Its kind says whether it

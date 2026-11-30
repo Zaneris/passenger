@@ -237,7 +237,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         SymbolPopup structure = Assert.IsType<SymbolPopup>(window.Popup);
         Ui.WaitFor(() => structure.IsSettled && structure.Rows.Count > 0, "the file's outline");
         Assert.Equal([("Program", 0), ("Main()", 1)], structure.Rows.Select(r => (r.Name, r.Depth)));
-        Assert.Equal(": void", structure.Rows[1].Detail);
+        Assert.Equal(": void", structure.Rows[1].Detail?.English);
         Assert.Equal("Main()", structure.Selected?.Name);
         window.KeyTextInput("Ma");
         Ui.WaitFor(() => structure.IsSettled && structure.Rows.Count == 2, "the filtered outline");
@@ -249,7 +249,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.KeyTextInput("Twic");
         Ui.WaitFor(() => popup.Rows.Any(r => r.Name.StartsWith("Twice", StringComparison.Ordinal)), "the server's symbols for what was typed");
         SymbolRow twice = popup.Rows.First(r => r.Name.StartsWith("Twice", StringComparison.Ordinal));
-        Assert.Equal("Helper", twice.Detail);
+        Assert.Equal("Helper", twice.Detail?.English);
         Assert.Equal("Helper.cs:3", twice.Where);
 
         Ui.Press(window, "Enter");
@@ -1697,7 +1697,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             window.ApplySettings(complexityOnly);
             IEnumerable<(string Text, string? DotBrush)> Scores() => editor.RowsAbove.SelectMany(r => r.Words).Select(w => (w.Text, w.DotBrush));
             IEnumerable<(int Line, string Text)> Increments() => editor.LineAnnotations
-                .Where(a => a.Text.StartsWith('+')).Select(a => (a.Line, a.Text));
+                .Where(a => a.Text.English.StartsWith('+')).Select(a => (a.Line, a.Text.English));
             Ui.WaitFor(() => editor.RowsAbove.Count == 2, () => $"Complexity signposts: {string.Join(", ", Scores())}");
             Assert.Equal([("8", TokenKeys.Editor_Warning), ("21", TokenKeys.Editor_Error)], Scores());
             Assert.Empty(Increments());

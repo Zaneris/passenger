@@ -124,7 +124,7 @@ public sealed class DebuggedAppsTests : IClassFixture<RestoredFolders>, IDisposa
 
     /// <summary>The binding values after a line (from zero), as the editor shows them; null for none.</summary>
     private static string? Value(CodeEditor editor, int line) =>
-        editor.LineAnnotations.Where(a => a.Line == line).Select(a => a.Text).FirstOrDefault();
+        editor.LineAnnotations.Where(a => a.Line == line).Select(a => a.Text.English).FirstOrDefault();
 
     /// <summary>The line (from zero) of a file holding some text.</summary>
     private static int Line(string file, string text) => Array.FindIndex(File.ReadAllLines(file), l => l.Contains(text, StringComparison.Ordinal));

@@ -3581,7 +3581,7 @@ public sealed partial class DebugController : IDisposable
                 ? [new LineAnnotation(line, thrown.Text, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
                 : bindingStop is { } failed && bindingFrame == current.Id
                     ? [new LineAnnotation(line, (BindingErrors.Where(failed.Problem) is { } where ? DebuggingWords.BindingErrorAt(where, BindingErrors.Stopped(failed.Problem.Failure))
-                        : DebuggingWords.BindingError(BindingErrors.Stopped(failed.Problem.Failure))).Shown, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
+                        : DebuggingWords.BindingError(BindingErrors.Stopped(failed.Problem.Failure))), LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
                     : [.. tip, .. inline];
         }
     }
@@ -3659,7 +3659,7 @@ public sealed partial class DebugController : IDisposable
     internal bool PinCard(OpenDocument document, LineAnnotation chip, CSharp.IHoverCard card)
     {
         if (chip.Look != LineAnnotationLook.Chip
-            || Breakpoints.Pins.In(document.Path).FirstOrDefault(p => p.Line == chip.Line && PinText(p) == chip.Text) is not { } pin)
+            || Breakpoints.Pins.In(document.Path).FirstOrDefault(p => p.Line == chip.Line && PinText(p) == chip.Text.English) is not { } pin)
         {
             return false;
         }

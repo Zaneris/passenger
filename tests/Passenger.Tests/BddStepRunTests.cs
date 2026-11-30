@@ -95,7 +95,7 @@ public sealed class BddStepRunTests : IDisposable
             Assert.True(expected.All(e => feature.StepMarks.Any(m => m.Line == e.Line && m.Outcome == e.Outcome)),
                 $"Each step is to show how it went on its own line; they show {Steps(feature)}");
             Assert.Contains(feature.Decorations.LineAnnotations, a => a.Line == 6 && a.Look == LineAnnotationLook.Error
-                && a.Text.StartsWith("Assert.Equal() Failure", StringComparison.Ordinal));
+                && a.Text.English.StartsWith("Assert.Equal() Failure", StringComparison.Ordinal));
             Assert.True(feature.TestMarks.Contains(new TestMark(22, TestMarkKind.Passed)) && feature.TestMarks.Contains(new TestMark(23, TestMarkKind.Failed)),
                 $"Each example row is to show its own run, the first passed and the second failed: {Marks(feature)}");
 

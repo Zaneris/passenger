@@ -3286,7 +3286,7 @@ public sealed partial class BuildRunController
             placed.Remove(key);
         }
         parts.Views.Problems.ShowBindings([.. bindings.Select(binding => Placed(binding.App, binding.Failure))],
-            [.. session.InspectedApps.SelectMany(BindingErrors.Untold).Select(untold => (untold.Said.Shown, untold.Why.Shown))]);
+            [.. session.InspectedApps.SelectMany(BindingErrors.Untold)]);
     }
 
     /// <summary>A failure with its problem, which is placed once, when it first fails: at its misspelt member where its XAML

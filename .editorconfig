@@ -231,3 +231,6 @@ dotnet_diagnostic.PSG0012.severity = warning
 
 [src/Passenger.App/Editors/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
+
+[src/Passenger.App/ToolWindows/{HierarchyView,ProblemFilter,ProblemsModel,ProblemsView,StructureView}.cs]
+dotnet_diagnostic.PSG0012.severity = warning

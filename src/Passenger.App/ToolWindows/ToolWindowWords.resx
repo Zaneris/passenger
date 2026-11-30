@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="HierarchyShowsHere" xml:space="preserve">
+    <value>{callHierarchy}, {typeHierarchy} and {inspectThis} show the symbol at the caret here</value>
+    <comment>The Hierarchy window's words while it shows nothing; each argument is an action's name with its keys (Call Hierarchy (⌃⌥H)).</comment>
+  </data>
+  <data name="LevelUnlisted" xml:space="preserve">
+    <value>{direction} of {symbol} could not be listed: {why}</value>
+    <comment>The status bar when a level of the Hierarchy window could not be listed; {direction} is its toggle's words (Callers, Subtypes), {symbol} the symbol's name, {why} a clause saying why.</comment>
+  </data>
+  <data name="CallsOf" xml:space="preserve">
+    <value>Calls of {symbol}</value>
+    <comment>The Hierarchy window's heading over a symbol's call hierarchy; {symbol} is its name.</comment>
+  </data>
+  <data name="HierarchyOf" xml:space="preserve">
+    <value>Hierarchy of {symbol}</value>
+    <comment>The Hierarchy window's heading over a type's hierarchy; {symbol} is the type's name.</comment>
+  </data>
+  <data name="ValueOf" xml:space="preserve">
+    <value>Value of {symbol}</value>
+    <comment>The Hierarchy window's heading over where a value comes from or goes (Inspect This); {symbol} is the name holding it.</comment>
+  </data>
+  <data name="Callers" xml:space="preserve">
+    <value>Callers</value>
+    <comment>The Hierarchy window's toggle listing what calls the symbol.</comment>
+  </data>
+  <data name="Callees" xml:space="preserve">
+    <value>Callees</value>
+    <comment>The Hierarchy window's toggle listing what the symbol calls.</comment>
+  </data>
+  <data name="Supertypes" xml:space="preserve">
+    <value>Supertypes</value>
+    <comment>The Hierarchy window's toggle listing a type's base types and interfaces.</comment>
+  </data>
+  <data name="Subtypes" xml:space="preserve">
+    <value>Subtypes</value>
+    <comment>The Hierarchy window's toggle listing the types deriving from a type.</comment>
+  </data>
+  <data name="Origins" xml:space="preserve">
+    <value>Origins</value>
+    <comment>The Hierarchy window's toggle listing where a value comes from.</comment>
+  </data>
+  <data name="Destinations" xml:space="preserve">
+    <value>Destinations</value>
+    <comment>The Hierarchy window's toggle listing where a value goes.</comment>
+  </data>
+  <data name="OutlineShowsHere" xml:space="preserve">
+    <value>The open file's outline shows here: open one with {goToFile}</value>
+    <comment>The Structure window's words while no file is open; {goToFile} is the action Go to File with its keys.</comment>
+  </data>
+  <data name="NothingToOutline" xml:space="preserve">
+    <value>{file} has nothing to outline</value>
+    <comment>The Structure window's words over a file with no types, members or parts; {file} is its name.</comment>
+  </data>
+  <data name="FileTab" xml:space="preserve">
+    <value>File</value>
+    <comment>Problems' tab listing the current file's problems, while no file is open.</comment>
+  </data>
+  <data name="FileTabOf" xml:space="preserve">
+    <value>File: {file}</value>
+    <comment>Problems' tab listing the current file's problems; {file} is its name.</comment>
+  </data>
+  <data name="SolutionTab" xml:space="preserve">
+    <value>Solution</value>
+    <comment>Problems' tab listing the whole solution's problems, with solution-wide analysis on.</comment>
+  </data>
+  <data name="ToolsetTab" xml:space="preserve">
+    <value>Toolset, Environment</value>
+    <comment>Problems' tab listing what went wrong loading the projects: the SDK, MSBuild, the machine.</comment>
+  </data>
+  <data name="BindingsTab" xml:space="preserve">
+    <value>Bindings</value>
+    <comment>Problems' tab listing the failed bindings of an app run or debugged.</comment>
+  </data>
+  <data name="HotReloadTab" xml:space="preserve">
+    <value>Hot Reload</value>
+    <comment>Problems' tab listing what the last Hot Reload could not apply.</comment>
+  </data>
+  <data name="ContainersTab" xml:space="preserve">
+    <value>Containers</value>
+    <comment>Problems' tab listing the container engine's problems and those of its files.</comment>
+  </data>
+  <data name="GodotTab" xml:space="preserve">
+    <value>Godot</value>
+    <comment>Problems' tab listing the errors and warnings a Godot game raised.</comment>
+  </data>
+  <data name="BreakpointsTab" xml:space="preserve">
+    <value>Breakpoints</value>
+    <comment>Problems' tab listing the breakpoints a program debugged will not stop at.</comment>
+  </data>
+  <data name="InspectionTab" xml:space="preserve">
+    <value>Inspection</value>
+    <comment>Problems' tab listing the places a rule run by name reports.</comment>
+  </data>
+  <data name="BuildTab" xml:space="preserve">
+    <value>Build</value>
+    <comment>Problems' tab listing the last build's problems.</comment>
+  </data>
+  <data name="TabCounted" xml:space="preserve">
+    <value>{tab}  {count, number}</value>
+    <comment>A Problems tab's words with how many problems it lists (Build  12).</comment>
+  </data>
+  <data name="SolutionGroup" xml:space="preserve">
+    <value>Solution</value>
+    <comment>In Problems, the group of the problems of no project.</comment>
+  </data>
+  <data name="ProblemsCounted" xml:space="preserve">
+    <value>{count, plural, one {# problem} other {# problems}}</value>
+    <comment>How many problems a group of Problems has (a project's, a file's).</comment>
+  </data>
+  <data name="NoProblemsInFile" xml:space="preserve">
+    <value>No problems in this file</value>
+    <comment>Problems' words while the current file has no problems.</comment>
+  </data>
+  <data name="NoProblemsInSolution" xml:space="preserve">
+    <value>No problems in the solution</value>
+    <comment>Problems' words while the solution has no problems.</comment>
+  </data>
+  <data name="ProjectsLoadedWell" xml:space="preserve">
+    <value>The projects loaded without problems</value>
+    <comment>Problems' Toolset tab's words while loading the projects had no problems.</comment>
+  </data>
+  <data name="NotFromXaml" xml:space="preserve">
+    <value>Not from XAML</value>
+    <comment>In Problems' Bindings tab, the group of the failed bindings no XAML file declares.</comment>
+  </data>
+  <data name="NoFailedBindings" xml:space="preserve">
+    <value>No failed bindings: those of an Avalonia, WPF or WinUI app run or debugged here are listed as they fail</value>
+    <comment>Problems' Bindings tab's words while no binding failed.</comment>
+  </data>
+  <data name="HotReloadAppliedAll" xml:space="preserve">
+    <value>Hot Reload applied every change</value>
+    <comment>Problems' Hot Reload tab's words while the last Hot Reload left nothing out.</comment>
+  </data>
+  <data name="EngineWell" xml:space="preserve">
+    <value>The container engine has no problems</value>
+    <comment>Problems' Containers tab's words while there are no problems.</comment>
+  </data>
+  <data name="GodotRaisedNothing" xml:space="preserve">
+    <value>The Godot game has raised no error or warning</value>
+    <comment>Problems' Godot tab's words while the game raised nothing.</comment>
+  </data>
+  <data name="BreakpointsBind" xml:space="preserve">
+    <value>Every breakpoint binds, or may yet as its code loads</value>
+    <comment>Problems' Breakpoints tab's words while no breakpoint fails to bind.</comment>
+  </data>
+  <data name="RuleReportsNothing" xml:space="preserve">
+    <value>The rule reports no place in the solution</value>
+    <comment>Problems' Inspection tab's words while the rule run reports nothing.</comment>
+  </data>
+  <data name="NoBuildProblems" xml:space="preserve">
+    <value>No problems from the last build</value>
+    <comment>Problems' Build tab's words while the last build had no problems.</comment>
+  </data>
+  <data name="NoProblemsMatch" xml:space="preserve">
+    <value>No problems match the filter</value>
+    <comment>Problems' words while its filter hides every problem of the tab shown.</comment>
+  </data>
+  <data name="ShowErrors" xml:space="preserve">
+    <value>Show Errors</value>
+    <comment>The tip of Problems' toggle showing or hiding errors.</comment>
+  </data>
+  <data name="ShowWarnings" xml:space="preserve">
+    <value>Show Warnings</value>
+    <comment>The tip of Problems' toggle showing or hiding warnings.</comment>
+  </data>
+  <data name="ShowMessages" xml:space="preserve">
+    <value>Show Messages</value>
+    <comment>The tip of Problems' toggle showing or hiding messages.</comment>
+  </data>
+  <data name="FilterProblems" xml:space="preserve">
+    <value>Filter problems</value>
+    <comment>The name of Problems' search field, which filters the problems by their words.</comment>
+  </data>
+  <data name="CopyMessage" xml:space="preserve">
+    <value>Copy Message</value>
+    <comment>A Problems row's menu item copying the problem's message.</comment>
+  </data>
+  <data name="OpenLink" xml:space="preserve">
+    <value>Open Link</value>
+    <comment>A Problems row's menu item opening the page the problem links to.</comment>
+  </data>
+  <data name="OpenInBrowser" xml:space="preserve">
+    <value>Open {address} in the browser</value>
+    <comment>The tip of a link in a problem's message; {address} is the page's address.</comment>
+  </data>
+</root>

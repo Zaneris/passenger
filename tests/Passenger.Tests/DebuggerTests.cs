@@ -322,7 +322,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True((Value(window, "a"), Value(window, "b"), debug.Frames[0].Line, debug.Frames.ElementAtOrDefault(1)?.Line) == ("2", "3", 5, 1),
             $"Add's call shows a {Value(window, "a")} and b {Value(window, "b")} at line {debug.Frames[0].Line} above line {debug.Frames.ElementAtOrDefault(1)?.Line}, "
             + "where it was called with 2 and 3 at its first line, line 5, from line 1");
-        Assert.True(window.EditorArea.CodeEditor.LineAnnotations.Any(a => a.Text == "a: 2"),
+        Assert.True(window.EditorArea.CodeEditor.LineAnnotations.Any(a => a.Text.English == "a: 2"),
             $"The editor's lines show {string.Join(", ", window.EditorArea.CodeEditor.LineAnnotations.Select(a => a.Text))}, where Add's call shows a: 2 beside its line");
         Ui.Click(view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => t.Name == "debugTimelineTab"));
         Ui.WaitFor(() => debug.Moments.Count >= 2, "the timeline read");
@@ -802,7 +802,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             TestFolders.Delete(settings);
         }
 
-        static List<(int Line, string Text)> Pinned(MainWindow window) => [.. window.EditorArea.Active!.PinnedValues.Select(p => (p.Line, p.Text))];
+        static List<(int Line, string Text)> Pinned(MainWindow window) => [.. window.EditorArea.Active!.PinnedValues.Select(p => (p.Line, p.Text.English))];
     }
 
     /// <summary>A watch waiting on a lock another thread holds runs again with every thread let go; an evaluation that
@@ -1055,7 +1055,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Contains(new LineAnnotation(3, "total: 0", LineAnnotationLook.Muted), editor.LineAnnotations);
         Assert.DoesNotContain(editor.LineAnnotations, a => a.Line > 3);
         LineAnnotation began = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.Chip);
-        Assert.True(began.Line == 3 && began.Text.EndsWith(" since debugging began", StringComparison.Ordinal),
+        Assert.True(began.Line == 3 && began.Text.English.EndsWith(" since debugging began", StringComparison.Ordinal),
             $"The first stop's line said \"{began.Text}\" at line {began.Line + 1}, where it says how long the program ran since debugging began at line 4");
 
         long resumed = Stopwatch.GetTimestamp();
@@ -1074,7 +1074,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => Value(window, "total") == "3", "the values after the step");
         int stepLine = editor.LineMarks.First(m => m.Kind == LineMarkKind.ExecutionPoint).Line;
         Assert.True(editor.LineAnnotations.Count(a => a.Look == LineAnnotationLook.Chip) == 1
-            && editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.Chip && a.Line == stepLine && a.Text.EndsWith(" since the last stop", StringComparison.Ordinal)),
+            && editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.Chip && a.Line == stepLine && a.Text.English.EndsWith(" since the last stop", StringComparison.Ordinal)),
             $"After the step the lines said {string.Join(" | ", editor.LineAnnotations.Select(a => $"{a.Line + 1}: {a.Text}"))}, where the step's line {stepLine + 1} alone says the time since the last stop");
         Assert.True(window.Settings.ShowElapsedAtStops, "A stop's line does not say how long the program ran by default");
         Passenger.App.Settings.SettingsDialog settingsDialog = window.ShowSettings();
@@ -1977,7 +1977,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the exception at its line");
         LineAnnotation thrown = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.ErrorOnGround);
         Assert.Equal(7, thrown.Line);
-        Assert.StartsWith("IndexOutOfRangeException", thrown.Text, StringComparison.Ordinal);
+        Assert.StartsWith("IndexOutOfRangeException", thrown.Text.English, StringComparison.Ordinal);
         Assert.Contains(new LineAnnotation(7, "index: 5", LineAnnotationLook.Muted), editor.LineAnnotations);
         Assert.Contains("IndexOutOfRangeException", window.Status, StringComparison.Ordinal);
 
@@ -2136,7 +2136,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the stop at the exception breakpoint");
         LineAnnotation thrown = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.ErrorOnGround);
-        Assert.Equal((11, "InvalidOperationException: operation 2"), (thrown.Line, thrown.Text));
+        Assert.Equal((11, "InvalidOperationException: operation 2"), (thrown.Line, thrown.Text.English));
         Assert.Equal("2", Value(window, "turn"));
 
         Ui.Run(window, AppActions.Resume);
@@ -2405,7 +2405,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>The exception the stop shown names, and the line it shows it at.</summary>
     private static (int Line, string Text)? Thrown(CodeEditor editor) =>
-        editor.LineAnnotations.FirstOrDefault(a => a.Look == LineAnnotationLook.ErrorOnGround) is { Text: not null } thrown ? (thrown.Line, thrown.Text) : null;
+        editor.LineAnnotations.FirstOrDefault(a => a.Look == LineAnnotationLook.ErrorOnGround) is { Text: not null } thrown ? (thrown.Line, thrown.Text.English) : null;
 
     /// <summary>A stop where a local holds a string of megabytes shows the start of it in its row and in a hover, and
     /// Copy Value still has all of it.</summary>

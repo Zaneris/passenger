@@ -55,7 +55,7 @@ public sealed class GDScriptOutlineTests
                 ("hurt(amount: int)", string.Empty, 0), ("State", string.Empty, 0), ("IDLE", string.Empty, 1), ("RUN", string.Empty, 1), ("LIMIT", ": int", 0),
                 ("speed", ": float", 0), ("hit(target, amount = 1)", ": void", 0), ("Inner", ": RefCounted", 0), ("depth", string.Empty, 1), ("dig()", ": int", 1),
             ];
-            bool listed = Ui.Pumped(() => structure.Rows.Select(r => (r.Name, r.Detail ?? string.Empty, r.Depth)).SequenceEqual(expected), TimeSpan.FromSeconds(30));
+            bool listed = Ui.Pumped(() => structure.Rows.Select(r => (r.Name, r.Detail?.English ?? string.Empty, r.Depth)).SequenceEqual(expected), TimeSpan.FromSeconds(30));
             Assert.True(listed, $"The script's members in Structure: {Listed(structure)} ({structure.Said})");
 
             CodeEditor editor = window.EditorArea.CodeEditor;
@@ -68,7 +68,7 @@ public sealed class GDScriptOutlineTests
             int line = editor.CaretPosition.Line;
             editor.Select(new Passenger.Text.TextRange(typed.GetLineStart(line), typed.GetLineText(line).Length));
             window.KeyTextInput("\treturn by");
-            bool followed = Ui.Pumped(() => structure.Rows.Any(r => r.Name == "grow(by: int)" && r.Detail == ": int" && r.Depth == 0), TimeSpan.FromSeconds(30));
+            bool followed = Ui.Pumped(() => structure.Rows.Any(r => r.Name == "grow(by: int)" && r.Detail?.English == ": int" && r.Depth == 0), TimeSpan.FromSeconds(30));
             Assert.True(followed, $"Structure to follow the function typed: {Listed(structure)}");
 
             ListBox list = structure.GetVisualDescendants().OfType<ListBox>().First();

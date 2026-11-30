@@ -302,7 +302,7 @@ public sealed class GodotScriptGameTests : IClassFixture<GodotScriptGameTests.Ga
             Ui.WaitFor(() => Console(window).Contains("ready 44850", StringComparison.Ordinal), () => $"the game to say its sum ({Sessions(window)}; {Console(window)})", TimeSpan.FromMinutes(1));
             Passenger.App.Workspace.OpenDocument script = window.EditorArea.Active!;
             int member = LineOf(editor, "var total");
-            Ui.WaitFor(() => script.LiveValues.Any(a => a.Line == member && a.Text.Contains("44850", StringComparison.Ordinal)),
+            Ui.WaitFor(() => script.LiveValues.Any(a => a.Line == member && a.Text.English.Contains("44850", StringComparison.Ordinal)),
                 () => $"the open script's total read through Passenger's helper once the game ran on ({string.Join("; ", script.LiveValues.Select(a => $"{a.Line + 1}: {a.Text}"))}; "
                     + $"the last read: {window.GodotValues.Unread ?? "answered"})", TimeSpan.FromMinutes(1));
             Assert.True(!Console(window).Contains("busy setting up", StringComparison.Ordinal),
