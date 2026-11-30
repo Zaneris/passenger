@@ -4,452 +4,452 @@
     <body>
       <trans-unit id="CannotRunHere">
         <source>{configuration} cannot run here: {why}</source>
-        <target state="new">{configuration} cannot run here: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} ne peut pas s’exécuter ici : {why}</target>
         <note>A run configuration this machine cannot run, and why.</note>
       </trans-unit>
       <trans-unit id="CannotRunService">
         <source>{configuration} cannot run {service}: {why}</source>
-        <target state="new">{configuration} cannot run {service}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} ne peut pas exécuter {service} : {why}</target>
         <note>A container run configuration whose service this machine's container engine cannot run, and why.</note>
       </trans-unit>
       <trans-unit id="StoppedStarting">
         <source>{name} was stopped as it started</source>
-        <target state="new">{name} was stopped as it started</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} a été arrêté au démarrage</target>
         <note>A start Stop ended before what it started ran: a program's, a container run's, an AppHost's; {name} is its run configuration.</note>
       </trans-unit>
       <trans-unit id="StoppedRestarting">
         <source>{name}'s restart was stopped</source>
-        <target state="new">{name}'s restart was stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le redémarrage de {name} a été arrêté</target>
         <note>A restart of a run's services (Rerun's, a window's Restart, Hot Reload's) that Stop ended; {name} is the run.</note>
       </trans-unit>
       <trans-unit id="AlreadyRunning">
         <source>Already running: {program} has the Run console; stop it first</source>
-        <target state="new">Already running: {program} has the Run console; stop it first</target>
+        <target state="translated" state-qualifier="leveraged-mt">Déjà en cours d’exécution : {program} occupe la console de la fenêtre Exécution ; arrêtez-le d’abord</target>
         <note>A start that needs the Run console while another program has it; {program} is that program's run configuration.</note>
       </trans-unit>
       <trans-unit id="AlreadyRunningProgram">
         <source>Already running: a program has the Run console; stop it first</source>
-        <target state="new">Already running: a program has the Run console; stop it first</target>
+        <target state="translated" state-qualifier="leveraged-mt">Déjà en cours d’exécution : un programme occupe la console de la fenêtre Exécution ; arrêtez-le d’abord</target>
         <note>A start that needs the Run console while a program of no known name has it.</note>
       </trans-unit>
       <trans-unit id="CopyDidNotStart">
         <source>{copy} did not start ({why}); {started} run on</source>
-        <target state="new">{copy} did not start ({why}); {started} run on</target>
+        <target state="translated" state-qualifier="leveraged-mt">{copy} n’a pas démarré ({why}) ; toujours en cours : {started}</target>
         <note>A copy of a game that did not start, and why, while the copies started before it run on; {copy} names the copy, {started} lists those running.</note>
       </trans-unit>
       <trans-unit id="RunsOn">
         <source>{name} runs on: nothing was stopped or started</source>
-        <target state="new">{name} runs on: nothing was stopped or started</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} continue de s’exécuter : rien n’a été arrêté ni démarré</target>
         <note>A start of a run configuration whose program runs, where the person chose to leave it running.</note>
       </trans-unit>
       <trans-unit id="StoppedNotStarted">
         <source>{name} stopped, not started again</source>
-        <target state="new">{name} stopped, not started again</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} a été arrêté et n’a pas été redémarré</target>
         <note>A start of a run configuration whose program ran, where the person chose to stop it and not start it again.</note>
       </trans-unit>
       <trans-unit id="NoGameConfiguration">
         <source>{project} has no configuration that runs its game</source>
-        <target state="new">{project} has no configuration that runs its game</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} n’a aucune configuration qui exécute son jeu</target>
         <note>Run Current Scene where the Godot project has no run configuration that runs its game.</note>
       </trans-unit>
       <trans-unit id="ProfiledHasConsole">
         <source>{program}, which Profile started, uses the Run console: Kill it first</source>
-        <target state="new">{program}, which Profile started, uses the Run console: Kill it first</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program}, démarré par Profiler, occupe la console de la fenêtre Exécution : utilisez d’abord Forcer l’arrêt</target>
         <note>A start that needs the Run console while a program Profile started has it.</note>
       </trans-unit>
       <trans-unit id="NoGameToRunAgain">
         <source>{name} starts no Godot game, of which Run Another Copy runs one more beside those running</source>
-        <target state="new">{name} starts no Godot game, of which Run Another Copy runs one more beside those running</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ne démarre aucun jeu Godot ; Exécuter une autre instance exécute une instance de plus d’un jeu, à côté de celles en cours</target>
         <note>Run Another Copy where the chosen run configuration starts no Godot game.</note>
       </trans-unit>
       <trans-unit id="RunsNoCopy">
         <source>Run runs no copy of {name}: Run starts it, then Run Another Copy one more beside it</source>
-        <target state="new">Run runs no copy of {name}: Run starts it, then Run Another Copy one more beside it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Exécuter n’exécute aucune instance de {name} : Exécuter la démarre, puis Exécuter une autre instance en démarre une de plus à côté</target>
         <note>Run Another Copy where Run runs no copy of the chosen configuration's game yet.</note>
       </trans-unit>
       <trans-unit id="MostCopies">
         <source>{most, plural, one {{name} runs # copy, the most one configuration runs} other {{name} runs # copies, the most one configuration runs}}</source>
-        <target state="new">{most, plural, one {{name} runs # copy, the most one configuration runs} other {{name} runs # copies, the most one configuration runs}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{most, plural, one {{name} exécute # instance, le maximum pour une configuration} many {{name} exécute # d’instances, le maximum pour une configuration} other {{name} exécute # instances, le maximum pour une configuration}}</target>
         <note>Run or Debug Another Copy where a configuration already runs as many copies of its game as one may.</note>
       </trans-unit>
       <trans-unit id="WorkingFolderUnmade">
         <source>Could not run {program}: its working folder {folder} could not be made: {why}</source>
-        <target state="new">Could not run {program}: its working folder {folder} could not be made: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {program} : son répertoire de travail {folder} n’a pas pu être créé : {why}</target>
         <note>A run with Hot Reload whose program's working folder could not be made, and the system's reason.</note>
       </trans-unit>
       <trans-unit id="CouldNotRestart">
         <source>Hot Reload could not restart {program}: {why}</source>
-        <target state="new">Hot Reload could not restart {program}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le rechargement à chaud n’a pas pu redémarrer {program} : {why}</target>
         <note>A copy of a game Hot Reload restarts to apply edits it could not apply as it ran, which could not start again, and why.</note>
       </trans-unit>
       <trans-unit id="AppHostLinkedTwice">
         <source>An Aspire configuration cannot link an AppHost more than once</source>
-        <target state="new">An Aspire configuration cannot link an AppHost more than once</target>
+        <target state="translated" state-qualifier="leveraged-mt">Une configuration Aspire ne peut pas lier un AppHost plus d’une fois</target>
         <note>An Aspire run configuration that names one AppHost twice among the AppHosts it starts together.</note>
       </trans-unit>
       <trans-unit id="AppHostAlreadyRunning">
         <source>{apphost} is already running in this workspace</source>
-        <target state="new">{apphost} is already running in this workspace</target>
+        <target state="translated" state-qualifier="leveraged-mt">{apphost} est déjà en cours d’exécution dans cet espace de travail</target>
         <note>An Aspire start of an AppHost that runs already, or is starting, in this folder.</note>
       </trans-unit>
       <trans-unit id="LinkedAppHostUnavailable">
         <source>The linked AppHost {file} is not available</source>
-        <target state="new">The linked AppHost {file} is not available</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’AppHost lié {file} n’est pas disponible</target>
         <note>An Aspire run configuration linking an AppHost the folder has no Aspire configuration of.</note>
       </trans-unit>
       <trans-unit id="AppHostEndedBeforeProfiling">
         <source>The AppHost ended before a service could be profiled</source>
-        <target state="new">The AppHost ended before a service could be profiled</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’AppHost s’est terminé avant qu’un service puisse être profilé</target>
         <note>Profile of an Aspire run whose AppHost ended before it started the service to profile.</note>
       </trans-unit>
       <trans-unit id="AppHostEndedBeforeProfiled">
         <source>The AppHost ended before {service} could be profiled</source>
-        <target state="new">The AppHost ended before {service} could be profiled</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’AppHost s’est terminé avant que {service} puisse être profilé</target>
         <note>Profile of an Aspire run whose AppHost ended before the profiler reached the service it started.</note>
       </trans-unit>
       <trans-unit id="NothingToRestart">
         <source>Nothing was launched under the debugger to restart</source>
-        <target state="new">Nothing was launched under the debugger to restart</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rien n’a été lancé sous le débogueur qui puisse être redémarré</target>
         <note>Hot Reload's restart of a debugged program where Debug launched none of that name.</note>
       </trans-unit>
       <trans-unit id="Debugging">
         <source>Debugging {name}</source>
-        <target state="new">Debugging {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Débogage de {name}</target>
         <note>What Debug came to once its program runs under the debugger, as an agent's Debug answers; {name} is the run configuration.</note>
       </trans-unit>
       <trans-unit id="NoGameToDebugAgain">
         <source>{name} starts no Godot game, of which Debug Another Copy debugs one more beside those debugged</source>
-        <target state="new">{name} starts no Godot game, of which Debug Another Copy debugs one more beside those debugged</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ne démarre aucun jeu Godot ; Déboguer une autre instance débogue une instance de plus d’un jeu, à côté de celles déboguées</target>
         <note>Debug Another Copy where the chosen run configuration starts no Godot game.</note>
       </trans-unit>
       <trans-unit id="DebugsNoCopy">
         <source>No copy of {name} is debugged: Debug starts it, then Debug Another Copy one more beside it</source>
-        <target state="new">No copy of {name} is debugged: Debug starts it, then Debug Another Copy one more beside it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune instance de {name} n’est déboguée : Déboguer la démarre, puis Déboguer une autre instance en démarre une de plus à côté</target>
         <note>Debug Another Copy where no copy of the chosen configuration's game is debugged yet.</note>
       </trans-unit>
       <trans-unit id="CatalystAppUnbuilt">
         <source>Could not debug {name}: its Mac Catalyst app has not been built</source>
-        <target state="new">Could not debug {name}: its Mac Catalyst app has not been built</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de déboguer {name} : son application Mac Catalyst n’a pas été générée</target>
         <note>Debug of a Mac Catalyst app whose build made no app.</note>
       </trans-unit>
       <trans-unit id="BrowserNotDebugged">
         <source>{name}'s components in the browser are not debugged: {why}</source>
-        <target state="new">{name}'s components in the browser are not debugged: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les composants de {name} dans le navigateur ne sont pas débogués : {why}</target>
         <note>Debug of a Blazor app whose WebAssembly components could not be debugged in the browser, and why; the app's server is debugged on where it has one.</note>
       </trans-unit>
       <trans-unit id="NoPackageAppStarted">
         <source>Windows started no app of {package}</source>
-        <target state="new">Windows started no app of {package}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Windows n’a démarré aucune application de {package}</target>
         <note>Debug of a Windows app package where Windows started none of the package's apps; {package} is its family name.</note>
       </trans-unit>
       <trans-unit id="PageCertificateUntrusted">
         <source>the development certificate its page {address} is served with is not trusted on this machine, so the browser refuses the page: run dotnet dev-certs https --trust in a terminal, then debug again</source>
-        <target state="new">the development certificate its page {address} is served with is not trusted on this machine, so the browser refuses the page: run dotnet dev-certs https --trust in a terminal, then debug again</target>
+        <target state="translated" state-qualifier="leveraged-mt">le certificat de développement avec lequel sa page {address} est servie n’est pas approuvé sur cet ordinateur, si bien que le navigateur refuse la page : exécutez dotnet dev-certs https --trust dans un terminal, puis déboguez de nouveau</target>
         <note>Why a Blazor app's page cannot be debugged in the browser, after the app's name (BrowserNotDebugged's why); dotnet dev-certs https --trust is a command, kept as written.</note>
       </trans-unit>
       <trans-unit id="PageCertificateMissing">
         <source>its page {address} is served over HTTPS, and this machine has no development certificate: run dotnet dev-certs https --trust in a terminal, then debug again</source>
-        <target state="new">its page {address} is served over HTTPS, and this machine has no development certificate: run dotnet dev-certs https --trust in a terminal, then debug again</target>
+        <target state="translated" state-qualifier="leveraged-mt">sa page {address} est servie en HTTPS, et cet ordinateur n’a aucun certificat de développement : exécutez dotnet dev-certs https --trust dans un terminal, puis déboguez de nouveau</target>
         <note>Why a Blazor app's page cannot be debugged in the browser, after the app's name (BrowserNotDebugged's why); dotnet dev-certs https --trust is a command, kept as written.</note>
       </trans-unit>
       <trans-unit id="NotBuilt">
         <source>{verb, select, debug {Could not debug {program}: {file} has not been built} profile {Could not profile {program}: {file} has not been built} other {Could not run {program}: {file} has not been built}}</source>
-        <target state="new">{verb, select, debug {Could not debug {program}: {file} has not been built} profile {Could not profile {program}: {file} has not been built} other {Could not run {program}: {file} has not been built}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{verb, select, debug {Impossible de déboguer {program} : {file} n’a pas été généré} profile {Impossible de profiler {program} : {file} n’a pas été généré} other {Impossible d’exécuter {program} : {file} n’a pas été généré}}</target>
         <note>Run, Debug or Profile ({verb}: run, debug, profile) of a program whose build has not made the file it starts.</note>
       </trans-unit>
       <trans-unit id="CouldNot">
         <source>{verb, select, debug {Could not debug {program}: {why}} profile {Could not profile {program}: {why}} other {Could not run {program}: {why}}}</source>
-        <target state="new">{verb, select, debug {Could not debug {program}: {why}} profile {Could not profile {program}: {why}} other {Could not run {program}: {why}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{verb, select, debug {Impossible de déboguer {program} : {why}} profile {Impossible de profiler {program} : {why}} other {Impossible d’exécuter {program} : {why}}}</target>
         <note>Run, Debug or Profile ({verb}: run, debug, profile) of a program that cannot start here, and why.</note>
       </trans-unit>
       <trans-unit id="NoWorkingFolder">
         <source>{verb, select, debug {Could not debug {program}: its working folder {folder} does not exist} profile {Could not profile {program}: its working folder {folder} does not exist} other {Could not run {program}: its working folder {folder} does not exist}}</source>
-        <target state="new">{verb, select, debug {Could not debug {program}: its working folder {folder} does not exist} profile {Could not profile {program}: its working folder {folder} does not exist} other {Could not run {program}: its working folder {folder} does not exist}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{verb, select, debug {Impossible de déboguer {program} : son répertoire de travail {folder} n’existe pas} profile {Impossible de profiler {program} : son répertoire de travail {folder} n’existe pas} other {Impossible d’exécuter {program} : son répertoire de travail {folder} n’existe pas}}</target>
         <note>Run, Debug or Profile ({verb}: run, debug, profile) of a program whose working folder is gone.</note>
       </trans-unit>
       <trans-unit id="ProjectNotLoaded">
         <source>{name} cannot run: its project {file} is not loaded in the open folder</source>
-        <target state="new">{name} cannot run: its project {file} is not loaded in the open folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ne peut pas s’exécuter : son projet {file} n’est pas chargé dans le dossier ouvert</target>
         <note>A run configuration whose project the open folder has not loaded.</note>
       </trans-unit>
       <trans-unit id="BuildsUnknown">
         <source>MSBuild could not say what {project} builds</source>
-        <target state="new">MSBuild could not say what {project} builds</target>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild n’a pas pu indiquer ce que génère {project}</target>
         <note>A start whose project MSBuild named no built file for.</note>
       </trans-unit>
       <trans-unit id="BuildsUnknownBecause">
         <source>MSBuild could not say what {project} builds: {why}</source>
-        <target state="new">MSBuild could not say what {project} builds: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild n’a pas pu indiquer ce que génère {project} : {why}</target>
         <note>A start whose project MSBuild could not evaluate, and why.</note>
       </trans-unit>
       <trans-unit id="GodotRunsOnly">
         <source>{name} cannot run: Godot loads a game's {configuration} build alone, where the build configuration chosen builds {project} as {built} (as an export does): choose {configuration} to run it</source>
-        <target state="new">{name} cannot run: Godot loads a game's {configuration} build alone, where the build configuration chosen builds {project} as {built} (as an export does): choose {configuration} to run it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ne peut pas s’exécuter : Godot ne charge que la génération {configuration} d’un jeu, alors que la configuration de build choisie génère {project} en {built} (comme une exportation) : choisissez {configuration} pour l’exécuter</target>
         <note>A Godot game whose project the chosen build configuration builds otherwise than the one Godot loads ({configuration}, such as Debug).</note>
       </trans-unit>
       <trans-unit id="InContainers">
         <source>{name} runs in containers, which Run, Debug and Profile bring up: it starts no program on this computer</source>
-        <target state="new">{name} runs in containers, which Run, Debug and Profile bring up: it starts no program on this computer</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} s’exécute dans des conteneurs, que démarrent Exécuter, Déboguer et Profiler : il ne démarre aucun programme sur cet ordinateur</target>
         <note>Why a container run configuration has no program of this machine's to plan: Run, Debug and Profile bring its containers up.</note>
       </trans-unit>
       <trans-unit id="SeveralProjects">
         <source>{name} starts several projects, each as its own configuration starts it: Run and Debug start them together, and Profile records one program, which one of their configurations starts</source>
-        <target state="new">{name} starts several projects, each as its own configuration starts it: Run and Debug start them together, and Profile records one program, which one of their configurations starts</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} démarre plusieurs projets, chacun comme le démarre sa propre configuration : Exécuter et Déboguer les démarrent ensemble, et Profiler enregistre un seul programme, que démarre l’une de leurs configurations</target>
         <note>Why a run configuration of several projects has no one program: Profile records one, which a project's own configuration starts.</note>
       </trans-unit>
       <trans-unit id="CannotRun">
         <source>{name} cannot run: {why}</source>
-        <target state="new">{name} cannot run: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ne peut pas s’exécuter : {why}</target>
         <note>A run configuration that cannot run, and why (the container engine's state, a reason of the system's).</note>
       </trans-unit>
       <trans-unit id="CannotBuildAs">
         <source>{name} cannot build as {build}: {why}</source>
-        <target state="new">{name} cannot build as {build}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ne peut pas être généré en {build} : {why}</target>
         <note>A run configuration naming a build configuration ({build}, such as Release|x64) its folder cannot give, and why.</note>
       </trans-unit>
       <trans-unit id="RunsNoContainers">
         <source>{name} runs no containers</source>
-        <target state="new">{name} runs no containers</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’exécute aucun conteneur</target>
         <note>A container start (a run icon's) of a run configuration that is no container configuration.</note>
       </trans-unit>
       <trans-unit id="NoDockerfile">
         <source>{name} cannot run: {project} has no Dockerfile</source>
-        <target state="new">{name} cannot run: {project} has no Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ne peut pas s’exécuter : {project} n’a pas de Dockerfile</target>
         <note>A Dockerfile run configuration whose project has no Dockerfile.</note>
       </trans-unit>
       <trans-unit id="NoDotnetService">
         <source>{verb, select, debug {Nothing to debug: {name} starts no .NET service} other {Nothing to profile: {name} starts no .NET service}}</source>
-        <target state="new">{verb, select, debug {Nothing to debug: {name} starts no .NET service} other {Nothing to profile: {name} starts no .NET service}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{verb, select, debug {Rien à déboguer : {name} ne démarre aucun service .NET} other {Rien à profiler : {name} ne démarre aucun service .NET}}</target>
         <note>Debug or Profile ({verb}: debug, profile) of a container run configuration none of whose services is .NET.</note>
       </trans-unit>
       <trans-unit id="ServiceNotBuilt">
         <source>Could not run {name}: {file} has not been built in {folder}</source>
-        <target state="new">Could not run {name}: {file} has not been built in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : {file} n’a pas été généré dans {folder}</target>
         <note>A container run whose .NET service's assembly ({file}) its build did not make in its output folder.</note>
       </trans-unit>
       <trans-unit id="OverrideUnwritten">
         <source>{name} cannot run: Passenger's override could not be written: {why}</source>
-        <target state="new">{name} cannot run: Passenger's override could not be written: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ne peut pas s’exécuter : le fichier de substitution de Passenger n’a pas pu être écrit : {why}</target>
         <note>A container run whose Compose override file, which Passenger writes for its run, could not be written, and the system's reason.</note>
       </trans-unit>
       <trans-unit id="DidNotComeUp">
         <source>{name} did not come up: {said}</source>
-        <target state="new">{name} did not come up: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’a pas démarré : {said}</target>
         <note>A container run whose docker compose up failed, with the last words it said.</note>
       </trans-unit>
       <trans-unit id="WouldReplace">
         <source>{name} was not run: it would replace {containers} of {project}, which Passenger did not make for this folder, and {why}; remove them first, or run it from the window</source>
-        <target state="new">{name} was not run: it would replace {containers} of {project}, which Passenger did not make for this folder, and {why}; remove them first, or run it from the window</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’a pas été exécuté : il remplacerait {containers} de {project}, que Passenger n’a pas créés pour ce dossier, et {why} ; supprimez-les d’abord, ou exécutez-le depuis la fenêtre</target>
         <note>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
       </trans-unit>
       <trans-unit id="LeftAsTheyAre">
         <source>{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</source>
-        <target state="new">{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’a pas été exécuté : {containers} de {project}, que Passenger n’a pas créés pour ce dossier, ont été laissés tels quels</target>
         <note>A container run the person chose not to run rather than replace containers of its Compose project ({project}) Passenger did not make.</note>
       </trans-unit>
       <trans-unit id="AgentStartedRun">
         <source>an agent's call started this run, and asks no one</source>
-        <target state="new">an agent's call started this run, and asks no one</target>
+        <target state="translated" state-qualifier="leveraged-mt">l’appel d’un agent a démarré cette exécution et ne demande à personne</target>
         <note>Why nobody is asked about a run (after “and” in WouldReplace and OverHttpUnasked): an agent started it.</note>
       </trans-unit>
       <trans-unit id="NobodyToAsk">
         <source>nobody is at this IDE to ask (an agent's own)</source>
-        <target state="new">nobody is at this IDE to ask (an agent's own)</target>
+        <target state="translated" state-qualifier="leveraged-mt">personne n’est devant cet IDE pour répondre (c’est celui d’un agent)</target>
         <note>Why nobody is asked about a run (after “and” in WouldReplace and OverHttpUnasked): this Passenger is an agent's, with no person at it.</note>
       </trans-unit>
       <trans-unit id="CheckingCertificate">
         <source>Checking the HTTPS development certificate…</source>
-        <target state="new">Checking the HTTPS development certificate…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vérification du certificat de développement HTTPS…</target>
         <note>A run's stage, in the status bar, while dotnet dev-certs checks the HTTPS development certificate.</note>
       </trans-unit>
       <trans-unit id="TrustingCertificate">
         <source>Making and trusting the HTTPS development certificate…</source>
-        <target state="new">Making and trusting the HTTPS development certificate…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Création et approbation du certificat de développement HTTPS…</target>
         <note>A run's stage, in the status bar, while dotnet dev-certs makes and trusts the HTTPS development certificate.</note>
       </trans-unit>
       <trans-unit id="ExportingCertificate">
         <source>Exporting the HTTPS development certificate…</source>
-        <target state="new">Exporting the HTTPS development certificate…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Exportation du certificat de développement HTTPS…</target>
         <note>A run's stage, in the status bar, while dotnet dev-certs exports the HTTPS development certificate for its containers.</note>
       </trans-unit>
       <trans-unit id="OverHttpUnasked">
         <source>{services} over HTTP for this run: {standing, select, missing {the development certificate is not there} other {the development certificate is not trusted}}, and {why}</source>
-        <target state="new">{services} over HTTP for this run: {standing, select, missing {the development certificate is not there} other {the development certificate is not trusted}}, and {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{services} en HTTP pour cette exécution : {standing, select, missing {le certificat de développement est absent} other {le certificat de développement n’est pas approuvé}}, et {why}</target>
         <note>What serves HTTPS ({services}) served over HTTP for this run, the certificate missing or not trusted ({standing}), where nobody could be asked ({why}).</note>
       </trans-unit>
       <trans-unit id="OverHttpChosen">
         <source>{services} over HTTP for this run: {standing, select, missing {the development certificate is not there} other {the development certificate is not trusted}}</source>
-        <target state="new">{services} over HTTP for this run: {standing, select, missing {the development certificate is not there} other {the development certificate is not trusted}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{services} en HTTP pour cette exécution : {standing, select, missing {le certificat de développement est absent} other {le certificat de développement n’est pas approuvé}}</target>
         <note>What serves HTTPS ({services}) served over HTTP for this run, the person having chosen not to make or trust the missing or untrusted certificate ({standing}).</note>
       </trans-unit>
       <trans-unit id="OverHttp">
         <source>{services} over HTTP for this run: {why}</source>
-        <target state="new">{services} over HTTP for this run: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{services} en HTTP pour cette exécution : {why}</target>
         <note>What serves HTTPS ({services}) served over HTTP for this run, as a step of dev-certs failed ({why}).</note>
       </trans-unit>
       <trans-unit id="ServesHttp">
         <source>{count, plural, one {{services} serves HTTP for this run: {why}} other {{services} serve HTTP for this run: {why}}}</source>
-        <target state="new">{count, plural, one {{services} serves HTTP for this run: {why}} other {{services} serve HTTP for this run: {why}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{services} utilise HTTP pour cette exécution : {why}} many {{services} utilisent HTTP pour cette exécution : {why}} other {{services} utilisent HTTP pour cette exécution : {why}}}</target>
         <note>The run's console line for what serves HTTPS ({services}, {count} of them) served over HTTP for this run, as a step of dev-certs failed ({why}).</note>
       </trans-unit>
       <trans-unit id="CertificateNotTrusted">
         <source>the development certificate was not trusted: {said}</source>
-        <target state="new">the development certificate was not trusted: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">le certificat de développement n’a pas été approuvé : {said}</target>
         <note>Why a run serves HTTP (OverHttp's why): dotnet dev-certs did not trust the certificate, with what it said.</note>
       </trans-unit>
       <trans-unit id="CertificateNotExported">
         <source>the development certificate could not be exported: {said}</source>
-        <target state="new">the development certificate could not be exported: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">le certificat de développement n’a pas pu être exporté : {said}</target>
         <note>Why a container run serves HTTP (OverHttp's why): dotnet dev-certs did not export the certificate, with what it said.</note>
       </trans-unit>
       <trans-unit id="StillComingUp">
         <source>{name} is still coming up</source>
-        <target state="new">{name} is still coming up</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} est encore en cours de démarrage</target>
         <note>Detach of a container run whose services are still coming up.</note>
       </trans-unit>
       <trans-unit id="ProfilerRecords">
         <source>The profiler records {service} of {name}: Stop ends the recording, and Detach lets go of a run nothing records</source>
-        <target state="new">The profiler records {service} of {name}: Stop ends the recording, and Detach lets go of a run nothing records</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le profileur enregistre {service} de {name} : Arrêter met fin à l’enregistrement, et Détacher ne libère qu’une exécution que rien n’enregistre</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
       <trans-unit id="NoContainerRunUnderWay">
         <source>No container run is under way</source>
-        <target state="new">No container run is under way</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune exécution de conteneurs n’est en cours</target>
         <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
       </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
-        <target state="new">No container run is under way: Run, Debug or Profile a container configuration first</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune exécution de conteneurs n’est en cours : exécutez, déboguez ou profilez d’abord une configuration de conteneurs</target>
         <note>A service action, or Detach, where no container run is under way.</note>
       </trans-unit>
       <trans-unit id="CouldNotAttach">
         <source>{verb, select, profile {Could not profile {service}: {why}} other {Could not debug {service}: {why}}}</source>
-        <target state="new">{verb, select, profile {Could not profile {service}: {why}} other {Could not debug {service}: {why}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{verb, select, profile {Impossible de profiler {service} : {why}} other {Impossible de déboguer {service} : {why}}}</target>
         <note>A service of a run (container or Aspire) the debugger or the profiler ({verb}: debug, profile) could not reach, and why.</note>
       </trans-unit>
       <trans-unit id="RunsWithout">
         <source>{tool, select, profiler {{service} runs without the profiler: {why}} other {{service} runs without the debugger: {why}}}</source>
-        <target state="new">{tool, select, profiler {{service} runs without the profiler: {why}} other {{service} runs without the debugger: {why}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tool, select, profiler {{service} s’exécute sans le profileur : {why}} other {{service} s’exécute sans le débogueur : {why}}}</target>
         <note>A service held for the debugger or the profiler ({tool}: debugger, profiler) that runs on without it, and why.</note>
       </trans-unit>
       <trans-unit id="ProfilerUnavailable">
         <source>The profiler is not available</source>
-        <target state="new">The profiler is not available</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le profileur n’est pas disponible</target>
         <note>Profile of a service where this window has no profiler to record it.</note>
       </trans-unit>
       <trans-unit id="WithCaveat">
         <source>{why} ({caveat})</source>
-        <target state="new">{why} ({caveat})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why} ({caveat})</target>
         <note>Why a service could not be debugged, with what its kind says of such a service after it.</note>
       </trans-unit>
       <trans-unit id="NoBrowserDebugs">
         <source>no browser debugs them</source>
-        <target state="new">no browser debugs them</target>
+        <target state="translated" state-qualifier="leveraged-mt">aucun navigateur ne les débogue</target>
         <note>Why a Blazor app's components in the browser are not debugged (BrowserNotDebugged's why): no browser that debugs them was found.</note>
       </trans-unit>
       <trans-unit id="RestartedUnheld">
         <source>{why}; {services} restarted to run without the debugger</source>
-        <target state="new">{why}; {services} restarted to run without the debugger</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why} ; redémarrage sans le débogueur : {services}</target>
         <note>Services restarted held for a debugger that could not attach ({why}), restarted again unheld.</note>
       </trans-unit>
       <trans-unit id="NotRestartedUnheld">
         <source>{why}; {services} could not be restarted to run without it: {said}</source>
-        <target state="new">{why}; {services} could not be restarted to run without it: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why} ; impossible de redémarrer {services} sans le débogueur : {said}</target>
         <note>Services restarted held for a debugger that could not attach ({why}), which could not be restarted again unheld, and why.</note>
       </trans-unit>
       <trans-unit id="ServicesNotRestarted">
         <source>{services} of {run} could not be restarted: {why}</source>
-        <target state="new">{services} of {run} could not be restarted: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de redémarrer {services} de {run} : {why}</target>
         <note>A restart of services of a run that its kind refused (a command refused, a time limit), and why.</note>
       </trans-unit>
       <trans-unit id="NoServiceChosen">
         <source>No .NET service of {run} is chosen</source>
-        <target state="new">No .NET service of {run} is chosen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun service .NET de {run} n’est sélectionné</target>
         <note>A service action where no service of the run is chosen.</note>
       </trans-unit>
       <trans-unit id="ServiceOfNoProject">
         <source>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} (Run &gt; Edit Configurations)</source>
-        <target state="new">{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} (Run &gt; Edit Configurations)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} n’est pas un service .NET de {run} : aucun projet de la solution n’est connu pour l’exécuter ; choisissez son projet dans une copie de {run} (Exécuter &gt; Modifier les configurations)</target>
         <note>A service action on a compose service no project of the solution is known to run; Run &gt; Edit Configurations is the menu's path.</note>
       </trans-unit>
       <trans-unit id="NotDotnetService">
         <source>{service} is not a .NET service of {run}</source>
-        <target state="new">{service} is not a .NET service of {run}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} n’est pas un service .NET de {run}</target>
         <note>A service action on a service of the run that is no .NET service.</note>
       </trans-unit>
       <trans-unit id="DoesNotStart">
         <source>{run} does not start {service}</source>
-        <target state="new">{run} does not start {service}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{run} ne démarre pas {service}</target>
         <note>A service action on a service its run does not start.</note>
       </trans-unit>
       <trans-unit id="RestartedUnrecorded">
         <source>{why}; {services} restarted to run without the profiler</source>
-        <target state="new">{why}; {services} restarted to run without the profiler</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why} ; redémarrage sans le profileur : {services}</target>
         <note>A service started held for the profiler, which could not record it ({why}), restarted again unheld.</note>
       </trans-unit>
       <trans-unit id="NotAttached">
         <source>{service} could not be attached to</source>
-        <target state="new">{service} could not be attached to</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de s’attacher à {service}</target>
         <note>Attach to a service of a run where the debugger did not attach and said nothing of why.</note>
       </trans-unit>
       <trans-unit id="ServiceActing">
         <source>{action, select, debug {Restarting {service} to debug it…} attach {Attaching the debugger to {service}…} run {Running {service} without the debugger…} restart {Restarting {service}…} other {Attaching the profiler to {service}…}}</source>
-        <target state="new">{action, select, debug {Restarting {service} to debug it…} attach {Attaching the debugger to {service}…} run {Running {service} without the debugger…} restart {Restarting {service}…} other {Attaching the profiler to {service}…}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{action, select, debug {Redémarrage de {service} pour le déboguer…} attach {Attachement du débogueur à {service}…} run {Exécution de {service} sans le débogueur…} restart {Redémarrage de {service}…} other {Attachement du profileur à {service}…}}</target>
         <note>A service action's stage in the status bar ({action}: debug, attach, run without the debugger, restart, profile).</note>
       </trans-unit>
       <trans-unit id="ServiceActionStopped">
         <source>{action, select, debug {Restarting {service} to debug it was stopped} attach {Attaching the debugger to {service} was stopped} run {Running {service} without the debugger was stopped} restart {Restarting {service} was stopped} other {Attaching the profiler to {service} was stopped}}</source>
-        <target state="new">{action, select, debug {Restarting {service} to debug it was stopped} attach {Attaching the debugger to {service} was stopped} run {Running {service} without the debugger was stopped} restart {Restarting {service} was stopped} other {Attaching the profiler to {service} was stopped}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{action, select, debug {Le redémarrage de {service} pour le déboguer a été arrêté} attach {L’attachement du débogueur à {service} a été arrêté} run {L’exécution de {service} sans le débogueur a été arrêtée} restart {Le redémarrage de {service} a été arrêté} other {L’attachement du profileur à {service} a été arrêté}}</target>
         <note>A service action ({action}: debug, attach, run without the debugger, restart, profile) that Stop ended.</note>
       </trans-unit>
       <trans-unit id="ServiceActionFailed">
         <source>{action, select, debug {Restarting {service} to debug it failed: {why}} attach {Attaching the debugger to {service} failed: {why}} run {Running {service} without the debugger failed: {why}} restart {Restarting {service} failed: {why}} other {Attaching the profiler to {service} failed: {why}}}</source>
-        <target state="new">{action, select, debug {Restarting {service} to debug it failed: {why}} attach {Attaching the debugger to {service} failed: {why}} run {Running {service} without the debugger failed: {why}} restart {Restarting {service} failed: {why}} other {Attaching the profiler to {service} failed: {why}}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{action, select, debug {Échec du redémarrage de {service} pour le déboguer : {why}} attach {Échec de l’attachement du débogueur à {service} : {why}} run {Échec de l’exécution de {service} sans le débogueur : {why}} restart {Échec du redémarrage de {service} : {why}} other {Échec de l’attachement du profileur à {service} : {why}}}</target>
         <note>A service action ({action}: debug, attach, run without the debugger, restart, profile) its run refused, and why.</note>
       </trans-unit>
       <trans-unit id="CannotDebugHere">
         <source>{configuration} cannot debug here: {why}</source>
-        <target state="new">{configuration} cannot debug here: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} ne peut pas être débogué ici : {why}</target>
         <note>Debug of a run configuration of several parts this machine cannot debug, and why.</note>
       </trans-unit>
       <trans-unit id="CannotStartPart">
         <source>{configuration} cannot start {part}: {why}</source>
-        <target state="new">{configuration} cannot start {part}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} ne peut pas démarrer {part} : {why}</target>
         <note>A run configuration of several parts one of whose parts ({part}) cannot start, and why.</note>
       </trans-unit>
       <trans-unit id="GameStartsApart">
         <source>a Godot game starts from its own configuration, which follows its scenes and copies</source>
-        <target state="new">a Godot game starts from its own configuration, which follows its scenes and copies</target>
+        <target state="translated" state-qualifier="leveraged-mt">un jeu Godot démarre depuis sa propre configuration, qui suit ses scènes et ses instances</target>
         <note>Why a part of a run configuration of several parts cannot start (CannotStartPart's why): it is a Godot game.</note>
       </trans-unit>
       <trans-unit id="DeviceAppStartsApart">
         <source>an app on a device starts from its own configuration, which installs it there</source>
-        <target state="new">an app on a device starts from its own configuration, which installs it there</target>
+        <target state="translated" state-qualifier="leveraged-mt">une application sur un appareil démarre depuis sa propre configuration, qui l’y installe</target>
         <note>Why a part of a run configuration of several parts cannot start (CannotStartPart's why): it runs on a device.</note>
       </trans-unit>
       <trans-unit id="CatalystAppStartsApart">
         <source>a Mac Catalyst app starts from its own configuration, which has the system open it</source>
-        <target state="new">a Mac Catalyst app starts from its own configuration, which has the system open it</target>
+        <target state="translated" state-qualifier="leveraged-mt">une application Mac Catalyst démarre depuis sa propre configuration, qui la fait ouvrir par le système</target>
         <note>Why a part of a run configuration of several parts cannot start (CannotStartPart's why): it is a Mac Catalyst app.</note>
       </trans-unit>
       <trans-unit id="PackageStartsApart">
         <source>a packaged Windows app starts from its own configuration, which registers it with Windows</source>
-        <target state="new">a packaged Windows app starts from its own configuration, which registers it with Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">une application Windows empaquetée démarre depuis sa propre configuration, qui l’inscrit auprès de Windows</target>
         <note>Why a part of a run configuration of several parts cannot start (CannotStartPart's why): it is a Windows app package.</note>
       </trans-unit>
       <trans-unit id="PartDidNotStart">
         <source>{count, plural, one {{part} did not start ({why}); {started} runs on} other {{part} did not start ({why}); {started} run on}}</source>
-        <target state="new">{count, plural, one {{part} did not start ({why}); {started} runs on} other {{part} did not start ({why}); {started} run on}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{part} n’a pas démarré ({why}) ; {started} continue de s’exécuter} many {{part} n’a pas démarré ({why}) ; {started} continuent de s’exécuter} other {{part} n’a pas démarré ({why}) ; {started} continuent de s’exécuter}}</target>
         <note>A part of a run configuration of several parts that did not start, and why, the parts started before it ({started}, {count} of them) running on.</note>
       </trans-unit>
       <trans-unit id="NamesNoCommand">
         <source>it names no command to run</source>
-        <target state="new">it names no command to run</target>
+        <target state="translated" state-qualifier="leveraged-mt">aucune commande à exécuter n’est indiquée</target>
         <note>Why a command part of a run configuration cannot start (CannotStartPart's why).</note>
       </trans-unit>
       <trans-unit id="FolderGone">
         <source>its folder {folder} is gone</source>
-        <target state="new">its folder {folder} is gone</target>
+        <target state="translated" state-qualifier="leveraged-mt">son dossier {folder} n’existe plus</target>
         <note>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</note>
       </trans-unit>
       <trans-unit id="ProgramNotFound">
@@ -1809,1202 +1809,1202 @@
       </trans-unit>
       <trans-unit id="SavingAlready">
         <source>Saving already</source>
-        <target state="new">Saving already</target>
+        <target state="translated" state-qualifier="leveraged-mt">Enregistrement déjà en cours</target>
         <note>Save refused while a save of the profile runs.</note>
       </trans-unit>
       <trans-unit id="ReadingProfile">
         <source>Reading the profile…</source>
-        <target state="new">Reading the profile…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture du profil…</target>
         <note>The publish dialog while it reads a profile.</note>
       </trans-unit>
       <trans-unit id="ProfileUnread">
         <source>The profile could not be read</source>
-        <target state="new">The profile could not be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le profil n’a pas pu être lu</target>
         <note>The publish dialog where a profile could not be read, with nothing more said.</note>
       </trans-unit>
       <trans-unit id="ProfileNeedsName">
         <source>A new profile needs a name</source>
-        <target state="new">A new profile needs a name</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un nouveau profil doit avoir un nom</target>
         <note>The publish dialog with a new profile and no name.</note>
       </trans-unit>
       <trans-unit id="ProfileNameRefused">
         <source>''{name}'' cannot name a profile: it is its file's name</source>
-        <target state="new">''{name}'' cannot name a profile: it is its file's name</target>
+        <target state="translated" state-qualifier="leveraged-mt">« {name} » ne peut pas nommer un profil : le nom d’un profil est aussi celui de son fichier</target>
         <note>The publish dialog where a new profile's name cannot be a file's name.</note>
       </trans-unit>
       <trans-unit id="ImageTakesNoSpaces">
         <source>An image's name, tags, platforms and registry take no spaces</source>
-        <target state="new">An image's name, tags, platforms and registry take no spaces</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le nom, les étiquettes, les plateformes et le registre d’une image ne peuvent pas contenir d’espaces</target>
         <note>The publish dialog where an image's fields have spaces.</note>
       </trans-unit>
       <trans-unit id="ProfileBy">
         <source>{name} ({method})</source>
-        <target state="new">{name} ({method})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({method})</target>
         <note>A publish profile that publishes another way than to a folder, by its method (MSDeploy, ZipDeploy).</note>
       </trans-unit>
       <trans-unit id="ProfilePublishesBy">
         <source>{name} publishes by {method}: Passenger publishes to a folder only, for now</source>
-        <target state="new">{name} publishes by {method}: Passenger publishes to a folder only, for now</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} publie par {method} : pour l’instant, Passenger publie uniquement dans un dossier</target>
         <note>Why a publish profile that publishes another way is greyed.</note>
       </trans-unit>
       <trans-unit id="NewProfile">
         <source>New profile</source>
-        <target state="new">New profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nouveau profil</target>
         <note>The publish dialog's choice that makes a new profile.</note>
       </trans-unit>
       <trans-unit id="ReadingHowPublishes">
         <source>Reading how {project} publishes…</source>
-        <target state="new">Reading how {project} publishes…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture des paramètres de publication de {project}…</target>
         <note>The publish dialog while it reads a project's defaults for a new profile.</note>
       </trans-unit>
       <trans-unit id="ReadingProfileNamed">
         <source>Reading {profile}…</source>
-        <target state="new">Reading {profile}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture de {profile}…</target>
         <note>The publish dialog while it reads a profile.</note>
       </trans-unit>
       <trans-unit id="ProfileDoesNotRead">
         <source>{profile}.pubxml does not read: {why}</source>
-        <target state="new">{profile}.pubxml does not read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{profile}.pubxml est illisible : {why}</target>
         <note>A publish profile whose file does not read, with the reader's message.</note>
       </trans-unit>
       <trans-unit id="PublishesTo">
         <source>Publishes to {folder}</source>
-        <target state="new">Publishes to {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Publie dans {folder}</target>
         <note>Under the publish dialog's folder: where the app lands.</note>
       </trans-unit>
       <trans-unit id="VisualStudioCopies">
         <source>Visual Studio copies it on to {folder}; dotnet publish leaves it here</source>
-        <target state="new">Visual Studio copies it on to {folder}; dotnet publish leaves it here</target>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio copie ensuite la sortie dans {folder} ; dotnet publish la laisse ici</target>
         <note>Under the publish dialog's folder: where Visual Studio copies a web profile's output on to.</note>
       </trans-unit>
       <trans-unit id="ProfileTargetFixed">
         <source>A profile publishes as it was made to: a new profile publishes the other way</source>
-        <target state="new">A profile publishes as it was made to: a new profile publishes the other way</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un profil publie de la façon dont il a été créé : un nouveau profil publie de l’autre façon</target>
         <note>Why the publish dialog's target is greyed for a profile.</note>
       </trans-unit>
       <trans-unit id="SingleFileNeedsRuntime">
         <source>A single file is one system's: choose a target runtime</source>
-        <target state="new">A single file is one system's: choose a target runtime</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un fichier unique est propre à un système : choisissez un runtime cible</target>
         <note>Why Produce a single file is greyed.</note>
       </trans-unit>
       <trans-unit id="ReadyToRunNeedsRuntime">
         <source>ReadyToRun code is one system's: choose a target runtime</source>
-        <target state="new">ReadyToRun code is one system's: choose a target runtime</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le code ReadyToRun est propre à un système : choisissez un runtime cible</target>
         <note>Why Compile ReadyToRun is greyed.</note>
       </trans-unit>
       <trans-unit id="TrimNeedsSelfContained">
         <source>Only a self-contained app is trimmed</source>
-        <target state="new">Only a self-contained app is trimmed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seule une application autonome est découpée</target>
         <note>Why Trim unused code is greyed.</note>
       </trans-unit>
       <trans-unit id="PartStart">
         <source>Start</source>
-        <target state="new">Start</target>
+        <target state="translated" state-qualifier="leveraged-mt">Démarrer</target>
         <note>A part's action in a run of several parts: start it.</note>
       </trans-unit>
       <trans-unit id="PartStartWithoutDebugging">
         <source>Start without debugging</source>
-        <target state="new">Start without debugging</target>
+        <target state="translated" state-qualifier="leveraged-mt">Démarrer sans débogage</target>
         <note>A part's action in a run of several parts: start it, never under the debugger.</note>
       </trans-unit>
       <trans-unit id="PartNone">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune</target>
         <note>A part's action in a run of several parts: leave it.</note>
       </trans-unit>
       <trans-unit id="ReadyStarted">
         <source>Started</source>
-        <target state="new">Started</target>
+        <target state="translated" state-qualifier="leveraged-mt">Démarrée</target>
         <note>When the parts after a part may start: once it started.</note>
       </trans-unit>
       <trans-unit id="ReadyExited">
         <source>Exited OK</source>
-        <target state="new">Exited OK</target>
+        <target state="translated" state-qualifier="leveraged-mt">Terminée sans erreur</target>
         <note>When the parts after a part may start: once it ended with exit code 0.</note>
       </trans-unit>
       <trans-unit id="ReadyPrints">
         <source>Prints a line</source>
-        <target state="new">Prints a line</target>
+        <target state="translated" state-qualifier="leveraged-mt">Écrit une ligne</target>
         <note>When the parts after a part may start: once a line of its output matches a pattern.</note>
       </trans-unit>
       <trans-unit id="ReadyListening">
         <source>Listening</source>
-        <target state="new">Listening</target>
+        <target state="translated" state-qualifier="leveraged-mt">À l’écoute</target>
         <note>When the parts after a part may start: once something listens at its address.</note>
       </trans-unit>
       <trans-unit id="ReadyHealthy">
         <source>Healthy</source>
-        <target state="new">Healthy</target>
+        <target state="translated" state-qualifier="leveraged-mt">Saine</target>
         <note>When the parts after a Compose part may start: once its services are up and healthy.</note>
       </trans-unit>
       <trans-unit id="PartColumn">
         <source>Part</source>
-        <target state="new">Part</target>
+        <target state="translated" state-qualifier="leveraged-mt">Partie</target>
         <note>The parts table's column of parts.</note>
       </trans-unit>
       <trans-unit id="ActionColumn">
         <source>Action</source>
-        <target state="new">Action</target>
+        <target state="translated" state-qualifier="leveraged-mt">Action</target>
         <note>The parts table's column of what each part does.</note>
       </trans-unit>
       <trans-unit id="ReadyWhenColumn">
         <source>Ready when</source>
-        <target state="new">Ready when</target>
+        <target state="translated" state-qualifier="leveraged-mt">Prête quand</target>
         <note>The parts table's column of when the parts after each may start.</note>
       </trans-unit>
       <trans-unit id="NoExecutableProject">
         <source>The folder has no executable project: Add Part adds a script, an install or a command</source>
-        <target state="new">The folder has no executable project: Add Part adds a script, an install or a command</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier ne contient aucun projet exécutable : Ajouter une partie ajoute un script, une installation ou une commande</target>
         <note>The parts table of a folder with no project to run.</note>
       </trans-unit>
       <trans-unit id="NotLoaded">
         <source>{project} (not loaded)</source>
-        <target state="new">{project} (not loaded)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} (non chargé)</target>
         <note>A part's project that is not loaded.</note>
       </trans-unit>
       <trans-unit id="NotKnown">
         <source>{action} (not known)</source>
-        <target state="new">{action} (not known)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{action} (inconnue)</target>
         <note>A part's action as written where Passenger does not know it.</note>
       </trans-unit>
       <trans-unit id="ProjectActionTip">
         <source>Start runs it, under the debugger when the run is debugged; Start without debugging runs it either way; None leaves it</source>
-        <target state="new">Start runs it, under the debugger when the run is debugged; Start without debugging runs it either way; None leaves it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Démarrer exécute le projet, sous le débogueur quand l’exécution est déboguée ; Démarrer sans débogage l’exécute dans les deux cas sans débogueur ; Aucune le laisse de côté</target>
         <note>The tip of a project part's action.</note>
       </trans-unit>
       <trans-unit id="ComposeActionTip">
         <source>Start brings its services up, its .NET services under the debugger when the run is debugged; Start without debugging brings them up either way; None leaves it</source>
-        <target state="new">Start brings its services up, its .NET services under the debugger when the run is debugged; Start without debugging brings them up either way; None leaves it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Démarrer lance les services, les services .NET sous le débogueur quand l’exécution est déboguée ; Démarrer sans débogage les lance dans les deux cas sans débogueur ; Aucune les laisse de côté</target>
         <note>The tip of a Compose part's action.</note>
       </trans-unit>
       <trans-unit id="PartActionTip">
         <source>Start runs it, Run and Debug alike; None leaves it</source>
-        <target state="new">Start runs it, Run and Debug alike; None leaves it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Démarrer exécute la partie, avec Exécuter comme avec Déboguer ; Aucune la laisse de côté</target>
         <note>The tip of a script's, install's or command's action.</note>
       </trans-unit>
       <trans-unit id="ReadyTip">
         <source>When the parts after it may start: once it has started, once it has ended with exit code 0 (a step, as an install), once a line of its output matches a pattern, or once something listens at its address (a .NET project naming none: once its host says it has started), a Compose part once its services are up, healthy where they check; Details holds the pattern or address</source>
-        <target state="new">When the parts after it may start: once it has started, once it has ended with exit code 0 (a step, as an install), once a line of its output matches a pattern, or once something listens at its address (a .NET project naming none: once its host says it has started), a Compose part once its services are up, healthy where they check; Details holds the pattern or address</target>
+        <target state="translated" state-qualifier="leveraged-mt">Quand les parties suivantes peuvent démarrer : une fois celle-ci démarrée, une fois terminée avec le code de sortie 0 (une étape, comme une installation), une fois qu’une ligne de sa sortie correspond à un motif, ou une fois que quelque chose écoute à son adresse (pour un projet .NET qui n’en nomme aucune : une fois que son hôte indique avoir démarré) ; une partie Compose, une fois ses services lancés, sains là où ils le vérifient ; Détails contient le motif ou l’adresse</target>
         <note>The tip of a part's Ready when.</note>
       </trans-unit>
       <trans-unit id="DefaultProfile">
         <source>Default</source>
-        <target state="new">Default</target>
+        <target state="translated" state-qualifier="leveraged-mt">Par défaut</target>
         <note>A project part's launch profile: its first that runs here.</note>
       </trans-unit>
       <trans-unit id="NotInLaunchSettings">
         <source>{profile} (not in its launch settings)</source>
-        <target state="new">{profile} (not in its launch settings)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{profile} (absent de ses paramètres de lancement)</target>
         <note>A project part's launch profile that its launchSettings.json lacks.</note>
       </trans-unit>
       <trans-unit id="PartProfileTip">
         <source>The launch profile it starts in: Default takes the first of its launch profiles that runs here, as dotnet run does</source>
-        <target state="new">The launch profile it starts in: Default takes the first of its launch profiles that runs here, as dotnet run does</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le profil de lancement dans lequel la partie démarre : Par défaut prend le premier de ses profils de lancement qui s’exécute ici, comme dotnet run</target>
         <note>The tip of a project part's launch profile.</note>
       </trans-unit>
       <trans-unit id="StartEarlier">
         <source>Start Earlier</source>
-        <target state="new">Start Earlier</target>
+        <target state="translated" state-qualifier="leveraged-mt">Démarrer plus tôt</target>
         <note>The parts table's button that moves a part up.</note>
       </trans-unit>
       <trans-unit id="StartLater">
         <source>Start Later</source>
-        <target state="new">Start Later</target>
+        <target state="translated" state-qualifier="leveraged-mt">Démarrer plus tard</target>
         <note>The parts table's button that moves a part down.</note>
       </trans-unit>
       <trans-unit id="PartDetails">
         <source>Details</source>
-        <target state="new">Details</target>
+        <target state="translated" state-qualifier="leveraged-mt">Détails</target>
         <note>The parts table's toggle that shows a part's details.</note>
       </trans-unit>
       <trans-unit id="ScriptPart">
         <source>package.json script</source>
-        <target state="new">package.json script</target>
+        <target state="translated" state-qualifier="leveraged-mt">script package.json</target>
         <note>A part's kind: a package.json script.</note>
       </trans-unit>
       <trans-unit id="InstallPart">
         <source>dependencies' install</source>
-        <target state="new">dependencies' install</target>
+        <target state="translated" state-qualifier="leveraged-mt">installation des dépendances</target>
         <note>A part's kind: an install of a package's dependencies.</note>
       </trans-unit>
       <trans-unit id="CommandPart">
         <source>command</source>
-        <target state="new">command</target>
+        <target state="translated" state-qualifier="leveraged-mt">commande</target>
         <note>A part's kind: a command line.</note>
       </trans-unit>
       <trans-unit id="ComposePart">
         <source>Compose services</source>
-        <target state="new">Compose services</target>
+        <target state="translated" state-qualifier="leveraged-mt">services Compose</target>
         <note>A part's kind: Compose services.</note>
       </trans-unit>
       <trans-unit id="ProjectPart">
         <source>.NET project</source>
-        <target state="new">.NET project</target>
+        <target state="translated" state-qualifier="leveraged-mt">projet .NET</target>
         <note>A part's kind: a .NET project.</note>
       </trans-unit>
       <trans-unit id="LaunchProfileLabel">
         <source>Launch profile</source>
-        <target state="new">Launch profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil de lancement</target>
         <note>A part's details: its launch profile.</note>
       </trans-unit>
       <trans-unit id="ArgumentsLabel">
         <source>Arguments</source>
-        <target state="new">Arguments</target>
+        <target state="translated" state-qualifier="leveraged-mt">Arguments</target>
         <note>A part's details: a script's arguments.</note>
       </trans-unit>
       <trans-unit id="ScriptArgumentsPlaceholder">
         <source>After the script, to its package manager</source>
-        <target state="new">After the script, to its package manager</target>
+        <target state="translated" state-qualifier="leveraged-mt">Après le script, pour son gestionnaire de packages</target>
         <note>The placeholder of a script part's arguments.</note>
       </trans-unit>
       <trans-unit id="CommandLabel">
         <source>Command</source>
-        <target state="new">Command</target>
+        <target state="translated" state-qualifier="leveraged-mt">Commande</target>
         <note>A part's details: its command line.</note>
       </trans-unit>
       <trans-unit id="CommandPlaceholder">
         <source>A program and its arguments, as a terminal runs them</source>
-        <target state="new">A program and its arguments, as a terminal runs them</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un programme et ses arguments, comme un terminal les exécute</target>
         <note>The placeholder of a command part's command.</note>
       </trans-unit>
       <trans-unit id="FolderLabel">
         <source>Folder</source>
-        <target state="new">Folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dossier</target>
         <note>A part's details: the folder a command runs in.</note>
       </trans-unit>
       <trans-unit id="OpenFolderPlaceholder">
         <source>The open folder</source>
-        <target state="new">The open folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier ouvert</target>
         <note>The placeholder of a command part's folder.</note>
       </trans-unit>
       <trans-unit id="ComposeFilesLabel">
         <source>Compose files</source>
-        <target state="new">Compose files</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fichiers Compose</target>
         <note>A part's details: a Compose part's files.</note>
       </trans-unit>
       <trans-unit id="ServicesLabel">
         <source>Services</source>
-        <target state="new">Services</target>
+        <target state="translated" state-qualifier="leveraged-mt">Services</target>
         <note>A part's details: a Compose part's services.</note>
       </trans-unit>
       <trans-unit id="EveryServicePlaceholder">
         <source>Every service its files start</source>
-        <target state="new">Every service its files start</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tous les services que ses fichiers lancent</target>
         <note>The placeholder of a Compose part's services.</note>
       </trans-unit>
       <trans-unit id="NameLabel">
         <source>Name</source>
-        <target state="new">Name</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nom</target>
         <note>A part's details: its name.</note>
       </trans-unit>
       <trans-unit id="PatternLabel">
         <source>Pattern</source>
-        <target state="new">Pattern</target>
+        <target state="translated" state-qualifier="leveraged-mt">Motif</target>
         <note>A part's details: the pattern a line of its output matches when it is ready.</note>
       </trans-unit>
       <trans-unit id="PatternPlaceholder">
         <source>A regular expression a line of its output matches</source>
-        <target state="new">A regular expression a line of its output matches</target>
+        <target state="translated" state-qualifier="leveraged-mt">Une expression régulière à laquelle correspond une ligne de sa sortie</target>
         <note>The placeholder of a part's pattern.</note>
       </trans-unit>
       <trans-unit id="AddressLabel">
         <source>Address</source>
-        <target state="new">Address</target>
+        <target state="translated" state-qualifier="leveraged-mt">Adresse</target>
         <note>A part's details: the address it listens at when it is ready.</note>
       </trans-unit>
       <trans-unit id="HostListensPlaceholder">
         <source>Where its host says it listens</source>
-        <target state="new">Where its host says it listens</target>
+        <target state="translated" state-qualifier="leveraged-mt">Là où son hôte indique écouter</target>
         <note>The placeholder of a project part's address.</note>
       </trans-unit>
       <trans-unit id="OpenPageLabel">
         <source>Open page</source>
-        <target state="new">Open page</target>
+        <target state="translated" state-qualifier="leveraged-mt">Page à ouvrir</target>
         <note>A part's details: the page opened once it is ready.</note>
       </trans-unit>
       <trans-unit id="AsProfileSays">
         <source>As its launch profile says</source>
-        <target state="new">As its launch profile says</target>
+        <target state="translated" state-qualifier="leveraged-mt">Selon son profil de lancement</target>
         <note>The placeholder of a project part's page.</note>
       </trans-unit>
       <trans-unit id="NoPage">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune</target>
         <note>The placeholder of a part's page: none opens.</note>
       </trans-unit>
       <trans-unit id="EnvironmentLabel">
         <source>Environment variables</source>
-        <target state="new">Environment variables</target>
+        <target state="translated" state-qualifier="leveraged-mt">Variables d’environnement</target>
         <note>A part's details: its environment variables.</note>
       </trans-unit>
       <trans-unit id="RemovePart">
         <source>Remove Part</source>
-        <target state="new">Remove Part</target>
+        <target state="translated" state-qualifier="leveraged-mt">Retirer la partie</target>
         <note>The button that removes a part from a run of several parts.</note>
       </trans-unit>
       <trans-unit id="WaitedUntilEnds">
         <source>{name} is waited for until it ends, which a program under the debugger is not</source>
-        <target state="new">{name} is waited for until it ends, which a program under the debugger is not</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} est attendu jusqu’à sa fin, qu’un programme sous le débogueur n’atteint pas de lui-même</target>
         <note>A part of a run of several parts that is ready once it ends, started under the debugger, which never ends by itself.</note>
       </trans-unit>
       <trans-unit id="PartEndedWith">
         <source>{name} ended with {code}</source>
-        <target state="new">{name} ended with {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} s’est terminé avec {code}</target>
         <note>A part of a run of several parts, ready once it ends with 0, that ended with another exit code.</note>
       </trans-unit>
       <trans-unit id="PatternUnread">
         <source>{name}''s pattern {pattern} does not read: {why}</source>
-        <target state="new">{name}''s pattern {pattern} does not read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le motif {pattern} de {name} est illisible : {why}</target>
         <note>A part's ready pattern that is no regular expression, with the reader's message.</note>
       </trans-unit>
       <trans-unit id="NoHostAndPort">
         <source>{name}''s address {address} is no host and port</source>
-        <target state="new">{name}''s address {address} is no host and port</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’adresse {address} de {name} n’est pas un hôte avec un port</target>
         <note>A part's ready address that names no host and port.</note>
       </trans-unit>
       <trans-unit id="WriteToProfileCommand">
         <source>Write {name} to Its Launch Profile</source>
-        <target state="new">Write {name} to Its Launch Profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Écrire {name} dans son profil de lancement</target>
         <note>The name Undo and Local History give Write to Launch Profile of a run configuration.</note>
       </trans-unit>
       <trans-unit id="ChangeRunsCommand">
         <source>Change Runs of Several Parts</source>
-        <target state="new">Change Runs of Several Parts</target>
+        <target state="translated" state-qualifier="leveraged-mt">Modifier les exécutions en plusieurs parties</target>
         <note>The name Undo and Local History give a change of runs of several parts.</note>
       </trans-unit>
       <trans-unit id="SaveAsProfileCommand">
         <source>Save {name} as a Launch Profile</source>
-        <target state="new">Save {name} as a Launch Profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Enregistrer {name} comme profil de lancement</target>
         <note>The name Undo and Local History give Save as Launch Profile of a run configuration.</note>
       </trans-unit>
       <trans-unit id="NamesNoScript">
         <source>it names no script of its package.json to run</source>
-        <target state="new">it names no script of its package.json to run</target>
+        <target state="translated" state-qualifier="leveraged-mt">elle ne nomme aucun script de son package.json à exécuter</target>
         <note>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</note>
       </trans-unit>
       <trans-unit id="StartsNoPart">
         <source>it starts no part: each is set to None</source>
-        <target state="new">it starts no part: each is set to None</target>
+        <target state="translated" state-qualifier="leveraged-mt">elle ne démarre aucune partie : chacune est réglée sur Aucune</target>
         <note>Why a run of several parts cannot start here, after its name and "cannot run here:"; None is the action a part is set to, as its table says it.</note>
       </trans-unit>
       <trans-unit id="TwoComposeParts">
         <source>it starts two Compose parts, where the folder runs one Compose application at a time: name their files in one part</source>
-        <target state="new">it starts two Compose parts, where the folder runs one Compose application at a time: name their files in one part</target>
+        <target state="translated" state-qualifier="leveraged-mt">elle démarre deux parties Compose, alors que le dossier n’exécute qu’une application Compose à la fois : nommez leurs fichiers dans une seule partie</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="PartSays">
         <source>{part}: {why}</source>
-        <target state="new">{part}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{part} : {why}</target>
         <note>Why a run of several parts cannot start here: a part, and why it cannot start (its line in the folder's file does not read, its project runs only on Windows).</note>
       </trans-unit>
       <trans-unit id="UnknownPartAction">
         <source>its action for {part} is one Passenger does not know</source>
-        <target state="new">its action for {part} is one Passenger does not know</target>
+        <target state="translated" state-qualifier="leveraged-mt">son action pour {part} est inconnue de Passenger</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="PartNamesNoCommand">
         <source>{part} names no command to run</source>
-        <target state="new">{part} names no command to run</target>
+        <target state="translated" state-qualifier="leveraged-mt">{part} ne nomme aucune commande à exécuter</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="PartNamesNoComposeFile">
         <source>{part} names no compose file</source>
-        <target state="new">{part} names no compose file</target>
+        <target state="translated" state-qualifier="leveraged-mt">{part} ne nomme aucun fichier Compose</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="PartNamesNoScript">
         <source>{part} names no script of its package.json to run</source>
-        <target state="new">{part} names no script of its package.json to run</target>
+        <target state="translated" state-qualifier="leveraged-mt">{part} ne nomme aucun script de son package.json à exécuter</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="PartLineNoPattern">
         <source>{part} waits for a line of its output but says no pattern for it</source>
-        <target state="new">{part} waits for a line of its output but says no pattern for it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{part} attend une ligne de sa sortie mais n’indique aucun motif pour celle-ci</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="PartListenNoAddress">
         <source>{part} waits for something to listen but names no address</source>
-        <target state="new">{part} waits for something to listen but names no address</target>
+        <target state="translated" state-qualifier="leveraged-mt">{part} attend que quelque chose écoute mais ne nomme aucune adresse</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="PartProjectNotLoaded">
         <source>{project} is not loaded</source>
-        <target state="new">{project} is not loaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} n’est pas chargé</target>
         <note>Why a run of several parts cannot start here: a part's project is not loaded.</note>
       </trans-unit>
       <trans-unit id="PartIsAppHost">
         <source>{project} is an AppHost, which starts its resources itself: run its own configuration</source>
-        <target state="new">{project} is an AppHost, which starts its resources itself: run its own configuration</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} est un AppHost, qui démarre lui-même ses ressources : exécutez sa propre configuration</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="FromScript">
         <source>Generated from the script {script} in {package}'s package.json, run with {program}</source>
-        <target state="new">Generated from the script {script} in {package}'s package.json, run with {program}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générée à partir du script {script} du package.json de {package}, exécuté avec {program}</target>
         <note>Edit Configurations: where a package.json script's configuration comes from, in its note; the program is its package manager (npm, pnpm, …).</note>
       </trans-unit>
       <trans-unit id="NoCommandName">
         <source>its profile names no commandName</source>
-        <target state="new">its profile names no commandName</target>
+        <target state="translated" state-qualifier="leveraged-mt">son profil ne nomme aucun commandName</target>
         <note>Why a launch profile cannot run here, after "cannot run here:"; commandName is launchSettings.json's key, kept as written.</note>
       </trans-unit>
       <trans-unit id="IisExpressProfile">
         <source>an IIS Express profile runs under IIS Express on Windows, which Passenger does not start</source>
-        <target state="new">an IIS Express profile runs under IIS Express on Windows, which Passenger does not start</target>
+        <target state="translated" state-qualifier="leveraged-mt">un profil IIS Express s’exécute sous IIS Express sur Windows, que Passenger ne démarre pas</target>
         <note>Why a launch profile cannot run here.</note>
       </trans-unit>
       <trans-unit id="IisProfile">
         <source>an IIS profile runs under IIS on Windows, which Passenger does not drive</source>
-        <target state="new">an IIS profile runs under IIS on Windows, which Passenger does not drive</target>
+        <target state="translated" state-qualifier="leveraged-mt">un profil IIS s’exécute sous IIS sur Windows, que Passenger ne pilote pas</target>
         <note>Why a launch profile cannot run here.</note>
       </trans-unit>
       <trans-unit id="MsixProfile">
         <source>an MSIX package profile runs a Windows app package, which runs only on Windows</source>
-        <target state="new">an MSIX package profile runs a Windows app package, which runs only on Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">un profil de package MSIX exécute un package d’application Windows, qui ne s’exécute que sur Windows</target>
         <note>Why a launch profile cannot run here.</note>
       </trans-unit>
       <trans-unit id="RoslynComponentProfile">
         <source>a Roslyn component profile runs the compiler over another project, which Passenger does not</source>
-        <target state="new">a Roslyn component profile runs the compiler over another project, which Passenger does not</target>
+        <target state="translated" state-qualifier="leveraged-mt">un profil de composant Roslyn exécute le compilateur sur un autre projet, ce que Passenger ne fait pas</target>
         <note>Why a launch profile cannot run here.</note>
       </trans-unit>
       <trans-unit id="ComposeProfile">
         <source>a Docker Compose profile belongs to a Docker Compose project (.dcproj), whose configurations run it</source>
-        <target state="new">a Docker Compose profile belongs to a Docker Compose project (.dcproj), whose configurations run it</target>
+        <target state="translated" state-qualifier="leveraged-mt">un profil Docker Compose appartient à un projet Docker Compose (.dcproj), dont les configurations l’exécutent</target>
         <note>Why a launch profile cannot run here.</note>
       </trans-unit>
       <trans-unit id="Wsl2Profile">
         <source>a WSL 2 profile runs in Linux under Windows, which Passenger does not start</source>
-        <target state="new">a WSL 2 profile runs in Linux under Windows, which Passenger does not start</target>
+        <target state="translated" state-qualifier="leveraged-mt">un profil WSL 2 s’exécute dans Linux sous Windows, que Passenger ne démarre pas</target>
         <note>Why a launch profile cannot run here.</note>
       </trans-unit>
       <trans-unit id="UnknownProfileCommand">
         <source>Passenger does not know the {command} command</source>
-        <target state="new">Passenger does not know the {command} command</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ne connaît pas la commande {command}</target>
         <note>Why a launch profile cannot run here: its commandName, as written.</note>
       </trans-unit>
       <trans-unit id="NoProfileRunsHere">
         <source>none of {project}'s launch profiles runs here</source>
-        <target state="new">none of {project}'s launch profiles runs here</target>
+        <target state="translated" state-qualifier="leveraged-mt">aucun des profils de lancement de {project} ne s’exécute ici</target>
         <note>Why a run of several parts cannot start a .NET project's part that names no launch profile.</note>
       </trans-unit>
       <trans-unit id="NotExecutableProject">
         <source>{project} is no executable project</source>
-        <target state="new">{project} is no executable project</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} n’est pas un projet exécutable</target>
         <note>Why a run of several parts cannot start a .NET project's part.</note>
       </trans-unit>
       <trans-unit id="ProfileCannotRunHere">
         <source>its launch profile {profile} cannot run here: {why}</source>
-        <target state="new">its launch profile {profile} cannot run here: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">son profil de lancement {profile} ne peut pas s’exécuter ici : {why}</target>
         <note>Why a run of several parts cannot start a .NET project's part.</note>
       </trans-unit>
       <trans-unit id="ProfileRunsContainer">
         <source>its launch profile {profile} runs a container, which a configuration of its own runs</source>
-        <target state="new">its launch profile {profile} runs a container, which a configuration of its own runs</target>
+        <target state="translated" state-qualifier="leveraged-mt">son profil de lancement {profile} exécute un conteneur, ce que fait une configuration qui lui est propre</target>
         <note>Why a run of several parts cannot start a .NET project's part.</note>
       </trans-unit>
       <trans-unit id="NoProfileNamed">
         <source>{project}'s {file} has no launch profile named {profile}</source>
-        <target state="new">{project}'s {file} has no launch profile named {profile}</target>
+        <target state="translated" state-qualifier="leveraged-mt">le {file} de {project} ne contient aucun profil de lancement nommé {profile}</target>
         <note>Why a run of several parts cannot start a .NET project's part; the file is its launchSettings.json.</note>
       </trans-unit>
       <trans-unit id="ConfigurationsTitle">
         <source>Run/Debug Configurations</source>
-        <target state="new">Run/Debug Configurations</target>
+        <target state="translated" state-qualifier="leveraged-mt">Configurations d’exécution/de débogage</target>
         <note>Edit Configurations' dialog's title.</note>
       </trans-unit>
       <trans-unit id="AddConfiguration">
         <source>Add New Configuration</source>
-        <target state="new">Add New Configuration</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ajouter une nouvelle configuration</target>
         <note>Edit Configurations: the tip of the button over the list that adds a configuration of a kind chosen from its menu.</note>
       </trans-unit>
       <trans-unit id="CopyConfiguration">
         <source>Copy Configuration</source>
-        <target state="new">Copy Configuration</target>
+        <target state="translated" state-qualifier="leveraged-mt">Copier la configuration</target>
         <note>Edit Configurations: the tip of the button that copies the chosen configuration as one of the folder's own.</note>
       </trans-unit>
       <trans-unit id="RemoveConfiguration">
         <source>Remove Configuration</source>
-        <target state="new">Remove Configuration</target>
+        <target state="translated" state-qualifier="leveraged-mt">Retirer la configuration</target>
         <note>Edit Configurations: the tip of the button that removes the chosen configuration of the folder's own.</note>
       </trans-unit>
       <trans-unit id="NoConfigurationChosen">
         <source>No configuration is chosen</source>
-        <target state="new">No configuration is chosen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune configuration n’est sélectionnée</target>
         <note>Edit Configurations: what the form's side says while no configuration is chosen in the list.</note>
       </trans-unit>
       <trans-unit id="BuildConfigurationTip">
         <source>What its run builds, evaluates and starts as, in place of the build configuration the folder builds as</source>
-        <target state="new">What its run builds, evaluates and starts as, in place of the build configuration the folder builds as</target>
+        <target state="translated" state-qualifier="leveraged-mt">La configuration selon laquelle son exécution génère, évalue et démarre, à la place de la configuration de build du dossier</target>
         <note>Edit Configurations: the tip of the Build configuration drop-down.</note>
       </trans-unit>
       <trans-unit id="CopiesTip">
         <source>How many copies of the game a launch starts side by side (a server and its clients), each a run of its own with its own console: debugged in a Debug tab of its own, or run in a tab of the Terminal window; Stop ends them together</source>
-        <target state="new">How many copies of the game a launch starts side by side (a server and its clients), each a run of its own with its own console: debugged in a Debug tab of its own, or run in a tab of the Terminal window; Stop ends them together</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le nombre d’instances du jeu qu’un lancement démarre côte à côte (un serveur et ses clients), chacune une exécution propre avec sa propre console : déboguée dans son propre onglet Débogage, ou exécutée dans un onglet de la fenêtre Terminal ; Arrêter les arrête ensemble</target>
         <note>Edit Configurations: the tip of a Godot game's Copies box.</note>
       </trans-unit>
       <trans-unit id="CopyArgumentsPlaceholder">
         <source>A line each, from the first copy: its own arguments after the configuration's (-- server, then -- client)</source>
-        <target state="new">A line each, from the first copy: its own arguments after the configuration's (-- server, then -- client)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Une ligne par instance, à partir de la première : ses propres arguments après ceux de la configuration (-- server, puis -- client)</target>
         <note>Edit Configurations: what the box of each copy's arguments says while empty. -- server and -- client are arguments, kept as written.</note>
       </trans-unit>
       <trans-unit id="BuildFirst">
         <source>Build the project first</source>
-        <target state="new">Build the project first</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générer d’abord le projet</target>
         <note>Edit Configurations: the check box of the Before launch row.</note>
       </trans-unit>
       <trans-unit id="UseExternalConsole">
         <source>Use external console</source>
-        <target state="new">Use external console</target>
+        <target state="translated" state-qualifier="leveraged-mt">Utiliser une console externe</target>
         <note>Edit Configurations: the check box that runs the program in a tab of the Terminal window.</note>
       </trans-unit>
       <trans-unit id="ConsoleTip">
         <source>Runs and debugs the program in a tab of the Terminal window, a real terminal it reads keys from and draws on, rather than in the Run and Debug windows' consoles</source>
-        <target state="new">Runs and debugs the program in a tab of the Terminal window, a real terminal it reads keys from and draws on, rather than in the Run and Debug windows' consoles</target>
+        <target state="translated" state-qualifier="leveraged-mt">Exécute et débogue le programme dans un onglet de la fenêtre Terminal, un vrai terminal dont il lit les touches et sur lequel il dessine, plutôt que dans les consoles des fenêtres Exécution et Débogage</target>
         <note>Edit Configurations: the tip of Use external console.</note>
       </trans-unit>
       <trans-unit id="AfterLaunch">
         <source>After launch</source>
-        <target state="new">After launch</target>
+        <target state="translated" state-qualifier="leveraged-mt">Après le lancement</target>
         <note>Edit Configurations: the check box of the Open browser row (Open browser after launch).</note>
       </trans-unit>
       <trans-unit id="AfterLaunchTip">
         <source>Opens the URL in the browser once the program listens there</source>
-        <target state="new">Opens the URL in the browser once the program listens there</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvre l’URL dans le navigateur dès que le programme y écoute</target>
         <note>Edit Configurations: the tip of Open browser's After launch.</note>
       </trans-unit>
       <trans-unit id="BrowserLineTip">
         <source>The browser the URL opens in, a program with any arguments to give it before the address, in place of {place}; Debug drives it to debug a Blazor app's WebAssembly components, which only a Chromium browser does</source>
-        <target state="new">The browser the URL opens in, a program with any arguments to give it before the address, in place of {place}; Debug drives it to debug a Blazor app's WebAssembly components, which only a Chromium browser does</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le navigateur dans lequel s’ouvre l’URL : un programme avec les arguments à lui passer avant l’adresse, à la place de {place} ; Déboguer le pilote pour déboguer les composants WebAssembly d’une application Blazor, ce que seul un navigateur Chromium permet</target>
         <note>Edit Configurations: the tip of the Browser box; the place is where Settings names the browser (Settings › … › Browser).</note>
       </trans-unit>
       <trans-unit id="BrowserPlaceholder">
         <source>{browser}, from {place}</source>
-        <target state="new">{browser}, from {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{browser}, d’après {place}</target>
         <note>Edit Configurations: what the Browser box says while empty: the browser Settings names (or the system's default) and where Settings names it.</note>
       </trans-unit>
       <trans-unit id="EnvFilesPlaceholder">
         <source>The .env beside the first file</source>
-        <target state="new">The .env beside the first file</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le fichier .env à côté du premier fichier</target>
         <note>Edit Configurations: what a Compose configuration's Env files box says while empty.</note>
       </trans-unit>
       <trans-unit id="ProfilesPlaceholder">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun</target>
         <note>Edit Configurations: what a Compose configuration's Profiles box says while empty: no Compose profile.</note>
       </trans-unit>
       <trans-unit id="FirstDotnetService">
         <source>The first .NET service</source>
-        <target state="new">The first .NET service</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le premier service .NET</target>
         <note>Edit Configurations: what a Compose configuration's Launched service box says while empty.</note>
       </trans-unit>
       <trans-unit id="ModeTip">
         <source>Fast runs each .NET service in its image's runtime stage with Passenger's build mounted in, so a code change needs no image rebuild; the other builds every image as Compose says</source>
-        <target state="new">Fast runs each .NET service in its image's runtime stage with Passenger's build mounted in, so a code change needs no image rebuild; the other builds every image as Compose says</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rapide exécute chaque service .NET dans l’étape runtime de son image, avec la génération de Passenger montée dedans, de sorte qu’une modification du code ne demande pas de régénérer l’image ; l’autre mode génère chaque image comme l’indique Compose</target>
         <note>Edit Configurations: the tip of a container configuration's Mode drop-down.</note>
       </trans-unit>
       <trans-unit id="FastMode">
         <source>Fast, from Passenger's build</source>
-        <target state="new">Fast, from Passenger's build</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rapide, à partir de la génération de Passenger</target>
         <note>Edit Configurations: the Mode choice that runs each .NET service in its image's runtime stage with Passenger's build.</note>
       </trans-unit>
       <trans-unit id="ImagesMode">
         <source>Build images, as deployed</source>
-        <target state="new">Build images, as deployed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générer les images, comme au déploiement</target>
         <note>Edit Configurations: the Mode choice that builds every image as Compose says.</note>
       </trans-unit>
       <trans-unit id="KeepBackingServices">
         <source>Keep backing services running after Stop</source>
-        <target state="new">Keep backing services running after Stop</target>
+        <target state="translated" state-qualifier="leveraged-mt">Laisser les services de support s’exécuter après Arrêter</target>
         <note>Edit Configurations: a Compose configuration's check box.</note>
       </trans-unit>
       <trans-unit id="CollectTelemetry">
         <source>Collect logs and traces with Aspire's dashboard</source>
-        <target state="new">Collect logs and traces with Aspire's dashboard</target>
+        <target state="translated" state-qualifier="leveraged-mt">Collecter les journaux et les traces avec le tableau de bord Aspire</target>
         <note>Edit Configurations: the check box that runs Aspire's dashboard beside a run; an agent is pointed to it by these words.</note>
       </trans-unit>
       <trans-unit id="ShareWithTeam">
         <source>Share with the team</source>
-        <target state="new">Share with the team</target>
+        <target state="translated" state-qualifier="leveraged-mt">Partager avec l’équipe</target>
         <note>Edit Configurations: a run of several parts' check box that keeps it in the file the team shares.</note>
       </trans-unit>
       <trans-unit id="DockerfilePlaceholder">
         <source>The project's own, beside it</source>
-        <target state="new">The project's own, beside it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Celui du projet, à côté de celui-ci</target>
         <note>Edit Configurations: what a Dockerfile configuration's Dockerfile box says while empty.</note>
       </trans-unit>
       <trans-unit id="ContextPlaceholder">
         <source>The project's DockerfileContext, else the solution's folder</source>
-        <target state="new">The project's DockerfileContext, else the solution's folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le DockerfileContext du projet, sinon le dossier de la solution</target>
         <note>Edit Configurations: what a Dockerfile configuration's Context box says while empty. DockerfileContext is an MSBuild property, kept as written.</note>
       </trans-unit>
       <trans-unit id="AddPart">
         <source>Add Part</source>
-        <target state="new">Add Part</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ajouter une partie</target>
         <note>Edit Configurations: the button under a run of several parts' table that adds a part chosen from its menu.</note>
       </trans-unit>
       <trans-unit id="ProjectLabel">
         <source>Project</source>
-        <target state="new">Project</target>
+        <target state="translated" state-qualifier="leveraged-mt">Projet</target>
         <note>Edit Configurations: a row's label.</note>
       </trans-unit>
       <trans-unit id="LinkedAppsLabel">
         <source>Linked Aspire apps</source>
-        <target state="new">Linked Aspire apps</target>
+        <target state="translated" state-qualifier="leveraged-mt">Applications Aspire liées</target>
         <note>Edit Configurations: a row's label: other AppHosts that start and stop with this one.</note>
       </trans-unit>
       <trans-unit id="AspireResourcesLabel">
         <source>Aspire resources</source>
-        <target state="new">Aspire resources</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ressources Aspire</target>
         <note>Edit Configurations: a row's label: an AppHost's .NET resources and what Run does with each.</note>
       </trans-unit>
       <trans-unit id="StartsLabel">
         <source>Starts</source>
-        <target state="new">Starts</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lance</target>
         <note>Edit Configurations: a Godot project's row's label: what it starts (its game, or Godot's editor).</note>
       </trans-unit>
       <trans-unit id="SceneLabel">
         <source>Scene</source>
-        <target state="new">Scene</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scène</target>
         <note>Edit Configurations: a Godot project's row's label: the scene its game starts in.</note>
       </trans-unit>
       <trans-unit id="CopiesLabel">
         <source>Copies</source>
-        <target state="new">Copies</target>
+        <target state="translated" state-qualifier="leveraged-mt">Instances</target>
         <note>Edit Configurations: a Godot project's row's label: how many copies of the game start.</note>
       </trans-unit>
       <trans-unit id="CopyArgumentsLabel">
         <source>Each copy's arguments</source>
-        <target state="new">Each copy's arguments</target>
+        <target state="translated" state-qualifier="leveraged-mt">Arguments par instance</target>
         <note>Edit Configurations: a Godot project's row's label.</note>
       </trans-unit>
       <trans-unit id="OpenBrowserLabel">
         <source>Open browser</source>
-        <target state="new">Open browser</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir le navigateur</target>
         <note>Edit Configurations: a row's label, its box After launch.</note>
       </trans-unit>
       <trans-unit id="UrlLabel">
         <source>URL</source>
-        <target state="new">URL</target>
+        <target state="translated" state-qualifier="leveraged-mt">URL</target>
         <note>Edit Configurations: a row's label: the address the browser opens.</note>
       </trans-unit>
       <trans-unit id="BuildConfigurationLabel">
         <source>Build configuration</source>
-        <target state="new">Build configuration</target>
+        <target state="translated" state-qualifier="leveraged-mt">Configuration de build</target>
         <note>Edit Configurations: a row's label (Debug, Release, …).</note>
       </trans-unit>
       <trans-unit id="ExePathLabel">
         <source>Exe path</source>
-        <target state="new">Exe path</target>
+        <target state="translated" state-qualifier="leveraged-mt">Chemin de l’exécutable</target>
         <note>Edit Configurations: a row's label: the program a configuration runs in place of its project's own.</note>
       </trans-unit>
       <trans-unit id="ScriptLabel">
         <source>Script</source>
-        <target state="new">Script</target>
+        <target state="translated" state-qualifier="leveraged-mt">Script</target>
         <note>Edit Configurations: a package.json script configuration's row's label.</note>
       </trans-unit>
       <trans-unit id="ProgramArgumentsLabel">
         <source>Program arguments</source>
-        <target state="new">Program arguments</target>
+        <target state="translated" state-qualifier="leveraged-mt">Arguments du programme</target>
         <note>Edit Configurations: a row's label.</note>
       </trans-unit>
       <trans-unit id="WorkingDirectoryLabel">
         <source>Working directory</source>
-        <target state="new">Working directory</target>
+        <target state="translated" state-qualifier="leveraged-mt">Répertoire de travail</target>
         <note>Edit Configurations: a row's label.</note>
       </trans-unit>
       <trans-unit id="EnvFilesLabel">
         <source>Env files</source>
-        <target state="new">Env files</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fichiers .env</target>
         <note>Edit Configurations: a Compose configuration's row's label: its .env files.</note>
       </trans-unit>
       <trans-unit id="ProfilesLabel">
         <source>Profiles</source>
-        <target state="new">Profiles</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profils</target>
         <note>Edit Configurations: a Compose configuration's row's label: the Compose profiles it brings up.</note>
       </trans-unit>
       <trans-unit id="DockerfileLabel">
         <source>Dockerfile</source>
-        <target state="new">Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dockerfile</target>
         <note>Edit Configurations: a Dockerfile configuration's row's label.</note>
       </trans-unit>
       <trans-unit id="ContextLabel">
         <source>Context</source>
-        <target state="new">Context</target>
+        <target state="translated" state-qualifier="leveraged-mt">Contexte</target>
         <note>Edit Configurations: a Dockerfile configuration's row's label: its build context.</note>
       </trans-unit>
       <trans-unit id="BuildArgumentsLabel">
         <source>Build arguments</source>
-        <target state="new">Build arguments</target>
+        <target state="translated" state-qualifier="leveraged-mt">Arguments de build</target>
         <note>Edit Configurations: a Dockerfile configuration's row's label.</note>
       </trans-unit>
       <trans-unit id="RunArgumentsLabel">
         <source>Run arguments</source>
-        <target state="new">Run arguments</target>
+        <target state="translated" state-qualifier="leveraged-mt">Arguments d’exécution</target>
         <note>Edit Configurations: a container configuration's row's label: docker run's arguments.</note>
       </trans-unit>
       <trans-unit id="ModeLabel">
         <source>Mode</source>
-        <target state="new">Mode</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mode</target>
         <note>Edit Configurations: a container configuration's row's label: Fast or Build images.</note>
       </trans-unit>
       <trans-unit id="LaunchedServiceLabel">
         <source>Launched service</source>
-        <target state="new">Launched service</target>
+        <target state="translated" state-qualifier="leveraged-mt">Service lancé</target>
         <note>Edit Configurations: a Compose configuration's row's label: the service whose page opens.</note>
       </trans-unit>
       <trans-unit id="BeforeLaunchLabel">
         <source>Before launch</source>
-        <target state="new">Before launch</target>
+        <target state="translated" state-qualifier="leveraged-mt">Avant le lancement</target>
         <note>Edit Configurations: a row's label, its box Build the project first.</note>
       </trans-unit>
       <trans-unit id="PartsLabel">
         <source>Parts</source>
-        <target state="new">Parts</target>
+        <target state="translated" state-qualifier="leveraged-mt">Parties</target>
         <note>Edit Configurations: a run of several parts' row's label: its table of parts.</note>
       </trans-unit>
       <trans-unit id="KindLabel">
         <source>Kind</source>
-        <target state="new">Kind</target>
+        <target state="translated" state-qualifier="leveraged-mt">Type</target>
         <note>Edit Configurations: a row's label: the configuration's kind (.NET Project, Docker Compose, …).</note>
       </trans-unit>
       <trans-unit id="WriteToProfileButton">
         <source>Write to Launch Profile</source>
-        <target state="new">Write to Launch Profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Écrire dans le profil de lancement</target>
         <note>Edit Configurations: the button that writes a generated configuration's changes into its launch profile.</note>
       </trans-unit>
       <trans-unit id="ResetTo">
         <source>Reset to {source, select, launchProfile {Launch Profile} composeProject {Docker Compose Project} composeFile {Compose File} dockerfile {Dockerfile} packageJson {Package.json} other {Project}}</source>
-        <target state="new">Reset to {source, select, launchProfile {Launch Profile} composeProject {Docker Compose Project} composeFile {Compose File} dockerfile {Dockerfile} packageJson {Package.json} other {Project}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Réinitialiser d’après {source, select, launchProfile {le profil de lancement} composeProject {le projet Docker Compose} composeFile {le fichier Compose} dockerfile {le Dockerfile} packageJson {le package.json} other {le projet}}</target>
         <note>Edit Configurations: the button that puts a generated configuration back as what it is made from gives it. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="ReadingAppHostResources">
         <source>Reading the AppHost's resources…</source>
-        <target state="new">Reading the AppHost's resources…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture des ressources de l’AppHost…</target>
         <note>Edit Configurations: what an Aspire configuration's resources table says while its AppHost's code is read.</note>
       </trans-unit>
       <trans-unit id="OpenAppHostSolution">
         <source>Open the AppHost's solution to read its resources</source>
-        <target state="new">Open the AppHost's solution to read its resources</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrez la solution de l’AppHost pour lire ses ressources</target>
         <note>Edit Configurations: what an Aspire configuration's resources table says where no solution is open to read them from.</note>
       </trans-unit>
       <trans-unit id="GodotStartGame">
         <source>The game</source>
-        <target state="new">The game</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le jeu</target>
         <note>Edit Configurations: a Godot project's Starts choice.</note>
       </trans-unit>
       <trans-unit id="GodotStartEditor">
         <source>Godot's editor on the project</source>
-        <target state="new">Godot's editor on the project</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’éditeur Godot sur le projet</target>
         <note>Edit Configurations: a Godot project's Starts choice.</note>
       </trans-unit>
       <trans-unit id="GodotStartInEditor">
         <source>The game, in Godot's editor</source>
-        <target state="new">The game, in Godot's editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le jeu, dans l’éditeur Godot</target>
         <note>Edit Configurations: a Godot project's Starts choice: the game played by Godot's editor.</note>
       </trans-unit>
       <trans-unit id="GodotStartInPane">
         <source>The game, in Passenger's Game window</source>
-        <target state="new">The game, in Passenger's Game window</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le jeu, dans la fenêtre Jeu de Passenger</target>
         <note>Edit Configurations: a Godot project's Starts choice.</note>
       </trans-unit>
       <trans-unit id="MainSceneStart">
         <source>Its main scene</source>
-        <target state="new">Its main scene</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sa scène principale</target>
         <note>Edit Configurations: a Godot project's Scene choice.</note>
       </trans-unit>
       <trans-unit id="OpenSceneStart">
         <source>The scene open in the editor</source>
-        <target state="new">The scene open in the editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">La scène ouverte dans l’éditeur</target>
         <note>Edit Configurations: a Godot project's Scene choice: the scene open in Passenger's editor as the game starts.</note>
       </trans-unit>
       <trans-unit id="OwnProgramPlaceholder">
         <source>The project's own program</source>
-        <target state="new">The project's own program</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le programme du projet</target>
         <note>Edit Configurations: what the Exe path box says while empty.</note>
       </trans-unit>
       <trans-unit id="OwnArgumentsPlaceholder">
         <source>The project's RunArguments, if it has any</source>
-        <target state="new">The project's RunArguments, if it has any</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les RunArguments du projet, s’il en a</target>
         <note>Edit Configurations: what the Program arguments box says while empty. RunArguments is an MSBuild property, kept as written.</note>
       </trans-unit>
       <trans-unit id="ScriptConfigurationArgumentsPlaceholder">
         <source>Given to the script after its own command</source>
-        <target state="new">Given to the script after its own command</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passés au script après sa propre commande</target>
         <note>Edit Configurations: what a package.json script configuration's Program arguments box says while empty.</note>
       </trans-unit>
       <trans-unit id="OwnWorkingDirectoryPlaceholder">
         <source>The project's RunWorkingDirectory, else its output folder</source>
-        <target state="new">The project's RunWorkingDirectory, else its output folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le RunWorkingDirectory du projet, sinon son dossier de sortie</target>
         <note>Edit Configurations: what the Working directory box says while empty. RunWorkingDirectory is an MSBuild property, kept as written.</note>
       </trans-unit>
       <trans-unit id="GodotArgumentsPlaceholder">
         <source>Godot's own after --path: a scene to start in (res://level.tscn), --debug-collisions</source>
-        <target state="new">Godot's own after --path: a scene to start in (res://level.tscn), --debug-collisions</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ceux de Godot après --path : une scène de départ (res://level.tscn), --debug-collisions</target>
         <note>Edit Configurations: what a Godot project's Program arguments box says while empty; --path, res://level.tscn and --debug-collisions are kept as written.</note>
       </trans-unit>
       <trans-unit id="GodotWorkingDirectoryPlaceholder">
         <source>The Godot project's folder</source>
-        <target state="new">The Godot project's folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier du projet Godot</target>
         <note>Edit Configurations: what a Godot project's Working directory box says while empty.</note>
       </trans-unit>
       <trans-unit id="GodotNotFoundProgram">
         <source>Godot, which is not found: {why}</source>
-        <target state="new">Godot, which is not found: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot, qui est introuvable : {why}</target>
         <note>Edit Configurations: what a Godot project's Exe path box says while empty where no Godot is found, and why.</note>
       </trans-unit>
       <trans-unit id="GodotCannotRunIt">
         <source>{program}, which cannot run it: {why}</source>
-        <target state="new">{program}, which cannot run it: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program}, qui ne peut pas l’exécuter : {why}</target>
         <note>Edit Configurations: what a Godot project's Exe path box says while empty where the Godot found cannot run the project, and why.</note>
       </trans-unit>
       <trans-unit id="GodotProgramFound">
         <source>{godot}{sharp, select, true {, a .NET build} other {}}: {program}</source>
-        <target state="new">{godot}{sharp, select, true {, a .NET build} other {}}: {program}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{godot}{sharp, select, true {, une version .NET} other {}} : {program}</target>
         <note>Edit Configurations: what a Godot project's Exe path box says while empty: the Godot found (with its version), whether it is a .NET build, and its path.</note>
       </trans-unit>
       <trans-unit id="ServicesOnceEngineAnswers">
         <source>Its services are listed once a container engine answers</source>
-        <target state="new">Its services are listed once a container engine answers</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ses services sont listés dès qu’un moteur de conteneurs répond</target>
         <note>Edit Configurations: what a Compose configuration's services table says while no container engine is there to read them.</note>
       </trans-unit>
       <trans-unit id="ReadingServicesFromCompose">
         <source>Reading its services from Compose…</source>
-        <target state="new">Reading its services from Compose…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lecture de ses services depuis Compose…</target>
         <note>Edit Configurations: what a Compose configuration's services table says while Compose reads its files.</note>
       </trans-unit>
       <trans-unit id="ComposeCouldNotRead">
         <source>Compose could not read its files: {why}</source>
-        <target state="new">Compose could not read its files: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Compose n’a pas pu lire ses fichiers : {why}</target>
         <note>Edit Configurations: what a Compose configuration's services table says where Compose could not read its files, with Compose's words.</note>
       </trans-unit>
       <trans-unit id="TelemetryContainersTip">
         <source>Runs Aspire's dashboard ({image}, pulled the first time) beside the services and tells each .NET service to send it its OpenTelemetry, unless its own files name where; the Containers window's Telemetry tab and an agent's telemetry read it</source>
-        <target state="new">Runs Aspire's dashboard ({image}, pulled the first time) beside the services and tells each .NET service to send it its OpenTelemetry, unless its own files name where; the Containers window's Telemetry tab and an agent's telemetry read it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Exécute le tableau de bord Aspire ({image}, tirée la première fois) à côté des services et indique à chaque service .NET de lui envoyer son OpenTelemetry, sauf si ses propres fichiers nomment une destination ; l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent le lisent</target>
         <note>Edit Configurations: the tip of Collect logs and traces for a container configuration; the image is the dashboard's.</note>
       </trans-unit>
       <trans-unit id="TelemetryProjectTip">
         <source>For this project's run (Run, Debug, Hot Reload and Profile alike): runs Aspire's dashboard ({image}, pulled the first time) in a container while the program runs, and tells the program to send it its OpenTelemetry, unless its launch profile or environment names where; the Containers window's Telemetry tab and an agent's telemetry read it. An Aspire AppHost's run has a dashboard of its own</source>
-        <target state="new">For this project's run (Run, Debug, Hot Reload and Profile alike): runs Aspire's dashboard ({image}, pulled the first time) in a container while the program runs, and tells the program to send it its OpenTelemetry, unless its launch profile or environment names where; the Containers window's Telemetry tab and an agent's telemetry read it. An Aspire AppHost's run has a dashboard of its own</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pour l’exécution de ce projet (Exécuter, Déboguer, rechargement à chaud et Profiler de la même façon) : exécute le tableau de bord Aspire ({image}, tirée la première fois) dans un conteneur pendant que le programme s’exécute, et indique au programme de lui envoyer son OpenTelemetry, sauf si son profil de lancement ou son environnement nomment une destination ; l’onglet Télémétrie de la fenêtre Conteneurs et l’outil telemetry d’un agent le lisent. L’exécution d’un AppHost Aspire a son propre tableau de bord</target>
         <note>Edit Configurations: the tip of Collect logs and traces for a project's configuration; the image is the dashboard's.</note>
       </trans-unit>
       <trans-unit id="WriteToProfileTip">
         <source>Applies the changes here, then writes those its launch profile has a place for into the project's Properties/launchSettings.json (a file-based program's .run.json), as one step Undo takes back; the rest stay kept with the folder</source>
-        <target state="new">Applies the changes here, then writes those its launch profile has a place for into the project's Properties/launchSettings.json (a file-based program's .run.json), as one step Undo takes back; the rest stay kept with the folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">Applique les modifications ici, puis écrit celles pour lesquelles son profil de lancement a une place dans le Properties/launchSettings.json du projet (le .run.json d’un programme basé sur un fichier), en une seule étape qu’Annuler défait ; les autres restent conservées avec le dossier</target>
         <note>Edit Configurations: the tip of Write to Launch Profile.</note>
       </trans-unit>
       <trans-unit id="SaveAsProfileTip">
         <source>Applies the changes here, then saves this configuration as a new profile of its project's Properties/launchSettings.json (a file-based program's .run.json), which the repository shares and it is then generated from; what a profile has no place for stays kept with the folder. One step Undo takes back</source>
-        <target state="new">Applies the changes here, then saves this configuration as a new profile of its project's Properties/launchSettings.json (a file-based program's .run.json), which the repository shares and it is then generated from; what a profile has no place for stays kept with the folder. One step Undo takes back</target>
+        <target state="translated" state-qualifier="leveraged-mt">Applique les modifications ici, puis enregistre cette configuration comme nouveau profil du Properties/launchSettings.json de son projet (le .run.json d’un programme basé sur un fichier), que le dépôt partage et à partir duquel elle est ensuite générée ; ce pour quoi un profil n’a pas de place reste conservé avec le dossier. Une seule étape, qu’Annuler défait</target>
         <note>Edit Configurations: the tip of Save as Launch Profile.</note>
       </trans-unit>
       <trans-unit id="DotnetProjectKind">
         <source>.NET Project</source>
-        <target state="new">.NET Project</target>
+        <target state="translated" state-qualifier="leveraged-mt">Projet .NET</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu.</note>
       </trans-unit>
       <trans-unit id="ComposeKind">
         <source>Docker Compose</source>
-        <target state="new">Docker Compose</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Compose</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu.</note>
       </trans-unit>
       <trans-unit id="DockerfileKind">
         <source>Dockerfile</source>
-        <target state="new">Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dockerfile</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu.</note>
       </trans-unit>
       <trans-unit id="SdkContainerKind">
         <source>SDK Container</source>
-        <target state="new">SDK Container</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conteneur SDK</target>
         <note>Edit Configurations: a configuration's kind, a .NET SDK container, in its Kind row and Add New Configuration's menu.</note>
       </trans-unit>
       <trans-unit id="ScriptKind">
         <source>package.json Script</source>
-        <target state="new">package.json Script</target>
+        <target state="translated" state-qualifier="leveraged-mt">Script package.json</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row.</note>
       </trans-unit>
       <trans-unit id="SeveralPartsKind">
         <source>Several Parts</source>
-        <target state="new">Several Parts</target>
+        <target state="translated" state-qualifier="leveraged-mt">Plusieurs parties</target>
         <note>Edit Configurations: a run of several parts together, as its Kind row and Add New Configuration's menu name it.</note>
       </trans-unit>
       <trans-unit id="GodotProjectKind">
         <source>Godot Project</source>
-        <target state="new">Godot Project</target>
+        <target state="translated" state-qualifier="leveraged-mt">Projet Godot</target>
         <note>Edit Configurations: a Godot project's configuration's kind.</note>
       </trans-unit>
       <trans-unit id="ScriptGameKind">
         <source>Godot Project (GDScript)</source>
-        <target state="new">Godot Project (GDScript)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Projet Godot (GDScript)</target>
         <note>Edit Configurations: the kind of a configuration of a Godot project of GDScript alone.</note>
       </trans-unit>
       <trans-unit id="SharedBesideSolutionTip">
         <source>Kept in {shared} beside the solution, which the team shares, rather than in {own}, which is yours alone</source>
-        <target state="new">Kept in {shared} beside the solution, which the team shares, rather than in {own}, which is yours alone</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conservée dans {shared} à côté de la solution, un fichier que l’équipe partage, plutôt que dans {own}, qui n’appartient qu’à vous</target>
         <note>Edit Configurations: the tip of a run of several parts' Share with the team; the two are Visual Studio's files beside the solution.</note>
       </trans-unit>
       <trans-unit id="SharedAtTopTip">
         <source>Kept in {file} at the folder's top, which the team shares, rather than with your own configurations</source>
-        <target state="new">Kept in {file} at the folder's top, which the team shares, rather than with your own configurations</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conservée dans {file} à la racine du dossier, un fichier que l’équipe partage, plutôt qu’avec vos propres configurations</target>
         <note>Edit Configurations: the tip of a run of several parts' Share with the team.</note>
       </trans-unit>
       <trans-unit id="KeptWithYours">
         <source>Kept with your own configurations</source>
-        <target state="new">Kept with your own configurations</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conservée avec vos propres configurations</target>
         <note>Edit Configurations: where a run of several parts is kept, the start of its note.</note>
       </trans-unit>
       <trans-unit id="KeptBesideSolution">
         <source>Kept in {file} beside the solution, where Visual Studio reads it too</source>
-        <target state="new">Kept in {file} beside the solution, where Visual Studio reads it too</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conservée dans {file} à côté de la solution, où Visual Studio la lit aussi</target>
         <note>Edit Configurations: where a run of several parts is kept, the start of its note.</note>
       </trans-unit>
       <trans-unit id="WrittenBesideSolution">
         <source>Written to {file} beside the solution once applied, where Visual Studio reads it too</source>
-        <target state="new">Written to {file} beside the solution once applied, where Visual Studio reads it too</target>
+        <target state="translated" state-qualifier="leveraged-mt">Écrite dans {file} à côté de la solution une fois appliquée, où Visual Studio la lit aussi</target>
         <note>Edit Configurations: where a run of several parts will be kept, the start of its note.</note>
       </trans-unit>
       <trans-unit id="KeptAtTop">
         <source>Kept in {file} at the folder's top</source>
-        <target state="new">Kept in {file} at the folder's top</target>
+        <target state="translated" state-qualifier="leveraged-mt">Conservée dans {file} à la racine du dossier</target>
         <note>Edit Configurations: where a run of several parts is kept, the start of its note.</note>
       </trans-unit>
       <trans-unit id="WrittenAtTop">
         <source>Written to {file} at the folder's top once applied</source>
-        <target state="new">Written to {file} at the folder's top once applied</target>
+        <target state="translated" state-qualifier="leveraged-mt">Écrite dans {file} à la racine du dossier une fois appliquée</target>
         <note>Edit Configurations: where a run of several parts will be kept, the start of its note.</note>
       </trans-unit>
       <trans-unit id="HoldsProjectsAlone">
         <source>{kept}: {file} holds .NET projects alone, each with nothing but its action and launch profile</source>
-        <target state="new">{kept}: {file} holds .NET projects alone, each with nothing but its action and launch profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kept} : {file} ne contient que des projets .NET, chacun avec seulement son action et son profil de lancement</target>
         <note>Edit Configurations: where a run of several parts is kept, and why not in the solution's file (Visual Studio's .slnLaunch).</note>
       </trans-unit>
       <trans-unit id="SeveralPartsNote">
         <source>{kept}. Run runs each part set to start; Debug debugs the .NET projects set to Start and runs the rest. Each starts in order once the one before it is ready, a .NET project as its own configuration does, in the launch profile chosen.</source>
-        <target state="new">{kept}. Run runs each part set to start; Debug debugs the .NET projects set to Start and runs the rest. Each starts in order once the one before it is ready, a .NET project as its own configuration does, in the launch profile chosen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kept}. Exécuter exécute chaque partie configurée pour démarrer ; Déboguer débogue les projets .NET réglés sur Démarrer et exécute les autres. Chacune démarre dans l’ordre dès que la précédente est prête, un projet .NET comme le fait sa propre configuration, dans le profil de lancement choisi.</target>
         <note>Edit Configurations: a run of several parts' note, after where it is kept. Start is the action a part is set to, as its table says it.</note>
       </trans-unit>
       <trans-unit id="CannotStartHere">
         <source>{note} It cannot start here: {why}.</source>
-        <target state="new">{note} It cannot start here: {why}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{note} Elle ne peut pas démarrer ici : {why}.</target>
         <note>Edit Configurations: a run of several parts' note with why it cannot start here.</note>
       </trans-unit>
       <trans-unit id="ProfilesNotWritten">
         <source>The launch profiles could not be written</source>
-        <target state="new">The launch profiles could not be written</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les profils de lancement n’ont pas pu être écrits</target>
         <note>Edit Configurations: the problem under the form where the runs of several parts could not be written.</note>
       </trans-unit>
       <trans-unit id="NotWrittenToProfile">
         <source>{name} could not be written to its launch profile</source>
-        <target state="new">{name} could not be written to its launch profile</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’a pas pu être écrit dans son profil de lancement</target>
         <note>Edit Configurations: the problem under the form where Write to Launch Profile failed.</note>
       </trans-unit>
       <trans-unit id="WrittenToProfileFields">
         <source>Written to its launch profile in {file}: {fields}.</source>
-        <target state="new">Written to its launch profile in {file}: {fields}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Écrit dans son profil de lancement dans {file} : {fields}.</target>
         <note>Edit Configurations: what Write to Launch Profile did, the rows written listed.</note>
       </trans-unit>
       <trans-unit id="ProfileWrittenIn">
         <source>Its launch profile in {file} was written.</source>
-        <target state="new">Its launch profile in {file} was written.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Son profil de lancement dans {file} a été écrit.</target>
         <note>Edit Configurations: what Write to Launch Profile did.</note>
       </trans-unit>
       <trans-unit id="KeptHereToo">
         <source>{said} Kept here, as {file} has no place for it: {fields}.</source>
-        <target state="new">{said} Kept here, as {file} has no place for it: {fields}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} Conservé ici, car {file} n’a pas de place pour cela : {fields}.</target>
         <note>Edit Configurations: what Write or Save as Launch Profile did, and the rows of what stays kept with the folder.</note>
       </trans-unit>
       <trans-unit id="TwoNamed">
         <source>Two configurations are named {name}</source>
-        <target state="new">Two configurations are named {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deux configurations sont nommées {name}</target>
         <note>Edit Configurations: why Apply or OK is refused.</note>
       </trans-unit>
       <trans-unit id="NoComposeFileToRun">
         <source>{name} has no compose file to run</source>
-        <target state="new">{name} has no compose file to run</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’a aucun fichier Compose à exécuter</target>
         <note>Edit Configurations: why Apply or OK is refused.</note>
       </trans-unit>
       <trans-unit id="NoProjectToRun">
         <source>{name} has no project to run</source>
-        <target state="new">{name} has no project to run</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’a aucun projet à exécuter</target>
         <note>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</note>
       </trans-unit>
       <trans-unit id="LinksUnavailableAppHost">
         <source>{name} links an AppHost that is not available in this solution</source>
-        <target state="new">{name} links an AppHost that is not available in this solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} lie un AppHost qui n’est pas disponible dans cette solution</target>
         <note>Edit Configurations: why Apply or OK is refused.</note>
       </trans-unit>
       <trans-unit id="PackageScript">
         <source>{package}: {script}</source>
-        <target state="new">{package}: {script}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{package} : {script}</target>
         <note>Edit Configurations: Add Part's menu item of a package's script, by the package's and the script's names.</note>
       </trans-unit>
       <trans-unit id="ScriptPartMenu">
         <source>package.json Script</source>
-        <target state="new">package.json Script</target>
+        <target state="translated" state-qualifier="leveraged-mt">Script package.json</target>
         <note>Edit Configurations: Add Part's menu of each package's scripts.</note>
       </trans-unit>
       <trans-unit id="InstallPartMenu">
         <source>Install a Package's Dependencies</source>
-        <target state="new">Install a Package's Dependencies</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installer les dépendances d’un package</target>
         <note>Edit Configurations: Add Part's menu of each package whose dependencies a part installs.</note>
       </trans-unit>
       <trans-unit id="CommandPartMenu">
         <source>Command</source>
-        <target state="new">Command</target>
+        <target state="translated" state-qualifier="leveraged-mt">Commande</target>
         <note>Edit Configurations: Add Part's item that adds a part running a command.</note>
       </trans-unit>
       <trans-unit id="ComposePartMenu">
         <source>Compose Services</source>
-        <target state="new">Compose Services</target>
+        <target state="translated" state-qualifier="leveraged-mt">Services Compose</target>
         <note>Edit Configurations: Add Part's menu of each set of compose files whose services a part brings up.</note>
       </trans-unit>
       <trans-unit id="NoPackageJson">
         <source>The folder has no package.json</source>
-        <target state="new">The folder has no package.json</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier ne contient aucun package.json</target>
         <note>Edit Configurations: why Add Part's package.json items are greyed.</note>
       </trans-unit>
       <trans-unit id="NoComposeInFolder">
         <source>The folder has no compose file</source>
-        <target state="new">The folder has no compose file</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier ne contient aucun fichier Compose</target>
         <note>Edit Configurations: why Add Part's Compose Services is greyed.</note>
       </trans-unit>
       <trans-unit id="UnnamedConfiguration">
         <source>Unnamed</source>
-        <target state="new">Unnamed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sans nom</target>
         <note>Edit Configurations: the name Add New Configuration gives a configuration, the person's to change (a number follows where it is taken).</note>
       </trans-unit>
       <trans-unit id="FolderBuild">
         <source>The folder's ({build})</source>
-        <target state="new">The folder's ({build})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Celle du dossier ({build})</target>
         <note>Edit Configurations: the Build configuration drop-down's first choice: the build configuration the folder builds as.</note>
       </trans-unit>
       <trans-unit id="FolderBuildUnsaid">
         <source>The folder's</source>
-        <target state="new">The folder's</target>
+        <target state="translated" state-qualifier="leveraged-mt">Celle du dossier</target>
         <note>Edit Configurations: the Build configuration drop-down's first choice where the folder's is not known.</note>
       </trans-unit>
       <trans-unit id="BuildNotOffered">
         <source>{build} (not offered)</source>
-        <target state="new">{build} (not offered)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{build} (non proposée)</target>
         <note>Edit Configurations: a build configuration the configuration names that the folder no longer offers.</note>
       </trans-unit>
       <trans-unit id="NoOtherAppHosts">
         <source>No other AppHosts in this solution</source>
-        <target state="new">No other AppHosts in this solution</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun autre AppHost dans cette solution</target>
         <note>Edit Configurations: what Linked Aspire apps says with no AppHost to link.</note>
       </trans-unit>
       <trans-unit id="DefaultFramework">
         <source>Default ({framework})</source>
-        <target state="new">Default ({framework})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Par défaut ({framework})</target>
         <note>Edit Configurations: the Target framework drop-down's first choice: the project's first framework.</note>
       </trans-unit>
       <trans-unit id="FrameworkDefault">
         <source>Default</source>
-        <target state="new">Default</target>
+        <target state="translated" state-qualifier="leveraged-mt">Par défaut</target>
         <note>Edit Configurations: the Target framework drop-down's first choice for a project of no framework known.</note>
       </trans-unit>
       <trans-unit id="LaunchProfileNone">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun</target>
         <note>Edit Configurations: the Launch profile drop-down's first choice: no launch profile.</note>
       </trans-unit>
       <trans-unit id="ScriptIn">
         <source>{script}, in {folder}</source>
-        <target state="new">{script}, in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{script}, dans {folder}</target>
         <note>Edit Configurations: a package.json script configuration's Script row: the script and its package's folder.</note>
       </trans-unit>
       <trans-unit id="FromLaunchProfile">
         <source>Generated from the launch profile {profile} in {project}'s {file}</source>
-        <target state="new">Generated from the launch profile {profile} in {project}'s {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générée à partir du profil de lancement {profile} du {file} de {project}</target>
         <note>Edit Configurations: where a generated configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="ForGodotEditor">
         <source>Generated for Godot's editor on the Godot project {project}</source>
-        <target state="new">Generated for Godot's editor on the Godot project {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générée pour l’éditeur Godot sur le projet Godot {project}</target>
         <note>Edit Configurations: where a generated configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="ForGodotGame">
         <source>Generated for the Godot project {project}'s game</source>
-        <target state="new">Generated for the Godot project {project}'s game</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générée pour le jeu du projet Godot {project}</target>
         <note>Edit Configurations: where a generated configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="OfScriptsAlone">
         <source>{origin}, of GDScript alone, which Godot runs as it is, nothing built first</source>
-        <target state="new">{origin}, of GDScript alone, which Godot runs as it is, nothing built first</target>
+        <target state="translated" state-qualifier="leveraged-mt">{origin}, uniquement en GDScript, que Godot exécute tel quel, sans rien générer d’abord</target>
         <note>Edit Configurations: where a generated configuration of a Godot project of GDScript alone comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="ForExecutable">
         <source>Generated for the executable project {project}</source>
-        <target state="new">Generated for the executable project {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générée pour le projet exécutable {project}</target>
         <note>Edit Configurations: where a generated configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="KeptOverSource">
         <source>{origin}: a field changed here is kept with the folder over its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, the rest follow it.</source>
-        <target state="new">{origin}: a field changed here is kept with the folder over its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, the rest follow it.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{origin} : un champ modifié ici est conservé avec le dossier et prime sur {source, select, launchProfile {son profil de lancement} composeProject {son projet Docker Compose} composeFile {son fichier Compose} dockerfile {son Dockerfile} packageJson {son package.json} other {son projet}}, les autres le suivent.</target>
         <note>Edit Configurations: a generated configuration's note: where it comes from and how a change to it is kept. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="HotReloadSentence">
         <source>Hot Reload: {reloads}.</source>
-        <target state="new">Hot Reload: {reloads}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rechargement à chaud : {reloads}.</target>
         <note>Edit Configurations: a Godot editor configuration's note: what Hot Reload does there.</note>
       </trans-unit>
       <trans-unit id="RunsInTerminal">
         <source>It runs in the terminal: {project} draws with {package}, whose colours, live output and prompts need one.</source>
-        <target state="new">It runs in the terminal: {project} draws with {package}, whose colours, live output and prompts need one.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le programme s’exécute dans le terminal : {project} dessine avec {package}, dont les couleurs, la sortie en direct et les invites nécessitent un terminal.</target>
         <note>Edit Configurations: a generated configuration's note: why its program runs in the Terminal window, the package it draws with named.</note>
       </trans-unit>
       <trans-unit id="CannotRunHereSentence">
         <source>It cannot run here: {why}.</source>
-        <target state="new">It cannot run here: {why}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Elle ne peut pas s’exécuter ici : {why}.</target>
         <note>Edit Configurations: a configuration's note: why it cannot run on this machine.</note>
       </trans-unit>
       <trans-unit id="Sentences">
         <source>{first} {then}</source>
-        <target state="new">{first} {then}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first} {then}</target>
         <note>Two sentences one after the other: a configuration's note.</note>
       </trans-unit>
       <trans-unit id="SourceLink">
         <source>Its link to its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, which a copy can change</source>
-        <target state="new">Its link to its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, which a copy can change</target>
+        <target state="translated" state-qualifier="leveraged-mt">Son lien vers {source, select, launchProfile {son profil de lancement} composeProject {son projet Docker Compose} composeFile {son fichier Compose} dockerfile {son Dockerfile} packageJson {son package.json} other {son projet}}, qu’une copie peut modifier</target>
         <note>Edit Configurations: why a generated configuration's name, project and launch profile are greyed. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="ChangedFromSourceTip">
         <source>Changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</source>
-        <target state="new">Changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</target>
+        <target state="translated" state-qualifier="leveraged-mt">Modifié ici par rapport à ce que donne {source, select, launchProfile {son profil de lancement} composeProject {son projet Docker Compose} composeFile {son fichier Compose} dockerfile {son Dockerfile} packageJson {son package.json} other {son projet}}</target>
         <note>Edit Configurations: the tip of a row's label marked as changed. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="ChangedFromSource">
         <source>Changed here from its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}: {fields}.</source>
-        <target state="new">Changed here from its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}: {fields}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Modifié ici par rapport à {source, select, launchProfile {son profil de lancement} composeProject {son projet Docker Compose} composeFile {son fichier Compose} dockerfile {son Dockerfile} packageJson {son package.json} other {son projet}} : {fields}.</target>
         <note>Edit Configurations: what a generated configuration has changed, the rows listed. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="NoPlaceForChanges">
         <source>{file} has no place for these changes, which stay kept with the folder</source>
-        <target state="new">{file} has no place for these changes, which stay kept with the folder</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} n’a pas de place pour ces modifications, qui restent conservées avec le dossier</target>
         <note>Edit Configurations: why Write to Launch Profile is greyed.</note>
       </trans-unit>
       <trans-unit id="RunningRow">
         <source>{name} (running)</source>
-        <target state="new">{name} (running)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (en cours d’exécution)</target>
         <note>Edit Configurations: a configuration's row while a run of it is up.</note>
       </trans-unit>
       <trans-unit id="AppsRunningRow">
         <source>{name} ({count, plural, one {# app running} other {# apps running}})</source>
-        <target state="new">{name} ({count, plural, one {# app running} other {# apps running}})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({count, plural, one {# application en cours d’exécution} many {# d’applications en cours d’exécution} other {# applications en cours d’exécution}})</target>
         <note>Edit Configurations: an AppHost's configuration's row while several of the AppHosts it starts run.</note>
       </trans-unit>
       <trans-unit id="ChangedRowTip">
         <source>{name} is changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</source>
-        <target state="new">{name} is changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} diffère ici de ce que donne {source, select, launchProfile {son profil de lancement} composeProject {son projet Docker Compose} composeFile {son fichier Compose} dockerfile {son Dockerfile} packageJson {son package.json} other {son projet}}</target>
         <note>Edit Configurations: the tip of a generated configuration's row marked as changed. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="KeptYours">
         <source>yours</source>
-        <target state="new">yours</target>
+        <target state="translated" state-qualifier="leveraged-mt">à vous</target>
         <note>Edit Configurations: beside a run of several parts in the list: kept with the person's own configurations.</note>
       </trans-unit>
       <trans-unit id="FromComposeFile">
         <source>compose file</source>
-        <target state="new">compose file</target>
+        <target state="translated" state-qualifier="leveraged-mt">fichier Compose</target>
         <note>Edit Configurations: beside a generated configuration in the list: made from a compose file.</note>
       </trans-unit>
       <trans-unit id="FromSdkContainer">
