@@ -175,23 +175,6 @@ internal sealed partial class XamlAssist
             ? (symbol.Name, new SourcePlace(PathNames.Canonical(path), at.Line, at.Character)) : null;
     }
 
-    /// <summary>Find Usages from a place in an expression: where the folder's C# and XAML use the symbol it names, as Find
-    /// Usages finds them from its declaration. False outside an expression.</summary>
-    private async Task<bool> ExpressionUsagesAsync(XamlDocument xaml, int offset, bool inPopup)
-    {
-        if (await ExpressionUsesAsync(xaml, offset) is not { } found)
-        {
-            return false;
-        }
-        if (found.Uses.Count == 0)
-        {
-            context.Say(found.None ?? AssistWords.NoUsagesFound);
-            return true;
-        }
-        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(found.Name)), found.Uses, inPopup ? offset : null);
-        return true;
-    }
-
     /// <summary>What Find Usages finds from a place in an expression: the name of the symbol it names and where the folder's
     /// C# and XAML use it, as from its declaration, a field MAUI's generator made for an element as that element's name
     /// (<see cref="ElementUsesAsync"/>); with why there are none where the symbol has none to find, or none where no symbol

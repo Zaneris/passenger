@@ -598,13 +598,22 @@ internal sealed partial class XamlAssist : LanguageAssist
     private static LspLocation Location(string path, TextSnapshot text, int start, int end) =>
         new(DocumentUris.FromPath(path), ServerLines.Of(text).RangeOf(TextRange.FromBounds(Math.Min(start, text.Length), Math.Min(end, text.Length))));
 
-    /// <summary>Find Usages in XAML: an element's name where the file names it and where its code-behind uses the field
-    /// Avalonia or WPF makes for it; a resource key where any of the project's XAML uses it; a type or member of the
-    /// folder's C# where its C# and XAML use it.</summary>
+    /// <summary>Find Usages in XAML: from an expression or x:Code, where the folder's C# and XAML use the symbol it names
+    /// (<see cref="ExpressionUsesAsync"/>, <see cref="CodeUsesAsync"/>); an element's name where the file names it and where
+    /// its code-behind uses the field Avalonia or WPF makes for it; a resource key where any of the project's XAML uses it; a
+    /// type or member of the folder's C# where its C# and XAML use it.</summary>
     private async Task XamlUsages(XamlDocument xaml, int offset, bool inPopup)
     {
-        if (await ExpressionUsagesAsync(xaml, offset, inPopup) || await CodeUsagesAsync(xaml, offset, inPopup))
+        if ((await ExpressionUsesAsync(xaml, offset) ?? await CodeUsesAsync(xaml, offset)) is { } coded)
         {
+            if (coded.Uses.Count == 0)
+            {
+                context.Say(coded.None ?? AssistWords.NoUsagesFound);
+            }
+            else
+            {
+                context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup ? offset : null);
+            }
             return;
         }
         if (await XamlSymbolAt(xaml, offset, AssistWords.NoUsagesFound) is not { } found)
@@ -1019,6 +1028,14 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             documentChanges = changes.Select(c => new { textDocument = new { uri = c.Key, version = c.Value.Version }, edits = c.Value.Edits }),
         }, Json.Options);
+        return await RenamedAsync(edit, old, name, asked,
+            dropped => [.. changes.Keys.Select(DocumentUris.ToPath).Where(p => !(context.Editors.Find(p) is { } open && dropped.Contains(open.Name)))]);
+    }
+
+    /// <summary>A rename's edit of XAML and its code applied as one command of Undo and landed: what it came to, the files
+    /// <paramref name="changed"/> names (given those edited meanwhile, left out) as changed.</summary>
+    private async Task<RefactorOutcome> RenamedAsync(JsonElement edit, string old, string name, Asked asked, Func<List<string>, IReadOnlyList<string>> changed)
+    {
         List<string> dropped = [];
         int files;
         Words named = AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name));
@@ -1033,8 +1050,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             return RefactorOutcome.Refused(SharedWords.Failed(ActionTitles.Rename.TrimmedEnd('…'), failed.Why));
         }
         return new RefactorOutcome(dropped.Count > 0 ? Refusals.EditedMeanwhile(AssistWords.Renamed, dropped)
-            : files > 1 ? AssistWords.RenamedInFiles(files) : AssistWords.Renamed, null, [.. changes.Keys.Select(DocumentUris.ToPath)
-                .Where(p => !(context.Editors.Find(p) is { } open && dropped.Contains(open.Name))).Select(p => new RefactoredFile(p, RefactoredChange.Changed, []))], dropped);
+            : files > 1 ? AssistWords.RenamedInFiles(files) : AssistWords.Renamed, null, [.. changed(dropped).Select(p => new RefactoredFile(p, RefactoredChange.Changed, []))], dropped);
     }
 
     /// <summary>Why the C# server's word that it knows nothing may be from files as they were (<see cref="WorkspaceEdits.StaleAsync"/>),

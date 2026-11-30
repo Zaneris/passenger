@@ -87,23 +87,6 @@ internal sealed partial class XamlAssist
         }
     }
 
-    /// <summary>Find Usages from a place in x:Code: where the folder's C# and XAML use the symbol it names, the blocks
-    /// among them (<see cref="CodeUsesAsync(XamlDocument, int)"/>). False outside x:Code.</summary>
-    private async Task<bool> CodeUsagesAsync(XamlDocument xaml, int offset, bool inPopup)
-    {
-        if (await CodeUsesAsync(xaml, offset) is not { } found)
-        {
-            return false;
-        }
-        if (found.Uses.Count == 0)
-        {
-            context.Say(found.None ?? AssistWords.NoUsagesFound);
-            return true;
-        }
-        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(found.Name)), found.Uses, inPopup ? offset : null);
-        return true;
-    }
-
     /// <summary>What Find Usages finds from a place in x:Code: the name of the symbol it names and where it is used, as from
     /// its declaration in the folder's C#, the x:Code of its XAML among them; one the blocks declare where they and the
     /// solution's own files name it. With why there are none where the symbol has none to find, or none where no symbol is
@@ -211,22 +194,8 @@ internal sealed partial class XamlAssist
             });
         }
         JsonElement edit = JsonSerializer.SerializeToElement(new { documentChanges = changes }, Json.Options);
-        List<string> dropped = [];
-        int files;
-        Words named = AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name));
-        using CommandHistory.Recording recording = context.Editors.Commands.Record(named);
-        try
-        {
-            files = TypeRename.Apply(context.Editors, edit, [], asked, dropped, recording).Files;
-            await WorkspaceEdits.LandedAsync(recording, said => context.Say(said));
-        }
-        catch (WorkspaceEditFailed failed)
-        {
-            return RefactorOutcome.Refused(SharedWords.Failed(ActionTitles.Rename.TrimmedEnd('…'), failed.Why));
-        }
-        return new RefactorOutcome(dropped.Count > 0 ? Refusals.EditedMeanwhile(AssistWords.Renamed, dropped)
-            : files > 1 ? AssistWords.RenamedInFiles(files) : AssistWords.Renamed, null,
-            [.. new[] { file.Path }.Concat(renamed.Files.Select(f => PathNames.Canonical(f.Path))).Distinct(PathNames.Comparer).Select(p => new RefactoredFile(p, RefactoredChange.Changed, []))], dropped);
+        return await RenamedAsync(edit, old, name, asked,
+            _ => [.. new[] { file.Path }.Concat(renamed.Files.Select(f => PathNames.Canonical(f.Path))).Distinct(PathNames.Comparer)]);
     }
 
     /// <summary>The hover card of a place in x:Code in Markdown, as C#'s hover gives it of the page's class there; null outside
