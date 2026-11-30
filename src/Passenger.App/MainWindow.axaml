@@ -3,8 +3,11 @@
         xmlns:editors="using:Passenger.App.Editors"
         xmlns:docking="using:Passenger.App.Docking"
         xmlns:app="using:Passenger.App"
+        xmlns:editor="using:Passenger.Editor"
+        xmlns:mcp="using:Passenger.App.Mcp"
+        xmlns:run="using:Passenger.App.Run"
+        xmlns:vcs="using:Passenger.App.Vcs"
         x:Class="Passenger.App.MainWindow"
-        Title="Passenger"
         Width="1400" Height="900"
         MinWidth="{x:Static app:MainWindow.SmallestWidth}" MinHeight="{x:Static app:MainWindow.SmallestHeight}">
     <Window.Resources>
@@ -35,15 +38,15 @@
                 <!-- The window's buttons at the bar's right on Windows and Linux; macOS's own stand at its left. Their
                      roles make Windows treat them as its caption buttons (its snap layouts on the maximize one). -->
                 <StackPanel Name="WindowButtons" DockPanel.Dock="Right" Orientation="Horizontal" Classes="windowButtons" IsVisible="False">
-                    <Button Name="MinimizeButton" Classes="windowButton" ToolTip.Tip="Minimize" AutomationProperties.Name="Minimize"
+                    <Button Name="MinimizeButton" Classes="windowButton" editor:ShownWords.Tip="{x:Static app:WindowWords.Minimize}" editor:ShownWords.Name="{x:Static app:WindowWords.Minimize}"
                             WindowDecorationProperties.ElementRole="MinimizeButton" Click="OnMinimizeClicked">
                         <Path Data="M0,5.5 H10" />
                     </Button>
-                    <Button Name="MaximizeButton" Classes="windowButton" AutomationProperties.Name="Maximize"
+                    <Button Name="MaximizeButton" Classes="windowButton" editor:ShownWords.Name="{x:Static app:WindowWords.Maximize}"
                             WindowDecorationProperties.ElementRole="MaximizeButton" Click="OnMaximizeClicked">
                         <Path Name="MaximizeGlyph" Data="M0.5,0.5 H9.5 V9.5 H0.5 Z" />
                     </Button>
-                    <Button Name="CloseButton" Classes="windowButton close" ToolTip.Tip="Close" AutomationProperties.Name="Close"
+                    <Button Name="CloseButton" Classes="windowButton close" editor:ShownWords.Tip="{x:Static app:WindowWords.Close}" editor:ShownWords.Name="{x:Static app:WindowWords.Close}"
                             WindowDecorationProperties.ElementRole="CloseButton" Click="OnCloseClicked">
                         <Path Data="M0,0 L10,10 M10,0 L0,10" />
                     </Button>
@@ -58,28 +61,28 @@
                     <Button Name="BuildButton" />
                     <!-- The build configuration every build takes, shown once the folder offers any
                          (MainWindow.BuildConfigurations.cs). -->
-                    <Button Name="BuildConfigButton" Classes="widget" MinWidth="52" ToolTip.Tip="Build configuration" IsVisible="False" Click="OnBuildConfigClicked"
+                    <Button Name="BuildConfigButton" Classes="widget" MinWidth="52" editor:ShownWords.Tip="{x:Static app:WindowWords.BuildConfiguration}" IsVisible="False" Click="OnBuildConfigClicked"
                             app:ShrinkingRow.GoesWhole="True">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="BuildConfigName" Text="Debug" VerticalAlignment="Center"
+                            <TextBlock Name="BuildConfigName" VerticalAlignment="Center"
                                        MaxWidth="160" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <Button Name="RunConfigButton" Classes="widget" MinWidth="52" ToolTip.Tip="Run configuration" Click="OnRunConfigClicked">
+                    <Button Name="RunConfigButton" Classes="widget" MinWidth="52" editor:ShownWords.Tip="{x:Static run:LaunchWords.RunConfigurationTip}" Click="OnRunConfigClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="RunConfigName" Text="No configurations" VerticalAlignment="Center"
+                            <TextBlock Name="RunConfigName" editor:ShownWords.Text="{x:Static run:LaunchWords.NoConfigurations}" VerticalAlignment="Center"
                                        MaxWidth="200" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <!-- Where the chosen configuration's app runs, shown for a project of devices, emulators or simulators
                          (MainWindow.RunTargets.cs). -->
-                    <Button Name="RunTargetButton" Classes="widget" MinWidth="52" ToolTip.Tip="Where it runs" IsVisible="False" Click="OnRunTargetClicked"
+                    <Button Name="RunTargetButton" Classes="widget" MinWidth="52" IsVisible="False" Click="OnRunTargetClicked"
                             app:ShrinkingRow.GoesWhole="True">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="RunTargetName" Text="Choose a device" VerticalAlignment="Center"
+                            <TextBlock Name="RunTargetName" VerticalAlignment="Center"
                                        MaxWidth="180" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
@@ -102,21 +105,21 @@
                     <app:MainMenuPlace Name="MainMenuPlace">
                         <Button Name="MenuButton" Click="OnMenuClicked" />
                     </app:MainMenuPlace>
-                    <Button Name="ProjectButton" Classes="widget" MinWidth="80" ToolTip.Tip="Open a solution, project or folder" Click="OnProjectClicked">
+                    <Button Name="ProjectButton" Classes="widget" MinWidth="80" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
                         <DockPanel>
                             <Border Name="ProjectBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
                                 <TextBlock Name="ProjectBadgeText" Classes="badgeText" />
                             </Border>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="ProjectName" Classes="projectName" Text="No solution" VerticalAlignment="Center"
+                            <TextBlock Name="ProjectName" Classes="projectName" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center"
                                        MaxWidth="240" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <Button Name="BranchButton" Classes="widget" MinWidth="76" ToolTip.Tip="Version control" Click="OnBranchClicked">
+                    <Button Name="BranchButton" Classes="widget" MinWidth="76" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="BranchName" Text="Version control" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Name="BranchName" editor:ShownWords.Text="{x:Static vcs:VcsWords.VersionControl}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <!-- Back and Forward through the places left, greyed where there is none that way; where the bar has
@@ -217,7 +220,7 @@
                         </Button>
                     </StackPanel>
                     <Button Name="ErrorsButton" Classes="statusItem" IsVisible="False" Click="OnErrorsClicked"
-                            ToolTip.Tip="IDE Internal Errors: Passenger caught these and kept running">
+                            editor:ShownWords.Tip="{x:Static app:WindowWords.IdeErrorsTip}">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
                             <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.Error}" Width="14" Height="14" />
                             <TextBlock Name="ErrorsCount" Classes="status" Foreground="{DynamicResource Passenger.Error}" />
@@ -226,7 +229,7 @@
                     <!-- Agents on the window: how many, what one runs, or a question one waits on, which stands out (the
                          accent's pill with a bell) and a click brings forward, since the person may not have seen it. -->
                     <Button Name="AgentButton" Classes="statusItem" Focusable="False" IsVisible="False" Click="OnAgentClicked"
-                            ToolTip.Tip="An agent is using this window through Passenger's MCP server">
+                            editor:ShownWords.Tip="{x:Static mcp:McpWords.AgentUsingTip}">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
                             <PathIcon Name="AgentIcon" Data="{DynamicResource Icon.Notifications}" Width="12" Height="12" IsVisible="False" />
                             <TextBlock Name="AgentText" Classes="status" />
@@ -269,7 +272,7 @@
                         <DockPanel>
                             <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
                             <app:WorkingRing Name="StatusWorking" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:LiveText Name="StatusText" Classes="status" Text="No solution" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                 </app:StatusLine>

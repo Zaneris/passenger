@@ -268,6 +268,26 @@ Click to {place}</value>
     <value>Maximize</value>
     <comment>The accessible name of the window's maximize button while the window is not maximized.</comment>
   </data>
+  <data name="Minimize" xml:space="preserve">
+    <value>Minimize</value>
+    <comment>The tip and accessible name of the window's minimize button, on the toolbar where it is the window's title bar (Windows, Linux).</comment>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>The tip and accessible name of the window's close button, on the toolbar where it is the window's title bar (Windows, Linux).</comment>
+  </data>
+  <data name="BuildConfiguration" xml:space="preserve">
+    <value>Build configuration</value>
+    <comment>The tip of the toolbar's build configuration widget until it names the configuration chosen.</comment>
+  </data>
+  <data name="ProjectWidgetTip" xml:space="preserve">
+    <value>Open a solution, project or folder</value>
+    <comment>The tip of the toolbar's solution widget, a click on which offers the recent solutions and folders and the ways to open one.</comment>
+  </data>
+  <data name="IdeErrorsTip" xml:space="preserve">
+    <value>IDE Internal Errors: Passenger caught these and kept running</value>
+    <comment>The tip of the status bar's red count of the errors Passenger caught of its own, a click on which lists them (IDE Internal Errors).</comment>
+  </data>
   <data name="NoToolTabChosen" xml:space="preserve">
     <value>No tool window's tab is chosen</value>
     <comment>Why Dock Tool Window is greyed: no tool window shown as an editor tab is chosen.</comment>

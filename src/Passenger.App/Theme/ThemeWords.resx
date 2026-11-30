@@ -764,4 +764,20 @@
     <value>{label} in {file} is refused: {why}</value>
     <comment>Why a colour theme ({label}) of a .vsix the person added ({file}) is refused; {why} says why.</comment>
   </data>
+  <data name="PageUp" xml:space="preserve">
+    <value>Page up</value>
+    <comment>The accessible name of a vertical scroll bar's track above its thumb, a press on which scrolls up a page.</comment>
+  </data>
+  <data name="PageDown" xml:space="preserve">
+    <value>Page down</value>
+    <comment>The accessible name of a vertical scroll bar's track below its thumb, a press on which scrolls down a page.</comment>
+  </data>
+  <data name="PageLeft" xml:space="preserve">
+    <value>Page left</value>
+    <comment>The accessible name of a horizontal scroll bar's track before its thumb, a press on which scrolls left a page.</comment>
+  </data>
+  <data name="PageRight" xml:space="preserve">
+    <value>Page right</value>
+    <comment>The accessible name of a horizontal scroll bar's track after its thumb, a press on which scrolls right a page.</comment>
+  </data>
 </root>

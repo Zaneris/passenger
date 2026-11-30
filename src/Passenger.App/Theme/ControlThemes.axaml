@@ -1,6 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:app="using:Passenger.App">
+                    xmlns:app="using:Passenger.App"
+                    xmlns:editor="using:Passenger.Editor"
+                    xmlns:theme="using:Passenger.App.Theme">
     <!-- Passenger's own themes for the controls it draws whole, in place of Fluent's: in App.axaml's resources, which a
          control finds before the Fluent theme's. Shell.axaml restyles the rest. -->
 
@@ -80,10 +82,10 @@
                                Orientation="{TemplateBinding Orientation}"
                                IsDirectionReversed="True">
                             <Track.DecreaseButton>
-                                <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource Passenger.ScrollPageTheme}" AutomationProperties.Name="Page up" />
+                                <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource Passenger.ScrollPageTheme}" editor:ShownWords.Name="{x:Static theme:ThemeWords.PageUp}" />
                             </Track.DecreaseButton>
                             <Track.IncreaseButton>
-                                <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource Passenger.ScrollPageTheme}" AutomationProperties.Name="Page down" />
+                                <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource Passenger.ScrollPageTheme}" editor:ShownWords.Name="{x:Static theme:ThemeWords.PageDown}" />
                             </Track.IncreaseButton>
                             <Thumb Theme="{StaticResource Passenger.ScrollThumbTheme}"
                                    Width="{DynamicResource Passenger.ScrollThumbSize}"
@@ -107,10 +109,10 @@
                                ViewportSize="{TemplateBinding ViewportSize}"
                                Orientation="{TemplateBinding Orientation}">
                             <Track.DecreaseButton>
-                                <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource Passenger.ScrollPageTheme}" AutomationProperties.Name="Page left" />
+                                <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource Passenger.ScrollPageTheme}" editor:ShownWords.Name="{x:Static theme:ThemeWords.PageLeft}" />
                             </Track.DecreaseButton>
                             <Track.IncreaseButton>
-                                <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource Passenger.ScrollPageTheme}" AutomationProperties.Name="Page right" />
+                                <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource Passenger.ScrollPageTheme}" editor:ShownWords.Name="{x:Static theme:ThemeWords.PageRight}" />
                             </Track.IncreaseButton>
                             <Thumb Theme="{StaticResource Passenger.ScrollThumbTheme}"
                                    Height="{DynamicResource Passenger.ScrollThumbSize}"
