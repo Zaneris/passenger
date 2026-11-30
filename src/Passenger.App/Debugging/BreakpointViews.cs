@@ -287,11 +287,12 @@ public sealed class BreakpointProperties : UserControl
         }
     }
 
-    private static TextBox Field(Words watermark) => new() { [ShownWords.PlaceholderTextProperty] = watermark, MinWidth = 280 };
+    private static TextBox Field(Words watermark) => new() { [ShownWords.PlaceholderTextProperty] = watermark };
 
-    private static StackPanel Row(params Control[] controls)
+    /// <summary>Check boxes side by side, wrapping onto another line where the pane has no room for them all.</summary>
+    private static WrapPanel Row(params Control[] controls)
     {
-        StackPanel row = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Group };
+        WrapPanel row = new() { Orientation = Orientation.Horizontal, ItemSpacing = Gaps.Group, LineSpacing = Gaps.Small };
         row.Children.AddRange(controls);
         return row;
     }
@@ -493,7 +494,13 @@ public sealed class BreakpointsWindow : UserControl
         };
         chosenPane = new StackPanel { Spacing = Gaps.Wide, Children = { title, properties } };
 
-        Grid body = new() { ColumnDefinitions = new ColumnDefinitions("310,*"), ColumnSpacing = Gaps.Wide, Height = 340 };
+        // The list as wide as the chosen breakpoint's properties in a narrow window, at most 310.
+        Grid body = new()
+        {
+            ColumnDefinitions = { new ColumnDefinition(1, GridUnitType.Star) { MaxWidth = 310 }, new ColumnDefinition(1, GridUnitType.Star) },
+            ColumnSpacing = Gaps.Wide,
+            Height = 340,
+        };
         DockPanel listSide = new()
         {
             Children =
@@ -828,21 +835,17 @@ public sealed class BreakpointsWindow : UserControl
                 }
             }
         };
-        TextBlock what = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 160 };
+        ShrinkingRow.SetKeepsWidth(on, true);
+        TextBlock what = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
         ShownWords.Set(what, TextBlock.TextProperty, Kinds(breakpoint));
+        // Its kinds give way first, then its place, each cut at the row's edge.
         return new ListBoxItem
         {
             Tag = breakpoint,
-            Content = new StackPanel
+            Content = new ShrinkingRow
             {
-                Orientation = Orientation.Horizontal,
                 Spacing = Gaps.Small,
-                Children =
-                {
-                    on,
-                    new TextBlock { Text = breakpoint.Location, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 240 },
-                    what,
-                },
+                Children = { on, new TextBlock { Text = breakpoint.Location, VerticalAlignment = VerticalAlignment.Center }, what },
             },
         };
     }

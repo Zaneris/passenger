@@ -57,6 +57,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         return ValueTask.CompletedTask;
     }
 
+
     /// <summary>The folder the test debugs: its own once it has taken one, else the class's Sum.</summary>
     private string Folder => fresh ?? sum.Folder;
 
@@ -481,8 +482,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>A temporary breakpoint set by its action stops at the loop's first turn and is gone from the gutter; a
     /// breakpoint whose popup has it wait for a tracepoint that holds at the third turn passes the turns before it by and
-    /// stops at the third and fourth, the tracepoint going on; the Breakpoints window names every kind of each; the
-    /// tracepoint taken away, it waits no more, which the window says once.</summary>
+    /// stops at the third and fourth, the tracepoint going on; the Breakpoints window names every kind of each and sits within
+    /// the window at its narrowest; the tracepoint taken away, it waits no more, which the window says once.</summary>
     private void A_temporary_breakpoint_stops_once_and_goes_and_one_waiting_for_a_tracepoint_stops_only_after_it()
     {
         Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 4; i++)\n{\n    total += i;\n    Console.WriteLine($\"at {i}\");\n    total -= 0;\n}\n"
@@ -514,8 +515,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // The Breakpoints window's rows name every kind each is.
         BreakpointsWindow listed = OpenBreakpoints(window);
         Assert.Equal(["once", "does not stop, when i == 3", "after Program.cs:5"], listed.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.Tag is LineBreakpoint)
-            .Select(i => ((StackPanel)i.Content!).Children.OfType<TextBlock>().Last().Text));
+            .Select(i => ((Panel)i.Content!).Children.OfType<TextBlock>().Last().Text));
         Ui.Press(window, "Escape");
+        // At the window's narrowest the chosen breakpoint's boxes and fields stand within it, none cut or over another.
+        double width = window.Width;
+        window.Width = MainWindow.SmallestWidth;
+        BreakpointsWindow narrow = OpenBreakpoints(window);
+        Ui.Settle();
+        List<string> faults = LayoutFaults.Of(window, narrow, $"At {MainWindow.SmallestWidth} wide the Breakpoints window");
+        Ui.Press(window, "Escape");
+        window.Width = width;
+        Assert.Empty(faults);
 
         StartDebugging(window);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "i") is not null, "the temporary breakpoint's stop");
@@ -2444,7 +2454,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     {
         TextBlock label = breakpoints.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == row && t.IsEffectivelyVisible);
         Grid grid = (Grid)label.Parent!;
-        StackPanel boxes = grid.Children.OfType<StackPanel>().First(p => Grid.GetRow(p) == Grid.GetRow(label));
+        Panel boxes = grid.Children.OfType<Panel>().First(p => Grid.GetRow(p) == Grid.GetRow(label));
         return boxes.Children.OfType<CheckBox>().First(c => (string?)c.Content == box);
     }
 
