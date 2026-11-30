@@ -1507,6 +1507,10 @@
     <value>{branch} is checked out in the worktree {folder}: work on it there</value>
     <comment>A branch checked out in another working tree of the repository, which git checks out in one at a time.</comment>
   </data>
+  <data name="SolutionStillAnalysing" xml:space="preserve">
+    <value>Solution-wide analysis has found no error yet and is still looking through the solution</value>
+    <comment>Next or Previous Error in Solution while solution-wide analysis's first round is under way and has found no error so far.</comment>
+  </data>
   <data name="NoSolutionErrors" xml:space="preserve">
     <value>{hidden, plural, =0 {Solution-wide analysis has found no error in the solution} one {Problems' filter hides the solution's # error} other {Problems' filter hides the solution's # errors}}</value>
     <comment>Next or Previous Error in Solution where Problems lists no error of the solution; {hidden} counts the errors its filter hides.</comment>

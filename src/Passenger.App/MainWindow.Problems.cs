@@ -48,12 +48,14 @@ public partial class MainWindow
         Say(WindowWords.SolutionErrorStepped(error.Worded ?? Words.Verbatim(error.Message), Numbers.Words(errors.ToList().IndexOf(error) + 1), errors.Count));
     }
 
-    /// <summary>Why Next or Previous Error in Solution has nothing to step through: no C#, the analysis off, or no error listed.</summary>
+    /// <summary>Why Next or Previous Error in Solution has nothing to step through: no C#, the analysis off, no error listed
+    /// (its first round still under way, or the filter hiding those found), or none found.</summary>
     private string? WhyNotStepSolutionErrors() =>
         (session.CSharp is null ? session.WhyNoCSharp
         : !Bottom.Problems.ListsSolution ? Refusals.SolutionAnalysisOff
-        : Bottom.Problems.SolutionErrorsListed.Count == 0 ? Refusals.NoSolutionErrors(Bottom.Problems.SolutionErrors)
-        : null)?.Shown;
+        : Bottom.Problems.SolutionErrorsListed.Count > 0 ? null
+        : Bottom.Problems.SolutionErrors == 0 && session.CSharp.IsAnalysing ? Refusals.SolutionStillAnalysing
+        : Refusals.NoSolutionErrors(Bottom.Problems.SolutionErrors))?.Shown;
 
     /// <summary>The Problems window's view, built as it is asked for; what it lists is <see cref="ToolViews.Problems"/>,
     /// kept while it is not.</summary>

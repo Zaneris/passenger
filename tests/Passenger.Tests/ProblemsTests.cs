@@ -556,7 +556,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
 
     /// <summary>Next and Previous Error in Solution, from their keys, go to the solution's errors in the Solution tab's order from
     /// the caret, from a file with none the first, each chosen in the tab and said with which of how many it is, wrapping at
-    /// either end; with solution-wide analysis off they say why.</summary>
+    /// either end; with solution-wide analysis off, or its first round still under way with no error found, they say why.</summary>
     private void Next_and_previous_error_in_solution_step_through_the_solution_tabs_errors_from_the_caret_wrapping_and_say_why_with_the_analysis_off()
     {
         Write("Caller.cs", "static class Caller\n{\n    public static int Four() => Helper.Thrice(2);\n}\n");
@@ -565,7 +565,25 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         window.ApplySettings(window.Settings with { SolutionWideAnalysis = false });
         Assert.Equal(Refusals.SolutionAnalysisOff.Shown, window.Actions.WhyNot(AppActions.NextErrorInSolution, window.Actions.Context())?.Shown);
 
-        AnalyseSolution(window);
+        // The first round's pull of the documents held unsent, the round is under way with nothing found.
+        Passenger.App.CSharp.CSharpService service = window.CSharpService!;
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            Task held = service.Session!.Server.HoldNext(Passenger.Roslyn.Extension.ExtensionMethods.WorkspaceDiagnostic,
+                p => p is Passenger.Lsp.WorkspaceDiagnosticParams { Identifier: "WorkspaceDocumentsAndProject" }, released.Task);
+            AnalyseSolution(window);
+            // Pumped, not settled: a held pull is work in flight.
+            Assert.True(Ui.Pumped(() => held.IsCompleted && service.IsAnalysing, TimeSpan.FromSeconds(90)),
+                $"Solution-wide analysis's first pull of the documents was {(held.IsCompleted ? "held" : "never asked")}, its first round {(service.IsAnalysing ? "under way" : "not")}");
+            Assert.True(window.Actions.WhyNot(AppActions.NextErrorInSolution, window.Actions.Context())?.Shown == Refusals.SolutionStillAnalysing.Shown,
+                $"Next Error in Solution, while the first round had found nothing, said \"{window.Actions.WhyNot(AppActions.NextErrorInSolution, window.Actions.Context())?.Shown}\", "
+                + "where the analysis is still looking through the solution");
+        }
+        finally
+        {
+            released.TrySetResult();
+        }
         Ui.WaitFor(() => problems.SolutionErrorsListed.Count == 2,
             () => $"the errors of Bad.cs and Caller.cs; Problems lists [{string.Join("; ", problems.SolutionErrorsListed.Select(p => $"{p.Where} {p.Message}"))}]");
         problems.Shown = ProblemsTab.Solution;

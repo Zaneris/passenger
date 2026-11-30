@@ -415,7 +415,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
 
     /// <summary>Show Context Actions at an interface's name offers Create Fake into the test project that sees it, first, and at
     /// a sealed class the seam it needs beside it; the fake is made as one command of global Undo, and tests that stand it in
-    /// for the greeter's clock run green (#2087). A signpost counts the usages of its own project's type where another
+    /// for the greeter's clock run green (#2087). Create Fake from its keys while the server loads says it waits for the
+    /// server, never that there is nothing to fake. A signpost counts the usages of its own project's type where another
     /// project's has the same name.</summary>
     private void A_fake_made_of_a_dependency_from_show_context_actions_stands_in_for_it_in_a_test_that_runs_green()
     {
@@ -426,9 +427,27 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Write(solution, "Shop.Tests/Diary.cs", "namespace Shop;\n\npublic sealed class Calendar\n{\n}\n\npublic static class Diary\n{\n    public static Calendar Make() => new Calendar();\n}\n");
         Write(solution, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop/Shop.csproj\" />\n  <Project Path=\"Shop.Tests/Shop.Tests.csproj\" />\n</Solution>\n");
         Restore.Run(Path.Combine(solution, "Shop.slnx"));
-        MainWindow window = Ui.OpenFolder(solution);
+        MainWindow window = new() { Width = 1200, Height = 800 };
+        window.Show();
+        TaskCompletionSource loading = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            // Pumped, not settled: the server's load held waits on the window.
+            Task opening = window.OpenFolder(solution);
+            Ui.PumpUntil(() => opening.IsCompleted && window.CSharpService is not null, "the folder to open with a language server", TimeSpan.FromMinutes(1));
+            Task held = window.Session.DesignTimeBuilds.HoldNextAsked(Path.Combine(solution, "Shop", "Shop.csproj"), loading.Task);
+            window.OpenFile(Path.Combine(solution, "Shop", "Greeter.cs"));
+            Ui.PumpUntil(() => held.IsCompleted && window.EditorArea.Active?.Name == "Greeter.cs", "the server's load of Shop to be held with Greeter.cs open", TimeSpan.FromMinutes(2));
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "interface ICl");
+            window.Perform(AppActions.CreateFake);
+            Assert.True(window.Status!.StartsWith("Create Fake needs the C# language server: ", StringComparison.Ordinal),
+                $"Create Fake while the server loaded Shop said \"{window.Status}\", where it waits for the server");
+        }
+        finally
+        {
+            loading.TrySetResult();
+        }
         Ui.WaitFor(() => window.CSharpService is { IsReady: true }, () => $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
-        window.OpenFile(Path.Combine(solution, "Shop", "Greeter.cs"));
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
 

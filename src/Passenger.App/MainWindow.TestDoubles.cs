@@ -43,28 +43,32 @@ public partial class MainWindow
     /// fakes then fills.</summary>
     internal async Task<IReadOnlyList<EditorFix>> TestDoubleFixesAsync(OpenDocument file, int offset)
     {
-        (IReadOnlyList<EditorFix> fakes, IReadOnlyList<EditorFix> fills) = await DoubleFixesAsync(file, offset);
+        (IReadOnlyList<EditorFix> fakes, IReadOnlyList<EditorFix> fills, _) = await DoubleFixesAsync(file, offset, TitleOf(AppActions.CreateFake));
         return [.. fakes, .. fills];
     }
 
     /// <summary>The test doubles offered at an offset of a C# file the server answers for: a fake for each test project that
     /// sees the type there, or the seam a sealed or static class of the solution's own needs, which refuses saying so; and,
-    /// in a call missing arguments, a fill for each mocking library its project references.</summary>
-    private async Task<(IReadOnlyList<EditorFix> Fakes, IReadOnlyList<EditorFix> Fills)> DoubleFixesAsync(OpenDocument file, int offset)
+    /// in a call missing arguments, a fill for each mocking library its project references. Where the server could not be
+    /// asked, none, and why, in the words of what asked (<paramref name="what"/>): still loading, or failed.</summary>
+    private async Task<(IReadOnlyList<EditorFix> Fakes, IReadOnlyList<EditorFix> Fills, Words? Unasked)> DoubleFixesAsync(OpenDocument file, int offset, Words what)
     {
-        if (file.Language != Languages.Language.CSharp || session.CSharp is not { IsReady: true } csharp || csharp.For(file)?.Lsp is not { } lsp)
+        if (file.Language != Languages.Language.CSharp || session.CSharp is not { } csharp)
         {
-            return ([], []);
+            return ([], [], null);
+        }
+        if (!csharp.IsReady || csharp.For(file)?.Lsp is not { } lsp)
+        {
+            return ([], [], csharp.Unready(what, file));
         }
         DoublesOffered offered;
         try
         {
             offered = await lsp.ExtensionAsync<DoublesOffered>(Handlers.TestDoublesOffered, new DoublesAsked(lsp.PlaceOf(offset), TestProjects()));
         }
-        catch (LanguageServerFailed)
+        catch (LanguageServerFailed failed)
         {
-            // The fixes the server offers itself are asked next, and say why where it fails.
-            return ([], []);
+            return ([], [], SharedWords.Failed(what, failed.Why));
         }
         TextRange here = new(offset, 0);
         Words fill = TitleOf(AppActions.FillArgumentsWithDoubles);
@@ -75,7 +79,7 @@ public partial class MainWindow
                     now => now.ExtensionAsync<Refactored>(Handlers.FillArguments, new ArgumentsAsked(now.PlaceOf(range.Start), library)),
                     _ => AssistWords.FilledWithDoubles(Words.Verbatim(library)), patience),
             })];
-        return (FakeFixes(file, offered, here), fills);
+        return (FakeFixes(file, offered, here), fills, null);
     }
 
     private IReadOnlyList<EditorFix> FakeFixes(OpenDocument file, DoublesOffered offered, TextRange here)
@@ -109,14 +113,16 @@ public partial class MainWindow
     }
 
     /// <summary>Create Fake, or Fill Arguments with Doubles, from its keys or a menu: the one offered at the caret made, a
-    /// list where there are several (test projects, or libraries), refused saying why where none is offered.</summary>
+    /// list where there are several (test projects, or libraries), refused saying why where none is offered, or where the
+    /// server, still loading or failing, could not say what is.</summary>
     private async Task DoublesAtCaretAsync(bool fakes)
     {
         if (Editors.Active is not { } file)
         {
             return;
         }
-        (IReadOnlyList<EditorFix> made, IReadOnlyList<EditorFix> filled) = await DoubleFixesAsync(file, Editors.CodeEditor.Selections.Primary.Caret);
+        Words title = TitleOf(fakes ? AppActions.CreateFake : AppActions.FillArgumentsWithDoubles);
+        (IReadOnlyList<EditorFix> made, IReadOnlyList<EditorFix> filled, Words? unasked) = await DoubleFixesAsync(file, Editors.CodeEditor.Selections.Primary.Caret, title);
         IReadOnlyList<EditorFix> fixes = fakes ? made : filled;
         if (Editors.Active != file)
         {
@@ -125,13 +131,13 @@ public partial class MainWindow
         switch (fixes.Count)
         {
             case 0:
-                Refuse(fakes ? Refusals.NoFakeHere : Refusals.NothingToFill);
+                Refuse(unasked ?? (fakes ? Refusals.NoFakeHere : Refusals.NothingToFill));
                 break;
             case 1:
                 await Assist.Actions.ApplyOwnFix(file, fixes[0]);
                 break;
             default:
-                Assist.Actions.ShowOwnFixes(TitleOf(fakes ? AppActions.CreateFake : AppActions.FillArgumentsWithDoubles), file, fixes);
+                Assist.Actions.ShowOwnFixes(title, file, fixes);
                 break;
         }
     }
