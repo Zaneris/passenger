@@ -31,7 +31,7 @@ public sealed class OverlaysCommands
         debug.Toggled += (_, name) => IdeErrors.Observe(ToggleAsync(DebugApp(), name));
         for (int i = 0; i < OverlaysButton.All.Count; i++)
         {
-            (string name, string title) = OverlaysButton.All[i];
+            (string name, Words title) = OverlaysButton.All[i];
             parts.Actions.Add(new IdeAction(Ids[i], ActionTitles.AvaloniaOverlay(title), ActionGroups.Run, context => IdeErrors.Observe(ToggleAsync(Front(), name)))
             {
                 TitleIn = _ => title,
@@ -110,7 +110,7 @@ public sealed class OverlaysCommands
         {
             using IDisposable held = BackgroundWork.Scope();
             IReadOnlyList<AppWindow> windows = await app.SetOverlaysAsync(overlays);
-            string titles = string.Join(", ", OverlaysButton.All.Where(o => overlays.Contains(o.Name)).Select(o => o.Title));
+            Words titles = OverlaysButton.All.Where(o => overlays.Contains(o.Name)).Select(o => o.Title).Aggregate(ToolWindowWords.CommaApart);
             parts.Say(overlays.Count == 0 ? LiveTreeWords.NoOverlays(app.Name) : LiveTreeWords.ShowsOverlays(app.Name, titles, windows.Count(w => w.Owner is null)));
             return null;
         }

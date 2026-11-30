@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Passenger.Core;
 
 namespace Passenger.App.ToolWindows;
 
@@ -23,7 +24,7 @@ public static class RunWindowFrame
         HashSet<string> has = [.. tabs];
         foreach (string name in RunWindows.Tabs.Where(has.Contains))
         {
-            ToggleButton tab = strip.Add(name, name, name: $"{named}{name.Replace(" ", string.Empty, StringComparison.Ordinal)}Tab");
+            ToggleButton tab = strip.Add(name, RunWindows.TitleOf(name), name: $"{named}{name.Replace(" ", string.Empty, StringComparison.Ordinal)}Tab");
             ActionButtons.Mark(tab, actionOf(name));
         }
         strip.Chosen += (_, name) => request(actionOf(name));

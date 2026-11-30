@@ -18,7 +18,7 @@ namespace Passenger.App.ToolWindows;
 
 internal sealed class SyntaxTreeView : Panel
 {
-    internal const string NoSource = "Open a C# file to see its syntax tree.";
+    internal static Words NoSource => ToolWindowWords.NoSyntaxSource;
 
     private readonly TreeList list = new() { Classes = { StyleClasses.Tree } };
     private readonly TreeRows<Row> rows = [];
@@ -84,7 +84,7 @@ internal sealed class SyntaxTreeView : Panel
         }
     }
 
-    internal void Say(string text)
+    internal void Say(Words text)
     {
         ClearChoice();
         shown = null;
@@ -93,7 +93,7 @@ internal sealed class SyntaxTreeView : Panel
             rows.Clear();
         }
         split.IsVisible = false;
-        message.Text = text;
+        message.Say(text);
         message.IsVisible = true;
     }
 

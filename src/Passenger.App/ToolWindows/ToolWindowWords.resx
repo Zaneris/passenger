@@ -64,6 +64,110 @@
     <value>{file} has nothing to outline</value>
     <comment>The Structure window's words over a file with no types, members or parts; {file} is its name.</comment>
   </data>
+  <data name="ClearConsole" xml:space="preserve">
+    <value>Clear</value>
+    <comment>The tip of a console's toolbar button that clears what it shows.</comment>
+  </data>
+  <data name="GodotErrorsOnly" xml:space="preserve">
+    <value>Show only Godot's errors and warnings, each once with how many times it came</value>
+    <comment>The tip of a console's toggle, while a Godot game runs, that shows only the game's errors and warnings, each folded once.</comment>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Select All</value>
+    <comment>A console's menu item selecting all its text.</comment>
+  </data>
+  <data name="ClearAll" xml:space="preserve">
+    <value>Clear All</value>
+    <comment>A console's menu item clearing all it shows, as its toolbar's Clear does.</comment>
+  </data>
+  <data name="CameAgain" xml:space="preserve">
+    <value>×{count, number} · last at {last, time, medium}</value>
+    <comment>After the first line of a Godot error or warning that came again in a console: how many times it came, and the time it last came.</comment>
+  </data>
+  <data name="FindInLog" xml:space="preserve">
+    <value>Find in the log</value>
+    <comment>The tip of the Find button over a merged log (a Compose project's or an Aspire app's).</comment>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>More</value>
+    <comment>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</comment>
+  </data>
+  <data name="NewSession" xml:space="preserve">
+    <value>New Session</value>
+    <comment>The tip of the Terminal window's button starting another shell in a tab of its own.</comment>
+  </data>
+  <data name="CloseSession" xml:space="preserve">
+    <value>Close Session</value>
+    <comment>The tip of the close button on a tab of the Terminal or the Debug window.</comment>
+  </data>
+  <data name="CouldNotStart" xml:space="preserve">
+    <value>Could not start {program}: {why}</value>
+    <comment>What a Terminal tab says when a run configuration's program could not start in it; {program} is the program's file name, {why} the system's words.</comment>
+  </data>
+  <data name="LocalShell" xml:space="preserve">
+    <value>Local</value>
+    <comment>The name of the Terminal window's first shell tab: a shell on this machine.</comment>
+  </data>
+  <data name="LocalShellCounted" xml:space="preserve">
+    <value>Local ({count, number})</value>
+    <comment>The name of the Terminal window's second and later shell tabs: a shell on this machine, numbered as they opened.</comment>
+  </data>
+  <data name="AgentShell" xml:space="preserve">
+    <value>Agent Shell</value>
+    <comment>The name of the Terminal tab an attached agent's commands run in.</comment>
+  </data>
+  <data name="ShellUnstarted" xml:space="preserve">
+    <value>Passenger could not start a shell: {why}</value>
+    <comment>What a new Terminal tab shows when its shell could not start; {why} is the system's words or Passenger's.</comment>
+  </data>
+  <data name="ShellPathNamesNone" xml:space="preserve">
+    <value>the Shell path in {place} names no program to start</value>
+    <comment>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings › Tools › Terminal).</comment>
+  </data>
+  <data name="NoSyntaxSource" xml:space="preserve">
+    <value>Open a C# file to see its syntax tree.</value>
+    <comment>The Syntax Tree window's words while no C# file is shown.</comment>
+  </data>
+  <data name="ReadingSyntax" xml:space="preserve">
+    <value>Reading C# syntax…</value>
+    <comment>The Syntax Tree window's words while it reads the shown file's syntax.</comment>
+  </data>
+  <data name="PictureGone" xml:space="preserve">
+    <value>The picture is gone</value>
+    <comment>Under a test's frame in the Unit Tests window when its picture file is no longer there.</comment>
+  </data>
+  <data name="FrameTitle" xml:space="preserve">
+    <value>{frame} — {test}</value>
+    <comment>The window showing a test's frame, titled with the frame's name and the test's.</comment>
+  </data>
+  <data name="FrameOfTest" xml:space="preserve">
+    <value>{frame} ({at, number} of {count, number}) — {test}</value>
+    <comment>The window showing one of a test's frames, titled with the frame's name, which it is of how many, and the test's name.</comment>
+  </data>
+  <data name="PictureSize" xml:space="preserve">
+    <value>{width} × {height} px</value>
+    <comment>The size of a test's frame in the window showing it: its width and height in pixels.</comment>
+  </data>
+  <data name="FpsOverlay" xml:space="preserve">
+    <value>FPS</value>
+    <comment>Avalonia's debug overlay showing frames per second, in the Avalonia Debug Overlays menu.</comment>
+  </data>
+  <data name="DirtyRectsOverlay" xml:space="preserve">
+    <value>Dirty Rects</value>
+    <comment>Avalonia's debug overlay marking the rectangles it draws again, in the Avalonia Debug Overlays menu.</comment>
+  </data>
+  <data name="LayoutTimeOverlay" xml:space="preserve">
+    <value>Layout Time Graph</value>
+    <comment>Avalonia's debug overlay graphing how long each layout takes, in the Avalonia Debug Overlays menu.</comment>
+  </data>
+  <data name="RenderTimeOverlay" xml:space="preserve">
+    <value>Render Time Graph</value>
+    <comment>Avalonia's debug overlay graphing how long each frame takes to render, in the Avalonia Debug Overlays menu.</comment>
+  </data>
+  <data name="CommaApart" xml:space="preserve">
+    <value>{first}, {then}</value>
+    <comment>Names listed apart by commas (the debug overlays an app shows).</comment>
+  </data>
   <data name="FileTab" xml:space="preserve">
     <value>File</value>
     <comment>Problems' tab listing the current file's problems, while no file is open.</comment>
@@ -195,5 +299,489 @@
   <data name="OpenInBrowser" xml:space="preserve">
     <value>Open {address} in the browser</value>
     <comment>The tip of a link in a problem's message; {address} is the page's address.</comment>
+  </data>
+  <data name="BookmarksHere" xml:space="preserve">
+    <value>{toggleBookmark} marks the caret's line</value>
+    <comment>The Bookmarks window's words while there are none; {toggleBookmark} is the action Toggle Bookmark with its keys.</comment>
+  </data>
+  <data name="RemoveBookmark" xml:space="preserve">
+    <value>Remove Bookmark</value>
+    <comment>A bookmark's menu item in the Bookmarks window.</comment>
+  </data>
+  <data name="CompareWithFirstClone" xml:space="preserve">
+    <value>Compare with First Clone</value>
+    <comment>A clone's menu item in the Clones window, comparing it with its group's first.</comment>
+  </data>
+  <data name="ClonesListedHere" xml:space="preserve">
+    <value>{findClones} lists here the code repeated across the solution</value>
+    <comment>The Clones window's words before a search; {findClones} is the action Find Code Clones with its keys.</comment>
+  </data>
+  <data name="NoClones" xml:space="preserve">
+    <value>No code is repeated there</value>
+    <comment>The Clones window's words when a search found no clones.</comment>
+  </data>
+  <data name="ExactClones" xml:space="preserve">
+    <value>Exact</value>
+    <comment>A group of clones in the Clones window whose code is written alike.</comment>
+  </data>
+  <data name="RenamedClones" xml:space="preserve">
+    <value>Renamed, {alike, number}% alike</value>
+    <comment>A group of clones in the Clones window alike but for names and literals; {alike} is the share of their tokens written alike, a percentage.</comment>
+  </data>
+  <data name="ClonesOfLines" xml:space="preserve">
+    <value>{clones, plural, one {# clone} other {# clones}} of {lines, plural, one {# line} other {# lines}}</value>
+    <comment>After a group of clones in the Clones window: how many clones, each of how many lines.</comment>
+  </data>
+  <data name="CloneSetTip" xml:space="preserve">
+    <value>{kind}: {clones, plural, one {# clone} other {# clones}}, each {statements, plural, one {# statement} other {# statements}} and {tokens, plural, one {# token} other {# tokens}}</value>
+    <comment>The tip of a group of clones in the Clones window; {kind} is how alike they are (Exact).</comment>
+  </data>
+  <data name="FilterCoverage" xml:space="preserve">
+    <value>Filter coverage</value>
+    <comment>The name of the Coverage window's search field.</comment>
+  </data>
+  <data name="NameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>The title of a table's column of names (the Coverage window's, the Modules window's).</comment>
+  </data>
+  <data name="LinesColumn" xml:space="preserve">
+    <value>Lines</value>
+    <comment>The title of the Coverage window's column of the share of lines run.</comment>
+  </data>
+  <data name="BranchesColumn" xml:space="preserve">
+    <value>Branches</value>
+    <comment>The title of the Coverage window's column of the share of branches taken.</comment>
+  </data>
+  <data name="NoCoverage" xml:space="preserve">
+    <value>No coverage was measured.</value>
+    <comment>The Coverage window's summary when a run with coverage measured nothing.</comment>
+  </data>
+  <data name="CoverageRan" xml:space="preserve">
+    <value>{lines}, {branches} run.</value>
+    <comment>The Coverage window's summary: the lines and the branches the tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4)).</comment>
+  </data>
+  <data name="NotMeasured" xml:space="preserve">
+    <value>{summary} Not measured: {projects}.</value>
+    <comment>The Coverage window's summary, then the projects a run with coverage could not measure, apart by semicolons.</comment>
+  </data>
+  <data name="CoverageShownHere" xml:space="preserve">
+    <value>{runWithCoverage} shows here which lines and branches the tests ran</value>
+    <comment>The Coverage window's words before a run; {runWithCoverage} is the action Run All Tests with Coverage with its keys.</comment>
+  </data>
+  <data name="NoOwnCodeMeasured" xml:space="preserve">
+    <value>The run measured no code of the folder's own</value>
+    <comment>The Coverage window's words when a run measured only code not the folder's own.</comment>
+  </data>
+  <data name="NothingMeasuredFits" xml:space="preserve">
+    <value>Nothing measured fits the filter</value>
+    <comment>The Coverage window's words when its filter hides every row.</comment>
+  </data>
+  <data name="CoveredTip" xml:space="preserve">
+    <value>{name}
+{lines}, {branches}</value>
+    <comment>The tip of a row of the Coverage window: its full name, then its lines and branches run.</comment>
+  </data>
+  <data name="CoveredAtTip" xml:space="preserve">
+    <value>{name}
+{place}
+{lines}, {branches}</value>
+    <comment>The tip of a row of the Coverage window: its full name, its file and line, then its lines and branches run.</comment>
+  </data>
+  <data name="LinesShare" xml:space="preserve">
+    <value>{percent} of lines ({run, number} of {lines, number})</value>
+    <comment>How many lines tests ran: the share as a percentage (82%), then how many of how many.</comment>
+  </data>
+  <data name="BranchesShare" xml:space="preserve">
+    <value>{percent} of branches ({taken, number} of {branches, number})</value>
+    <comment>How many branches tests took: the share as a percentage (75%), then how many of how many.</comment>
+  </data>
+  <data name="NoBranches" xml:space="preserve">
+    <value>no branches</value>
+    <comment>Where code has no branches, in place of the share of branches taken.</comment>
+  </data>
+  <data name="DeclarationGroup" xml:space="preserve">
+    <value>Declaration</value>
+    <comment>The Find window's group of a symbol's declarations.</comment>
+  </data>
+  <data name="WriteGroup" xml:space="preserve">
+    <value>Write access</value>
+    <comment>The Find window's group of the usages writing to a symbol.</comment>
+  </data>
+  <data name="ReadGroup" xml:space="preserve">
+    <value>Read access</value>
+    <comment>The Find window's group of the usages reading a symbol.</comment>
+  </data>
+  <data name="InvocationGroup" xml:space="preserve">
+    <value>Invocation</value>
+    <comment>The Find window's group of the usages calling a symbol.</comment>
+  </data>
+  <data name="ImportGroup" xml:space="preserve">
+    <value>Usage in import</value>
+    <comment>The Find window's group of the usages importing a symbol (a using directive).</comment>
+  </data>
+  <data name="UsageGroup" xml:space="preserve">
+    <value>Usage</value>
+    <comment>The Find window's group of a symbol's other usages.</comment>
+  </data>
+  <data name="GeneratedCodeGroup" xml:space="preserve">
+    <value>Generated code</value>
+    <comment>The Find window's group of the usages in generated code, after those in the person's own.</comment>
+  </data>
+  <data name="UsagesCounted" xml:space="preserve">
+    <value>{count, plural, one {# usage} other {# usages}}</value>
+    <comment>How many usages a group of the Find window has.</comment>
+  </data>
+  <data name="MatchesCounted" xml:space="preserve">
+    <value>{count, plural, one {# match} other {# matches}}</value>
+    <comment>How many matches a group of the Find window has, for a search of text.</comment>
+  </data>
+  <data name="OnlyYourUsages" xml:space="preserve">
+    <value>Show only usages in your code</value>
+    <comment>The tip of the Find window's toggle showing the usages in the person's own code alone.</comment>
+  </data>
+  <data name="OnlyGeneratedUsages" xml:space="preserve">
+    <value>Show only usages in generated code</value>
+    <comment>The tip of the Find window's toggle showing the usages in generated code alone.</comment>
+  </data>
+  <data name="CopyLine" xml:space="preserve">
+    <value>Copy Line</value>
+    <comment>A usage's menu item in the Find window, copying its line's code.</comment>
+  </data>
+  <data name="NoUsagesInYourCode" xml:space="preserve">
+    <value>No usages in your code</value>
+    <comment>The Find window's words when a search's usages are all in generated code and only the person's own are shown.</comment>
+  </data>
+  <data name="UsagesListedHere" xml:space="preserve">
+    <value>{findUsages} lists a symbol's usages here</value>
+    <comment>The Find window's words before a search; {findUsages} is the action Find Usages with its keys.</comment>
+  </data>
+  <data name="FilterModules" xml:space="preserve">
+    <value>Filter modules</value>
+    <comment>The name of the Modules window's search field.</comment>
+  </data>
+  <data name="VersionColumn" xml:space="preserve">
+    <value>Version</value>
+    <comment>The title of the Modules window's column of each module's version.</comment>
+  </data>
+  <data name="SymbolsColumn" xml:space="preserve">
+    <value>Symbols</value>
+    <comment>The title of the Modules window's column saying whether a module's symbols are loaded.</comment>
+  </data>
+  <data name="UserCodeColumn" xml:space="preserve">
+    <value>User code</value>
+    <comment>The title of the Modules window's column saying whether Just My Code takes a module for the user's own code.</comment>
+  </data>
+  <data name="PathColumn" xml:space="preserve">
+    <value>Path</value>
+    <comment>The title of the Modules window's column of each module's file.</comment>
+  </data>
+  <data name="ModulesShownHere" xml:space="preserve">
+    <value>The modules of a program being debugged show here</value>
+    <comment>The Modules window's words while nothing is debugged.</comment>
+  </data>
+  <data name="NoModuleYet" xml:space="preserve">
+    <value>The program has loaded no module yet</value>
+    <comment>The Modules window's words while the program debugged has loaded none.</comment>
+  </data>
+  <data name="NoModuleFits" xml:space="preserve">
+    <value>No module fits the filter</value>
+    <comment>The Modules window's words when its filter hides every module.</comment>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Yes</value>
+    <comment>A table's cell saying yes (the Modules window's User code).</comment>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>No</value>
+    <comment>A table's cell saying no (the Modules window's User code).</comment>
+  </data>
+  <data name="SymbolsLoaded" xml:space="preserve">
+    <value>Loaded</value>
+    <comment>A module's symbols in the Modules window: its own, from a PDB.</comment>
+  </data>
+  <data name="SymbolsDecompiled" xml:space="preserve">
+    <value>Decompiled</value>
+    <comment>A module's symbols in the Modules window: made by decompiling it.</comment>
+  </data>
+  <data name="SymbolsNotLoaded" xml:space="preserve">
+    <value>Not loaded</value>
+    <comment>A module's symbols in the Modules window: none yet.</comment>
+  </data>
+  <data name="DynamicModule" xml:space="preserve">
+    <value>{module}: made as the program runs, with no file</value>
+    <comment>A module's tip in the Modules window when the program made it as it ran.</comment>
+  </data>
+  <data name="NoSymbolsTip" xml:space="preserve">
+    <value>No symbols: a frame in it shows no source until it is decompiled</value>
+    <comment>A module's tip in the Modules window when its symbols are not loaded.</comment>
+  </data>
+  <data name="SymbolsLoadedTip" xml:space="preserve">
+    <value>Symbols loaded</value>
+    <comment>A module's tip in the Modules window: its symbols are its own.</comment>
+  </data>
+  <data name="SymbolsDecompiledTip" xml:space="preserve">
+    <value>Symbols decompiled</value>
+    <comment>A module's tip in the Modules window: its symbols were made by decompiling it.</comment>
+  </data>
+  <data name="SymbolsFrom" xml:space="preserve">
+    <value>{symbols}, from {file}</value>
+    <comment>A module's tip in the Modules window: its symbols, then the file they came from.</comment>
+  </data>
+  <data name="SymbolsBy" xml:space="preserve">
+    <value>{symbols}, {source}</value>
+    <comment>A module's tip in the Modules window: its symbols, then where they came from as the debugger says it (embedded).</comment>
+  </data>
+  <data name="UserCodeTip" xml:space="preserve">
+    <value>User code: Just My Code steps into it and stops in it</value>
+    <comment>A module's tip in the Modules window when it is the user's own code.</comment>
+  </data>
+  <data name="NotUserCodeTip" xml:space="preserve">
+    <value>Not user code: Just My Code steps over it</value>
+    <comment>A module's tip in the Modules window when it is not the user's own code.</comment>
+  </data>
+  <data name="OptimizedTip" xml:space="preserve">
+    <value>Compiled optimized</value>
+    <comment>A module's tip in the Modules window when the runtime compiles it optimized.</comment>
+  </data>
+  <data name="UnoptimizedTip" xml:space="preserve">
+    <value>Compiled unoptimized, for debugging</value>
+    <comment>A module's tip in the Modules window when the runtime compiles it for debugging.</comment>
+  </data>
+  <data name="LoadedAt" xml:space="preserve">
+    <value>Loaded at {address}</value>
+    <comment>A module's tip in the Modules window: where its image lies in memory.</comment>
+  </data>
+  <data name="LinesApart" xml:space="preserve">
+    <value>{first}
+{then}</value>
+    <comment>Lines of a tip, each on a line of its own.</comment>
+  </data>
+  <data name="NoPausedThreads" xml:space="preserve">
+    <value>No paused threads</value>
+    <comment>The Debug window's list of threads while none is paused.</comment>
+  </data>
+  <data name="Threads" xml:space="preserve">
+    <value>Threads</value>
+    <comment>The name of the Debug window's list of the paused program's threads, for a screen reader.</comment>
+  </data>
+  <data name="EvaluateField" xml:space="preserve">
+    <value>Evaluate expression</value>
+    <comment>The name of the Debug window's field for an expression to evaluate, for a screen reader.</comment>
+  </data>
+  <data name="EvaluateWithKey" xml:space="preserve">
+    <value>Evaluate expression ({enter})</value>
+    <comment>The Debug window's field for an expression to evaluate, while empty; {enter} is the key that evaluates it.</comment>
+  </data>
+  <data name="EvaluateOrWatch" xml:space="preserve">
+    <value>Evaluate expression ({enter}) or add a watch ({keys})</value>
+    <comment>The Debug window's field for an expression, while empty; {enter} is the key that evaluates it, {keys} those that add it as a watch.</comment>
+  </data>
+  <data name="NotDebugging" xml:space="preserve">
+    <value>Not debugging</value>
+    <comment>The Debug window's words while nothing is debugged.</comment>
+  </data>
+  <data name="CopyStack" xml:space="preserve">
+    <value>Copy Stack</value>
+    <comment>A menu item of the Debug window's frames or a snapshot, copying every frame a line.</comment>
+  </data>
+  <data name="DebuggerTab" xml:space="preserve">
+    <value>Debugger</value>
+    <comment>The Debug window's tab of the frames and values.</comment>
+  </data>
+  <data name="ConsoleTab" xml:space="preserve">
+    <value>Console</value>
+    <comment>The tab of a debugged or run program's console.</comment>
+  </data>
+  <data name="MemoryTab" xml:space="preserve">
+    <value>Memory</value>
+    <comment>The Debug window's tab of the paused program's memory.</comment>
+  </data>
+  <data name="SnapshotsTab" xml:space="preserve">
+    <value>Snapshots</value>
+    <comment>The Debug window's tab of the snapshots taken.</comment>
+  </data>
+  <data name="TimelineTab" xml:space="preserve">
+    <value>Timeline</value>
+    <comment>The Debug window's tab of the calls recorded.</comment>
+  </data>
+  <data name="ReadAgain" xml:space="preserve">
+    <value>Read Again</value>
+    <comment>The link over the Debug window's values that reads them anew, once every thread ran in an evaluation.</comment>
+  </data>
+  <data name="AllSnapshots" xml:space="preserve">
+    <value>All Snapshots</value>
+    <comment>The link over a snapshot's values in the Debug window back to the list of snapshots.</comment>
+  </data>
+  <data name="LiveStop" xml:space="preserve">
+    <value>Live Stop</value>
+    <comment>The link over a recorded moment's values in the Debug window back to where the program is stopped.</comment>
+  </data>
+  <data name="ShowFramesAndValues" xml:space="preserve">
+    <value>Show Frames and Values</value>
+    <comment>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</comment>
+  </data>
+  <data name="SnapshotTaken" xml:space="preserve">
+    <value>{time} · {program} · {thread} · held {paused}</value>
+    <comment>A snapshot's row in the Debug window, after its point: when it was taken, the program, the thread, and how long the program was held.</comment>
+  </data>
+  <data name="MomentsKept" xml:space="preserve">
+    <value>{moments, plural, one {# moment} other {# moments}} of the run this stop is in, of {recorded, number} recorded</value>
+    <comment>What a timeline of recorded calls keeps, a clause.</comment>
+  </data>
+  <data name="MomentsLetGo" xml:space="preserve">
+    <value>{kept}; the oldest {dropped, number} were let go, as a recording keeps {most, number} moments and {size} of values</value>
+    <comment>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps.</comment>
+  </data>
+  <data name="Timeline" xml:space="preserve">
+    <value>{state, select, on {Recording} other {Not recording now}}: {what}.</value>
+    <comment>What the Debug window's Timeline tab says over its moments: whether calls are recorded now, then what it keeps.</comment>
+  </data>
+  <data name="TimelineHeld" xml:space="preserve">
+    <value>{state, select, on {Recording} other {Not recording now}}: {what}. Each held the program {held} on average.</value>
+    <comment>What the Timeline tab says over its moments: whether calls are recorded now, what it keeps, and how long each held the program.</comment>
+  </data>
+  <data name="AddressPrompt" xml:space="preserve">
+    <value>Enter a hexadecimal address or an address expression</value>
+    <comment>The Memory tab's words before an address is given.</comment>
+  </data>
+  <data name="AddressPlaceholder" xml:space="preserve">
+    <value>0x… or an address expression</value>
+    <comment>The Memory tab's address field, while empty.</comment>
+  </data>
+  <data name="GoToAddress" xml:space="preserve">
+    <value>Go</value>
+    <comment>The Memory tab's button reading the memory at the address given.</comment>
+  </data>
+  <data name="FollowAddress" xml:space="preserve">
+    <value>Follow</value>
+    <comment>The Memory tab's check box: resolve the address expression again at each stop.</comment>
+  </data>
+  <data name="PreviousBytes" xml:space="preserve">
+    <value>Previous {count, number} bytes</value>
+    <comment>The tip of the Memory tab's button showing the bytes before those shown.</comment>
+  </data>
+  <data name="NextBytes" xml:space="preserve">
+    <value>Next {count, number} bytes</value>
+    <comment>The tip of the Memory tab's button showing the bytes after those shown.</comment>
+  </data>
+  <data name="MemoryAddress" xml:space="preserve">
+    <value>Memory address</value>
+    <comment>The name of the Memory tab's address field, for a screen reader.</comment>
+  </data>
+  <data name="FollowTip" xml:space="preserve">
+    <value>Resolve the address expression again when the program stops</value>
+    <comment>The tip of the Memory tab's Follow check box.</comment>
+  </data>
+  <data name="AddressLabel" xml:space="preserve">
+    <value>Address</value>
+    <comment>The label before the Memory tab's address field.</comment>
+  </data>
+  <data name="ReadingFrame" xml:space="preserve">
+    <value>Reading the current stack frame…</value>
+    <comment>The Memory tab's words while it reads the frame its address expression is resolved in.</comment>
+  </data>
+  <data name="ReadingMemory" xml:space="preserve">
+    <value>Reading memory…</value>
+    <comment>The Memory tab's words while it reads the program's memory.</comment>
+  </data>
+  <data name="Resolved" xml:space="preserve">
+    <value>Resolved {address}</value>
+    <comment>Under the Memory tab's bytes: the address the expression resolved to.</comment>
+  </data>
+  <data name="PartsApart" xml:space="preserve">
+    <value>{first} · {then}</value>
+    <comment>Parts of a line apart by a middle dot (the Memory tab's status).</comment>
+  </data>
+  <data name="BytesChanged" xml:space="preserve">
+    <value>{count, plural, one {# changed} other {# changed}} since the previous stop</value>
+    <comment>Under the Memory tab's bytes: how many changed since the previous stop.</comment>
+  </data>
+  <data name="BytesUnreadable" xml:space="preserve">
+    <value>{count, plural, one {# unreadable byte} other {# unreadable bytes}}</value>
+    <comment>Under the Memory tab's bytes: how many could not be read.</comment>
+  </data>
+  <data name="MemoryBytes" xml:space="preserve">
+    <value>Memory bytes</value>
+    <comment>The name of the Memory tab's grid of bytes, for a screen reader.</comment>
+  </data>
+  <data name="MemoryHeading" xml:space="preserve">
+    <value>Address             Offset  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII</value>
+    <comment>The heading over the Memory tab's bytes, in the code's font: the address's column 20 characters wide and the offset's 8, so the hexadecimal digits stand over their bytes; translate Address, Offset and ASCII alone, padded to those widths.</comment>
+  </data>
+  <data name="LittleEndian" xml:space="preserve">
+    <value>Little endian</value>
+    <comment>The Data Inspector's byte order: the least significant byte first.</comment>
+  </data>
+  <data name="BigEndian" xml:space="preserve">
+    <value>Big endian</value>
+    <comment>The Data Inspector's byte order: the most significant byte first.</comment>
+  </data>
+  <data name="ByteOrder" xml:space="preserve">
+    <value>Byte order</value>
+    <comment>The name of the Data Inspector's choice of byte order, for a screen reader.</comment>
+  </data>
+  <data name="DataInterpretations" xml:space="preserve">
+    <value>Data interpretations</value>
+    <comment>The name of the Data Inspector's list of what the chosen bytes read as, for a screen reader.</comment>
+  </data>
+  <data name="DataInspector" xml:space="preserve">
+    <value>Data Inspector</value>
+    <comment>The heading of the Memory tab's pane reading the chosen bytes as numbers.</comment>
+  </data>
+  <data name="PointerOfBits" xml:space="preserve">
+    <value>Pointer ({bits, number}-bit)</value>
+    <comment>The Data Inspector's row reading the chosen bytes as a pointer; {bits} is its width (64).</comment>
+  </data>
+  <data name="TooFewBytes" xml:space="preserve">
+    <value>Not enough readable bytes</value>
+    <comment>A Data Inspector row's value when fewer bytes than it reads could be read.</comment>
+  </data>
+  <data name="LogTab" xml:space="preserve">
+    <value>Log</value>
+    <comment>The tab of a run's row's log in the Containers and Aspire windows (a container's, a resource's merged with the rest).</comment>
+  </data>
+  <data name="StatsTab" xml:space="preserve">
+    <value>Stats</value>
+    <comment>The tab of a running container's or resource's figures (its processor, memory).</comment>
+  </data>
+  <data name="FilesTab" xml:space="preserve">
+    <value>Files</value>
+    <comment>The tab of a container's files.</comment>
+  </data>
+  <data name="DetailsTab" xml:space="preserve">
+    <value>Details</value>
+    <comment>The tab of a container's or resource's details.</comment>
+  </data>
+  <data name="GraphTab" xml:space="preserve">
+    <value>Graph</value>
+    <comment>The tab of an AppHost's resources laid out by their waits and references.</comment>
+  </data>
+  <data name="TelemetryTab" xml:space="preserve">
+    <value>Telemetry</value>
+    <comment>The tab of a run's structured logs and traces.</comment>
+  </data>
+  <data name="AppHostLogTab" xml:space="preserve">
+    <value>AppHost Log</value>
+    <comment>The tab of an AppHost's own console.</comment>
+  </data>
+  <data name="PartWaiting" xml:space="preserve">
+    <value>waiting</value>
+    <comment>Beside a part's name on its tab in the Run window: it waits to start.</comment>
+  </data>
+  <data name="PartStarting" xml:space="preserve">
+    <value>starting</value>
+    <comment>Beside a part's name on its tab in the Run window: it is starting.</comment>
+  </data>
+  <data name="PartRunning" xml:space="preserve">
+    <value>running</value>
+    <comment>Beside a part's name on its tab in the Run window: it runs.</comment>
+  </data>
+  <data name="PartEnded" xml:space="preserve">
+    <value>ended</value>
+    <comment>Beside a part's name on its tab in the Run window: it has ended.</comment>
+  </data>
+  <data name="PartEndedWith" xml:space="preserve">
+    <value>ended {code}</value>
+    <comment>Beside a part's name on its tab in the Run window: it has ended with the exit code {code}.</comment>
   </data>
 </root>

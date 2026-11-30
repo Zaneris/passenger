@@ -4,7 +4,9 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Debugging;
+using Passenger.Core;
 using Passenger.Dap;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -19,7 +21,7 @@ public sealed class ModulesView : DockPanel
 
     private readonly ListBox list;
     private readonly EmptyState placeholder;
-    private readonly TextBox filter = SearchBox.Finding("Filter modules");
+    private readonly TextBox filter = SearchBox.Finding(ToolWindowWords.FilterModules);
     private readonly ColumnTitles titles;
     private readonly Panel table;
     private DebugSession? session;
@@ -42,13 +44,14 @@ public sealed class ModulesView : DockPanel
         };
         filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         Children.Add(ToolBars.Top(filter));
-        titles = ColumnTitles.Of(Columns, ["Name", "Version", "Symbols", "User code", "Path"], ColumnTitles.OverList).Sorting(Sort);
+        titles = ColumnTitles.Of(Columns, [ToolWindowWords.NameColumn, ToolWindowWords.VersionColumn, ToolWindowWords.SymbolsColumn, ToolWindowWords.UserCodeColumn,
+            ToolWindowWords.PathColumn], ColumnTitles.OverList).Sorting(Sort);
         list = new ListBox { Classes = { StyleClasses.Tree } };
         ReusedRows.Use(list, Row);
         ListMenus.Attach(list, () => list.SelectedItem is not DapModule chosen ? [] :
         [
-            ListMenus.Item("Copy Name", () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Name))),
-            ListMenus.Item("Copy Path", () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Path!)), chosen.Path is null ? Refusals.ModuleUnplaced : null),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Name))),
+            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Path!)), chosen.Path is null ? Refusals.ModuleUnplaced : null),
         ]);
         placeholder = new EmptyState();
         table = new DockPanel { Children = { titles, list } };
@@ -128,8 +131,8 @@ public sealed class ModulesView : DockPanel
         string? chosen = (list.SelectedItem as DapModule)?.Id;
         list.ItemsSource = rows;
         list.SelectedItem = rows.FirstOrDefault(m => m.Id == chosen);
-        placeholder.Text = session is null ? "The modules of a program being debugged show here"
-            : session.ModulesUnlisted ?? (all.Count == 0 ? "The program has loaded no module yet" : "No module fits the filter");
+        placeholder.Say(session is null ? ToolWindowWords.ModulesShownHere
+            : session.ModulesUnlisted ?? (all.Count == 0 ? ToolWindowWords.NoModuleYet : ToolWindowWords.NoModuleFits));
         placeholder.IsVisible = rows.Count == 0;
         table.IsVisible = rows.Count > 0;
     }
@@ -147,19 +150,38 @@ public sealed class ModulesView : DockPanel
         return order.Descending ? modules.OrderByDescending(key, StringComparer.OrdinalIgnoreCase) : modules.OrderBy(key, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Just My Code's verdict on a module in a word.</summary>
+    /// <summary>Just My Code's verdict on a module in a word, as it sorts.</summary>
     private static string UserCode(DapModule module) => module.IsUserCode == true ? "Yes" : "No";
 
-    /// <summary>A module's tip: its file, where its symbols came from, how the runtime compiles it and where its image lies.</summary>
-    private static string Tip(DapModule module) => string.Join('\n', new[]
+    /// <summary>Just My Code's verdict on a module in a word, as its row says it.</summary>
+    private static Words UserCodeWords(DapModule module) => module.IsUserCode == true ? ToolWindowWords.Yes : ToolWindowWords.No;
+
+    /// <summary>A module's symbols as its row says them, the debugger's own words where they are none of these.</summary>
+    private static Words? SymbolsWords(DapModule module) => module.SymbolStatus switch
     {
-        module.Path ?? (module.IsDynamic == true ? $"{module.Name}: made as the program runs, with no file" : module.Name),
-        module.SymbolStatus == DapSymbolStatus.None ? "No symbols: a frame in it shows no source until it is decompiled"
-            : $"Symbols {(module.SymbolStatus == DapSymbolStatus.Decompiled ? "decompiled" : "loaded")}{(module.SymbolFilePath is { } from ? $", {(Path.IsPathRooted(from) ? $"from {from}" : from)}" : string.Empty)}",
-        module.IsUserCode == true ? "User code: Just My Code steps into it and stops in it" : "Not user code: Just My Code steps over it",
-        module.IsOptimized == true ? "Compiled optimized" : "Compiled unoptimized, for debugging",
-        module.AddressRange is { } address ? $"Loaded at {address}" : null,
-    }.OfType<string>());
+        null => null,
+        DapSymbolStatus.Loaded => ToolWindowWords.SymbolsLoaded,
+        DapSymbolStatus.Decompiled => ToolWindowWords.SymbolsDecompiled,
+        DapSymbolStatus.None => ToolWindowWords.SymbolsNotLoaded,
+        { } other => Words.Verbatim(other),
+    };
+
+    /// <summary>A module's tip: its file, where its symbols came from, how the runtime compiles it and where its image lies.</summary>
+    private static Words Tip(DapModule module)
+    {
+        Words symbols = module.SymbolStatus == DapSymbolStatus.Decompiled ? ToolWindowWords.SymbolsDecompiledTip : ToolWindowWords.SymbolsLoadedTip;
+        Words?[] lines =
+        [
+            module.Path is { } file ? Words.Verbatim(file) : module.IsDynamic == true ? ToolWindowWords.DynamicModule(module.Name) : Words.Verbatim(module.Name),
+            module.SymbolStatus == DapSymbolStatus.None ? ToolWindowWords.NoSymbolsTip
+                : module.SymbolFilePath is not { } from ? symbols
+                : Path.IsPathRooted(from) ? ToolWindowWords.SymbolsFrom(symbols, from) : ToolWindowWords.SymbolsBy(symbols, from),
+            module.IsUserCode == true ? ToolWindowWords.UserCodeTip : ToolWindowWords.NotUserCodeTip,
+            module.IsOptimized == true ? ToolWindowWords.OptimizedTip : ToolWindowWords.UnoptimizedTip,
+            module.AddressRange is { } address ? ToolWindowWords.LoadedAt(address) : null,
+        ];
+        return lines.OfType<Words>().Aggregate(ToolWindowWords.LinesApart);
+    }
 
     /// <summary>A module's row: its name, version, symbols, verdict and path, each cut short where the window is narrow.</summary>
     private Control Row()
@@ -175,12 +197,12 @@ public sealed class ModulesView : DockPanel
         {
             name.Text = module.Name;
             version.Text = module.Version ?? string.Empty;
-            symbols.Text = module.SymbolStatus ?? string.Empty;
+            ShownWords.Set(symbols, TextBlock.TextProperty, SymbolsWords(module));
             symbols.Classes.Set(StyleClasses.Muted, module.SymbolStatus == DapSymbolStatus.None);
-            user.Text = UserCode(module);
+            ShownWords.Set(user, TextBlock.TextProperty, UserCodeWords(module));
             user.Classes.Set(StyleClasses.Muted, module.IsUserCode != true);
             path.Text = module.Path ?? string.Empty;
-            ToolTip.SetTip(row, Tip(module));
+            ShownWords.Set(row, ToolTip.TipProperty, Tip(module));
         });
 
         static TextBlock Cell() => new()

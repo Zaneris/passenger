@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Passenger.App.Testing;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -45,7 +46,7 @@ public sealed class CoverageView : DockPanel
     private readonly TreeRows<CoverageRow> rows = [];
     private readonly TreeList list;
     private readonly EmptyState placeholder;
-    private readonly TextBox filter = SearchBox.Finding("Filter coverage");
+    private readonly TextBox filter = SearchBox.Finding(ToolWindowWords.FilterCoverage);
     private readonly TextBlock summary = MutedText.Caption(string.Empty);
     private readonly ColumnTitles titles;
     private readonly Panel table;
@@ -74,12 +75,12 @@ public sealed class CoverageView : DockPanel
         DockPanel.SetDock(summary, Dock.Top);
         filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         Children.Add(ToolBars.Side(
-            ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, "Run All Tests with Coverage", Request),
-            ToolButtons.Of(AppActions.ExportCoverage, IconKeys.Export, "Export Coverage as Cobertura…", Request),
-            ToolButtons.Of(AppActions.ClearCoverage, IconKeys.Clear, "Clear Coverage", Request)));
+            ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
+            ToolButtons.Of(AppActions.ExportCoverage, IconKeys.Export, ActionTitles.ExportCoverage, Request),
+            ToolButtons.Of(AppActions.ClearCoverage, IconKeys.Clear, ActionTitles.ClearCoverage, Request)));
         Children.Add(ToolBars.Top(filter));
         Children.Add(summary);
-        titles = ColumnTitles.OfNumbers(("Name", 0), ("Lines", LinesWidth), ("Branches", BranchesWidth)).Sorting(Sort);
+        titles = ColumnTitles.OfNumbers((ToolWindowWords.NameColumn, 0), (ToolWindowWords.LinesColumn, LinesWidth), (ToolWindowWords.BranchesColumn, BranchesWidth)).Sorting(Sort);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(list, Row);
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
@@ -94,7 +95,7 @@ public sealed class CoverageView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not CoverageRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node), chosen.Node.Path is null ? Refusals.CoverageUnplaced : null),
-            ListMenus.Item("Copy Name", () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Name))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Name))),
         ]);
         placeholder = new EmptyState();
         table = new DockPanel { Children = { titles, list } };
@@ -139,11 +140,12 @@ public sealed class CoverageView : DockPanel
         UiThread.Check();
         report = measured;
         unmeasured = leftOut;
-        string left = leftOut.Count == 0 ? string.Empty : $" Not measured: {string.Join("; ", leftOut)}.";
-        summary.Text = measured is null ? string.Empty
-            : measured.Files.Count == 0 ? $"No coverage was measured.{left}"
-            : $"{measured.Counts.LinesSaid}, {measured.Counts.BranchesSaid} run.{left}";
-        summary.IsVisible = summary.Text.Length > 0;
+        Words? said = measured is null ? null
+            : measured.Files.Count == 0 ? ToolWindowWords.NoCoverage
+            : ToolWindowWords.CoverageRan(LinesSaid(measured.Counts), BranchesSaid(measured.Counts));
+        ShownWords.Set(summary, TextBlock.TextProperty, said is null || leftOut.Count == 0 ? said
+            : ToolWindowWords.NotMeasured(said, Words.Verbatim(string.Join("; ", leftOut))));
+        summary.IsVisible = said is not null;
         List();
     }
 
@@ -205,11 +207,11 @@ public sealed class CoverageView : DockPanel
         table.IsVisible = top.Count > 0;
         if (report is null)
         {
-            placeholder.SayWithKeys(keys => $"{ActionTips.Named("Run All Tests with Coverage", keys(AppActions.CoverAllTests))} shows here which lines and branches the tests ran");
+            placeholder.SayWithKeys(keys => ToolWindowWords.CoverageShownHere(ActionTips.Named(ActionTitles.CoverAllTests, keys(AppActions.CoverAllTests))));
         }
         else
         {
-            placeholder.Text = report.Files.Count == 0 ? "The run measured no code of the folder's own" : "Nothing measured fits the filter";
+            placeholder.Say(report.Files.Count == 0 ? ToolWindowWords.NoOwnCodeMeasured : ToolWindowWords.NothingMeasuredFits);
         }
         Relist();
     }
@@ -256,6 +258,13 @@ public sealed class CoverageView : DockPanel
         list.SelectedItem = rows.FirstOrDefault(r => ReferenceEquals(r.Node, chosen));
     }
 
+    /// <summary>The lines run in words: "82% of lines (41 of 50)".</summary>
+    private static Words LinesSaid(CoverageCounts counts) => ToolWindowWords.LinesShare(CoverageCounts.Percent(counts.LineRate), counts.LinesRun, counts.Lines);
+
+    /// <summary>The branches taken in words, or that there are none.</summary>
+    private static Words BranchesSaid(CoverageCounts counts) => counts.Branches == 0 ? ToolWindowWords.NoBranches
+        : ToolWindowWords.BranchesShare(CoverageCounts.Percent(counts.BranchRate), counts.BranchesTaken, counts.Branches);
+
     private static IEnumerable<CoverageRow> All(IEnumerable<CoverageRow> level) => level.SelectMany(r => All(r.Below).Prepend(r));
 
     /// <summary>A row for whichever node the list hands its container: its chevron and name, cut short where the window is
@@ -276,7 +285,9 @@ public sealed class CoverageView : DockPanel
             name.Text = node.Name;
             name.Classes.Set(StyleClasses.Strong, node.Kind == CoverageNodeKind.Project);
             CoverageCounts counts = node.Counts;
-            ToolTip.SetTip(row, $"{node.FullName}{(node.Path is { } path ? $"\n{Path.GetFileName(path)}:{node.Line}" : string.Empty)}\n{counts.LinesSaid}, {counts.BranchesSaid}");
+            ShownWords.Set(row, ToolTip.TipProperty, node.Path is { } path
+                ? ToolWindowWords.CoveredAtTip(node.FullName, $"{Path.GetFileName(path)}:{node.Line}", LinesSaid(counts), BranchesSaid(counts))
+                : ToolWindowWords.CoveredTip(node.FullName, LinesSaid(counts), BranchesSaid(counts)));
             named.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
             Put(numbers[0], CoverageCounts.Percent(counts.LineRate), counts.LinesRun == 0);
             Put(numbers[1], CoverageCounts.Percent(counts.BranchRate), counts.Branches == 0);

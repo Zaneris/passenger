@@ -9,13 +9,14 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Settings;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Terminal;
 
 namespace Passenger.App.ToolWindows;
 
 /// <summary>A tab of the Terminal window: a shell and its name (Local), or a program a run configuration runs there and
-/// the configuration's name.</summary>
-public sealed class TerminalTab(TerminalSession session, string name, Run.TerminalRun? run = null) : Observable
+/// the configuration's name; its words as the tab shows them, which a shell's say in the person's language.</summary>
+public sealed class TerminalTab(TerminalSession session, string name, Run.TerminalRun? run = null, Words? title = null) : Observable
 {
     private bool isActive;
     private bool hasEnded;
@@ -23,6 +24,9 @@ public sealed class TerminalTab(TerminalSession session, string name, Run.Termin
     public TerminalSession Session { get; } = session;
 
     public string Name { get; } = name;
+
+    /// <summary>The tab's words: a shell's in the person's language, a run's its configuration's name.</summary>
+    public Words Title { get; } = title ?? Words.Verbatim(name);
 
     /// <summary>The program the tab runs in place of a shell, or null for a shell's.</summary>
     public Run.TerminalRun? Run { get; } = run;
@@ -85,7 +89,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
                 });
             }
         };
-        Button add = ToolButtons.Of(AppActions.NewTerminalSession, IconKeys.Add, "New Session", action => ActionRequested?.Invoke(this, action));
+        Button add = ToolButtons.Of(AppActions.NewTerminalSession, IconKeys.Add, ToolWindowWords.NewSession, action => ActionRequested?.Invoke(this, action));
         HeaderTools = new ShrinkingRow { Spacing = Gaps.Tight, Children = { strip, add } };
     }
 
@@ -148,9 +152,9 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
         catch (Exception failed) when (failed is IOException or InvalidOperationException or ArgumentException or System.ComponentModel.Win32Exception)
         {
-            string problem = $"Could not start {Path.GetFileName(start.FileName)}: {failed.Message}";
+            Words problem = ToolWindowWords.CouldNotStart(Path.GetFileName(start.FileName), RefusedException.Of(failed));
             tab.HasEnded = true;
-            run.Failed(problem);
+            run.Failed(problem.Shown);
             throw new Run.LaunchException(problem);
         }
         run.Started(session.ProcessId ?? 0);
@@ -185,7 +189,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     {
         TerminalSession session = new(view.Session?.Screen.Columns ?? 120, view.Session?.Screen.Rows ?? 30);
         string name = ++opened == 1 ? "Local" : $"Local ({opened})";
-        TerminalTab tab = new(session, name);
+        TerminalTab tab = new(session, name, title: opened == 1 ? ToolWindowWords.LocalShell : ToolWindowWords.LocalShellCounted(opened));
         tabs.Add(tab);
         Show(tab, focus);
         session.Exited += (_, _) => Close(tab);
@@ -202,7 +206,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
         catch (Exception failed) when (failed is IOException or InvalidOperationException or ArgumentException or System.ComponentModel.Win32Exception)
         {
-            session.Screen.Feed($"Passenger could not start a shell: {failed.Message}\r\n");
+            session.Screen.Feed($"{ToolWindowWords.ShellUnstarted(RefusedException.Of(failed)).Shown}\r\n");
         }
         return session;
     }
@@ -216,7 +220,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     {
         if (shell is { } given && string.IsNullOrWhiteSpace(given.App))
         {
-            throw new InvalidOperationException($"the Shell path in {SettingsDialog.PlaceOfPage(SettingsDialog.TerminalPage)} names no program to start");
+            throw new RefusedException(ToolWindowWords.ShellPathNamesNone(SettingsDialog.PlaceOf(SettingsDialog.TerminalPage)));
         }
         (FirstOnPath? first, string zsh) = await BackgroundWork.Run(() =>
         {
@@ -259,7 +263,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
             IdeErrors.Observe(own.Tab.Session.DisposeAsync().AsTask());
         }
         TerminalSession session = new(view.Session?.Screen.Columns ?? 120, view.Session?.Screen.Rows ?? 30);
-        TerminalTab tab = new(session, AgentShellName);
+        TerminalTab tab = new(session, AgentShellName, title: ToolWindowWords.AgentShell);
         tabs.Insert(at, tab);
         if (show || ActiveTab is null)
         {
@@ -285,7 +289,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
             }
             catch (Exception failed) when (failed is IOException or InvalidOperationException or ArgumentException or System.ComponentModel.Win32Exception)
             {
-                session.Screen.Feed($"Passenger could not start a shell: {failed.Message}\r\n");
+                session.Screen.Feed($"{ToolWindowWords.ShellUnstarted(RefusedException.Of(failed)).Shown}\r\n");
                 return (session, $"Passenger could not start the Agent Shell's shell, '{program}': {failed.Message}");
             }
             // Its first prompt before anything is typed: output alone is not it, since ConPTY clears the screen before the shell starts.
@@ -345,7 +349,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
             each.IsActive = each == tab;
         }
         view.Session = tab.Session;
-        Avalonia.Automation.AutomationProperties.SetName(view, tab.Name);
+        ShownWords.Set(view, Avalonia.Automation.AutomationProperties.NameProperty, tab.Title);
         if (focus)
         {
             FocusView();
@@ -406,7 +410,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
                 return;
             }
             CloseByPerson(tab);
-        }, "Close Session");
+        }, ToolWindowWords.CloseSession);
         button.Click += (_, _) =>
         {
             if (button.DataContext is TerminalTab tab)
@@ -416,7 +420,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         };
         return button.Showing<TerminalTab>(tab =>
         {
-            name.Text = tab.Name;
+            ShownWords.Set(name, TextBlock.TextProperty, tab.Title);
             name.Classes.Set(StyleClasses.Muted, tab.HasEnded);
             button.IsChecked = tab.IsActive;
         });

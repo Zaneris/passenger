@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
 using TextRun = Avalonia.Controls.Documents.Run;
@@ -29,12 +30,12 @@ internal sealed class MemoryByteGrid : ScrollViewer
     public MemoryByteGrid()
     {
         Focusable = true;
-        AutomationProperties.SetName(this, "Memory bytes");
+        ShownWords.Set(this, AutomationProperties.NameProperty, ToolWindowWords.MemoryBytes);
         HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         StackPanel lines = new() { Margin = new Thickness(Gaps.Normal) };
         TextBlock heading = Line();
-        heading.Text = "Address             Offset  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII";
+        ShownWords.Set(heading, TextBlock.TextProperty, ToolWindowWords.MemoryHeading);
         heading.Classes.Add(StyleClasses.Muted);
         lines.Children.Add(heading);
         for (int i = 0; i < rows.Length; i++)

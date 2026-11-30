@@ -144,7 +144,10 @@ public sealed class PartRun : INamedRun, IDisposable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Its tab's words beside its name: where it stands, its exit code once it has ended.</summary>
+    /// <summary>Its exit code once it has ended with one.</summary>
+    public int? ExitCode => exitCode;
+
+    /// <summary>Where it stands in words, as an agent reads it: its exit code once it has ended.</summary>
     public string Said => State switch
     {
         PartState.Waiting => "waiting",

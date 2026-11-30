@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Passenger.Core;
 
 namespace Passenger.App.ToolWindows;
 
@@ -9,13 +10,14 @@ namespace Passenger.App.ToolWindows;
 public sealed class OverlaysButton : Button
 {
     /// <summary>Avalonia's overlays, by the names of its RendererDebugOverlays flags, with the menu's words for each.</summary>
-    public static readonly IReadOnlyList<(string Name, string Title)> All =
-        [("Fps", "FPS"), ("DirtyRects", "Dirty Rects"), ("LayoutTimeGraph", "Layout Time Graph"), ("RenderTimeGraph", "Render Time Graph")];
+    public static readonly IReadOnlyList<(string Name, Words Title)> All =
+        [("Fps", ToolWindowWords.FpsOverlay), ("DirtyRects", ToolWindowWords.DirtyRectsOverlay), ("LayoutTimeGraph", ToolWindowWords.LayoutTimeOverlay),
+            ("RenderTimeGraph", ToolWindowWords.RenderTimeOverlay)];
 
     public OverlaysButton()
     {
         Name = "AvaloniaOverlays";
-        ToolButtons.Give(this, IconKeys.Overlays, "Avalonia Debug Overlays");
+        ToolButtons.Give(this, IconKeys.Overlays, MenuTitles.AvaloniaDebugOverlays);
         IsVisible = false;
     }
 
@@ -38,7 +40,7 @@ public sealed class OverlaysButton : Button
         base.OnClick();
         IReadOnlyList<string> shown = Shown();
         ContextMenu menu = new() { PlacementTarget = this, Placement = MenuPlacement };
-        foreach ((string name, string title) in All)
+        foreach ((string name, Words title) in All)
         {
             menu.Items.Add(ListMenus.Toggle(title, shown.Contains(name), _ => Toggled?.Invoke(this, name)));
         }

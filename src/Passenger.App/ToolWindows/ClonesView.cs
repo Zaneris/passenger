@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.CSharp;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -51,9 +52,9 @@ public sealed class ClonesView : DockPanel
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
         DockPanel.SetDock(summary, Dock.Top);
         Children.Add(ToolBars.Side(
-            ToolButtons.Of(AppActions.FindClones, IconKeys.Rerun, "Find Code Clones", Request),
-            ToolButtons.Of(AppActions.CompareClones, IconKeys.Diff, "Compare Clones Side by Side", Request),
-            ToolButtons.Of(AppActions.ExtractClones, IconKeys.Wand, "Extract Method from Clones…", Request)));
+            ToolButtons.Of(AppActions.FindClones, IconKeys.Rerun, ActionTitles.FindClones, Request),
+            ToolButtons.Of(AppActions.CompareClones, IconKeys.Diff, ActionTitles.CompareClones, Request),
+            ToolButtons.Of(AppActions.ExtractClones, IconKeys.Wand, ActionTitles.ExtractClones, Request)));
         Children.Add(summary);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(list, Row);
@@ -69,15 +70,15 @@ public sealed class ClonesView : DockPanel
             ?
             [
                 ListMenus.Source(() => GoToRequested?.Invoke(this, clone)),
-                ListMenus.Keyed("Compare with First Clone", AppActions.CompareClones, () => Request(AppActions.CompareClones),
+                ListMenus.Keyed(ToolWindowWords.CompareWithFirstClone, AppActions.CompareClones, () => Request(AppActions.CompareClones),
                     ReferenceEquals(clone, chosen.Set.Clones[0]) ? Refusals.FirstClone : null),
-                ListMenus.Keyed("Extract Method from Clones…", AppActions.ExtractClones, () => Request(AppActions.ExtractClones), WhyNotExtracted?.Invoke(chosen.Set)),
-                ListMenus.Item("Copy Path", () => IdeErrors.Observe(ListMenus.CopyAsync(this, clone.Path))),
+                ListMenus.Keyed(ActionTitles.ExtractClones, AppActions.ExtractClones, () => Request(AppActions.ExtractClones), WhyNotExtracted?.Invoke(chosen.Set)),
+                ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, clone.Path))),
             ]
             :
             [
-                ListMenus.Keyed("Compare Clones Side by Side", AppActions.CompareClones, () => Request(AppActions.CompareClones)),
-                ListMenus.Keyed("Extract Method from Clones…", AppActions.ExtractClones, () => Request(AppActions.ExtractClones), WhyNotExtracted?.Invoke(chosen.Set)),
+                ListMenus.Keyed(ActionTitles.CompareClones, AppActions.CompareClones, () => Request(AppActions.CompareClones)),
+                ListMenus.Keyed(ActionTitles.ExtractClones, AppActions.ExtractClones, () => Request(AppActions.ExtractClones), WhyNotExtracted?.Invoke(chosen.Set)),
             ]);
         list.SelectionChanged += (_, _) => ChosenChanged?.Invoke(this, EventArgs.Empty);
         placeholder = new EmptyState();
@@ -153,11 +154,11 @@ public sealed class ClonesView : DockPanel
         list.IsVisible = top.Count > 0;
         if (found is null)
         {
-            placeholder.SayWithKeys(keys => $"{ActionTips.Named("Find Code Clones", keys(AppActions.FindClones))} lists here the code repeated across the solution");
+            placeholder.SayWithKeys(keys => ToolWindowWords.ClonesListedHere(ActionTips.Named(ActionTitles.FindClones, keys(AppActions.FindClones))));
         }
         else
         {
-            placeholder.Text = found.Problem ?? (found.Sets.Count == 0 ? "No code is repeated there" : null);
+            placeholder.Say(found.Problem is { } problem ? Words.Verbatim(problem) : found.Sets.Count == 0 ? ToolWindowWords.NoClones : null);
         }
         Relist();
         list.SelectedItem = rows.FirstOrDefault();
@@ -226,9 +227,10 @@ public sealed class ClonesView : DockPanel
             else
             {
                 CloneSet set = shown.Set;
-                name.Text = set.Kind;
-                detail.Text = $"{Plural.Of(set.Clones.Count, "clone")} of {Plural.Of(set.Lines, "line")}";
-                ToolTip.SetTip(row, $"{set.Kind}: {Plural.Of(set.Clones.Count, "clone")}, each {Plural.Of(set.Statements, "statement")} and {Plural.Of(set.Tokens, "token")}");
+                Words kind = set.Exact ? ToolWindowWords.ExactClones : ToolWindowWords.RenamedClones(set.Alike);
+                ShownWords.Set(name, TextBlock.TextProperty, kind);
+                ShownWords.Set(detail, TextBlock.TextProperty, ToolWindowWords.ClonesOfLines(set.Clones.Count, set.Lines));
+                ShownWords.Set(row, ToolTip.TipProperty, ToolWindowWords.CloneSetTip(kind, set.Clones.Count, set.Statements, set.Tokens));
             }
         });
     }

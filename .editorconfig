@@ -232,5 +232,5 @@ dotnet_diagnostic.PSG0012.severity = warning
 [src/Passenger.App/Editors/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 
-[src/Passenger.App/ToolWindows/{HierarchyView,ProblemFilter,ProblemsModel,ProblemsView,StructureView}.cs]
+[src/Passenger.App/ToolWindows/{BookmarksView,ClonesView,ConsoleCommand,ConsoleLines,ConsoleLinks,ConsoleSink,CoverageView,DebugMemoryView,DebugModel,DebugView,DetailsTables,EmptyState,FilterMenu,FindView,FrameViewer,HierarchyView,ListMenus,MemoryByteGrid,MemoryDataInspector,MergedLog,ModulesView,OutputView,OverlaysButton,PaneSplit,ProblemFilter,ProblemsModel,ProblemsView,RunPane,RunRows,RunWindowFrame,RunWindows,StructureView,SyntaxTreeView,TerminalPanel,TestFramesStrip,ToolBars,ToolColumn,ToolFlow,ToolLayout,ToolTabs,ToolViews}.cs]
 dotnet_diagnostic.PSG0012.severity = warning

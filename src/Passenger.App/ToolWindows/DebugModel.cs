@@ -157,8 +157,8 @@ public sealed class DebugModel
 
     private static Avalonia.Controls.Primitives.ToggleButton GameAudioToggle()
     {
-        Avalonia.Controls.Primitives.ToggleButton toggle = ToolButtons.Toggle(IconKeys.MuteAudio, "Mute Game Audio");
-        ActionTips.Set(toggle, AppActions.MuteGameAudio, "Mute Game Audio");
+        Avalonia.Controls.Primitives.ToggleButton toggle = ToolButtons.Toggle(IconKeys.MuteAudio, ActionTitles.MuteGameAudio);
+        ActionTips.Set(toggle, AppActions.MuteGameAudio, ActionTitles.MuteGameAudio);
         toggle.IsVisible = false;
         return toggle;
     }
@@ -289,7 +289,7 @@ public sealed class DebugModel
     public IReadOnlyList<DapMoment> Moments { get; private set; } = [];
 
     /// <summary>What the Timeline tab says over its moments: what the recording keeps, let go and costs.</summary>
-    public string? TimelineSaid { get; private set; }
+    public Words? TimelineSaid { get; private set; }
 
     /// <summary>The recorded moment shown as a past stop, null while none is.</summary>
     public DapMoment? MomentShown { get; private set; }
@@ -322,7 +322,7 @@ public sealed class DebugModel
 
     /// <summary>What Variables says over its rows once every thread ran in an evaluation: that the values read before it
     /// may have moved; null while it says nothing.</summary>
-    public string? Moved { get; private set; }
+    public Words? Moved { get; private set; }
 
     /// <summary>What the Evaluate field was last given to evaluate.</summary>
     internal string? EvaluateText { get; private set; }
@@ -465,13 +465,14 @@ public sealed class DebugModel
     }
 
     /// <summary>What a timeline keeps, let go and cost the program, plainly.</summary>
-    internal static string Said(TimelineResponse read)
+    internal static Words Said(TimelineResponse read)
     {
-        string kept = $"{Core.Plural.Of(read.Moments.Count, "moment")} of the run this stop is in, of {Core.Numbers.Said(read.Recorded)} recorded";
-        string dropped = read.Dropped > 0 ? $"; the oldest {Core.Numbers.Said(read.Dropped)} were let go, as a recording keeps {Core.Numbers.Said(read.MostMoments)} moments and "
-            + $"{Core.Sizes.Said(read.MostBytes)} of values" : "";
-        string cost = read.Recorded > 0 ? $". Each held the program {Core.Durations.Said(TimeSpan.FromMilliseconds(read.HeldMilliseconds / read.Recorded))} on average" : "";
-        return $"{(read.Recording ? "Recording" : "Not recording now")}: {kept}{dropped}{cost}.";
+        Words kept = ToolWindowWords.MomentsKept(read.Moments.Count, read.Recorded);
+        Words what = read.Dropped > 0 ? ToolWindowWords.MomentsLetGo(kept, read.Dropped, read.MostMoments, Core.Sizes.Words(read.MostBytes)) : kept;
+        string state = read.Recording ? "on" : "off";
+        return read.Recorded > 0
+            ? ToolWindowWords.TimelineHeld(state, what, Core.Durations.Words(TimeSpan.FromMilliseconds(read.HeldMilliseconds / read.Recorded)))
+            : ToolWindowWords.Timeline(state, what);
     }
 
     /// <summary>Shows Apply Hot Reload Changes while the session has Hot Reload, pressable while its program runs.</summary>
@@ -589,7 +590,7 @@ public sealed class DebugModel
     public void ShowPlacesAgain() => PlacesMoved?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Has Variables say <paramref name="said"/> over its rows, or nothing for null.</summary>
-    public void SayMoved(string? said)
+    public void SayMoved(Words? said)
     {
         if (Moved != said)
         {

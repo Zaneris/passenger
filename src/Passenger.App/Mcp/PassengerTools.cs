@@ -2955,7 +2955,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugSession debugged = await Debugged(session);
         if (debugged.ModulesUnlisted is { } why)
         {
-            throw new InvalidOperationException(why);
+            throw new RefusedException(why);
         }
         return Held([.. debugged.Modules.OrderBy(m => m.IsUserCode != true).Select(m => new ModuleListing(m.Name, m.Version, m.SymbolStatus ?? DapSymbolStatus.None,
             m.IsUserCode == true, m.IsOptimized == true, m.Path))], "module", "the program's own modules are listed first");

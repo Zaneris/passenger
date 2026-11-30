@@ -70,13 +70,13 @@ public sealed class OutputView : DockPanel, IOwnKeys
         Document = new TextDocument();
         Sink = new ConsoleSink(Flush, limit);
         colours.Links = Links;
-        rerun = ToolButtons.Of(IconKeys.Rerun, "Rerun");
-        stop = ToolButtons.Of(IconKeys.Stop, "Stop");
-        hotReload = ToolButtons.Of(IconKeys.HotReload, "Apply Hot Reload Changes");
+        rerun = ToolButtons.Of(IconKeys.Rerun, ActionTitles.Rerun);
+        stop = ToolButtons.Of(IconKeys.Stop, ActionTitles.Stop);
+        hotReload = ToolButtons.Of(IconKeys.HotReload, ActionTitles.ApplyHotReloadChanges);
         ((PathIcon)hotReload.Content!).Bind(PathIcon.ForegroundProperty, hotReload.GetResourceObservable(TokenKeys.HotReload));
         hotReload.IsVisible = false;
-        Button clear = ToolButtons.Of(IconKeys.Clear, "Clear");
-        foldFilter = ToolButtons.Toggle(IconKeys.Problems, "Show only Godot's errors and warnings, each once with how many times it came");
+        Button clear = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.ClearConsole);
+        foldFilter = ToolButtons.Toggle(IconKeys.Problems, ToolWindowWords.GodotErrorsOnly);
         foldFilter.IsVisible = false;
         foldFilter.Click += (_, _) => ShowFiltered(foldFilter.IsChecked == true);
         stop.IsEnabled = false;
@@ -165,9 +165,9 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// (<see cref="ActionTips"/>): the Run window's. The Build window's Rerun is Rebuild, no action's keys, so it has none.</summary>
     public void NameKeys(string rerunAction, string stopAction, string hotReloadAction)
     {
-        ActionTips.Set(rerun, rerunAction, "Rerun");
-        ActionTips.Set(stop, stopAction, "Stop");
-        ActionTips.Set(hotReload, hotReloadAction, "Apply Hot Reload Changes");
+        ActionTips.Set(rerun, rerunAction, ActionTitles.Rerun);
+        ActionTips.Set(stop, stopAction, ActionTitles.Stop);
+        ActionTips.Set(hotReload, hotReloadAction, ActionTitles.ApplyHotReloadChanges);
     }
 
     /// <summary>Has the console say, while it is empty and nothing runs in it, what shows in it and offer the action that
@@ -199,7 +199,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
 
     /// <summary>Shows over the console why its program is not running though its run goes on, with Stop after the words, and
     /// Rerun where <paramref name="rerun"/> says a start now would run it, which do what the toolbar's do; null takes it away.</summary>
-    public void ShowWaiting(string? said, bool rerun = false)
+    public void ShowWaiting(Words? said, bool rerun = false)
     {
         UiThread.Check();
         if (said is null)
@@ -210,8 +210,8 @@ public sealed class OutputView : DockPanel, IOwnKeys
         if (waiting is null || waitingRerun is null)
         {
             waiting = new Banner();
-            waiting.Link("Stop", () => StopClicked?.Invoke(this, EventArgs.Empty));
-            waitingRerun = waiting.Link("Rerun", () => RerunClicked?.Invoke(this, EventArgs.Empty));
+            waiting.Link(ActionTitles.Stop, () => StopClicked?.Invoke(this, EventArgs.Empty));
+            waitingRerun = waiting.Link(ActionTitles.Rerun, () => RerunClicked?.Invoke(this, EventArgs.Empty));
             Children.Insert(Children.IndexOf(body), waiting);
         }
         waiting.Say(said);
@@ -357,10 +357,10 @@ public sealed class OutputView : DockPanel, IOwnKeys
             PlacementTarget = Editor,
             Items =
             {
-                ListMenus.Keyed("Copy", EditorActions.Copy, () => Editor.TryExecute(EditorActions.Copy), Editor.Selections.Primary.IsEmpty ? Refusals.NothingSelected : null),
-                ListMenus.Keyed("Select All", EditorActions.SelectAll, () => Editor.TryExecute(EditorActions.SelectAll)),
+                ListMenus.Keyed(SharedWords.Copy, EditorActions.Copy, () => Editor.TryExecute(EditorActions.Copy), Editor.Selections.Primary.IsEmpty ? Refusals.NothingSelected : null),
+                ListMenus.Keyed(ToolWindowWords.SelectAll, EditorActions.SelectAll, () => Editor.TryExecute(EditorActions.SelectAll)),
                 new Separator(),
-                ListMenus.Item("Clear All", () => Clear(sameProgram: true)),
+                ListMenus.Item(ToolWindowWords.ClearAll, () => Clear(sameProgram: true)),
             },
         };
         if (at is null)
@@ -576,8 +576,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     }
 
     /// <summary>What an entry that came again says after its first line: how many times, and when it last came.</summary>
-    public static string Counted(Godot.GodotFoldEntry entry) =>
-        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"×{entry.Count:N0} · last at {entry.Last:HH:mm:ss}");
+    public static Words Counted(Godot.GodotFoldEntry entry) => ToolWindowWords.CameAgain(entry.Count, entry.Last);
 
     private void ForgetFolds()
     {

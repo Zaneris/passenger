@@ -78,7 +78,7 @@ public static class ToolTabs
             }
             return plain;
         }
-        Control name = title as Control ?? new TextBlock { [ShownWords.TextProperty] = title as Words ?? title.ToString(), VerticalAlignment = VerticalAlignment.Center };
+        Control name = title as Control ?? new TextBlock { [ShownWords.TextProperty] = title as Words ?? Words.Verbatim(title.ToString() ?? string.Empty), VerticalAlignment = VerticalAlignment.Center };
         Button button = ToolButtons.Small(IconKeys.Close, closeTip ?? SharedWords.Close);
         button.Classes.Add(StyleClasses.TabClose);
         button.Margin = new Thickness(Gaps.Small, 0, 0, 0);

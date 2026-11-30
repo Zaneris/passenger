@@ -2321,7 +2321,7 @@ public sealed partial class BuildRunController
             waits = true;
             runs = false;
             errors = [];
-            parts.Views.Run.ShowWaiting(shown.Shown, rerun);
+            parts.Views.Run.ShowWaiting(shown, rerun);
             parts.Say(said, place);
             WatchSaid?.Invoke(this, new HotReloadOutcome(HotReloadResult.Failed, said));
         }

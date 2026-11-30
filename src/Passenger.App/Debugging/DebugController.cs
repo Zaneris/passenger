@@ -3835,8 +3835,7 @@ public sealed partial class DebugController : IDisposable
         {
             frame = kept;
             view.ShowFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, kept);
-            string off = read.ImplicitOff is null ? string.Empty : ", and implicit evaluation stays off until the program runs on";
-            view.SayMoved($"Every thread ran while {expression} was evaluated, so the values read before it may have moved{off}");
+            view.SayMoved(read.ImplicitOff is null ? DebuggingWords.ValuesMayHaveMoved(expression) : DebuggingWords.ValuesMayHaveMovedImplicitOff(expression));
             return;
         }
         // Its thread moved under an evaluation on another: shown where it is now, its editor left where it was.

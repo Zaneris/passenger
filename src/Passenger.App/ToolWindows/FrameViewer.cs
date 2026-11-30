@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
@@ -78,8 +79,11 @@ public sealed class FrameViewer : IdeWindow, IOwnKeys
     private void ShowFrame()
     {
         picture.Picture = Picture;
-        Title = frames.Count > 1 ? $"{Frame?.Name} ({Index + 1} of {Numbers.Said(frames.Count)}) — {test}" : $"{Frame?.Name} — {test}";
-        sizeText.Text = Picture is { } shown ? $"{shown.PixelSize.Width} × {shown.PixelSize.Height} px" : string.Empty;
+        string frame = Frame?.Name ?? string.Empty;
+        ShownWords.Set(this, TitleProperty, frames.Count > 1 ? ToolWindowWords.FrameOfTest(frame, Index + 1, frames.Count, test) : ToolWindowWords.FrameTitle(frame, test));
+        ShownWords.Set(sizeText, TextBlock.TextProperty, Picture is { } shown ? ToolWindowWords.PictureSize(Invariant(shown.PixelSize.Width), Invariant(shown.PixelSize.Height)) : null);
+
+        static string Invariant(int pixels) => pixels.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>Its keys are its own, ahead of the IDE's keymap (whose ⌘- is Back).</summary>
