@@ -298,8 +298,8 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.WebAssembly": {
         "type": "Transitive",
@@ -308,8 +308,8 @@
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "MessagePack": {
         "type": "Transitive",
@@ -601,8 +601,8 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.WebAssembly": {
         "type": "Transitive",
@@ -611,8 +611,8 @@
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "Snappier": {
         "type": "Transitive",
@@ -856,8 +856,8 @@
           "DuckDB.NET.Data.Full": "[1.5.6.1, )",
           "Google.Protobuf": "[3.36.2, )",
           "Grpc.Net.Client": "[2.85.0, )",
-          "HarfBuzzSharp": "[14.4.0.200, )",
-          "HarfBuzzSharp.NativeAssets.Linux": "[14.4.0.200, )",
+          "HarfBuzzSharp": "[15.0.0, )",
+          "HarfBuzzSharp.NativeAssets.Linux": "[15.0.0, )",
           "ICSharpCode.Decompiler": "[11.2.0.10050, )",
           "K4os.Compression.LZ4": "[1.3.8, )",
           "Microsoft.Azure.Cosmos": "[3.64.0, )",
@@ -886,8 +886,8 @@
           "Passenger.Workspace": "[0.4.6, )",
           "Passenger.Xaml": "[0.4.6, )",
           "SSH.NET": "[2026.0.1, )",
-          "SkiaSharp": "[4.157.0, )",
-          "SkiaSharp.NativeAssets.Linux": "[4.157.0, )",
+          "SkiaSharp": "[4.158.0, )",
+          "SkiaSharp.NativeAssets.Linux": "[4.158.0, )",
           "Snowflake.Data": "[6.5.0, )",
           "StackExchange.Redis": "[3.4.35, )",
           "Svg.Skia": "[5.2.4, )",
@@ -1212,19 +1212,19 @@
       },
       "HarfBuzzSharp": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "lQgGQyBXnIZWH5PdDmSttKSx/PNGXP+FuOxrQOiAkJwYgKY7z8Q1St/aaDt7w70VkReWTDwNnfKyap+JyWYETQ==",
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "3QL37PyvchjQjDoS9i9iF7BLpA2HbfnBKzieebTstXTm6IlAcv9QzL9Kw3DS3Fx364hr+3pa78a5HXs+92PixA==",
         "dependencies": {
-          "HarfBuzzSharp.NativeAssets.Win32": "14.4.0.200",
-          "HarfBuzzSharp.NativeAssets.macOS": "14.4.0.200"
+          "HarfBuzzSharp.NativeAssets.Win32": "15.0.0",
+          "HarfBuzzSharp.NativeAssets.macOS": "15.0.0"
         }
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "ICSharpCode.Decompiler": {
         "type": "CentralTransitive",
@@ -1398,19 +1398,19 @@
       },
       "SkiaSharp": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "C0PYSs8z0OGihExuIPaCEJnoEmDwiVRTFmDI2TZ44rWr2u7UiQX4rZyEwfVSHEiV5Zn/FYh1WbcO9uMPRxAsbw==",
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "EcQW2hYO9N23HaU3JbuqLJOsowxt9uJBBTUvQK9hNvs+sJOz17IBE6gpd5L8R6RcbvalbuRtI4WslZSfS/edVQ==",
         "dependencies": {
-          "SkiaSharp.NativeAssets.Win32": "4.157.0",
-          "SkiaSharp.NativeAssets.macOS": "4.157.0"
+          "SkiaSharp.NativeAssets.Win32": "4.158.0",
+          "SkiaSharp.NativeAssets.macOS": "4.158.0"
         }
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
@@ -1517,13 +1517,13 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "Microsoft.Data.SqlClient.SNI.runtime": {
         "type": "Transitive",
@@ -1547,13 +1547,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -1570,9 +1570,9 @@
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -1613,9 +1613,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
@@ -1657,13 +1657,13 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "Microsoft.Data.SqlClient.SNI.runtime": {
         "type": "Transitive",
@@ -1687,13 +1687,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -1710,9 +1710,9 @@
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -1753,9 +1753,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
@@ -1797,13 +1797,13 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "Microsoft.Data.SqlClient.SNI.runtime": {
         "type": "Transitive",
@@ -1827,13 +1827,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -1850,9 +1850,9 @@
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -1893,9 +1893,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
@@ -1937,13 +1937,13 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "Microsoft.Data.SqlClient.SNI.runtime": {
         "type": "Transitive",
@@ -1967,13 +1967,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -1990,9 +1990,9 @@
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -2033,9 +2033,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
@@ -2077,13 +2077,13 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "Microsoft.Data.SqlClient.SNI.runtime": {
         "type": "Transitive",
@@ -2107,13 +2107,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -2130,9 +2130,9 @@
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -2173,9 +2173,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
@@ -2217,13 +2217,13 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "Microsoft.Data.SqlClient.SNI.runtime": {
         "type": "Transitive",
@@ -2247,13 +2247,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -2270,9 +2270,9 @@
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -2313,9 +2313,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
@@ -2357,13 +2357,13 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "Microsoft.Data.SqlClient.SNI.runtime": {
         "type": "Transitive",
@@ -2387,13 +2387,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -2410,9 +2410,9 @@
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -2453,9 +2453,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
@@ -2497,13 +2497,13 @@
       },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "sEmhsa7cy8ggQKnYB8FKQgLmBMNBsueGlhAisRm0TOVdgQamChzYEb9nN119cRmXLWlXEsPY5x+HKOMdWy4Vvw=="
+        "resolved": "15.0.0",
+        "contentHash": "iOwBya9cmPK/pykugivsLEB1guR/TL7+WMgykImCwDDphvOEKYgteB59AoibLgBAwAXPc/t4NTAsbj1fUP4U6A=="
       },
       "HarfBuzzSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "14.4.0.200",
-        "contentHash": "lCY77jIIBi1nDne3V0OEDanbCTxxdDbeaR+cXD1/k9MuyfFXy7MLPGbi4iXvVhV1LBBAV/sWLR1wbqSNOedbiQ=="
+        "resolved": "15.0.0",
+        "contentHash": "GRxZCj1hSFSRuyxW4d26k8saiqL5QKa9Ulg7hvYh323DMslhFYV5YoZMwSkroW4yy0uVv43lqcxwfIj43hIJXA=="
       },
       "Microsoft.Data.SqlClient.SNI.runtime": {
         "type": "Transitive",
@@ -2527,13 +2527,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "s44YB0BMAEudDf/AdcJLCcN6AXxhpKto0ZnJjats1TwNC+SD4mI2FhotDft58M593Ocea1ra6ad5slfJBhxfvg=="
+        "resolved": "4.158.0",
+        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.157.0",
-        "contentHash": "tP54cTnPqGrzf2pBcyupMZWdIUjV34ELdKuh3/c329kRQF4UCVLZvilQZrDMqPJ9P/+AUJC8kDRMBgT/jBvYug=="
+        "resolved": "4.158.0",
+        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "SQLite": {
         "type": "Transitive",
@@ -2550,9 +2550,9 @@
       },
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[14.4.0.200, )",
-        "resolved": "14.4.0.200",
-        "contentHash": "uDpYgXX2wXTI9Og7Qw1XNzaCiZloshLfHUvOg3ZWPjipynYVmMSCRl3Y5UeNAVEq5fOaGfs47tljueP7kXpfoQ=="
+        "requested": "[15.0.0, )",
+        "resolved": "15.0.0",
+        "contentHash": "qz96kz02Hva0A3b0KJc1iWsZ7V6aauo/seqYA2fS6Tgxlk7k7jNzxVNas1cqM3YdQZZfLAwXrRyHij12SPM0Yw=="
       },
       "Microsoft.Azure.Cosmos": {
         "type": "CentralTransitive",
@@ -2593,9 +2593,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.157.0, )",
-        "resolved": "4.157.0",
-        "contentHash": "1+xcqjIcXWYJgOh6gLj2noeJRicrqRYt2Y5CPVDH74X/uqHeCpnM1gR+CvUpHKNlfvBsD9WVxqw2zPU01MxCCg=="
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
       },
       "Snowflake.Data": {
         "type": "CentralTransitive",
