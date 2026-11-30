@@ -262,7 +262,7 @@ internal static class SymbolNames
             FileLinePositionSpan mapped = location.GetMappedLineSpan();
             if (mapped.HasMappedPath && mapped.Path.Length > 0)
             {
-                return (mapped.Path, PlaceOf(mapped.StartLinePosition));
+                return (MappedPath(location.SourceTree!, mapped.Path), PlaceOf(mapped.StartLinePosition));
             }
             if (solution.GetDocument(location.SourceTree!) is { FilePath: { Length: > 0 } file } document && document is not SourceGeneratedDocument)
             {

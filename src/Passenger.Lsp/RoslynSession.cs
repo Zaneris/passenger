@@ -578,6 +578,14 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             ? (await ExtensionAsync<Roslyn.Extension.MauiHover>(Roslyn.Extension.Handlers.XamlCodeHover, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel).ConfigureAwait(false)).Markdown
             : null;
 
+    /// <summary>The signatures of the call a place in a XAML page's x:Code is in, as a C# file's are given (Passenger's
+    /// extension's <see cref="Roslyn.Extension.XamlCodeSignatures"/>); null for none, or when the server has no extension to ask.</summary>
+    public async Task<SignatureHelp?> XamlCodeSignaturesAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? (await ExtensionAsync<Roslyn.Extension.XamlCodeSignaturesFound>(Roslyn.Extension.Handlers.XamlCodeSignatures, new Roslyn.Extension.XamlCodeAsked(path, text, code, at), cancel)
+                .ConfigureAwait(false)).Help?.Deserialize<SignatureHelp>(Json.Options)
+            : null;
+
     /// <summary>Where a XAML page's x:Code names a C# symbol, by its documentation id, as offsets of the file, and with
     /// <paramref name="elsewhere"/> where the solution's own files name it (Passenger's extension's
     /// <see cref="Roslyn.Extension.XamlCodeUses"/>); null when the server has no extension to ask.</summary>

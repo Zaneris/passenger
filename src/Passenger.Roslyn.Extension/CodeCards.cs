@@ -217,15 +217,21 @@ internal sealed class CodedSignatureHelpHandler(SignatureHelpService signatures)
     public async Task<LspSignatureHelp?> HandleRequestAsync(TextDocumentPositionParams request, RequestContext context, CancellationToken cancellationToken)
     {
         Document document = await context.GetRequiredDocumentAsync(cancellationToken).ConfigureAwait(false);
-        if (await SignatureHelpHandler.GetSignatureHelpAsync(signatures, document,
-            ProtocolConversions.PositionToLinePosition(request.Position), supportsVisualStudioExtensions: true, cancellationToken).ConfigureAwait(false) is not { } help)
+        bool markdown = context.GetRequiredClientCapabilities().TextDocument?.SignatureHelp?.SignatureInformation?.DocumentationFormat?.Contains(MarkupKind.Markdown) == true;
+        return await SignaturesAsync(signatures, document, ProtocolConversions.PositionToLinePosition(request.Position), markdown, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The signatures of the call at a place in a document as this handler answers them, their documentation in
+    /// Markdown where <paramref name="markdown"/> asks it; null where the place is in no call.</summary>
+    internal static async Task<LspSignatureHelp?> SignaturesAsync(SignatureHelpService signatures, Document document, LinePosition at, bool markdown, CancellationToken cancellationToken)
+    {
+        if (await SignatureHelpHandler.GetSignatureHelpAsync(signatures, document, at, supportsVisualStudioExtensions: true, cancellationToken).ConfigureAwait(false) is not { } help)
         {
             return null;
         }
-        int position = await document.GetPositionFromLinePositionAsync(ProtocolConversions.PositionToLinePosition(request.Position), cancellationToken).ConfigureAwait(false);
+        int position = await document.GetPositionFromLinePositionAsync(at, cancellationToken).ConfigureAwait(false);
         (_, SignatureHelpItems? items) = await signatures.GetSignatureHelpAsync(document, position,
             new SignatureHelpTriggerInfo(SignatureHelpTriggerReason.InvokeSignatureHelpCommand), cancellationToken).ConfigureAwait(false);
-        bool markdown = context.GetRequiredClientCapabilities().TextDocument?.SignatureHelp?.SignatureInformation?.DocumentationFormat?.Contains(MarkupKind.Markdown) == true;
         if (items?.Items.Count != help.Signatures.Length)
         {
             items = null;

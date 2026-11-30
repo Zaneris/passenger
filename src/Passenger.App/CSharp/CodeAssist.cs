@@ -83,10 +83,11 @@ public sealed class CodeAssist
         completion = new CodeCompletion(context, popups);
         navigation = new CodeNavigation(context, popups, quickInfo);
         actions = new CodeActions(context, popups, navigation);
-        XamlAssist xaml = new(context, popups, completion, actions);
+        XamlAssist xaml = new(context, popups, completion, parameterInfo, actions);
         CSharpAssist csharp = new(context, popups, completion, parameterInfo, navigation, actions, xaml);
         GDScriptAssist gdscript = new(context, completion, parameterInfo, navigation, actions);
         parameterInfo.Own = gdscript;
+        parameterInfo.Served = xaml;
         context.Languages = new LanguageAssists(new LinkAssist(context), new HttpAssist(context, navigation), new EditorConfigAssist(context, completion, navigation),
             new GitAttributesAssist(context, completion), new GitIgnoreAssist(context, completion), new MSBuildAssist(context, popups, completion), xaml,
             new ComposeAssist(context, popups, completion, navigation, actions), new SettingsAssist(context, completion, navigation),
@@ -918,7 +919,7 @@ public sealed class CodeAssist
         Code(AppActions.BaseSymbols, ActionTitles.BaseSymbols, context => IdeErrors.Observe(navigation.GoToBaseSymbols(Caret)), new("Navigate", 2, 4));
         Code(AppActions.FindUsages, ActionTitles.FindUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret)), new("Navigate", 2, 5), xaml: true, shader: true, gherkin: true);
         Code(AppActions.ShowUsages, ActionTitles.ShowUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret, inPopup: true)), new("Navigate", 2, 8), xaml: true, shader: true, gherkin: true);
-        Code(AppActions.ParameterInfo, ActionTitles.ParameterInfo, context => IdeErrors.Observe(parameterInfo.Show()), new("View", 1, 2));
+        Code(AppActions.ParameterInfo, ActionTitles.ParameterInfo, context => IdeErrors.Observe(parameterInfo.Show()), new("View", 1, 2), xaml: true);
         Code(AppActions.NextError, ActionTitles.NextError, _ => navigation.StepToMarker(forward: true), new("Navigate", 3, 0), server: false);
         Code(AppActions.PreviousError, ActionTitles.PreviousError, _ => navigation.StepToMarker(forward: false), new("Navigate", 3, 1), server: false);
         // With the completion list open, the chosen item's documentation, which its card beside the list shows, is read out.

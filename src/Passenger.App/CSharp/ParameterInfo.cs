@@ -16,10 +16,19 @@ internal interface IOwnSignatures
     Task<bool?> SignAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel);
 }
 
+/// <summary>A language whose files hold code another language's server answers (a XAML page's x:Code, C#), asked before
+/// the file's own server.</summary>
+internal interface IServedSignatures
+{
+    /// <summary>The C# signatures of the call an offset of a file is in, as the server answers them; null where the file is
+    /// none this answers for, a null answer where the offset is in no code it serves or no call.</summary>
+    Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, CancellationToken cancel);
+}
+
 /// <summary>Parameter Info: the card over the caret of the signature of the call it is in, its parameter there's
 /// documentation (else the signature's), shown after an opening bracket or a comma, following the caret moved through the
 /// call or out of a call closed inside it, and gone after the closing bracket or once the caret leaves it; a language's own (<see cref="Own"/>) first where
-/// it has one. Where the server says which overloads the arguments so far still fit (C#'s), every overload shows, the
+/// it has one, and C# a server answers in another language's file (<see cref="Served"/>) before that file's own server. Where the server says which overloads the arguments so far still fit (C#'s), every overload shows, the
 /// parameter the caret's argument fills strong in each that fits, the rest set back. A screen reader is told the
 /// signature as it shows, then the parameter the caret is at as it moves to another.</summary>
 internal sealed class ParameterInfo
@@ -65,6 +74,9 @@ internal sealed class ParameterInfo
 
     /// <summary>The language that answers before the server, for the files it takes.</summary>
     public IOwnSignatures? Own { get; set; }
+
+    /// <summary>The language whose files hold C# a server answers, asked after <see cref="Own"/>, before the file's server.</summary>
+    public IServedSignatures? Served { get; set; }
 
     /// <summary>What the card says, while it shows.</summary>
     public string? Text => card.IsVisible ? card.Text : null;
@@ -150,16 +162,18 @@ internal sealed class ParameterInfo
                 return;
             }
         }
-        if (context.Current?.Lsp is not { } lsp)
+        CancellationTokenSource cancel = new();
+        Task<SignatureHelp?>? served = context.Editors.Active is { } active ? Served?.SignaturesAsync(active, caret, cancel.Token) : null;
+        LspDocument? lsp = context.Current?.Lsp;
+        if (served is null && lsp is null)
         {
             return;
         }
         signing?.Cancel();
-        CancellationTokenSource cancel = new();
         signing = cancel;
         try
         {
-            SignatureHelp? help = await lsp.SignatureHelpAsync(caret, cancel.Token);
+            SignatureHelp? help = await (served ?? lsp!.SignatureHelpAsync(caret, cancel.Token));
             // A late answer is for a call the caret has left, or a file no longer shown.
             if (cancel.IsCancellationRequested || context.Editor.Document != document)
             {
@@ -176,7 +190,7 @@ internal sealed class ParameterInfo
             stepped &= answer is { } before && before.Signatures.Select(s => s.Label).SequenceEqual(help.Signatures.Select(s => s.Label));
             int overload = stepped ? chosen : Math.Clamp(help.ActiveSignature ?? 0, 0, help.Signatures.Count - 1);
             answer = help;
-            Draw(overload, context.Editors.Active is { } file && file.Text == document ? file.Language : null);
+            Draw(overload, served is not null ? Languages.Language.CSharp : context.Editors.Active is { } file && file.Text == document ? file.Language : null);
             popups.Place(card, caret, above: true);
         }
         catch (OperationCanceledException)

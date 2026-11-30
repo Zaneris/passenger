@@ -31,6 +31,11 @@ internal static class SyntaxReads
         return mapped.HasMappedPath && SamePath(mapped.Path, path) ? (PlaceOf(mapped.StartLinePosition), PlaceOf(mapped.EndLinePosition)) : null;
     }
 
+    /// <summary>The file a line directive in a tree maps code to, as a full path: one written relative to the file the
+    /// directive is in (WPF's markup compiler's <c>#line 5 "../../../MainWindow.xaml"</c>) from that file's folder.</summary>
+    public static string MappedPath(SyntaxTree tree, string mapped) =>
+        Path.IsPathRooted(mapped) || !Path.IsPathRooted(tree.FilePath) ? mapped : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(tree.FilePath)!, mapped));
+
     /// <summary>Whether two paths name one file, compared as <see cref="PathNames"/> compares them, each made canonical when
     /// their names differ.</summary>
     public static bool SamePath(string? left, string? right) => left is not null && right is not null

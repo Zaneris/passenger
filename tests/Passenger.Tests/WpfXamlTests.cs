@@ -418,7 +418,9 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
 
     /// <summary>An x:Code block's C#, which WPF's markup compiler puts in the window's class, served as C# at its places in
     /// the XAML: completion offers the window's members, a member it names that is not there is marked where it is written,
-    /// and Go to Declaration leads to a method the block declares, in the block, and to the code-behind's handler.</summary>
+    /// Parameter Info shows the signature of a call in it, and Go to Declaration leads to a method the block declares, in
+    /// the block, and to the code-behind's handler; once a build has copied the block into the window's class, a method it
+    /// declares renamed from its use in the code-behind is renamed in the block.</summary>
     private void An_x_code_blocks_csharp_completes_the_windows_members_is_checked_where_it_is_written_and_leads_to_its_declarations()
     {
         MainWindow window = app.Open(app.PathOf("MainWindow.xaml"));
@@ -447,6 +449,13 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
             () => $"the window's code-behind's handler offered in the x:Code: {string.Join(", ", window.Assist.CompletionLabels.Take(30))}");
         Ui.Press(window, "ESCAPE");
 
+        Ui.PlaceAfter(editor, "=> OnGo(");
+        Ui.Run(window, AppActions.ParameterInfo);
+        Ui.WaitFor(() => window.Assist.SignatureText is { } said && said.Contains("MainWindow.OnGo(object sender, ", StringComparison.Ordinal)
+            && said.Contains("RoutedEventArgs e)", StringComparison.Ordinal),
+            () => $"the code-behind handler's signature over a call of it in the x:Code, where Parameter Info says {window.Assist.SignatureText ?? "nothing"}");
+        Ui.Press(window, "ESCAPE");
+
         Ui.PlaceAfter(editor, "=> Sho");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.Settle();
@@ -457,6 +466,21 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Ui.Settle();
         Assert.True(window.EditorArea.Active?.Name == "MainWindow.xaml.cs" && CaretLine(window.EditorArea.CodeEditor).Contains("private void |OnGo(", StringComparison.Ordinal),
             $"Go to Declaration from the code-behind's handler went to {window.EditorArea.Active?.Name}: {CaretLine(window.EditorArea.CodeEditor)}");
+
+        // Built, the code-behind's use of a method the block declares binds to the build's copy of it, and a rename there reaches the block.
+        Replace(window.EditorArea.CodeEditor, "Go.Content = \"Start\";", "Go.Content = \"Start\";\n        Title = Twice().ToString();");
+        Assert.Null(window.OpenFile(app.PathOf("MainWindow.xaml")));
+        Ui.Settle();
+        Replace(window.EditorArea.CodeEditor, " + Missing", string.Empty);
+        Ui.Run(window, AppActions.Build);
+        Ui.Settle();
+        Assert.DoesNotContain(window.BottomPanel.Problems.Problems, p => p.Severity == ProblemSeverity.Error);
+        Assert.Null(window.OpenFile(app.PathOf("MainWindow.xaml.cs")));
+        Ui.Settle();
+        XamlTests.RenameInCode(window, "Title = Twi", "Doubled");
+        Ui.WaitFor(() => document.Text.Snapshot.ToString().Contains("private int Doubled() => Shout().Length * 2;", StringComparison.Ordinal),
+            () => $"the x:Code's method renamed with its use in the code-behind ({window.Status}):\n{document.Text.Snapshot}");
+        Assert.Contains("Title = Doubled().ToString();", window.EditorArea.Active?.Text.Snapshot.ToString(), StringComparison.Ordinal);
         window.Close();
     }
 

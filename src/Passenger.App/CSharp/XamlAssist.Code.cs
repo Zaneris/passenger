@@ -12,10 +12,32 @@ using Passenger.Xaml.Metadata;
 namespace Passenger.App.CSharp;
 
 /// <summary>A XAML page's x:Code, answered by the language server as it answers C#: completion, Go to Declaration, Find
-/// Usages, Rename and the hover card at a place in a block, asked of Passenger's extension, which writes the blocks into the
-/// page's class as its compiler does.</summary>
-internal sealed partial class XamlAssist
+/// Usages, Rename, the hover card and Parameter Info at a place in a block, asked of Passenger's extension, which writes the
+/// blocks into the page's class as its compiler does.</summary>
+internal sealed partial class XamlAssist : IServedSignatures
 {
+    /// <summary>The C# signatures of the call a place in x:Code is in, as Parameter Info shows a C# file's; a null answer
+    /// outside x:Code, in a file with no x:Class, or with no server loaded; none asked of a file that is no XAML.</summary>
+    public Task<SignatureHelp?>? SignaturesAsync(OpenDocument document, int offset, CancellationToken cancel) =>
+        context.XamlOf(document) is { } xaml ? CodeSignaturesAsync(xaml, offset, cancel) : null;
+
+    private async Task<SignatureHelp?> CodeSignaturesAsync(XamlDocument xaml, int offset, CancellationToken cancel)
+    {
+        if (context.CSharp?.Session is not { IsLoaded: true } session || await xaml.FileAsync() is not { } file || XamlCodeBlocks.At(file, offset) is null
+            || Asked(file) is not { } code)
+        {
+            return null;
+        }
+        try
+        {
+            return await session.XamlCodeSignaturesAsync(file.Path, file.Text, code, offset, cancel);
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
+    }
+
     /// <summary>What completion offers in the x:Code a caret is in, and where its text starts; null outside one, in a file
     /// with no x:Class, or with no server loaded.</summary>
     private async Task<(int Start, IReadOnlyList<(CompletionItem Item, XamlItem Offered)> Items, bool Head)?> CodeItemsAsync(XamlDocument xaml, int caret, CancellationToken cancel)

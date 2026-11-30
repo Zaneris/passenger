@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Completion;
 using Microsoft.CodeAnalysis.Classification;
@@ -7,11 +8,14 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.FindSymbols;
+using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.LanguageServer.Handler.SemanticTokens;
 using Microsoft.CodeAnalysis.Rename;
+using Microsoft.CodeAnalysis.SignatureHelp;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
+using LspSignatureHelp = Roslyn.LanguageServer.Protocol.SignatureHelp;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -71,6 +75,34 @@ public sealed class XamlCodeHover : IExtensionWorkspaceMessageHandler<XamlCodeAs
             && made.DocumentAt(message.At) is int position
             ? new MauiHover(await MauiExpressionHover.CardAsync(made.Document, position, cancellationToken).ConfigureAwait(false))
             : new MauiHover(null);
+}
+
+/// <summary>The signatures of the call a place in a XAML page's x:Code is in, as C#'s Parameter Info answers them in the page's
+/// class there (<see cref="CodedSignatureHelpHandler"/>), their documentation in Markdown, written as the server writes
+/// its own answer.</summary>
+public sealed class XamlCodeSignatures : IExtensionWorkspaceMessageHandler<XamlCodeAsked, XamlCodeSignaturesFound>
+{
+    private static readonly JsonSerializerOptions Written = Protocol();
+
+    public async Task<XamlCodeSignaturesFound> ExecuteAsync(XamlCodeAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        if (await XamlCodeDocument.MakeAsync(context.Solution, message.Path, message.Code, cancellationToken).ConfigureAwait(false) is not { } made
+            || made.DocumentAt(message.At) is not int position
+            || context.Solution.Services.ExportProvider.GetExports<SignatureHelpService>().FirstOrDefault()?.Value is not { } signatures)
+        {
+            return new XamlCodeSignaturesFound(null);
+        }
+        SourceText text = await made.Document.GetTextAsync(cancellationToken).ConfigureAwait(false);
+        LspSignatureHelp? help = await CodedSignatureHelpHandler.SignaturesAsync(signatures, made.Document, text.Lines.GetLinePosition(position), markdown: true, cancellationToken).ConfigureAwait(false);
+        return new XamlCodeSignaturesFound(help is null ? null : JsonSerializer.SerializeToElement(help, Written));
+    }
+
+    private static JsonSerializerOptions Protocol()
+    {
+        JsonSerializerOptions options = new();
+        ProtocolConversions.AddLspSerializerOptions(options);
+        return options;
+    }
 }
 
 /// <summary>Where a XAML page's x:Code names a C# symbol, by its documentation id: each name bound to it, or declaring it, at
@@ -388,14 +420,14 @@ internal sealed class XamlCodeDocument
         foreach (Document document in project.Documents)
         {
             SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
-            if (document.FilePath is not { } file || !text.ToString().Contains(name, StringComparison.OrdinalIgnoreCase) || !text.ToString().Contains("#line", StringComparison.Ordinal)
+            if (document.FilePath is null || !text.ToString().Contains(name, StringComparison.OrdinalIgnoreCase) || !text.ToString().Contains("#line", StringComparison.Ordinal)
                 || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root)
             {
                 continue;
             }
             List<MemberDeclarationSyntax> copied = [.. root.DescendantNodes().OfType<MemberDeclarationSyntax>()
                 .Where(m => m.Parent is TypeDeclarationSyntax && m is not TypeDeclarationSyntax && m.GetLocation().GetMappedLineSpan() is { HasMappedPath: true } mapped
-                    && PathNames.Same(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, mapped.Path)), path))];
+                    && PathNames.Same(SyntaxReads.MappedPath(root.SyntaxTree, mapped.Path), path))];
             if (copied.Count > 0 && root.RemoveNodes(copied, SyntaxRemoveOptions.KeepDirectives) is { } kept)
             {
                 solution = solution.WithDocumentSyntaxRoot(document.Id, kept);

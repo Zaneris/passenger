@@ -24,6 +24,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     private readonly AssistContext context;
     private readonly PopupPlacement popups;
     private readonly CodeCompletion completion;
+    private readonly ParameterInfo parameters;
     private readonly CodeActions actions;
     /// <summary>The XAML items of the last list made, by its rows' items, which a commit and a badge look up.</summary>
     private readonly Dictionary<CompletionItem, XamlItem> xamlOffered = [];
@@ -32,11 +33,12 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// found nothing stays), so a list made from the project as it was is asked again once the project is read anew.</summary>
     private (XamlDocument Xaml, int Version, int Caret)? xamlAsked;
 
-    public XamlAssist(AssistContext context, PopupPlacement popups, CodeCompletion completion, CodeActions actions)
+    public XamlAssist(AssistContext context, PopupPlacement popups, CodeCompletion completion, ParameterInfo parameters, CodeActions actions)
     {
         this.context = context;
         this.popups = popups;
         this.completion = completion;
+        this.parameters = parameters;
         this.actions = actions;
         completion.Closed += (_, _) => xamlAsked = null;
     }
@@ -88,6 +90,8 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             IdeErrors.Observe(completion.Start(null));
         }
+        // A call's bracket or comma typed in x:Code shows its signatures, as in a C# file.
+        parameters.AfterTyped(last);
         return true;
     }
 

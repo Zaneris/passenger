@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Passenger.Roslyn.Extension;
@@ -66,6 +67,7 @@ public static class Handlers
     public const string XamlCodeHover = "Passenger.Roslyn.Extension.XamlCodeHover";
     public const string XamlCodeUses = "Passenger.Roslyn.Extension.XamlCodeUses";
     public const string XamlCodeRename = "Passenger.Roslyn.Extension.XamlCodeRename";
+    public const string XamlCodeSignatures = "Passenger.Roslyn.Extension.XamlCodeSignatures";
     public const string CompletionCall = "Passenger.Roslyn.Extension.CompletionCall";
     public const string StepBindings = "Passenger.Roslyn.Extension.StepBindings";
     public const string EditorConfigKeys = "Passenger.Roslyn.Extension.EditorConfigKeys";
@@ -95,7 +97,7 @@ public static class Handlers
         AspireRename, AspireParameters, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
-        XamlCodeRename,
+        XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection,
     ];
@@ -501,6 +503,11 @@ public sealed record XamlCodeRenameAsked(
 public sealed record XamlCodeRenamed(
     [property: JsonPropertyName("written")] IReadOnlyList<XamlCodeEdit> Written,
     [property: JsonPropertyName("files")] IReadOnlyList<FileChange> Files);
+
+/// <summary>The signatures of the call a place in a XAML file's x:Code is in, as the protocol's signature help writes them;
+/// none where it is in no call.</summary>
+public sealed record XamlCodeSignaturesFound(
+    [property: JsonPropertyName("help")] JsonElement? Help);
 
 /// <summary>A stretch of a XAML file's x:Code from <paramref name="Start"/> to <paramref name="End"/> (offsets of the file),
 /// and what it is to be written as (empty for a use found).</summary>
