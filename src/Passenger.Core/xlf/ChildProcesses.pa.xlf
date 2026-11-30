@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../ChildProcesses.resx">
+    <body>
+      <trans-unit id="HelperHostMissing">
+        <source>Passenger's helper host is missing from {folder}</source>
+        <target state="new">Passenger's helper host is missing from {folder}</target>
+        <note>Why one of Passenger's own helper programs (its language server, its project host) could not start; {folder} the app's folder, where the helper host should be.</note>
+      </trans-unit>
+      <trans-unit id="WroteMore">
+        <source>{command} wrote more than the {most, number} characters read of it</source>
+        <target state="new">{command} wrote more than the {most, number} characters read of it</target>
+        <note>Why a program's run failed: it wrote more than Passenger reads of it; {command} its command line, {most} how many characters are read.</note>
+      </trans-unit>
+      <trans-unit id="WroteMoreEnded">
+        <source>{command} wrote more than the {most, number} characters read of it, and was ended</source>
+        <target state="new">{command} wrote more than the {most, number} characters read of it, and was ended</target>
+        <note>Why a program's run failed: it wrote more than Passenger reads of it, and Passenger ended it; {command} its command line, {most} how many characters are read.</note>
+      </trans-unit>
+      <trans-unit id="NotEnded">
+        <source>{command} had not ended after {limit}</source>
+        <target state="new">{command} had not ended after {limit}</target>
+        <note>Why a program's run failed: it ran past its time limit and was ended; {command} its command line, {limit} the time it was given ("30 s").</note>
+      </trans-unit>
+      <trans-unit id="NotAnswered">
+        <source>{command} had not answered after {limit}</source>
+        <target state="new">{command} had not answered after {limit}</target>
+        <note>Why a program asked a question failed: no answer came within its time limit; {command} its command line, {limit} the time it was given ("30 s").</note>
+      </trans-unit>
+      <trans-unit id="HeldOutput">
+        <source>{command} exited, but what it left running held its output open</source>
+        <target state="new">{command} exited, but what it left running held its output open</target>
+        <note>Why a program's run failed: it exited, but a program it started kept its output open; {command} its command line.</note>
+      </trans-unit>
+      <trans-unit id="DidNotStart">
+        <source>{program} did not start</source>
+        <target state="new">{program} did not start</target>
+        <note>Why a program Passenger starts on its own (an update's installer) could not be had; {program} the program's path.</note>
+      </trans-unit>
+      <trans-unit id="SaidAndMore">
+        <source>{said} … and {more, plural, one {# more line} other {# more lines}}</source>
+        <target state="new">{said} … and {more, plural, one {# more line} other {# more lines}}</target>
+        <note>What a failed program said, cut to its first lines: {said} those lines as it wrote them, joined; {more} how many lines more it wrote.</note>
+      </trans-unit>
+      <trans-unit id="EndedSaying">
+        <source>{code}: {said}</source>
+        <target state="new">{code}: {said}</target>
+        <note>How a failed program ended, for a sentence that names it: {code} its exit code (exit code 139 (SIGSEGV)), {said} the first line it wrote, as written.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

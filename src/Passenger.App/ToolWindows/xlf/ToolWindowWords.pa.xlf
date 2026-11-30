@@ -1,0 +1,2899 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../ToolWindowWords.resx">
+    <body>
+      <trans-unit id="HierarchyShowsHere">
+        <source>{callHierarchy}, {typeHierarchy} and {inspectThis} show the symbol at the caret here</source>
+        <target state="new">{callHierarchy}, {typeHierarchy} and {inspectThis} show the symbol at the caret here</target>
+        <note>The Hierarchy window's words while it shows nothing; each argument is an action's name with its keys (Call Hierarchy (⌃⌥H)).</note>
+      </trans-unit>
+      <trans-unit id="LevelUnlisted">
+        <source>{direction} of {symbol} could not be listed: {why}</source>
+        <target state="new">{direction} of {symbol} could not be listed: {why}</target>
+        <note>The status bar when a level of the Hierarchy window could not be listed; {direction} is its toggle's words (Callers, Subtypes), {symbol} the symbol's name, {why} a clause saying why.</note>
+      </trans-unit>
+      <trans-unit id="CallsOf">
+        <source>Calls of {symbol}</source>
+        <target state="new">Calls of {symbol}</target>
+        <note>The Hierarchy window's heading over a symbol's call hierarchy; {symbol} is its name.</note>
+      </trans-unit>
+      <trans-unit id="HierarchyOf">
+        <source>Hierarchy of {symbol}</source>
+        <target state="new">Hierarchy of {symbol}</target>
+        <note>The Hierarchy window's heading over a type's hierarchy; {symbol} is the type's name.</note>
+      </trans-unit>
+      <trans-unit id="ValueOf">
+        <source>Value of {symbol}</source>
+        <target state="new">Value of {symbol}</target>
+        <note>The Hierarchy window's heading over where a value comes from or goes (Inspect This); {symbol} is the name holding it.</note>
+      </trans-unit>
+      <trans-unit id="Callers">
+        <source>Callers</source>
+        <target state="new">Callers</target>
+        <note>The Hierarchy window's toggle listing what calls the symbol.</note>
+      </trans-unit>
+      <trans-unit id="Callees">
+        <source>Callees</source>
+        <target state="new">Callees</target>
+        <note>The Hierarchy window's toggle listing what the symbol calls.</note>
+      </trans-unit>
+      <trans-unit id="Supertypes">
+        <source>Supertypes</source>
+        <target state="new">Supertypes</target>
+        <note>The Hierarchy window's toggle listing a type's base types and interfaces.</note>
+      </trans-unit>
+      <trans-unit id="Subtypes">
+        <source>Subtypes</source>
+        <target state="new">Subtypes</target>
+        <note>The Hierarchy window's toggle listing the types deriving from a type.</note>
+      </trans-unit>
+      <trans-unit id="Origins">
+        <source>Origins</source>
+        <target state="new">Origins</target>
+        <note>The Hierarchy window's toggle listing where a value comes from.</note>
+      </trans-unit>
+      <trans-unit id="Destinations">
+        <source>Destinations</source>
+        <target state="new">Destinations</target>
+        <note>The Hierarchy window's toggle listing where a value goes.</note>
+      </trans-unit>
+      <trans-unit id="OutlineShowsHere">
+        <source>The open file's outline shows here: open one with {goToFile}</source>
+        <target state="new">The open file's outline shows here: open one with {goToFile}</target>
+        <note>The Structure window's words while no file is open; {goToFile} is the action Go to File with its keys.</note>
+      </trans-unit>
+      <trans-unit id="NothingToOutline">
+        <source>{file} has nothing to outline</source>
+        <target state="new">{file} has nothing to outline</target>
+        <note>The Structure window's words over a file with no types, members or parts; {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ClearConsole">
+        <source>Clear</source>
+        <target state="new">Clear</target>
+        <note>The tip of a console's toolbar button that clears what it shows.</note>
+      </trans-unit>
+      <trans-unit id="GodotErrorsOnly">
+        <source>Show only Godot's errors and warnings, each once with how many times it came</source>
+        <target state="new">Show only Godot's errors and warnings, each once with how many times it came</target>
+        <note>The tip of a console's toggle, while a Godot game runs, that shows only the game's errors and warnings, each folded once.</note>
+      </trans-unit>
+      <trans-unit id="SelectAll">
+        <source>Select All</source>
+        <target state="new">Select All</target>
+        <note>A console's menu item selecting all its text.</note>
+      </trans-unit>
+      <trans-unit id="ClearAll">
+        <source>Clear All</source>
+        <target state="new">Clear All</target>
+        <note>A console's menu item clearing all it shows, as its toolbar's Clear does.</note>
+      </trans-unit>
+      <trans-unit id="CameAgain">
+        <source>×{count, number} · last at {last, time, medium}</source>
+        <target state="new">×{count, number} · last at {last, time, medium}</target>
+        <note>After the first line of a Godot error or warning that came again in a console: how many times it came, and the time it last came.</note>
+      </trans-unit>
+      <trans-unit id="FindInLog">
+        <source>Find in the log</source>
+        <target state="new">Find in the log</target>
+        <note>The tip of the Find button over a merged log (a Compose project's or an Aspire app's).</note>
+      </trans-unit>
+      <trans-unit id="More">
+        <source>More</source>
+        <target state="new">More</target>
+        <note>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</note>
+      </trans-unit>
+      <trans-unit id="NewSession">
+        <source>New Session</source>
+        <target state="new">New Session</target>
+        <note>The tip of the Terminal window's button starting another shell in a tab of its own.</note>
+      </trans-unit>
+      <trans-unit id="CloseSession">
+        <source>Close Session</source>
+        <target state="new">Close Session</target>
+        <note>The tip of the close button on a tab of the Terminal or the Debug window.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStart">
+        <source>Could not start {program}: {why}</source>
+        <target state="new">Could not start {program}: {why}</target>
+        <note>What a Terminal tab says when a run configuration's program could not start in it; {program} is the program's file name, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="LocalShell">
+        <source>Local</source>
+        <target state="new">Local</target>
+        <note>The name of the Terminal window's first shell tab: a shell on this machine.</note>
+      </trans-unit>
+      <trans-unit id="LocalShellCounted">
+        <source>Local ({count, number})</source>
+        <target state="new">Local ({count, number})</target>
+        <note>The name of the Terminal window's second and later shell tabs: a shell on this machine, numbered as they opened.</note>
+      </trans-unit>
+      <trans-unit id="AgentShell">
+        <source>Agent Shell</source>
+        <target state="new">Agent Shell</target>
+        <note>The name of the Terminal tab an attached agent's commands run in.</note>
+      </trans-unit>
+      <trans-unit id="ShellUnstarted">
+        <source>Passenger could not start a shell: {why}</source>
+        <target state="new">Passenger could not start a shell: {why}</target>
+        <note>What a new Terminal tab shows when its shell could not start; {why} is the system's words or Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="ShellPathNamesNone">
+        <source>the Shell path in {place} names no program to start</source>
+        <target state="new">the Shell path in {place} names no program to start</target>
+        <note>Why a Terminal tab's shell could not start, a clause: Settings' Shell path is set but empty; {place} is where it is in Settings (Settings › Tools › Terminal).</note>
+      </trans-unit>
+      <trans-unit id="NoSyntaxSource">
+        <source>Open a C# file to see its syntax tree.</source>
+        <target state="new">Open a C# file to see its syntax tree.</target>
+        <note>The Syntax Tree window's words while no C# file is shown.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSyntax">
+        <source>Reading C# syntax…</source>
+        <target state="new">Reading C# syntax…</target>
+        <note>The Syntax Tree window's words while it reads the shown file's syntax.</note>
+      </trans-unit>
+      <trans-unit id="PictureGone">
+        <source>The picture is gone</source>
+        <target state="new">The picture is gone</target>
+        <note>Under a test's frame in the Unit Tests window when its picture file is no longer there.</note>
+      </trans-unit>
+      <trans-unit id="FrameTitle">
+        <source>{frame} — {test}</source>
+        <target state="new">{frame} — {test}</target>
+        <note>The window showing a test's frame, titled with the frame's name and the test's.</note>
+      </trans-unit>
+      <trans-unit id="FrameOfTest">
+        <source>{frame} ({at, number} of {count, number}) — {test}</source>
+        <target state="new">{frame} ({at, number} of {count, number}) — {test}</target>
+        <note>The window showing one of a test's frames, titled with the frame's name, which it is of how many, and the test's name.</note>
+      </trans-unit>
+      <trans-unit id="PictureSize">
+        <source>{width} × {height} px</source>
+        <target state="new">{width} × {height} px</target>
+        <note>The size of a test's frame in the window showing it: its width and height in pixels.</note>
+      </trans-unit>
+      <trans-unit id="FpsOverlay">
+        <source>FPS</source>
+        <target state="new">FPS</target>
+        <note>Avalonia's debug overlay showing frames per second, in the Avalonia Debug Overlays menu.</note>
+      </trans-unit>
+      <trans-unit id="DirtyRectsOverlay">
+        <source>Dirty Rects</source>
+        <target state="new">Dirty Rects</target>
+        <note>Avalonia's debug overlay marking the rectangles it draws again, in the Avalonia Debug Overlays menu.</note>
+      </trans-unit>
+      <trans-unit id="LayoutTimeOverlay">
+        <source>Layout Time Graph</source>
+        <target state="new">Layout Time Graph</target>
+        <note>Avalonia's debug overlay graphing how long each layout takes, in the Avalonia Debug Overlays menu.</note>
+      </trans-unit>
+      <trans-unit id="RenderTimeOverlay">
+        <source>Render Time Graph</source>
+        <target state="new">Render Time Graph</target>
+        <note>Avalonia's debug overlay graphing how long each frame takes to render, in the Avalonia Debug Overlays menu.</note>
+      </trans-unit>
+      <trans-unit id="CommaApart">
+        <source>{first}, {then}</source>
+        <target state="new">{first}, {then}</target>
+        <note>Names listed apart by commas (the debug overlays an app shows).</note>
+      </trans-unit>
+      <trans-unit id="FileTab">
+        <source>File</source>
+        <target state="new">File</target>
+        <note>Problems' tab listing the current file's problems, while no file is open.</note>
+      </trans-unit>
+      <trans-unit id="FileTabOf">
+        <source>File: {file}</source>
+        <target state="new">File: {file}</target>
+        <note>Problems' tab listing the current file's problems; {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="SolutionTab">
+        <source>Solution</source>
+        <target state="new">Solution</target>
+        <note>Problems' tab listing the whole solution's problems, with solution-wide analysis on.</note>
+      </trans-unit>
+      <trans-unit id="ToolsetTab">
+        <source>Toolset, Environment</source>
+        <target state="new">Toolset, Environment</target>
+        <note>Problems' tab listing what went wrong loading the projects: the SDK, MSBuild, the machine.</note>
+      </trans-unit>
+      <trans-unit id="BindingsTab">
+        <source>Bindings</source>
+        <target state="new">Bindings</target>
+        <note>Problems' tab listing the failed bindings of an app run or debugged.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadTab">
+        <source>Hot Reload</source>
+        <target state="new">Hot Reload</target>
+        <note>Problems' tab listing what the last Hot Reload could not apply.</note>
+      </trans-unit>
+      <trans-unit id="ContainersTab">
+        <source>Containers</source>
+        <target state="new">Containers</target>
+        <note>Problems' tab listing the container engine's problems and those of its files.</note>
+      </trans-unit>
+      <trans-unit id="GodotTab">
+        <source>Godot</source>
+        <target state="new">Godot</target>
+        <note>Problems' tab listing the errors and warnings a Godot game raised.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsTab">
+        <source>Breakpoints</source>
+        <target state="new">Breakpoints</target>
+        <note>Problems' tab listing the breakpoints a program debugged will not stop at.</note>
+      </trans-unit>
+      <trans-unit id="InspectionTab">
+        <source>Inspection</source>
+        <target state="new">Inspection</target>
+        <note>Problems' tab listing the places a rule run by name reports.</note>
+      </trans-unit>
+      <trans-unit id="BuildTab">
+        <source>Build</source>
+        <target state="new">Build</target>
+        <note>Problems' tab listing the last build's problems.</note>
+      </trans-unit>
+      <trans-unit id="TabCounted">
+        <source>{tab}  {count, number}</source>
+        <target state="new">{tab}  {count, number}</target>
+        <note>A Problems tab's words with how many problems it lists (Build  12).</note>
+      </trans-unit>
+      <trans-unit id="SolutionGroup">
+        <source>Solution</source>
+        <target state="new">Solution</target>
+        <note>In Problems, the group of the problems of no project.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsCounted">
+        <source>{count, plural, one {# problem} other {# problems}}</source>
+        <target state="new">{count, plural, one {# problem} other {# problems}}</target>
+        <note>How many problems a group of Problems has (a project's, a file's).</note>
+      </trans-unit>
+      <trans-unit id="NoProblemsInFile">
+        <source>No problems in this file</source>
+        <target state="new">No problems in this file</target>
+        <note>Problems' words while the current file has no problems.</note>
+      </trans-unit>
+      <trans-unit id="NoProblemsInSolution">
+        <source>No problems in the solution</source>
+        <target state="new">No problems in the solution</target>
+        <note>Problems' words while the solution has no problems.</note>
+      </trans-unit>
+      <trans-unit id="ProjectsLoadedWell">
+        <source>The projects loaded without problems</source>
+        <target state="new">The projects loaded without problems</target>
+        <note>Problems' Toolset tab's words while loading the projects had no problems.</note>
+      </trans-unit>
+      <trans-unit id="NotFromXaml">
+        <source>Not from XAML</source>
+        <target state="new">Not from XAML</target>
+        <note>In Problems' Bindings tab, the group of the failed bindings no XAML file declares.</note>
+      </trans-unit>
+      <trans-unit id="NoFailedBindings">
+        <source>No failed bindings: those of an Avalonia, WPF or WinUI app run or debugged here are listed as they fail</source>
+        <target state="new">No failed bindings: those of an Avalonia, WPF or WinUI app run or debugged here are listed as they fail</target>
+        <note>Problems' Bindings tab's words while no binding failed.</note>
+      </trans-unit>
+      <trans-unit id="HotReloadAppliedAll">
+        <source>Hot Reload applied every change</source>
+        <target state="new">Hot Reload applied every change</target>
+        <note>Problems' Hot Reload tab's words while the last Hot Reload left nothing out.</note>
+      </trans-unit>
+      <trans-unit id="EngineWell">
+        <source>The container engine has no problems</source>
+        <target state="new">The container engine has no problems</target>
+        <note>Problems' Containers tab's words while there are no problems.</note>
+      </trans-unit>
+      <trans-unit id="GodotRaisedNothing">
+        <source>The Godot game has raised no error or warning</source>
+        <target state="new">The Godot game has raised no error or warning</target>
+        <note>Problems' Godot tab's words while the game raised nothing.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointsBind">
+        <source>Every breakpoint binds, or may yet as its code loads</source>
+        <target state="new">Every breakpoint binds, or may yet as its code loads</target>
+        <note>Problems' Breakpoints tab's words while no breakpoint fails to bind.</note>
+      </trans-unit>
+      <trans-unit id="RuleReportsNothing">
+        <source>The rule reports no place in the solution</source>
+        <target state="new">The rule reports no place in the solution</target>
+        <note>Problems' Inspection tab's words while the rule run reports nothing.</note>
+      </trans-unit>
+      <trans-unit id="NoBuildProblems">
+        <source>No problems from the last build</source>
+        <target state="new">No problems from the last build</target>
+        <note>Problems' Build tab's words while the last build had no problems.</note>
+      </trans-unit>
+      <trans-unit id="NoProblemsMatch">
+        <source>No problems match the filter</source>
+        <target state="new">No problems match the filter</target>
+        <note>Problems' words while its filter hides every problem of the tab shown.</note>
+      </trans-unit>
+      <trans-unit id="ShowErrors">
+        <source>Show Errors</source>
+        <target state="new">Show Errors</target>
+        <note>The tip of Problems' toggle showing or hiding errors.</note>
+      </trans-unit>
+      <trans-unit id="ShowWarnings">
+        <source>Show Warnings</source>
+        <target state="new">Show Warnings</target>
+        <note>The tip of Problems' toggle showing or hiding warnings.</note>
+      </trans-unit>
+      <trans-unit id="ShowMessages">
+        <source>Show Messages</source>
+        <target state="new">Show Messages</target>
+        <note>The tip of Problems' toggle showing or hiding messages.</note>
+      </trans-unit>
+      <trans-unit id="FilterProblems">
+        <source>Filter problems</source>
+        <target state="new">Filter problems</target>
+        <note>The name of Problems' search field, which filters the problems by their words.</note>
+      </trans-unit>
+      <trans-unit id="CopyMessage">
+        <source>Copy Message</source>
+        <target state="new">Copy Message</target>
+        <note>A Problems row's menu item copying the problem's message.</note>
+      </trans-unit>
+      <trans-unit id="OpenLink">
+        <source>Open Link</source>
+        <target state="new">Open Link</target>
+        <note>A Problems row's menu item opening the page the problem links to.</note>
+      </trans-unit>
+      <trans-unit id="OpenInBrowser">
+        <source>Open {address} in the browser</source>
+        <target state="new">Open {address} in the browser</target>
+        <note>The tip of a link in a problem's message; {address} is the page's address.</note>
+      </trans-unit>
+      <trans-unit id="BookmarksHere">
+        <source>{toggleBookmark} marks the caret's line</source>
+        <target state="new">{toggleBookmark} marks the caret's line</target>
+        <note>The Bookmarks window's words while there are none; {toggleBookmark} is the action Toggle Bookmark with its keys.</note>
+      </trans-unit>
+      <trans-unit id="RemoveBookmark">
+        <source>Remove Bookmark</source>
+        <target state="new">Remove Bookmark</target>
+        <note>A bookmark's menu item in the Bookmarks window.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithFirstClone">
+        <source>Compare with First Clone</source>
+        <target state="new">Compare with First Clone</target>
+        <note>A clone's menu item in the Clones window, comparing it with its group's first.</note>
+      </trans-unit>
+      <trans-unit id="ClonesListedHere">
+        <source>{findClones} lists here the code repeated across the solution</source>
+        <target state="new">{findClones} lists here the code repeated across the solution</target>
+        <note>The Clones window's words before a search; {findClones} is the action Find Code Clones with its keys.</note>
+      </trans-unit>
+      <trans-unit id="NoClones">
+        <source>No code is repeated there</source>
+        <target state="new">No code is repeated there</target>
+        <note>The Clones window's words when a search found no clones.</note>
+      </trans-unit>
+      <trans-unit id="ExactClones">
+        <source>Exact</source>
+        <target state="new">Exact</target>
+        <note>A group of clones in the Clones window whose code is written alike.</note>
+      </trans-unit>
+      <trans-unit id="RenamedClones">
+        <source>Renamed, {alike, number}% alike</source>
+        <target state="new">Renamed, {alike, number}% alike</target>
+        <note>A group of clones in the Clones window alike but for names and literals; {alike} is the share of their tokens written alike, a percentage.</note>
+      </trans-unit>
+      <trans-unit id="ClonesOfLines">
+        <source>{clones, plural, one {# clone} other {# clones}} of {lines, plural, one {# line} other {# lines}}</source>
+        <target state="new">{clones, plural, one {# clone} other {# clones}} of {lines, plural, one {# line} other {# lines}}</target>
+        <note>After a group of clones in the Clones window: how many clones, each of how many lines.</note>
+      </trans-unit>
+      <trans-unit id="CloneSetTip">
+        <source>{kind}: {clones, plural, one {# clone} other {# clones}}, each {statements, plural, one {# statement} other {# statements}} and {tokens, plural, one {# token} other {# tokens}}</source>
+        <target state="new">{kind}: {clones, plural, one {# clone} other {# clones}}, each {statements, plural, one {# statement} other {# statements}} and {tokens, plural, one {# token} other {# tokens}}</target>
+        <note>The tip of a group of clones in the Clones window; {kind} is how alike they are (Exact).</note>
+      </trans-unit>
+      <trans-unit id="FilterCoverage">
+        <source>Filter coverage</source>
+        <target state="new">Filter coverage</target>
+        <note>The name of the Coverage window's search field.</note>
+      </trans-unit>
+      <trans-unit id="NameColumn">
+        <source>Name</source>
+        <target state="new">Name</target>
+        <note>The title of a table's column of names (the Coverage window's, the Modules window's).</note>
+      </trans-unit>
+      <trans-unit id="LinesColumn">
+        <source>Lines</source>
+        <target state="new">Lines</target>
+        <note>The title of the Coverage window's column of the share of lines run.</note>
+      </trans-unit>
+      <trans-unit id="BranchesColumn">
+        <source>Branches</source>
+        <target state="new">Branches</target>
+        <note>The title of the Coverage window's column of the share of branches taken.</note>
+      </trans-unit>
+      <trans-unit id="NoCoverage">
+        <source>No coverage was measured.</source>
+        <target state="new">No coverage was measured.</target>
+        <note>The Coverage window's summary when a run with coverage measured nothing.</note>
+      </trans-unit>
+      <trans-unit id="CoverageRan">
+        <source>{lines}, {branches} run.</source>
+        <target state="new">{lines}, {branches} run.</target>
+        <note>The Coverage window's summary: the lines and the branches the tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4)).</note>
+      </trans-unit>
+      <trans-unit id="NotMeasured">
+        <source>{summary} Not measured: {projects}.</source>
+        <target state="new">{summary} Not measured: {projects}.</target>
+        <note>The Coverage window's summary, then the projects a run with coverage could not measure, apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="CoverageShownHere">
+        <source>{runWithCoverage} shows here which lines and branches the tests ran</source>
+        <target state="new">{runWithCoverage} shows here which lines and branches the tests ran</target>
+        <note>The Coverage window's words before a run; {runWithCoverage} is the action Run All Tests with Coverage with its keys.</note>
+      </trans-unit>
+      <trans-unit id="NoOwnCodeMeasured">
+        <source>The run measured no code of the folder's own</source>
+        <target state="new">The run measured no code of the folder's own</target>
+        <note>The Coverage window's words when a run measured only code not the folder's own.</note>
+      </trans-unit>
+      <trans-unit id="NothingMeasuredFits">
+        <source>Nothing measured fits the filter</source>
+        <target state="new">Nothing measured fits the filter</target>
+        <note>The Coverage window's words when its filter hides every row.</note>
+      </trans-unit>
+      <trans-unit id="CoveredTip">
+        <source>{name}
+{lines}, {branches}</source>
+        <target state="new">{name}
+{lines}, {branches}</target>
+        <note>The tip of a row of the Coverage window: its full name, then its lines and branches run.</note>
+      </trans-unit>
+      <trans-unit id="CoveredAtTip">
+        <source>{name}
+{place}
+{lines}, {branches}</source>
+        <target state="new">{name}
+{place}
+{lines}, {branches}</target>
+        <note>The tip of a row of the Coverage window: its full name, its file and line, then its lines and branches run.</note>
+      </trans-unit>
+      <trans-unit id="LinesShare">
+        <source>{percent} of lines ({run, number} of {lines, number})</source>
+        <target state="new">{percent} of lines ({run, number} of {lines, number})</target>
+        <note>How many lines tests ran: the share as a percentage (82%), then how many of how many.</note>
+      </trans-unit>
+      <trans-unit id="BranchesShare">
+        <source>{percent} of branches ({taken, number} of {branches, number})</source>
+        <target state="new">{percent} of branches ({taken, number} of {branches, number})</target>
+        <note>How many branches tests took: the share as a percentage (75%), then how many of how many.</note>
+      </trans-unit>
+      <trans-unit id="NoBranches">
+        <source>no branches</source>
+        <target state="new">no branches</target>
+        <note>Where code has no branches, in place of the share of branches taken.</note>
+      </trans-unit>
+      <trans-unit id="DeclarationGroup">
+        <source>Declaration</source>
+        <target state="new">Declaration</target>
+        <note>The Find window's group of a symbol's declarations.</note>
+      </trans-unit>
+      <trans-unit id="WriteGroup">
+        <source>Write access</source>
+        <target state="new">Write access</target>
+        <note>The Find window's group of the usages writing to a symbol.</note>
+      </trans-unit>
+      <trans-unit id="ReadGroup">
+        <source>Read access</source>
+        <target state="new">Read access</target>
+        <note>The Find window's group of the usages reading a symbol.</note>
+      </trans-unit>
+      <trans-unit id="InvocationGroup">
+        <source>Invocation</source>
+        <target state="new">Invocation</target>
+        <note>The Find window's group of the usages calling a symbol.</note>
+      </trans-unit>
+      <trans-unit id="ImportGroup">
+        <source>Usage in import</source>
+        <target state="new">Usage in import</target>
+        <note>The Find window's group of the usages importing a symbol (a using directive).</note>
+      </trans-unit>
+      <trans-unit id="UsageGroup">
+        <source>Usage</source>
+        <target state="new">Usage</target>
+        <note>The Find window's group of a symbol's other usages.</note>
+      </trans-unit>
+      <trans-unit id="GeneratedCodeGroup">
+        <source>Generated code</source>
+        <target state="new">Generated code</target>
+        <note>The Find window's group of the usages in generated code, after those in the person's own.</note>
+      </trans-unit>
+      <trans-unit id="UsagesCounted">
+        <source>{count, plural, one {# usage} other {# usages}}</source>
+        <target state="new">{count, plural, one {# usage} other {# usages}}</target>
+        <note>How many usages a group of the Find window has.</note>
+      </trans-unit>
+      <trans-unit id="MatchesCounted">
+        <source>{count, plural, one {# match} other {# matches}}</source>
+        <target state="new">{count, plural, one {# match} other {# matches}}</target>
+        <note>How many matches a group of the Find window has, for a search of text.</note>
+      </trans-unit>
+      <trans-unit id="OnlyYourUsages">
+        <source>Show only usages in your code</source>
+        <target state="new">Show only usages in your code</target>
+        <note>The tip of the Find window's toggle showing the usages in the person's own code alone.</note>
+      </trans-unit>
+      <trans-unit id="OnlyGeneratedUsages">
+        <source>Show only usages in generated code</source>
+        <target state="new">Show only usages in generated code</target>
+        <note>The tip of the Find window's toggle showing the usages in generated code alone.</note>
+      </trans-unit>
+      <trans-unit id="CopyLine">
+        <source>Copy Line</source>
+        <target state="new">Copy Line</target>
+        <note>A usage's menu item in the Find window, copying its line's code.</note>
+      </trans-unit>
+      <trans-unit id="NoUsagesInYourCode">
+        <source>No usages in your code</source>
+        <target state="new">No usages in your code</target>
+        <note>The Find window's words when a search's usages are all in generated code and only the person's own are shown.</note>
+      </trans-unit>
+      <trans-unit id="UsagesListedHere">
+        <source>{findUsages} lists a symbol's usages here</source>
+        <target state="new">{findUsages} lists a symbol's usages here</target>
+        <note>The Find window's words before a search; {findUsages} is the action Find Usages with its keys.</note>
+      </trans-unit>
+      <trans-unit id="FilterMoments">
+        <source>Filter moments</source>
+        <target state="new">Filter moments</target>
+        <note>The name of the Debug window's Timeline tab's search field.</note>
+      </trans-unit>
+      <trans-unit id="NoMomentFits">
+        <source>No recorded moment fits the filter</source>
+        <target state="new">No recorded moment fits the filter</target>
+        <note>The Timeline tab's words when its filter hides every recorded moment.</note>
+      </trans-unit>
+      <trans-unit id="FilterModules">
+        <source>Filter modules</source>
+        <target state="new">Filter modules</target>
+        <note>The name of the Modules window's search field.</note>
+      </trans-unit>
+      <trans-unit id="VersionColumn">
+        <source>Version</source>
+        <target state="new">Version</target>
+        <note>The title of the Modules window's column of each module's version.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsColumn">
+        <source>Symbols</source>
+        <target state="new">Symbols</target>
+        <note>The title of the Modules window's column saying whether a module's symbols are loaded.</note>
+      </trans-unit>
+      <trans-unit id="UserCodeColumn">
+        <source>User code</source>
+        <target state="new">User code</target>
+        <note>The title of the Modules window's column saying whether Just My Code takes a module for the user's own code.</note>
+      </trans-unit>
+      <trans-unit id="PathColumn">
+        <source>Path</source>
+        <target state="new">Path</target>
+        <note>The title of the Modules window's column of each module's file.</note>
+      </trans-unit>
+      <trans-unit id="ModulesShownHere">
+        <source>The modules of a program being debugged show here</source>
+        <target state="new">The modules of a program being debugged show here</target>
+        <note>The Modules window's words while nothing is debugged.</note>
+      </trans-unit>
+      <trans-unit id="NoModuleYet">
+        <source>The program has loaded no module yet</source>
+        <target state="new">The program has loaded no module yet</target>
+        <note>The Modules window's words while the program debugged has loaded none.</note>
+      </trans-unit>
+      <trans-unit id="NoModuleFits">
+        <source>No module fits the filter</source>
+        <target state="new">No module fits the filter</target>
+        <note>The Modules window's words when its filter hides every module.</note>
+      </trans-unit>
+      <trans-unit id="Yes">
+        <source>Yes</source>
+        <target state="new">Yes</target>
+        <note>A table's cell saying yes (the Modules window's User code).</note>
+      </trans-unit>
+      <trans-unit id="No">
+        <source>No</source>
+        <target state="new">No</target>
+        <note>A table's cell saying no (the Modules window's User code).</note>
+      </trans-unit>
+      <trans-unit id="SymbolsLoaded">
+        <source>Loaded</source>
+        <target state="new">Loaded</target>
+        <note>A module's symbols in the Modules window: its own, from a PDB.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsDecompiled">
+        <source>Decompiled</source>
+        <target state="new">Decompiled</target>
+        <note>A module's symbols in the Modules window: made by decompiling it.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsNotLoaded">
+        <source>Not loaded</source>
+        <target state="new">Not loaded</target>
+        <note>A module's symbols in the Modules window: none yet.</note>
+      </trans-unit>
+      <trans-unit id="DynamicModule">
+        <source>{module}: made as the program runs, with no file</source>
+        <target state="new">{module}: made as the program runs, with no file</target>
+        <note>A module's tip in the Modules window when the program made it as it ran.</note>
+      </trans-unit>
+      <trans-unit id="NoSymbolsTip">
+        <source>No symbols: a frame in it shows no source until it is decompiled</source>
+        <target state="new">No symbols: a frame in it shows no source until it is decompiled</target>
+        <note>A module's tip in the Modules window when its symbols are not loaded.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsLoadedTip">
+        <source>Symbols loaded</source>
+        <target state="new">Symbols loaded</target>
+        <note>A module's tip in the Modules window: its symbols are its own.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsDecompiledTip">
+        <source>Symbols decompiled</source>
+        <target state="new">Symbols decompiled</target>
+        <note>A module's tip in the Modules window: its symbols were made by decompiling it.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsFrom">
+        <source>{symbols}, from {file}</source>
+        <target state="new">{symbols}, from {file}</target>
+        <note>A module's tip in the Modules window: its symbols, then the file they came from.</note>
+      </trans-unit>
+      <trans-unit id="SymbolsBy">
+        <source>{symbols}, {source}</source>
+        <target state="new">{symbols}, {source}</target>
+        <note>A module's tip in the Modules window: its symbols, then where they came from as the debugger says it (embedded).</note>
+      </trans-unit>
+      <trans-unit id="UserCodeTip">
+        <source>User code: Just My Code steps into it and stops in it</source>
+        <target state="new">User code: Just My Code steps into it and stops in it</target>
+        <note>A module's tip in the Modules window when it is the user's own code.</note>
+      </trans-unit>
+      <trans-unit id="NotUserCodeTip">
+        <source>Not user code: Just My Code steps over it</source>
+        <target state="new">Not user code: Just My Code steps over it</target>
+        <note>A module's tip in the Modules window when it is not the user's own code.</note>
+      </trans-unit>
+      <trans-unit id="OptimizedTip">
+        <source>Compiled optimized</source>
+        <target state="new">Compiled optimized</target>
+        <note>A module's tip in the Modules window when the runtime compiles it optimized.</note>
+      </trans-unit>
+      <trans-unit id="UnoptimizedTip">
+        <source>Compiled unoptimized, for debugging</source>
+        <target state="new">Compiled unoptimized, for debugging</target>
+        <note>A module's tip in the Modules window when the runtime compiles it for debugging.</note>
+      </trans-unit>
+      <trans-unit id="LoadedAt">
+        <source>Loaded at {address}</source>
+        <target state="new">Loaded at {address}</target>
+        <note>A module's tip in the Modules window: where its image lies in memory.</note>
+      </trans-unit>
+      <trans-unit id="LinesApart">
+        <source>{first}
+{then}</source>
+        <target state="new">{first}
+{then}</target>
+        <note>Lines of a tip, each on a line of its own.</note>
+      </trans-unit>
+      <trans-unit id="NoPausedThreads">
+        <source>No paused threads</source>
+        <target state="new">No paused threads</target>
+        <note>The Debug window's list of threads while none is paused.</note>
+      </trans-unit>
+      <trans-unit id="Threads">
+        <source>Threads</source>
+        <target state="new">Threads</target>
+        <note>The name of the Debug window's list of the paused program's threads, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="EvaluateField">
+        <source>Evaluate expression</source>
+        <target state="new">Evaluate expression</target>
+        <note>The name of the Debug window's field for an expression to evaluate, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="EvaluateWithKey">
+        <source>Evaluate expression ({enter})</source>
+        <target state="new">Evaluate expression ({enter})</target>
+        <note>The Debug window's field for an expression to evaluate, while empty; {enter} is the key that evaluates it.</note>
+      </trans-unit>
+      <trans-unit id="EvaluateOrWatch">
+        <source>Evaluate expression ({enter}) or add a watch ({keys})</source>
+        <target state="new">Evaluate expression ({enter}) or add a watch ({keys})</target>
+        <note>The Debug window's field for an expression, while empty; {enter} is the key that evaluates it, {keys} those that add it as a watch.</note>
+      </trans-unit>
+      <trans-unit id="NotDebugging">
+        <source>Not debugging</source>
+        <target state="new">Not debugging</target>
+        <note>The Debug window's words while nothing is debugged.</note>
+      </trans-unit>
+      <trans-unit id="CopyStack">
+        <source>Copy Stack</source>
+        <target state="new">Copy Stack</target>
+        <note>A menu item of the Debug window's frames or a snapshot, copying every frame a line.</note>
+      </trans-unit>
+      <trans-unit id="DebuggerTab">
+        <source>Debugger</source>
+        <target state="new">Debugger</target>
+        <note>The Debug window's tab of the frames and values.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleTab">
+        <source>Console</source>
+        <target state="new">Console</target>
+        <note>The tab of a debugged or run program's console.</note>
+      </trans-unit>
+      <trans-unit id="MemoryTab">
+        <source>Memory</source>
+        <target state="new">Memory</target>
+        <note>The Debug window's tab of the paused program's memory.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsTab">
+        <source>Snapshots</source>
+        <target state="new">Snapshots</target>
+        <note>The Debug window's tab of the snapshots taken.</note>
+      </trans-unit>
+      <trans-unit id="TimelineTab">
+        <source>Timeline</source>
+        <target state="new">Timeline</target>
+        <note>The Debug window's tab of the calls recorded.</note>
+      </trans-unit>
+      <trans-unit id="ReadAgain">
+        <source>Read Again</source>
+        <target state="new">Read Again</target>
+        <note>The link over the Debug window's values that reads them anew, once every thread ran in an evaluation.</note>
+      </trans-unit>
+      <trans-unit id="AllSnapshots">
+        <source>All Snapshots</source>
+        <target state="new">All Snapshots</target>
+        <note>The link over a snapshot's values in the Debug window back to the list of snapshots.</note>
+      </trans-unit>
+      <trans-unit id="LiveStop">
+        <source>Live Stop</source>
+        <target state="new">Live Stop</target>
+        <note>The link over a recorded moment's values in the Debug window back to where the program is stopped.</note>
+      </trans-unit>
+      <trans-unit id="ShowFramesAndValues">
+        <source>Show Frames and Values</source>
+        <target state="new">Show Frames and Values</target>
+        <note>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotTaken">
+        <source>{time} · {program} · {thread} · held {paused}</source>
+        <target state="new">{time} · {program} · {thread} · held {paused}</target>
+        <note>A snapshot's row in the Debug window, after its point: when it was taken, the program, the thread, and how long the program was held.</note>
+      </trans-unit>
+      <trans-unit id="MomentsKept">
+        <source>{moments, plural, one {# moment} other {# moments}} of the run this stop is in, of {recorded, number} recorded</source>
+        <target state="new">{moments, plural, one {# moment} other {# moments}} of the run this stop is in, of {recorded, number} recorded</target>
+        <note>What a timeline of recorded calls keeps, a clause.</note>
+      </trans-unit>
+      <trans-unit id="MomentsLetGo">
+        <source>{kept}; the oldest {dropped, number} were let go, as a recording keeps {most, number} moments and {size} of values</source>
+        <target state="new">{kept}; the oldest {dropped, number} were let go, as a recording keeps {most, number} moments and {size} of values</target>
+        <note>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps.</note>
+      </trans-unit>
+      <trans-unit id="Timeline">
+        <source>{state, select, on {Recording} other {Not recording now}}: {what}.</source>
+        <target state="new">{state, select, on {Recording} other {Not recording now}}: {what}.</target>
+        <note>What the Debug window's Timeline tab says over its moments: whether calls are recorded now, then what it keeps.</note>
+      </trans-unit>
+      <trans-unit id="TimelineHeld">
+        <source>{state, select, on {Recording} other {Not recording now}}: {what}. Each held the program {held} on average.</source>
+        <target state="new">{state, select, on {Recording} other {Not recording now}}: {what}. Each held the program {held} on average.</target>
+        <note>What the Timeline tab says over its moments: whether calls are recorded now, what it keeps, and how long each held the program.</note>
+      </trans-unit>
+      <trans-unit id="TimelineFiltered">
+        <source>{said} The filter shows {shown, number, integer} of {all, number, integer}.</source>
+        <target state="new">{said} The filter shows {shown, number, integer} of {all, number, integer}.</target>
+        <note>What the Timeline tab says over its moments while its filter has words: what it says of them all, then how many of them the filter shows.</note>
+      </trans-unit>
+      <trans-unit id="AddressPrompt">
+        <source>Enter a hexadecimal address or an address expression</source>
+        <target state="new">Enter a hexadecimal address or an address expression</target>
+        <note>The Memory tab's words before an address is given.</note>
+      </trans-unit>
+      <trans-unit id="AddressPlaceholder">
+        <source>0x… or an address expression</source>
+        <target state="new">0x… or an address expression</target>
+        <note>The Memory tab's address field, while empty.</note>
+      </trans-unit>
+      <trans-unit id="GoToAddress">
+        <source>Go</source>
+        <target state="new">Go</target>
+        <note>The Memory tab's button reading the memory at the address given.</note>
+      </trans-unit>
+      <trans-unit id="FollowAddress">
+        <source>Follow</source>
+        <target state="new">Follow</target>
+        <note>The Memory tab's check box: resolve the address expression again at each stop.</note>
+      </trans-unit>
+      <trans-unit id="PreviousBytes">
+        <source>Previous {count, number} bytes</source>
+        <target state="new">Previous {count, number} bytes</target>
+        <note>The tip of the Memory tab's button showing the bytes before those shown.</note>
+      </trans-unit>
+      <trans-unit id="NextBytes">
+        <source>Next {count, number} bytes</source>
+        <target state="new">Next {count, number} bytes</target>
+        <note>The tip of the Memory tab's button showing the bytes after those shown.</note>
+      </trans-unit>
+      <trans-unit id="MemoryAddress">
+        <source>Memory address</source>
+        <target state="new">Memory address</target>
+        <note>The name of the Memory tab's address field, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="FollowTip">
+        <source>Resolve the address expression again when the program stops</source>
+        <target state="new">Resolve the address expression again when the program stops</target>
+        <note>The tip of the Memory tab's Follow check box.</note>
+      </trans-unit>
+      <trans-unit id="AddressLabel">
+        <source>Address</source>
+        <target state="new">Address</target>
+        <note>The label before the Memory tab's address field.</note>
+      </trans-unit>
+      <trans-unit id="ReadingFrame">
+        <source>Reading the current stack frame…</source>
+        <target state="new">Reading the current stack frame…</target>
+        <note>The Memory tab's words while it reads the frame its address expression is resolved in.</note>
+      </trans-unit>
+      <trans-unit id="ReadingMemory">
+        <source>Reading memory…</source>
+        <target state="new">Reading memory…</target>
+        <note>The Memory tab's words while it reads the program's memory.</note>
+      </trans-unit>
+      <trans-unit id="Resolved">
+        <source>Resolved {address}</source>
+        <target state="new">Resolved {address}</target>
+        <note>Under the Memory tab's bytes: the address the expression resolved to.</note>
+      </trans-unit>
+      <trans-unit id="PartsApart">
+        <source>{first} · {then}</source>
+        <target state="new">{first} · {then}</target>
+        <note>Parts of a line apart by a middle dot (the Memory tab's status).</note>
+      </trans-unit>
+      <trans-unit id="BytesChanged">
+        <source>{count, plural, one {# changed} other {# changed}} since the previous stop</source>
+        <target state="new">{count, plural, one {# changed} other {# changed}} since the previous stop</target>
+        <note>Under the Memory tab's bytes: how many changed since the previous stop.</note>
+      </trans-unit>
+      <trans-unit id="BytesUnreadable">
+        <source>{count, plural, one {# unreadable byte} other {# unreadable bytes}}</source>
+        <target state="new">{count, plural, one {# unreadable byte} other {# unreadable bytes}}</target>
+        <note>Under the Memory tab's bytes: how many could not be read.</note>
+      </trans-unit>
+      <trans-unit id="MemoryBytes">
+        <source>Memory bytes</source>
+        <target state="new">Memory bytes</target>
+        <note>The name of the Memory tab's grid of bytes, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="CopyAddress">
+        <source>Copy Address</source>
+        <target state="new">Copy Address</target>
+        <note>The Memory tab's menu: copies the chosen byte's address.</note>
+      </trans-unit>
+      <trans-unit id="ByteChosen">
+        <source>{address}: {hex}</source>
+        <target state="new">{address}: {hex}</target>
+        <note>What a screen reader hears as a byte is chosen in the Memory tab: its address and its value in hexadecimal.</note>
+      </trans-unit>
+      <trans-unit id="ByteShowing">
+        <source>{address}: {hex}, {character}</source>
+        <target state="new">{address}: {hex}, {character}</target>
+        <note>What a screen reader hears as a byte is chosen in the Memory tab: its address, its value in hexadecimal and the character it shows as.</note>
+      </trans-unit>
+      <trans-unit id="MemoryHeading">
+        <source>Address             Offset  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII</source>
+        <target state="new">Address             Offset  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII</target>
+        <note>The heading over the Memory tab's bytes, in the code's font: the address's column 20 characters wide and the offset's 8, so the hexadecimal digits stand over their bytes; translate Address, Offset and ASCII alone, padded to those widths.</note>
+      </trans-unit>
+      <trans-unit id="LittleEndian">
+        <source>Little endian</source>
+        <target state="new">Little endian</target>
+        <note>The Data Inspector's byte order: the least significant byte first.</note>
+      </trans-unit>
+      <trans-unit id="BigEndian">
+        <source>Big endian</source>
+        <target state="new">Big endian</target>
+        <note>The Data Inspector's byte order: the most significant byte first.</note>
+      </trans-unit>
+      <trans-unit id="ByteOrder">
+        <source>Byte order</source>
+        <target state="new">Byte order</target>
+        <note>The name of the Data Inspector's choice of byte order, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="DataInterpretations">
+        <source>Data interpretations</source>
+        <target state="new">Data interpretations</target>
+        <note>The name of the Data Inspector's list of what the chosen bytes read as, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="DataInspector">
+        <source>Data Inspector</source>
+        <target state="new">Data Inspector</target>
+        <note>The heading of the Memory tab's pane reading the chosen bytes as numbers.</note>
+      </trans-unit>
+      <trans-unit id="PointerOfBits">
+        <source>Pointer ({bits, number}-bit)</source>
+        <target state="new">Pointer ({bits, number}-bit)</target>
+        <note>The Data Inspector's row reading the chosen bytes as a pointer; {bits} is its width (64).</note>
+      </trans-unit>
+      <trans-unit id="TooFewBytes">
+        <source>Not enough readable bytes</source>
+        <target state="new">Not enough readable bytes</target>
+        <note>A Data Inspector row's value when fewer bytes than it reads could be read.</note>
+      </trans-unit>
+      <trans-unit id="LogTab">
+        <source>Log</source>
+        <target state="new">Log</target>
+        <note>The tab of a run's row's log in the Containers and Aspire windows (a container's, a resource's merged with the rest).</note>
+      </trans-unit>
+      <trans-unit id="StatsTab">
+        <source>Stats</source>
+        <target state="new">Stats</target>
+        <note>The tab of a running container's or resource's figures (its processor, memory).</note>
+      </trans-unit>
+      <trans-unit id="FilesTab">
+        <source>Files</source>
+        <target state="new">Files</target>
+        <note>The tab of a container's files.</note>
+      </trans-unit>
+      <trans-unit id="DetailsTab">
+        <source>Details</source>
+        <target state="new">Details</target>
+        <note>The tab of a container's or resource's details.</note>
+      </trans-unit>
+      <trans-unit id="GraphTab">
+        <source>Graph</source>
+        <target state="new">Graph</target>
+        <note>The tab of an AppHost's resources laid out by their waits and references.</note>
+      </trans-unit>
+      <trans-unit id="TelemetryTab">
+        <source>Telemetry</source>
+        <target state="new">Telemetry</target>
+        <note>The tab of a run's structured logs and traces.</note>
+      </trans-unit>
+      <trans-unit id="AppHostLogTab">
+        <source>AppHost Log</source>
+        <target state="new">AppHost Log</target>
+        <note>The tab of an AppHost's own console.</note>
+      </trans-unit>
+      <trans-unit id="PartWaiting">
+        <source>waiting</source>
+        <target state="new">waiting</target>
+        <note>Beside a part's name on its tab in the Run window: it waits to start.</note>
+      </trans-unit>
+      <trans-unit id="PartStarting">
+        <source>starting</source>
+        <target state="new">starting</target>
+        <note>Beside a part's name on its tab in the Run window: it is starting.</note>
+      </trans-unit>
+      <trans-unit id="PartRunning">
+        <source>running</source>
+        <target state="new">running</target>
+        <note>Beside a part's name on its tab in the Run window: it runs.</note>
+      </trans-unit>
+      <trans-unit id="PartEnded">
+        <source>ended</source>
+        <target state="new">ended</target>
+        <note>Beside a part's name on its tab in the Run window: it has ended.</note>
+      </trans-unit>
+      <trans-unit id="PartEndedWith">
+        <source>ended {code}</source>
+        <target state="new">ended {code}</target>
+        <note>Beside a part's name on its tab in the Run window: it has ended with the exit code {code}.</note>
+      </trans-unit>
+      <trans-unit id="Refresh">
+        <source>Refresh</source>
+        <target state="new">Refresh</target>
+        <note>The tip of a tool window's button reading its list again (the Git log's, the stashes', the Commit window's).</note>
+      </trans-unit>
+      <trans-unit id="GitLogTab">
+        <source>Log</source>
+        <target state="new">Log</target>
+        <note>The Git window's tab of the repository's log.</note>
+      </trans-unit>
+      <trans-unit id="CompareBranches">
+        <source>Compare {first} and {second}</source>
+        <target state="new">Compare {first} and {second}</target>
+        <note>The Git window's tab comparing two branches' commits.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithWorkingTree">
+        <source>Compare {name} and Working Tree</source>
+        <target state="new">Compare {name} and Working Tree</target>
+        <note>The Git window's tab of the files that differ between a branch or a stash and the working tree.</note>
+      </trans-unit>
+      <trans-unit id="CommitsMissing">
+        <source>Commits that exist in {branch} but don't exist in {other}</source>
+        <target state="new">Commits that exist in {branch} but don't exist in {other}</target>
+        <note>Over one of the two lists of the Git window's comparison of two branches.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithLocal">
+        <source>Compare with Local</source>
+        <target state="new">Compare with Local</target>
+        <note>A commit's file's menu item in the Git log, comparing it with the file as it is now.</note>
+      </trans-unit>
+      <trans-unit id="CopyRevisionNumber">
+        <source>Copy Revision Number</source>
+        <target state="new">Copy Revision Number</target>
+        <note>A commit's menu item in the Git log, copying its hash.</note>
+      </trans-unit>
+      <trans-unit id="CheckoutRevision">
+        <source>Checkout Revision</source>
+        <target state="new">Checkout Revision</target>
+        <note>A commit's menu item in the Git log, checking it out.</note>
+      </trans-unit>
+      <trans-unit id="CherryPick">
+        <source>Cherry-Pick</source>
+        <target state="new">Cherry-Pick</target>
+        <note>A commit's menu item in the Git log, applying its changes on the current branch.</note>
+      </trans-unit>
+      <trans-unit id="RevertCommit">
+        <source>Revert Commit</source>
+        <target state="new">Revert Commit</target>
+        <note>A commit's menu item in the Git log, making a commit that undoes it.</note>
+      </trans-unit>
+      <trans-unit id="ResetToHere">
+        <source>Reset Current Branch to Here</source>
+        <target state="new">Reset Current Branch to Here</target>
+        <note>A commit's submenu in the Git log, moving the current branch to it.</note>
+      </trans-unit>
+      <trans-unit id="ResetSoft">
+        <source>Soft: the changes since kept staged</source>
+        <target state="new">Soft: the changes since kept staged</target>
+        <note>Reset Current Branch to Here's choice keeping the changes since staged.</note>
+      </trans-unit>
+      <trans-unit id="ResetMixed">
+        <source>Mixed: the changes since kept in the files</source>
+        <target state="new">Mixed: the changes since kept in the files</target>
+        <note>Reset Current Branch to Here's choice keeping the changes since in the files, unstaged.</note>
+      </trans-unit>
+      <trans-unit id="ResetHard">
+        <source>Hard: the changes since dropped…</source>
+        <target state="new">Hard: the changes since dropped…</target>
+        <note>Reset Current Branch to Here's choice dropping the changes since; it asks first.</note>
+      </trans-unit>
+      <trans-unit id="CommitDetails">
+        <source>Commit details</source>
+        <target state="new">Commit details</target>
+        <note>The name of the Git log's pane of the chosen commit's details, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="FilterCommits">
+        <source>Filter commits</source>
+        <target state="new">Filter commits</target>
+        <note>The name of the Git log's search field.</note>
+      </trans-unit>
+      <trans-unit id="FilterCommitsTip">
+        <source>Commits whose message, author or branch holds the words, or whose hash starts with them</source>
+        <target state="new">Commits whose message, author or branch holds the words, or whose hash starts with them</target>
+        <note>The tip of the Git log's search field.</note>
+      </trans-unit>
+      <trans-unit id="ClearBranchFilter">
+        <source>Clear Branch Filter</source>
+        <target state="new">Clear Branch Filter</target>
+        <note>The button on the Git log's chip of the branch it lists alone, listing every branch again.</note>
+      </trans-unit>
+      <trans-unit id="BranchFiltered">
+        <source>Branch: {branch}</source>
+        <target state="new">Branch: {branch}</target>
+        <note>The Git log's chip while it lists one branch's commits alone.</note>
+      </trans-unit>
+      <trans-unit id="ContainsAll">
+        <source>{branch} contains all commits from {other}</source>
+        <target state="new">{branch} contains all commits from {other}</target>
+        <note>One list of the Git window's comparison of two branches, while it has no commit.</note>
+      </trans-unit>
+      <trans-unit id="NoCommitsYet">
+        <source>No commits yet</source>
+        <target state="new">No commits yet</target>
+        <note>The Git log's words over a repository with no commit.</note>
+      </trans-unit>
+      <trans-unit id="NoCommitChangedLines">
+        <source>No commit changed these lines of {file}</source>
+        <target state="new">No commit changed these lines of {file}</target>
+        <note>The history of chosen lines' words while no commit changed them.</note>
+      </trans-unit>
+      <trans-unit id="NoHistoryOf">
+        <source>Git has no history of {file}</source>
+        <target state="new">Git has no history of {file}</target>
+        <note>A file's or folder's history's words while Git has none.</note>
+      </trans-unit>
+      <trans-unit id="TodayAt">
+        <source>Today {time}</source>
+        <target state="new">Today {time}</target>
+        <note>When a commit or stash was made today; {time} is its time.</note>
+      </trans-unit>
+      <trans-unit id="YesterdayAt">
+        <source>Yesterday {time}</source>
+        <target state="new">Yesterday {time}</target>
+        <note>When a commit or stash was made yesterday; {time} is its time.</note>
+      </trans-unit>
+      <trans-unit id="DayAt">
+        <source>{date} {time}</source>
+        <target state="new">{date} {time}</target>
+        <note>When something happened on another day (a commit or stash before yesterday, a container that exited, a health check, a resource that started): its date, then its time.</note>
+      </trans-unit>
+      <trans-unit id="PopStash">
+        <source>Pop</source>
+        <target state="new">Pop</target>
+        <note>The Stashes tab's button putting the chosen stash back into the files and dropping it.</note>
+      </trans-unit>
+      <trans-unit id="ApplyStash">
+        <source>Apply</source>
+        <target state="new">Apply</target>
+        <note>The Stashes tab's button putting the chosen stash back into the files, keeping it.</note>
+      </trans-unit>
+      <trans-unit id="DropStash">
+        <source>Drop…</source>
+        <target state="new">Drop…</target>
+        <note>The Stashes tab's button deleting the chosen stash; it asks first.</note>
+      </trans-unit>
+      <trans-unit id="NothingStashed">
+        <source>Nothing is stashed: Stash Changes… puts your changes away, to be popped back later</source>
+        <target state="new">Nothing is stashed: Stash Changes… puts your changes away, to be popped back later</target>
+        <note>The Stashes tab's words while there is no stash.</note>
+      </trans-unit>
+      <trans-unit id="ChooseStashFirst">
+        <source>Choose a stash first</source>
+        <target state="new">Choose a stash first</target>
+        <note>Why the Stashes tab's buttons are greyed while no stash is chosen.</note>
+      </trans-unit>
+      <trans-unit id="ChooseStash">
+        <source>Choose a stash to see what it holds and what Pop, Apply and Drop do with it.</source>
+        <target state="new">Choose a stash to see what it holds and what Pop, Apply and Drop do with it.</target>
+        <note>The Stashes tab's words while no stash is chosen.</note>
+      </trans-unit>
+      <trans-unit id="PopPutsBack">
+        <source>Pop puts {what} back into your files and drops the stash; Apply puts them back and keeps it.</source>
+        <target state="new">Pop puts {what} back into your files and drops the stash; Apply puts them back and keeps it.</target>
+        <note>What the Stashes tab's buttons do with the chosen stash; {what} is what it holds (the changes to a.cs and b.cs).</note>
+      </trans-unit>
+      <trans-unit id="StashConflicts">
+        <source>Where your files changed the same lines since, git stops for the conflicts and the stash stays.</source>
+        <target state="new">Where your files changed the same lines since, git stops for the conflicts and the stash stays.</target>
+        <note>What Pop and Apply do where the files changed since the stash was made.</note>
+      </trans-unit>
+      <trans-unit id="DropDeletes">
+        <source>Drop deletes it without putting anything back; Undo brings it back while git keeps its commit.</source>
+        <target state="new">Drop deletes it without putting anything back; Undo brings it back while git keeps its commit.</target>
+        <note>What the Stashes tab's Drop does.</note>
+      </trans-unit>
+      <trans-unit id="ItsChanges">
+        <source>its changes</source>
+        <target state="new">its changes</target>
+        <note>What a stash holds, as Pop names it, before its files are read.</note>
+      </trans-unit>
+      <trans-unit id="NothingHeld">
+        <source>nothing</source>
+        <target state="new">nothing</target>
+        <note>What a stash holds, as Pop names it, when it holds no file.</note>
+      </trans-unit>
+      <trans-unit id="ChangesTo">
+        <source>the changes to {files}</source>
+        <target state="new">the changes to {files}</target>
+        <note>What a stash holds, as Pop names it: changes to files it names.</note>
+      </trans-unit>
+      <trans-unit id="NewFiles">
+        <source>{count, plural, one {the new file {files}} other {the new files {files}}}</source>
+        <target state="new">{count, plural, one {the new file {files}} other {the new files {files}}}</target>
+        <note>What a stash holds, as Pop names it: new files it names.</note>
+      </trans-unit>
+      <trans-unit id="ChangesAndNew">
+        <source>{changes} and {news}</source>
+        <target state="new">{changes} and {news}</target>
+        <note>What a stash holds, as Pop names it: the changes to some files and the new files.</note>
+      </trans-unit>
+      <trans-unit id="NamesAndMore">
+        <source>{first}, {second} and {more, plural, one {# more} other {# more}}</source>
+        <target state="new">{first}, {second} and {more, plural, one {# more} other {# more}}</target>
+        <note>Files named, the first two and how many more.</note>
+      </trans-unit>
+      <trans-unit id="StashedOn">
+        <source>on {branch}, {when}</source>
+        <target state="new">on {branch}, {when}</target>
+        <note>After a stash's message: the branch it was made on and when.</note>
+      </trans-unit>
+      <trans-unit id="GetFrom">
+        <source>Get from ''{name}''</source>
+        <target state="new">Get from ''{name}''</target>
+        <note>A file's menu item in the comparison with the working tree, taking the file as the branch or stash has it.</note>
+      </trans-unit>
+      <trans-unit id="NoDifferences">
+        <source>No differences</source>
+        <target state="new">No differences</target>
+        <note>The comparison with the working tree's words while nothing differs.</note>
+      </trans-unit>
+      <trans-unit id="Rollback">
+        <source>Rollback</source>
+        <target state="new">Rollback</target>
+        <note>The tip of the Commit window's button putting the chosen files back as the last commit has them.</note>
+      </trans-unit>
+      <trans-unit id="RollbackEllipsis">
+        <source>Rollback…</source>
+        <target state="new">Rollback…</target>
+        <note>A changed file's menu item in the Commit window: put it back as the last commit has it, once the person agrees.</note>
+      </trans-unit>
+      <trans-unit id="GroupBy">
+        <source>Group By</source>
+        <target state="new">Group By</target>
+        <note>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Tests window's).</note>
+      </trans-unit>
+      <trans-unit id="ByDirectory">
+        <source>Directory</source>
+        <target state="new">Directory</target>
+        <note>An item of the Commit window's Group By menu: the files listed under their folders.</note>
+      </trans-unit>
+      <trans-unit id="CommitMerge">
+        <source>Merge…</source>
+        <target state="new">Merge…</target>
+        <note>A conflicted file's menu item in the Commit window: the merge window on the file.</note>
+      </trans-unit>
+      <trans-unit id="Amend">
+        <source>Amend</source>
+        <target state="new">Amend</target>
+        <note>A check box over the commit message: the commit replaces the last one.</note>
+      </trans-unit>
+      <trans-unit id="SignOff">
+        <source>Sign-off</source>
+        <target state="new">Sign-off</target>
+        <note>A check box over the commit message: git's --signoff, a Signed-off-by line.</note>
+      </trans-unit>
+      <trans-unit id="SignOffTip">
+        <source>Adds a Signed-off-by line with your name and email to the message (git commit --signoff), kept for this folder</source>
+        <target state="new">Adds a Signed-off-by line with your name and email to the message (git commit --signoff), kept for this folder</target>
+        <note>The tip of the Sign-off check box.</note>
+      </trans-unit>
+      <trans-unit id="Sign">
+        <source>Sign</source>
+        <target state="new">Sign</target>
+        <note>A check box over the commit message: the commit is signed, before git's config is read.</note>
+      </trans-unit>
+      <trans-unit id="SignWith">
+        <source>Sign with {key}</source>
+        <target state="new">Sign with {key}</target>
+        <note>The Sign check box's words: {key} is the key git signs with (SSH key own.pub, GPG key 1234ABCD).</note>
+      </trans-unit>
+      <trans-unit id="SignNoKey">
+        <source>Sign: no key is set to sign with</source>
+        <target state="new">Sign: no key is set to sign with</target>
+        <note>The Sign check box's words where git's config signs but names no key.</note>
+      </trans-unit>
+      <trans-unit id="SignNotSetUp">
+        <source>Sign: not set up</source>
+        <target state="new">Sign: not set up</target>
+        <note>The Sign check box's words where git's config sets up no signing.</note>
+      </trans-unit>
+      <trans-unit id="MovesMessage">
+        <source>Message of the moves' commit</source>
+        <target state="new">Message of the moves' commit</target>
+        <note>The placeholder and accessible name of the box holding the message of the commit that takes the moves first.</note>
+      </trans-unit>
+      <trans-unit id="CommitMessage">
+        <source>Commit Message</source>
+        <target state="new">Commit Message</target>
+        <note>The placeholder of the Commit window's message box.</note>
+      </trans-unit>
+      <trans-unit id="CommitMessageName">
+        <source>Commit message</source>
+        <target state="new">Commit message</target>
+        <note>The accessible name of the Commit window's message box.</note>
+      </trans-unit>
+      <trans-unit id="CommitButton">
+        <source>Commit</source>
+        <target state="new">Commit</target>
+        <note>The Commit window's button that makes the commit.</note>
+      </trans-unit>
+      <trans-unit id="ChangesTab">
+        <source>Changes</source>
+        <target state="new">Changes</target>
+        <note>The Commit window's tab listing the changed files.</note>
+      </trans-unit>
+      <trans-unit id="StashesTab">
+        <source>Stashes</source>
+        <target state="new">Stashes</target>
+        <note>The Commit window's tab listing the stashes.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryTab">
+        <source>{repository} · {branch}</source>
+        <target state="new">{repository} · {branch}</target>
+        <note>A repository's tab in the Commit window, where the folder holds several: its name and its branch, no file changed.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryTabCounted">
+        <source>{repository} · {branch} ({count, number, integer})</source>
+        <target state="new">{repository} · {branch} ({count, number, integer})</target>
+        <note>A repository's tab in the Commit window: its name, its branch and how many files changed.</note>
+      </trans-unit>
+      <trans-unit id="NoRepositoryName">
+        <source>?</source>
+        <target state="new">?</target>
+        <note>A repository's tab in the Commit window, in the place of its name, while it has no repository.</note>
+      </trans-unit>
+      <trans-unit id="Detached">
+        <source>detached</source>
+        <target state="new">detached</target>
+        <note>A repository's tab in the Commit window, in the place of its branch, while no branch is checked out.</note>
+      </trans-unit>
+      <trans-unit id="ExcludedFromMerge">
+        <source>Changes Excluded from Merge Commit</source>
+        <target state="new">Changes Excluded from Merge Commit</target>
+        <note>The title of the question asked as a merge's commit leaves changed files out.</note>
+      </trans-unit>
+      <trans-unit id="ExcludeFromMerge">
+        <source>Are you sure you want to exclude these changed files from merge commit?</source>
+        <target state="new">Are you sure you want to exclude these changed files from merge commit?</target>
+        <note>The question asked as a merge's commit leaves changed files out.</note>
+      </trans-unit>
+      <trans-unit id="MovesFirst">
+        <source>Commit the moves first, then the edits</source>
+        <target state="new">Commit the moves first, then the edits</target>
+        <note>The check box offering to commit the chosen files' moves in a commit of their own, before their edits.</note>
+      </trans-unit>
+      <trans-unit id="MoveLost">
+        <source>Committed with its edits, {file} would no longer be seen by Git as {moved}: too much of it changed. Committing the moves first, on their own, keeps its history.</source>
+        <target state="new">Committed with its edits, {file} would no longer be seen by Git as {moved}: too much of it changed. Committing the moves first, on their own, keeps its history.</target>
+        <note>Why the Commit window offers to commit a move first: {file} is the file's name, {moved} where it came from (renamed from a.cs, moved from src/a.cs).</note>
+      </trans-unit>
+      <trans-unit id="MovesLost">
+        <source>Committed with their edits, {count, plural, one {# moved file} other {# moved files}} would no longer be seen by Git as moved: too much of them changed. Committing the moves first, on their own, keeps their history.</source>
+        <target state="new">Committed with their edits, {count, plural, one {# moved file} other {# moved files}} would no longer be seen by Git as moved: too much of them changed. Committing the moves first, on their own, keeps their history.</target>
+        <note>Why the Commit window offers to commit the moves first, where several would be lost.</note>
+      </trans-unit>
+      <trans-unit id="RenamedFrom">
+        <source>renamed from {name}</source>
+        <target state="new">renamed from {name}</target>
+        <note>Where a file a commit would lose the move of came from, in its folder: its old name.</note>
+      </trans-unit>
+      <trans-unit id="MovedFrom">
+        <source>moved from {path}</source>
+        <target state="new">moved from {path}</target>
+        <note>Where a file a commit would lose the move of came from, in another folder: its old path.</note>
+      </trans-unit>
+      <trans-unit id="RollbackWhole">
+        <source>Rollback puts back whole files, and only some changes to {file} are chosen: select the files to roll back</source>
+        <target state="new">Rollback puts back whole files, and only some changes to {file} are chosen: select the files to roll back</target>
+        <note>Why the Commit window's Rollback puts nothing back while some of a file's changes are chosen.</note>
+      </trans-unit>
+      <trans-unit id="NoChanges">
+        <source>No changes</source>
+        <target state="new">No changes</target>
+        <note>The Commit window's words while no file changed.</note>
+      </trans-unit>
+      <trans-unit id="StagedWhole">
+        <source>{count, plural, one {It is staged whole already} other {They are staged whole already}}</source>
+        <target state="new">{count, plural, one {It is staged whole already} other {They are staged whole already}}</target>
+        <note>Why Stage is greyed: git's index holds the files chosen whole.</note>
+      </trans-unit>
+      <trans-unit id="NothingStaged">
+        <source>{count, plural, one {Nothing of it is staged} other {Nothing of them is staged}}</source>
+        <target state="new">{count, plural, one {Nothing of it is staged} other {Nothing of them is staged}}</target>
+        <note>Why Unstage is greyed: git's index holds nothing of the files chosen.</note>
+      </trans-unit>
+      <trans-unit id="StagedGroup">
+        <source>Staged</source>
+        <target state="new">Staged</target>
+        <note>The Commit window's group of the files git's index holds changes of.</note>
+      </trans-unit>
+      <trans-unit id="UnstagedGroup">
+        <source>Unstaged</source>
+        <target state="new">Unstaged</target>
+        <note>The Commit window's group of the files with changes git's index does not hold.</note>
+      </trans-unit>
+      <trans-unit id="ChangesGroup">
+        <source>Changes</source>
+        <target state="new">Changes</target>
+        <note>The Commit window's group of the changed files, while git's index holds nothing staged.</note>
+      </trans-unit>
+      <trans-unit id="UnversionedGroup">
+        <source>Unversioned Files</source>
+        <target state="new">Unversioned Files</target>
+        <note>The Commit window's group of the files Git does not track yet.</note>
+      </trans-unit>
+      <trans-unit id="ConflictsGroup">
+        <source>Merge Conflicts</source>
+        <target state="new">Merge Conflicts</target>
+        <note>The Commit window's group of the files in conflict.</note>
+      </trans-unit>
+      <trans-unit id="Resolve">
+        <source>Resolve</source>
+        <target state="new">Resolve</target>
+        <note>The link beside the Commit window's Merge Conflicts group: the Conflicts dialog.</note>
+      </trans-unit>
+      <trans-unit id="FilesCounted">
+        <source>{count, plural, one {# file} other {# files}}</source>
+        <target state="new">{count, plural, one {# file} other {# files}}</target>
+        <note>How many files a group or folder of the Commit window holds.</note>
+      </trans-unit>
+      <trans-unit id="ChangeTip">
+        <source>{kind}: {path}</source>
+        <target state="new">{kind}: {path}</target>
+        <note>A changed file's tip in the Commit window: how it changed (Modified, Added) and its path.</note>
+      </trans-unit>
+      <trans-unit id="MovedTip">
+        <source>{kind}: {from} -&gt; {path}</source>
+        <target state="new">{kind}: {from} -&gt; {path}</target>
+        <note>A moved file's tip in the Commit window: how it changed, where it came from and its path.</note>
+      </trans-unit>
+      <trans-unit id="UncommittableTip">
+        <source>{kind}: {path}
+{why}</source>
+        <target state="new">{kind}: {path}
+{why}</target>
+        <note>A changed file's tip in the Commit window where it has nothing to commit here: how it changed, its path and why.</note>
+      </trans-unit>
+      <trans-unit id="DeleteFile">
+        <source>Delete…</source>
+        <target state="new">Delete…</target>
+        <note>A changed file's menu item in the Commit window: the file moved to the Trash, once the person agrees.</note>
+      </trans-unit>
+      <trans-unit id="AddRemote">
+        <source>Add Remote…</source>
+        <target state="new">Add Remote…</target>
+        <note>The menu item of the branches panel's Remote group: a remote to add, asked for in a dialog.</note>
+      </trans-unit>
+      <trans-unit id="EditRemote">
+        <source>Edit Remote…</source>
+        <target state="new">Edit Remote…</target>
+        <note>A remote's menu item in the branches panel: its name or URL to change, in a dialog.</note>
+      </trans-unit>
+      <trans-unit id="RemoveRemote">
+        <source>Remove Remote…</source>
+        <target state="new">Remove Remote…</target>
+        <note>A remote's menu item in the branches panel: the remote removed, once the person agrees.</note>
+      </trans-unit>
+      <trans-unit id="FilterBranches">
+        <source>Filter branches and tags</source>
+        <target state="new">Filter branches and tags</target>
+        <note>The accessible name of the branches panel's search.</note>
+      </trans-unit>
+      <trans-unit id="UpdateSelected">
+        <source>Update Selected</source>
+        <target state="new">Update Selected</target>
+        <note>The tip of the branches panel's button bringing the chosen local branch up to the remote branch it tracks.</note>
+      </trans-unit>
+      <trans-unit id="DeleteBranch">
+        <source>Delete</source>
+        <target state="new">Delete</target>
+        <note>The tip of the branches panel's button, and the menu item, deleting the chosen branch or tag.</note>
+      </trans-unit>
+      <trans-unit id="ToggleFavorite">
+        <source>Mark/Unmark As Favorite</source>
+        <target state="new">Mark/Unmark As Favorite</target>
+        <note>The tip of the branches panel's button marking the chosen branch as a favourite, or no longer.</note>
+      </trans-unit>
+      <trans-unit id="NavigateToBranch">
+        <source>Navigate Log to Selected Branch Head</source>
+        <target state="new">Navigate Log to Selected Branch Head</target>
+        <note>The tip of the branches panel's button choosing the chosen branch's last commit in the log.</note>
+      </trans-unit>
+      <trans-unit id="Checkout">
+        <source>Checkout</source>
+        <target state="new">Checkout</target>
+        <note>A branch's or tag's menu item: it checked out.</note>
+      </trans-unit>
+      <trans-unit id="NewBranchFrom">
+        <source>New Branch from ''{branch}''…</source>
+        <target state="new">New Branch from ''{branch}''…</target>
+        <note>A branch's or tag's menu item: a branch made from it, named in a popup.</note>
+      </trans-unit>
+      <trans-unit id="NewTagAt">
+        <source>New Tag at ''{branch}''…</source>
+        <target state="new">New Tag at ''{branch}''…</target>
+        <note>A branch's menu item: a tag made where it is, named in a dialog.</note>
+      </trans-unit>
+      <trans-unit id="NewWorktreeFrom">
+        <source>New Worktree from ''{branch}''…</source>
+        <target state="new">New Worktree from ''{branch}''…</target>
+        <note>A branch's or tag's menu item: a working tree made from it.</note>
+      </trans-unit>
+      <trans-unit id="CheckoutAndRebaseOntoCurrent">
+        <source>Checkout and Rebase onto Current</source>
+        <target state="new">Checkout and Rebase onto Current</target>
+        <note>A local branch's menu item, while no branch is checked out: it checked out and rebased onto the commit checked out.</note>
+      </trans-unit>
+      <trans-unit id="CheckoutAndRebaseOnto">
+        <source>Checkout and Rebase onto ''{current}''</source>
+        <target state="new">Checkout and Rebase onto ''{current}''</target>
+        <note>A local branch's menu item: it checked out and rebased onto {current}, the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithCurrent">
+        <source>Compare with Current</source>
+        <target state="new">Compare with Current</target>
+        <note>A branch's or tag's menu item, while no branch is checked out: its commits beside those checked out.</note>
+      </trans-unit>
+      <trans-unit id="CompareWith">
+        <source>Compare with ''{current}''</source>
+        <target state="new">Compare with ''{current}''</target>
+        <note>A branch's or tag's menu item: its commits beside those of {current}, the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="DiffWithWorkingTree">
+        <source>Show Diff with Working Tree</source>
+        <target state="new">Show Diff with Working Tree</target>
+        <note>A branch's or tag's menu item: its files beside the working tree's.</note>
+      </trans-unit>
+      <trans-unit id="RebaseCurrentOntoSelected">
+        <source>Rebase Current onto Selected</source>
+        <target state="new">Rebase Current onto Selected</target>
+        <note>A branch's menu item, while no branch is checked out: what is checked out rebased onto it.</note>
+      </trans-unit>
+      <trans-unit id="RebaseOnto">
+        <source>Rebase ''{current}'' onto ''{branch}''</source>
+        <target state="new">Rebase ''{current}'' onto ''{branch}''</target>
+        <note>A branch's menu item: {current}, the branch checked out, rebased onto {branch}.</note>
+      </trans-unit>
+      <trans-unit id="MergeIntoCurrent">
+        <source>Merge into Current</source>
+        <target state="new">Merge into Current</target>
+        <note>A branch's or tag's menu item, while no branch is checked out: it merged into what is checked out.</note>
+      </trans-unit>
+      <trans-unit id="MergeInto">
+        <source>Merge ''{branch}'' into ''{current}''</source>
+        <target state="new">Merge ''{branch}'' into ''{current}''</target>
+        <note>A branch's or tag's menu item: {branch} merged into {current}, the branch checked out.</note>
+      </trans-unit>
+      <trans-unit id="UpdateBranch">
+        <source>Update</source>
+        <target state="new">Update</target>
+        <note>A local branch's menu item: it brought up to the remote branch it tracks.</note>
+      </trans-unit>
+      <trans-unit id="RenameBranch">
+        <source>Rename…</source>
+        <target state="new">Rename…</target>
+        <note>A local branch's menu item: it renamed, in a popup.</note>
+      </trans-unit>
+      <trans-unit id="MoveTag">
+        <source>Move Tag…</source>
+        <target state="new">Move Tag…</target>
+        <note>A tag's menu item: it moved to another commit, in a dialog.</note>
+      </trans-unit>
+      <trans-unit id="DeleteOnRemote">
+        <source>Delete on Remote…</source>
+        <target state="new">Delete on Remote…</target>
+        <note>A tag's menu item: it deleted on a remote, once the person agrees.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeShownHere">
+        <source>This window shows {worktree}</source>
+        <target state="new">This window shows {worktree}</target>
+        <note>Why a working tree's Open items are greyed: this window shows it.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeGone">
+        <source>{worktree} cannot be opened: {why}</source>
+        <target state="new">{worktree} cannot be opened: {why}</target>
+        <note>Why a working tree's Open items are greyed: its folder cannot be opened, and why.</note>
+      </trans-unit>
+      <trans-unit id="OpenInNewWindow">
+        <source>Open in New Window</source>
+        <target state="new">Open in New Window</target>
+        <note>A working tree's menu item: it opened in a window of its own.</note>
+      </trans-unit>
+      <trans-unit id="OpenInThisWindow">
+        <source>Open in This Window</source>
+        <target state="new">Open in This Window</target>
+        <note>A working tree's menu item: it opened in this window, in place of the folder open.</note>
+      </trans-unit>
+      <trans-unit id="RemoveWorktree">
+        <source>Remove Worktree…</source>
+        <target state="new">Remove Worktree…</target>
+        <note>A working tree's menu item: it removed, once the person agrees.</note>
+      </trans-unit>
+      <trans-unit id="MainWorktree">
+        <source>{worktree} is the repository's main worktree, which holds the repository itself</source>
+        <target state="new">{worktree} is the repository's main worktree, which holds the repository itself</target>
+        <note>Why the main working tree cannot be removed.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeLocked">
+        <source>{worktree} is locked</source>
+        <target state="new">{worktree} is locked</target>
+        <note>Why a working tree git keeps locked cannot be removed.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeLockedFor">
+        <source>{worktree} is locked: {reason}</source>
+        <target state="new">{worktree} is locked: {reason}</target>
+        <note>Why a working tree git keeps locked cannot be removed, with the reason it was locked for, as written.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeShownRemove">
+        <source>This window shows {worktree}: open another to remove it</source>
+        <target state="new">This window shows {worktree}: open another to remove it</target>
+        <note>Why the working tree this window shows cannot be removed from here.</note>
+      </trans-unit>
+      <trans-unit id="HeadNode">
+        <source>HEAD (Current Branch)</source>
+        <target state="new">HEAD (Current Branch)</target>
+        <note>The branches panel's first row: what is checked out, which filters the log to it.</note>
+      </trans-unit>
+      <trans-unit id="LocalGroup">
+        <source>Local</source>
+        <target state="new">Local</target>
+        <note>The branches panel's group of local branches.</note>
+      </trans-unit>
+      <trans-unit id="RemoteGroup">
+        <source>Remote</source>
+        <target state="new">Remote</target>
+        <note>The branches panel's group of remote branches, by remote.</note>
+      </trans-unit>
+      <trans-unit id="TagsGroup">
+        <source>Tags</source>
+        <target state="new">Tags</target>
+        <note>The branches panel's group of tags.</note>
+      </trans-unit>
+      <trans-unit id="WorktreesGroup">
+        <source>Worktrees</source>
+        <target state="new">Worktrees</target>
+        <note>The branches panel's group of the repository's working trees.</note>
+      </trans-unit>
+      <trans-unit id="DetachedAt">
+        <source>detached at {commit}</source>
+        <target state="new">detached at {commit}</target>
+        <note>What a working tree has checked out, muted after its name, where it is no branch: the commit.</note>
+      </trans-unit>
+      <trans-unit id="NoCommitYet">
+        <source>no commit yet</source>
+        <target state="new">no commit yet</target>
+        <note>What a working tree has checked out, muted after its name, where its repository has no commit.</note>
+      </trans-unit>
+      <trans-unit id="ThisWindow">
+        <source>this window</source>
+        <target state="new">this window</target>
+        <note>Muted after a working tree's name, where this window shows it.</note>
+      </trans-unit>
+      <trans-unit id="Locked">
+        <source>locked</source>
+        <target state="new">locked</target>
+        <note>Muted after a working tree's name, where git keeps it locked.</note>
+      </trans-unit>
+      <trans-unit id="FolderGone">
+        <source>folder gone</source>
+        <target state="new">folder gone</target>
+        <note>Muted after a working tree's name, where its folder is gone.</note>
+      </trans-unit>
+      <trans-unit id="InWorktree">
+        <source>in worktree {worktree}</source>
+        <target state="new">in worktree {worktree}</target>
+        <note>Muted after a local branch's name, where another working tree has it checked out.</note>
+      </trans-unit>
+      <trans-unit id="PassedTests">
+        <source>Passed Tests</source>
+        <target state="new">Passed Tests</target>
+        <note>The Tests window's filter of the tests that passed, named in its tip.</note>
+      </trans-unit>
+      <trans-unit id="FailedTests">
+        <source>Failed Tests</source>
+        <target state="new">Failed Tests</target>
+        <note>The Tests window's filter of the tests that failed, named in its tip.</note>
+      </trans-unit>
+      <trans-unit id="IgnoredTests">
+        <source>Ignored Tests</source>
+        <target state="new">Ignored Tests</target>
+        <note>The Tests window's filter of the tests skipped, named in its tip.</note>
+      </trans-unit>
+      <trans-unit id="TestsNotRun">
+        <source>Tests Not Run</source>
+        <target state="new">Tests Not Run</target>
+        <note>The Tests window's filter of the tests not run, named in its tip.</note>
+      </trans-unit>
+      <trans-unit id="RunningTests">
+        <source>Running Tests</source>
+        <target state="new">Running Tests</target>
+        <note>The Tests window's filter of the tests running, named in its tip.</note>
+      </trans-unit>
+      <trans-unit id="AllTests">
+        <source>All Tests</source>
+        <target state="new">All Tests</target>
+        <note>The Tests window's filter of every test, and the tab of every test beside the sessions' tabs.</note>
+      </trans-unit>
+      <trans-unit id="FilterTip">
+        <source>Filter {tests}
+Hold {key} to select multiple filters</source>
+        <target state="new">Filter {tests}
+Hold {key} to select multiple filters</target>
+        <note>The tip of a Tests window's filter: {tests} the tests it shows (Passed Tests), {key} the key that adds a filter to those chosen (Ctrl, ⌘).</note>
+      </trans-unit>
+      <trans-unit id="RunTestsItem">
+        <source>Run</source>
+        <target state="new">Run</target>
+        <note>A test's menu item: the tests chosen run.</note>
+      </trans-unit>
+      <trans-unit id="DebugTestsItem">
+        <source>Debug</source>
+        <target state="new">Debug</target>
+        <note>A test's menu item: the tests chosen run under the debugger.</note>
+      </trans-unit>
+      <trans-unit id="RunUntilFailure">
+        <source>Run Until Failure</source>
+        <target state="new">Run Until Failure</target>
+        <note>A test's menu item: the tests chosen run again and again until one fails.</note>
+      </trans-unit>
+      <trans-unit id="RunWithCoverage">
+        <source>Run with Coverage</source>
+        <target state="new">Run with Coverage</target>
+        <note>A test's menu item: the tests chosen run, what code they cover recorded.</note>
+      </trans-unit>
+      <trans-unit id="NewTestSession">
+        <source>New Session</source>
+        <target state="new">New Session</target>
+        <note>A test's menu item: a session of the tests chosen, in a tab of its own.</note>
+      </trans-unit>
+      <trans-unit id="AppendToSession">
+        <source>Append to Session</source>
+        <target state="new">Append to Session</target>
+        <note>A test's menu item: the tests chosen added to the session shown.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFromSession">
+        <source>Remove from {session}</source>
+        <target state="new">Remove from {session}</target>
+        <note>A test's menu item: the tests chosen taken out of the session shown, {session} its name.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFromSessionNone">
+        <source>Remove from Session</source>
+        <target state="new">Remove from Session</target>
+        <note>A test's menu item, greyed while no session is shown: the tests chosen taken out of the session shown.</note>
+      </trans-unit>
+      <trans-unit id="FilterTests">
+        <source>Filter tests</source>
+        <target state="new">Filter tests</target>
+        <note>The accessible name of the Tests window's search.</note>
+      </trans-unit>
+      <trans-unit id="StopTests">
+        <source>Stop</source>
+        <target state="new">Stop</target>
+        <note>The tip of the Tests window's button stopping the tests running.</note>
+      </trans-unit>
+      <trans-unit id="RunSelectedTests">
+        <source>Run Selected Tests</source>
+        <target state="new">Run Selected Tests</target>
+        <note>The tip of the Tests window's button running the tests chosen.</note>
+      </trans-unit>
+      <trans-unit id="DebugSelectedTests">
+        <source>Debug Selected Tests</source>
+        <target state="new">Debug Selected Tests</target>
+        <note>The tip of the Tests window's button running the tests chosen under the debugger.</note>
+      </trans-unit>
+      <trans-unit id="RunCurrentSession">
+        <source>Run Current Session</source>
+        <target state="new">Run Current Session</target>
+        <note>The tip of the Tests window's button running the tests of the session shown.</note>
+      </trans-unit>
+      <trans-unit id="CloseTestSession">
+        <source>Close Session</source>
+        <target state="new">Close Session</target>
+        <note>The tip of the close button on a test session's tab.</note>
+      </trans-unit>
+      <trans-unit id="MoreFailed">
+        <source>…and {count, plural, one {# more failed} other {# more failed}}</source>
+        <target state="new">…and {count, plural, one {# more failed} other {# more failed}}</target>
+        <note>The end of a group's failures in the Tests window's details, where it shows only the first: how many more failed.</note>
+      </trans-unit>
+      <trans-unit id="TestTitle">
+        <source>{test}, {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</source>
+        <target state="new">{test}, {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</target>
+        <note>The title of a test's result read as text: the test and its outcome.</note>
+      </trans-unit>
+      <trans-unit id="TestOutcome">
+        <source>{test}: {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</source>
+        <target state="new">{test}: {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</target>
+        <note>The first line of a test's result read as text: the test and its outcome.</note>
+      </trans-unit>
+      <trans-unit id="TestsCounted">
+        <source>{count, plural, one {# test} other {# tests}}</source>
+        <target state="new">{count, plural, one {# test} other {# tests}}</target>
+        <note>How many tests a group or class of the Tests window holds, as the tree shows them.</note>
+      </trans-unit>
+      <trans-unit id="EarlierRun">
+        <source>earlier run, {when}</source>
+        <target state="new">earlier run, {when}</target>
+        <note>After a test's mark, where its result is an earlier session's run: when that run began.</note>
+      </trans-unit>
+      <trans-unit id="EarlierRunChanged">
+        <source>earlier run, {when}; code changed</source>
+        <target state="new">earlier run, {when}; code changed</target>
+        <note>After a test's mark, where its result is an earlier session's run and its code changed since: when that run began.</note>
+      </trans-unit>
+      <trans-unit id="CodeChanged">
+        <source>code changed</source>
+        <target state="new">code changed</target>
+        <note>After a test's mark, where its code changed since its result.</note>
+      </trans-unit>
+      <trans-unit id="SearchPackages">
+        <source>Search packages</source>
+        <target state="new">Search packages</target>
+        <note>The accessible name of the NuGet window's search.</note>
+      </trans-unit>
+      <trans-unit id="FeedsSearched">
+        <source>Feeds searched</source>
+        <target state="new">Feeds searched</target>
+        <note>The accessible name of the NuGet window's choice of the feeds searched.</note>
+      </trans-unit>
+      <trans-unit id="FeedsSearchedTip">
+        <source>The feeds searched</source>
+        <target state="new">The feeds searched</target>
+        <note>The tip of the NuGet window's choice of the feeds searched.</note>
+      </trans-unit>
+      <trans-unit id="Prerelease">
+        <source>Prerelease</source>
+        <target state="new">Prerelease</target>
+        <note>A check box of the NuGet window: prerelease versions searched and listed too.</note>
+      </trans-unit>
+      <trans-unit id="UpdateAll">
+        <source>Update All</source>
+        <target state="new">Update All</target>
+        <note>The NuGet window's Updates tab's button updating every package the filters leave.</note>
+      </trans-unit>
+      <trans-unit id="UpdateSelectedPackages">
+        <source>Update Selected</source>
+        <target state="new">Update Selected</target>
+        <note>The NuGet window's Updates tab's button, and a row's menu item, updating the packages chosen.</note>
+      </trans-unit>
+      <trans-unit id="SortFilterPackages">
+        <source>Sort and Filter Packages</source>
+        <target state="new">Sort and Filter Packages</target>
+        <note>The tip and accessible name of the NuGet window's menu sorting and filtering its packages.</note>
+      </trans-unit>
+      <trans-unit id="PackageOutput">
+        <source>Package changes' output</source>
+        <target state="new">Package changes' output</target>
+        <note>The accessible name of the NuGet window's box of what a package change printed.</note>
+      </trans-unit>
+      <trans-unit id="PackageWorking">
+        <source>Working…</source>
+        <target state="new">Working…</target>
+        <note>The NuGet window's status while a package change runs.</note>
+      </trans-unit>
+      <trans-unit id="PackageDone">
+        <source>Done</source>
+        <target state="new">Done</target>
+        <note>The NuGet window's status once a package change ended well.</note>
+      </trans-unit>
+      <trans-unit id="PackageChangeFailed">
+        <source>The change failed; the log says why</source>
+        <target state="new">The change failed; the log says why</target>
+        <note>The NuGet window's status once a package change failed.</note>
+      </trans-unit>
+      <trans-unit id="PackageChangeFailedLeft">
+        <source>The change failed, {left}; the log says why</source>
+        <target state="new">The change failed, {left}; the log says why</target>
+        <note>The NuGet window's status once a package change failed, with what it left as it was.</note>
+      </trans-unit>
+      <trans-unit id="UpdateAllTip">
+        <source>Update the {count, plural, one {# package} other {# packages}} the filters leave across their projects, including results hidden by search</source>
+        <target state="new">Update the {count, plural, one {# package} other {# packages}} the filters leave across their projects, including results hidden by search</target>
+        <note>The tip of the NuGet window's Update All.</note>
+      </trans-unit>
+      <trans-unit id="UpdateInAllProjects">
+        <source>Update in All Projects</source>
+        <target state="new">Update in All Projects</target>
+        <note>The NuGet window's button, and a row's menu item, moving the chosen package to the chosen version in every project that references it.</note>
+      </trans-unit>
+      <trans-unit id="PackagesTab">
+        <source>Packages</source>
+        <target state="new">Packages</target>
+        <note>The NuGet window's tab of the packages installed or found.</note>
+      </trans-unit>
+      <trans-unit id="UpdatesTab">
+        <source>Updates</source>
+        <target state="new">Updates</target>
+        <note>The NuGet window's tab of the packages with an update.</note>
+      </trans-unit>
+      <trans-unit id="SourcesTab">
+        <source>Sources</source>
+        <target state="new">Sources</target>
+        <note>The NuGet window's tab of the nuget.config files and their feeds.</note>
+      </trans-unit>
+      <trans-unit id="SearchingFeed">
+        <source>Searching {feed}…</source>
+        <target state="new">Searching {feed}…</target>
+        <note>The NuGet window's status while it searches a feed, or All Feeds.</note>
+      </trans-unit>
+      <trans-unit id="FeedNotAnswered">
+        <source>{feed} did not answer: {why}</source>
+        <target state="new">{feed} did not answer: {why}</target>
+        <note>The NuGet window's status where a feed did not answer a search.</note>
+      </trans-unit>
+      <trans-unit id="NoPackagesMatchFilters">
+        <source>No packages match the filters</source>
+        <target state="new">No packages match the filters</target>
+        <note>The NuGet window's words while its filters leave none of the packages listed.</note>
+      </trans-unit>
+      <trans-unit id="CheckingForUpdates">
+        <source>Checking for updates…</source>
+        <target state="new">Checking for updates…</target>
+        <note>The NuGet window's Updates tab's words while it checks the feeds.</note>
+      </trans-unit>
+      <trans-unit id="NoUpdateMatches">
+        <source>No update matches the search</source>
+        <target state="new">No update matches the search</target>
+        <note>The NuGet window's Updates tab's words while the search leaves no update.</note>
+      </trans-unit>
+      <trans-unit id="EveryPackageUpToDate">
+        <source>Every package is up to date</source>
+        <target state="new">Every package is up to date</target>
+        <note>The NuGet window's Updates tab's words while no package has an update.</note>
+      </trans-unit>
+      <trans-unit id="NoPackageMatches">
+        <source>No package on the feeds matches the search</source>
+        <target state="new">No package on the feeds matches the search</target>
+        <note>The NuGet window's words while a search found nothing.</note>
+      </trans-unit>
+      <trans-unit id="NoPackagesInstalled">
+        <source>No packages installed: search the feeds to add one</source>
+        <target state="new">No packages installed: search the feeds to add one</target>
+        <note>The NuGet window's words while no project references a package.</note>
+      </trans-unit>
+      <trans-unit id="InstalledCount">
+        <source>{count, plural, one {# package} other {# packages}} installed</source>
+        <target state="new">{count, plural, one {# package} other {# packages}} installed</target>
+        <note>The NuGet window's status over the installed packages: how many.</note>
+      </trans-unit>
+      <trans-unit id="TransitiveCount">
+        <source>{count, number, integer} transitive</source>
+        <target state="new">{count, number, integer} transitive</target>
+        <note>Part of the NuGet window's status over the installed packages, after a comma: how many are transitive.</note>
+      </trans-unit>
+      <trans-unit id="VulnerableCount">
+        <source>{count, number, integer} vulnerable</source>
+        <target state="new">{count, number, integer} vulnerable</target>
+        <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a known vulnerability.</note>
+      </trans-unit>
+      <trans-unit id="DeprecatedCount">
+        <source>{count, number, integer} deprecated</source>
+        <target state="new">{count, number, integer} deprecated</target>
+        <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a deprecated version.</note>
+      </trans-unit>
+      <trans-unit id="VulnerabilitiesUnknown">
+        <source>vulnerabilities unknown: {feeds} did not answer</source>
+        <target state="new">vulnerabilities unknown: {feeds} did not answer</target>
+        <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are vulnerable.</note>
+      </trans-unit>
+      <trans-unit id="DeprecationsUnknown">
+        <source>deprecations unknown: {feeds} did not answer</source>
+        <target state="new">deprecations unknown: {feeds} did not answer</target>
+        <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</note>
+      </trans-unit>
+      <trans-unit id="UnableToFetch">
+        <source>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</source>
+        <target state="new">Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</target>
+        <note>The NuGet window's status where feeds did not answer a search.</note>
+      </trans-unit>
+      <trans-unit id="UnableToFetchWhy">
+        <source>Unable to fetch packages: {feed} is invalid ({why})</source>
+        <target state="new">Unable to fetch packages: {feed} is invalid ({why})</target>
+        <note>The NuGet window's status where one feed did not answer a search, and why.</note>
+      </trans-unit>
+      <trans-unit id="NothingFound">
+        <source>Nothing found</source>
+        <target state="new">Nothing found</target>
+        <note>The NuGet window's status where a search of every feed found nothing.</note>
+      </trans-unit>
+      <trans-unit id="NothingFoundIn">
+        <source>Nothing found in {feed}</source>
+        <target state="new">Nothing found in {feed}</target>
+        <note>The NuGet window's status where a search of a feed found nothing.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutByMapping">
+        <source>{count, plural, one {# package} other {# packages}} left out by package source mapping</source>
+        <target state="new">{count, plural, one {# package} other {# packages}} left out by package source mapping</target>
+        <note>Part of the NuGet window's status after a search: how many packages found nuget.config's package source mapping leaves out.</note>
+      </trans-unit>
+      <trans-unit id="FeedProblem">
+        <source>{feed}: {why}</source>
+        <target state="new">{feed}: {why}</target>
+        <note>A line of the NuGet window's status's tip: a feed that did not answer, and why.</note>
+      </trans-unit>
+      <trans-unit id="VersionOf">
+        <source>Version of {package}</source>
+        <target state="new">Version of {package}</target>
+        <note>The accessible name of the chosen package's version picker.</note>
+      </trans-unit>
+      <trans-unit id="AuthorsDownloads">
+        <source>{authors}, {count, number, integer} downloads</source>
+        <target state="new">{authors}, {count, number, integer} downloads</target>
+        <note>Under a package's description: its authors and how many times it was downloaded.</note>
+      </trans-unit>
+      <trans-unit id="InFeeds">
+        <source>In {feeds}</source>
+        <target state="new">In {feeds}</target>
+        <note>Under a package's description: the feeds it was found in.</note>
+      </trans-unit>
+      <trans-unit id="AskingFeeds">
+        <source>Asking {feeds} which versions have known vulnerabilities…</source>
+        <target state="new">Asking {feeds} which versions have known vulnerabilities…</target>
+        <note>The NuGet window's words while the feeds that audit are asked which versions are vulnerable.</note>
+      </trans-unit>
+      <trans-unit id="AskingTheFeeds">
+        <source>Asking the feeds which versions have known vulnerabilities…</source>
+        <target state="new">Asking the feeds which versions have known vulnerabilities…</target>
+        <note>The NuGet window's words while the feeds are asked which versions are vulnerable, none named.</note>
+      </trans-unit>
+      <trans-unit id="KnownVulnerabilityIn">
+        <source>Known security vulnerability in {versions}. It could be exploited in certain scenarios. See the advisories below for details.</source>
+        <target state="new">Known security vulnerability in {versions}. It could be exploited in certain scenarios. See the advisories below for details.</target>
+        <note>The word on a package's vulnerable versions.</note>
+      </trans-unit>
+      <trans-unit id="Advisory">
+        <source>Advisory:</source>
+        <target state="new">Advisory:</target>
+        <note>Before an advisory's address in the word on a package's vulnerable versions.</note>
+      </trans-unit>
+      <trans-unit id="AdvisorySeverity">
+        <source>(Severity: {severity})</source>
+        <target state="new">(Severity: {severity})</target>
+        <note>After an advisory's address: how grave the feed says it is (High, Moderate).</note>
+      </trans-unit>
+      <trans-unit id="NoFixOffered">
+        <source>No version without a known vulnerability is offered</source>
+        <target state="new">No version without a known vulnerability is offered</target>
+        <note>The end of the word on vulnerable versions where no version fixes them.</note>
+      </trans-unit>
+      <trans-unit id="FixedIn">
+        <source>Fixed in {version}</source>
+        <target state="new">Fixed in {version}</target>
+        <note>The end of the word on vulnerable versions: the least version that fixes them.</note>
+      </trans-unit>
+      <trans-unit id="VersionsDeprecated">
+        <source>{count, plural, one {{versions} is deprecated: {why}.} other {{versions} are deprecated: {why}.}}</source>
+        <target state="new">{count, plural, one {{versions} is deprecated: {why}.} other {{versions} are deprecated: {why}.}}</target>
+        <note>The word on a package's deprecated versions: which, and why their owner deprecated them.</note>
+      </trans-unit>
+      <trans-unit id="SearchFor">
+        <source>Search for {package}</source>
+        <target state="new">Search for {package}</target>
+        <note>The tip of the package a deprecated one names to use instead: a click searches the feeds for it.</note>
+      </trans-unit>
+      <trans-unit id="UseInstead">
+        <source>Use instead:</source>
+        <target state="new">Use instead:</target>
+        <note>Before the package a deprecated one names to use instead.</note>
+      </trans-unit>
+      <trans-unit id="ProjectsShown">
+        <source>{shown, number, integer} of {all, number, integer}</source>
+        <target state="new">{shown, number, integer} of {all, number, integer}</target>
+        <note>Beside the chosen package's Projects: how many the filters leave of all.</note>
+      </trans-unit>
+      <trans-unit id="InstallReferencesDirectly">
+        <source>Install references {version} directly</source>
+        <target state="new">Install references {version} directly</target>
+        <note>The tip of a project's versions where it gets the package only through others: what Install does.</note>
+      </trans-unit>
+      <trans-unit id="VulnerabilityAt">
+        <source>Known security vulnerability in {version}: {severity} severity ({address})</source>
+        <target state="new">Known security vulnerability in {version}: {severity} severity ({address})</target>
+        <note>The tip of a project's warning: the vulnerable version it references, the gravest advisory's severity and address.</note>
+      </trans-unit>
+      <trans-unit id="VulnerabilityAtFor">
+        <source>Known security vulnerability in {version} for {framework}: {severity} severity ({address})</source>
+        <target state="new">Known security vulnerability in {version} for {framework}: {severity} severity ({address})</target>
+        <note>The tip of a project's warning: the vulnerable version it references for a framework, the gravest advisory's severity and address.</note>
+      </trans-unit>
+      <trans-unit id="VulnerabilityBrought">
+        <source>Known security vulnerability in {version}, brought in by {by}: {severity} severity ({address})</source>
+        <target state="new">Known security vulnerability in {version}, brought in by {by}: {severity} severity ({address})</target>
+        <note>The tip of a project's warning: the vulnerable version others bring in, what brings it, the gravest advisory's severity and address.</note>
+      </trans-unit>
+      <trans-unit id="VulnerabilityBroughtFor">
+        <source>Known security vulnerability in {version} for {framework}, brought in by {by}: {severity} severity ({address})</source>
+        <target state="new">Known security vulnerability in {version} for {framework}, brought in by {by}: {severity} severity ({address})</target>
+        <note>The tip of a project's warning: the vulnerable version others bring in for a framework, what brings it, the gravest advisory's severity and address.</note>
+      </trans-unit>
+      <trans-unit id="FixPackage">
+        <source>Fix</source>
+        <target state="new">Fix</target>
+        <note>A project's button referencing a version of the package that fixes the vulnerable one others bring in.</note>
+      </trans-unit>
+      <trans-unit id="InstallPackage">
+        <source>Install</source>
+        <target state="new">Install</target>
+        <note>A project's button referencing the chosen version of the package.</note>
+      </trans-unit>
+      <trans-unit id="RemovePackage">
+        <source>Remove</source>
+        <target state="new">Remove</target>
+        <note>A project's button removing its reference to the package.</note>
+      </trans-unit>
+      <trans-unit id="UpdatePackage">
+        <source>Update</source>
+        <target state="new">Update</target>
+        <note>A project's button moving its reference up to the chosen version.</note>
+      </trans-unit>
+      <trans-unit id="DowngradePackage">
+        <source>Downgrade</source>
+        <target state="new">Downgrade</target>
+        <note>A project's button moving its reference down to the chosen version.</note>
+      </trans-unit>
+      <trans-unit id="DowngradeFrameworks">
+        <source>Downgrade {frameworks}</source>
+        <target state="new">Downgrade {frameworks}</target>
+        <note>A project's button moving its references for some frameworks down to the chosen version, those named.</note>
+      </trans-unit>
+      <trans-unit id="DowngradeIt">
+        <source>it</source>
+        <target state="new">it</target>
+        <note>In a project's Downgrade, in the place of a framework, where its reference is the project's for every framework.</note>
+      </trans-unit>
+      <trans-unit id="OutsideGiven">
+        <source>{version} is outside {given}, as {project} gives it</source>
+        <target state="new">{version} is outside {given}, as {project} gives it</target>
+        <note>The tip of a project's Update or Downgrade where the version chosen is outside the range the project gives.</note>
+      </trans-unit>
+      <trans-unit id="MovesEveryFramework">
+        <source>Moves every framework to {version}: {moves}</source>
+        <target state="new">Moves every framework to {version}: {moves}</target>
+        <note>The tip of a project's button moving some frameworks up and some down: each framework and the version it moves from.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkFrom">
+        <source>{framework} from {version}</source>
+        <target state="new">{framework} from {version}</target>
+        <note>One framework of a project's move, in the tip of its button.</note>
+      </trans-unit>
+      <trans-unit id="TransitiveTag">
+        <source>transitive</source>
+        <target state="new">transitive</target>
+        <note>A tag after a package or project: it gets the package only through others.</note>
+      </trans-unit>
+      <trans-unit id="DeprecatedTag">
+        <source>deprecated</source>
+        <target state="new">deprecated</target>
+        <note>A tag after a package or project: a version it has is deprecated.</note>
+      </trans-unit>
+      <trans-unit id="HeldBackTag">
+        <source>held back</source>
+        <target state="new">held back</target>
+        <note>A tag after a package: a range a project gives keeps its newer version out.</note>
+      </trans-unit>
+      <trans-unit id="VulnerabilityFixTag">
+        <source>vulnerability fix</source>
+        <target state="new">vulnerability fix</target>
+        <note>A tag after a package in the Updates tab: a reference of its fixes a vulnerable version others bring in.</note>
+      </trans-unit>
+      <trans-unit id="BroughtInBy">
+        <source>Brought in by {by}</source>
+        <target state="new">Brought in by {by}</target>
+        <note>The tip of a package only others bring in: what brings it.</note>
+      </trans-unit>
+      <trans-unit id="VulnerabilityTip">
+        <source>Known security vulnerability: {severity} severity ({address})</source>
+        <target state="new">Known security vulnerability: {severity} severity ({address})</target>
+        <note>The tip of a package's warning: the gravest advisory's severity and address.</note>
+      </trans-unit>
+      <trans-unit id="FixReferences">
+        <source>References {version}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="new">References {version}, in place of the vulnerable {versions} brought in by {by}</target>
+        <note>The tip of a project's Fix: the version it references, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixReferencesFor">
+        <source>References {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="new">References {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</target>
+        <note>The tip of a project's Fix: the version it references for some frameworks, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixReferencesCentral">
+        <source>References its central version, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="new">References its central version, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</target>
+        <note>The tip of a project's Fix under central package management: the version referenced, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixReferencesCentralFor">
+        <source>References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="new">References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</target>
+        <note>The tip of a project's Fix under central package management, for some frameworks: the version referenced, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixLine">
+        <source>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="new">{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</target>
+        <note>A line of a package's vulnerability fix tag's tip: a project, the version it will reference, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="FixLineFor">
+        <source>{project}: references {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="new">{project}: references {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</target>
+        <note>A line of a package's vulnerability fix tag's tip: a project, the version it will reference for some frameworks, in place of what, brought in by what.</note>
+      </trans-unit>
+      <trans-unit id="DeprecationTip">
+        <source>{version} is deprecated: {why}</source>
+        <target state="new">{version} is deprecated: {why}</target>
+        <note>The tip of a deprecated tag: the version and why its owner deprecated it.</note>
+      </trans-unit>
+      <trans-unit id="UseInsteadTip">
+        <source>Use {instead} instead</source>
+        <target state="new">Use {instead} instead</target>
+        <note>A line of a deprecated tag's tip: what its owner names to use in its place.</note>
+      </trans-unit>
+      <trans-unit id="SeverityLow">
+        <source>Low</source>
+        <target state="new">Low</target>
+        <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
+      </trans-unit>
+      <trans-unit id="SeverityModerate">
+        <source>Moderate</source>
+        <target state="new">Moderate</target>
+        <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
+      </trans-unit>
+      <trans-unit id="SeverityHigh">
+        <source>High</source>
+        <target state="new">High</target>
+        <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
+      </trans-unit>
+      <trans-unit id="SeverityCritical">
+        <source>Critical</source>
+        <target state="new">Critical</target>
+        <note>An advisory's severity, as a feed grades it, in the NuGet window.</note>
+      </trans-unit>
+      <trans-unit id="UsedByProject">
+        <source>used by {project}</source>
+        <target state="new">used by {project}</target>
+        <note>What narrows the NuGet window's list, after its count: the packages one project uses.</note>
+      </trans-unit>
+      <trans-unit id="VulnerableNarrowed">
+        <source>vulnerable</source>
+        <target state="new">vulnerable</target>
+        <note>What narrows the NuGet window's list, after its count: the vulnerable packages alone.</note>
+      </trans-unit>
+      <trans-unit id="DeprecatedNarrowed">
+        <source>deprecated</source>
+        <target state="new">deprecated</target>
+        <note>What narrows the NuGet window's list, after its count: the deprecated packages alone.</note>
+      </trans-unit>
+      <trans-unit id="TransitiveNarrowed">
+        <source>transitive</source>
+        <target state="new">transitive</target>
+        <note>What narrows the NuGet window's list, after its count: the transitive packages alone.</note>
+      </trans-unit>
+      <trans-unit id="ReferencedNarrowed">
+        <source>referenced</source>
+        <target state="new">referenced</target>
+        <note>What narrows the NuGet window's Updates list, after its count: the referenced packages alone.</note>
+      </trans-unit>
+      <trans-unit id="RowsShown">
+        <source>{shown, number, integer} of {all, number, integer} shown</source>
+        <target state="new">{shown, number, integer} of {all, number, integer} shown</target>
+        <note>Part of the NuGet window's status: how many packages the filters leave of all.</note>
+      </trans-unit>
+      <trans-unit id="RowsShownBy">
+        <source>{shown, number, integer} of {all, number, integer} shown: {by}</source>
+        <target state="new">{shown, number, integer} of {all, number, integer} shown: {by}</target>
+        <note>Part of the NuGet window's status: how many packages the filters leave of all, and what narrows them.</note>
+      </trans-unit>
+      <trans-unit id="SortBestMatch">
+        <source>Sort by Best Match</source>
+        <target state="new">Sort by Best Match</target>
+        <note>An item of the NuGet window's Sort and Filter menu.</note>
+      </trans-unit>
+      <trans-unit id="SortNameAscending">
+        <source>Sort by Name, A to Z</source>
+        <target state="new">Sort by Name, A to Z</target>
+        <note>An item of the NuGet window's Sort and Filter menus (the packages', the projects').</note>
+      </trans-unit>
+      <trans-unit id="SortNameDescending">
+        <source>Sort by Name, Z to A</source>
+        <target state="new">Sort by Name, Z to A</target>
+        <note>An item of the NuGet window's Sort and Filter menus (the packages', the projects').</note>
+      </trans-unit>
+      <trans-unit id="ReferencedPackages">
+        <source>Referenced Packages</source>
+        <target state="new">Referenced Packages</target>
+        <note>An item of the NuGet window's Sort and Filter menu: the packages projects reference.</note>
+      </trans-unit>
+      <trans-unit id="WithTransitivePackages">
+        <source>Referenced and Transitive Packages</source>
+        <target state="new">Referenced and Transitive Packages</target>
+        <note>An item of the NuGet window's Sort and Filter menu: the packages projects reference and those they bring in.</note>
+      </trans-unit>
+      <trans-unit id="TransitivePackagesOnly">
+        <source>Transitive Packages Only</source>
+        <target state="new">Transitive Packages Only</target>
+        <note>An item of the NuGet window's Sort and Filter menu: the packages only others bring in.</note>
+      </trans-unit>
+      <trans-unit id="VulnerableOnly">
+        <source>Vulnerable Only</source>
+        <target state="new">Vulnerable Only</target>
+        <note>An item of the NuGet window's Sort and Filter menu: the vulnerable packages alone.</note>
+      </trans-unit>
+      <trans-unit id="DeprecatedOnly">
+        <source>Deprecated Only</source>
+        <target state="new">Deprecated Only</target>
+        <note>An item of the NuGet window's Sort and Filter menu: the deprecated packages alone.</note>
+      </trans-unit>
+      <trans-unit id="AllProjects">
+        <source>All Projects</source>
+        <target state="new">All Projects</target>
+        <note>An item of the NuGet window's Sort and Filter menus: every project's packages, or every project listed.</note>
+      </trans-unit>
+      <trans-unit id="UsedBy">
+        <source>Used By</source>
+        <target state="new">Used By</target>
+        <note>A submenu of the NuGet window's Sort and Filter menu: the packages one project uses.</note>
+      </trans-unit>
+      <trans-unit id="ClearFilters">
+        <source>Clear Filters</source>
+        <target state="new">Clear Filters</target>
+        <note>An item of the NuGet window's Sort and Filter menu: the order and the filters as they were at first.</note>
+      </trans-unit>
+      <trans-unit id="FilterProjects">
+        <source>Filter projects</source>
+        <target state="new">Filter projects</target>
+        <note>The accessible name of the search over the chosen package's projects.</note>
+      </trans-unit>
+      <trans-unit id="SortFilterProjects">
+        <source>Sort and Filter Projects</source>
+        <target state="new">Sort and Filter Projects</target>
+        <note>The tip and accessible name of the menu sorting and filtering the chosen package's projects.</note>
+      </trans-unit>
+      <trans-unit id="ProjectsTitle">
+        <source>Projects</source>
+        <target state="new">Projects</target>
+        <note>The title over the chosen package's projects.</note>
+      </trans-unit>
+      <trans-unit id="SortInstalledFirst">
+        <source>Sort Installed First</source>
+        <target state="new">Sort Installed First</target>
+        <note>An item of the projects' Sort and Filter menu.</note>
+      </trans-unit>
+      <trans-unit id="SortNotInstalledFirst">
+        <source>Sort Not Installed First</source>
+        <target state="new">Sort Not Installed First</target>
+        <note>An item of the projects' Sort and Filter menu.</note>
+      </trans-unit>
+      <trans-unit id="SortNewestFirst">
+        <source>Sort by Version, Newest First</source>
+        <target state="new">Sort by Version, Newest First</target>
+        <note>An item of the projects' Sort and Filter menu.</note>
+      </trans-unit>
+      <trans-unit id="InstalledProjects">
+        <source>Installed</source>
+        <target state="new">Installed</target>
+        <note>An item of the projects' Sort and Filter menu: the projects that reference the package.</note>
+      </trans-unit>
+      <trans-unit id="NotInstalledProjects">
+        <source>Not Installed</source>
+        <target state="new">Not Installed</target>
+        <note>An item of the projects' Sort and Filter menu: the projects that don't reference the package.</note>
+      </trans-unit>
+      <trans-unit id="WithAnUpdate">
+        <source>With an Update</source>
+        <target state="new">With an Update</target>
+        <note>An item of the projects' Sort and Filter menu: the projects whose reference the chosen version moves up.</note>
+      </trans-unit>
+      <trans-unit id="VersionInstalled">
+        <source>installed</source>
+        <target state="new">installed</target>
+        <note>A project's version of a package where its reference names none it can read.</note>
+      </trans-unit>
+      <trans-unit id="VersionGivenAs">
+        <source>{version}, given as {given}</source>
+        <target state="new">{version}, given as {given}</target>
+        <note>A line of a project's versions tip: the version and the range the project gives for it.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkVersion">
+        <source>{framework}: {version}</source>
+        <target state="new">{framework}: {version}</target>
+        <note>A line of a project's versions tip where it has several: the framework and what it has.</note>
+      </trans-unit>
+      <trans-unit id="VersionBroughtBy">
+        <source>{version}, brought in by {by}</source>
+        <target state="new">{version}, brought in by {by}</target>
+        <note>A line of a project's versions tip: a version others bring in, and what brings it.</note>
+      </trans-unit>
+      <trans-unit id="FiltersLeaveNoUpdate">
+        <source>The filters leave no update</source>
+        <target state="new">The filters leave no update</target>
+        <note>Why the NuGet window's Update All is greyed: the filters leave none of the updates.</note>
+      </trans-unit>
+      <trans-unit id="NoUpdatesAvailable">
+        <source>No updates available</source>
+        <target state="new">No updates available</target>
+        <note>Why the NuGet window's Update All is greyed: no package has an update.</note>
+      </trans-unit>
+      <trans-unit id="CheckingUpdatesWhy">
+        <source>Checking for updates</source>
+        <target state="new">Checking for updates</target>
+        <note>Why the NuGet window's Update All or Update Selected is greyed: the feeds are still checked.</note>
+      </trans-unit>
+      <trans-unit id="CheckingProgress">
+        <source>Checking for updates… {done, number, integer}/{all, number, integer}</source>
+        <target state="new">Checking for updates… {done, number, integer}/{all, number, integer}</target>
+        <note>The NuGet window's status while it checks for updates: how many packages of all it checked.</note>
+      </trans-unit>
+      <trans-unit id="FeedPackageProblem">
+        <source>{package}: {feed}: {why}</source>
+        <target state="new">{package}: {feed}: {why}</target>
+        <note>A problem of the check for updates: a package, the feed that did not answer for it, and why.</note>
+      </trans-unit>
+      <trans-unit id="InstalledVersionUnknown">
+        <source>{package}: installed version unknown</source>
+        <target state="new">{package}: installed version unknown</target>
+        <note>A problem of the check for updates: a package whose version a project has is not known.</note>
+      </trans-unit>
+      <trans-unit id="NoVersionsFrom">
+        <source>{package}: no versions available from {feed}</source>
+        <target state="new">{package}: no versions available from {feed}</target>
+        <note>A problem of the check for updates: a package no feed offers a version of.</note>
+      </trans-unit>
+      <trans-unit id="PackageProblem">
+        <source>{package}: {why}</source>
+        <target state="new">{package}: {why}</target>
+        <note>A problem of the check for updates: a package and why it was not checked.</note>
+      </trans-unit>
+      <trans-unit id="UnknownVersion">
+        <source>unknown</source>
+        <target state="new">unknown</target>
+        <note>A package's version in the Updates tab where a project's version is not known.</note>
+      </trans-unit>
+      <trans-unit id="NoUpdatesFound">
+        <source>No updates found</source>
+        <target state="new">No updates found</target>
+        <note>The NuGet window's status once its check found no update.</note>
+      </trans-unit>
+      <trans-unit id="UpdatesFound">
+        <source>{count, plural, one {# update} other {# updates}} available</source>
+        <target state="new">{count, plural, one {# update} other {# updates}} available</target>
+        <note>The NuGet window's status once its check is done: how many updates.</note>
+      </trans-unit>
+      <trans-unit id="FixesFound">
+        <source>{count, plural, one {# vulnerable transitive version} other {# vulnerable transitive versions}} to fix</source>
+        <target state="new">{count, plural, one {# vulnerable transitive version} other {# vulnerable transitive versions}} to fix</target>
+        <note>The NuGet window's status once its check is done: how many vulnerable versions others bring in a reference fixes.</note>
+      </trans-unit>
+      <trans-unit id="CheckIncomplete">
+        <source>check incomplete: {problems}</source>
+        <target state="new">check incomplete: {problems}</target>
+        <note>Part of the NuGet window's status, after a semicolon: what the check for updates could not check.</note>
+      </trans-unit>
+      <trans-unit id="OutsideRanges">
+        <source>{version} is outside {ranges}</source>
+        <target state="new">{version} is outside {ranges}</target>
+        <note>Why a package's newest version is held back: the ranges projects give that keep it out.</note>
+      </trans-unit>
+      <trans-unit id="GivenIn">
+        <source>{range} in {project}</source>
+        <target state="new">{range} in {project}</target>
+        <note>A range a project gives a package, named in why its newest version is held back.</note>
+      </trans-unit>
+      <trans-unit id="UpdateNamed">
+        <source>Update {packages}</source>
+        <target state="new">Update {packages}</target>
+        <note>The name of Update Selected's change, as Undo and Local History name it: the packages it updates.</note>
+      </trans-unit>
+      <trans-unit id="UpdatingNamed">
+        <source>Updating {packages}…</source>
+        <target state="new">Updating {packages}…</target>
+        <note>What Update Selected is doing, said while it runs.</note>
+      </trans-unit>
+      <trans-unit id="NuGetPackagesCount">
+        <source>{count, plural, one {# NuGet package} other {# NuGet packages}}</source>
+        <target state="new">{count, plural, one {# NuGet package} other {# NuGet packages}}</target>
+        <note>The packages Update Selected updates, counted where they are many.</note>
+      </trans-unit>
+      <trans-unit id="UpdateSelectedTip">
+        <source>Update {packages} across their projects, as one step of Undo</source>
+        <target state="new">Update {packages} across their projects, as one step of Undo</target>
+        <note>The tip of the NuGet window's Update Selected: the packages it updates.</note>
+      </trans-unit>
+      <trans-unit id="UpdateEverywhereName">
+        <source>Update {package} to {version} in All Projects</source>
+        <target state="new">Update {package} to {version} in All Projects</target>
+        <note>The name of Update in All Projects' change, as Undo and Local History name it.</note>
+      </trans-unit>
+      <trans-unit id="UpdatingEverywhere">
+        <source>Updating {package} to {version} in every project…</source>
+        <target state="new">Updating {package} to {version} in every project…</target>
+        <note>What Update in All Projects is doing, said while it runs.</note>
+      </trans-unit>
+      <trans-unit id="MovesPackageIn">
+        <source>Moves {package} to {version} in {projects}, as one step of Undo</source>
+        <target state="new">Moves {package} to {version} in {projects}, as one step of Undo</target>
+        <note>The tip of the NuGet window's Update in All Projects: the projects it moves.</note>
+      </trans-unit>
+      <trans-unit id="KeptNewer">
+        <source>{count, plural, one {{projects} has it or a newer version} other {{projects} have it or a newer version}}</source>
+        <target state="new">{count, plural, one {{projects} has it or a newer version} other {{projects} have it or a newer version}}</target>
+        <note>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</note>
+      </trans-unit>
+      <trans-unit id="ConfigUnread">
+        <source>NuGet could not read the configuration: {why}</source>
+        <target state="new">NuGet could not read the configuration: {why}</target>
+        <note>The Sources tab's words where NuGet could not read the nuget.config files, and why, as NuGet says it.</note>
+      </trans-unit>
+      <trans-unit id="SummaryTitle">
+        <source>Summary</source>
+        <target state="new">Summary</target>
+        <note>The Sources tab's title over the feeds a restore uses.</note>
+      </trans-unit>
+      <trans-unit id="NoFeedsAtAll">
+        <source>No feeds: a restore finds no packages</source>
+        <target state="new">No feeds: a restore finds no packages</target>
+        <note>The Sources tab's summary where the nuget.config files leave no feed.</note>
+      </trans-unit>
+      <trans-unit id="SourceMapping">
+        <source>Package source mapping:</source>
+        <target state="new">Package source mapping:</target>
+        <note>The Sources tab's summary: over the package patterns each feed is mapped to.</note>
+      </trans-unit>
+      <trans-unit id="MappingLine">
+        <source>    {feed}: {patterns}</source>
+        <target state="new">    {feed}: {patterns}</target>
+        <note>A line of the Sources tab's package source mapping: a feed and its package patterns.</note>
+      </trans-unit>
+      <trans-unit id="MachineWide">
+        <source>A machine-wide file: NuGet reads it and never writes it</source>
+        <target state="new">A machine-wide file: NuGet reads it and never writes it</target>
+        <note>Why a machine-wide nuget.config's feeds are shown but never changed.</note>
+      </trans-unit>
+      <trans-unit id="FileDoesNotRead">
+        <source>The file does not read</source>
+        <target state="new">The file does not read</target>
+        <note>Why Add Feed is greyed: the nuget.config chosen does not read.</note>
+      </trans-unit>
+      <trans-unit id="FileDoesNotReadWhy">
+        <source>The file does not read: {why}</source>
+        <target state="new">The file does not read: {why}</target>
+        <note>The Sources tab's words where the nuget.config chosen does not read, and why, as NuGet says it.</note>
+      </trans-unit>
+      <trans-unit id="AddFeed">
+        <source>Add Feed</source>
+        <target state="new">Add Feed</target>
+        <note>The tip of the Sources tab's button adding a feed to the nuget.config chosen.</note>
+      </trans-unit>
+      <trans-unit id="FeedsTitle">
+        <source>Feeds</source>
+        <target state="new">Feeds</target>
+        <note>The Sources tab's title over the feeds of the nuget.config chosen.</note>
+      </trans-unit>
+      <trans-unit id="NoFeedsInFile">
+        <source>No feeds in this file</source>
+        <target state="new">No feeds in this file</target>
+        <note>The Sources tab's words where the nuget.config chosen names no feed.</note>
+      </trans-unit>
+      <trans-unit id="ClearsHere">
+        <source>&lt;clear /&gt; here: the feeds of the files after this one are not used</source>
+        <target state="new">&lt;clear /&gt; here: the feeds of the files after this one are not used</target>
+        <note>The Sources tab's words where the nuget.config chosen clears the feeds of those read before it.</note>
+      </trans-unit>
+      <trans-unit id="PropertiesTitle">
+        <source>Properties</source>
+        <target state="new">Properties</target>
+        <note>The Sources tab's title over the nuget.config chosen's settings.</note>
+      </trans-unit>
+      <trans-unit id="GlobalPackagesFolder">
+        <source>Global packages folder</source>
+        <target state="new">Global packages folder</target>
+        <note>A setting of a nuget.config: where restored packages are kept.</note>
+      </trans-unit>
+      <trans-unit id="RepositoryPath">
+        <source>Repository path</source>
+        <target state="new">Repository path</target>
+        <note>A setting of a nuget.config: where a packages.config project's packages are kept.</note>
+      </trans-unit>
+      <trans-unit id="NotSet">
+        <source>not set</source>
+        <target state="new">not set</target>
+        <note>A nuget.config setting's value where the file sets none.</note>
+      </trans-unit>
+      <trans-unit id="FeedEnabledBox">
+        <source>Enabled</source>
+        <target state="new">Enabled</target>
+        <note>The tip and accessible name of a feed's check box in the Sources tab: whether a restore uses it.</note>
+      </trans-unit>
+      <trans-unit id="CredentialsFor">
+        <source>Credentials for {user} in this file</source>
+        <target state="new">Credentials for {user} in this file</target>
+        <note>The tip of a feed's lock: the file holds credentials for this user.</note>
+      </trans-unit>
+      <trans-unit id="CredentialsHere">
+        <source>Credentials in this file</source>
+        <target state="new">Credentials in this file</target>
+        <note>The tip of a feed's lock: the file holds credentials for it.</note>
+      </trans-unit>
+      <trans-unit id="EditFeed">
+        <source>Edit</source>
+        <target state="new">Edit</target>
+        <note>The tip of a feed's button changing its name or URL.</note>
+      </trans-unit>
+      <trans-unit id="DeleteFeed">
+        <source>Delete Feed</source>
+        <target state="new">Delete Feed</target>
+        <note>The tip of a feed's button deleting it, and the question's answer that deletes it.</note>
+      </trans-unit>
+      <trans-unit id="FeedNotUsed">
+        <source>Not used: a nuget.config before this one clears packageSources, or names a feed of this name itself</source>
+        <target state="new">Not used: a nuget.config before this one clears packageSources, or names a feed of this name itself</target>
+        <note>The tip of a feed a restore does not use.</note>
+      </trans-unit>
+      <trans-unit id="FeedDisabled">
+        <source>disabled</source>
+        <target state="new">disabled</target>
+        <note>After a feed in the Sources tab's summary: a restore does not use it.</note>
+      </trans-unit>
+      <trans-unit id="FeedFrom">
+        <source>{enabled, select, true {Enabled} other {Disabled}}, from {from}</source>
+        <target state="new">{enabled, select, true {Enabled} other {Disabled}}, from {from}</target>
+        <note>The tip of a feed in the Sources tab's summary: whether a restore uses it, and the file that names it.</note>
+      </trans-unit>
+      <trans-unit id="FeedFromWith">
+        <source>{enabled, select, true {Enabled} other {Disabled}}, from {from}, with credentials of {user}</source>
+        <target state="new">{enabled, select, true {Enabled} other {Disabled}}, from {from}, with credentials of {user}</target>
+        <note>The tip of a feed in the Sources tab's summary: whether a restore uses it, the file that names it, and whose credentials it is given.</note>
+      </trans-unit>
+      <trans-unit id="FeedWithheld">
+        <source>{said}. {withheld}</source>
+        <target state="new">{said}. {withheld}</target>
+        <note>The tip of a feed in the Sources tab's summary, and why credentials found for it are not given it.</note>
+      </trans-unit>
+      <trans-unit id="FromEnvironment">
+        <source>the environment</source>
+        <target state="new">the environment</target>
+        <note>Where a feed in the Sources tab's summary comes from, where no nuget.config names it.</note>
+      </trans-unit>
+      <trans-unit id="DeletingFeed">
+        <source>Deleting Feed</source>
+        <target state="new">Deleting Feed</target>
+        <note>The title of the question asked before a feed is deleted.</note>
+      </trans-unit>
+      <trans-unit id="DeleteFeedQuestion">
+        <source>Are you sure you want to delete feed {feed}?</source>
+        <target state="new">Are you sure you want to delete feed {feed}?</target>
+        <note>The question asked before a feed is deleted.</note>
+      </trans-unit>
+      <trans-unit id="ChangeNotWritten">
+        <source>The change could not be written: {why}</source>
+        <target state="new">The change could not be written: {why}</target>
+        <note>The Sources tab's words where a change to a nuget.config could not be written.</note>
+      </trans-unit>
+      <trans-unit id="PlaceSolution">
+        <source>solution</source>
+        <target state="new">solution</target>
+        <note>Where a nuget.config applies, beside its name in the Sources tab: the solution's.</note>
+      </trans-unit>
+      <trans-unit id="PlaceFolder">
+        <source>folder</source>
+        <target state="new">folder</target>
+        <note>Where a nuget.config applies, beside its name in the Sources tab: a folder's.</note>
+      </trans-unit>
+      <trans-unit id="PlaceUser">
+        <source>user</source>
+        <target state="new">user</target>
+        <note>Where a nuget.config applies, beside its name in the Sources tab: the user's own.</note>
+      </trans-unit>
+      <trans-unit id="PlaceMachine">
+        <source>machine</source>
+        <target state="new">machine</target>
+        <note>Where a nuget.config applies, beside its name in the Sources tab: every user's of the machine.</note>
+      </trans-unit>
+      <trans-unit id="DetailsState">
+        <source>State</source>
+        <target state="new">State</target>
+        <note>A row of a Details tab (a container's, an Aspire resource's): its state, beside its health's tag.</note>
+      </trans-unit>
+      <trans-unit id="DetailsHealth">
+        <source>Health</source>
+        <target state="new">Health</target>
+        <note>A Details tab's heading over a container's health check or an Aspire resource's health reports.</note>
+      </trans-unit>
+      <trans-unit id="DetailsEnvironment">
+        <source>Environment</source>
+        <target state="new">Environment</target>
+        <note>A Details tab's heading over a container's or an Aspire resource's environment variables.</note>
+      </trans-unit>
+      <trans-unit id="DetailsProperties">
+        <source>Properties</source>
+        <target state="new">Properties</target>
+        <note>A Details tab's heading over the properties of what it shows (an Aspire resource's, a syntax item's).</note>
+      </trans-unit>
+      <trans-unit id="SelectSyntaxItem">
+        <source>Select a syntax item to see its details.</source>
+        <target state="new">Select a syntax item to see its details.</target>
+        <note>The Syntax Tree window's details while no syntax item is chosen.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxKindRow">
+        <source>Kind</source>
+        <target state="new">Kind</target>
+        <note>A row of a syntax item's details: its Roslyn SyntaxKind.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxDescription">
+        <source>Description</source>
+        <target state="new">Description</target>
+        <note>A row of a syntax item's details: what it is, in words.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxRoslynType">
+        <source>Roslyn type</source>
+        <target state="new">Roslyn type</target>
+        <note>A row of a syntax item's details: the Roslyn type that holds it.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxSpan">
+        <source>Span</source>
+        <target state="new">Span</target>
+        <note>A row of a syntax item's details: where it stands in the text.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxFullSpan">
+        <source>Full span</source>
+        <target state="new">Full span</target>
+        <note>A row of a syntax item's details: where it stands in the text with its leading and trailing trivia.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxSource">
+        <source>Source</source>
+        <target state="new">Source</target>
+        <note>A row of a syntax item's details: its text.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxProblem">
+        <source>Syntax</source>
+        <target state="new">Syntax</target>
+        <note>A row of a syntax item's details: the parser's diagnostic on it, or that it is missing from the source.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxMissing">
+        <source>Missing from source</source>
+        <target state="new">Missing from source</target>
+        <note>A syntax item's details where the parser made it up: the source lacks it.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxCompilationUnit">
+        <source>The root of a C# source file.</source>
+        <target state="new">The root of a C# source file.</target>
+        <note>What a syntax item of the kind CompilationUnit is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxNamespaceDeclaration">
+        <source>Declares a namespace for the enclosed code.</source>
+        <target state="new">Declares a namespace for the enclosed code.</target>
+        <note>What a syntax item of the kind NamespaceDeclaration or FileScopedNamespaceDeclaration is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxClassDeclaration">
+        <source>Declares a class type.</source>
+        <target state="new">Declares a class type.</target>
+        <note>What a syntax item of the kind ClassDeclaration is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxMethodDeclaration">
+        <source>Declares a method, its parameters, and any body.</source>
+        <target state="new">Declares a method, its parameters, and any body.</target>
+        <note>What a syntax item of the kind MethodDeclaration is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxLocalDeclarationStatement">
+        <source>Declares one or more local variables or constants.</source>
+        <target state="new">Declares one or more local variables or constants.</target>
+        <note>What a syntax item of the kind LocalDeclarationStatement is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxBlock">
+        <source>A group of statements enclosed in braces.</source>
+        <target state="new">A group of statements enclosed in braces.</target>
+        <note>What a syntax item of the kind Block is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxIfStatement">
+        <source>Runs a statement when a condition is true, with an optional else branch.</source>
+        <target state="new">Runs a statement when a condition is true, with an optional else branch.</target>
+        <note>What a syntax item of the kind IfStatement is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxReturnStatement">
+        <source>Exits a function, optionally returning a value.</source>
+        <target state="new">Exits a function, optionally returning a value.</target>
+        <note>What a syntax item of the kind ReturnStatement is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxIdentifierName">
+        <source>Refers to a name written as an identifier.</source>
+        <target state="new">Refers to a name written as an identifier.</target>
+        <note>What a syntax item of the kind IdentifierName is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxInvocationExpression">
+        <source>Invokes a callable expression with an argument list.</source>
+        <target state="new">Invokes a callable expression with an argument list.</target>
+        <note>What a syntax item of the kind InvocationExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxSimpleMemberAccessExpression">
+        <source>Accesses a named member with a dot.</source>
+        <target state="new">Accesses a named member with a dot.</target>
+        <note>What a syntax item of the kind SimpleMemberAccessExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxObjectCreationExpression">
+        <source>Creates a new instance with the new keyword.</source>
+        <target state="new">Creates a new instance with the new keyword.</target>
+        <note>What a syntax item of the kind ObjectCreationExpression or ImplicitObjectCreationExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxParenthesizedExpression">
+        <source>An expression enclosed in parentheses.</source>
+        <target state="new">An expression enclosed in parentheses.</target>
+        <note>What a syntax item of the kind ParenthesizedExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxConditionalExpression">
+        <source>Chooses a value using the conditional ? : operator.</source>
+        <target state="new">Chooses a value using the conditional ? : operator.</target>
+        <note>What a syntax item of the kind ConditionalExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxSimpleAssignmentExpression">
+        <source>Assigns the right operand to the left operand.</source>
+        <target state="new">Assigns the right operand to the left operand.</target>
+        <note>What a syntax item of the kind SimpleAssignmentExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxAddExpression">
+        <source>A binary + expression.</source>
+        <target state="new">A binary + expression.</target>
+        <note>What a syntax item of the kind AddExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxSubtractExpression">
+        <source>A binary - expression.</source>
+        <target state="new">A binary - expression.</target>
+        <note>What a syntax item of the kind SubtractExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxMultiplyExpression">
+        <source>A binary * expression.</source>
+        <target state="new">A binary * expression.</target>
+        <note>What a syntax item of the kind MultiplyExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxDivideExpression">
+        <source>A binary / expression.</source>
+        <target state="new">A binary / expression.</target>
+        <note>What a syntax item of the kind DivideExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxEqualsExpression">
+        <source>An equality comparison using ==.</source>
+        <target state="new">An equality comparison using ==.</target>
+        <note>What a syntax item of the kind EqualsExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxNotEqualsExpression">
+        <source>An inequality comparison using !=.</source>
+        <target state="new">An inequality comparison using !=.</target>
+        <note>What a syntax item of the kind NotEqualsExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxLogicalAndExpression">
+        <source>A conditional AND expression using &amp;&amp;.</source>
+        <target state="new">A conditional AND expression using &amp;&amp;.</target>
+        <note>What a syntax item of the kind LogicalAndExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxLogicalOrExpression">
+        <source>A conditional OR expression using ||.</source>
+        <target state="new">A conditional OR expression using ||.</target>
+        <note>What a syntax item of the kind LogicalOrExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxCoalesceExpression">
+        <source>A null-coalescing expression using ??.</source>
+        <target state="new">A null-coalescing expression using ??.</target>
+        <note>What a syntax item of the kind CoalesceExpression is.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxLambdaExpression">
+        <source>An anonymous function written with =&gt;.</source>
+        <target state="new">An anonymous function written with =&gt;.</target>
+        <note>What a syntax item of the kind SimpleLambdaExpression or ParenthesizedLambdaExpression is.</note>
+      </trans-unit>
+      <trans-unit id="NoClonesIn">
+        <source>No code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</source>
+        <target state="new">No code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</target>
+        <note>What Find Code Clones came to where it found none: what it searched (the solution, a project, a file), how many files it read and how long it took.</note>
+      </trans-unit>
+      <trans-unit id="ClonesIn">
+        <source>{groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</source>
+        <target state="new">{groups, plural, one {# group} other {# groups}} of code clones in {searched} ({files, plural, one {# file} other {# files}} read in {took})</target>
+        <note>What Find Code Clones came to: how many groups of clones, what it searched (the solution, a project, a file), how many files it read and how long it took.</note>
+      </trans-unit>
+      <trans-unit id="ClonesInSolution">
+        <source>the solution</source>
+        <target state="new">the solution</target>
+        <note>What Find Code Clones searched where it searched the whole solution, as its words and the Clones window say it (Finding code clones in the solution…).</note>
+      </trans-unit>
+      <trans-unit id="ClonesInChosen">
+        <source>the {count, number, integer} chosen</source>
+        <target state="new">the {count, number, integer} chosen</target>
+        <note>What Find Code Clones searched where several of the Explorer's rows were chosen (Finding code clones in the 3 chosen…).</note>
+      </trans-unit>
+      <trans-unit id="ClonesOfSelection">
+        <source>the solution for the selection in {file}</source>
+        <target state="new">the solution for the selection in {file}</target>
+        <note>What Find Clones of Selection searched: the solution, for the statements chosen in a file.</note>
+      </trans-unit>
+      <trans-unit id="AllFeeds">
+        <source>All Feeds</source>
+        <target state="new">All Feeds</target>
+        <note>The NuGet window's choice of the feeds searched: every enabled feed at once; and what it searches then (Searching All Feeds…).</note>
+      </trans-unit>
+      <trans-unit id="VersionMovesTo">
+        <source>{version} → {latest}</source>
+        <target state="new">{version} → {latest}</target>
+        <note>A package's line in the Updates tab: the versions the projects have (or unknown), then the version an update moves them to.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

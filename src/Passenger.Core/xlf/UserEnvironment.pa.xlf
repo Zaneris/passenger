@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../UserEnvironment.resx">
+    <body>
+      <trans-unit id="NotText">
+        <source>Your user variable {name} holds no text (it is {kind}), so it is left as it is</source>
+        <target state="new">Your user variable {name} holds no text (it is {kind}), so it is left as it is</target>
+        <note>Why Passenger did not change a Windows user environment variable (adding a folder to Path); {name} the variable, {kind} the registry's kind of value it holds (DWord).</note>
+      </trans-unit>
+      <trans-unit id="NotReadBack">
+        <source>Your user variable {name} did not read back as written</source>
+        <target state="new">Your user variable {name} did not read back as written</target>
+        <note>Why changing a Windows user environment variable failed: it read back otherwise; {name} the variable.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

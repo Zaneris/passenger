@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../ActionGroups.resx">
+    <body>
+      <trans-unit id="Aspire">
+        <source>Aspire</source>
+        <target state="new">Aspire</target>
+        <note>The group Find Action lists actions of Aspire under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Bookmarks">
+        <source>Bookmarks</source>
+        <target state="new">Bookmarks</target>
+        <note>The group Find Action lists actions of Bookmarks under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Build">
+        <source>Build</source>
+        <target state="new">Build</target>
+        <note>The group Find Action lists actions of Build under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Code">
+        <source>Code</source>
+        <target state="new">Code</target>
+        <note>The group Find Action lists actions of Code under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="CompiledCode">
+        <source>Compiled Code</source>
+        <target state="new">Compiled Code</target>
+        <note>The group Find Action lists actions of Compiled Code under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Containers">
+        <source>Containers</source>
+        <target state="new">Containers</target>
+        <note>The group Find Action lists actions of Containers under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Database">
+        <source>DB Deck</source>
+        <target state="new">DB Deck</target>
+        <note>The group Find Action lists DB Deck's actions under, after each title. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board; the same words as the DB Deck window's name.</note>
+      </trans-unit>
+      <trans-unit id="Debug">
+        <source>Debug</source>
+        <target state="new">Debug</target>
+        <note>The group Find Action lists actions of Debug under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Design">
+        <source>Design</source>
+        <target state="new">Design</target>
+        <note>The group Find Action lists actions of Design under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Edit">
+        <source>Edit</source>
+        <target state="new">Edit</target>
+        <note>The group Find Action lists actions of Edit under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Editor">
+        <source>Editor</source>
+        <target state="new">Editor</target>
+        <note>The group Find Action lists actions of Editor under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="EditorTabs">
+        <source>Editor Tabs</source>
+        <target state="new">Editor Tabs</target>
+        <note>The group Find Action lists actions of Editor Tabs under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Endpoints">
+        <source>Endpoints</source>
+        <target state="new">Endpoints</target>
+        <note>The group Find Action lists actions of Endpoints under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Explorer">
+        <source>Explorer</source>
+        <target state="new">Explorer</target>
+        <note>The group Find Action lists actions of Explorer under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Git">
+        <source>Git</source>
+        <target state="new">Git</target>
+        <note>The group Find Action lists actions of Git under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Godot">
+        <source>Godot</source>
+        <target state="new">Godot</target>
+        <note>The group Find Action lists actions of Godot under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Help">
+        <source>Help</source>
+        <target state="new">Help</target>
+        <note>The group Find Action lists actions of Help under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Ide">
+        <source>IDE</source>
+        <target state="new">IDE</target>
+        <note>The group Find Action lists actions of IDE under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="LineSeparators">
+        <source>Line Separators</source>
+        <target state="new">Line Separators</target>
+        <note>The group Find Action lists actions of Line Separators under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistory">
+        <source>Local History</source>
+        <target state="new">Local History</target>
+        <note>The group Find Action lists actions of Local History under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Migrations">
+        <source>Migrations</source>
+        <target state="new">Migrations</target>
+        <note>The group Find Action lists actions of Migrations under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Navigate">
+        <source>Navigate</source>
+        <target state="new">Navigate</target>
+        <note>The group Find Action lists actions of Navigate under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="NuGet">
+        <source>NuGet</source>
+        <target state="new">NuGet</target>
+        <note>The group Find Action lists actions of NuGet under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Requests">
+        <source>Requests</source>
+        <target state="new">Requests</target>
+        <note>The group Find Action lists actions of Requests under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Run">
+        <source>Run</source>
+        <target state="new">Run</target>
+        <note>The group Find Action lists actions of Run under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Services">
+        <source>Services</source>
+        <target state="new">Services</target>
+        <note>The group Find Action lists actions of Services under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="StepLibrary">
+        <source>Step Library</source>
+        <target state="new">Step Library</target>
+        <note>The group Find Action lists actions of Step Library under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Terminal">
+        <source>Terminal</source>
+        <target state="new">Terminal</target>
+        <note>The group Find Action lists actions of Terminal under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="ToolWindows">
+        <source>Tool Windows</source>
+        <target state="new">Tool Windows</target>
+        <note>The group Find Action lists actions of Tool Windows under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="UnitTests">
+        <source>Unit Tests</source>
+        <target state="new">Unit Tests</target>
+        <note>The group Find Action lists actions of Unit Tests under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="View">
+        <source>View</source>
+        <target state="new">View</target>
+        <note>The group Find Action lists actions of View under, after each title.</note>
+      </trans-unit>
+      <trans-unit id="Window">
+        <source>Window</source>
+        <target state="new">Window</target>
+        <note>The group Find Action lists actions of Window under, after each title.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
