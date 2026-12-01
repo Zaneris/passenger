@@ -560,9 +560,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Definition, Title = "Go to definition", ReadOnly = true), Description(
-        "Where the symbol at a position is declared, as Go to Declaration goes (a C# symbol of a package or the framework has " +
-        "no source, and says so). Beyond the language servers': from XAML, the C# or XAML declaring a type, property, event, " +
-        "resource or element, a library's type decompiled, a theme's XAML by Source Link; package.json's dependencies and npm " +
+        "Where the symbol at a position is declared, as Go to Declaration goes: a library's C# symbol in the read-only code the " +
+        "language server writes (its sources, else decompiled), where usages work too. Beyond the language servers': from XAML, " +
+        "the C# or XAML declaring a type, property, event, resource or element, a theme's XAML by Source Link; package.json's dependencies and npm " +
         "run scripts; a compose file's build (Dockerfile, project), names, variables (.env) and env_files; Aspire's AddProject, " +
         "AddCSharpApp and AddDotnetProject and the resource names a service reads; an MSBuild file's properties (where set, the one in force first), item types, " +
         "targets, imports and SDKs.")]
