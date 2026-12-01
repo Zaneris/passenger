@@ -212,7 +212,8 @@ mcp-call folder tool="" arguments="":
 godot-sweep *args:
     @python3 -I tools/godot-sweep.py {{args}}
 
-# Retake the site's pictures, site/images/<scene>-<dark|light>.webp, after just build (macOS): just site-shots [SCENE...]
+# Retake the site's pictures, site/images/<scene>-<dark|light>.webp, after just build (macOS): just site-shots [SCENE...];
+# --language TAG first takes the pages' main pictures in that language into site/images/TAG/
 [unix]
 site-shots *scenes:
     tools/site-shots/shots.sh {{scenes}}

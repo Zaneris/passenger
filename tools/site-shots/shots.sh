@@ -19,6 +19,14 @@ images="$repo/site/images"
 quality=82
 most=150000
 read -r -a extra <<< "${SITE_SHOTS_FLAGS---window-buttons}"
+# --language TAG first: the pages' main pictures (or the scenes named) in that language, into site/images/TAG/.
+language=
+if [[ ${1:-} == --language ]]; then
+    language=${2:?site-shots: --language takes a language tag, as Passenger does}
+    shift 2
+    images="$images/$language"
+    mkdir -p "$images"
+fi
 
 if [[ ! -x "$passenger" ]]; then
     echo "site-shots: $passenger is not there; run just build first" >&2
@@ -33,13 +41,21 @@ all_scenes=(editor debugger git find-in-files profiler xaml project-files web li
 windowed_scenes=(godot-game html-preview)
 # Taken only when named (just first-start-shots): the app's own pictures, never the site's.
 app_scenes=(first-start)
+# The scene of each page's first picture, taken in every language the site is translated into; languages' stays German.
+main_scenes=(debug-ahead step-back xaml agent aspire db-deck godot-values)
 scenes=("$@")
-if [[ ${#scenes[@]} -eq 0 ]]; then
+if [[ ${#scenes[@]} -eq 0 && -n $language ]]; then
+    scenes=("${main_scenes[@]}")
+elif [[ ${#scenes[@]} -eq 0 ]]; then
     scenes=("${all_scenes[@]}")
 fi
 for scene in "${scenes[@]}"; do
     if [[ " ${all_scenes[*]} ${windowed_scenes[*]} ${app_scenes[*]} " != *" $scene "* ]]; then
         echo "site-shots: no scene '$scene'; the scenes are ${all_scenes[*]} ${windowed_scenes[*]} ${app_scenes[*]}" >&2
+        exit 2
+    fi
+    if [[ -n $language && " ${main_scenes[*]} " != *" $scene "* ]]; then
+        echo "site-shots: --language takes the pages' main pictures alone (${main_scenes[*]}), not '$scene'" >&2
         exit 2
     fi
 done
@@ -400,7 +416,7 @@ shot() {
     mkdir -p "$state"
     # The sample's solution, unless the scene names another (solution=…, the services scenes').
     PASSENGER_SETTINGS="$state" "$passenger" "${solution:-$folder/Greenhouse.slnx}" --theme "$theme" --look passenger \
-        --size 1200x750 --scale 2 ${extra[@]+"${extra[@]}"} "$@" --screenshot "$png"
+        --size 1200x750 --scale 2 ${language:+--language "$language"} ${extra[@]+"${extra[@]}"} "$@" --screenshot "$png"
     encode "$png" "$images/$name-$theme.webp"
 }
 

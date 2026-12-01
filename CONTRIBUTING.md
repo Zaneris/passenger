@@ -109,7 +109,9 @@ translation tool reads. The languages besides English were first translated by m
   `tools/site-words/site.<language>.xlf`, a unit for each text of the English pages, and `just site-words` writes
   `site/<language>/` from them, with every page's language switch, `hreflang` alternates and sitemap entries. A text
   changed in English is marked for review, or untranslated where it is new, and `just site-words --check` names each; a
-  page added in English shows in each language's switch as not translated yet until its words are.
+  page added in English shows in each language's switch as not translated yet until its words are. Each page's main
+  picture shows the window in the page's language (`just site-shots --language <language>`, into
+  `site/images/<language>/`); the others are shared.
 
 ## Pull requests
 
