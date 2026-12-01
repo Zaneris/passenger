@@ -150,7 +150,7 @@ public sealed partial class VimTests
     private static VimCase Folding(string[] lines, (int First, int Last)[] folds, int line, int column, string keys) =>
         new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]) { Folds = folds };
 
-    /// <summary>The version of Vim compared with, as tools/vim.sh builds it: 9.2.1382, Vim 9.2 with patches 1 to 1382.</summary>
+    /// <summary>The version of Vim compared with, as tools/vim.sh builds it: 9.2.1400, Vim 9.2 with patches 1 to 1400.</summary>
     private static string Version { get; } = VimScriptVersion().Match(File.ReadAllText(Path.Combine(Debugging.Helpers.Debuggees.Root, "tools", "vim.sh")))
         .Groups[1].Value;
 
