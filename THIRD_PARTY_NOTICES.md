@@ -1489,7 +1489,7 @@ limitations under the License.
 ## SchemaStore's JSON schemas
 
 `src/Passenger.Lsp/WebServers/schemas/` holds JSON schemas of the JSON Schema Store
-(https://github.com/SchemaStore/schemastore, `src/schemas/json/` at commit 5decc3eb), modified as listed below (each
+(https://github.com/SchemaStore/schemastore, `src/schemas/json/` at commit 57b2de4b), modified as listed below (each
 changed file saying so in its top-level `$comment`), carried
 under `web/schemas/`: those the JSON language server checks and completes package.json, tsconfig.json, jsconfig.json,
 appsettings.json, launchSettings.json and global.json by (`package.json`, `tsconfig.json`, `jsconfig.json`,
@@ -1521,7 +1521,7 @@ Passenger's changes, each where a schema refused what the tool it describes take
 - `package.json`: an export or import condition is any name but one starting with a dot or an array index, where it took
   no digit or dot.
 - `stylelintrc.json`: a rule that takes a number takes it first in its array form, where the number had to be one of an
-  enum holding only `{}`; an override's `files` is one glob or a list of them, where it had to be a list.
+  enum holding only `{}`.
 - `tsconfig.json`, `jsconfig.json`: a compiler option's named value is taken in any case, as TypeScript reads it (`jsx`,
   `moduleResolution`, `newLine`, `moduleDetection`, `importsNotUsedAsValues`, `fallbackPolling`, `watchDirectory`,
   `watchFile`), each enum beside a pattern of its values that ignores case.
@@ -1530,7 +1530,7 @@ Passenger's changes, each where a schema refused what the tool it describes take
 ## The Compose specification's schema
 
 `src/Passenger.Lsp/WebServers/schemas/compose-spec.json` is the Compose specification's JSON schema
-(https://github.com/compose-spec/compose-spec, `schema/compose-spec.json` at commit 3a4a6995), modified as below (the
+(https://github.com/compose-spec/compose-spec, `schema/compose-spec.json` at commit 6b3a2a93), modified as below (the
 file saying so in its top-level `$comment`),
 carried under `web/schemas/`: the YAML language server checks and completes compose files (`compose.yaml`,
 `docker-compose.yml` and their variants) by it, under the Apache License 2.0 given under TextMate grammars above, with

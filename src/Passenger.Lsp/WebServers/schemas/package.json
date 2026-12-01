@@ -205,7 +205,7 @@
       "type": "array",
       "description": "Used to allow fallbacks in case this environment doesn't support the preceding entries.",
       "items": {
-        "$ref": "#/definitions/packageExportsEntry"
+        "$ref": "#/definitions/packageExportsEntryOrFallback"
       }
     },
     "packageExportsEntryOrFallback": {
@@ -276,7 +276,7 @@
       "type": "array",
       "description": "Used to allow fallbacks in case this environment doesn't support the preceding entries.",
       "items": {
-        "$ref": "#/definitions/packageImportsEntry"
+        "$ref": "#/definitions/packageImportsEntryOrFallback"
       }
     },
     "packageImportsEntryOrFallback": {
@@ -476,6 +476,7 @@
         },
         {
           "type": "object",
+          "minProperties": 1,
           "properties": {
             ".": {
               "$ref": "#/definitions/packageExportsEntryOrFallback",
