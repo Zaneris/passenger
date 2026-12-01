@@ -78,8 +78,7 @@ public partial class ManagedDebugger
         return KeepInFrameAsync(thread, frame, range, MomentKind.Passed, said, came, async rows =>
         {
             ThreadId threadId = new(thread.Id);
-            ICorDebugValue? hoisted = await AddArguments(module, frame.Function, rows, threadId, new FrameStackDepth(0));
-            await AddLocalVariables(module, frame.Function, rows, threadId, new FrameStackDepth(0), hoisted);
+            await AddFrameVariables(module, frame.Function, rows, threadId, new FrameStackDepth(0));
         });
     }
 

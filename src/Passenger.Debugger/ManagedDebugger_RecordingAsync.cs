@@ -197,8 +197,7 @@ public partial class ManagedDebugger
             // The state machine's fields hold the parameters, beside the locals it hoists, which are not yet set.
             List<VariableInfo> held = [];
             ThreadId threadId = new(thread.Id);
-            ICorDebugValue? hoisted = await AddArguments(module, frame.Function, held, threadId, new FrameStackDepth(0));
-            await AddLocalVariables(module, frame.Function, held, threadId, new FrameStackDepth(0), hoisted);
+            await AddFrameVariables(module, frame.Function, held, threadId, new FrameStackDepth(0));
             rows.AddRange(held.Where(row => row.Name == "this" || point.Method.Parameters.Contains(row.Name)));
         });
         IReadOnlyList<VariableInfo> top = capture.Values[topReference];

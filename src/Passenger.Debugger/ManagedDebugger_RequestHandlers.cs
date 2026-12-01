@@ -1036,8 +1036,7 @@ public partial class ManagedDebugger
                 ModuleInfo module = GetModuleInfoForModule(corDebugFunction.Module);
                 await AddReturnedValues(result, variablesReference.ThreadId, variablesReference.FrameStackDepth);
                 await AddCurrentException(result, variablesReference.ThreadId, variablesReference.FrameStackDepth);
-                ICorDebugValue? classContainingHoistedLocalsValue = await AddArguments(module, corDebugFunction, result, variablesReference.ThreadId, variablesReference.FrameStackDepth);
-                await AddLocalVariables(module, corDebugFunction, result, variablesReference.ThreadId, variablesReference.FrameStackDepth, classContainingHoistedLocalsValue);
+                await AddFrameVariables(module, corDebugFunction, result, variablesReference.ThreadId, variablesReference.FrameStackDepth);
             }
             else if (variablesReference.ReferenceKind is StoredReferenceKind.SyntheticAsyncScope)
             {

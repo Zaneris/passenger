@@ -18,6 +18,13 @@ namespace Passenger.Debugger;
 
 public partial class ManagedDebugger
 {
+    /// <summary>A frame's rows: its arguments, then its locals, those its state machine or closure hoists among them.</summary>
+    private async Task AddFrameVariables(ModuleInfo module, ICorDebugFunction function, List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth)
+    {
+        ICorDebugValue? hoisted = await AddArguments(module, function, result, threadId, stackDepth);
+        await AddLocalVariables(module, function, result, threadId, stackDepth, hoisted);
+    }
+
     private async Task AddLocalVariables(ModuleInfo module, ICorDebugFunction corDebugFunction, List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth, ICorDebugValue? classContainingHoistedLocalsValue)
     {
         if (classContainingHoistedLocalsValue is not null)
