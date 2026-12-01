@@ -59,7 +59,7 @@ public partial class MainWindow
         {
             Remember(new CopiedText(now, WholeLines: false));
         }
-        ChoicePopup popup = new(TitleOf(AppActions.PasteFromHistory), WindowWords.SearchCopied, [.. copied.Select(Chosen)], Refusals.NothingCopied);
+        ChoicePopup popup = new(TitleOf(AppActions.PasteFromHistory), WindowWords.SearchCopied, [.. copied.Select(c => Choice.OfLines(c.Text, c))], Refusals.NothingCopied);
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is CopiedText text)
@@ -68,12 +68,6 @@ public partial class MainWindow
             }
         });
         return popup;
-
-        static Choice Chosen(CopiedText text)
-        {
-            string[] lines = text.Text.TrimEnd('\r', '\n').Split('\n');
-            return new Choice(lines[0].Trim(), lines.Length > 1 ? $"+{Plural.Of(lines.Length - 1, "line")}" : string.Empty, text);
-        }
     }
 
     /// <summary>Copy Reference: the symbol at the caret named whole where C# names one there, else the file's path and the

@@ -3229,6 +3229,11 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
         <target state="translated" state-qualifier="leveraged-mt">Nessun confronto ha lo stato attivo della tastiera</target>
         <note>Why an action on a diff is greyed: no diff has the keys.</note>
       </trans-unit>
+      <trans-unit id="MoreLines">
+        <source>+{count, plural, one {# line} other {# lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">+{count, plural, one {# riga} many {# di righe} other {# righe}}</target>
+        <note>Beside a choice of Commit Message History or Paste from History, which shows its text's first line: how many lines the text has after it.</note>
+      </trans-unit>
       <trans-unit id="CommitMessageHistory">
         <source>Commit Message History</source>
         <target state="translated" state-qualifier="leveraged-mt">Cronologia dei messaggi di commit</target>

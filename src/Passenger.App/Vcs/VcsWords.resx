@@ -2584,6 +2584,10 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>No diff has the keys</value>
     <comment>Why an action on a diff is greyed: no diff has the keys.</comment>
   </data>
+  <data name="MoreLines" xml:space="preserve">
+    <value>+{count, plural, one {# line} other {# lines}}</value>
+    <comment>Beside a choice of Commit Message History or Paste from History, which shows its text's first line: how many lines the text has after it.</comment>
+  </data>
   <data name="CommitMessageHistory" xml:space="preserve">
     <value>Commit Message History</value>
     <comment>The title of Commit Message History's list.</comment>
