@@ -584,7 +584,7 @@
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
-        <target state="new">The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor di Unity su {project} è in modalità Play tramite i messaggi del pacchetto Visual Studio Editor, che non eseguono un singolo fotogramma: installare il pacchetto Unity di Passenger nel progetto (Strumenti) per far avanzare la sua modalità Play un fotogramma alla volta</target>
         <note>Why Next Frame is greyed while the Unity Editor Passenger played is reached only through the Visual Studio Editor package, which pauses and resumes but cannot step a frame; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityEditorIsPersons">
@@ -2639,37 +2639,37 @@
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
         <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="new">The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor di Unity aperto su {project} non è collegato a questa finestra, quindi non può compilare il player, e Unity non consente a un secondo editor di aprire il progetto: installare il pacchetto Unity di Passenger nel progetto (Strumenti) o chiudere l’editor</target>
         <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
-        <target state="new">Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il pacchetto Unity di Passenger compila il player di {project}, e il progetto non lo contiene: installarlo (Strumenti, Installa il pacchetto Unity di Passenger…)</target>
         <note>Why a Unity player configuration did not start with no editor open: the project lacks Passenger's package, whose code Unity runs to build the player; Tools is Passenger's menu, the rest its action's title. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPlayerUndebuggable">
         <source>{configuration} built a player on {backend}, which no .NET debugger reaches: choose CoreCLR as its Scripting Backend (Project Settings, Player), or Run it</source>
-        <target state="new">{configuration} built a player on {backend}, which no .NET debugger reaches: choose CoreCLR as its Scripting Backend (Project Settings, Player), or Run it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} ha compilato un player su {backend}, che nessun debugger .NET raggiunge: scegliere CoreCLR come suo Scripting Backend (Project Settings, Player) o eseguirlo senza debugger</target>
         <note>Why Debug of a Unity player configuration did not launch: {configuration} the configuration's name, {backend} the scripting backend Unity built it with (IL2CPP); Scripting Backend, Project Settings and Player are Unity's own words.</note>
       </trans-unit>
       <trans-unit id="RunWindowHasProgram">
         <source>A program Passenger started has the Run window: stop it first</source>
-        <target state="new">A program Passenger started has the Run window: stop it first</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un programma avviato da Passenger occupa la finestra Esecuzione: arrestarlo prima</target>
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
         <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="new">No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun editor di Unity su {project} è collegato a questa finestra tramite il pacchetto di Passenger, e il file di log dell’editor non c’è: installare il pacchetto Unity di Passenger nel progetto (Strumenti)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
         <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="new">{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</target>
+        <target state="translated" state-qualifier="leveraged-mt">I test di {project} vengono eseguiti nell’editor di Unity aperto sul progetto, e nessuno è collegato a questa finestra: aprire il progetto in Unity con il pacchetto Unity di Passenger installato (Strumenti)</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">
         <source>The Unity Editor on {project} runs tests for Passenger already: wait for them to end</source>
-        <target state="new">The Unity Editor on {project} runs tests for Passenger already: wait for them to end</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor di Unity su {project} sta già eseguendo test per Passenger: attendere che finiscano</target>
         <note>Why a run of a Unity project's tests did not start: {project} the Unity project's name.</note>
       </trans-unit>
     </body>

@@ -379,7 +379,7 @@
       </trans-unit>
       <trans-unit id="NoGameRunning">
         <source>No game is running: Run or Debug a Godot game, or play the Unity Editor linked here, to pause its loop</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਕੋਈ Godot ਗੇਮ ਨਹੀਂ ਚੱਲ ਰਹੀ: ਇਸ ਦਾ ਲੂਪ ਰੋਕਣ ਲਈ ਕੋਈ ਗੇਮ ਰਨ ਜਾਂ ਡੀਬੱਗ ਕਰੋ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਗੇਮ ਨਹੀਂ ਚੱਲ ਰਹੀ: ਉਸ ਦਾ ਲੂਪ ਰੋਕਣ ਲਈ ਕੋਈ Godot ਗੇਮ ਰਨ ਜਾਂ ਡੀਬੱਗ ਕਰੋ, ਜਾਂ ਇੱਥੇ ਲਿੰਕ Unity ਐਡੀਟਰ ਵਿੱਚ ਪਲੇ ਕਰੋ</target>
         <note>The Live Visual Tree window: why Pause Game Loop is greyed.</note>
       </trans-unit>
       <trans-unit id="PausingLoop">

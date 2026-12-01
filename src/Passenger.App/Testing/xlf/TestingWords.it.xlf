@@ -831,7 +831,7 @@
       </trans-unit>
       <trans-unit id="UnityTestsUnrun">
         <source>Unity's tests run in the Unity Editor, which no window here links to</source>
-        <target state="new">Unity's tests run in the Unity Editor, which no window here links to</target>
+        <target state="translated" state-qualifier="leveraged-mt">I test di Unity vengono eseguiti nell’editor di Unity, a cui nessuna finestra qui è collegata</target>
         <note>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</note>
       </trans-unit>
     </body>

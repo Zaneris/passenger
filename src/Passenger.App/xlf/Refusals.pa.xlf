@@ -584,7 +584,7 @@
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
-        <target state="new">The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ Unity ਐਡੀਟਰ Visual Studio Editor ਪੈਕੇਜ ਦੇ ਸੁਨੇਹਿਆਂ ਰਾਹੀਂ ਪਲੇ ਕਰਦਾ ਹੈ, ਜੋ ਇੱਕ ਵੀ ਇਕੱਲਾ ਫਰੇਮ ਨਹੀਂ ਚਲਾਉਂਦੇ: ਉਸ ਦੇ Play ਮੋਡ ਨੂੰ ਫਰੇਮ-ਦਰ-ਫਰੇਮ ਅੱਗੇ ਵਧਾਉਣ ਲਈ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ)</target>
         <note>Why Next Frame is greyed while the Unity Editor Passenger played is reached only through the Visual Studio Editor package, which pauses and resumes but cannot step a frame; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityEditorIsPersons">
@@ -2639,37 +2639,37 @@
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
         <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="new">The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਖੁੱਲ੍ਹਾ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਉਹ ਪਲੇਅਰ ਬਿਲਡ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਅਤੇ Unity ਕਿਸੇ ਦੂਜੇ ਐਡੀਟਰ ਨੂੰ ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹਣ ਨਹੀਂ ਦਿੰਦਾ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਐਡੀਟਰ ਬੰਦ ਕਰੋ</target>
         <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
-        <target state="new">Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦਾ Unity ਪੈਕੇਜ {project} ਦਾ ਪਲੇਅਰ ਬਿਲਡ ਕਰਦਾ ਹੈ, ਅਤੇ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਉਹ ਨਹੀਂ ਹੈ: ਇਸ ਨੂੰ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ, Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ…)</target>
         <note>Why a Unity player configuration did not start with no editor open: the project lacks Passenger's package, whose code Unity runs to build the player; Tools is Passenger's menu, the rest its action's title. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPlayerUndebuggable">
         <source>{configuration} built a player on {backend}, which no .NET debugger reaches: choose CoreCLR as its Scripting Backend (Project Settings, Player), or Run it</source>
-        <target state="new">{configuration} built a player on {backend}, which no .NET debugger reaches: choose CoreCLR as its Scripting Backend (Project Settings, Player), or Run it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} ਨੇ {backend} 'ਤੇ ਪਲੇਅਰ ਬਿਲਡ ਕੀਤਾ, ਜਿਸ ਤੱਕ ਕੋਈ .NET ਡੀਬੱਗਰ ਨਹੀਂ ਪਹੁੰਚਦਾ: ਉਸ ਦੇ Scripting Backend ਵਜੋਂ CoreCLR ਚੁਣੋ (Project Settings, Player), ਜਾਂ ਉਸ ਨੂੰ ਡੀਬੱਗ ਕੀਤੇ ਬਿਨਾਂ ਰਨ ਕਰੋ</target>
         <note>Why Debug of a Unity player configuration did not launch: {configuration} the configuration's name, {backend} the scripting backend Unity built it with (IL2CPP); Scripting Backend, Project Settings and Player are Unity's own words.</note>
       </trans-unit>
       <trans-unit id="RunWindowHasProgram">
         <source>A program Passenger started has the Run window: stop it first</source>
-        <target state="new">A program Passenger started has the Run window: stop it first</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਵੱਲੋਂ ਸ਼ੁਰੂ ਕੀਤਾ ਇੱਕ ਪ੍ਰੋਗਰਾਮ ਰਨ ਵਿੰਡੋ ਵਿੱਚ ਚੱਲ ਰਿਹਾ ਹੈ: ਪਹਿਲਾਂ ਉਸ ਨੂੰ ਰੋਕੋ</target>
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
         <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="new">No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਕੋਈ Unity ਐਡੀਟਰ Passenger ਦੇ ਪੈਕੇਜ ਰਾਹੀਂ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੀ ਲੌਗ ਫ਼ਾਈਲ ਉੱਥੇ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
         <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="new">{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ ਟੈਸਟ ਉਸ 'ਤੇ ਖੁੱਲ੍ਹੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਅਤੇ ਕੋਈ ਵੀ ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਨੂੰ Unity ਵਿੱਚ Passenger ਦੇ Unity ਪੈਕੇਜ ਨਾਲ ਖੋਲ੍ਹੋ (ਟੂਲ)</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">
         <source>The Unity Editor on {project} runs tests for Passenger already: wait for them to end</source>
-        <target state="new">The Unity Editor on {project} runs tests for Passenger already: wait for them to end</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ Unity ਐਡੀਟਰ ਪਹਿਲਾਂ ਹੀ Passenger ਲਈ ਟੈਸਟ ਚਲਾ ਰਿਹਾ ਹੈ: ਉਨ੍ਹਾਂ ਦੇ ਖਤਮ ਹੋਣ ਤੱਕ ਉਡੀਕ ਕਰੋ</target>
         <note>Why a run of a Unity project's tests did not start: {project} the Unity project's name.</note>
       </trans-unit>
     </body>

@@ -364,32 +364,32 @@
       </trans-unit>
       <trans-unit id="BuildingUnityPlayer">
         <source>Building {project}'s player</source>
-        <target state="new">Building {project}'s player</target>
+        <target state="translated" state-qualifier="leveraged-mt">正在生成 {project} 的 Player</target>
         <note>What a start of a Unity project's player configuration does first, as its work, the status bar and the Build window say it: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="BuildingUnityPlayerInBatch">
         <source>No Unity Editor has {project} open: Unity {version} builds its player in batch mode</source>
-        <target state="new">No Unity Editor has {project} open: Unity {version} builds its player in batch mode</target>
+        <target state="translated" state-qualifier="leveraged-mt">没有 Unity 编辑器打开 {project}：Unity {version} 以批处理模式生成其 Player</target>
         <note>The Build window's line as Passenger starts the project's version of Unity with no window to build its player: {project} the Unity project's name, {version} the editor's version (7000.0.0a22).</note>
       </trans-unit>
       <trans-unit id="UnityPlayerBuilt">
         <source>Built {project}'s player: {program}</source>
-        <target state="new">Built {project}'s player: {program}</target>
+        <target state="translated" state-qualifier="leveraged-mt">已生成 {project} 的 Player：{program}</target>
         <note>The Build window's last line once Unity built the project's player: {project} the Unity project's name, {program} the path of the player's program.</note>
       </trans-unit>
       <trans-unit id="UnityPlayerUnbuilt">
         <source>Unity did not build {project}'s player: {why}</source>
-        <target state="new">Unity did not build {project}'s player: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity 未生成 {project} 的 Player：{why}</target>
         <note>Why a start of a Unity project's player did not start: {project} the Unity project's name, {why} the reason (Unity's first error, say).</note>
       </trans-unit>
       <trans-unit id="UnityPlayerUnnamed">
         <source>Passenger's package named no program it built</source>
-        <target state="new">Passenger's package named no program it built</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的包未指明其生成的任何程序</target>
         <note>Why a Unity player was not run where the editor's package answered its build naming no program; package is Passenger's Unity package.</note>
       </trans-unit>
       <trans-unit id="UnityBatchEnded">
         <source>Unity ended with exit code {code, number} before saying it built the player: its words are in the Build window above</source>
-        <target state="new">Unity ended with exit code {code, number} before saying it built the player: its words are in the Build window above</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity 在说明已生成 Player 之前以退出代码 {code, number} 结束：其输出位于上方的“生成”窗口中</target>
         <note>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</note>
       </trans-unit>
     </body>

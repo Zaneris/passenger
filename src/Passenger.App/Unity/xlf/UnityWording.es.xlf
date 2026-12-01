@@ -154,12 +154,12 @@
       </trans-unit>
       <trans-unit id="PackageWritten">
         <source>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, the editor links to this window, whichever External Script Editor it has; choose Passenger as that (Preferences, External Tools) for its scripts to open here</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">El paquete de Passenger está {updated, select, true {actualizado} other {instalado}} en {folder}: cuando el editor de Unity lo compile, elija Passenger como su External Script Editor (Preferences, External Tools), y el editor se vincula a esta ventana</target>
+        <target state="translated" state-qualifier="leveraged-mt">El paquete de Passenger está {updated, select, true {actualizado} other {instalado}} en {folder}: cuando el editor de Unity lo compile, el editor se vincula a esta ventana, sea cual sea su External Script Editor; elija Passenger como tal (Preferences, External Tools) para que sus scripts se abran aquí</target>
         <note>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</note>
       </trans-unit>
       <trans-unit id="PackageDoes">
         <source>With Passenger's package in {project}, the Unity Editor links to this window: Play, Pause and Stop here drive it, the Live Visual Tree shows its Play mode, its console shows in the Run window, it builds the project's player for Run and Debug here, and it runs the project's tests for the Tests window; with Passenger as its External Script Editor, it also opens its scripts here at their line. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Con el paquete de Passenger en {project}, el editor de Unity abre sus scripts en esta ventana en su línea, Reproducir, Pausar y Detener aquí controlan el editor, y su consola aparece en la ventana Ejecución. Sus proyectos siguen siendo los que escribe el paquete Visual Studio Editor. Con Passenger cerrado, el editor de Unity funciona como siempre.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Con el paquete de Passenger en {project}, el editor de Unity se vincula a esta ventana: Reproducir, Pausar y Detener lo controlan desde aquí, el árbol visual dinámico muestra su modo Play, su consola aparece en la ventana Ejecución, compila el player del proyecto para Ejecutar y Depurar aquí, y ejecuta las pruebas del proyecto para la ventana Pruebas unitarias; con Passenger como su External Script Editor, también abre sus scripts aquí en su línea. Sus proyectos siguen siendo los que escribe el paquete Visual Studio Editor. Con Passenger cerrado, el editor de Unity funciona como siempre.</target>
         <note>What Passenger's Unity package gives, said before it is written: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="ConsoleFollows">
@@ -169,92 +169,92 @@
       </trans-unit>
       <trans-unit id="SwitchingToDebugCode">
         <source>The Unity Editor on {project} compiles its code for release: switching it to Debug, which compiles the code again</source>
-        <target state="new">The Unity Editor on {project} compiles its code for release: switching it to Debug, which compiles the code again</target>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} compila su código para Release: se está cambiando a Debug, lo que vuelve a compilar el código</target>
         <note>What Debug in Unity Editor does first where Unity compiled the project's code for release, as its work and the status bar say it: {project} the Unity project's name; Debug and release are Unity's code optimization modes.</note>
       </trans-unit>
       <trans-unit id="NotRelinked">
         <source>The Unity Editor on {project} did not link to this window again after compiling its code for debugging: look at its console for compile errors</source>
-        <target state="new">The Unity Editor on {project} did not link to this window again after compiling its code for debugging: look at its console for compile errors</target>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} no volvió a vincularse a esta ventana después de compilar su código para la depuración: busque errores de compilación en su consola</target>
         <note>Why Debug in Unity Editor stopped after switching the editor to Debug code optimization: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="ConsoleShown">
         <source>The Unity Editor on {project}: its console follows</source>
-        <target state="new">The Unity Editor on {project}: its console follows</target>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project}: a continuación, su consola</target>
         <note>The Run window's first line, and what Show Unity Editor Console came to, as the editor's console messages follow: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="LogFollows">
         <source>No Unity Editor on {project} is linked to this window through Passenger's package: the editor's log {log} follows</source>
-        <target state="new">No Unity Editor on {project} is linked to this window through Passenger's package: the editor's log {log} follows</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún editor de Unity en {project} está vinculado a esta ventana mediante el paquete de Passenger: a continuación, el registro del editor, {log}</target>
         <note>The Run window's first line, and what Show Unity Editor Console came to, where the editor's log file is followed: {project} the Unity project's name, {log} the log file's path.</note>
       </trans-unit>
       <trans-unit id="SceneMisread">
         <source>{app}'s scenes could not be read: {why}</source>
-        <target state="new">{app}'s scenes could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudieron leer las escenas de {app}: {why}</target>
         <note>Why the Live Visual Tree or an agent could not read the scenes a Unity Editor plays: {app} the Unity Editor configuration's name, {why} what was wrong with the package's answer, in English.</note>
       </trans-unit>
       <trans-unit id="SceneHasNoProperties">
         <source>A scene has no properties: choose one of its GameObjects</source>
-        <target state="new">A scene has no properties: choose one of its GameObjects</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una escena no tiene propiedades: elija uno de sus GameObjects</target>
         <note>The Live Visual Tree's details, or an agent's app_details, of a scene of a Unity Editor's Play mode rather than one of its GameObjects.</note>
       </trans-unit>
       <trans-unit id="NoProjectScript">
         <source>A GameObject with no script of the project's</source>
-        <target state="new">A GameObject with no script of the project's</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un GameObject sin ningún script del proyecto</target>
         <note>The Live Visual Tree's details of a GameObject in a Unity Editor's Play mode with no script of the project's.</note>
       </trans-unit>
       <trans-unit id="Reloading">
         <source>Saving the edits and asking the Unity Editor on {project} to compile and load its code again</source>
-        <target state="new">Saving the edits and asking the Unity Editor on {project} to compile and load its code again</target>
+        <target state="translated" state-qualifier="leveraged-mt">Guardando las modificaciones y pidiendo al editor de Unity en {project} que compile y vuelva a cargar su código</target>
         <note>What Apply Hot Reload Changes says it does for a Unity Editor Passenger debugs or played: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="Reloaded">
         <source>The Unity Editor on {project} compiled its code and loaded it again: breakpoints bind in it as it runs</source>
-        <target state="new">The Unity Editor on {project} compiled its code and loaded it again: breakpoints bind in it as it runs</target>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} compiló su código y lo volvió a cargar: los puntos de interrupción se enlazan en él mientras se ejecuta</target>
         <note>What Apply Hot Reload Changes came to once the Unity Editor reloaded the project's code: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="ReloadFailed">
         <source>The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it runs the code it had: {error}</source>
-        <target state="new">The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it runs the code it had: {error}</target>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} no pudo compilar su código ({count, plural, one {# error} many {# de errores} other {# errores}}), así que ejecuta el código que tenía: {error}</target>
         <note>What Apply Hot Reload Changes came to where Unity's compilation failed: {project} the Unity project's name, {count} how many errors, {error} the first, as file(line,column): message.</note>
       </trans-unit>
       <trans-unit id="NothingToReload">
         <source>The Unity Editor on {project} found nothing changed to compile</source>
-        <target state="new">The Unity Editor on {project} found nothing changed to compile</target>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} no encontró ningún cambio que compilar</target>
         <note>What Apply Hot Reload Changes came to where the Unity Editor began no compilation after its refresh: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="CompilesOncePlayEnds">
         <source>The Unity Editor on {project} compiles the edits once it stops playing, as its preferences say</source>
-        <target state="new">The Unity Editor on {project} compiles the edits once it stops playing, as its preferences say</target>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} compila las modificaciones cuando sale del modo Play, como indican sus preferencias</target>
         <note>What Apply Hot Reload Changes came to where the Unity Editor, in Play mode, began no compilation after its refresh: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="NotReloaded">
         <source>The Unity Editor on {project} did not load its code again in time: look at its console</source>
-        <target state="new">The Unity Editor on {project} did not load its code again in time: look at its console</target>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} no volvió a cargar su código a tiempo: revise su consola</target>
         <note>What Apply Hot Reload Changes came to where the Unity Editor compiled but did not link again within the limit: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="NotSetFromHere">
         <source>{property} is a {type}, which is not set from here</source>
-        <target state="new">{property} is a {type}, which is not set from here</target>
+        <target state="translated" state-qualifier="leveraged-mt">{property} es de tipo {type}, que no se establece desde aquí</target>
         <note>Why a property of a GameObject in a Unity Editor's Play mode cannot be set from the Live Visual Tree or by an agent: {property} its name as Unity's Inspector shows it, {type} Unity's type of it (Quaternion, PPtr&lt;Material&gt;).</note>
       </trans-unit>
       <trans-unit id="PickInGameView">
         <source>Select Element: click a GameObject in {game}'s Game view, which picks the one drawn there: a UI element of a canvas over the screen first, else what a camera's ray hits or draws</source>
-        <target state="new">Select Element: click a GameObject in {game}'s Game view, which picks the one drawn there: a UI element of a canvas over the screen first, else what a camera's ray hits or draws</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleccionar elemento: haga clic en un GameObject en la vista Game de {game}, que elige el que está dibujado ahí: primero un elemento de interfaz de un lienzo sobre la pantalla; si no, lo que alcanza el rayo de una cámara o lo que esta dibuja</target>
         <note>The Live Visual Tree window: Select Element turned on in a Unity Editor's Play mode; {game} its run configuration's name.</note>
       </trans-unit>
       <trans-unit id="PickInBatch">
         <source>Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (app_click) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</source>
-        <target state="new">Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (app_click) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleccionar elemento: {game} se ejecuta en modo por lotes, sin vista Game en la que hacer clic: un clic que da un agente en un punto (app_click) elige el GameObject dibujado allí, primero un elemento de interfaz de un lienzo sobre la pantalla; si no, lo que alcanza el rayo de una cámara o lo que esta dibuja</target>
         <note>The Live Visual Tree window: Select Element turned on in a Unity Editor in batch mode, which shows no window; {game} its run configuration's name; app_click is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="NoCameraThere">
         <source>no camera of the game draws to the Game view at that point</source>
-        <target state="new">no camera of the game draws to the Game view at that point</target>
+        <target state="translated" state-qualifier="leveraged-mt">ninguna cámara del juego dibuja en la vista Game en ese punto</target>
         <note>Why Select Element's click in a Unity Editor's Game view picked nothing: no camera draws there.</note>
       </trans-unit>
       <trans-unit id="NoGameObjectPicked">
         <source>Select Element: {game} draws no GameObject there</source>
-        <target state="new">Select Element: {game} draws no GameObject there</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleccionar elemento: {game} no dibuja ningún GameObject ahí</target>
         <note>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</note>
       </trans-unit>
     </body>

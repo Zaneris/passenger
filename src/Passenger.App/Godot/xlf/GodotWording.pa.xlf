@@ -2044,7 +2044,7 @@
       </trans-unit>
       <trans-unit id="NoGameDebugged">
         <source>No game is being debugged: Debug a Godot game, or the Unity Editor as it plays, its tab chosen in the Debug window</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">ਕੋਈ Godot ਗੇਮ ਡੀਬੱਗ ਨਹੀਂ ਹੋ ਰਹੀ: ਕਿਸੇ ਨੂੰ ਡੀਬੱਗ ਕਰੋ, ਡੀਬੱਗ ਵਿੰਡੋ ਵਿੱਚ ਉਸ ਦਾ ਟੈਬ ਚੁਣ ਕੇ</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਗੇਮ ਡੀਬੱਗ ਨਹੀਂ ਹੋ ਰਹੀ: ਕੋਈ Godot ਗੇਮ, ਜਾਂ ਪਲੇ ਕਰਦੇ Unity ਐਡੀਟਰ ਨੂੰ ਡੀਬੱਗ ਕਰੋ, ਡੀਬੱਗ ਵਿੰਡੋ ਵਿੱਚ ਉਸ ਦਾ ਟੈਬ ਚੁਣ ਕੇ</target>
         <note>Why Mute Game Audio is greyed: no Godot game, nor a Unity Editor's Play mode, is being debugged.</note>
       </trans-unit>
       <trans-unit id="MutingGame">
