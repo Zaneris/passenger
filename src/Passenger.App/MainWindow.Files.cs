@@ -932,6 +932,21 @@ public partial class MainWindow
         : name.IndexOfAny(Path.GetInvalidFileNameChars().Where(c => c is not '/' and not '\\').ToArray()) >= 0 || name.Split(['/', '\\']).Contains("..") ? WindowWords.NotAFileName(name)
         : null;
 
+    /// <summary>A file the person named written whole with <paramref name="text"/> (an export), as one command of Undo: over the
+    /// file there, its metadata kept, else made new; null once written, else why not.</summary>
+    private Task<Words?> ExportAsync(Words command, string path, string text) => ChangeFileAsync(command, [path], () =>
+    {
+        if (File.Exists(path) && FileText.Load(path) is { } had)
+        {
+            _ = FileText.SaveOver(path, had, text);
+        }
+        else
+        {
+            _ = FileText.SaveNew(path, text);
+        }
+        return null;
+    });
+
     /// <summary>Why no file or folder may be made by <paramref name="name"/> in <paramref name="into"/>: the name is none
     /// (<see cref="Invalid"/>), or something is there already. Null where one may, with the full path it is made at.</summary>
     private static Words? WhyNotMade(string into, string name, out string path)

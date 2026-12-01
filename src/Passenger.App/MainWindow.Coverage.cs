@@ -101,18 +101,7 @@ public partial class MainWindow
             return;
         }
         string text = measured.ToCobertura();
-        Words? refused = await ChangeFileAsync(TestingWords.ExportCoverageCommand, [path], () =>
-        {
-            if (File.Exists(path) && FileText.Load(path) is { } had)
-            {
-                _ = FileText.SaveOver(path, had, text);
-            }
-            else
-            {
-                _ = FileText.SaveNew(path, text);
-            }
-            return null;
-        });
+        Words? refused = await ExportAsync(TestingWords.ExportCoverageCommand, path, text);
         Say(refused is null ? Testing.TestingWords.CoverageExported(PathNames.Shown(path, Folder)) : Testing.TestingWords.CoverageNotExported(refused));
     }
 

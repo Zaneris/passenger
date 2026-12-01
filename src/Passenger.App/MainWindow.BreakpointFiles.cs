@@ -36,18 +36,7 @@ public partial class MainWindow
             return;
         }
         string text = BreakpointFiles.Write(session.Debug.Breakpoints.Capture(), folder);
-        Words? refused = await ChangeFileAsync(DebuggingWords.ExportBreakpointsCommand, [path], () =>
-        {
-            if (File.Exists(path) && FileText.Load(path) is { } had)
-            {
-                _ = FileText.SaveOver(path, had, text);
-            }
-            else
-            {
-                _ = FileText.SaveNew(path, text);
-            }
-            return null;
-        });
+        Words? refused = await ExportAsync(DebuggingWords.ExportBreakpointsCommand, path, text);
         Say(refused is null ? DebuggingWords.BreakpointsExported(PathNames.Shown(path, folder)) : DebuggingWords.BreakpointsNotExported(refused));
     }
 

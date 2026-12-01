@@ -162,58 +162,37 @@ public partial class MainWindow
 
     /// <summary>Compare with Branch or Tag: the branches and tags to choose from, the current branch first; the one chosen
     /// opens its text of the file beside the file's.</summary>
-    public async Task<ChoicePopup?> ShowCompareWithBranchAsync(string path)
-    {
-        if (session.Vcs.Repository is not { } repository)
-        {
-            status.Text = session.Vcs.NoRepository;
-            return null;
-        }
-        using Working? reading = BeginWork(AppActions.CompareWithBranch, VcsWords.ReadingBranchesAndTags);
-        if (reading is null)
-        {
-            return null;
-        }
-        IReadOnlyList<GitRef> refs = await repository.RefNamesAsync();
-        string? current = session.Vcs.Branch;
-        ChoicePopup popup = new(VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), VcsWords.SearchBranchesAndTags,
-            [.. refs.Select(r => new Choice(r.Name, r.Kind switch
-            {
-                RefKind.Local when r.Name == current => VcsWords.CurrentBranch,
-                RefKind.Local => VcsWords.LocalBranch,
-                RefKind.Remote => VcsWords.RemoteBranch,
-                _ => VcsWords.TagKind,
-            }, r))],
-            VcsWords.NoBranchOrTagMatches);
-        popups.Show(popup, chosen =>
-        {
-            if (chosen?.Value is GitRef named)
-            {
-                IdeErrors.Observe(CompareWithAsync(path, named.FullName, named.Name, path, session.Vcs.Origin(PathNames.Canonical(path))));
-            }
-        });
-        return popup;
-    }
+    public Task<ChoicePopup?> ShowCompareWithBranchAsync(string path) =>
+        ShowBranchesAndTagsAsync(AppActions.CompareWithBranch, VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), current: true,
+            named => IdeErrors.Observe(CompareWithAsync(path, named.FullName, named.Name, path, session.Vcs.Origin(PathNames.Canonical(path)))));
 
     /// <summary>Get from Branch or Tag: the branches and tags to choose from, as Compare with Branch or Tag lists them; the
     /// file takes the one chosen's version (<see cref="GetFromAsync"/>).</summary>
-    public async Task<ChoicePopup?> ShowGetFromBranchAsync(string path)
+    public Task<ChoicePopup?> ShowGetFromBranchAsync(string path) =>
+        ShowBranchesAndTagsAsync(AppActions.GetFromBranch, VcsWords.GetFromBranchTitle(Path.GetFileName(path)), current: false,
+            named => IdeErrors.Observe(GetFromAsync(named.FullName, named.Name, [(path, path, session.Vcs.Origin(PathNames.Canonical(path)))])));
+
+    /// <summary>The repository's branches and tags to choose from in a popup titled <paramref name="title"/>, each by its kind,
+    /// the current branch named so, or left out without <paramref name="current"/>; the one chosen given to
+    /// <paramref name="take"/>. Null, said, with no repository or the action under way.</summary>
+    private async Task<ChoicePopup?> ShowBranchesAndTagsAsync(string action, Words title, bool current, Action<GitRef> take)
     {
         if (session.Vcs.Repository is not { } repository)
         {
             status.Text = session.Vcs.NoRepository;
             return null;
         }
-        using Working? reading = BeginWork(AppActions.GetFromBranch, VcsWords.ReadingBranchesAndTags);
+        using Working? reading = BeginWork(action, VcsWords.ReadingBranchesAndTags);
         if (reading is null)
         {
             return null;
         }
         IReadOnlyList<GitRef> refs = await repository.RefNamesAsync();
-        string? current = session.Vcs.Branch;
-        ChoicePopup popup = new(VcsWords.GetFromBranchTitle(Path.GetFileName(path)), VcsWords.SearchBranchesAndTags,
-            [.. refs.Where(r => r.Name != current).Select(r => new Choice(r.Name, r.Kind switch
+        string? branch = session.Vcs.Branch;
+        ChoicePopup popup = new(title, VcsWords.SearchBranchesAndTags,
+            [.. refs.Where(r => current || r.Name != branch).Select(r => new Choice(r.Name, r.Kind switch
             {
+                RefKind.Local when r.Name == branch => VcsWords.CurrentBranch,
                 RefKind.Local => VcsWords.LocalBranch,
                 RefKind.Remote => VcsWords.RemoteBranch,
                 _ => VcsWords.TagKind,
@@ -223,7 +202,7 @@ public partial class MainWindow
         {
             if (chosen?.Value is GitRef named)
             {
-                IdeErrors.Observe(GetFromAsync(named.FullName, named.Name, [(path, path, session.Vcs.Origin(PathNames.Canonical(path)))]));
+                take(named);
             }
         });
         return popup;

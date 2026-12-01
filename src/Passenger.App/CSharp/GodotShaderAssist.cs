@@ -36,8 +36,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             return false;
         }
         int caret = context.Caret;
-        SceneCode? scene = IsShader(shown) ? null : SceneCodeAt(shown, caret);
-        if (!IsShader(shown) && scene is null)
+        if (!ShaderAt(shown, caret, out SceneCode? scene))
         {
             return false;
         }
@@ -65,8 +64,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             return false;
         }
         int caret = context.Caret;
-        SceneCode? scene = IsShader(shown) ? null : SceneCodeAt(shown, caret);
-        if (!IsShader(shown) && scene is null)
+        if (!ShaderAt(shown, caret, out SceneCode? scene))
         {
             return false;
         }
@@ -248,12 +246,11 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
 
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
     {
-        SceneCode? scene = IsShader(document) ? null : SceneCodeAt(document, offset);
-        if (!IsShader(document) && scene is null)
+        if (!ShaderAt(document, offset, out SceneCode? scene))
         {
             return false;
         }
-        Shader shader = scene is null ? await ShaderAsync(document, document.Text.Snapshot.ToString()) : await SceneShaderAsync(document, scene);
+        Shader shader = await ShaderOfAsync(document, scene);
         GodotShaderTable table = await TableAsync(shader, cancel);
         cancel.ThrowIfCancellationRequested();
         if (GodotShaderNames.At(table, shader.Code, shader.Type, scene?.At ?? offset, shader.Others) is not { } name)
@@ -306,12 +303,11 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
     /// names; null for a built-in, which only Godot declares.</summary>
     public override async Task<Declared?> DeclaredAsync(OpenDocument document, int offset)
     {
-        SceneCode? scene = IsShader(document) ? null : SceneCodeAt(document, offset);
-        if (!IsShader(document) && scene is null)
+        if (!ShaderAt(document, offset, out SceneCode? scene))
         {
             return null;
         }
-        Shader shader = scene is null ? await ShaderAsync(document, document.Text.Snapshot.ToString()) : await SceneShaderAsync(document, scene);
+        Shader shader = await ShaderOfAsync(document, scene);
         int at = scene?.At ?? offset;
         if (shader.Code.Includes.FirstOrDefault(i => i.Start <= at && at <= i.End) is { } include)
         {
@@ -417,12 +413,11 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
     /// for a version of Godot's reference; null for a name with no place there (the shader's own).</summary>
     public async Task<(Uri Page, string Name)?> HelpAsync(OpenDocument document, int offset, string version)
     {
-        SceneCode? scene = IsShader(document) ? null : SceneCodeAt(document, offset);
-        if (!IsShader(document) && scene is null)
+        if (!ShaderAt(document, offset, out SceneCode? scene))
         {
             return null;
         }
-        Shader shader = scene is null ? await ShaderAsync(document, document.Text.Snapshot.ToString()) : await SceneShaderAsync(document, scene);
+        Shader shader = await ShaderOfAsync(document, scene);
         GodotShaderTable table = await TableAsync(shader);
         if (GodotShaderNames.At(table, shader.Code, shader.Type, scene?.At ?? offset, shader.Others) is not { } name)
         {
@@ -507,17 +502,32 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         return false;
     }
 
+    /// <summary>Whether an offset of a file lies in a shader: a shader file's, or a scene's or resource's own Shader code
+    /// (<paramref name="scene"/>, null in a shader file).</summary>
+    private static bool ShaderAt(OpenDocument document, int offset, out SceneCode? scene)
+    {
+        scene = IsShader(document) ? null : SceneCodeAt(document, offset);
+        return IsShader(document) || scene is not null;
+    }
+
+    /// <summary>The shader of a shader file, or of a scene's or resource's code, as read now.</summary>
+    private Task<Shader> ShaderOfAsync(OpenDocument document, SceneCode? scene) =>
+        scene is null ? ShaderAsync(document, document.Text.Snapshot.ToString()) : SceneShaderAsync(document, scene);
+
+    /// <summary>The scenes and folder of the Godot project a file is of; null for none.</summary>
+    private async Task<(GodotScenes Scenes, string Folder)?> ScenesOfAsync(OpenDocument document) =>
+        context.GodotOf(document.Path) is ({ } index, { } folder) ? (await index.ScenesAsync(folder), folder) : null;
+
     /// <summary>A scene's or resource's own Shader as read now, as <see cref="ShaderAsync"/> reads a shader file: its res://
     /// path the scene's with the sub_resource's id, as its marks are compiled.</summary>
     private async Task<Shader> SceneShaderAsync(OpenDocument document, SceneCode scene)
     {
         GodotShaderCode code = GodotShaderCode.Read(scene.Code);
         GodotShaderMarks? marks = context.GodotShaders?.Invoke();
-        if (context.GodotOf(document.Path) is not ({ } index, { } folder))
+        if (await ScenesOfAsync(document) is not ({ } scenes, { } folder))
         {
             return new Shader(document.Path, code, code.Type, null, null, null, null, marks);
         }
-        GodotScenes scenes = await index.ScenesAsync(folder);
         string? res = scenes.ResPathOf(document.Path) is { } file ? scene.Id is { } id ? $"{file}::{id}" : file : null;
         GodotShaderUnit? unit = res is null ? null : await BackgroundWork.Run(() => GodotShaderUnit.Of(res, scene.Code, path => scenes.Texts.GetValueOrDefault(path)));
         return new Shader(document.Path, code, code.Type, scenes, folder, res, unit, marks);
@@ -529,11 +539,10 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
     {
         GodotShaderCode code = GodotShaderCode.Read(text);
         GodotShaderMarks? marks = context.GodotShaders?.Invoke();
-        if (context.GodotOf(document.Path) is not ({ } index, { } folder))
+        if (await ScenesOfAsync(document) is not ({ } scenes, { } folder))
         {
             return new Shader(document.Path, code, code.Type, null, null, null, null, marks);
         }
-        GodotScenes scenes = await index.ScenesAsync(folder);
         string? res = scenes.ResPathOf(document.Path);
         (GodotShaderUnit Unit, string? Include)? unit = res is null ? null : await BackgroundWork.Run(() => GodotShaderMarks.UnitOf(scenes, res, text));
         string? type = code.Type ?? (unit is ({ } whole, _) ? GodotShaderCode.Read(whole.Code).Type : null);
