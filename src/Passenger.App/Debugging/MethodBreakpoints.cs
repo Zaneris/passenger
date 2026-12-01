@@ -59,13 +59,7 @@ public static class MethodBreakpoints
         return $"{(type.Length == 0 ? string.Empty : type + ".")}{name}{Parameters(method.ParameterList, aliases)}";
     }
 
-    private static SyntaxToken IdentifierOf(BaseMethodDeclarationSyntax method) => method switch
-    {
-        MethodDeclarationSyntax named => named.Identifier,
-        ConstructorDeclarationSyntax constructor => constructor.Identifier,
-        DestructorDeclarationSyntax finalizer => finalizer.Identifier,
-        _ => method.GetFirstToken(),
-    };
+    private static SyntaxToken IdentifierOf(BaseMethodDeclarationSyntax method) => DeclaredNames.Of(method) ?? method.GetFirstToken();
 
     /// <summary>A type's name with its namespace and the types it is in, each generic one's parameters named.</summary>
     private static string TypeOf(TypeDeclarationSyntax type)

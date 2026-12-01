@@ -121,6 +121,7 @@
   <!-- What a method breakpoint set in the editor names, from a C# file's parse alone, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Debugging/MethodBreakpoints.cs" Link="App/MethodBreakpoints.cs" />
+    <Compile Include="../../src/Passenger.Languages/CSharp/DeclaredNames.cs" Link="Languages/DeclaredNames.cs" />
   </ItemGroup>
 
   <!-- Which rows a tree a list draws shows, from its rows alone, compiled in since its project is the app's. -->
