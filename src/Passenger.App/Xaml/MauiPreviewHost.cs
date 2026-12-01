@@ -48,12 +48,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
             preview.SayUnbuilt(inputs);
             return null;
         }
-        if (!File.Exists(Previewer))
-        {
-            preview.Say(XamlWords.PreviewerMissing(Words.Verbatim("MAUI"), Words.Verbatim("mauipreview")));
-            return null;
-        }
-        if (await CopyAsync(said => preview.Say(said), built) is not { } copied)
+        if (await ShadowedAsync(preview, built, Previewer, "MAUI", "mauipreview") is not { } copied)
         {
             return null;
         }
@@ -141,7 +136,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
         {
             arguments.AddRange(["--images", images]);
         }
-        foreach (string cache in inputs.PackageFolders.Values.Select(f => Path.GetDirectoryName(Path.GetDirectoryName(f))).OfType<string>().Distinct(StringComparer.Ordinal))
+        foreach (string cache in PackageCaches(inputs))
         {
             arguments.AddRange(["--packages", cache]);
         }

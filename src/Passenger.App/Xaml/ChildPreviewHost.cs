@@ -93,6 +93,22 @@ internal abstract class ChildPreviewHost : IPreviewHost
         }
     }
 
+    /// <summary>A build's folder copied for <paramref name="previewer"/> to load from (<see cref="CopyAsync"/>) where Passenger
+    /// carries that previewer; null, said in the pane, where it does not (named by its framework and folder) or the copy failed.</summary>
+    protected static async Task<(PreviewedBuild Build, string Shadow)?> ShadowedAsync(XamlPreview preview, string built, string previewer, string framework, string folder)
+    {
+        if (!File.Exists(previewer))
+        {
+            preview.Say(XamlWords.PreviewerMissing(Words.Verbatim(framework), Words.Verbatim(folder)));
+            return null;
+        }
+        return await CopyAsync(said => preview.Say(said), built);
+    }
+
+    /// <summary>The caches a project's packages were restored into, which a previewer's dependencies name as caches.</summary>
+    protected static IEnumerable<string> PackageCaches(ProjectInputs inputs) =>
+        inputs.PackageFolders.Values.Select(f => Path.GetDirectoryName(Path.GetDirectoryName(f))).OfType<string>().Distinct(StringComparer.Ordinal);
+
     /// <summary>The previewer started, its fork off the window's thread, held as background work until the frame it draws;
     /// the pane says <paramref name="said"/> meanwhile.</summary>
     protected async Task StartAsync(ProcessStartInfo start, Words said)
