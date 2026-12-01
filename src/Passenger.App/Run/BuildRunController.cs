@@ -1732,12 +1732,7 @@ public sealed partial class BuildRunController
             session.RunPlan = each;
             session.InTerminal = null;
         }
-        ProcessStartInfo start = ChildProcesses.Command(each.Program, each.Arguments, each.WorkingDirectory, each.Environment);
-        if (heldStart)
-        {
-            // Held at its runtime's start until the debugger attaches, so each of its modules takes Edit and Continue as it loads.
-            ChildProcesses.WithVariables(start, HeldStart.Variables(changeable: true));
-        }
+        ProcessStartInfo start = StartOf(each, heldStart);
         tab.StartedBy = Mcp.AgentCall.Current?.Connection;
         if (await tab.StartAsync(start, null) is { } refused)
         {
@@ -1758,6 +1753,18 @@ public sealed partial class BuildRunController
         return null;
     }
 
+    /// <summary>A plan's program as it starts, <paramref name="program"/> in its place where given; with <paramref name="held"/>,
+    /// held at its runtime's start until the debugger attaches, so each of its modules takes Edit and Continue as it loads.</summary>
+    private static ProcessStartInfo StartOf(LaunchPlan plan, bool held, string? program = null)
+    {
+        ProcessStartInfo start = ChildProcesses.Command(program ?? plan.Program, plan.Arguments, plan.WorkingDirectory, plan.Environment);
+        if (held)
+        {
+            ChildProcesses.WithVariables(start, HeldStart.Variables(changeable: true));
+        }
+        return start;
+    }
+
     /// <summary>Runs one copy of a game (from one) whose configuration runs in the terminal in a tab of the Terminal window of
     /// its own, through Godot's console wrapper on Windows (<see cref="GodotConsole"/>); with Hot Reload on and C# in the
     /// game, held at its runtime's start and attached to quietly (<see cref="AttachForHotReloadAsync"/>) with
@@ -1768,12 +1775,7 @@ public sealed partial class BuildRunController
         (LaunchPlan each, Godot.GodotGame? game) = session.Listened(GameCopies.Plan(chosen, plan, copy, ConfigurationNames));
         game?.ReloadsScripts = reloaded;
         string program = GodotConsole.Program(each, each.Program);
-        ProcessStartInfo start = ChildProcesses.Command(program, each.Arguments, each.WorkingDirectory, each.Environment);
-        if (heldStart)
-        {
-            // Held at its runtime's start until the debugger attaches, so each of its modules takes Edit and Continue as it loads.
-            ChildProcesses.WithVariables(start, HeldStart.Variables(changeable: true));
-        }
+        ProcessStartInfo start = StartOf(each, heldStart, program);
         TerminalRun run;
         try
         {

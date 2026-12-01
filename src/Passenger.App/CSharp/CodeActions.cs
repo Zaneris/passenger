@@ -339,14 +339,9 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         (RefactorOutcome made, bool applied) = id is not null && (action.Edit is null || scope is not null)
             ? await context.PatientlyAsync(id, patience => ApplyAsync(document, action, scope, what, listed, patience), done => done.Outcome.Problem is not null)
             : await ApplyAsync(document, action, scope, what, listed);
-        if (made.Problem is not null)
+        if (!Applied(made, what))
         {
-            context.Say(made.Problem);
             return false;
-        }
-        if (made.Left.Count > 0)
-        {
-            context.Say(Refusals.NotAppliedEditedMeanwhile(what, made.Left));
         }
         if (!made.Said.IsEmpty)
         {
@@ -1407,6 +1402,12 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     internal async Task<bool> ApplyWorkspaceAsync(System.Text.Json.JsonElement edit, Asked? asked, Words what)
     {
         RefactorOutcome made = await ApplyEditAsync(edit, asked, what, what);
+        return Applied(made, what) && made.Left.Count == 0;
+    }
+
+    /// <summary>Whether an edit was made, saying why not, or the files it left as they were edited meanwhile.</summary>
+    private bool Applied(RefactorOutcome made, Words what)
+    {
         if (made.Problem is not null)
         {
             context.Say(made.Problem);
@@ -1416,7 +1417,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             context.Say(Refusals.NotAppliedEditedMeanwhile(what, made.Left));
         }
-        return made.Left.Count == 0;
+        return true;
     }
 
     /// <summary>A server's edit made as one command of Undo under <paramref name="title"/>, the window's and an agent's alike,

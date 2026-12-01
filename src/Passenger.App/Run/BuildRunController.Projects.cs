@@ -583,12 +583,7 @@ public sealed partial class BuildRunController
             edits?.Dispose();
             return why;
         }
-        ProcessStartInfo start = ChildProcesses.Command(plan.Program, plan.Arguments, plan.WorkingDirectory, plan.Environment);
-        if (reloaded)
-        {
-            // Held at its runtime's start until the debugger attaches, so each of its modules takes Edit and Continue as it loads.
-            ChildProcesses.WithVariables(start, HeldStart.Variables(changeable: true));
-        }
+        ProcessStartInfo start = StartOf(plan, held: reloaded);
         if (await tab.StartAsync(start, null) is { } refused)
         {
             edits?.Dispose();
@@ -617,12 +612,7 @@ public sealed partial class BuildRunController
             edits?.Dispose();
             return why;
         }
-        ProcessStartInfo start = ChildProcesses.Command(plan.Program, plan.Arguments, plan.WorkingDirectory, plan.Environment);
-        if (reloaded)
-        {
-            // Held at its runtime's start until the debugger attaches, so each of its modules takes Edit and Continue as it loads.
-            ChildProcesses.WithVariables(start, HeldStart.Variables(changeable: true));
-        }
+        ProcessStartInfo start = StartOf(plan, held: reloaded);
         TerminalRun run;
         try
         {

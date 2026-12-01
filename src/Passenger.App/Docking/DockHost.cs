@@ -416,15 +416,7 @@ public sealed class DockHost : Grid
                 {
                     Restore();
                 }
-                if (floats.Remove(window, out FloatWindow? open))
-                {
-                    window.WindowBounds = open.Placement;
-                    open.CloseQuietly();
-                }
-                if (window.Mode == ToolMode.Editor)
-                {
-                    EditorTabs?.Close(window);
-                }
+                TakeOutOfItsOwnPlace(window);
                 if (Active == window)
                 {
                     Active = Served.FirstOrDefault(w => w.IsShown);
@@ -979,6 +971,20 @@ public sealed class DockHost : Grid
     /// <summary>The menu a place's titled tabs opened of those with no room in their strip, while it is open.</summary>
     public ContextMenu? HiddenTabsMenu { get; internal set; }
 
+    /// <summary>Closes the window a floating window shows in, keeping where it stood, or its tab among the editors.</summary>
+    private void TakeOutOfItsOwnPlace(ToolWindow window)
+    {
+        if (floats.Remove(window, out FloatWindow? open))
+        {
+            window.WindowBounds = open.Placement;
+            open.CloseQuietly();
+        }
+        if (window.Mode == ToolMode.Editor)
+        {
+            EditorTabs?.Close(window);
+        }
+    }
+
     public void Hide([IdentifierOf(typeof(ToolWindowIds))] string id)
     {
         if (this[id] is { IsShown: true } window)
@@ -989,15 +995,7 @@ public sealed class DockHost : Grid
                 Restore();
             }
             window.IsShown = false;
-            if (floats.Remove(window, out FloatWindow? open))
-            {
-                window.WindowBounds = open.Placement;
-                open.CloseQuietly();
-            }
-            if (window.Mode == ToolMode.Editor)
-            {
-                EditorTabs?.Close(window);
-            }
+            TakeOutOfItsOwnPlace(window);
             PassActive(window);
             Layout();
             LayoutChanged?.Invoke(this, EventArgs.Empty);

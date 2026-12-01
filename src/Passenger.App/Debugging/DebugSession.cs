@@ -1388,7 +1388,7 @@ public sealed class DebugSession
             await SendFunctionBreakpointsAsync();
             if (breakpoints.Muted)
             {
-                breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
+                ReportUnknown(path);
             }
             return;
         }
@@ -1436,7 +1436,7 @@ public sealed class DebugSession
         }
         if (breakpoints.Muted)
         {
-            breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
+            ReportUnknown(path);
             return;
         }
         Words unbuiltWhy = neverHit ?? (Engine == DebugEngine.GDScript ? NotLoaded : NotBuilt);
@@ -1505,7 +1505,7 @@ public sealed class DebugSession
         generatedSent[path] = documents;
         if (breakpoints.Muted)
         {
-            breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
+            ReportUnknown(path);
             return;
         }
         List<LineBreakpoint> answeredFor = [.. bound.Select(b => b.Breakpoint).Where(answered.ContainsKey)];
@@ -1715,6 +1715,10 @@ public sealed class DebugSession
         }
         breakpoints.ReportData(this, [.. response.Breakpoints.Select(b => (b.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, Said(b)))], sending);
     }
+
+    /// <summary>A file's breakpoints told as known nothing of: what the debugger would say of them, muted or unsent, is unknown.</summary>
+    private void ReportUnknown(string path) =>
+        breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
 
     private void OnDataChanged(object? sender, EventArgs e)
     {

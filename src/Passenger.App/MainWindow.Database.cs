@@ -771,14 +771,10 @@ public partial class MainWindow
     /// values of their parameters where they have any.</summary>
     private async Task RunSqlAsync(bool whole = false)
     {
-        if (await ConsoleToRunAsync() is not { } run || database is not { } controller)
+        if (await ConsoleToRunAsync() is not ({ } console, { } source, { } controller, { } text, Selection chosen))
         {
             return;
         }
-        (SqlConsole console, DatabaseSource source) = run;
-        Passenger.Editor.CodeEditor editor = Editors.CodeEditor;
-        Selection chosen = editor.Selections.Primary;
-        string text = editor.Document.Snapshot.ToString();
         IReadOnlyList<string> runs = whole ? SqlText.Runs(text, source.Kind)
             : !chosen.IsEmpty ? SqlText.Runs(text[chosen.Start..chosen.End], source.Kind)
             : SqlText.At(text, source.Kind, chosen.Caret) is { } at ? SqlText.Runs(text[at.Start..at.End], source.Kind) : [];
@@ -839,14 +835,10 @@ public partial class MainWindow
     /// running it, asking its parameters' values where it has any.</summary>
     private async Task ExplainSqlAsync()
     {
-        if (await ConsoleToRunAsync() is not { } run || database is not { } controller)
+        if (await ConsoleToRunAsync() is not ({ } console, { } source, { } controller, { } text, Selection chosen))
         {
             return;
         }
-        (SqlConsole console, DatabaseSource source) = run;
-        Passenger.Editor.CodeEditor editor = Editors.CodeEditor;
-        Selection chosen = editor.Selections.Primary;
-        string text = editor.Document.Snapshot.ToString();
         (int Start, int End)? at = SqlText.At(text, source.Kind, chosen.IsEmpty ? chosen.Caret : chosen.Start);
         string? statement = at is { } found ? SqlText.Runs(text[found.Start..found.End], source.Kind).FirstOrDefault() : null;
         if (statement is null || !SqlPlans.Explains(statement, source.Kind))
@@ -872,9 +864,9 @@ public partial class MainWindow
         Languages.Language.ForPath(path) == SqlConsole.LanguageOf(source.Kind) ? null
             : Refusals.ConsoleOfAnother(Languages.Language.ForPath(path).Name, DatabaseKinds.Title(source.Kind));
 
-    /// <summary>The SQL file shown as a console and its connection, asking which connection where it has none yet; null
-    /// where none is chosen or it may not be opened, said.</summary>
-    private async Task<(SqlConsole Console, DatabaseSource Source)?> ConsoleToRunAsync()
+    /// <summary>The SQL file shown as a console and its connection, asking which connection where it has none yet, with the
+    /// file's text and its editor's selection; null where none is chosen or it may not be opened, said.</summary>
+    private async Task<(SqlConsole Console, DatabaseSource Source, DatabaseController Controller, string Text, Selection Chosen)?> ConsoleToRunAsync()
     {
         if (Editors.Active is not { } file || !SqlConsole.Speaks(file.Language) || database is not { } controller)
         {
@@ -905,7 +897,8 @@ public partial class MainWindow
             Refuse(why);
             return null;
         }
-        return (console, source);
+        Passenger.Editor.CodeEditor editor = Editors.CodeEditor;
+        return (console, source, controller, editor.Document.Snapshot.ToString(), editor.Selections.Primary);
     }
 
     /// <summary>Asks the values of a run's parameters, each given the value the console last gave it, and keeps them for

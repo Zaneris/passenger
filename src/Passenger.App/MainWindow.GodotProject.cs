@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Passenger.App.Explorer;
 using Passenger.App.Godot;
 using Passenger.App.Run;
@@ -154,13 +155,9 @@ public partial class MainWindow
         {
             return Told(edit.Left);
         }
-        if (SaveBeforeWriting([file]) is { } unsaved)
+        if (!ReadGodotProject(file, out FileText? had, out Words? unread))
         {
-            return Told(GodotWording.NotSaved(GodotProject.FileName, unsaved));
-        }
-        if (FileText.Load(file) is not { } had)
-        {
-            return Told(GodotWording.NotRead(PathNames.Shown(file, Folder)));
+            return Told(unread);
         }
         if (edit.Change(had.Text) is null)
         {
@@ -200,13 +197,9 @@ public partial class MainWindow
         {
             return Told(GodotWording.PluginLeft(plugin.Name, plugin.Enabled ? "true" : "false"));
         }
-        if (SaveBeforeWriting([file]) is { } unsaved)
+        if (!ReadGodotProject(file, out FileText? had, out Words? unread))
         {
-            return Told(GodotWording.NotSaved(GodotProject.FileName, unsaved));
-        }
-        if (FileText.Load(file) is not { } had)
-        {
-            return Told(GodotWording.NotRead(PathNames.Shown(file, Folder)));
+            return Told(unread);
         }
         if (Set(had.Text) is not null && await ChangeGodotProjectAsync(GodotWording.PluginCommand(doing, plugin.Name), file, Set) is { } refused)
         {
@@ -236,6 +229,20 @@ public partial class MainWindow
             string written = GodotWrites.WithPlugins(text, enabled);
             return written == text ? null : written;
         }
+    }
+
+    /// <summary>Reads project.godot as it is to be changed, the editor's unsaved text saved first; whether it was, else why not.</summary>
+    private bool ReadGodotProject(string file, [NotNullWhen(true)] out FileText? had, [NotNullWhen(false)] out Words? why)
+    {
+        Words? unsaved = SaveBeforeWriting([file]);
+        had = unsaved is null ? FileText.Load(file) : null;
+        if (had is null)
+        {
+            why = unsaved is not null ? GodotWording.NotSaved(GodotProject.FileName, unsaved) : GodotWording.NotRead(PathNames.Shown(file, Folder));
+            return false;
+        }
+        why = null;
+        return true;
     }
 
     /// <summary>project.godot changed as one command of Undo, its new text worked out by <paramref name="change"/> inside the
