@@ -137,7 +137,7 @@
     <comment>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</comment>
   </data>
   <data name="PackageDoes" xml:space="preserve">
-    <value>With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, its console shows in the Run window, it builds the project's player for Run and Debug here, and it runs the project's tests for the Tests window. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</value>
+    <value>With Passenger's package in {project}, the Unity Editor links to this window: Play, Pause and Stop here drive it, the Live Visual Tree shows its Play mode, its console shows in the Run window, it builds the project's player for Run and Debug here, and it runs the project's tests for the Tests window; with Passenger as its External Script Editor, it also opens its scripts here at their line. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</value>
     <comment>What Passenger's Unity package gives, said before it is written: {project} the Unity project's name.</comment>
   </data>
   <data name="ConsoleFollows" xml:space="preserve">
@@ -157,7 +157,7 @@
     <comment>The Run window's first line, and what Show Unity Editor Console came to, as the editor's console messages follow: {project} the Unity project's name.</comment>
   </data>
   <data name="LogFollows" xml:space="preserve">
-    <value>The Unity Editor on {project} has no Passenger package linked: its log {log} follows</value>
+    <value>No Unity Editor on {project} is linked to this window through Passenger's package: the editor's log {log} follows</value>
     <comment>The Run window's first line, and what Show Unity Editor Console came to, where the editor's log file is followed: {project} the Unity project's name, {log} the log file's path.</comment>
   </data>
   <data name="SceneMisread" xml:space="preserve">

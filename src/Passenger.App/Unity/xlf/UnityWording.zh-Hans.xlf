@@ -158,7 +158,7 @@
         <note>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</note>
       </trans-unit>
       <trans-unit id="PackageDoes">
-        <source>With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, its console shows in the Run window, it builds the project's player for Run and Debug here, and it runs the project's tests for the Tests window. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</source>
+        <source>With Passenger's package in {project}, the Unity Editor links to this window: Play, Pause and Stop here drive it, the Live Visual Tree shows its Play mode, its console shows in the Run window, it builds the project's player for Run and Debug here, and it runs the project's tests for the Tests window; with Passenger as its External Script Editor, it also opens its scripts here at their line. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</source>
         <target state="needs-review-translation" state-qualifier="leveraged-mt">在 {project} 中安装 Passenger 的包后，Unity 编辑器会在此窗口中按行打开其脚本，可在此处播放、暂停和停止编辑器，其控制台显示在“运行”窗口中。其项目仍是 Visual Studio Editor 包所写的项目。关闭 Passenger 后，Unity 编辑器会像以前一样工作。</target>
         <note>What Passenger's Unity package gives, said before it is written: {project} the Unity project's name.</note>
       </trans-unit>
@@ -183,8 +183,8 @@
         <note>The Run window's first line, and what Show Unity Editor Console came to, as the editor's console messages follow: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="LogFollows">
-        <source>The Unity Editor on {project} has no Passenger package linked: its log {log} follows</source>
-        <target state="new">The Unity Editor on {project} has no Passenger package linked: its log {log} follows</target>
+        <source>No Unity Editor on {project} is linked to this window through Passenger's package: the editor's log {log} follows</source>
+        <target state="new">No Unity Editor on {project} is linked to this window through Passenger's package: the editor's log {log} follows</target>
         <note>The Run window's first line, and what Show Unity Editor Console came to, where the editor's log file is followed: {project} the Unity project's name, {log} the log file's path.</note>
       </trans-unit>
       <trans-unit id="SceneMisread">

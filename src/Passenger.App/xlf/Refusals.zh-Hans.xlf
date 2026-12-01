@@ -2658,8 +2658,8 @@
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
-        <source>The Unity Editor on {project} has no Passenger package linked, and its log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="new">The Unity Editor on {project} has no Passenger package linked, and its log file is not there: install Passenger's Unity package in the project (Tools)</target>
+        <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="new">No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
