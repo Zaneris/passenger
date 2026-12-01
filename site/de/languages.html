@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger in Ihrer Sprache: eine kostenlose C#-IDE in neun Sprachen</title>
+    <meta name="description" content="Passenger, die kostenlose IDE für C# und .NET, auf Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianischem Portugiesisch, vereinfachtem Chinesisch, Hindi und Punjabi.">
+    <link rel="canonical" href="https://passenger-ide.net/de/languages">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:url" content="https://passenger-ide.net/de/languages">
+    <meta property="og:title" content="Passenger in Ihrer Sprache: eine kostenlose C#-IDE in neun Sprachen">
+    <meta property="og:description" content="Passenger, die kostenlose IDE für C# und .NET, auf Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianischem Portugiesisch, vereinfachtem Chinesisch, Hindi und Punjabi.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Step back debugging. The free IDE for C# and .NET.“">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger in Ihrer Sprache: eine kostenlose C#-IDE in neun Sprachen">
+    <meta name="twitter:description" content="Passenger, die kostenlose IDE für C# und .NET, auf Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianischem Portugiesisch, vereinfachtem Chinesisch, Hindi und Punjabi.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Step back debugging. The free IDE for C# and .NET.“">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "Es gibt noch kein Release: Passenger ist in früher Entwicklung. Bis zum ersten lässt es sich aus dem Quellcode erstellen.", "howToBuild": "So erstellen Sie es", "linuxNoRelease": "Es gibt noch kein Release, diese Schritte gelten also, sobald der erste Linux-Build erscheint.", "notReleased": "Noch nicht veröffentlicht", "primaryNoRelease": "Noch kein Release. Passenger lässt sich schon heute aus dem Quellcode erstellen.", "released": "Passenger {tag}, veröffentlicht am {date}.", "releaseNotes": "Versionshinweise", "notIn": "Nicht in {tag}", "linuxNotIn": "{tag} hat keinen Linux-Build, diese Schritte gelten also, sobald einer erscheint.", "downloadFor": "Download <small>für {label}<\/small>", "linuxNext": "Dann lesen Sie, <a href=\"/de/linux\">wie Sie unter Linux installieren<\/a>. <a href=\"#download\">Andere Systeme<\/a>.", "otherSystems": "<a href=\"#download\">Andere Systeme und Architekturen<\/a>", "armOrX64": "Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen &rsaquo; System &rsaquo; Info sagt es Ihnen. <a href=\"#download\">Andere Systeme<\/a>", "copy": "Kopieren", "copied": "Kopiert", "selectAndCopy": "Markieren und kopieren", "copyCommand": "Befehl kopieren", "copyPath": "Pfad {label} kopieren"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Seiten">
+            <a class="wide" href="/de/">Startseite</a>
+            <a class="wide" href="#carried">Die Sprachen</a>
+            <a class="wide" href="#choosing">Sprache wählen</a>
+            <a class="wide" href="#translating">Übersetzen</a>
+            <a href="/de/#download">Download</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Sprache: </span><span class="name">Deutsch</span></summary>
+            <ul>
+                <li><a href="/languages" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/languages" hreflang="de" lang="de" aria-current="true">Deutsch</a></li>
+                <li><span class="missing"><span lang="fr">Français</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="es">Español</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="it">Italiano</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="pt-BR">Português</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="zh-Hans">简体中文</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>noch nicht übersetzt</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Sprachen</p>
+            <h1>Passenger, in Ihrer Sprache</h1>
+            <p class="lede">Jedes Wort im Fenster von Passenger, von den Menüs und Dialogfeldern bis zu seinen Ablehnungen und Einstellungen, in neun Sprachen. Es folgt der Sprache Ihres Systems, weicht auf die nächstliegende mitgelieferte aus und schaltet sofort um, ohne Neustart. Kostenlos und Open Source, unter Windows, macOS und Linux.</p>
+            <div class="actions">
+                <a class="button primary" href="/de/#download">Passenger herunterladen</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Neuigkeiten in 0.5.0</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/languages-light.webp" width="2400" height="1500">
+                <img src="/images/languages-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="Das Fenster von Passenger auf Deutsch, an einem Haltepunkt in C# angehalten: im Explorer die Abhängigkeiten, im Fenster „Debuggen“ die Registerkarten Konsole, Arbeitsspeicher, Momentaufnahmen und Zeitachse, an der Zeile des Halts auf Deutsch die Zeit seit Beginn des Debuggens, und in der Statusleiste „angehalten“">
+            </picture>
+        </figure>
+
+        <section id="carried">
+            <h2>Neun Sprachen, vollständig</h2>
+            <p class="intro">Jede enthält alle Wörter von Passenger, rund 11.000, und kein Release erscheint mit auch nur einem unübersetzten.</p>
+            <dl class="facts">
+                <div>
+                    <dt lang="en">English</dt>
+                    <dd>Amerikanisches Englisch, die Sprache, in der Passenger geschrieben ist.</dd>
+                </div>
+                <div>
+                    <dt lang="de">Deutsch</dt>
+                    <dd>Deutsch.</dd>
+                </div>
+                <div>
+                    <dt lang="fr">Français</dt>
+                    <dd>Französisch.</dd>
+                </div>
+                <div>
+                    <dt lang="es">Español</dt>
+                    <dd>Spanisch.</dd>
+                </div>
+                <div>
+                    <dt lang="it">Italiano</dt>
+                    <dd>Italienisch.</dd>
+                </div>
+                <div>
+                    <dt lang="pt-BR">Português</dt>
+                    <dd>Brasilianisches Portugiesisch.</dd>
+                </div>
+                <div>
+                    <dt lang="zh-Hans">简体中文</dt>
+                    <dd>Vereinfachtes Chinesisch.</dd>
+                </div>
+                <div>
+                    <dt lang="hi">हिन्दी</dt>
+                    <dd>Hindi, in Devanagari.</dd>
+                </div>
+                <div>
+                    <dt lang="pa">ਪੰਜਾਬੀ</dt>
+                    <dd>Punjabi, in Gurmukhi.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="choosing">
+            <h2>Die Sprache, in der Sie lesen, für Sie gewählt</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>Standardmäßig die Ihres Systems</h3>
+                    <p>Passenger folgt den bevorzugten Sprachen Ihres Systems bis zur ersten, die es mitbringt – ein Mac auf Französisch öffnet es also auf Französisch. Eine regionale Sprache weicht auf ihre Hauptsprache aus, kanadisches Französisch auf Französisch, dann auf Englisch.</p>
+                </div>
+                <div class="card">
+                    <h3>Oder die, die Sie wählen</h3>
+                    <p>Einstellungen &rsaquo; Allgemein &rsaquo; Sprache listet jede Sprache in ihrem eigenen Namen, und ein Wechsel erscheint sofort in jedem Fenster, ohne Neustart.</p>
+                </div>
+                <div class="card">
+                    <h3>Wörter, die sich ganz lesen lassen</h3>
+                    <p>Jede Liste, jede Struktur, jede Schaltfläche und jede Seite der Einstellungen kürzt ein langes Wort mit „…“ und zeigt es in einem Tooltip ganz, und umbrechender Text bricht nur zwischen Wörtern um, in jeder Sprache.</p>
+                </div>
+                <div class="card">
+                    <h3>Schriften, die zeichnen</h3>
+                    <p>Passenger bringt Schriftarten für das Devanagari von Hindi und das Gurmukhi von Punjabi mit, die überall dort einspringen, wo Ihr System keine eigenen hat.</p>
+                </div>
+                <div class="card">
+                    <h3>Agenten bleiben bei Englisch</h3>
+                    <p>Ihr Coding-Agent liest die Antworten von Passenger auf Englisch, und Protokolle bleiben auf Englisch, damit ein geteiltes Protokoll für alle gleich lautet. Die Konsolen zeigen die eigenen Zeilen von Passenger in Ihrer Sprache.</p>
+                </div>
+                <div class="card">
+                    <h3>Ihr Code gehört Ihnen</h3>
+                    <p>Nur die eigenen Wörter von Passenger ändern sich: Ihr Code und die Ausgabe Ihrer Programme bleiben, wie sie geschrieben sind.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="translating">
+            <h2>Besser mit Ihrer Hilfe</h2>
+            <div class="feature">
+                <div class="text">
+                    <p>Die ersten Übersetzungen wurden maschinell erstellt und sind zur Überprüfung markiert, damit Menschen, die die jeweilige Sprache sprechen, sie so klingen lassen können, wie sie sollen. Jede ist eine XLIFF-Datei neben ihrem Englisch, die jedes Übersetzungstool öffnet, und ein Pull Request, der eine verbessert, ist willkommen.</p>
+                    <a class="more" href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">So übersetzen Sie Passenger</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger ist kostenlos und Open Source unter der MIT-Lizenz.</p>
+        <p class="machine-made">Diese Seite wurde maschinell übersetzt. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Helfen Sie, sie zu verbessern</a>.</p>
+        <nav aria-label="Mehr">
+            <a href="/de/">Startseite</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/de/debugging">Debugging</a>
+            <a href="/de/databases">DB-Deck</a>
+            <a href="/de/designers">Designer</a>
+            <a href="/de/languages">Sprachen</a>
+            <a href="/de/godot">Godot</a>
+            <a href="/de/containers">Container und Aspire</a>
+            <a href="/de/agents">Agenten</a>
+            <a href="/de/linux">Linux</a>
+            <a href="/de/accessibility">Barrierefreiheit</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lizenz</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Hinweise zu Drittanbietern</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: Schritt-zurück-Debugging für .NET, kostenlos</title>
+    <meta name="description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#.">
+    <link rel="canonical" href="https://passenger-ide.net/de/debugging">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:url" content="https://passenger-ide.net/de/debugging">
+    <meta property="og:title" content="Passenger: Schritt-zurück-Debugging für .NET, kostenlos">
+    <meta property="og:description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Step back debugging. The free IDE for C# and .NET.“">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: Schritt-zurück-Debugging für .NET, kostenlos">
+    <meta name="twitter:description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Step back debugging. The free IDE for C# and .NET.“">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "Es gibt noch kein Release: Passenger ist in früher Entwicklung. Bis zum ersten lässt es sich aus dem Quellcode erstellen.", "howToBuild": "So erstellen Sie es", "linuxNoRelease": "Es gibt noch kein Release, diese Schritte gelten also, sobald der erste Linux-Build erscheint.", "notReleased": "Noch nicht veröffentlicht", "primaryNoRelease": "Noch kein Release. Passenger lässt sich schon heute aus dem Quellcode erstellen.", "released": "Passenger {tag}, veröffentlicht am {date}.", "releaseNotes": "Versionshinweise", "notIn": "Nicht in {tag}", "linuxNotIn": "{tag} hat keinen Linux-Build, diese Schritte gelten also, sobald einer erscheint.", "downloadFor": "Download <small>für {label}<\/small>", "linuxNext": "Dann lesen Sie, <a href=\"/de/linux\">wie Sie unter Linux installieren<\/a>. <a href=\"#download\">Andere Systeme<\/a>.", "otherSystems": "<a href=\"#download\">Andere Systeme und Architekturen<\/a>", "armOrX64": "Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen &rsaquo; System &rsaquo; Info sagt es Ihnen. <a href=\"#download\">Andere Systeme<\/a>", "copy": "Kopieren", "copied": "Kopiert", "selectAndCopy": "Markieren und kopieren", "copyCommand": "Befehl kopieren", "copyPath": "Pfad {label} kopieren"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Seiten">
+            <a class="wide" href="/de/">Startseite</a>
+            <a class="wide" href="#step-back">Zurückgehen</a>
+            <a class="wide" href="#ahead">Der kommende Code</a>
+            <a class="wide" href="#snapshots">Momentaufnahmen</a>
+            <a class="wide" href="#breakpoints">Haltepunkte</a>
+            <a href="/de/#download">Download</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Sprache: </span><span class="name">Deutsch</span></summary>
+            <ul>
+                <li><a href="/debugging" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/debugging" hreflang="de" lang="de" aria-current="true">Deutsch</a></li>
+                <li><span class="missing"><span lang="fr">Français</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="es">Español</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="it">Italiano</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="pt-BR">Português</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="zh-Hans">简体中文</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>noch nicht übersetzt</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Debugger</p>
+            <h1>Gehen Sie in Ihrem .NET-Programm zurück – und sehen Sie, wohin es als Nächstes geht</h1>
+            <p class="lede">Der Debugger von Passenger zeichnet auf, was zu einem Halt geführt hat, damit Sie dorthin zurückgehen können, graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt Ihren Code auf Ihrem Rechner, in einem Container, auf einem Smartphone und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</p>
+            <div class="actions">
+                <a class="button primary" href="/de/#download">Passenger herunterladen</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Neuigkeiten in 0.5.0</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
+                <img src="/images/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="Passenger, in einer aufgezeichneten Debugsitzung bis zur Rückkehr eines früheren Aufrufs zurückgegangen: der Editor an der schließenden Klammer dieses Aufrufs, seine Argumente neben dem Code, und die Zeitachse im Fenster „Debuggen“ mit den aufgezeichneten Aufrufen samt Argumenten und Rückgabewerten; ausgewählt ist MinutesFor() mit Rückgabewert 2">
+            </picture>
+        </figure>
+
+        <section id="step-back">
+            <h2>Schritt-zurück-Debugging</h2>
+            <p class="intro">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der Sie angehalten haben. Schalten Sie Ausführen &rsaquo; Aufrufe aufzeichnen ein, und der Debugger bewahrt die Momente auf, die zu jedem Halt geführt haben – so gehen Sie zu ihnen zurück, statt das Programm neu zu starten.</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>Vor und zurück durch das, was lief</h3>
+                    <p>Bei einem Halt führen „Schritt zurück“ und „Schritt vor“ durch die aufgezeichneten Momente wie durch frühere Halts: jeder Aufruf Ihres Codes mit seinen Argumenten und seinem Rückgabewert, mit den Frames darunter und den Werten neben dem Code, wie sie waren. Die Registerkarte „Zeitachse“ listet jeden Moment.</p>
+                    <h3>Die Momente, die zählen</h3>
+                    <p>Async-Methoden werden über die Threads hinweg verfolgt, auf denen sie laufen, sodass ein Schritt zurück von einem Halt nach einem <code>await</code> durch alles führt, was dorthin geführt hat. Ausgelöste und abgefangene Ausnahmen und Haltepunkte, an denen das Programm ohne Halt vorbeigekommen ist, sind ebenfalls Momente, genau wie die Elemente eines async-Iterators und das, was ein Lambda an LINQ zurückgegeben hat.</p>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="card">
+                    <h3>Nichts von Ihrem Code läuft für die Aufzeichnung</h3>
+                    <p>Werte werden so gelesen, wie der Debugger die eines Halts liest, ohne Code Ihres Programms auszuführen – die Aufzeichnung ändert also nie, was das Programm tut.</p>
+                </div>
+                <div class="card">
+                    <h3>Aus, bis Sie es wollen</h3>
+                    <p>Die Aufzeichnung kostet jeden aufgezeichneten Aufruf einige Millisekunden, darum bleibt sie aus, bis Sie sie einschalten, über das Menü „Ausführen“ oder die Symbolleiste des Fensters „Debuggen“.</p>
+                </div>
+                <div class="card">
+                    <h3>In Grenzen</h3>
+                    <p>Eine Aufzeichnung bewahrt die neuesten 10.000 Momente und 32&nbsp;MB an Werten auf, sodass auch eine lange Sitzung den Rechner nie füllt.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="ahead">
+            <h2>Der kommende Code, bevor er läuft</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>Bei jedem Halt graut der Editor den kommenden Code der angehaltenen Methode aus, den die aktuellen Werte nicht erreichen: den anderen Zweig eines <code>if</code>, die anderen Fälle eines <code>switch</code>, eine Schleife, die nicht durchlaufen wird, und was ein vorzeitiges <code>return</code> überspringt. Die kommenden Zeilen zeigen die Werte, die ihre lokalen Variablen annehmen werden, so wie die zurückliegenden die Werte zeigen, die sie hatten.</p>
+                    <p>Der Debugger ermittelt das aus dem kompilierten Code der Methode und den Werten des Frames, ohne Ihren Code auszuführen. Wo eine Bedingung eine Methode aufruft, die er nicht lesen kann, hört er dort auf und lässt den Rest, wie er ist, statt zu raten. Es ist standardmäßig eingeschaltet, und die Einstellungen schalten es aus.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/debug-ahead-light.webp" width="2400" height="1500">
+                        <img src="/images/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger an einem Haltepunkt am Anfang einer C#-Methode: Die vorzeitige Rückgabe und die Begrenzung auf 30 Minuten, die laut den Werten des Halts nicht ausgeführt werden, sind ausgegraut, und hinter den kommenden Zeilen stehen die Werte, die die lokalen Variablen annehmen werden: minutes erst 1, dann 2">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="snapshots">
+            <h2>Momentaufnahmepunkte: ein Halt, der nicht anhält</h2>
+            <p class="intro">Für ein Programm, das nicht pausieren darf, etwa eine Web-App, die Anforderungen beantwortet: An einem Momentaufnahmepunkt hält der Debugger den Stack und die Werte der obersten Frames Ihres Codes fest und lässt das Programm dann weiterlaufen.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Später gelesen, wie ein Halt</h3>
+                    <p>Die Registerkarte „Momentaufnahmen“ listet jede Aufnahme, die neueste zuerst, aufbewahrt während und nach der Sitzung. Öffnen Sie eine, und sie liest sich in „Frames“ und „Variablen“ wie ein früherer Halt, Listen, Dictionarys und Records inklusive.</p>
+                </div>
+                <div class="card">
+                    <h3>Nur angehalten, solange kopiert wird</h3>
+                    <p>Das Programm wird nur angehalten, solange die Werte kopiert werden, und jede Aufnahme sagt, wie lange: Bei der ersten Aufnahme einer Web-App waren es 168&nbsp;ms.</p>
+                </div>
+                <div class="card">
+                    <h3>Vor Überflutung geschützt</h3>
+                    <p>Bedingung und Trefferanzahl funktionieren wie bei einem Haltepunkt, und ein Limit, standardmäßig 100 pro Sitzung, hält eine viel durchlaufene Zeile im Zaum. Das funktioniert in einem lokalen Programm, einem Container oder einem Programm, an das Sie sich angehängt haben.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="breakpoints">
+            <h2>Haltepunkte für den Fehler vor Ihnen</h2>
+            <div class="grid two">
+                <div class="card">
+                    <h3>Jede Art, in jedem Debugger</h3>
+                    <p>Bedingungen, Trefferanzahlen und Protokollmeldungen, Haltepunkte, die warten, bis zuerst ein anderer getroffen wurde, temporäre, die nach dem ersten Treffer verschwinden, und Methodenhaltepunkte auf jeder Überladung oder jedem Konstruktor, gesetzt an der Deklaration oder über den Namen. Exportieren Sie sie in eine Datei und importieren Sie sie auf einem anderen Rechner.</p>
+                </div>
+                <div class="card">
+                    <h3>In Ihrem XAML</h3>
+                    <p>Ein Haltepunkt auf einer Zeile oder einem Attribut im XAML einer .NET MAUI- oder WPF-Seite hält dort, wo dieses Element erzeugt oder diese Eigenschaft gesetzt wird, das neue Element unter „Variablen“. In Avalonia lässt sich ein Haltepunkt ebenfalls auf ein Element setzen.</p>
+                </div>
+                <div class="card">
+                    <h3>Schritte, die tun, was Sie meinen</h3>
+                    <p>„Intelligenter Einzelschritt“, „Ausführen bis Cursor“ und „Nächste Anweisung festlegen“, dazu erzwungener Einzelschritt, erzwungener Prozedurschritt und erzwungenes Ausführen bis Cursor, die an Haltepunkten und „Nur eigenen Code“ vorbeigehen. Ein Schritt lässt die Ansicht ruhig, solange seine Zeile auf dem Bildschirm ist.</p>
+                </div>
+                <div class="card">
+                    <h3>In Bibliothekscode hinein</h3>
+                    <p>Schalten Sie „Nur eigenen Code“ aus, und Schritte gehen in Bibliotheken hinein, angezeigt aus ihrer eingebetteten Quelle, über Source Link oder dekompiliert, und Haltepunkte binden dort. Symbole werden von den Symbolservern heruntergeladen, die Sie zulassen – standardmäßig aus.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="values">
+            <h2>Werte, denen Sie folgen können</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>Dort, wo Sie lesen</h3>
+                    <p>Die Werte, die jede Zeile verwendet hat, direkt dahinter, die Rückgabewerte von Methoden und bei jedem Halt die Zeit seit dem letzten – ganz ohne eingerichtete Überwachung.</p>
+                </div>
+                <div class="card">
+                    <h3>Markiert und angeheftet</h3>
+                    <p>„Objekt markieren“ gibt einem Wert eine ID, die ihm über Halts und Frames hinweg folgt, und ein im Editor angehefteter Wert aktualisiert sich bei jedem Halt.</p>
+                </div>
+                <div class="card">
+                    <h3>Bis auf die Bytes</h3>
+                    <p>Die Registerkarte „Arbeitsspeicher“ zeigt die Bytes an einer Adresse oder dort, wohin eine Variable zeigt, Änderungen markiert, neben einem Dateninspektor. Das Fenster „Module“ listet, was geladen ist, mit Symbolen und Version.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="everywhere">
+            <h2>Ein Debugger, überall wo .NET läuft</h2>
+            <p class="intro">Der Debugger von Passenger ist ein eigener, aufgebaut auf ICorDebug der Runtime und dem Browser-Debugproxy von .NET, und arbeitet in jedem dieser Fälle gleich.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Hot Reload beim Debuggen</h3>
+                    <p>Bearbeiten Sie den Code, angehalten oder laufend, und Hot Reload bringt ihn ins Programm, Halts und lokale Variablen korrekt im geänderten Code. Eine Änderung, die sich nicht anwenden lässt, wird mit Begründung aufgeführt.</p>
+                </div>
+                <div class="card">
+                    <h3>Container und Aspire</h3>
+                    <p>Jeder .NET-Dienst einer Compose-Datei, eines Dockerfiles oder eines Aspire-AppHosts, in seinem Container debuggt, jeder in einer eigenen Registerkarte. <a href="/de/containers">Container und Aspire</a>.</p>
+                </div>
+                <div class="card">
+                    <h3>Smartphones und der Mac</h3>
+                    <p>.NET MAUI-, Android- und iOS-Apps ab .NET 11 auf einem Gerät, einem Emulator, einem iOS-Simulator oder dem Mac selbst, auch dort mit Hot Reload.</p>
+                </div>
+                <div class="card">
+                    <h3>Der Browser</h3>
+                    <p>Blazor WebAssembly-Komponenten halten im Browser, in einer Registerkarte neben dem Code des Servers.</p>
+                </div>
+                <div class="card">
+                    <h3>32-Bit-Programme</h3>
+                    <p>Unter Windows x64 und Arm64 lassen sich x86-Programme wie alle anderen debuggen, Haltepunkte, Schritte, lokale Variablen und Hot Reload inklusive.</p>
+                </div>
+                <div class="card">
+                    <h3>Ihr Coding-Agent</h3>
+                    <p>Ein Agent setzt Haltepunkte, geht vor und zurück, liest den Code, den ein Halt nicht ausführen wird, und die aufgenommenen Momentaufnahmen – über den <a href="/de/agents">MCP-Server</a> von Passenger.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Gut zu wissen</h2>
+            <ul class="limits">
+                <li><strong>Modernes .NET.</strong> Passenger debuggt Programme auf der CoreCLR-Runtime von .NET, ab .NET 8, und Blazor WebAssembly. .NET Framework und Mono sind nicht Sache von Passenger.</li>
+                <li><strong>Die Aufzeichnung</strong> bewahrt die Aufrufe Ihres eigenen Codes auf, wie „Nur eigenen Code“ ihn zählt, nicht jeden Aufruf, den das Framework in seinem Inneren macht.</li>
+                <li><strong>Der kommende Code</strong> wird ab dem Beginn einer Anweisung in der angehaltenen Methode gelesen und geht nicht weiter als bis zum ersten Aufruf, dessen Ergebnis sich nicht lesen lässt.</li>
+                <li><strong>Der 32-Bit-Debugger</strong> wird einmalig heruntergeladen, etwa 33&nbsp;MB, wenn Sie zum ersten Mal ein 32-Bit-Programm debuggen, und gegen die Prüfsummen des Releases geprüft.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger ist kostenlos und Open Source unter der MIT-Lizenz.</p>
+        <p class="machine-made">Diese Seite wurde maschinell übersetzt. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Helfen Sie, sie zu verbessern</a>.</p>
+        <nav aria-label="Mehr">
+            <a href="/de/">Startseite</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/de/debugging">Debugging</a>
+            <a href="/de/databases">DB-Deck</a>
+            <a href="/de/designers">Designer</a>
+            <a href="/de/languages">Sprachen</a>
+            <a href="/de/godot">Godot</a>
+            <a href="/de/containers">Container und Aspire</a>
+            <a href="/de/agents">Agenten</a>
+            <a href="/de/linux">Linux</a>
+            <a href="/de/accessibility">Barrierefreiheit</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lizenz</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Hinweise zu Drittanbietern</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

@@ -105,6 +105,11 @@ translation tool reads. The languages besides English were first translated by m
   then translate its units.
 - **See it** with `--language TAG` on a screenshot run, or `--language qps-ploc`, the pseudo-locale, which shows every
   word accented, longer and bracketed, so a word left in the code or cut short by a layout shows itself.
+- **The website** (`site/`) is translated the same way: each language's words are one XLIFF file,
+  `tools/site-words/site.<language>.xlf`, a unit for each text of the English pages, and `just site-words` writes
+  `site/<language>/` from them, with every page's language switch, `hreflang` alternates and sitemap entries. A text
+  changed in English is marked for review, or untranslated where it is new, and `just site-words --check` names each; a
+  page added in English shows in each language's switch as not translated yet until its words are.
 
 ## Pull requests
 

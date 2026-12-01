@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: ein MCP-Server für C# und .NET, für Coding-Agenten</title>
+    <meta name="description" content="Geben Sie Claude Code, Codex oder OpenCode eine ganze C#-IDE: Der MCP-Server von Passenger erstellt, debuggt, untersucht mit dem Profiler und steuert Ihre App oder Ihr Godot-Spiel. So richten Sie ihn ein.">
+    <link rel="canonical" href="https://passenger-ide.net/de/agents">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:url" content="https://passenger-ide.net/de/agents">
+    <meta property="og:title" content="Passenger: ein MCP-Server für C# und .NET, für Coding-Agenten">
+    <meta property="og:description" content="Geben Sie Claude Code, Codex oder OpenCode eine ganze C#-IDE: Der MCP-Server von Passenger erstellt, debuggt, untersucht mit dem Profiler und steuert Ihre App oder Ihr Godot-Spiel. So richten Sie ihn ein.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Step back debugging. The free IDE for C# and .NET.“">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: ein MCP-Server für C# und .NET, für Coding-Agenten">
+    <meta name="twitter:description" content="Geben Sie Claude Code, Codex oder OpenCode eine ganze C#-IDE: Der MCP-Server von Passenger erstellt, debuggt, untersucht mit dem Profiler und steuert Ihre App oder Ihr Godot-Spiel. So richten Sie ihn ein.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Step back debugging. The free IDE for C# and .NET.“">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "Es gibt noch kein Release: Passenger ist in früher Entwicklung. Bis zum ersten lässt es sich aus dem Quellcode erstellen.", "howToBuild": "So erstellen Sie es", "linuxNoRelease": "Es gibt noch kein Release, diese Schritte gelten also, sobald der erste Linux-Build erscheint.", "notReleased": "Noch nicht veröffentlicht", "primaryNoRelease": "Noch kein Release. Passenger lässt sich schon heute aus dem Quellcode erstellen.", "released": "Passenger {tag}, veröffentlicht am {date}.", "releaseNotes": "Versionshinweise", "notIn": "Nicht in {tag}", "linuxNotIn": "{tag} hat keinen Linux-Build, diese Schritte gelten also, sobald einer erscheint.", "downloadFor": "Download <small>für {label}<\/small>", "linuxNext": "Dann lesen Sie, <a href=\"/de/linux\">wie Sie unter Linux installieren<\/a>. <a href=\"#download\">Andere Systeme<\/a>.", "otherSystems": "<a href=\"#download\">Andere Systeme und Architekturen<\/a>", "armOrX64": "Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen &rsaquo; System &rsaquo; Info sagt es Ihnen. <a href=\"#download\">Andere Systeme<\/a>", "copy": "Kopieren", "copied": "Kopiert", "selectAndCopy": "Markieren und kopieren", "copyCommand": "Befehl kopieren", "copyPath": "Pfad {label} kopieren"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Seiten">
+            <a class="wide" href="/de/">Startseite</a>
+            <a class="wide" href="/de/containers">Container</a>
+            <a class="wide" href="#setup">Einrichtung</a>
+            <a href="/de/#download">Download</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Sprache: </span><span class="name">Deutsch</span></summary>
+            <ul>
+                <li><a href="/agents" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/agents" hreflang="de" lang="de" aria-current="true">Deutsch</a></li>
+                <li><span class="missing"><span lang="fr">Français</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="es">Español</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="it">Italiano</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="pt-BR">Português</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="zh-Hans">简体中文</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>noch nicht übersetzt</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>noch nicht übersetzt</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Für Coding-Agenten</p>
+            <h1>Ein MCP-Server, der Ihrem Agenten eine ganze C#-IDE gibt</h1>
+            <p class="lede">Verbinden Sie Claude Code, Codex, OpenCode oder jeden MCP-Agenten mit Passenger, und er arbeitet über die IDE, nicht nur in Ihren Dateien: Er fragt den Sprachserver, statt aus dem Text zu raten, und prüft seine Änderungen, indem er erstellt, testet, ausführt und debuggt – wie Sie es tun würden.</p>
+            <div class="actions">
+                <a class="button primary" href="#setup">Einrichten</a>
+                <a class="button" href="/de/#download">Passenger herunterladen</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/agent-light.webp" width="2400" height="1500">
+                <img src="/images/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                     alt="Ein Coding-Agent im Terminal von Passenger steuert über MCP die Avalonia-App, die er baut: Er startet die App im Debugger, findet ihre Schaltfläche „Water“, klickt darauf und liest die Feuchtigkeit der Pflanzen zurück, während die Visuelle Livestruktur die angeklickte Schaltfläche zeigt">
+            </picture>
+        </figure>
+
+        <section>
+            <h2>Was er kann</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>Er probiert die App aus, die er baut</h3>
+                    <p>Ist das Programm eine Avalonia-App oder unter Windows eine WPF-, WinUI- oder Windows Forms-App, sieht der Agent es so, wie ein Mensch beim Testen: ein Bild jedes Fensters, die Struktur seiner Steuerelemente mit Text und Zustand, dazu Klicks, Eingaben, Tasten und Scrollen, die ans Fenster gehen – ohne Ihnen je den Fokus zu nehmen oder Ihren Mauszeiger zu bewegen. Er liest die Bindungsfehler der App und kann bei der Änderung einer Eigenschaft anhalten.</p>
+                    <p>Eine .NET MAUI-App sieht und bedient er dort, wo sie läuft, auf einem Android-Gerät oder -Emulator, einem iOS-Simulator oder dem Mac: ihre Seiten und Steuerelemente, ein Bild ihres Fensters und Tipps, die wie die eines Fingers wirken.</p>
+                    <h3>Er spielt das Spiel, das er baut</h3>
+                    <p>Ein Godot-Spiel probiert er genauso aus: Szenenbaum und Werte, ein Bild seines Frames, Klicks und Tasten, ein Halt an einem Haltepunkt in C# oder GDScript, und jede laufende Instanz. Unter macOS, Windows und unter Linux mit installiertem Xvfb legt ein Spiel oder eine App, die er für sich startet, kein Fenster auf Ihren Bildschirm. Über das Add-on von Passenger ändert er Szenen in Ihrem Godot-Editor, jede Änderung ein Schritt von Godots Rückgängig.</p>
+                    <h3>Er arbeitet wie Sie</h3>
+                    <p>Er findet, wo etwas deklariert und verwendet wird, liest die Warnungen, benennt um, korrigiert und formatiert Code wie die IDE, in C#, Razor, XAML, den Websprachen und Projektdateien gleichermaßen. Er erstellt, führt aus und testet, setzt Haltepunkte, geht in Schritten, liest und ändert Variablen, wendet Hot Reload an und untersucht einen Lauf mit dem Profiler. Er sucht und ersetzt in Dateien, committet, löst Konflikte, fügt Pakete hinzu und tippt ins Terminal.</p>
+                </div>
+            </div>
+
+            <dl class="tools">
+                <div>
+                    <dt>Code</dt>
+                    <dd>Diagnosen, Hover, Deklarationen, Verwendungen, Hierarchien, Umbenennen, Codeaktionen, Refactorings und Formatierung, jede Datei über ihre eigene Sprache, die Abhängigkeitskarte und der Code, den eine Projektmappe wiederholt.</dd>
+                </div>
+                <div>
+                    <dt>Erstellen, ausführen und testen</dt>
+                    <dd>Builds und Veröffentlichungen mit ihren Fehlern, was „Probleme“ listet, Läufe und ihre Ausgabe, Hot Reload und die Komponententests, aufgelistet und ausgeführt, mit ihrer Abdeckung.</dd>
+                </div>
+                <div>
+                    <dt>Debuggen und Profiler</dt>
+                    <dd>Haltepunkte und Momentaufnahmepunkte, Starten oder Anhängen, mehrere Sitzungen, Schritte vor und zurück durch eine Aufzeichnung, der Code, den ein Halt nicht ausführen wird, Auswertung, gesetzte Werte, die Konsole des Programms sowie die Hotspots und der Speicher eines Profils.</dd>
+                </div>
+                <div>
+                    <dt>Dienste</dt>
+                    <dd>Ein Compose-Dienst oder eine Aspire-Ressource ausgeführt, debuggt, mit dem Profiler untersucht oder beendet, sein Protokoll, seine Protokolle, Traces und Metriken, und die Aktionen der Container.</dd>
+                </div>
+                <div>
+                    <dt>Web-Apps und Daten</dt>
+                    <dd>Die Routen einer Web-App, ihre Live-Anforderungen und deren SQL, die Aktionen und Korrekturen der EF Core-Migrationen sowie Verbindungen, Schemas und Abfragen des DB-Decks, schreibgeschützt.</dd>
+                </div>
+                <div>
+                    <dt>Die App</dt>
+                    <dd>Ihre Fenster, Steuerelemente und deren Details, Bilder, Klicks, Eingaben, Tasten, Scrollen und Bindungsfehler, auf dem Desktop oder einem Gerät.</dd>
+                </div>
+                <div>
+                    <dt>Godot</dt>
+                    <dd>Szenenbaum, Werte, Frames und Eingaben eines Spiels, jede laufende Instanz, und Szenen, geändert in Ihrem Godot-Editor.</dd>
+                </div>
+                <div>
+                    <dt>Dateien, Git und NuGet</dt>
+                    <dd>Suchen und Ersetzen in Dateien, Lokaler Verlauf, Status, Diffs, das Log, Commits, Auschecken, Stashes, Konflikte und Pakete gesucht, installiert und entfernt.</dd>
+                </div>
+                <div>
+                    <dt>Die IDE</dt>
+                    <dd>Bilder der Fenster von Passenger selbst, jede Aktion über ihren Namen, die Einstellungen und das Terminal.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section>
+            <h2>Ihr Fenster oder ein eigenes</h2>
+            <div class="pair">
+                <div>
+                    <h3><code>--mcp-attach</code>: Ihr Fenster</h3>
+                    <p>Der Agent schließt sich dem Passenger-Fenster an, das Sie über dem Ordner geöffnet haben, in dem er arbeitet. Seine Haltepunkte und Halts erscheinen in Ihrem Editor, seine Läufe in Ihrem Fenster „Ausführen“, und die Statusleiste nennt, was er gerade tut. Richten Sie ihn ein, bevor Passenger überhaupt läuft: Der Agent hat seine Tools von Anfang an, und sein erster Aufruf öffnet den Ordner in Passenger und startet es bei Bedarf. Er schließt sich nie einem Fenster über einem anderen Ordner an, und seine Tools erreichen nur den Ordner, den Sie geöffnet haben, und – sobald Sie ihm vertrauen – die Projekte, die seine Projektmappe daneben nennt.</p>
+                    <p>Das Fenster fragt, bevor es einen Agenten hereinlässt, über einen Socket im Ordner Ihres eigenen Benutzers: Zulassen, Nicht zulassen oder Immer für diesen Ordner (oder schalten Sie Einstellungen &rsaquo; Agenten &rsaquo; MCP-Server aktivieren ein). In jedem Fall fragt Passenger Sie vor jedem Aufruf eines Tools, das etwas ändert, Code in einem angehaltenen Programm ausführt oder einen anderen Ordner in Ihrem Fenster öffnet, und zeigt, was der Agent übergeben hat: „Einmal zulassen“ für diesen Aufruf oder „Für diese Sitzung zulassen“ für jeden Aufruf dieses Tools, bis sich der Agent trennt. Ein Agent, der mehrere Änderungen vorhat, kann einmal für alle Tools fragen, die er mit „Für diese Sitzung zulassen“ ungefragt nutzen darf, bis er sich trennt; „Verweigern“ lässt jedes Tool weiter fragen. Eine Frage, die niemand beantwortet, schließt sich nach zwei Minuten, und der Agent erfährt es.</p>
+                </div>
+                <div>
+                    <h3><code>--mcp ORDNER</code>: ein eigenes</h3>
+                    <p>Der Agent startet ein eigenes Passenger ohne Fenster, über einem Ordner oder einer Projektmappe, für Arbeit, die er allein erledigt. Es fragt nichts – passend für einen Agenten, den Sie arbeiten lassen, während Sie weg sind.</p>
+                    <h3>Lange Aufrufe</h3>
+                    <p>Ein Aufruf, der dauert (ein Build, ein Testlauf, eine Debugsitzung, die auf einen Halt wartet), sagt dem Agenten alle 10 Sekunden, was er tut, wenn der Agent nach dem Fortschritt fragt – so wartet ein Agent weiter, der bei einem stillen Aufruf aufgeben würde.</p>
+                    <h3>Für das ganze Team</h3>
+                    <p>Eine in Ihrem Repository committete <code>.mcp.json</code> gibt allen, die dort mit Claude Code arbeiten, die Tools von Passenger.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>Einrichten</h2>
+                <p>Der schnellste Weg: Einstellungen &rsaquo; Agenten in Passenger zeigt die Einrichtung jedes Agenten mit dem Pfad Ihrer eigenen Kopie, jeweils mit einer Schaltfläche zum Kopieren. Der Agent startet Passenger von dort, wo es installiert ist:</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>Unter Linux für alle installiert, ist es <code>/usr/local/bin/passenger-ide</code>. Jeder andere Agent, der einen MCP-Server hinzufügen kann, verbindet sich auf die gleiche Weise: der Befehl, dann <code>--mcp-attach</code>.</p>
+            </div>
+            <div>
+                <details class="client" open>
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Oder für alle, die in einem Repository arbeiten, in dessen <code>.mcp.json</code>:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>Claude Desktop</summary>
+                    <p>Wählen Sie unter Settings &rsaquo; Developer „Edit Config“, fügen Sie Passenger hinzu und starten Sie Claude neu. Claude Desktop startet es in keinem Ihrer Ordner, also nennen Sie den Arbeitsordner nach <code>--mcp-attach</code>:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                    <p>Unter Windows ist der Befehl der vollständige Pfad zu Passenger.exe, jedes <code>\</code> als <code>\\</code> geschrieben.</p>
+                </details>
+                <details class="client">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Oder in <code>~/.codex/config.toml</code>:</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex-Desktop-App</summary>
+                    <p>Wählen Sie unter Settings &rsaquo; MCP servers „Add server“, nennen Sie ihn <code>passenger</code>, wählen Sie STDIO, geben Sie den Pfad zu Passenger als Befehl und <code>--mcp-attach</code> als Argument an, speichern Sie und wählen Sie „Restart“. Die App und die Codex CLI teilen ihre Einstellungen, ein Eintrag in einer gilt also für beide.</p>
+                </details>
+                <details class="client">
+                    <summary>OpenCode</summary>
+                    <p>In <code>opencode.json</code>, im Stammverzeichnis Ihres Projekts oder in <code>~/.config/opencode/</code> für alle Projekte, mit einem Zeitlimit von 10 Minuten pro Aufruf:</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 listet seine Server unter <code>mcp.servers</code>. Schalten Sie den Code Mode für Passenger aus, damit OpenCode dessen Tools selbst aufruft, und geben Sie einem Aufruf 30 Minuten, da OpenCode 2 die gesamte Dauer eines Aufrufs zählt, egal welchen Fortschritt es hört:</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger ist kostenlos und Open Source unter der MIT-Lizenz.</p>
+        <p class="machine-made">Diese Seite wurde maschinell übersetzt. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Helfen Sie, sie zu verbessern</a>.</p>
+        <nav aria-label="Mehr">
+            <a href="/de/">Startseite</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/de/debugging">Debugging</a>
+            <a href="/de/databases">DB-Deck</a>
+            <a href="/de/designers">Designer</a>
+            <a href="/de/languages">Sprachen</a>
+            <a href="/de/godot">Godot</a>
+            <a href="/de/containers">Container und Aspire</a>
+            <a href="/de/agents">Agenten</a>
+            <a href="/de/linux">Linux</a>
+            <a href="/de/accessibility">Barrierefreiheit</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lizenz</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Hinweise zu Drittanbietern</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

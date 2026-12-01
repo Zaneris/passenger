@@ -217,6 +217,12 @@ godot-sweep *args:
 site-shots *scenes:
     tools/site-shots/shots.sh {{scenes}}
 
+# The site in each language Passenger carries (tools/site-words.py): site/<lang>/ written from the English pages and each
+# language's tools/site-words/site.<lang>.xlf, with the language switch, hreflang alternates and sitemap; --check writes
+# nothing and fails naming each page or text untranslated: just site-words [--check | todo LANG | put LANG FILE | fonts]
+site-words *args:
+    python3 -I tools/site-words.py {{args}}
+
 # Retake the first start's pictures of each theme Passenger carries, src/Passenger.App/Assets/FirstStart, after just build
 # (macOS), as the version moves: just first-start-shots
 [unix]

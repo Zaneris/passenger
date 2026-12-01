@@ -1,5 +1,11 @@
-// The download for the visitor's system, and whether the latest release has it. The links work without this script:
-// it only chooses the main button and says when a build is not out yet.
+// The words this script says, in the page's language, as tools/site-words.py writes them into each page.
+const siteWords = (() => {
+    "use strict";
+    const words = JSON.parse(document.getElementById("site-words")?.textContent ?? "{}");
+    return (key, values = {}) => (words[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+})();
+
+// The download for the visitor's system and whether the release has it; the links work without this script.
 (() => {
     "use strict";
 
@@ -90,53 +96,49 @@
         const linuxStatus = document.getElementById("linux-status");
 
         if (release?.none) {
-            const words = "There is no release yet: Passenger is in early development. Until the first one, it can be built from source.";
             if (status) {
-                say(status, words, "How to build it", `https://github.com/${repository}#building`);
+                say(status, siteWords("noRelease"), siteWords("howToBuild"), `https://github.com/${repository}#building`);
             }
             if (linuxStatus) {
-                linuxStatus.textContent = "There is no release yet, so these steps are for when the first Linux build is out.";
+                linuxStatus.textContent = siteWords("linuxNoRelease");
             }
-            document.querySelectorAll("a[data-asset]").forEach(link => unavailable(link, "Not released yet"));
+            document.querySelectorAll("a[data-asset]").forEach(link => unavailable(link, siteWords("notReleased")));
             if (primary && note) {
                 primary.href = "#download";
-                note.textContent = "No release yet. Passenger can be built from source today.";
+                note.textContent = siteWords("primaryNoRelease");
             }
             return;
         }
 
         if (release) {
-            const date = new Date(release.date).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+            const date = new Date(release.date).toLocaleDateString(document.documentElement.lang, { year: "numeric", month: "long", day: "numeric" });
             if (status) {
-                say(status, `Passenger ${release.tag}, released ${date}.`, "Release notes", `${releases}/tag/${encodeURIComponent(release.tag)}`);
+                say(status, siteWords("released", { tag: release.tag, date }), siteWords("releaseNotes"), `${releases}/tag/${encodeURIComponent(release.tag)}`);
             }
             document.querySelectorAll("a[data-asset]").forEach(link => {
                 if (!release.assets.has(link.dataset.asset)) {
-                    unavailable(link, `Not in ${release.tag}`);
+                    unavailable(link, siteWords("notIn", { tag: release.tag }));
                 }
             });
             if (linuxStatus && !release.assets.has(builds["linux-x64"].asset) && !release.assets.has(builds["linux-arm64"].asset)) {
-                linuxStatus.textContent = `${release.tag} has no Linux build, so these steps are for when one is out.`;
+                linuxStatus.textContent = siteWords("linuxNotIn", { tag: release.tag });
             }
         }
 
         const out = b => !release || release.assets.has(b.asset);
         if (primary && note && build && out(build)) {
             primary.href = `${releases}/latest/download/${build.asset}`;
-            primary.innerHTML = `Download <small>for ${build.label}</small>`;
-            note.innerHTML = found.build.startsWith("linux")
-                ? `Then see <a href="/linux">how to install on Linux</a>. <a href="#download">Other systems</a>.`
-                : `<a href="#download">Other systems and architectures</a>`;
+            primary.innerHTML = siteWords("downloadFor", { label: build.label });
+            note.innerHTML = siteWords(found.build.startsWith("linux") ? "linuxNext" : "otherSystems");
             // A Windows processor not told: the Arm64 installer beside the x64 one, and which suits an Arm PC.
             const arm = builds["windows-arm64"];
             if (!found.told && out(arm)) {
                 const second = document.createElement("a");
                 second.className = "button";
                 second.href = `${releases}/latest/download/${arm.asset}`;
-                second.innerHTML = `Download <small>for ${arm.label}</small>`;
+                second.innerHTML = siteWords("downloadFor", { label: arm.label });
                 primary.after(second);
-                note.innerHTML = `Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. `
-                    + `Settings &rsaquo; System &rsaquo; About says which. <a href="#download">Other systems</a>`;
+                note.innerHTML = siteWords("armOrX64");
             }
         }
     }
@@ -150,13 +152,13 @@
 
     function copy(text, button) {
         const done = () => {
-            button.textContent = "Copied";
-            setTimeout(() => { button.textContent = "Copy"; }, 1500);
+            button.textContent = siteWords("copied");
+            setTimeout(() => { button.textContent = siteWords("copy"); }, 1500);
         };
         if (navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(text).then(done, () => { button.textContent = "Select and copy"; });
+            navigator.clipboard.writeText(text).then(done, () => { button.textContent = siteWords("selectAndCopy"); });
         } else {
-            button.textContent = "Select and copy";
+            button.textContent = siteWords("selectAndCopy");
         }
     }
 
@@ -164,8 +166,8 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "copy";
-        b.textContent = "Copy";
-        b.setAttribute("aria-label", `Copy ${label}`);
+        b.textContent = siteWords("copy");
+        b.setAttribute("aria-label", label);
         b.addEventListener("click", () => copy(text(), b));
         return b;
     }
@@ -174,12 +176,32 @@
         const box = document.createElement("div");
         box.className = "copyable";
         pre.replaceWith(box);
-        box.append(pre, button("the command", () => pre.textContent.trim()));
+        box.append(pre, button(siteWords("copyCommand"), () => pre.textContent.trim()));
     });
     document.querySelectorAll(".setup .paths li").forEach(item => {
         const code = item.querySelector("code");
         if (code) {
-            item.append(button(`${item.querySelector("span")?.textContent ?? ""} path`.trim(), () => code.textContent.trim()));
+            item.append(button(siteWords("copyPath", { label: item.querySelector("span")?.textContent ?? "" }), () => code.textContent.trim()));
+        }
+    });
+})();
+
+// The language switch closes on Escape, its summary keeping the keys, and on a press outside it.
+(() => {
+    "use strict";
+    const languages = document.querySelector("details.languages");
+    if (!languages) {
+        return;
+    }
+    languages.addEventListener("keydown", event => {
+        if (event.key === "Escape" && languages.open) {
+            languages.open = false;
+            languages.querySelector("summary").focus();
+        }
+    });
+    document.addEventListener("click", event => {
+        if (languages.open && !languages.contains(event.target)) {
+            languages.open = false;
         }
     });
 })();

@@ -40,6 +40,14 @@
     }
 }
 
+/* Each script's face from the site's own files, subset to what the pages say (just site-words fonts). */
+@font-face { font-family: "Noto Sans Devanagari"; src: url("/fonts/noto-sans-devanagari-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+25CC, U+A8E0-A8FF; }
+@font-face { font-family: "Noto Sans Devanagari"; src: url("/fonts/noto-sans-devanagari-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+25CC, U+A8E0-A8FF; }
+@font-face { font-family: "Noto Sans Gurmukhi"; src: url("/fonts/noto-sans-gurmukhi-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0A00-0A7F, U+0964-0965, U+200C-200D, U+25CC; }
+@font-face { font-family: "Noto Sans Gurmukhi"; src: url("/fonts/noto-sans-gurmukhi-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0A00-0A7F, U+0964-0965, U+200C-200D, U+25CC; }
+@font-face { font-family: "Noto Sans SC"; src: url("/fonts/noto-sans-sc-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF; }
+@font-face { font-family: "Noto Sans SC"; src: url("/fonts/noto-sans-sc-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF; }
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -51,6 +59,14 @@ body {
     font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
+
+/* Hindi, Punjabi and Chinese in their script's face, with room for its marks and none of Latin's tightened tracking. */
+body:lang(hi), .languages [lang="hi"] { font-family: "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body:lang(pa), .languages [lang="pa"] { font-family: "Noto Sans Gurmukhi", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body:lang(zh-Hans), .languages [lang="zh-Hans"] { font-family: "Noto Sans SC", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body:lang(hi) :is(h1, h2, h3), body:lang(pa) :is(h1, h2, h3) { line-height: 1.4; letter-spacing: 0; }
+body:lang(zh-Hans) :is(h1, h2, h3) { line-height: 1.3; letter-spacing: 0; }
+body:lang(hi), body:lang(pa) { line-height: 1.75; }
 
 img { max-width: 100%; height: auto; display: block; }
 
@@ -88,11 +104,45 @@ pre .comment { color: var(--muted); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 650; font-size: 18px; }
 .brand:hover { text-decoration: none; }
 .brand img { width: 28px; height: 28px; }
-.top nav { margin-left: auto; display: flex; gap: 20px; font-size: 15px; }
+.top nav { margin-left: auto; display: flex; gap: 20px; font-size: 15px; white-space: nowrap; }
 .top nav a { color: var(--muted); }
 .top nav a:hover { color: var(--text); text-decoration: none; }
 /* Below this the sections' links would crowd the bar; Download and GitHub stay. */
 @media (max-width: 980px) { .top nav .wide { display: none; } }
+
+/* The language switch: a globe, named as the page's language, listing this page in each language or said untranslated. */
+.languages { position: relative; flex: none; font-size: 15px; }
+.top nav + .languages { margin-left: -4px; }
+.top .brand + .languages { margin-left: auto; }
+.languages summary { display: flex; align-items: center; gap: 6px; padding: 6px 2px; color: var(--muted); cursor: pointer; list-style: none; }
+.languages summary::-webkit-details-marker { display: none; }
+.languages summary:hover, .languages[open] summary { color: var(--text); }
+.languages summary svg { flex: none; }
+.languages summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.languages ul {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    z-index: 30;
+    min-width: 210px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+}
+.languages li a, .languages .missing { display: block; padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.languages li a { color: var(--text); }
+.languages li a:hover { background: var(--surface); text-decoration: none; }
+.languages li a[aria-current] { color: var(--link); font-weight: 650; }
+.languages .missing { color: var(--muted); }
+.languages .missing small { font-size: 12px; }
+@media (max-width: 640px) {
+    .top .wrap { gap: 16px; }
+    .top nav { gap: 14px; }
+}
 
 /* For a keyboard: the first Tab reaches past the bar to the page. */
 .skip { position: absolute; left: 12px; top: -48px; z-index: 20; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-text); font-weight: 600; }
@@ -415,5 +465,6 @@ h3 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; font-weight: 650; }
 footer { border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
 footer p { margin: 0; }
+footer .machine-made { flex-basis: 100%; order: 3; }
 footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
 footer a { color: var(--muted); }

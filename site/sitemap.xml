@@ -1,13 +1,143 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    <url><loc>https://passenger-ide.net/</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/debugging</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/databases</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/designers</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/languages</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/godot</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/containers</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/agents</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/linux</loc><lastmod>2026-12-01</lastmod></url>
-    <url><loc>https://passenger-ide.net/accessibility</loc><lastmod>2026-12-01</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>https://passenger-ide.net/</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/accessibility</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/agents</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/containers</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/databases</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/debugging</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/designers</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/godot</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/languages</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/linux</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/accessibility</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/agents</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/containers</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/databases</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/debugging</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/designers</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/godot</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/languages</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/de/linux</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    </url>
 </urlset>

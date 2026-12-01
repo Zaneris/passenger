@@ -1,0 +1,23 @@
+{
+ "language": {"en": "Language", "note": "the language switch in each page's header, said before the language the page is in, for a screen reader"},
+ "untranslated": {"en": "not translated yet", "note": "the language switch, beside a language that has no translation of the page"},
+ "machineMade": {"en": "This page was translated by machine. <a href=\"https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger\">Help it read better</a>.", "note": "a translated page's footer, never the English's: its words were made by machine, and how to improve them"},
+ "noRelease": {"en": "There is no release yet: Passenger is in early development. Until the first one, it can be built from source.", "note": "site.js: the download section's status while no release is out", "script": true},
+ "howToBuild": {"en": "How to build it", "note": "site.js: the link after noRelease", "script": true},
+ "linuxNoRelease": {"en": "There is no release yet, so these steps are for when the first Linux build is out.", "note": "site.js: the Linux page's install steps while no release is out", "script": true},
+ "notReleased": {"en": "Not released yet", "note": "site.js: the tip of a download link greyed while no release is out", "script": true},
+ "primaryNoRelease": {"en": "No release yet. Passenger can be built from source today.", "note": "site.js: under the home page's Download button while no release is out", "script": true},
+ "released": {"en": "Passenger {tag}, released {date}.", "note": "site.js: the download section's status: {tag} the release's tag (v0.5.0), {date} its date written in the page's language", "script": true},
+ "releaseNotes": {"en": "Release notes", "note": "site.js: the link after released", "script": true},
+ "notIn": {"en": "Not in {tag}", "note": "site.js: the tip of a download link the latest release has no file for; {tag} the release's tag", "script": true},
+ "linuxNotIn": {"en": "{tag} has no Linux build, so these steps are for when one is out.", "note": "site.js: the Linux page's install steps when the latest release has no Linux build; {tag} its tag", "script": true},
+ "downloadFor": {"en": "Download <small>for {label}</small>", "note": "site.js: the Download button for the visitor's system; {label} a system and processor as written (macOS, Apple Silicon)", "script": true},
+ "linuxNext": {"en": "Then see <a href=\"/linux\">how to install on Linux</a>. <a href=\"#download\">Other systems</a>.", "note": "site.js: under the Download button for Linux", "script": true},
+ "otherSystems": {"en": "<a href=\"#download\">Other systems and architectures</a>", "note": "site.js: under the Download button", "script": true},
+ "armOrX64": {"en": "Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href=\"#download\">Other systems</a>", "note": "site.js: under the two Windows Download buttons where the browser did not tell the processor; Settings › System › About as Windows names them in the language", "script": true},
+ "copy": {"en": "Copy", "note": "site.js: a button beside a setup command or path on the agents page", "script": true},
+ "copied": {"en": "Copied", "note": "site.js: the Copy button for a moment once it copied", "script": true},
+ "selectAndCopy": {"en": "Select and copy", "note": "site.js: the Copy button where the browser refused to copy", "script": true},
+ "copyCommand": {"en": "Copy the command", "note": "site.js: a Copy button's name for a screen reader, beside a setup command", "script": true},
+ "copyPath": {"en": "Copy the {label} path", "note": "site.js: a Copy button's name for a screen reader, beside a path; {label} what the path is, as the page names it", "script": true}
+}
