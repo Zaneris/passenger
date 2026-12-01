@@ -12,7 +12,10 @@ namespace Passenger.Tests;
 /// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals, the
 /// Live Visual Tree showing the scene it plays with a GameObject's properties, and Apply Hot Reload Changes taking a line
 /// added as it plays, a breakpoint on that line bound and hit. Skips where no Unity 7 is installed. Unity imports the
-/// project first, a minute or more, reading its licence and caches as the person's editor does.</summary>
+/// project first, a minute or more, reading its licence as the person's editor does. Its preferences folder, caches and
+/// application support go to a home of the test's (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps
+/// them by the user whatever the home), so the project names a company and product of its own, one domain every run reuses
+/// where each would add one named for its folder.</summary>
 [Collection(Alone.Name)]
 public sealed class UnityLiveTests
 {
@@ -75,6 +78,19 @@ public sealed class UnityLiveTests
         }
         """;
 
+    /// <summary>The home CoreFoundation gives the editor in place of the person's, which its folders under Library follow.</summary>
+    private const string FixedHome = "CFFIXED_USER_HOME";
+
+    /// <summary>The company and product the project names, which Unity keeps its preferences domain by (unity.Passenger.UnityLiveTests on macOS).</summary>
+    private const string Settings = """
+        %YAML 1.1
+        %TAG !u! tag:unity3d.com,2011:
+        --- !u!129 &1
+        PlayerSettings:
+          companyName: Passenger
+          productName: UnityLiveTests
+        """;
+
     [AvaloniaFact]
     public void The_Unity_Editor_debugged_from_here_shows_its_scene_and_reloads_an_edit_with_its_breakpoint_bound()
     {
@@ -85,6 +101,7 @@ public sealed class UnityLiveTests
         }
         string project = PathNames.Canonical(TestFolders.Create("unity-live-"));
         TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {unity.Version}\n");
+        TestFolders.Write(project, "ProjectSettings/ProjectSettings.asset", Settings + "\n");
         TestFolders.Write(project, "Packages/manifest.json", """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.29" } }""");
         foreach ((string file, string text) in UnityPackageFiles.Carried)
         {
@@ -104,6 +121,7 @@ public sealed class UnityLiveTests
         Ui.Settle();
         ProcessStartInfo start = ChildProcesses.Command(unity.Executable,
             ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", "LiveKeep.Open", "-logFile", Path.Combine(project, "Logs", "live.log")], project);
+        start.Environment[FixedHome] = TestFolders.Create("unity-live-home-");
         start.Environment["LIVE_KEEP_STOP"] = stop;
         start.Environment["LIVE_KEEP_UNTIL"] = DateTimeOffset.UtcNow.AddMinutes(40).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         using Process editor = Ui.Await(ChildProcesses.StartAsync(start), "the Unity Editor to start");
@@ -149,6 +167,8 @@ public sealed class UnityLiveTests
             }
             window.Close();
         }
+        Assert.True(File.ReadAllText(Path.Combine(project, "ProjectSettings", "ProjectSettings.asset")).Contains("productName: UnityLiveTests", StringComparison.Ordinal),
+            "Unity took the project's settings for a product of its own, so its preferences domain is named for the folder, one more each run");
     }
 
     private static string Evaluate(MainWindow window, string expression) =>
