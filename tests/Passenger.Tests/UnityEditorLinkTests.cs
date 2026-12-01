@@ -74,8 +74,13 @@ public sealed class UnityEditorLinkTests
         {
             Ui.WaitFor(() => window.Session.Workspace?.Unity is { } unity && PathNames.Same(unity, project) && window.Session.Workspace.Projects.Count == 2,
                 () => $"the folder to be read as a Unity project with its two test projects ({window.Session.Workspace?.Unity ?? "none"}): {Ui.Said(window)}");
-            // Unity compiles every project of both its ways of writing them, so Passenger builds none.
+            // Unity compiles every project of both its ways of writing them: Passenger builds none and offers none's configurations.
             Assert.Equal(Refusals.UnityCompiles.Shown, window.Actions.WhyNot(AppActions.Build, window.Actions.Context())?.Shown);
+            Ui.WaitFor(() => window.Session.Workspace?.Projects.All(p => p.IsEvaluated) == true, () => $"the Unity projects to be evaluated: {Ui.Said(window)}");
+            Assert.True(window.Session.BuildChoices.Offered.Count == 0 && !Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.Button>(window, "BuildConfigButton")!.IsVisible,
+                $"The Unity project offers [{string.Join(", ", window.Session.BuildChoices.Offered.Select(o => o.Key))}] to build as, where Unity compiles its code");
+            Assert.Equal(Refusals.UnityCompiles.Shown, window.Actions.WhyNot(AppActions.ChooseBuildConfiguration, window.Actions.Context())?.Shown);
+            Assert.Null(Ui.Await(new App.Mcp.PassengerTools(window).GetWorkspace(), "the agent's workspace").BuildConfiguration);
             Assert.Null(window.Actions.Run(AppActions.UnityPackage)?.Shown);
             string package = UnityPackage.FolderIn(project);
             Ui.WaitFor(() => UnityPackageFiles.Carried.All(f => File.Exists(Path.Combine(package, f.Name))),

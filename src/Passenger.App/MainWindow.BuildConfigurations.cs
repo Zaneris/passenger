@@ -21,10 +21,11 @@ public partial class MainWindow
         });
     }
 
-    /// <summary>Why no build configuration can be chosen: no folder, or none offered yet, which in a folder not trusted is
-    /// for good until it is, as its projects are never evaluated there.</summary>
+    /// <summary>Why no build configuration can be chosen: no folder, a Unity project, whose code Unity compiles itself, or
+    /// none offered yet, which in a folder not trusted is for good until it is, as its projects are never evaluated there.</summary>
     private string? WhyNotChooseBuild() =>
-        (session.Folder is null ? Refusals.NoFolderTo("build") : session.BuildChoices.Offered.Count == 0 ? Untrusted() ?? Refusals.NoBuildConfigurations : null)?.Shown;
+        (session.Folder is null ? Refusals.NoFolderTo("build")
+            : session.UnityCompiles ?? (session.BuildChoices.Offered.Count == 0 ? Untrusted() ?? Refusals.NoBuildConfigurations : null))?.Shown;
 
     /// <summary>The session's choice and offer shown in the widget as they change.</summary>
     private void BindBuildConfigurations(ProjectSession next)

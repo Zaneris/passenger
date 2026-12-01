@@ -11,7 +11,7 @@ namespace Passenger.App.Workspace;
 /// declare (<see cref="BuildConfigurations.Declared"/>). The one MSBuild takes given none is chosen until another is, and a
 /// choice is kept with the folder (<see cref="WorkspaceState.Build"/>), with what the solution maps each project to under
 /// it, so the folder opens building as it last did: the default's too where it maps a project otherwise than a build of it
-/// given nothing builds it. A UI-thread object.</summary>
+/// given nothing builds it. None is offered where Unity compiles every project itself. A UI-thread object.</summary>
 public sealed class BuildConfigurationChoices
 {
     private StateDocument<WorkspaceState>? kept;
@@ -73,6 +73,13 @@ public sealed class BuildConfigurationChoices
         UiThread.Check();
         int mine = ++reads;
         BuildConfiguration? wanted = Chosen;
+        if (workspace.UnityCompilesAll)
+        {
+            // Unity compiles the code itself, as its own configurations say: none is Passenger's to give.
+            Take([], null, ofSolution: false, problem: null);
+            Apply(null, []);
+            return;
+        }
         if (workspace.Solution is not { } solution)
         {
             // Nothing is offered before a project's evaluation says what it declares, nor for a folder of none.

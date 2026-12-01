@@ -181,6 +181,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// ways of writing them (<see cref="UnityProject.Compiles"/>).</summary>
     public bool IsUnitys(ProjectModel project) => Unity is { } unity && UnityProject.Compiles(unity, project.Path);
 
+    /// <summary>Whether Unity compiles every project of the folder itself (<see cref="IsUnitys"/>), so Passenger builds none of
+    /// them and no build configuration of theirs is Passenger's to choose.</summary>
+    public bool UnityCompilesAll => Unity is not null && Projects.Count > 0 && Projects.All(IsUnitys);
+
     /// <summary>The folders of the Godot projects its walk found with no C# project of their own: a project.godot in a
     /// folder holding no project file, none inside another (Godot's editor passes over a folder with a project.godot of its
     /// own). Each runs its game on Godot as it is, its GDScript needing no build; one a project elsewhere builds C# for
