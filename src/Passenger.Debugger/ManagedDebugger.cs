@@ -987,6 +987,15 @@ public partial class ManagedDebugger
     /// (<see cref="GoesBackToUsersCode"/>): the guard's end ends the step with no stop, the program running on.</summary>
     private (ICorDebugStepper Guard, ICorDebugStepper Step, bool RunsOn)? _returnGuard;
 
+    /// <summary>A step out of a frame, unmapped code stepped through, standing guard over its return.</summary>
+    private ICorDebugStepper GuardOver(ICorDebugFrame frame)
+    {
+        ICorDebugStepper guard = Intercepting(frame.CreateStepper());
+        guard.SetUnmappedStopMask(CorDebugUnmappedStop.STOP_NONE);
+        guard.StepOut();
+        return guard;
+    }
+
     /// <summary>Ends a step's guard, with the step it guards or when another step begins.</summary>
     private void EndReturnGuard()
     {
@@ -1083,10 +1092,7 @@ public partial class ManagedDebugger
         _stepping = (thread.Id, from is null ? null : RangeOf(from));
         if (justMyCode && from is not null && !GoesBackToUsersCode(thread, from))
         {
-            ICorDebugStepper guard = Intercepting(from.CreateStepper());
-            guard.SetUnmappedStopMask(CorDebugUnmappedStop.STOP_NONE);
-            guard.StepOut();
-            _returnGuard = (guard, stepper, RunsOn: true);
+            _returnGuard = (GuardOver(from), stepper, RunsOn: true);
             _logger?.Invoke($"  None of the user's code is below {FrameTold(from)}: a step out of it stands guard, the step ending as it returns");
         }
         else if (justMyCode && from is not null && CallerOf(thread, from) is { } caller && !IsUserCodeFrame(caller) && !IsAsyncFrame(from))
@@ -1122,10 +1128,7 @@ public partial class ManagedDebugger
 
     private void GuardUnwinding(Unwinding unwinding, ICorDebugFrame frame)
     {
-        ICorDebugStepper guard = Intercepting(frame.CreateStepper());
-        guard.SetUnmappedStopMask(CorDebugUnmappedStop.STOP_NONE);
-        guard.StepOut();
-        unwinding.Guard = guard;
+        unwinding.Guard = GuardOver(frame);
         unwinding.Standing = RangeOf(frame);
         unwinding.StandingMethod = MethodOf(frame);
     }
@@ -1385,10 +1388,7 @@ public partial class ManagedDebugger
         });
         if (below is not null)
         {
-            ICorDebugStepper guard = Intercepting(below.CreateStepper());
-            guard.SetUnmappedStopMask(CorDebugUnmappedStop.STOP_NONE);
-            guard.StepOut();
-            _returnGuard = (guard, begun, RunsOn: false);
+            _returnGuard = (GuardOver(below), begun, RunsOn: false);
             _logger?.Invoke($"  Its frame's caller is native code: a step out of {FrameTold(below)} stands guard over its return");
         }
         return begun;
