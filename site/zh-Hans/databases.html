@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>数据库甲板：C# IDE Passenger 中的免费数据库工具</title>
+    <meta name="description" content="在一款免费开源的 .NET IDE 中浏览、查询和编辑 SQL Server、PostgreSQL、MySQL、SQLite、MongoDB、Redis、DynamoDB 等，Azure 和 AWS 上的也包括在内。">
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/databases">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/databases">
+    <meta property="og:title" content="数据库甲板：C# IDE Passenger 中的免费数据库工具">
+    <meta property="og:description" content="在一款免费开源的 .NET IDE 中浏览、查询和编辑 SQL Server、PostgreSQL、MySQL、SQLite、MongoDB、Redis、DynamoDB 等，Azure 和 AWS 上的也包括在内。">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="数据库甲板：C# IDE Passenger 中的免费数据库工具">
+    <meta name="twitter:description" content="在一款免费开源的 .NET IDE 中浏览、查询和编辑 SQL Server、PostgreSQL、MySQL、SQLite、MongoDB、Redis、DynamoDB 等，Azure 和 AWS 上的也包括在内。">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="页面">
+            <a class="wide" href="/zh-Hans/">首页</a>
+            <a class="wide" href="#databases">数据库</a>
+            <a class="wide" href="#sql">SQL 与数据</a>
+            <a class="wide" href="#tied">应用用到的</a>
+            <a href="/zh-Hans/#download">下载</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <ul>
+                <li><a href="/databases" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/databases" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/databases" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/databases" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/databases" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/databases" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/databases" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>尚未翻译</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>尚未翻译</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">数据库甲板</p>
+            <h1>你的数据库，就在代码旁边</h1>
+            <p class="lede">数据库甲板是 Passenger 的数据库工具：连接你使用的数据库（云端的也可以），浏览其架构，借助来自实时数据库的补全编写 SQL，读取和编辑其数据，无需第二个工具，也无需第二份许可证。它还能找到你的应用已在使用的连接。免费开源，支持 Windows、macOS 和 Linux。</p>
+            <div class="actions">
+                <a class="button primary" href="/zh-Hans/#download">下载 Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 新功能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/db-deck-light.webp" width="2400" height="1500">
+                <img src="/images/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="Passenger 中的数据库甲板：根据 API 的 appsettings.json 中的连接字符串找到其 SQLite 数据库，在右侧的树中打开，显示 Plants 和 Waterings 表；Plants 表的行以网格形式显示在编辑器的选项卡之间，网格工具可添加、删除、筛选和提交">
+            </picture>
+        </figure>
+
+        <section id="databases">
+            <h2>支持所有常见数据库</h2>
+            <p class="intro">每种数据库都通过 Passenger 自带的开源驱动程序连接，无需安装任何东西。在你要求之前不会建立任何连接，密码保存在系统的凭据存储中，绝不写入文件。</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>关系型</h3>
+                    <p>SQLite、PostgreSQL、SQL Server、MySQL 和 MariaDB，各自拥有其方言的着色、补全和检查。</p>
+                </div>
+                <div class="card">
+                    <h3>分析型</h3>
+                    <p>DuckDB（可打开数据库文件，或文件夹中的 Parquet 和 CSV 文件）、ClickHouse、Snowflake 和 Amazon Redshift。</p>
+                </div>
+                <div class="card">
+                    <h3>Azure</h3>
+                    <p>Azure SQL 数据库和托管实例，以及 Azure Database for PostgreSQL 和 MySQL，从你登录的订阅中找到，并通过 Entra ID 连接。</p>
+                </div>
+                <div class="card">
+                    <h3>AWS</h3>
+                    <p>RDS 和 Aurora（PostgreSQL、MySQL 或 SQL Server），可使用 IAM 身份验证，或来自 AWS 配置文件的 Secrets Manager 机密。</p>
+                </div>
+                <div class="card">
+                    <h3>文档与键</h3>
+                    <p>Cosmos DB 和 MongoDB 的文档以 JSON 树形式显示在网格旁，Redis 的键按类型列出并显示生存时间，DynamoDB 通过 PartiQL，Cassandra 通过 CQL。</p>
+                </div>
+                <div class="card">
+                    <h3>安全的连接路径</h3>
+                    <p>支持客户端证书的 SSL，以及经由堡垒机的 SSH 隧道，它们会像 ssh 一样读取你的 <code>ssh-agent</code> 和 <code>~/.ssh/config</code>。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sql">
+            <h2>SQL 与数据，做到位</h2>
+            <div class="grid two">
+                <div class="card">
+                    <h3>了解架构的控制台</h3>
+                    <p>每个连接一个控制台，在你输入时对照实时架构补全和检查，按你的 <code>.editorconfig</code> 格式化，会提示输入参数，支持多个结果集，还有可搜索的历史记录。<code>.sql</code> 文件可直接从资源管理器运行。</p>
+                </div>
+                <div class="card">
+                    <h3>由你提交的编辑</h3>
+                    <p>表的行会在你的文件之间打开，可排序、筛选和分页。编辑、新增和删除的行会等你在一个事务中提交，控制台可手动提交，也可自动提交。</p>
+                </div>
+                <div class="card">
+                    <h3>计划与架构</h3>
+                    <p>执行计划以树形绘制，每个对象的 DDL 可显示和写入，触发器显示在树中，架构比较可写出把一个架构变成另一个的语句，实体关系图可缩放、平移和排列。</p>
+                </div>
+                <div class="card">
+                    <h3>生产环境，严加保护</h3>
+                    <p>可把连接标为只读或生产，生产连接会在任何修改数据的语句执行前先询问。SQL Server 的读取在可能的情况下也由服务器本身保持只读。</p>
+                </div>
+                <div class="card">
+                    <h3>数据导入导出</h3>
+                    <p>结果或表可导出为 CSV、JSON 或 SQL INSERT 语句，CSV 或 JSON 文件可在映射列后导入表中，任何一种都可以复制。</p>
+                </div>
+                <div class="card">
+                    <h3>你的代理，只读访问</h3>
+                    <p>通过 Passenger 的 <a href="/zh-Hans/agents">MCP 服务器</a>，编码代理可以列出连接、读取架构和运行查询，任何会修改数据的语句都会被拒绝。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tied">
+            <h2>自动找到应用的数据库</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>数据库甲板会列出你的项目从 <code>appsettings.json</code>、用户机密和运行配置中读取的连接字符串，以及 Compose 或 Aspire 运行期间启动的每个数据库（位于分配给它的端口上）。</p>
+                    <p>迁移所用的数据库可从“迁移”窗口打开，“请求”窗口中某个请求的 SQL 可在其连接的控制台中打开，应用运行过的语句，你点一下就能自己运行。</p>
+                    <a class="more" href="/zh-Hans/#web">请求、SQL 和迁移</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
+                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 的“请求”窗口跟踪一个运行中的 ASP.NET Core API：每个 GET /plants/thirsty 请求都标为 N+1，其重复的 SQL 查询连同读取次数和耗时一起标出">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>须知</h2>
+            <ul class="limits">
+                <li><strong>DuckDB 引擎</strong>会在你首次打开 DuckDB 数据库时，从 Passenger 自己的版本中下载一次，并对照该版本的校验和进行检查。</li>
+                <li><strong>云登录</strong>使用 Azure 和 AWS 自己的登录流程以及你的 AWS 配置文件；Passenger 不运行任何云命令行工具。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger 基于 MIT 许可证免费开源。</p>
+        <p class="machine-made">本页由机器翻译。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">帮助我们改进它</a>。</p>
+        <nav aria-label="更多">
+            <a href="/zh-Hans/">首页</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/zh-Hans/debugging">调试</a>
+            <a href="/zh-Hans/databases">数据库甲板</a>
+            <a href="/zh-Hans/designers">设计器</a>
+            <a href="/zh-Hans/languages">语言</a>
+            <a href="/zh-Hans/godot">Godot</a>
+            <a href="/zh-Hans/containers">容器与 Aspire</a>
+            <a href="/zh-Hans/agents">代理</a>
+            <a href="/zh-Hans/linux">Linux</a>
+            <a href="/zh-Hans/accessibility">辅助功能</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">许可证</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

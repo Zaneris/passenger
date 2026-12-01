@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger：适用于 Windows、macOS 和 Linux 的免费 C# 与 .NET IDE</title>
+    <meta name="description" content="一款免费、开源的 C# 与 .NET IDE，支持 Windows、macOS 和 Linux：后退调试、热重载、性能探查器、数据库工具、Windows 窗体设计器，以及供代理使用的 MCP 服务器。">
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/">
+    <meta property="og:title" content="Passenger：适用于 Windows、macOS 和 Linux 的免费 C# 与 .NET IDE">
+    <meta property="og:description" content="一款免费、开源的 C# 与 .NET IDE，支持 Windows、macOS 和 Linux：后退调试、热重载、性能探查器、数据库工具、Windows 窗体设计器，以及供代理使用的 MCP 服务器。">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger：适用于 Windows、macOS 和 Linux 的免费 C# 与 .NET IDE">
+    <meta name="twitter:description" content="一款免费、开源的 C# 与 .NET IDE，支持 Windows、macOS 和 Linux：后退调试、热重载、性能探查器、数据库工具、Windows 窗体设计器，以及供代理使用的 MCP 服务器。">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Passenger",
+    "description": "一款免费、开源的 C# 与 .NET IDE，支持 Windows、macOS 和 Linux：后退调试、热重载、性能探查器、数据库工具、Windows 窗体设计器，以及供代理使用的 MCP 服务器。",
+    "url": "https://passenger-ide.net/zh-Hans/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "0.5.0",
+    "downloadUrl": "https://github.com/Zaneris/passenger/releases",
+    "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.0",
+    "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+    },
+    "license": "https://opensource.org/licenses/MIT",
+    "featureList": [
+        "带热重载、后退调试和快照点的调试器",
+        "数据库甲板：适用于 SQL Server、PostgreSQL、MySQL、SQLite、Azure、AWS、MongoDB、Redis、DynamoDB 等的数据库工具",
+        "Windows 窗体设计器，以及 WinUI 应用的运行、调试和检查",
+        "代码覆盖率与连续测试",
+        "界面支持英语、德语、法语、西班牙语、意大利语、巴西葡萄牙语、简体中文、印地语和旁遮普语",
+        "在设备、模拟器上运行、调试和热重载 .NET MAUI、Android 与 iOS 应用",
+        "CPU 与内存性能探查器",
+        "适用于 Avalonia 和 WPF 的 XAML 工具，含预览、实时可视化树和 XAML 热重载",
+        "面向编码代理的 MCP 服务器",
+        "实时 HTTP 请求及其 SQL，标出 N+1 查询",
+        "EF Core 迁移窗口",
+        "调试和探查 Docker Compose 与 Dockerfile 容器中的 .NET 服务",
+        "运行、调试和探查 Aspire AppHost，并以图表呈现其指标",
+        "在浏览器中调试 Blazor WebAssembly 组件",
+        "运行、调试、探查和热重载用 C# 与 GDScript 编写的 Godot 4 游戏",
+        "将 Reqnroll 和 SpecFlow 功能文件与其步骤对应，并运行和调试",
+        "Vim 模式",
+        "代码编辑器和终端可由 VoiceOver、讲述人、NVDA 和 JAWS 朗读"
+    ],
+    "image": "https://passenger-ide.net/images/social-2ffeb14a.png",
+    "screenshot": "https://passenger-ide.net/images/debugger-dark.webp",
+    "author": {
+        "@type": "Person",
+        "name": "Zaneris",
+        "url": "https://github.com/Zaneris",
+        "sameAs": [
+            "https://x.com/Zaneris",
+            "https://github.com/Zaneris"
+        ]
+    },
+    "sameAs": [
+        "https://github.com/Zaneris/passenger"
+    ],
+    "inLanguage": "zh-Hans"
+}
+    </script>
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="栏目">
+            <a class="wide" href="#new">新功能</a>
+            <a class="wide" href="/zh-Hans/debugging">调试器</a>
+            <a class="wide" href="/zh-Hans/databases">数据库甲板</a>
+            <a class="wide" href="/zh-Hans/designers">设计器</a>
+            <a class="wide" href="#mobile">移动</a>
+            <a class="wide" href="#agents">代理</a>
+            <a class="wide" href="/zh-Hans/containers">容器</a>
+            <a class="wide" href="/zh-Hans/languages">语言</a>
+            <a class="wide" href="/zh-Hans/accessibility">辅助功能</a>
+            <a href="#download">下载</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <ul>
+                <li><a href="/" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>尚未翻译</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>尚未翻译</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero">
+        <div class="wrap">
+            <a class="news" href="#new"><span class="tag">0.5.0 新功能</span>
+                <span class="what">后退调试、数据库甲板、Windows 窗体设计器，以及九种语言的 Passenger</span><span class="short">新功能</span><span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <h1><span class="lead">调试器、性能探查器和热重载，全部内置。</span>免费的 C# 与 .NET IDE。</h1>
+            <p class="lede">在调试会话中后退，找到引发 bug 的源头；看清某次中断不会运行哪些代码；在代码运行时修改它，无论是在你的电脑上还是手机上；看清时间和内存花在了哪里；查询和编辑数据库；边输入边设计窗口。你的编码代理也能使用这一切。</p>
+            <div class="actions">
+                <a class="button primary" id="primary-download" href="#download">下载</a>
+                <a class="button" href="https://github.com/Zaneris/passenger">GitHub 上的源代码</a>
+            </div>
+            <p class="under" id="primary-note">适用于 Windows、macOS 和 Linux。</p>
+            <p class="under">基于 MIT 许可证免费开源：无需账户，无需许可证密钥，没有遥测。</p>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/debug-ahead-light.webp" width="2400" height="1500">
+                    <img src="/images/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high"
+                         alt="Passenger 停在一个 C# 方法开头的断点处：中断时的值表明不会运行的提前返回和 30 分钟上限显示为灰色，局部变量将要取到的值显示在后续各行之后，minutes 先为 1，再为 2">
+                </picture>
+            </figure>
+        </div>
+    </div>
+
+    <section id="new">
+        <div class="wrap">
+            <p class="kicker">0.5.0 新功能</p>
+            <h2>迄今最大的版本</h2>
+            <p class="intro">一个既能前进也能后退的调试器、数据库工具、Windows 窗体设计器、边编辑边重新运行的测试，以及新增的八种语言。和 Passenger 的一切一样，全部免费。<a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">阅读发行说明</a>。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>后退调试</h3>
+                    <p>打开“记录调用”后，在某次中断时，“后退一步”和“前进一步”会带你走过导致这次中断的各个时刻：代码发出的每次调用及其参数和返回值、跨线程追踪的 async 方法、引发和捕获的异常，以及代码旁当时的各个值。</p>
+                    <h3>运行之前，先看后面的代码</h3>
+                    <p>每次中断时，编辑器都会把当前值表明不会运行的代码显示为灰色，并显示局部变量将要取到的值，整个计算过程不运行你的任何代码。</p>
+                    <a class="more" href="/zh-Hans/debugging">深入了解调试</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
+                        <img src="/images/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 在录制的调试会话中后退到较早一次调用的返回处：编辑器停在该调用的右花括号上，参数显示在代码旁；“调试”窗口的“时间线”列出录制的调用及其参数和返回值，选中的是返回 2 的 MinutesFor()">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>数据库甲板</h3>
+                    <p>SQLite、PostgreSQL、SQL Server、MySQL、DuckDB、Snowflake、Azure 和 AWS 的数据库、MongoDB、Redis、DynamoDB 等：浏览、带补全的查询，并在一个事务中编辑行。</p>
+                    <a class="more" href="/zh-Hans/databases">数据库甲板</a>
+                </div>
+                <div class="card">
+                    <h3>Windows 窗体设计器</h3>
+                    <p>在 Windows 上，窗体由 Windows 窗体随你输入实时绘制，控件可从工具箱拖入，每次更改都会按 Windows 窗体自己的设计器的写法写入 <code>.Designer.cs</code>。</p>
+                    <a class="more" href="/zh-Hans/designers">设计器</a>
+                </div>
+                <div class="card">
+                    <h3>你的语言里的 Passenger</h3>
+                    <p>德语、法语、西班牙语、意大利语、巴西葡萄牙语、简体中文、印地语和旁遮普语，跟随系统语言，即时切换。</p>
+                    <a class="more" href="/zh-Hans/languages">语言</a>
+                </div>
+                <div class="card">
+                    <h3>边编辑边看覆盖率</h3>
+                    <p>“运行并收集覆盖率”会标出一次运行到达的行和分支，连续测试会在保存时只重新运行受你的更改影响的测试。</p>
+                </div>
+                <div class="card">
+                    <h3>快照点</h3>
+                    <p>在某一行捕获运行中程序的堆栈和值而不停止它，之后可以像查看中断一样查看每次捕获。</p>
+                </div>
+                <div class="card">
+                    <h3>WinUI 应用</h3>
+                    <p>WinUI 的 XAML 带补全和检查，<code>{x:Bind}</code> 也不例外；打包应用可运行和调试，运行中的应用显示在实时可视化树中。</p>
+                </div>
+                <div class="card">
+                    <h3>读懂代码</h3>
+                    <p>每个成员上方的路标、带层规则的依赖关系图、查找并提取重复代码，以及生成产出的 IL。</p>
+                </div>
+                <div class="card">
+                    <h3>深入 Git</h3>
+                    <p>交互式变基以它将生成的历史形式预览，还有工作树、标记、远程库，并在一个提交窗口中管理多个存储库。</p>
+                </div>
+                <div class="card">
+                    <h3>多部分运行</h3>
+                    <p>一个配置即可按顺序启动 .NET 项目、<code>package.json</code> 脚本和 Compose 服务，各占一个选项卡，“调试”会调试每个 .NET 部分。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="included" class="included">
+        <div class="wrap">
+            <p class="kicker">全部包含</p>
+            <h2>全部包含，无需付费</h2>
+            <p class="intro">这样的工具通常出现在付费 IDE 或付费插件中。在 Passenger 中，它们是 IDE 的一部分，基于 MIT 许可证免费开源，工作和个人项目都能用。</p>
+            <ul class="checks">
+                <li><a href="/zh-Hans/debugging"><strong>后退调试</strong>
+                    <span>回溯导致中断的过程，并看清某次中断不会运行的代码。</span></a></li>
+                <li><a href="/zh-Hans/databases"><strong>数据库工具</strong>
+                    <span>数据库甲板，支持 SQL Server、PostgreSQL、MongoDB、Redis 等，也支持 Azure 和 AWS 上的数据库。</span></a></li>
+                <li><a href="/zh-Hans/designers"><strong>Windows 窗体设计器</strong>
+                    <span>由 Windows 窗体亲自绘制，并按其自身设计器的写法写入。</span></a></li>
+                <li><a href="#tests"><strong>覆盖率与连续测试</strong>
+                    <span>每次运行覆盖的行，以及保存时重新运行受你编辑影响的测试。</span></a></li>
+                <li><a href="#understanding"><strong>依赖关系图与克隆</strong>
+                    <span>边输入边检查层规则，并找出解决方案中重复的代码。</span></a></li>
+                <li><a href="#debugging"><strong>带热重载的调试器</strong>
+                    <span>把编辑应用到运行中的程序、方法的返回值、智能逐语句。</span></a></li>
+                <li><a href="#mobile"><strong>设备上的移动应用</strong>
+                    <span>在设备、模拟器上运行、调试和热重载 .NET MAUI、Android 与 iOS 应用。</span></a></li>
+                <li><a href="#profiling"><strong>CPU 与内存探查</strong>
+                    <span>调用树、火焰图，以及堆快照对比。</span></a></li>
+                <li><a href="#xaml"><strong>XAML 预览与实时树</strong>
+                    <span>边输入边绘制 Avalonia、WPF 和 MAUI，查看运行中应用的树，XAML 热重载。</span></a></li>
+                <li><a href="#agents"><strong>能驱动 IDE 的代理</strong>
+                    <span>Claude Code、Codex 或 OpenCode 可以通过它生成、调试并试用运行中的应用。</span></a></li>
+                <li><a href="#web"><strong>实时请求及其 SQL</strong>
+                    <span>运行中的应用处理的每个请求、它执行的查询，并标出 N+1。</span></a></li>
+                <li><a href="#migrations"><strong>EF Core 迁移</strong>
+                    <span>列出、添加和应用迁移，并先修复会阻止 <code>dotnet&nbsp;ef</code> 运行的问题。</span></a></li>
+                <li><a href="/zh-Hans/containers"><strong>在容器中调试</strong>
+                    <span>Compose 文件或 Dockerfile 中的每个 .NET 服务，都在其容器内调试。</span></a></li>
+                <li><a href="/zh-Hans/containers#aspire"><strong>Aspire：你的 AppHost 的 IDE</strong>
+                    <span>每个资源都可调试、重载和探查，其指标以图表呈现。</span></a></li>
+                <li><a href="#blazor"><strong>调试 Blazor WebAssembly</strong>
+                    <span>组件在浏览器中中断，与服务器代码并排显示。</span></a></li>
+                <li><a href="#tests"><strong>失败测试，一目了然</strong>
+                    <span>失败的 Avalonia headless 测试会显示其每个窗口当时的样子。</span></a></li>
+                <li><a href="#history"><strong>本地历史记录与三方合并</strong>
+                    <span>Passenger 见过的每一个文件版本，以及合并好的 Git 冲突。</span></a></li>
+                <li><a href="/zh-Hans/godot"><strong>Godot 4 游戏</strong>
+                    <span>C# 与 GDScript 的运行、调试、探查和热重载，并对照其场景检查。</span></a></li>
+                <li><a href="#bdd"><strong>Reqnroll 和 SpecFlow</strong>
+                    <span>无需生成即可将每个步骤与其定义对应，每个场景都可运行或调试。</span></a></li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="mobile">
+        <div class="wrap">
+            <p class="kicker">移动</p>
+            <h2>.NET MAUI 与移动应用，运行在设备、模拟器上</h2>
+            <p class="intro">从 .NET 11 起，.NET MAUI、Android 和 iOS 应用运行在 CoreCLR 上，而 Passenger 自己的调试器正是为这个运行时打造的。在运行配置旁选择应用的运行位置，“运行”“调试”和热重载在那里的表现与在桌面上一样。</p>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
+                    <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                         alt="Passenger 中一个 .NET MAUI 页面的 XAML，旁边的 XAML 预览在 iPhone 屏幕上绘制该页面：温室里的植物以卡片呈现，每张卡片显示花盆的湿度，缺水的植物被标出，光标所在的卡片带有轮廓">
+                </picture>
+            </figure>
+            <div class="grid">
+                <div class="card" id="devices">
+                    <h3>Android、iOS 和 Mac Catalyst</h3>
+                    <p>Android 设备或模拟器、Mac 上的 iOS 模拟器，或用于 Mac Catalyst 的 Mac 本身：“运行”会在那里安装并启动应用，日志显示在“运行”窗口中；.NET 11 设备测试项目的测试也在那里运行和调试，每个结果显示在“测试”窗口中。在 Windows 上打开的 MAUI 应用，可以从同一个选择器运行其 Windows 目标。</p>
+                </div>
+                <div class="card">
+                    <h3>同一个调试器，在设备上</h3>
+                    <p>断点、单步和值，以及 C# 热重载在每次编辑后调用应用自己的更新处理程序，MAUI、Avalonia 和 .NET for Android 应用都一样。</p>
+                </div>
+                <div class="card">
+                    <h3>边输入边写 MAUI 的 XAML</h3>
+                    <p>补全、“转到声明”“查找用法”和实时检查，包括编译绑定和 .NET 11 的 C# 表达式，MAUI 自身源生成器的警告也显示在对应行上。</p>
+                </div>
+                <div class="card">
+                    <h3>运行之前先预览</h3>
+                    <p>MAUI 11 的页面、视图或 Shell 可在 Windows、macOS 和 Linux 上于其 XAML 旁预览，可选手机、平板或桌面外观，浅色或深色，点击某个元素即可找到它的标记。Avalonia 也能按手机或平板尺寸预览。</p>
+                </div>
+                <div class="card">
+                    <h3>从 XAML 看运行中的应用</h3>
+                    <p>运行中的 MAUI 或 Avalonia 应用的控件显示在实时可视化树中，各带属性；你的编码代理也能在应用运行的地方看到它并点按它。</p>
+                </div>
+                <div class="card">
+                    <h3>缺什么，直接告诉你</h3>
+                    <p>缺少的工作负载、Android SDK、JDK 或模拟器运行时会被指出并安装，“新建项目”会列出移动模板；.NET 10 应用会被告知迁移到 .NET 11 所需的每一处修改，并在一个可撤消的步骤中完成。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="dotnet11">
+        <div class="wrap">
+            <p class="kicker">.NET 11</p>
+            <h2>基于 .NET 11 构建，随时迎接你的 .NET 11 代码</h2>
+            <p class="intro">Passenger 运行在自带的一份 .NET 11 上，并能在编辑器、调试器和性能探查器中理解 .NET 11 与 C# 15 为代码带来的新内容。你的项目可以面向 .NET 8 或更高版本。</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>运行时 async，按写法单步</h3>
+                    <p>用 .NET 11 运行时 async 编译的代码，调试起来就和你写的一样：对 <code>await</code> 执行“逐过程”，会在方法继续执行时停在下一行，无论在哪个线程上；“跳出”会停在等待它的调用方中，并显示方法的返回值。</p>
+                </div>
+                <div class="card">
+                    <h3>C# 15，就按 C# 15 来读</h3>
+                    <p>union 在声明时就会着色，集合表达式的 <code>with(&hellip;)</code> 参数可以生成而不会报预览错误。在调试器中，union 会按其所含值自身的类型显示该值。</p>
+                </div>
+                <div class="card">
+                    <h3>从第一刻开始测量</h3>
+                    <p>实时指标、“请求”窗口和代理的遥测从 .NET 11 程序启动时就开始读取，而较旧的程序要先运行几秒；内存快照也能读取 .NET 11 程序的堆。</p>
+                </div>
+                <div class="card">
+                    <h3>新 SDK 上的 Web 应用</h3>
+                    <p>在热重载下，被调试的 Web 应用已打开的页面会通过 .NET 11 SDK 的浏览器刷新跟上你的编辑，与旧版 SDK 一样；“迁移”窗口会用 <code>.config/dotnet-ef.json</code> 指定的默认值运行 EF Core 11 的 <code>dotnet&nbsp;ef</code>。</p>
+                </div>
+                <div class="card">
+                    <h3>多个框架，一个项目</h3>
+                    <p>面向 .NET 10 和 .NET 11 生成的项目会在两者下分别运行测试，各框架的结果分开显示；项目文件可补全 <code>net11.0</code> 和 C# 15 的 <code>LangVersion</code>。</p>
+                </div>
+                <div class="card">
+                    <h3>需要时自动提供 SDK</h3>
+                    <p>在没有对应 SDK 的电脑上打开 .NET 11 项目时，Passenger 会提示并提出把它安装到你自己的文件夹，Passenger、它的终端和它启动的程序都能立即使用。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="debugging">
+        <div class="wrap">
+            <p class="kicker">调试器</p>
+            <h2>在程序运行时修复 bug</h2>
+            <p class="intro">Passenger 自己的调试器基于 ICorDebug 和 .NET 的浏览器调试代理构建，在你的电脑上、容器中、手机上和浏览器里表现一致。<a href="/zh-Hans/debugging">深入了解调试</a>。</p>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>向后回溯，向前预见</h3>
+                    <p>记录调用，回溯导致中断的各个时刻，并看清某次中断不会运行的代码以及局部变量将要取到的值。</p>
+                </div>
+                <div class="card">
+                    <h3>值就在你阅读的地方</h3>
+                    <p>每一行用到的值紧跟在该行之后显示，方法的返回值也一样，async 方法也不例外，无需设置监视。</p>
+                </div>
+                <div class="card">
+                    <h3>调试时热重载</h3>
+                    <p>无论程序暂停还是运行，修改代码后热重载都会把更改放进程序。无法应用的编辑会连同原因一起列出，默认情况下程序会重新启动以接受它。</p>
+                </div>
+                <div class="card">
+                    <h3>恰到好处的断点与单步</h3>
+                    <p>条件、命中次数和日志消息，等待另一个断点的断点，临时断点和方法断点，不会停下的快照点，智能逐语句、“运行到光标处”和“设置下一语句”。</p>
+                </div>
+                <div class="card">
+                    <h3>附加到任何正在运行的程序</h3>
+                    <p>已在运行的 .NET 程序，容器中的也行，在 Mac 上无需任何设置。可同时调试多个程序，每个一个选项卡，Windows 上的 32 位程序也可以；关闭“仅我的代码”后，可以单步进入库代码，来源是 Source Link 或反编译结果。</p>
+                </div>
+                <div class="card">
+                    <h3>深入到字节</h3>
+                    <p>标记对象、在编辑器中固定的值、每次中断距上一次的时间、“模块”窗口，以及显示变量所指字节的“内存”选项卡。</p>
+                </div>
+            </div>
+
+            <div class="feature flip" id="blazor">
+                <div class="text">
+                    <h3>Blazor，浏览器里也一样</h3>
+                    <p>调试 Blazor Web App 时，服务器在一个选项卡中中断，WebAssembly 组件则在旁边的选项卡里于浏览器中中断：断点、单步、变量、监视和悬停卡片一应俱全，在 Aspire 下和容器中也是如此。</p>
+                    <p>借助热重载，对组件的编辑会立即显示，保存的样式表会就地应用，页面无需重新加载。页面会在 Chrome、Edge、Chromium 或 Brave 中打开，使用 Passenger 专属的配置文件。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/blazor-wasm-light.webp" width="2400" height="1500">
+                        <img src="/images/blazor-wasm-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="在 Passenger 中调试的 Blazor Web App：其 WebAssembly 组件在浏览器中停在断点处，位于服务器选项卡旁的 WebAssembly 选项卡中，组件的字段显示在“变量”中">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="profiling">
+        <div class="wrap">
+            <p class="kicker">性能探查器</p>
+            <h2>看清时间和内存花在了哪里</h2>
+            <p class="intro">Passenger 自己的性能探查器，基于运行时的 EventPipe，可用于你启动的程序、已在运行的程序，或容器中的服务。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>时间花在哪里</h3>
+                    <p>从程序的第一条指令开始采样，或附加到已在运行的程序：调用树、热点、火焰图、内存分配和垃圾回收，并可缩小到时间线上的任意一段。</p>
+                    <h3>什么占用了内存</h3>
+                    <p>内存快照按类型统计堆，显示每个对象的保留大小，并给出让它保持存活的最短路径。比较两个快照，就能知道哪些对象是新的，哪些已经消失，哪些存活了下来。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/profiler-light.webp" width="2400" height="1500">
+                        <img src="/images/profiler-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 的 .NET 性能探查器：一次运行的时间线位于其调用树上方，热路径已展开">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="xaml">
+        <div class="wrap" id="avalonia">
+            <p class="kicker">XAML</p>
+            <h2>边写边看你的 XAML，运行时也一样</h2>
+            <p class="intro">Passenger 本身就是用 Avalonia 构建的，它为 XAML 提供与 C# 同等的帮助，所依据的是项目自己的程序集以及框架自己的编译器和预览器，Avalonia、WPF、WinUI 和 .NET MAUI 都是如此，Windows 窗体还有专属的设计器。<a href="/zh-Hans/designers">深入了解设计器</a>。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>边输入边写 XAML</h3>
+                    <p>补全控件、属性、值、资源、选择器和绑定路径，并对照 <code>x:DataType</code> 或 WPF 的设计时数据上下文进行检查；XAML 编译器的错误显示在对应行上；缺少的属性、命令或转换器可以从使用处直接创建。重命名可以在 C# 和 XAML 之间双向生效。</p>
+                    <p>XAML 预览会在你输入时于旁边绘制文件（WPF 的预览在 Windows 上），XAML 工作区把文件、预览和运行中应用的树并排放置，三者共享同一个选择。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/xaml-light.webp" width="2400" height="1500">
+                        <img src="/images/xaml-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="一个 Avalonia .axaml 文件正在补全绑定路径，旁边的 XAML 预览在编辑器一侧绘制它">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>从 XAML 看运行中的应用</h3>
+                    <p>调试 Avalonia 应用，或在 Windows 上调试 WPF 应用时，实时可视化树会按原样显示其控件：每个属性都标明值的来源，每个样式都说明为何生效或不生效。在 Avalonia 中，XAML 会在每个绑定的行后显示其值，还可以在元素上设置断点。</p>
+                    <p>保存 XAML 文件后，XAML 热重载会把它放进运行中的 Avalonia、WPF 或 MAUI 应用。失败的绑定会成为“问题”中的一行并附带修复，还能像异常一样让调试器中断；在 MAUI 或 WPF 页面的 XAML 中设置的断点，会在其元素被创建时中断。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
+                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="调试 Avalonia 应用：实时可视化树显示某个元素的详细信息，绑定值显示在 XAML 各行之后">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="agents">
+        <div class="wrap">
+            <p class="kicker">代理</p>
+            <h2>一个会使用 IDE、会试用应用的编码代理</h2>
+            <p class="intro">Passenger 是一个 MCP 服务器。代理通过它在 IDE 中工作，而不只是在你的文件里：它向语言服务器提问，而不是凭文本猜测，并通过生成、测试和运行来检查自己的改动。它支持 Claude Code、Codex、OpenCode 以及任何 MCP 代理。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>它会试用自己构建的东西</h3>
+                    <p>当程序是 Avalonia 应用、Godot 游戏或 Windows 上的 WPF 应用时，代理会像测试人员一样看待它：每个窗口或帧的画面、控件或节点的树，以及点击、输入和按键，而且从不抢走你的焦点，也不移动你的指针。</p>
+                    <h3>它像你一样工作</h3>
+                    <p>它能找到声明和使用之处，像 IDE 一样重命名、修复和格式化，生成、运行和测试，调试和探查，启动 Compose 服务或 Aspire 资源，并在你的 Godot 编辑器中修改场景，每次修改都是 Godot 撤消中的一步。在你自己的窗口里，它会先征求你的同意。</p>
+                    <a class="more" href="/zh-Hans/agents">设置你的代理</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/agent-light.webp" width="2400" height="1500">
+                        <img src="/images/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 终端中的编码代理通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="web">
+        <div class="wrap">
+            <p class="kicker">Web 应用及其数据</p>
+            <h2>查看应用处理的每个请求及其 SQL</h2>
+            <p class="intro">适用于 ASP.NET Core 和 EF Core：应用在运行时提供了什么、向数据库请求了什么，无需对应用做任何改动。</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>实时请求及其查询</h3>
+                    <p>“请求”窗口列出运行中的应用处理的每个请求，以及它执行的数据库命令，附带耗时和行数。每行都重复执行一次的命令（N+1）或较慢的命令会被标出，请求可以在其处理程序处打开，或在终止它的异常处打开。</p>
+                    <p>适用于“运行”“调试”和“探查”，也适用于 Compose 运行或 AppHost 中的服务。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
+                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 的“请求”窗口跟踪一个运行中的 ASP.NET Core API：每个 GET /plants/thirsty 请求都标为 N+1，其重复的 SQL 查询连同读取次数和耗时一起标出">
+                    </picture>
+                </figure>
+            </div>
+            <div class="grid">
+                <div class="card" id="databases">
+                    <h3>你的数据库，尽在数据库甲板</h3>
+                    <p>应用使用的数据库，从其设置以及 Compose 或 Aspire 运行中找到：浏览架构，用来自实时数据库的补全运行 SQL，并编辑行，在一个事务中提交。</p>
+                    <a class="more" href="/zh-Hans/databases">数据库甲板</a>
+                </div>
+                <div class="card" id="migrations">
+                    <h3>真正能跑通的 EF Core 迁移</h3>
+                    <p>“迁移”窗口列出每个上下文的迁移以及数据库中是否已有：添加、删除、更新、生成脚本和打包。在 <code>dotnet&nbsp;ef</code> 运行之前，它会找出会阻止它的问题（工具缺失或版本不对、Design 包、落后的提供程序）并提供修复。每个操作都在你选择的环境中运行，包括 Staging 或 Production；在 Compose 运行或 AppHost 期间，它会处理该运行所用的数据库。</p>
+                </div>
+                <div class="card">
+                    <h3>从代码中读出终结点</h3>
+                    <p>Minimal API、控制器、Razor Pages，以及 Blazor、SignalR 和 gRPC 路由，无需生成即可从代码中读出，每个都可通过其图标发送到运行中的应用。应用的 OpenAPI 文档会变成请求，每个响应都会对照它进行检查。</p>
+                </div>
+                <div class="card">
+                    <h3>日志、跟踪和设置</h3>
+                    <p>打开“收集日志和跟踪”后，项目运行时会在控制台旁显示其 OpenTelemetry 日志和跟踪。<code>appsettings.json</code> 和用户机密会补全代码读取的键，停住的 EF Core 查询会在调试器中显示其 SQL。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="services">
+        <div class="wrap">
+            <p class="kicker">容器与 Aspire</p>
+            <h2>调试 Docker Compose 和 Aspire 服务</h2>
+            <p class="intro">Passenger 把由多个服务组成的应用当作一个整体来运行。打开解决方案时，你的 Compose 文件、Dockerfile 和 Aspire AppHost 就成了运行配置，其中每个 .NET 服务无论在哪里运行，都在 Passenger 的调试器、热重载和性能探查器之下。</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>每个服务都在调试器之下</h3>
+                    <p>“调试”会在每个 .NET 服务启动时将其挂起，在容器内附加，然后放行，因此 <code>Main</code> 中的断点也能命中。每个服务都有一个调试选项卡，以其日志作为控制台，热重载能覆盖全部服务。修改代码无需重新生成镜像，“重新运行”只会重启生成结果有变化的服务。</p>
+                    <h3>Aspire 的 IDE</h3>
+                    <p>运行或调试 AppHost 时，Aspire 会请 Passenger 启动每个项目。Aspire 窗口显示其资源及其控制台、日志和跟踪，以图表呈现每个资源的指标，并把 AppHost 绘制成图；代码帮助会对照 AppHost 检查每个连接字符串。</p>
+                    <a class="more" href="/zh-Hans/containers">深入了解容器与 Aspire</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-light.webp" width="2400" height="1500">
+                        <img src="/images/aspire-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="在 Passenger 中调试的 Aspire AppHost：API 服务停在断点处，值显示在各行之后，每个服务一个调试选项卡，Aspire 窗口列出两个正在运行的服务以及 API 的详细信息">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>一次一个服务</h3>
+                    <p>从服务所在的行，或从 Compose 文件中它旁边的运行图标：在容器中调试它、附加到它、重启它或探查它，其他服务照常运行。</p>
+                </div>
+                <div class="card">
+                    <h3>“容器”窗口</h3>
+                    <p>Compose 项目及其服务、容器、镜像、卷和网络：日志、统计信息、文件、详细信息和 shell。</p>
+                </div>
+                <div class="card">
+                    <h3>读懂 Compose 文件</h3>
+                    <p>每个 <code>${VAR}</code> 都显示其解析结果，名称可补全、重命名和检查；服务永远拿不到的连接字符串会被警告，并附带修复。</p>
+                </div>
+                <div class="card">
+                    <h3>镜像发布与检查</h3>
+                    <p>“发布”会把 SDK 的容器镜像以多个标记和平台推送到你的注册表。镜像的已知漏洞会在你需要时通过你自己的 Docker Scout 显示。</p>
+                </div>
+                <div class="card">
+                    <h3>你的引擎，原样使用</h3>
+                    <p>Docker Desktop、Colima、OrbStack、Rancher Desktop、Podman 或远程引擎，都通过你自己的 <code>docker</code> 命令。</p>
+                </div>
+                <div class="card">
+                    <h3>不留任何残余</h3>
+                    <p>停止、关闭文件夹或崩溃，都会清理运行所启动的一切。未经询问，绝不触碰你自己的容器。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="godot">
+        <div class="wrap">
+            <p class="kicker">游戏</p>
+            <h2>Godot 4 游戏，C# 与 GDScript</h2>
+            <p class="intro">Passenger 会对照场景检查你的 C#，像 Godot 一样读取 GDScript 和着色器，并调试、探查和热重载运行中的游戏，可与 Godot 编辑器并用，也可作为它的脚本编辑器。<a href="/zh-Hans/godot">深入了解 Godot</a>。</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>了解其场景的 C#</h3>
+                    <p>节点路径、<code>res://</code> 路径、导出、信号和输入操作都能补全，并对照运行该脚本的场景进行检查。</p>
+                </div>
+                <div class="card">
+                    <h3>两种语言，一个调试器</h3>
+                    <p>C# 或 GDScript 中的断点会让游戏中断，保存的脚本会在游戏中重新加载。</p>
+                </div>
+                <div class="card">
+                    <h3>运行中的游戏，随手调校</h3>
+                    <p>游戏的节点和值显示在实时可视化树中，可在游戏进行时修改，并保留到场景中。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tour">
+        <div class="wrap">
+            <p class="kicker">其他功能</p>
+            <h2>完整 .NET IDE 应有的其他一切</h2>
+            <p class="intro">Passenger 从窗口到调试器都是 .NET，构建在 C# IDE 所需的库之上：Roslyn、MSBuild、ICorDebug、EventPipe、VSTest 和 Microsoft.Testing.Platform。</p>
+
+            <div class="switch">
+                <p><strong>从 Visual Studio 转来？</strong>默认就是 Visual Studio 的快捷键，包括组合键。从 VS Code、IntelliJ IDEA 或 Emacs 转来，可在首次启动或在设置中选择相应的快捷键；从 Vim 转来，打开 <a href="#vim">Vim 模式</a>即可。从 Rider 转来，每套键盘映射都与 Rider 中同名的那套一致，操作就在你的手指熟悉的位置。</p>
+                <p><strong>Mac 上的完整 .NET IDE。</strong>Visual Studio for Mac 已于 2024 年 8 月停止支持。Passenger 原生运行于 Apple 芯片和 Intel 芯片的 Mac，其调试器无需任何设置即可附加。</p>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>编辑器与 C#</h3>
+                    <p>自研文本控件，构建在不可变 rope 之上：多光标、折叠、自动换行、实时模板、后缀模板和包围模板、内嵌提示，以及在独立窗口中的拆分和选项卡。每次按键的开销只取决于它改动了什么，而与文件大小无关。</p>
+                    <p>C# 由 Roslyn 提供：诊断、补全、签名帮助、快速修复，以及“更改签名”“提取接口”“移动”和“安全删除”等重构，转到声明、实现和基符号，查找用法、层次结构和反编译的库源代码。“问题”无需生成即可列出整个解决方案的问题，Razor 和 Blazor 文件同时获得 C# 和 HTML 帮助。字符串中的正则表达式、JSON 或 SQL 会按其自身语言着色。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/editor-light.webp" width="2400" height="1500">
+                        <img src="/images/editor-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 的 C# 编辑器：在点号后打开的补全、内嵌提示，以及未提交行的更改条">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip" id="git">
+                <div class="text">
+                    <h3>Git</h3>
+                    <p>提交窗口列出更改，在文件的差异中勾选更改即可只提交这些更改；日志带有分支图和分支；并排差异会标出改动的词；还有追溯、可回滚更改的边距更改条，文件、文件夹或选择内容的历史记录，储藏，推送、拉取和获取（状态栏显示待拉取和待推送的提交），三方合并解决冲突，以及用 SSH、GPG 或 X.509 签名的提交。交互式变基会在运行前显示将生成的历史，工作树、标记、远程库和子模块各有其位，一个提交窗口管理多个存储库。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/git-light.webp" width="2400" height="1500">
+                        <img src="/images/git-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Git 窗口的日志，带分支图和某个提交的详细信息，旁边是提交窗口中的更改">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>找到一切</h3>
+                    <p>全局搜索、转到文件、转到符号和查找操作。在整个解决方案、某个项目、文件夹或范围内查找和替换文件，支持文件掩码和预览。查找用法有独立窗口，还有最近的文件和最近的位置、书签和文件结构。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/find-in-files-light.webp" width="2400" height="1500">
+                        <img src="/images/find-in-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="在 .NET 解决方案中“在文件中查找”：每个匹配项都附带文件和行号，所选的一项在下方预览">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>显示用法</h3>
+                    <p>在代码上方的弹出窗口中列出光标处符号的每个用法，先列出本文件中的用法，每个都附带所在行，也包括 C# 成员在 XAML 中的用法。选择一个即可跳转，或把它们全部保留在“查找”窗口中。按住修饰键单击，或使用专门的鼠标按键，都能运行你为其绑定的任意操作。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/usages-light.webp" width="2400" height="1500">
+                        <img src="/images/usages-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="一个 C# 属性的“显示用法”：解决方案中使用它的每个位置都显示在光标处的弹出窗口中，各附带文件和行号">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>项目文件</h3>
+                    <p>在 <code>.csproj</code>、<code>.props</code> 或 <code>.targets</code> 中：补全元素、属性、项及其值，以及来自你的源的包 ID 和版本；使用中央包管理时，版本会写入 <code>Directory.Packages.props</code>。悬停在属性上可看到其计算值以及设置位置。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/project-files-light.webp" width="2400" height="1500">
+                        <img src="/images/project-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="带代码帮助的 MSBuild 项目文件：某个属性的计算值及其设置位置">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Web 语言</h3>
+                    <p>JavaScript、TypeScript、HTML、CSS、SCSS、Less、JSON、Dockerfile 和 YAML 通过运行在 Node.js 或 Bun 上的语言服务器获得补全、检查、导航和格式化，TypeScript 使用项目自己的版本，JSON 对照其架构检查。项目自己的 ESLint、Oxlint 和 Biome 会在你输入时显示问题和修复，Prettier、Oxfmt 或 Biome 会在“重新格式化代码”和保存时格式化，class 属性会从页面用到的每个样式表补全。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/web-light.webp" width="2400" height="1500">
+                        <img src="/images/web-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="一个 TypeScript 文件，带有来自其语言服务器的补全">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>你的页面，边写边看</h3>
+                    <p>HTML 文件会在你系统自带的 Web 视图中于其标记旁预览，跟随每次编辑，并在你输入时保持位置。Markdown 和 SVG 文件也同样在文本旁预览，SVG 还会显示其引用的图像。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/html-preview-light.webp" width="2400" height="1500">
+                        <img src="/images/html-preview-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 中的 HTML 文件旁边是其实时预览：一个带样式的落地页，紧挨着它的标记">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>资源与翻译</h3>
+                    <p><code>.resx</code> 会以表格形式打开，列出键、值和注释，每个单元格都可就地编辑；XLIFF 文件则显示为各单元的源、目标和状态。本地化器的键会在 C# 中补全，某种语言缺少的键会在代码读取它的地方发出警告，修复会请求提供翻译。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/resx-light.webp" width="2400" height="1500">
+                        <img src="/images/resx-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 中以键、值和注释表格显示的应用 .resx 字符串">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card" id="understanding">
+                    <h3>读懂代码</h3>
+                    <p>每个类型和成员上方的路标会统计其用法、实现和作者，依赖关系图显示项目之间的依赖，并在你输入时检查层规则；“查找代码克隆”找出解决方案中的重复，“代码度量值”加以衡量；“已编译的代码”和“语法树”窗口展示编译器如何处理它。</p>
+                </div>
+                <div class="card" id="vim">
+                    <h3>Vim 模式</h3>
+                    <p>在设置中打开，实时生效，适用于每个编辑器：普通、插入、替换和可视模式（按字符、按行或按块）、计数、移动、标记和搜索，带文本对象的操作符 <code>d c y &lt; &gt; = gq gu gU g~</code>，以剪贴板作为 <code>+</code> 和 <code>*</code> 的寄存器，<code>.</code>、宏，以及从 <code>:s</code>、<code>:g</code> 到 <code>:normal</code> 的 ex 命令。<code>=</code> 像“重新格式化代码”一样排版代码，<code>:action</code> 可运行 IDE 的任意操作，设置旁的 <code>vimrc</code> 会保存你的映射和 leader。补全、重构和多光标照常工作，Vim 和键盘映射都想要的每个 Ctrl 键，都交给你选择的那一方。</p>
+                </div>
+                <div class="card">
+                    <h3>生成、运行和发布</h3>
+                    <p>按 MSBuild 计算结果呈现的解决方案视图，包括共享项目和源生成器的文件；按你选择的配置和平台生成，错误显示在“问题”中；运行配置来自启动配置文件和 Node 包的脚本；多部分运行按顺序启动；双击 Ctrl 即可“运行任何内容”；控制台中的堆栈帧可链接到对应行；还能发布到文件夹、容器镜像，或使用 AppHost 自己的部署步骤。</p>
+                </div>
+                <div class="card" id="tests">
+                    <h3>单元测试</h3>
+                    <p>通过 VSTest 或 Microsoft.Testing.Platform 支持 xUnit、NUnit、MSTest 和 TUnit：无需生成即可从代码中找到测试，边距中有运行标记，任何测试都可调试，结果在重启后依然保留。覆盖率会标出一次运行到达的行和分支，连续测试会在保存时重新运行受编辑影响的内容，会话可保存测试集合，“创建 Fake…”可编写测试替身。失败的 Avalonia headless 测试（xUnit v3）会附带每个窗口当时的画面。</p>
+                </div>
+                <div class="card" id="bdd">
+                    <h3>Reqnroll 和 SpecFlow</h3>
+                    <p><code>.feature</code> 文件在你输入时即受检查，每个步骤无需生成即可与其定义对应，可补全、重命名并在各处找到，未定义的步骤一步即可定义。从某个场景所在的行运行或调试它，每个步骤都会显示执行情况；步骤库列出所有定义。</p>
+                </div>
+                <div class="card" id="history">
+                    <h3>本地历史记录</h3>
+                    <p>Passenger 见过的每个文件版本，保留五个工作日，不论 Git 是否知道：可比较、加标签和还原。</p>
+                </div>
+                <div class="card" id="nuget">
+                    <h3>NuGet</h3>
+                    <p><code>nuget.config</code> 指定的源；按项目或在所有项目中一次性安装、更新和移除包；遵守每个引用的版本范围的更新；中央包管理；每个包引入了什么；已弃用或有漏洞的版本会在引入前标出，并给出应改用的版本。</p>
+                </div>
+                <div class="card">
+                    <h3>终端</h3>
+                    <p>自研终端模拟器，每个选项卡一个 shell，vim、less 和 htop 都能全屏运行。控制台程序可以在其中运行和调试，用 Spectre.Console 或 Terminal.Gui 绘制界面的程序从一开始就在其中运行。</p>
+                </div>
+                <div class="card">
+                    <h3>预览与表格</h3>
+                    <p>图像可以缩放，SVG 和 HTML 文件可以预览，字体以预览形式打开，CSV、TSV 和 Excel 工作簿以可排序、可查找的表格形式打开。</p>
+                </div>
+                <div class="card">
+                    <h3>窗口与布局</h3>
+                    <p>工具窗口可停靠、浮动，或作为选项卡与文件并列；带标题的选项卡；编辑器选项卡可拆分，放在一侧或独立窗口中；差异显示在文件旁；有专为超宽屏设计的布局，整个界面也能放大。</p>
+                </div>
+                <div class="card">
+                    <h3>新项目</h3>
+                    <p>“新建解决方案”和“新建项目”提供 <code>dotnet&nbsp;new</code> 的每个模板及其选项，移动模板会附带所需的工作负载，另有 Passenger 自己的 Godot 4 游戏模板。</p>
+                </div>
+                <div class="card">
+                    <h3>更新</h3>
+                    <p>每个新版本都会在后台下载，在 Passenger 关闭时安装，随后显示新功能，Windows、macOS 和 Linux 皆是如此。</p>
+                </div>
+                <div class="card">
+                    <h3>辅助功能</h3>
+                    <p>VoiceOver、讲述人、NVDA 和 JAWS 可以朗读代码编辑器和终端，“以纯文本阅读”把其余内容以纯文本打开，提示音标出错误和断点，系统要求时高对比度主题会自动启用。</p>
+                    <a class="more" href="/zh-Hans/accessibility">各系统支持情况</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="looks" class="looks">
+        <div class="wrap">
+            <p class="kicker">打造你自己的风格</p>
+            <h2>有个性的主题</h2>
+            <p class="intro">主题不只是颜色：还有布局、代码和窗口的字体、形状、每种语言的配色，以及代码后面一幅淡淡的图片。Passenger 自带自己的主题和 Cubicle（沉静而紧凑，适合长时间工作），设置中还提供来自 Passenger 主题存储库的另外十一款，每款都有自己的个性。</p>
+            <figure class="shot cycle">
+                <picture>
+                    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="/images/themes-still-light.webp" width="1864" height="1060">
+                    <source media="(prefers-reduced-motion: reduce)" srcset="/images/themes-still-dark.webp" width="1864" height="1060">
+                    <source media="(prefers-color-scheme: light)" srcset="/images/themes-light.webp" width="1864" height="1060">
+                    <img src="/images/themes-dark.webp" width="1864" height="1060" loading="lazy" decoding="async"
+                         alt="Passenger 的窗口每两秒切换一次主题，每个主题的名称都显示在标题栏和解决方案视图中：Passenger、Cubicle、Harbour、Sorbet、Nocturne、Saffron、Bonbon、Ledger、Slate、Orbit、Nightjar、Moss 和 Phosphor，浅色页面跳过只有深色版的 Nocturne、Slate 和 Nightjar">
+                </picture>
+            </figure>
+            <div class="grid">
+                <div class="card">
+                    <h3>图片、字体和布局</h3>
+                    <p>Harbour 的潮汐线、Nocturne 的新月、Ledger 的坐标纸、Moss 的蕨类和 Phosphor 的扫描线，每个主题都配有相称的开源字体和默认布局，其配色都经过对比度检查。</p>
+                </div>
+                <div class="card">
+                    <h3>来自 Open VSX 的 VS Code 主题</h3>
+                    <p>“浏览 VS Code 主题”会搜索 Open VSX，并立即绘制你选择的主题；Passenger 主题还能把自己的形状、字体和图片叠加在 VS Code 主题的配色上。主题只作为数据读取，其扩展中的任何内容都不会运行。</p>
+                </div>
+                <div class="card">
+                    <h3>随你添加</h3>
+                    <p>主题可来自文件夹、GitHub 存储库或你在设置中添加的地址，一经选择便会保留，离线也能显示。每个文件在每个主题中都有自己配色的图标，主题可以从 VS Code 图标主题（例如 Catppuccin 的）中获取图标，编辑器和终端的字体也由你选择。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="teams">
+        <div class="wrap">
+            <p class="kicker">面向团队</p>
+            <h2>为你公司的代码做好准备</h2>
+            <p class="intro">Passenger 配合团队已在存储库中拥有的一切工作，对你的公司没有任何要求。</p>
+            <dl class="facts">
+                <div>
+                    <dt>私有源</dt>
+                    <dd><code>nuget.config</code> 指定的源及其凭据，或凭据提供程序（例如 Azure Artifacts 的），以及包源映射，读取方式与还原一致。</dd>
+                </div>
+                <div>
+                    <dt>有漏洞和已弃用的包</dt>
+                    <dd>带有已知安全公告或已被所有者弃用的版本，会在引入前根据你的源中的数据标出，并给出应改用的版本。</dd>
+                </div>
+                <div>
+                    <dt>共享的运行配置</dt>
+                    <dd>运行配置来自存储库中的启动配置文件、Compose 文件和 AppHost，“写入启动配置文件”会把更改写回那里，供所有人使用。</dd>
+                </div>
+                <div>
+                    <dt>你的 <code>.editorconfig</code></dt>
+                    <dd>缩进、行尾、字符集和“重新格式化代码”都逐文件遵循它，状态栏会说明文件的缩进来自哪里，设置中也会显示它对每个选项的规定。</dd>
+                </div>
+                <div>
+                    <dt>签名的提交</dt>
+                    <dd>按 Git 配置的要求，用 SSH、GPG 或 X.509 签名提交，在 Passenger 中输入密码，并在日志中显示每个提交的签名。</dd>
+                </div>
+                <div>
+                    <dt>数据库凭据妥善保管</dt>
+                    <dd>数据库甲板把密码保存在系统的凭据存储中，绝不写入文件；生产连接会在任何修改数据的语句执行前先询问。</dd>
+                </div>
+                <div>
+                    <dt>全团队共享的代理</dt>
+                    <dd>提交到存储库中的 <code>.mcp.json</code> 会让那里的每位 Claude Code 用户都能使用 Passenger 的工具。</dd>
+                </div>
+                <div>
+                    <dt>代码要等你信任才运行</dt>
+                    <dd>首次打开的文件夹会询问你是否信任它；在你信任之前，它的任何代码都不会运行，包括其生成和 Git 钩子。</dd>
+                </div>
+                <div>
+                    <dt>无需注册</dt>
+                    <dd>没有账户、没有许可证服务器、没有遥测：除了声明中列出的许可证，没有任何需要你批准的东西，也不会发送任何关于你代码的信息。</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <section id="faq">
+        <div class="wrap">
+            <h2>常见问题</h2>
+            <div class="faq">
+                <details>
+                    <summary>真的免费吗？有什么附加条件？</summary>
+                    <p>它基于 MIT 许可证免费开源，工作和个人项目都能用，没有付费版、没有试用期，也不需要账户。代码里找不到任何附加条件：全部代码都<a href="https://github.com/Zaneris/passenger">在 GitHub 上</a>，声明列出了它附带的每个包和资源及其许可证：Roslyn 服务器中的两个 Microsoft 程序集并非开源。</p>
+                </details>
+                <details>
+                    <summary>它能胜任日常工作吗？</summary>
+                    <p>Passenger 还很年轻（0.5.0），但它自己的开发每天都在它上面进行：编写其大部分代码的编码代理正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</p>
+                </details>
+                <details>
+                    <summary>它支持哪些系统和项目？</summary>
+                    <p>Windows（x64 和 Arm64）、macOS（Apple 芯片和 Intel）以及 Linux（x64 和 Arm64），你的项目需要 .NET 8 及以上的 .NET SDK。它面向现代 .NET（CoreCLR）：控制台、ASP.NET Core、Blazor、Avalonia、WPF 和 .NET MAUI 项目，Windows 上的 Windows 窗体和 WinUI 应用，从 .NET 11 起的 Android 和 iOS 应用，用 C# 和 GDScript 编写的 Godot 4 游戏，以及 Compose 文件或 Aspire AppHost 中的服务。.NET Framework 和 Mono 不在 Passenger 的范围之内。</p>
+                </details>
+                <details>
+                    <summary>需要账户吗？会发送数据吗？</summary>
+                    <p>不需要账户，不需要登录，没有遥测。Passenger 只在你用到时才访问网络（你的包源、JSON 文件的架构、Dockerfile 的基础镜像），并且每天一次向 GitHub 询问是否有更新的版本，只发送它的版本号，这一点也可以在设置中关闭。</p>
+                </details>
+                <details>
+                    <summary>如何报告和修复 bug？</summary>
+                    <p>在 <a href="https://github.com/Zaneris/passenger/issues">GitHub 的 issue</a> 中：说明你做了什么、预期是什么、实际发生了什么，并附上日志（帮助，显示日志）。修复会合入 <code>main</code>，并写进下一个版本的说明。</p>
+                </details>
+                <details>
+                    <summary>有我的语言吗？</summary>
+                    <p>Passenger 支持英语、德语、法语、西班牙语、意大利语、巴西葡萄牙语、简体中文、印地语和旁遮普语，默认跟随系统语言。<a href="/zh-Hans/languages">语言</a>，以及如何帮助改进翻译。</p>
+                </details>
+                <details>
+                    <summary>能配合屏幕阅读器使用吗？</summary>
+                    <p>可以，在 Windows 和 macOS 上：讲述人、NVDA、JAWS 和 VoiceOver 会按字符、单词和行朗读代码编辑器和终端，并播报补全、状态消息和各种树。在 Linux 上，Orca 会朗读光标所在的行。<a href="/zh-Hans/accessibility">各系统支持情况</a>，以及尚未支持的内容。</p>
+                </details>
+                <details>
+                    <summary>我的编码代理能用它吗？</summary>
+                    <p>能：Passenger 是一个 MCP 服务器，适用于 Claude Code、Codex、OpenCode 以及任何能添加 MCP 服务器的代理。一分钟即可<a href="/zh-Hans/agents">完成设置</a>。</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section id="download">
+        <div class="wrap">
+            <h2>下载</h2>
+            <p class="status" id="release-status"></p>
+            <div class="downloads">
+                <div class="platform" id="macos">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.dmg">Apple 芯片 <span class="kind">.dmg</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.dmg">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">搭载 M 系列芯片的 Mac 选 Apple 芯片，搭载 Intel 处理器的选 Intel（“关于本机”会告诉你是哪种）。把 Passenger 拖到“应用程序”中，然后选择“工具” &rsaquo;“添加 passenger-ide 命令&hellip;”，即可在终端中使用 <code>passenger-ide</code> 命令。也可以用 Homebrew 安装：<code>brew install passenger-ide</code>，它同样会把命令加入 PATH。每个新版本都会在后台下载，在 Passenger 关闭时安装。</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64.exe">x64 <span class="kind">安装程序</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64.exe">Arm64 <span class="kind">安装程序</span></a></li>
+                    </ul>
+                    <p class="note">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64，搭载 Intel 或 AMD 处理器的选 x64（“设置” &rsaquo;“系统” &rsaquo;“系统信息”会告诉你是哪种）。仅为你个人安装，无需管理员权限，并把 <code>passenger-ide</code> 命令加入你的 Path。每个新版本都会在后台下载，在 Passenger 关闭时安装。</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-x64.tar.gz">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-arm64.tar.gz">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">解压后运行其中的 <code>install.sh</code>，可仅为你安装，也可为所有人安装，它会链接 <code>passenger-ide</code> 命令。以这种方式安装后，它会像在 macOS 和 Windows 上一样自动更新。</p>
+                    <a class="more" href="/zh-Hans/linux">如何在 Linux 上安装</a>
+                </div>
+                <div class="platform portable" id="portable">
+                    <h3>便携版</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64-portable.zip">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64-portable.zip">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.zip">macOS，Apple 芯片 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.zip">macOS，Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">解压到任意位置（U 盘也可以），然后在解压出的 Passenger 文件夹中新建一个名为 <code>data</code> 的文件夹。这份副本会把设置、布局、受信任的文件夹和历史记录都保存在那里，绝不写入你自己的文件夹；有新版本时它会提示，但不会自行替换。Linux 的压缩包也同样可以便携使用。</p>
+                </div>
+            </div>
+            <div class="needs">
+                <p>Passenger 需要：</p>
+                <ul>
+                    <li><strong>一个适用于你所打开项目的 <a href="https://dotnet.microsoft.com/download">.NET SDK</a>，.NET 8 或更高版本。</strong>它用这个 SDK 生成和运行项目；如果没有，它会说明缺了什么，并在你同意后一步完成安装。它自己的语言服务器、项目宿主和调试器运行在它自带的 .NET 上，与电脑上装了什么无关。</li>
+                    <li><strong><a href="https://git-scm.com/downloads">Git</a></strong>，用于版本控制。</li>
+                    <li><strong><a href="https://nodejs.org/">Node.js</a></strong>，或在使用 <a href="https://bun.sh/">Bun</a> 的文件夹中使用 Bun，用于 JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile 和 YAML：TypeScript 需要 Node.js 22.22.2 或更高版本，YAML 需要 22.15 或更高版本。C#、XAML、GDScript 和着色器无需它们。</li>
+                    <li><strong>Chrome、Edge 或其他 Chromium 浏览器</strong>，用于调试 Blazor WebAssembly。</li>
+                    <li><strong>对于移动应用</strong>，需要各平台的 .NET 工作负载，Android 还需要 Android SDK 和 JDK（Passenger 会在你同意后安装），iOS 和 Mac Catalyst 需要 Mac 上的 Xcode。Android 应用可在 Windows、macOS 和 x64 Linux 上生成。</li>
+                    <li><strong>一个运行 Linux 容器的容器引擎</strong>（Docker Desktop、Colima、OrbStack、Rancher Desktop、Podman 或远程引擎），仅在使用 Compose 文件、Dockerfile 和 AppHost 的容器时需要。</li>
+                    <li><strong>Godot 4</strong>，用于 Godot 游戏（C# 需要其 .NET 版本），可通过 <code>GODOT</code>、PATH 或你的应用程序找到，也可在设置中指定。</li>
+                </ul>
+                <p>每个版本及其说明和 <code>SHA256SUMS</code> 都在 <a href="https://github.com/Zaneris/passenger/releases">GitHub</a> 上。</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger 基于 MIT 许可证免费开源。它与 JetBrains、Microsoft 或 Godot 基金会均无隶属关系。</p>
+        <p class="machine-made">本页由机器翻译。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">帮助我们改进它</a>。</p>
+        <nav aria-label="更多">
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/zh-Hans/debugging">调试</a>
+            <a href="/zh-Hans/databases">数据库甲板</a>
+            <a href="/zh-Hans/designers">设计器</a>
+            <a href="/zh-Hans/languages">语言</a>
+            <a href="/zh-Hans/godot">Godot</a>
+            <a href="/zh-Hans/containers">容器与 Aspire</a>
+            <a href="/zh-Hans/agents">代理</a>
+            <a href="/zh-Hans/linux">Linux</a>
+            <a href="/zh-Hans/accessibility">辅助功能</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">许可证</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger：免费调试 Docker Compose 和 Aspire 中的 .NET</title>
+    <meta name="description" content="在一款免费开源的 IDE 中，调试、热重载和探查 Docker Compose 文件、Dockerfile 或 Aspire AppHost 中的每个 .NET 服务。">
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/containers">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/containers">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/containers">
+    <meta property="og:title" content="Passenger：免费调试 Docker Compose 和 Aspire 中的 .NET">
+    <meta property="og:description" content="在一款免费开源的 IDE 中，调试、热重载和探查 Docker Compose 文件、Dockerfile 或 Aspire AppHost 中的每个 .NET 服务。">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger：免费调试 Docker Compose 和 Aspire 中的 .NET">
+    <meta name="twitter:description" content="在一款免费开源的 IDE 中，调试、热重载和探查 Docker Compose 文件、Dockerfile 或 Aspire AppHost 中的每个 .NET 服务。">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="页面">
+            <a class="wide" href="/zh-Hans/">首页</a>
+            <a class="wide" href="#compose">Compose</a>
+            <a class="wide" href="#aspire">Aspire</a>
+            <a class="wide" href="/zh-Hans/agents">代理</a>
+            <a href="/zh-Hans/#download">下载</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <ul>
+                <li><a href="/containers" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/containers" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/containers" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/containers" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/containers" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/containers" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/containers" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>尚未翻译</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>尚未翻译</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">容器与 Aspire</p>
+            <h1>调试和探查 Docker Compose 与 Aspire 中的 .NET 服务</h1>
+            <p class="lede">容器只是 .NET 服务的又一个运行场所。Passenger 把 Compose 文件、Dockerfile 或 Aspire 应用中的服务当作一个整体来运行，每个 .NET 服务都在它的调试器、热重载和性能探查器之下，除了你已有的文件，无需任何额外设置；“新建解决方案”还会为新服务写好这些文件。免费开源，支持 Windows、macOS 和 Linux。</p>
+            <div class="actions">
+                <a class="button primary" href="/zh-Hans/#download">下载 Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 新功能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/aspire-light.webp" width="2400" height="1500">
+                <img src="/images/aspire-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="在 Passenger 中调试的 Aspire AppHost：API 服务停在断点处，值显示在各行之后，每个服务一个调试选项卡，Aspire 窗口列出两个正在运行的服务以及 API 的详细信息">
+            </picture>
+        </figure>
+
+        <section id="compose">
+            <h2>Docker Compose 和 Dockerfile</h2>
+            <p class="intro">Passenger 通过你自己的 <code>docker</code> 命令及其上下文所能到达的一切工作：Docker Desktop、Colima、OrbStack、Rancher Desktop、Podman 或远程引擎。</p>
+            <div class="grid two">
+                <div class="card">
+                    <h3>容器就是运行配置</h3>
+                    <p>打开解决方案时，会找到每个 Compose 文件及其覆盖文件、每个带 Dockerfile 的项目、每个向 .NET SDK 请求镜像的项目，以及每个 Docker Compose 项目（<code>.dcproj</code>）。<code>Docker</code>、<code>DockerCompose</code> 和 <code>SdkContainer</code> 启动配置文件都可运行。“编辑配置”可为每个 .NET 服务选择“运行”“调试”或“不启动”。</p>
+                </div>
+                <div class="card">
+                    <h3>追求速度，或与部署一致</h3>
+                    <p>默认情况下，Passenger 自己生成 .NET 服务，并让每个服务从其生成结果运行，挂载到镜像的运行时阶段中：修改代码无需重新生成镜像，“重新运行”只会在相同端口上重启生成结果有变化的服务。也可以按 Compose 生成镜像的方式运行它们。</p>
+                </div>
+                <div class="card">
+                    <h3>一次调试所有服务</h3>
+                    <p>“调试”会在每个 .NET 服务启动时将其挂起，在容器内附加 Passenger 的调试器，然后放行，因此 <code>Main</code> 中的断点也能命中。每个服务都有一个调试选项卡，以容器日志作为控制台。“使用热重载运行”会把你的编辑应用到每个运行中的服务，无法应用的编辑只会重新生成并重启包含它的那个服务。</p>
+                </div>
+                <div class="card">
+                    <h3>一次一个服务</h3>
+                    <p>从“容器”窗口中服务所在的行，或从 Compose 文件中它旁边的运行图标：调试它、附加到它、不带调试器运行、重启或探查它，其他服务照常运行。标记为“不启动”的服务稍后可在同一次运行中启动。</p>
+                </div>
+                <div class="card">
+                    <h3>附加到进程，深入容器</h3>
+                    <p>“附加到进程”会列出每个运行中容器里的 .NET 程序，包括不是 Passenger 启动的，可缩小到本机、所有容器或某一个容器，并在那里调试你选择的程序。</p>
+                </div>
+                <div class="card">
+                    <h3>在运行之处探查</h3>
+                    <p>CPU 跟踪和内存快照在容器中采集，并像其他结果一样显示：热点定位到对应行，快照可以比较。“探查”从服务的第一条指令开始录制，“附加探查器”则用于已在运行的服务。</p>
+                </div>
+                <div class="card">
+                    <h3>“容器”窗口</h3>
+                    <p>Compose 项目及其服务，然后是其他所有容器、镜像、卷和网络，每项都显示状态、运行状况，端口以链接形式呈现：启动、停止、重启、拉取、扩缩、清理和检查，容器日志支持查找，还有其统计信息、文件、详细信息，以及终端选项卡中的 shell。</p>
+                </div>
+                <div class="card">
+                    <h3>Compose 应用的日志和跟踪</h3>
+                    <p>打开“收集日志和跟踪”后，Aspire 仪表板会在你的服务旁运行：服务的结构化日志和跟踪会显示在“容器”窗口的“遥测”选项卡中，一个请求跨服务的各个 span 会拼合在一起。普通项目的运行也提供同样的选项，记录显示在其控制台旁。</p>
+                </div>
+                <div class="card">
+                    <h3>Dockerfile 和 Compose 文件中的代码帮助</h3>
+                    <p>两者都有语言服务器，还有 BuildKit 自己的检查，以及 Compose 本身在你输入时的解析：错误显示在对应行上，每个 <code>${VAR}</code> 后面显示其结果（机密显示为圆点），转到声明、重命名，以及服务、卷和网络的补全，并为未声明的名称提供修复。服务读取却永远拿不到的连接字符串会被警告，并附带修复。</p>
+                </div>
+                <div class="card">
+                    <h3>添加 Docker 支持和 Compose</h3>
+                    <p>为项目添加 Dockerfile 和 <code>.dockerignore</code>，或 SDK 的容器属性，以及一个包含你的包所需后备服务（Postgres、SQL Server、MongoDB、Redis、RabbitMQ）的 <code>compose.yaml</code>，每个服务都带健康检查和连接字符串。撤消可以把两者都收回。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="aspire">
+            <h2>你的 Aspire AppHost 的 IDE</h2>
+            <p class="intro">AppHost（无论是项目还是单个 <code>apphost.cs</code> 文件）就是一个运行配置，Aspire 的编排器会请 Passenger 启动每个项目资源，因此每个 .NET 服务都在 Passenger 之下运行。</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>每个资源的指标，以图表呈现</h3>
+                    <p>Aspire 窗口以图表呈现每个资源发送的指标（只在你查看时读取），双向显示它引用了什么、在等待什么，并把 AppHost 绘制成图。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-metrics-light.webp" width="2400" height="1500">
+                        <img src="/images/aspire-metrics-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 中 Aspire 窗口的“统计信息”选项卡，以图表呈现一个运行中资源的指标">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>运行、调试、重载和探查整个应用</h3>
+                    <p>“调试”会一次调试所有服务，每个一个调试选项卡，也可以只调试你标记的服务。热重载覆盖每个服务；“探查”从你选择的服务的第一条指令开始录制。“重新运行”只生成并重启有变化的部分，AppHost 自身代码变化时也包括 AppHost。AppHost 添加的 Azure Functions 应用会随它一起调试。</p>
+                </div>
+                <div class="card">
+                    <h3>Aspire 窗口</h3>
+                    <p>AppHost 的资源及其状态、运行状况和地址，详细信息中的机密已被遮盖，各资源的控制台合并为一份支持查找的日志，还有它们发送的结构化日志和跟踪，以及 AppHost 自己的日志。资源的命令可从其所在行运行，AppHost 的提示会以对话框形式出现。</p>
+                </div>
+                <div class="card">
+                    <h3>覆盖整个 AppHost 的代码帮助</h3>
+                    <p>资源名称可以补全，<code>AddDotnetProject</code> 和 <code>AddProject</code> 可跳转到对应项目，服务中的连接字符串名称可跳转到 AppHost 中声明它的那一行。读取 AppHost 从未提供的连接字符串的服务会被标出，并附带添加 <code>WithReference</code> 的修复；重命名会在读取该资源的每一处重命名它。</p>
+                </div>
+                <div class="card">
+                    <h3>Aspire 17</h3>
+                    <p>无需重启即可附加到已在运行的资源，为每个环境设置机密并提示未设置的参数，以 Mermaid 格式导出 AppHost 的图，还能通过 <code>aspire run</code> 运行用 Go、TypeScript 或 Python 编写的 AppHost，其 .NET 服务的调试和热重载与 C# AppHost 中的一样。</p>
+                </div>
+                <div class="card">
+                    <h3>它的容器随它一起清理</h3>
+                    <p>AppHost 创建的容器会列在“容器”窗口中它的下方，并随运行一起移除，无论运行以何种方式结束。你设为持久的容器仍归你所有。“添加” &rsaquo;“Aspire 编排”可为还没有 AppHost 的解决方案添加一个。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="publish">
+            <h2>发布出去，并清楚里面装了什么</h2>
+            <p class="intro">“发布”会把一个服务或整个 AppHost 送到它运行的地方，“容器”窗口会说明镜像里装了什么。</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>容器镜像</h3>
+                    <p>“发布”会以多个标记和平台生成 SDK 的容器镜像，放入你的引擎，或推送到你的 <code>docker</code> 已登录的注册表。</p>
+                </div>
+                <div class="card">
+                    <h3>AppHost 的部署</h3>
+                    <p>“发布”会让 Aspire AppHost 通过它自己的发布程序输出到文件夹，或按 AppHost 声明的部署步骤执行，每一步都会说明缺少哪里的云登录。</p>
+                </div>
+                <div class="card">
+                    <h3>已知漏洞</h3>
+                    <p>镜像的已知漏洞会显示在“容器”窗口和 Dockerfile 的 <code>FROM</code> 处，通过你自己的 Docker Scout 获取，且仅在你需要时进行。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="data">
+            <h2>你的服务向数据库请求了什么</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>“请求”窗口跟踪 Compose 运行或 AppHost 中的服务，就像跟踪你启动的程序一样：它们处理的每个请求、每个请求运行的 SQL，并标出 N+1 和慢命令。“迁移”窗口处理该运行所用的数据库（位于引擎发布它的端口上），<a href="/zh-Hans/databases">数据库甲板</a>会在运行期间列出该运行启动的每个数据库，供你浏览和查询。</p>
+                    <a class="more" href="/zh-Hans/#web">请求、SQL 和迁移</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
+                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 的“请求”窗口跟踪一个运行中的 Aspire 应用的 ASP.NET Core API，位于遍历植物的 minimal API 处理程序下：每个 GET /plants/thirsty 请求都标为 N+1，其重复的 SQL 查询标为 ×6，并附带读取次数和耗时">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>须知</h2>
+            <ul class="limits">
+                <li><strong>Linux 容器。</strong>不支持 Windows 容器；Docker Desktop 运行 Windows 容器时，状态栏会提示。</li>
+                <li><strong>Podman</strong> 可通过其套接字配合 Docker 的命令和 Compose v2 使用，也可单独使用运行 Docker Compose v2 的 <code>podman compose</code>。</li>
+                <li><strong>容器工具</strong>是 Passenger 用于调试和探查的工具，会在首次需要时从对应版本下载适合容器系统（Linux x64 或 Arm64，glibc 或 musl）的版本，并对照其校验和进行检查。</li>
+                <li><strong>Aspire</strong> 13.6 或更高版本，包括 Aspire 17。</li>
+                <li><strong>WSL Containers</strong>（Windows 上）是 Passenger 支持的引擎之一，与 Docker 和 Podman 一样。它已在替身环境中验证过，但尚未在真正的 WSL 2 电脑上测试：如果你在使用它，<a href="https://github.com/Zaneris/passenger/issues">请告诉我们效果如何</a>。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger 基于 MIT 许可证免费开源。Docker 是 Docker, Inc. 的商标。</p>
+        <p class="machine-made">本页由机器翻译。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">帮助我们改进它</a>。</p>
+        <nav aria-label="更多">
+            <a href="/zh-Hans/">首页</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/zh-Hans/debugging">调试</a>
+            <a href="/zh-Hans/databases">数据库甲板</a>
+            <a href="/zh-Hans/designers">设计器</a>
+            <a href="/zh-Hans/languages">语言</a>
+            <a href="/zh-Hans/godot">Godot</a>
+            <a href="/zh-Hans/containers">容器与 Aspire</a>
+            <a href="/zh-Hans/agents">代理</a>
+            <a href="/zh-Hans/linux">Linux</a>
+            <a href="/zh-Hans/accessibility">辅助功能</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">许可证</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

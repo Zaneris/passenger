@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能</title>
+    <meta name="description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。">
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/accessibility">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/accessibility">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/accessibility">
+    <meta property="og:title" content="配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能">
+    <meta property="og:description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能">
+    <meta name="twitter:description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="页面">
+            <a class="wide" href="/zh-Hans/">首页</a>
+            <a class="wide" href="#systems">屏幕阅读器</a>
+            <a class="wide" href="#keyboard">键盘</a>
+            <a class="wide" href="#seeing">视觉</a>
+            <a href="/zh-Hans/#download">下载</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <ul>
+                <li><a href="/accessibility" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/accessibility" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/accessibility" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/accessibility" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/accessibility" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/accessibility" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/accessibility" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>尚未翻译</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>尚未翻译</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">辅助功能</p>
+            <h1>一款屏幕阅读器能读的 C# IDE</h1>
+            <p class="lede">从 0.4.0 起，屏幕阅读器可以像读取文本框一样读取 Passenger 的代码编辑器和终端，播报 Passenger 告诉你的内容，并能用键盘在窗口中四处移动。本页说明各系统目前的支持情况，以及尚未支持的内容。</p>
+            <div class="actions">
+                <a class="button primary" href="/zh-Hans/#download">下载 Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/issues">告诉我们哪里不方便</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="systems">
+            <h2>你的屏幕阅读器，逐个系统说明</h2>
+            <p class="intro">Passenger 自行绘制编辑器和终端，因此它通过系统自身的辅助功能接口，亲自把这些文本交给各系统的屏幕阅读器。</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Windows：讲述人、NVDA 和 JAWS</h3>
+                    <p>代码编辑器和终端通过 UI Automation 的文本模式读取，与系统文本框一样：可按字符、单词、行和全文读取，跟随光标和每次选择，浏览远离光标的任意一行，并查找文本。</p>
+                    <p>Passenger 告诉你的内容、代码中的弹出窗口和每一棵树也都会被播报。</p>
+                </div>
+                <div class="card">
+                    <h3>macOS：VoiceOver</h3>
+                    <p>代码编辑器和终端像系统文本区域一样被读取：可按字符、单词和行读取，跟随并播报选择，浏览任意一行，还能听到每个按键输入或删除了什么、光标移到了哪里。</p>
+                    <p>Passenger 告诉你的内容、代码中的弹出窗口和每一棵树也都会被播报。</p>
+                </div>
+                <div class="card">
+                    <h3>Linux：Orca，部分支持</h3>
+                    <p>Orca 会朗读代码编辑器和终端中光标所在的行，光标移到另一行或该行变化时会再次朗读，还会读出每棵树中每一行的层级和位置。</p>
+                    <p>在 Linux 上，按字符和单词朗读以及跟随选择尚不支持，Passenger 告诉你的内容只会以更改的文本形式到达 Orca，它未必会读出来。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="heard">
+            <h2>工作时随时播报</h2>
+            <p class="intro">你工作时屏幕上的变化会告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</p>
+            <dl class="facts">
+                <div>
+                    <dt>Passenger 告诉你的内容</dt>
+                    <dd>状态栏的消息、拒绝或失败（立即播报）、长时间操作的每个阶段及其结果、通知或代理的提问（到达时播报），每条只播报一次，你的按键焦点保持不变。</dd>
+                </div>
+                <div>
+                    <dt>补全</dt>
+                    <dd>列表打开、筛选和移动时播报所选的项（“补全，Equals，方法，第 1 项，共 4 项”），以及列表已关闭。列表打开时使用“快速文档”，会朗读所选项的文档。</dd>
+                </div>
+                <div>
+                    <dt>参数信息</dt>
+                    <dd>签名出现时朗读签名，然后在你输入逗号或在调用中移动时，朗读光标到达的参数。</dd>
+                </div>
+                <div>
+                    <dt>卡片与修复</dt>
+                    <dd>由按键打开的卡片（“快速文档”或“快速计算表达式”）会在出现时朗读，修复和重构列表会在你浏览时朗读。</dd>
+                </div>
+                <div>
+                    <dt>树</dt>
+                    <dd>资源管理器和解决方案视图、单元测试、问题、Git 的分支、调试的变量以及性能探查器的调用，对屏幕阅读器来说都是树：每一行的层级、在相邻行中的位置，以及是否展开。</dd>
+                </div>
+                <div>
+                    <dt>以纯文本阅读</dt>
+                    <dd>Ctrl+Alt+R（Mac 上为 Ctrl+Cmd+R）会把当前拥有焦点的部分的内容以纯文本打开，便于逐行阅读：光标所在行的问题及其卡片、终端的最后一条命令及其输出、差异中的更改、测试结果、“问题”中选中的问题或最后一条消息。按 Escape 返回焦点。</dd>
+                </div>
+                <div>
+                    <dt>提示音</dt>
+                    <dd>光标到达有错误、警告、断点、折叠或更改的行时，以及生成或测试运行通过或失败、调试器让程序中断、终端中的命令失败或保存被拒绝时，会响起一声短促的提示音。它们在屏幕阅读器运行时播放，也可以始终播放，“设置” &rsaquo;“辅助功能”可逐个开关。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="keyboard">
+            <h2>用键盘在窗口中移动</h2>
+            <p class="intro">上面介绍的每项工作都能用键盘完成，窗口的每个部分也都能用键盘到达。</p>
+            <dl class="facts">
+                <div>
+                    <dt>区域</dt>
+                    <dd>“下一个区域”（Windows 和 Linux 上为 Ctrl+Alt+`，Mac 上为 Ctrl+Cmd+`）和“上一个区域”（再加 Shift）会按顺序在工具栏、工具窗口、编辑器和状态栏之间切换，进入时会播报名称：“资源管理器，工具窗口”“Notes.txt，编辑器”。</dd>
+                </div>
+                <div>
+                    <dt>按名称运行任何操作</dt>
+                    <dd>“查找操作”可以按名称运行 IDE 的任何操作，“全局搜索”“转到文件”和“转到符号”可以找到其余一切。</dd>
+                </div>
+                <div>
+                    <dt>列表</dt>
+                    <dd>在任何列表中，Enter 的作用与双击相同；在提交窗口中，空格键可勾选一行。</dd>
+                </div>
+                <div>
+                    <dt>按你的节奏使用快捷键</dt>
+                    <dd>设置中的“等待快捷键的第二个键”让双键快捷键的两次按键之间最多可间隔一分钟。按键遵循 Visual Studio、VS Code 或 IntelliJ IDEA 的键盘映射，Vim 模式也只需一项设置即可开启。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="seeing">
+            <h2>看得更清楚</h2>
+            <p class="intro">为低视力用户，也为疲劳的眼睛：对比度、大小和动画。</p>
+            <dl class="facts">
+                <div>
+                    <dt>清晰的对比度</dt>
+                    <dd>Passenger 自带的主题（深色和浅色）在所绘制的任何地方都符合 WCAG 2.2 AA：文字 4.5:1，图标、光标、焦点框和输入框边缘 3:1，并有测试保证。</dd>
+                </div>
+                <div>
+                    <dt>高对比度</dt>
+                    <dd>高对比度主题（深色和浅色）让每个文字达到 WCAG AAA 的 7:1，每个标记和边缘达到 4.5:1，并在 Windows 的对比度主题、macOS 的“增强对比度”或 GNOME 的高对比度开启时自动接管。</dd>
+                </div>
+                <div>
+                    <dt>不只靠颜色</dt>
+                    <dd>错误、警告和建议用各自不同形状的下划线标出，新增、修改和冲突的行用不同形状标记，差异会为各行加上符号，修改过的文件会显示其字母。“设置” &rsaquo;“辅助功能” &rsaquo;“状态颜色”可在任何主题上叠加一套色盲友好的调色板。</dd>
+                </div>
+                <div>
+                    <dt>你在哪里</dt>
+                    <dd>选中的行、打开的选项卡和打开的工具窗口，在着色背景旁都带有 3:1 的强调标记，从不只靠着色区分。</dd>
+                </div>
+                <div>
+                    <dt>更大</dt>
+                    <dd>“设置” &rsaquo;“外观”中的显示缩放会在系统缩放的基础上把整个界面放大，代码的字号和字体也由你选择。</dd>
+                </div>
+                <div>
+                    <dt>平稳</dt>
+                    <dd>Passenger 在 macOS、Windows 和 GNOME 上遵循系统的动画和光标设置：要求减少动画时，惯性滚动、工作指示环和进度条都会保持静止，光标保持不闪或按你设定的频率闪烁。“光标宽度”设置光标的粗细，终端的光标也一样。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="limits">
+            <h2>尚未支持</h2>
+            <p class="intro">屏幕阅读器用户在 0.5.0 中仍会遇到的问题。如果还有其他困扰，请<a href="https://github.com/Zaneris/passenger/issues">提交 issue</a>，并注明你的系统和屏幕阅读器。</p>
+            <ul class="limits">
+                <li><strong>在 Linux 上</strong>，按字符和单词朗读、跟随选择，以及可靠地听到 Passenger 告诉你的内容。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger 基于 MIT 许可证免费开源。</p>
+        <p class="machine-made">本页由机器翻译。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">帮助我们改进它</a>。</p>
+        <nav aria-label="更多">
+            <a href="/zh-Hans/">首页</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/zh-Hans/debugging">调试</a>
+            <a href="/zh-Hans/databases">数据库甲板</a>
+            <a href="/zh-Hans/designers">设计器</a>
+            <a href="/zh-Hans/languages">语言</a>
+            <a href="/zh-Hans/godot">Godot</a>
+            <a href="/zh-Hans/containers">容器与 Aspire</a>
+            <a href="/zh-Hans/agents">代理</a>
+            <a href="/zh-Hans/linux">Linux</a>
+            <a href="/zh-Hans/accessibility">辅助功能</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">许可证</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

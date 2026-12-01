@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>用于 Godot 4 的 Passenger：免费的 C# 与 GDScript IDE</title>
+    <meta name="description" content="一款免费开源的 IDE，面向用 C# 和 GDScript 编写的 Godot 4 游戏：对照场景检查 C#，像 Godot 一样读取 GDScript，并在代码中查看运行中的游戏。">
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/godot">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/godot">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/godot">
+    <meta property="og:title" content="用于 Godot 4 的 Passenger：免费的 C# 与 GDScript IDE">
+    <meta property="og:description" content="一款免费开源的 IDE，面向用 C# 和 GDScript 编写的 Godot 4 游戏：对照场景检查 C#，像 Godot 一样读取 GDScript，并在代码中查看运行中的游戏。">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="用于 Godot 4 的 Passenger：免费的 C# 与 GDScript IDE">
+    <meta name="twitter:description" content="一款免费开源的 IDE，面向用 C# 和 GDScript 编写的 Godot 4 游戏：对照场景检查 C#，像 Godot 一样读取 GDScript，并在代码中查看运行中的游戏。">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="页面">
+            <a class="wide" href="/zh-Hans/">首页</a>
+            <a class="wide" href="#run">运行和调试</a>
+            <a class="wide" href="#scenes">场景</a>
+            <a class="wide" href="#gdscript">GDScript</a>
+            <a class="wide" href="#running">运行中的游戏</a>
+            <a href="/zh-Hans/#download">下载</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <ul>
+                <li><a href="/godot" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/godot" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/godot" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/godot" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/godot" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/godot" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/godot" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>尚未翻译</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>尚未翻译</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Godot</p>
+            <h1>面向 C# 和 GDScript Godot 4 游戏的免费 IDE</h1>
+            <p class="lede">Passenger 可以运行、调试、探查和热重载你的游戏，对照场景检查其 C#，像 Godot 一样读取其 GDScript 和着色器，并在代码旁显示运行中游戏的树和值。它可以与 Godot 编辑器并用，也可以作为它的脚本编辑器。免费开源，支持 Windows、macOS 和 Linux。</p>
+            <div class="actions">
+                <a class="button primary" href="/zh-Hans/#download">下载 Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.3.0">0.3.0 新功能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/godot-values-light.webp" width="2400" height="1500">
+                <img src="/images/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="一个从 Passenger 运行的 Godot 4 游戏：其 C# 脚本的属性和字段在各自行后显示当前值，水箱的升数和天数随游戏进行而变化">
+            </picture>
+        </figure>
+
+        <section id="run">
+            <h2>运行、调试和热重载游戏</h2>
+            <p class="intro">“运行”和“调试”会用设置中指定的 Godot 或自动找到的 Godot 启动游戏，纯 GDScript 游戏也一样。Passenger 就是它的远程调试器，与 Godot 编辑器一样：它的 C# 在 Passenger 的调试器下，GDScript 在 Passenger 的 GDScript 调试器下，两者同时进行。</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>两种语言，一次中断</h3>
+                    <p>C# 或 GDScript 中的断点都会让游戏中断。Godot 的类型在“变量”和悬停信息中按你熟悉的方式显示，包括 Vector3、Transform2D 和 Color。</p>
+                </div>
+                <div class="card">
+                    <h3>运行中修改</h3>
+                    <p>热重载会把你的 C# 编辑放进运行中的游戏（在“运行”下也可以），保存的 GDScript 会在游戏中重新加载。</p>
+                </div>
+                <div class="card">
+                    <h3>窗格中的游戏</h3>
+                    <p>在 Windows、macOS 和 X11 下的 Linux 上，游戏可以在 Passenger 的“游戏”窗口中绘制，与代码并排。点击游戏后它会接管按键，按 Ctrl+F11 即可收回。</p>
+                </div>
+                <div class="card">
+                    <h3>一个场景，或多个副本</h3>
+                    <p>“运行当前场景”会运行编辑器中打开的场景。“运行另一个副本”可为多人游戏运行最多 16 个副本，每个副本都有自己的“运行”选项卡，可单独重启或停止，并作为一个组调试，一次“停止”即可全部结束。</p>
+                </div>
+                <div class="card">
+                    <h3>从新游戏到导出</h3>
+                    <p>“新建解决方案”和“新建项目”可创建可直接运行的 Godot 4 游戏（C# 或 GDScript），C# 游戏使用你的 Godot 生成和运行所用的 .NET。“发布”会通过你的 <code>export_presets.cfg</code> 中的预设导出它。</p>
+                </div>
+                <div class="card">
+                    <h3>项目一目了然</h3>
+                    <p><code>project.godot</code> 会以页面形式打开，显示主场景、自动加载、输入映射、导出预设和插件。项目的启动配置文件可作为配置运行，Chickensoft 的 <code>%GODOT%</code> 配置也可以，按 F1 会在对应的类或成员处打开 Godot 的文档。</p>
+                </div>
+            </div>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/godot-game-light.webp" width="2400" height="1543">
+                    <img src="/images/godot-game-dark.webp" width="2400" height="1543" loading="lazy" decoding="async"
+                         alt="一个 Godot 游戏在 Passenger 的“游戏”窗口中运行，旁边是它的 C# 脚本，脚本成员在各自行上显示运行时的值，游戏下方是实时可视化树。">
+                </picture>
+                <figcaption>Squash the Creeps (3D) C# 版，来自 Godot 演示项目，© Godot Engine contributors，MIT 许可证。</figcaption>
+            </figure>
+        </section>
+
+        <section id="scenes">
+            <h2>你的场景，与代码一起读</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>场景的树，就在其 C# 旁边</h3>
+                    <p><code>.tscn</code> 会在“结构”中以节点树的形式打开，每个节点都显示类型和脚本，属性可就地编辑。场景中 Godot 无法加载的内容会被标出，并附带修复；脚本会显示运行它的场景。</p>
+                    <h3>了解其场景的 C#</h3>
+                    <p>脚本的 C# 会对照运行它的每个场景进行检查。<code>GetNode&lt;T&gt;</code> 的路径和类型、<code>res://</code> 和 <code>uid://</code> 路径以及 <code>[Export]</code> 值都能补全和检查，Godot 接收的每个字符串（输入操作、组、动画、自动加载、着色器参数、翻译、层和主题项）都能补全、检查和重命名。信号和处理程序可以互相跳转，重命名会覆盖到场景。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-scene-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-scene-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Godot 游戏的 C# 脚本旁边是它的场景，“结构”显示场景树：温室的工作台、植物、喷洒器和水箱，每个都显示类型和脚本">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>C# 与 GDScript，携手合作</h3>
+                    <p>调用、连接、用法和重命名可以跨两种语言进行，因此 C# 成员在 GDScript 中的调用方会被找到并随之重命名。</p>
+                </div>
+                <div class="card">
+                    <h3>Godot 编辑器中的工作得以保留</h3>
+                    <p>Godot 编辑器中尚未保存的内容是安全的：Passenger 会在覆盖前先询问，而 GDScript 语言服务器背后的无界面 Godot 绝不会修改你的项目。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="gdscript">
+            <h2>GDScript 和着色器，像 Godot 一样读取</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>自研的 GDScript 支持</h3>
+                    <p>Passenger 移植了 Godot 的解析器和分析器，给出 Godot 的警告和错误及其修复，并负责补全、悬停信息、查找用法、重命名和大纲，大多无需启动 Godot。它只标出 Godot 会标出的内容，顺序也与 Godot 一致。</p>
+                    <p>重命名、更改签名和移动可以覆盖每个调用方，包括场景中的连接和 C# 字符串。“重新格式化代码”遵循 Godot 的风格指南，“排列脚本的各部分”会把脚本整理成规定的顺序。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/gdscript-light.webp" width="2400" height="1500">
+                        <img src="/images/gdscript-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 中的一个 GDScript，代码帮助已打开，一条 Godot 警告以 Godot 自己的措辞标出，没有运行任何 Godot 编辑器">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>着色器检查，与 Godot 编译器一致</h3>
+                    <p><code>.gdshader</code> 无需运行 Godot 即可一次显示所有错误和警告，内置项可以补全，悬停时还有说明。场景中的着色器也会被检查，<code>.tres</code>、uid 和 <code>res://</code> 路径也会被读取和检查。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-shader-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-shader-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 中的 Godot .gdshader：以 Godot 的措辞标出的问题，以及一个补全的内置项">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="running">
+            <h2>运行中的游戏，就在你的代码中</h2>
+            <p class="intro">游戏运行时，Passenger 通过 Godot 自己的远程调试协议跟踪它：它的树、值和错误，就显示在产生它们的代码旁。</p>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>实时树</h3>
+                    <p>实时可视化树按原样显示游戏的节点，每个属性都显示当前值。用色块、滑块或向量分量调整某个值，游戏会立即采用；“保留”会把它写回场景。在游戏中点击即可选择节点，还可以暂停游戏或单步前进一帧。</p>
+                    <h3>值和错误就在对应行上</h3>
+                    <p>游戏运行时，脚本成员的值会显示在各自行后，无需设置断点。游戏遇到的错误在运行结束后仍固定在对应行上，帧时间和你自己的监视器会实时以图表呈现。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-live-tree-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 中一个运行中 Godot 游戏的实时可视化树：按原样显示其场景的节点，选中一株植物并显示其属性和值，旁边是该植物的 GDScript，每个成员的值显示在其行后">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>配合 Godot 编辑器</h3>
+                    <p>“工具” &rsaquo;“将 Passenger 设为 Godot 的脚本编辑器&hellip;”会让 Godot 在 Passenger 中打开每个脚本并定位到对应行，“在 Godot 编辑器中打开”则反向操作。有了 Passenger 的插件，Godot 的“运行”启动的游戏会在 Passenger 中调试，Passenger 也能在你的编辑器中开始和停止游戏。</p>
+                </div>
+                <div class="card">
+                    <h3>面向你的编码代理</h3>
+                    <p>代理可以通过 Passenger 的 MCP 服务器玩和调试游戏：它的树、值、点击和按键，不在你的屏幕上开窗口就能获取帧画面，还能修改你打开的 Godot 编辑器中的场景，每次修改都是 Godot 撤消中的一步。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tests">
+            <h2>游戏的测试，运行和调试</h2>
+            <div class="feature">
+                <div class="text">
+                    <p>GdUnit4、GUT 和 GoDotTest 测试会出现在“单元测试”窗口中，并可像其他测试一样在那里运行和调试。</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-tests-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-tests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger 中“单元测试”窗口显示一个 Godot 游戏的测试，其中一个失败并标出所在行，旁边是测试代码">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="profile">
+            <h2>一份探查结果，GDScript 与 C# 合一</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>探查游戏时，其调用树同时包含两种语言：GDScript 函数按 Godot 自己的探查器测得的数据显示，每个都能在对应行打开，与采样到的 C# 并列，使用同一刻度。“帧”页面以图表呈现每一帧的耗时，并打开最慢的一帧，显示它把时间花在了哪里，选中其中开销最大的函数（无论是 GDScript 还是 C#）。也可以为游戏拍摄内存快照。</p>
+                    <a class="more" href="/zh-Hans/#profiling">性能探查器</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-profile-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-profile-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="在 Passenger 中探查的 Godot 游戏：一棵调用树里，温室的 C# 方法 Forecast 及其调用位于植物的 GDScript 函数 _process 和 grow 之上，各自附带耗时，GDScript 已在对应行打开">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>须知</h2>
+            <ul class="limits">
+                <li><strong>Godot 4。</strong>GDScript 适用于任何 Godot 4；C# 需要 Godot 的 .NET 版本。Passenger 会通过 <code>GODOT</code>、PATH 或你的应用程序找到它，或使用“设置” &rsaquo;“语言和框架” &rsaquo;“Godot”中指定的位置，并已在 Godot 4.7 和 4.8 的候选发布版上测试。</li>
+                <li><strong>“游戏”窗口</strong>需要 Godot 4.4 或更高版本（macOS 上需要 4.5 或更高版本），在 Wayland 下需要 XWayland；否则游戏会在自己的窗口中绘制。</li>
+                <li><strong>Godot 4.8 上的 GdUnit4：</strong>其需要引擎的测试暂时无法运行，因为 GdUnit4 的运行器在那里无法生成；每个此类测试的详细信息都会说明原因。它们在 Godot 4.7 上可以运行。</li>
+                <li><strong><code>.gdshaderinc</code> 文件</strong>会单独检查，与 Godot 的着色器编辑器的检查方式一致。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger 基于 MIT 许可证免费开源。它与 Godot 基金会无隶属关系。</p>
+        <p class="machine-made">本页由机器翻译。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">帮助我们改进它</a>。</p>
+        <nav aria-label="更多">
+            <a href="/zh-Hans/">首页</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/zh-Hans/debugging">调试</a>
+            <a href="/zh-Hans/databases">数据库甲板</a>
+            <a href="/zh-Hans/designers">设计器</a>
+            <a href="/zh-Hans/languages">语言</a>
+            <a href="/zh-Hans/godot">Godot</a>
+            <a href="/zh-Hans/containers">容器与 Aspire</a>
+            <a href="/zh-Hans/agents">代理</a>
+            <a href="/zh-Hans/linux">Linux</a>
+            <a href="/zh-Hans/accessibility">辅助功能</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">许可证</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

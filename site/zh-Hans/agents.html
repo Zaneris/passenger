@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger：面向编码代理的 C# 与 .NET MCP 服务器</title>
+    <meta name="description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。">
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/agents">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/agents">
+    <meta property="og:title" content="Passenger：面向编码代理的 C# 与 .NET MCP 服务器">
+    <meta property="og:description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger：面向编码代理的 C# 与 .NET MCP 服务器">
+    <meta name="twitter:description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="页面">
+            <a class="wide" href="/zh-Hans/">首页</a>
+            <a class="wide" href="/zh-Hans/containers">容器</a>
+            <a class="wide" href="#setup">设置</a>
+            <a href="/zh-Hans/#download">下载</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <ul>
+                <li><a href="/agents" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/agents" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/agents" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/agents" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/agents" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/agents" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/agents" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>尚未翻译</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>尚未翻译</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">面向编码代理</p>
+            <h1>一个为你的代理提供完整 C# IDE 的 MCP 服务器</h1>
+            <p class="lede">把 Claude Code、Codex、OpenCode 或任何 MCP 代理连接到 Passenger，它就会通过 IDE 工作，而不只是在你的文件里：它向语言服务器提问，而不是凭文本猜测，并像你一样，通过生成、测试、运行和调试来检查自己的改动。</p>
+            <div class="actions">
+                <a class="button primary" href="#setup">进行设置</a>
+                <a class="button" href="/zh-Hans/#download">下载 Passenger</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/agent-light.webp" width="2400" height="1500">
+                <img src="/images/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                     alt="Passenger 终端中的编码代理通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮">
+            </picture>
+        </figure>
+
+        <section>
+            <h2>它能做什么</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>它会试用自己构建的应用</h3>
+                    <p>当程序是 Avalonia 应用，或 Windows 上的 WPF、WinUI 或 Windows 窗体应用时，代理会像测试人员一样看待它：每个窗口的画面、控件树及其文本和状态，以及发往窗口的点击、输入、按键和滚动，而且从不抢走你的焦点，也不移动你的指针。它还会读取应用的绑定错误，并能在属性变化时中断。</p>
+                    <p>对于 .NET MAUI 应用，它能在应用运行的地方看到并点按它，无论是在 Android 设备或模拟器、iOS 模拟器还是 Mac 上：应用的页面及其控件、窗口画面，以及像手指一样的点按。</p>
+                    <h3>它会玩自己构建的游戏</h3>
+                    <p>Godot 游戏也以同样方式试用：场景树和值、帧画面、点击和按键、C# 或 GDScript 中的断点中断，以及正在运行的每个副本。在 macOS、Windows，以及装有 Xvfb 的 Linux 上，它为自己运行的游戏或应用不会在你的屏幕上弹出任何窗口。借助 Passenger 的插件，它能在你的 Godot 编辑器中修改场景，每次修改都是 Godot 撤消中的一步。</p>
+                    <h3>它像你一样工作</h3>
+                    <p>它能找到声明和使用之处，读取警告，像 IDE 一样重命名、修复和格式化代码，C#、Razor、XAML、Web 语言和项目文件都一样。它能生成、运行和测试，设置断点、单步执行、读取和修改变量、应用热重载并探查一次运行。它还能跨文件查找和替换、提交、解决冲突、添加包，以及在终端中输入命令。</p>
+                </div>
+            </div>
+
+            <dl class="tools">
+                <div>
+                    <dt>代码</dt>
+                    <dd>诊断、悬停信息、声明、用法、层次结构、重命名、代码操作、重构和格式化，每个文件都通过其自身语言处理，还有依赖关系图和解决方案中重复的代码。</dd>
+                </div>
+                <div>
+                    <dt>生成、运行和测试</dt>
+                    <dd>生成和发布及其错误、“问题”列出的内容、运行及其输出、热重载，以及列出并运行的单元测试和它们的覆盖率。</dd>
+                </div>
+                <div>
+                    <dt>调试和探查</dt>
+                    <dd>断点和快照点、启动或附加、多个会话、在录制中前进和后退、某次中断不会运行的代码、求值、设置值、程序的控制台，以及一次探查的热点和内存。</dd>
+                </div>
+                <div>
+                    <dt>服务</dt>
+                    <dd>运行、调试、探查或停止 Compose 服务或 Aspire 资源，查看其日志、结构化日志、跟踪和指标，以及执行容器操作。</dd>
+                </div>
+                <div>
+                    <dt>Web 应用与数据</dt>
+                    <dd>Web 应用的路由、实时请求及其 SQL、EF Core 迁移的操作与修复，以及数据库甲板的连接、架构和查询（只读）。</dd>
+                </div>
+                <div>
+                    <dt>应用</dt>
+                    <dd>应用的窗口、控件及其详细信息、画面、点击、输入、按键、滚动和绑定错误，桌面或设备上都可以。</dd>
+                </div>
+                <div>
+                    <dt>Godot</dt>
+                    <dd>游戏的树、值、帧和输入，正在运行的每个副本，以及在你的 Godot 编辑器中修改的场景。</dd>
+                </div>
+                <div>
+                    <dt>文件、Git 和 NuGet</dt>
+                    <dd>在文件中查找和替换、本地历史记录、状态、差异、日志、提交、签出、储藏、冲突，以及包的搜索、安装和移除。</dd>
+                </div>
+                <div>
+                    <dt>IDE</dt>
+                    <dd>Passenger 自身窗口的画面、按名称运行任何操作、设置，以及终端。</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section>
+            <h2>用你的窗口，或它自己的</h2>
+            <div class="pair">
+                <div>
+                    <h3><code>--mcp-attach</code>：你的窗口</h3>
+                    <p>代理会加入你在它工作的文件夹上打开的那个 Passenger 窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。甚至在 Passenger 启动之前就可以完成设置：代理一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着其他文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</p>
+                    <p>窗口在让代理进入之前会先询问，通过你本人用户文件夹中的套接字进行：允许、不允许，或始终针对此文件夹（也可以打开“设置” &rsaquo;“代理” &rsaquo;“启用 MCP 服务器”）。无论哪种方式，在每次调用会修改内容、在暂停的程序中运行代码或在你的窗口中打开其他文件夹的工具之前，Passenger 都会先问你，并显示代理传入的内容：“允许一次”只针对这次调用，“在此会话中允许”针对该工具此后的每次调用，直到代理断开。打算进行多项修改的代理可以一次性请求所有工具，“在此会话中允许”会让它在断开前无需再询问即可使用；“拒绝”则让每个工具继续询问。无人回答的问题会在两分钟后关闭，并告知代理。</p>
+                </div>
+                <div>
+                    <h3><code>--mcp 文件夹</code>：它自己的</h3>
+                    <p>代理会在某个文件夹或解决方案上启动一个没有窗口、属于它自己的 Passenger，用于独立完成的工作。它不会询问任何事情，适合你不在时让代理自行工作。</p>
+                    <h3>耗时较长的调用</h3>
+                    <p>耗时的调用（生成、测试运行、等待中断的调试会话）在代理请求进度时，会每 10 秒告诉它正在做什么，这样遇到无声调用就会放弃的代理也会继续等待。</p>
+                    <h3>面向整个团队</h3>
+                    <p>提交到存储库中的 <code>.mcp.json</code> 会让每位在那里使用 Claude Code 工作的人都能使用 Passenger 的工具。</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>进行设置</h2>
+                <p>最快的方法：Passenger 的“设置” &rsaquo;“代理”会显示每种代理的设置，并填好你这份副本的路径，每项都带“复制”按钮。代理会从 Passenger 的安装位置启动它：</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>在 Linux 上为所有人安装时，路径是 <code>/usr/local/bin/passenger-ide</code>。任何其他能添加 MCP 服务器的代理都以同样方式连接：先写命令，再写 <code>--mcp-attach</code>。</p>
+            </div>
+            <div>
+                <details class="client" open>
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>或者，为在某个存储库中工作的所有人，写进它的 <code>.mcp.json</code>：</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>Claude Desktop</summary>
+                    <p>在 Settings &rsaquo; Developer 中选择 Edit Config，添加 Passenger，然后重启 Claude。Claude Desktop 不会在你的任何文件夹中启动它，所以要在 <code>--mcp-attach</code> 后面写明工作文件夹：</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                    <p>在 Windows 上，命令是 Passenger.exe 的完整路径，每个 <code>\</code> 都写成 <code>\\</code>。</p>
+                </details>
+                <details class="client">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>或者写在 <code>~/.codex/config.toml</code> 中：</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex 桌面应用</summary>
+                    <p>在 Settings &rsaquo; MCP servers 中选择 Add server，命名为 <code>passenger</code>，选择 STDIO，把 Passenger 的路径填为命令、<code>--mcp-attach</code> 填为参数，然后保存并选择 Restart。该应用和 Codex CLI 共享设置，所以在其中一个添加，两边都会生效。</p>
+                </details>
+                <details class="client">
+                    <summary>OpenCode</summary>
+                    <p>写在 <code>opencode.json</code> 中（项目根目录，或 <code>~/.config/opencode/</code> 以用于所有项目），每次调用超时 10 分钟：</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 把服务器列在 <code>mcp.servers</code> 下。为 Passenger 关闭 Code Mode，让 OpenCode 直接调用它的工具，并给每次调用 30 分钟，因为无论收到什么进度，OpenCode 2 都会计算一次调用的总时长：</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger 基于 MIT 许可证免费开源。</p>
+        <p class="machine-made">本页由机器翻译。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">帮助我们改进它</a>。</p>
+        <nav aria-label="更多">
+            <a href="/zh-Hans/">首页</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/zh-Hans/debugging">调试</a>
+            <a href="/zh-Hans/databases">数据库甲板</a>
+            <a href="/zh-Hans/designers">设计器</a>
+            <a href="/zh-Hans/languages">语言</a>
+            <a href="/zh-Hans/godot">Godot</a>
+            <a href="/zh-Hans/containers">容器与 Aspire</a>
+            <a href="/zh-Hans/agents">代理</a>
+            <a href="/zh-Hans/linux">Linux</a>
+            <a href="/zh-Hans/accessibility">辅助功能</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">许可证</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>
