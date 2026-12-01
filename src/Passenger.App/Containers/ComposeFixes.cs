@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Passenger.App.CSharp;
 using Passenger.Core;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.App.Containers;
 
@@ -92,10 +93,10 @@ public static partial class ComposeFixes
         string unit = new(' ', Indent(read, text));
         string br = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         Words title = ContainerWords.SetInEnvironment(Words.Verbatim(variable), Words.Verbatim(service));
-        string mapped = $"{variable}: {DoubleQuoted(value ?? string.Empty)}";
+        string mapped = $"{variable}: {YamlScalars.DoubleQuoted(value ?? string.Empty)}";
         // An empty value's caret between its quotes, where the person types it.
         int mappedCaret = value is null ? mapped.Length - 1 : mapped.Length;
-        string listed = $"- {DoubleQuoted($"{variable}={value}")}";
+        string listed = $"- {YamlScalars.DoubleQuoted($"{variable}={value}")}";
         int listedCaret = value is null ? listed.Length - 1 : listed.Length;
         EditorFix? fix = null;
         if (read.At([.. path, "environment"]) is { } environment)
@@ -153,27 +154,6 @@ public static partial class ComposeFixes
             fix = new EditorFix(title, detail, new TextRange(at, 0), entry + br) { Caret = entry.Length - mapped.Length + mappedCaret };
         }
         return fix is null ? [] : [fix with { Again = now => SetVariable(now, service, variable, value, detail).FirstOrDefault() }];
-    }
-
-    /// <summary>A text as a double-quoted YAML scalar, which reads it whole whatever it holds (a <c> #</c>, a <c>: </c>, a
-    /// leading <c>*</c>): its backslashes, quotes and control characters escaped.</summary>
-    private static string DoubleQuoted(string text)
-    {
-        System.Text.StringBuilder quoted = new("\"");
-        foreach (char c in text)
-        {
-            quoted.Append(c switch
-            {
-                '\\' => "\\\\",
-                '"' => "\\\"",
-                '\n' => "\\n",
-                '\r' => "\\r",
-                '\t' => "\\t",
-                _ when char.IsControl(c) => $"\\x{(int)c:x2}",
-                _ => c.ToString(),
-            });
-        }
-        return quoted.Append('"').ToString();
     }
 
     /// <summary>What a key's line holds after it, its comment aside: a flow collection or scalar written there; null for none.</summary>
