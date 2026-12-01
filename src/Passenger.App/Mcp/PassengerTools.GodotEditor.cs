@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ModelContextProtocol.Server;
 using Passenger.App.Godot;
+using Passenger.App.EditorLinks;
 using Passenger.Core;
 
 namespace Passenger.App.Mcp;
@@ -73,7 +74,7 @@ public sealed partial class PassengerTools
         {
             answer = await editor.RequestAsync(request, asked, GodotEditorLimit, cancel);
         }
-        catch (GodotEditorRefused refused)
+        catch (EditorRefused refused)
         {
             throw new InvalidOperationException(refused.Message);
         }

@@ -352,6 +352,11 @@
         <target state="new">Open in Unity Editor</target>
         <note>The title of the action app.unity.open, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="UnityPackage">
+        <source>Install Passenger's Unity Package…</source>
+        <target state="new">Install Passenger's Unity Package…</target>
+        <note>The title of the action app.unity.package, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="GodotScriptTemplates">
         <source>Write C# Script Templates for Godot…</source>
         <target state="translated" state-qualifier="leveraged-mt">Écrire les modèles de scripts C# pour Godot…</target>

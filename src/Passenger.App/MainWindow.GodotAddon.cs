@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Passenger.App.Debugging;
 using Passenger.App.Godot;
 using Passenger.App.Run;
+using Passenger.App.EditorLinks;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -11,8 +12,8 @@ using Passenger.Workspace;
 namespace Passenger.App;
 
 /// <summary>Passenger's addon for Godot's editor (<see cref="GodotAddonFiles"/>): written into the open Godot project and
-/// enabled in its project.godot once the person agrees, one command of Undo, an earlier Passenger's copy updated where
-/// it is. A person's window on a Godot project listens for it (<see cref="GodotEditorLink"/>); an editor running it then
+/// enabled in its project.godot as every plugin of Passenger's is installed (<see cref="AskPluginAsync"/>), an earlier
+/// Passenger's copy updated where it is. A person's window on a Godot project listens for it (<see cref="GodotEditorLink"/>); an editor running it then
 /// builds through this window as Play begins, the build's errors in Problems and an up-to-date build skipped; each game
 /// Play starts is relayed here as a game of the window's (Live Visual Tree, error pins, live values), and while Settings
 /// debugs what Godot plays it is held at its runtime's start, taken by the process it says, and attached to in a Debug tab
@@ -93,41 +94,23 @@ public partial class MainWindow
         if (ask)
         {
             working.Say(GodotWording.AskingToInstallAddon);
-            string listed = string.Join(Environment.NewLine, [
-                .. plan.Files.Select(f => (f.Made ? GodotWording.NewFile(PathNames.Shown(f.Path, Folder)) : GodotWording.UpdatedFile(PathNames.Shown(f.Path, Folder))).Shown),
-                .. plan.Project is null ? [] : new[] { GodotWording.AddonEnabledIn(PathNames.Shown(file, Folder)).Shown }]);
-            if (!await ConfirmAsync(GodotWording.InstallAddonAsked, GodotWording.InstallAddonQuestion(AddonDoes(folder)),
-                GodotWording.InstallAddonYes(updated), Copyable(listed)))
+            if (!await AskPluginAsync(GodotWording.InstallAddonAsked, GodotWording.InstallAddonQuestion(AddonDoes(folder)), GodotWording.InstallAddonYes(updated),
+                plan.Files, plan.Project is null ? [] : [GodotWording.AddonEnabledIn(PathNames.Shown(file, Folder))]))
             {
                 return Said(working, false, GodotWording.AddonNotInstalled);
             }
         }
-        List<string> paths = [.. plan.Files.Select(f => f.Path), .. plan.Project is null ? [] : new[] { file }];
-        Words? refused = await ChangeFileAsync(GodotWording.InstallAddonCommand(updated), paths, () =>
-        {
-            // project.godot as it is once the gate is passed, with what Godot's editor or the person saved while asked.
-            FileText? settings = plan.Project is null ? null : FileText.Load(file);
-            if (plan.Project is not null && settings is null)
+        // project.godot as it is once the gate is passed, with what Godot's editor or the person saved while asked.
+        FileText? settings = null;
+        Words? refused = await WritePluginAsync(GodotWording.InstallAddonCommand(updated), plan.Files, plan.Project is null ? [] : [file],
+            () => plan.Project is not null && (settings = FileText.Load(file)) is null ? GodotWording.NotRead(PathNames.Shown(file, Folder)) : null,
+            () =>
             {
-                return GodotWording.NotRead(PathNames.Shown(file, Folder));
-            }
-            foreach (GodotAddonFile written in plan.Files)
-            {
-                if (written.Made || FileText.Load(written.Path) is not { } now)
+                if (settings is not null && GodotAddon.Enabling(settings.Text, plan.Res) is { } enabled)
                 {
-                    _ = FileText.SaveNew(written.Path, written.Text);
+                    _ = FileText.SaveOver(file, settings, enabled);
                 }
-                else
-                {
-                    _ = FileText.SaveOver(written.Path, now, written.Text);
-                }
-            }
-            if (settings is not null && GodotAddon.Enabling(settings.Text, plan.Res) is { } enabled)
-            {
-                _ = FileText.SaveOver(file, settings, enabled);
-            }
-            return null;
-        });
+            });
         if (refused is not null)
         {
             return Said(working, false, GodotWording.AddonUnwritten(refused));
@@ -179,7 +162,7 @@ public partial class MainWindow
                     : GodotWording.EditorLetGo);
             }
         };
-        link.Handle("build", (peer, _) => session == next ? GodotPlayBuildAsync(peer) : throw new GodotEditorRefused(Refusals.SolutionClosed));
+        link.Handle("build", (peer, _) => session == next ? GodotPlayBuildAsync(peer) : throw new EditorRefused(Refusals.SolutionClosed));
         link.Hear("started", (peer, told) =>
         {
             if (session == next && JsonMembers.Number(told, "session") is int id)

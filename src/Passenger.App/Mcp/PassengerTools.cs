@@ -1713,9 +1713,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // An export the agent places is written where it may change files.
         string? exported = game is null || exportPath is null ? null : Resolve(global::Passenger.Workspace.GodotResPaths.Globalized(game, exportPath), changes: true);
         ProjectModel? published = publish is null ? null : Project(publish);
-        if (published is null && game is null && Session.UnityCompiles is { } unitys)
+        // A build is refused as Build greys in the window: a GDScript game's or Unity's folder, one building, one untrusted.
+        if (published is null && game is null && window.Actions.WhyNot(AppActions.Build, Beside ? window.Actions.Context().ForAgent() : window.Actions.Context()) is { } refused)
         {
-            throw new RefusedException(unitys);
+            throw new RefusedException(refused);
         }
         AgentCall.Follow(window.Actions.Work, published is null && game is null ? AppActions.Build : AppActions.Publish);
         // The build, publish or export goes on without an agent that gives up on it, shown in the Build or Run window.

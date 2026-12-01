@@ -41,6 +41,10 @@
     <EmbeddedResource Include="Godot/Addon/plugin.cfg" LogicalName="Godot/Addon/plugin.cfg" />
     <EmbeddedResource Include="Godot/Addon/passenger.gd" LogicalName="Godot/Addon/passenger.gd" />
     <EmbeddedResource Include="Godot/Addon/scenes.gd" LogicalName="Godot/Addon/scenes.gd" />
+    <!-- Passenger's own package for Unity's editor, written into a Unity project's Packages folder when the person asks
+         (Unity/UnityPackageFiles.cs); Unity compiles its C#, never Passenger. -->
+    <Compile Remove="Unity/Package/**" />
+    <EmbeddedResource Include="Unity/Package/**" LogicalName="Unity/Package/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- The passenger-ide command on macOS, under bin/ beside the app (a bundle's Resources/bin: CarriedFiles). -->
     <None Include="../Passenger.Launcher/passenger-ide" Link="bin/passenger-ide" CopyToOutputDirectory="PreserveNewest" Condition="'$(CommandFor)' == 'macos'" />
     <!-- Passenger's own Prettier runner (Web/Prettier.cs), carried beside the web language servers. -->

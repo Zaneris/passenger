@@ -93,7 +93,7 @@ public partial class MainWindow : IdeWindow
         [
             AddActions, AddTitleBar, AddWelcome, AddChords, AddToolWindows, AddToolTabs, ShowActionWork, AddVcs, AddTerminal, AddSettings,
             AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
-            AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
+            AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddUnityPackage, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
             AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddContainers, AddRunMarks,
             AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
@@ -1131,6 +1131,7 @@ public partial class MainWindow : IdeWindow
         godotTemplatesStyle = kept.GodotTemplatesStyle;
         OfferGodotEditor();
         ListenForGodotEditors();
+        ListenForUnityEditors();
     }
 
     /// <summary>The Structure tool window, built as it is first shown or asked for.</summary>

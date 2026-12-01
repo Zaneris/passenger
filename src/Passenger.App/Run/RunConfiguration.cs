@@ -88,6 +88,15 @@ public sealed record RunConfiguration
     /// messaging (<see cref="MainWindow"/>'s Run in Godot Editor).</summary>
     public bool GodotInEditor { get; init; }
 
+    /// <summary>For a Unity project's (its folder as <see cref="Project"/>), the Unity Editor open on the project plays it, as
+    /// its own Play does: Run plays, Debug attaches the debugger to the editor and plays, Stop stops (<see cref="MainWindow"/>'s
+    /// Play in Unity Editor). Nothing is built, as the editor compiles the project's code itself.</summary>
+    public bool UnityEditor { get; init; }
+
+    /// <summary>Whether an engine's editor open on the project plays it, Godot's or Unity's, rather than Passenger starting it.</summary>
+    [JsonIgnore]
+    public bool PlaysInEditor => GodotInEditor || UnityEditor;
+
     /// <summary>For a Godot project's game, whether it draws in Passenger's Game window rather than a window of its own, its
     /// window held over the window's place as Godot's editor holds a game it embeds (<see cref="Godot.GameWindows"/>); a
     /// system or game that cannot runs it in its own, saying why.</summary>
@@ -368,7 +377,7 @@ public sealed record RunConfiguration
     /// <summary>The configurations the folder's projects make: one per launch profile, "Project: profile", and the project
     /// itself when none runs it here (a Godot project's game, a device test project's app), a library's profiles starting a
     /// program of their own alone (<see cref="LaunchProfile.OfLibrary"/>), a Godot project's editor ("Project: Godot Editor"),
-    /// the workspace's Godot projects of GDScript alone (<see cref="WorkspaceModel.ScriptGames"/>); then single-file AppHosts,
+    /// Godot projects of GDScript alone (<see cref="WorkspaceModel.ScriptGames"/>), a Unity project ("Probe: Unity Editor"); then single-file AppHosts,
     /// the container ones (<see cref="Containers.ContainerConfigurations"/>), and each Node package's scripts (<see cref="OfScript"/>).</summary>
     public static IReadOnlyList<RunConfiguration> Generate(IEnumerable<ProjectModel> projects, WorkspaceModel? workspace = null,
         IEnumerable<string>? singleFileAppHosts = null, IEnumerable<NodePackage>? packages = null)
@@ -413,6 +422,10 @@ public sealed record RunConfiguration
             {
                 generated.Add(new RunConfiguration { Name = NameOf(project, GodotEditorName), Project = project.Path, GodotEditor = true, Generated = true });
             }
+        }
+        if (workspace?.Unity is { } unity)
+        {
+            generated.Add(new RunConfiguration { Name = $"{Path.GetFileName(unity)}: {UnityEditorName}", Project = unity, UnityEditor = true, Generated = true });
         }
         foreach (string path in singleFileAppHosts ?? [])
         {
@@ -499,6 +512,9 @@ public sealed record RunConfiguration
 
     /// <summary>What a Godot project's configuration that starts Godot's editor on it is called after the project's name.</summary>
     public const string GodotEditorName = "Godot Editor";
+
+    /// <summary>The name of a Unity project's configuration that plays it in the Unity Editor ("Probe: Unity Editor").</summary>
+    public const string UnityEditorName = "Unity Editor";
 
     /// <summary>The name of the configuration generated for a project itself, which those of its launch profiles begin with
     /// ("Hello", "Aspire: Host").</summary>

@@ -171,6 +171,9 @@ public static class AppActions
     public const string UnityRefresh = "app.unity.refresh";
     public const string UnityOpen = "app.unity.open";
 
+    // Passenger's own package written into the folder's Unity project, which links its editor to the window: no key of Rider's.
+    public const string UnityPackage = "app.unity.package";
+
     // C# script templates for Godot's Attach Script dialog written in the project's style: no key of Rider's.
     public const string GodotScriptTemplates = "app.godot.scriptTemplates";
 

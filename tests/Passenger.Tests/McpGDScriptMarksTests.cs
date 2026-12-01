@@ -8,7 +8,8 @@ namespace Passenger.Tests;
 
 /// <summary>An agent's diagnostics of a GDScript give a warning's name as its code and Godot's words alone as its message,
 /// as a C# mark's: Godot's server's where a Godot is found (its headless editor's user folders the test's, so run alone),
-/// else Passenger's own reading's, which say the same; and of a script read only in part, the note that says so.</summary>
+/// else Passenger's own reading's, which say the same; and of a script read only in part, the note that says so, its folder's
+/// build refused as Build greys there.</summary>
 [Collection(Alone.Name)]
 public sealed class McpGDScriptMarksTests : McpRig
 {
@@ -38,7 +39,7 @@ public sealed class McpGDScriptMarksTests : McpRig
     }
 
     /// <summary>A script past what Passenger reads marks no error, so the note is all that tells an agent it went unchecked.</summary>
-    internal async Task An_agents_diagnostics_of_a_script_nested_past_what_passenger_reads_say_it_was_read_in_part()
+    internal async Task An_agents_diagnostics_of_a_script_nested_past_what_passenger_reads_say_it_was_read_in_part_and_its_folders_build_is_refused()
     {
         string folder = PathNames.Canonical(TestFolders.Create("godot-mcp-gdscript-part-"));
         try
@@ -57,6 +58,9 @@ public sealed class McpGDScriptMarksTests : McpRig
             }, "the note that the script was read only in part");
             Assert.Equal(("info", 4), (note.GetProperty("severity").GetString(), note.GetProperty("line").GetInt32()));
             Assert.Contains("the rest of the script is unread", note.GetProperty("message").GetString(), StringComparison.Ordinal);
+            ModelContextProtocol.Protocol.CallToolResult built = await Result(client, McpTools.Build);
+            Assert.True(built.IsError == true && Text(built).Contains(Passenger.App.Refusals.NothingToBuildOfScripts.English, StringComparison.Ordinal),
+                $"An agent's build of a GDScript game's folder was not refused as Build greys there: {Text(built)}");
         }
         finally
         {

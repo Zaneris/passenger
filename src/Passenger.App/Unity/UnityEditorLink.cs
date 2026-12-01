@@ -1,55 +1,50 @@
-using System.Net;
 using System.Net.Sockets;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Passenger.App.EditorLinks;
+using Passenger.Core;
 
 namespace Passenger.App.Unity;
 
-/// <summary>A Unity editor's messenger on this machine (<see cref="UnityEditorMessages"/>), asked from a socket of
-/// Passenger's own on the loopback, which the editor answers. Any thread.</summary>
-public sealed class UnityEditorLink : IDisposable
+/// <summary>The window's door for Passenger's package in the Unity Editor (<c>Unity/Package</c>), listed in Passenger's state
+/// under <see cref="ListingFolder"/>, which the package reads: the link every engine's plugin speaks
+/// (<see cref="EditorLink{TPeer}"/>), its hello naming Unity's version, the package's, and whether the editor plays.</summary>
+internal sealed class UnityEditorLink() : EditorLink<UnityEditorPeer>(ListingFolder, new EditorLinkWords(UnityWording.AskedBeforeHello,
+    UnityWording.NamedAnotherProject, UnityWording.TakesNoRequest, UnityWording.WindowOpenOnNone, UnityWording.WindowOpenOn, UnityWording.EditorUnanswered,
+    UnityWording.EditorRefusedUnsaid))
 {
-    /// <summary>How long an editor has to answer: it reads its messages once an editor frame, which a busy editor draws
+    /// <summary>The folder of Passenger's state that lists the windows listening, which the package reads.</summary>
+    public const string ListingFolder = "unity-editors";
+
+    /// <summary>How long the editor has to answer a request: it runs them between its frames, which a busy editor draws
     /// seconds apart (an import, a compilation).</summary>
     public static readonly TimeSpan Answering = TimeSpan.FromSeconds(10);
 
-    private readonly UdpClient socket = new(new IPEndPoint(IPAddress.Loopback, 0));
-    private readonly IPEndPoint editor;
+    protected override UnityEditorPeer Made(TcpClient client, Stream stream) => new(client, stream, Words);
 
-    /// <summary>A link to the messenger of the editor with this process id.</summary>
-    public UnityEditorLink(int editorProcess) => editor = new IPEndPoint(IPAddress.Loopback, UnityEditorMessages.PortOf(editorProcess));
-
-    /// <summary>Sends a message, which the editor takes in its next frame.</summary>
-    public async Task SendAsync(UnityMessage message, CancellationToken cancel) =>
-        await socket.SendAsync(UnityEditorMessages.Written(message), editor, cancel).ConfigureAwait(false);
-
-    /// <summary>Sends a message and waits for the editor's answer of the kind given, passing over others; null where none
-    /// comes within <paramref name="limit"/> or nothing listens (an editor whose External Script Editor is not Visual
-    /// Studio's, whose package's messenger is then off).</summary>
-    public async Task<UnityMessage?> AskAsync(UnityMessage message, UnityMessageType answer, TimeSpan limit, CancellationToken cancel)
+    protected override JsonObject Welcome(UnityEditorPeer peer, JsonElement hello)
     {
-        using CancellationTokenSource within = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        within.CancelAfter(limit);
-        try
-        {
-            await SendAsync(message, within.Token).ConfigureAwait(false);
-            while (true)
-            {
-                UdpReceiveResult got = await socket.ReceiveAsync(within.Token).ConfigureAwait(false);
-                if (UnityEditorMessages.Read(got.Buffer) is { } heard && heard.Type == answer)
-                {
-                    return heard;
-                }
-            }
-        }
-        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
-        {
-            return null;
-        }
-        catch (SocketException)
-        {
-            // The system's word that nothing listens on the port (Windows says it as a reset).
-            return null;
-        }
+        peer.Unity = JsonMembers.Text(hello, "unity");
+        peer.Package = JsonMembers.Number(hello, "package") ?? 0;
+        peer.Playing = JsonMembers.Bool(hello, "playing") == true;
+        peer.Paused = JsonMembers.Bool(hello, "paused") == true;
+        return new JsonObject { ["passenger"] = Product.Version };
     }
+}
 
-    public void Dispose() => socket.Dispose();
+/// <summary>One Unity Editor linked to the window through Passenger's package: Unity's version, the package's, and whether
+/// it plays or is paused, as it last said.</summary>
+internal sealed class UnityEditorPeer(TcpClient client, Stream stream, EditorLinkWords words) : EditorPeer(client, stream, words)
+{
+    /// <summary>Unity's version as the editor says it (7000.0.0a22).</summary>
+    public string? Unity { get; set; }
+
+    /// <summary>The package's link version.</summary>
+    public int Package { get; set; }
+
+    /// <summary>Whether the editor is in Play mode, or entering it.</summary>
+    public bool Playing { get; set; }
+
+    /// <summary>Whether its Play mode is paused.</summary>
+    public bool Paused { get; set; }
 }

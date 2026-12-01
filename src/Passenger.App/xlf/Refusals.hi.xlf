@@ -578,9 +578,9 @@
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
-        <source>The Unity Editor on {project} does not answer: Passenger asks it through the Visual Studio Editor package, whose messages it takes only while its External Script Editor is Visual Studio Code or Visual Studio</source>
-        <target state="new">The Unity Editor on {project} does not answer: Passenger asks it through the Visual Studio Editor package, whose messages it takes only while its External Script Editor is Visual Studio Code or Visual Studio</target>
-        <note>A Unity action whose editor did not answer Passenger's message; Visual Studio Editor is the name of Unity's package, External Script Editor Unity's setting.</note>
+        <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
+        <target state="new">The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</target>
+        <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityEditorIsPersons">
         <source>The Unity Editor is the person's own, which an agent's own Passenger does not drive</source>
@@ -2626,6 +2626,11 @@
         <source>Continuous testing has mapped no test to line {line}</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटीन्यूअस टेस्टिंग ने पंक्ति {line} से कोई टेस्ट नहीं जोड़ा</target>
         <note>Why Tests Running This Line is greyed: no test continuous testing mapped runs the caret's line ({line}, its number).</note>
+      </trans-unit>
+      <trans-unit id="UnityEditorProfiled">
+        <source>{configuration} plays in the Unity Editor, which Passenger profiles by attaching to it: once it plays, use Attach Profiler</source>
+        <target state="new">{configuration} plays in the Unity Editor, which Passenger profiles by attaching to it: once it plays, use Attach Profiler</target>
+        <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
     </body>
   </file>

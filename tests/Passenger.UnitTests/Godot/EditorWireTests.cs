@@ -1,14 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Passenger.App.Godot;
+using Passenger.App.EditorLinks;
 
 namespace Passenger.UnitTests.Godot;
 
-/// <summary>What Passenger's addon and the window say before anything else: the listing the addon reads (the folders,
-/// port, both secrets and the process listening), the addon's secret taken only as a whole first line, before anything
-/// after it is read, and then answered with Passenger's own.</summary>
-public class GodotEditorWireTests
+/// <summary>What a plugin of Passenger's (Godot's addon, Unity's package) and the window say before anything else: the
+/// listing the plugin reads (the folders, port, both secrets, the process listening and its program), the plugin's secret
+/// taken only as a whole first line, before anything after it is read, and then answered with Passenger's own.</summary>
+public class EditorWireTests
 {
     private const string Token = "A1B2C3";
     private const string Reply = "D4E5F6";
@@ -16,14 +16,15 @@ public class GodotEditorWireTests
     private static readonly byte[] TokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(Token));
 
     [Fact]
-    public void The_listing_names_the_folders_once_the_port_both_secrets_and_the_process()
+    public void The_listing_names_the_folders_once_the_port_both_secrets_the_process_and_its_program()
     {
-        using JsonDocument read = JsonDocument.Parse(GodotEditorWire.ListingText(["/games/spinner", "/games/spinner", "/link/spinner"], 50123, Token, Reply, 77));
+        using JsonDocument read = JsonDocument.Parse(EditorWire.ListingText(["/games/spinner", "/games/spinner", "/link/spinner"], 50123, Token, Reply, 77, "/apps/Passenger"));
         JsonElement root = read.RootElement;
 
         Assert.Equal(["/games/spinner", "/link/spinner"], root.GetProperty("folders").EnumerateArray().Select(f => f.GetString()));
         Assert.True(root.GetProperty("port").GetInt32() == 50123 && root.GetProperty("token").GetString() == Token
-            && root.GetProperty("reply").GetString() == Reply && root.GetProperty("process").GetInt32() == 77, root.GetRawText());
+            && root.GetProperty("reply").GetString() == Reply && root.GetProperty("process").GetInt32() == 77
+            && root.GetProperty("program").GetString() == "/apps/Passenger", root.GetRawText());
     }
 
     /// <summary>Only Passenger's secret as the first line is answered, and a longer line is refused early.</summary>
@@ -46,7 +47,7 @@ public class GodotEditorWireTests
     {
         Wire wire = new(Encoding.UTF8.GetBytes(said + "{\"id\":1}\n"));
 
-        bool greeted = await GodotEditorWire.GreetedAsync(wire, TokenHash, Reply, Timeout.InfiniteTimeSpan, CancellationToken.None);
+        bool greeted = await EditorWire.GreetedAsync(wire, TokenHash, Reply, Timeout.InfiniteTimeSpan, CancellationToken.None);
 
         Assert.Equal(taken, greeted);
         Assert.Equal(taken ? Reply + "\n" : string.Empty, Encoding.UTF8.GetString(wire.Written.ToArray()));
@@ -57,7 +58,7 @@ public class GodotEditorWireTests
     {
         Wire wire = new(Encoding.UTF8.GetBytes(new string('A', 4096) + "\n"));
 
-        Assert.False(await GodotEditorWire.GreetedAsync(wire, TokenHash, Reply, Timeout.InfiniteTimeSpan, CancellationToken.None));
+        Assert.False(await EditorWire.GreetedAsync(wire, TokenHash, Reply, Timeout.InfiniteTimeSpan, CancellationToken.None));
         Assert.True(wire.Unread.Length > 3000, $"Only the longest secret's bytes and one more were to be read; {wire.Unread.Length} left");
     }
 

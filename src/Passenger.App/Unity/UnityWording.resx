@@ -64,4 +64,92 @@
     <value>Unity {version} opens {project}</value>
     <comment>What Open in Unity Editor came to: {version} the editor's version (7000.0.0a22), {project} the Unity project's name.</comment>
   </data>
+  <data name="AskedBeforeHello" xml:space="preserve">
+    <value>The Unity Editor asked {method} before hello</value>
+    <comment>Why Passenger ended its link with the Unity Editor; {method} is the request's name, hello the first request's.</comment>
+  </data>
+  <data name="NamedAnotherProject" xml:space="preserve">
+    <value>The Unity Editor named another project</value>
+    <comment>Why Passenger ended its link with the Unity Editor.</comment>
+  </data>
+  <data name="TakesNoRequest" xml:space="preserve">
+    <value>Passenger takes no {method} from the Unity Editor</value>
+    <comment>Passenger's answer to a request of the Unity Editor it does not know, shown in the Unity Editor's console; {method} is the request's name.</comment>
+  </data>
+  <data name="WindowOpenOnNone" xml:space="preserve">
+    <value>this Passenger window is open on no Unity project</value>
+    <comment>Passenger's answer to the Unity Editor linking while no Unity project is open.</comment>
+  </data>
+  <data name="WindowOpenOn" xml:space="preserve">
+    <value>this Passenger window is open on {projects}</value>
+    <comment>Passenger's answer to the Unity Editor linking for another project; {projects} is a list of folders.</comment>
+  </data>
+  <data name="EditorUnanswered" xml:space="preserve">
+    <value>The Unity Editor went, or gave no answer within {limit}</value>
+    <comment>Why the Unity Editor did not do what Passenger asked; {limit} is a while (10 seconds).</comment>
+  </data>
+  <data name="EditorRefusedUnsaid" xml:space="preserve">
+    <value>The Unity Editor refused, saying nothing of why</value>
+    <comment>Why the Unity Editor did not do what Passenger asked, where it gave no reason.</comment>
+  </data>
+  <data name="Linked" xml:space="preserve">
+    <value>The Unity Editor on {projects} is linked: Play, Pause and Stop drive it here, its console shows in the Run window, and its scripts open here</value>
+    <comment>Said in the status bar once Passenger's package in the Unity Editor linked to this window; {projects} the Unity projects' names.</comment>
+  </data>
+  <data name="LinkLetGo" xml:space="preserve">
+    <value>The Unity Editor let go of this window</value>
+    <comment>Said in the status bar once the Unity Editor linked to this window went (it quit, or reloads its scripts and links again).</comment>
+  </data>
+  <data name="ReadingPackages" xml:space="preserve">
+    <value>Reading the project's packages</value>
+    <comment>Install Passenger's Unity Package's first stage.</comment>
+  </data>
+  <data name="NewerPackage" xml:space="preserve">
+    <value>{folder} holds a newer Passenger's package (version {version}), left as it is</value>
+    <comment>What Install Passenger's Unity Package came to where the project has a newer one: {folder} its folder, {version} its version.</comment>
+  </data>
+  <data name="PackageInstalled" xml:space="preserve">
+    <value>Passenger's package is installed in {folder}</value>
+    <comment>What Install Passenger's Unity Package came to where the project has it as this Passenger carries it: {folder} its folder.</comment>
+  </data>
+  <data name="AskingToInstallPackage" xml:space="preserve">
+    <value>Asking to install Passenger's package</value>
+    <comment>Install Passenger's Unity Package's stage while it asks the person.</comment>
+  </data>
+  <data name="InstallPackageAsked" xml:space="preserve">
+    <value>Install Passenger's Unity Package?</value>
+    <comment>The title of the question before Passenger writes its package into a Unity project.</comment>
+  </data>
+  <data name="InstallPackageQuestion" xml:space="preserve">
+    <value>{does} Passenger writes these into the project's Packages folder, where the Unity Editor takes them as a package of the project and compiles them as it next looks.</value>
+    <comment>The question before Passenger writes its package into a Unity project: {does} what the package gives, then the files listed below it.</comment>
+  </data>
+  <data name="InstallPackageYes" xml:space="preserve">
+    <value>{updated, select, true {Update Package} other {Install Package}}</value>
+    <comment>The question's button that writes Passenger's package: {updated} true where an earlier copy is updated.</comment>
+  </data>
+  <data name="PackageNotInstalled" xml:space="preserve">
+    <value>Passenger's package was not installed</value>
+    <comment>What Install Passenger's Unity Package came to where the person said no.</comment>
+  </data>
+  <data name="InstallPackageCommand" xml:space="preserve">
+    <value>{updated, select, true {Update Passenger's Unity Package} other {Install Passenger's Unity Package}}</value>
+    <comment>The name of the step of Undo that writes Passenger's package: {updated} true where an earlier copy is updated.</comment>
+  </data>
+  <data name="PackageUnwritten" xml:space="preserve">
+    <value>Passenger's package could not be written: {why}</value>
+    <comment>What Install Passenger's Unity Package came to where its files could not be written: {why} the reason.</comment>
+  </data>
+  <data name="PackageWritten" xml:space="preserve">
+    <value>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, choose Passenger as its External Script Editor (Preferences, External Tools), and the editor links to this window</value>
+    <comment>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</comment>
+  </data>
+  <data name="PackageDoes" xml:space="preserve">
+    <value>With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, and its console shows in the Run window. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</value>
+    <comment>What Passenger's Unity package gives, said before it is written: {project} the Unity project's name.</comment>
+  </data>
+  <data name="ConsoleFollows" xml:space="preserve">
+    <value>The Unity Editor on {project} plays; its console follows</value>
+    <comment>The Run window's first line once Passenger played the Unity Editor, whose console messages follow it: {project} the Unity project's name.</comment>
+  </data>
 </root>

@@ -81,15 +81,15 @@ public sealed record BuildRunParts(
     /// once the start is stopped.</summary>
     public Func<string, string, IReadOnlyList<string>, CancellationToken, Task<bool>>? AskReplace { get; init; }
 
-    /// <summary>Plays a configuration whose game Godot's editor open on the project plays (<see cref="RunConfiguration.GodotInEditor"/>),
-    /// under the debugger where asked: null once it plays, else why not.</summary>
-    public Func<RunConfiguration, bool, CancellationToken, Task<Words?>>? InGodotEditor { get; init; }
+    /// <summary>Plays a configuration whose game an engine's editor open on the project plays, Godot's or Unity's
+    /// (<see cref="RunConfiguration.PlaysInEditor"/>), under the debugger where asked: null once it plays, else why not.</summary>
+    public Func<RunConfiguration, bool, CancellationToken, Task<Words?>>? InEditor { get; init; }
 
-    /// <summary>Stop's end of the games Godot's editor plays because Passenger asked it to.</summary>
-    public Func<Task>? StopInGodotEditor { get; init; }
+    /// <summary>Stop's end of what the engines' editors play because Passenger asked them to.</summary>
+    public Func<Task>? StopInEditor { get; init; }
 
-    /// <summary>Whether Godot's editor plays a game because Passenger asked it to.</summary>
-    public Func<bool>? PlaysInGodotEditor { get; init; }
+    /// <summary>Whether an engine's editor plays because Passenger asked it to.</summary>
+    public Func<bool>? PlaysInEditor { get; init; }
 
     /// <summary>Whether nobody is at the window to ask (an agent's own IDE, <c>--mcp</c>): what would ask the person takes the
     /// way that asks nothing, saying so.</summary>
@@ -317,6 +317,29 @@ public sealed partial class BuildRunController
     /// <summary>Whether the Run console has a program Run started (a plain run's, or a container run's log), or a tab of the
     /// terminal has: one at a time, which Run and Rerun of a configuration that runs there stop first. An AppHost's is its own.</summary>
     private bool RunsInConsole => session.RunProgram.IsRunning || followingAgain is not null;
+
+    /// <summary>The configuration an engine's editor plays (the Unity Editor's) whose console the Run window shows, until a
+    /// start of Passenger's own takes the window.</summary>
+    private string editorConsole = string.Empty;
+
+    /// <summary>The Run window given to what an engine's editor plays for a configuration, cleared and opening with
+    /// <paramref name="said"/>: false where a program of Passenger's has it.</summary>
+    public bool TakeConsole(string name, Words said)
+    {
+        if (RunsInConsole)
+        {
+            return false;
+        }
+        parts.Views.Run.Clear();
+        ShowInRun(null);
+        parts.Views.Run.Say(said);
+        editorConsole = name;
+        return true;
+    }
+
+    /// <summary>The Run window's console while it shows what an engine's editor plays for a configuration; null once another
+    /// start took the window.</summary>
+    public ToolWindows.ConsoleSink? ConsoleOf(string name) => editorConsole == name && !RunsInConsole ? parts.Views.Run.Sink : null;
 
     /// <summary>Whether the program Run started runs under dotnet watch (Settings' Hot Reload when running), which applies
     /// the edits of each file saved.</summary>
@@ -1287,7 +1310,7 @@ public sealed partial class BuildRunController
             RunStart mode = (hotReload ?? parts.Settings().HotReload) ? RunStart.HotReload : RunStart.Run;
             return await RunAspireAsync(chosen, arguments, mode, cancellation);
         }
-        if (chosen.GodotInEditor && parts.InGodotEditor is { } inEditor)
+        if (chosen.PlaysInEditor && parts.InEditor is { } inEditor)
         {
             return await inEditor(chosen, false, cancellation) is { } refused ? Said(refused) : null;
         }
@@ -1348,6 +1371,7 @@ public sealed partial class BuildRunController
                 return Said(unsaved);
             }
             parts.Views.Run.Clear();
+            editorConsole = string.Empty;
             ShowInRun(null);
             UnfollowWatched();
             // dotnet watch builds the project itself, and runs it again after an edit it cannot apply.
@@ -2723,7 +2747,7 @@ public sealed partial class BuildRunController
         {
             return await RunAspireAsync(chosen, arguments, RunStart.Debug, cancellation);
         }
-        if (chosen.GodotInEditor && parts.InGodotEditor is { } inEditor)
+        if (chosen.PlaysInEditor && parts.InEditor is { } inEditor)
         {
             return await inEditor(chosen, true, cancellation);
         }
@@ -3366,7 +3390,7 @@ public sealed partial class BuildRunController
         Task partsRun = EndPartRunsAsync();
         session.Profiled?.Kill();
         session.Builder.Stop();
-        Task played = parts.StopInGodotEditor?.Invoke() ?? Task.CompletedTask;
+        Task played = parts.StopInEditor?.Invoke() ?? Task.CompletedTask;
         return Task.WhenAll(containers, aspire, ran, copies, partsRun, played);
     }
 
@@ -3394,7 +3418,7 @@ public sealed partial class BuildRunController
 
     /// <summary>Why Stop cannot run now: nothing it stops is running.</summary>
     public Words? WhyNotStop() => session.Debug.IsDebugging || IsRunning || session.Profiled is not null || session.Builder.IsRunning || parts.Work.CanStop
-        || parts.PlaysInGodotEditor?.Invoke() == true || session.Dashboards.Any(d => d.Kept) ? null : Refusals.NothingRunning;
+        || parts.PlaysInEditor?.Invoke() == true || session.Dashboards.Any(d => d.Kept) ? null : Refusals.NothingRunning;
 }
 
 /// <summary>How a start of a configuration that runs goes on, as the person answered (<see cref="BuildRunParts.AskRunAgain"/>).</summary>

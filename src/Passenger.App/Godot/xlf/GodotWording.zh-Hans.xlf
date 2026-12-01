@@ -1082,16 +1082,6 @@
         <target state="translated" state-qualifier="leveraged-mt">正在请求安装 Passenger 的插件</target>
         <note>Install Passenger's Godot Addon: its stage while it asks.</note>
       </trans-unit>
-      <trans-unit id="NewFile">
-        <source>{file} (new)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}（新建）</target>
-        <note>Install Passenger's Godot Addon: a file it writes, listed under its question: one it makes.</note>
-      </trans-unit>
-      <trans-unit id="UpdatedFile">
-        <source>{file} (updated)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}（已更新）</target>
-        <note>Install Passenger's Godot Addon: a file it writes, listed under its question: one it changes.</note>
-      </trans-unit>
       <trans-unit id="AddonEnabledIn">
         <source>{file} (the addon enabled)</source>
         <target state="translated" state-qualifier="leveraged-mt">{file}（已启用插件）</target>

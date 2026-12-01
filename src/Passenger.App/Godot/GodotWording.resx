@@ -876,14 +876,6 @@
     <value>Asking to install Passenger's addon</value>
     <comment>Install Passenger's Godot Addon: its stage while it asks.</comment>
   </data>
-  <data name="NewFile" xml:space="preserve">
-    <value>{file} (new)</value>
-    <comment>Install Passenger's Godot Addon: a file it writes, listed under its question: one it makes.</comment>
-  </data>
-  <data name="UpdatedFile" xml:space="preserve">
-    <value>{file} (updated)</value>
-    <comment>Install Passenger's Godot Addon: a file it writes, listed under its question: one it changes.</comment>
-  </data>
   <data name="AddonEnabledIn" xml:space="preserve">
     <value>{file} (the addon enabled)</value>
     <comment>Install Passenger's Godot Addon: project.godot, listed under its question, where it enables the addon.</comment>
