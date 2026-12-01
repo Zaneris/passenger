@@ -140,6 +140,20 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// <summary>Its view was built, as it was first shown or asked for.</summary>
     public event EventHandler? Built;
 
+    /// <summary>Runs <paramref name="follow"/> as the window's view is built and each time the window is shown or hidden, for
+    /// what follows the editor only while the window shows.</summary>
+    public void FollowShown(Action follow)
+    {
+        Built += (_, _) => follow();
+        PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(IsShown))
+            {
+                follow();
+            }
+        };
+    }
+
     /// <summary>Something in its view took the keys.</summary>
     public event EventHandler? GotKeys;
 

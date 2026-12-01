@@ -32,14 +32,7 @@ public partial class MainWindow
             WhyNot = c => NeedsFolder(c) ?? Unserved(ToolWindowIds.IlViewer),
             Words = ["Read the build's IL and low-level C# again"],
         });
-        window.Built += (_, _) => FollowIlViewer();
-        window.PropertyChanged += (_, change) =>
-        {
-            if (change.PropertyName == nameof(ToolWindow.IsShown))
-            {
-                FollowIlViewer();
-            }
-        };
+        window.FollowShown(() => FollowIlViewer());
         Editors.ActiveChanged += (_, _) => FollowIlViewer();
         Editors.CaretMoved += (_, _) => FollowIlCaret();
         Editors.Opened += (_, document) =>

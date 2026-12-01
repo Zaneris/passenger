@@ -4342,6 +4342,20 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "        next.HoldsChanged += (_, _) =>\n        {\n            if (session == next)\n            {");
     }
 
+    /// <summary>What follows a tool window's view while it shows follows it through ToolWindow.FollowShown, so each takes the
+    /// view's build and every show and hide alike: a window's Built and IsShown heard by hand together fails here, naming
+    /// its line.</summary>
+    [Fact]
+    public void Every_follow_of_a_tool_windows_shown_state_is_FollowShown()
+    {
+        Regex byHand = new(@"\.Built\s*\+=[^;]*;\s*[\w.]+\.PropertyChanged\s*\+=");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Docking/ToolWindow.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places follow a tool window's build and shown state by hand, so one may miss its first show: "
+            + $"follow each with ToolWindow.FollowShown:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        window.Built += (_, _) => Follow();\n        window.PropertyChanged += (_, change) =>");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]

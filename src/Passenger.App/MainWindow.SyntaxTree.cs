@@ -20,14 +20,7 @@ public partial class MainWindow
             Action = AppActions.ShowSyntaxTree,
         };
         Dock.Add(window);
-        window.Built += (_, _) => Follow();
-        window.PropertyChanged += (_, change) =>
-        {
-            if (change.PropertyName == nameof(ToolWindow.IsShown))
-            {
-                Follow();
-            }
-        };
+        window.FollowShown(Follow);
         Editors.ActiveChanged += (_, _) => Follow();
         Editors.CaretMoved += (_, _) => Follow();
         Closed += (_, _) => ChangeSource(null);
