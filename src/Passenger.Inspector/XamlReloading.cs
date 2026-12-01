@@ -53,7 +53,8 @@ internal static class XamlReloading
         }
     }
 
-    /// <summary>A compiler's words without the place they end with (" Line 12, position 6."), which the problem carries.</summary>
+    /// <summary>A compiler's words without the place they end with (" Line 12, position 6."), which the problem carries:
+    /// kept apart from the IDE's Building.Unplaced, as this runs inside the app, which carries none of the IDE's code.</summary>
     public static string Unplaced(string message)
     {
         int place = message.LastIndexOf(" Line ", StringComparison.Ordinal);
