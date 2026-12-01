@@ -489,11 +489,9 @@ public static class AspireCli
         string folder = Directory.CreateDirectory(Path.Combine(root, "aspire-bin")).FullName;
         string wrapper = Path.Combine(folder, "aspire");
         File.WriteAllText(wrapper, Program is { } program
-            ? $"#!/bin/sh\nHOME={Quoted(Home)} exec {Quoted(program)} \"$@\"\n"
+            ? $"#!/bin/sh\nHOME={ShellKinds.QuotedAsSh(Home)} exec {ShellKinds.QuotedAsSh(program)} \"$@\"\n"
             : "#!/bin/sh\necho \"The test run has no aspire CLI of its own: build the tests with PassengerAspireRuntime=true on macOS or Linux; the person's is never run.\" >&2\nexit 127\n");
         File.SetUnixFileMode(wrapper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         Environment.SetEnvironmentVariable("PATH", folder + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"));
     }
-
-    private static string Quoted(string text) => "'" + text.Replace("'", "'\\''", StringComparison.Ordinal) + "'";
 }

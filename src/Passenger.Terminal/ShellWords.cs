@@ -22,7 +22,7 @@ public static class ShellWords
             ShellKind.Cmd => string.Join("^%", path.Split('%').Select(CmdQuoted)),
             ShellKind.Fish => $"'{path.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("'", "\\'", StringComparison.Ordinal)}'",
             ShellKind.Nushell => NushellRaw(path),
-            _ => $"'{path.Replace("'", "'\\''", StringComparison.Ordinal)}'",
+            _ => ShellKinds.QuotedAsSh(path),
         };
     }
 

@@ -73,7 +73,7 @@ public static class RebaseTodo
 
     /// <summary>The sequence editor git runs <paramref name="program"/> as, through its shell: the program's path as one word
     /// sh takes as it is, then the marker.</summary>
-    internal static string Editor(string program) => $"'{program.Replace("'", "'\\''", StringComparison.Ordinal)}' {Marker}";
+    internal static string Editor(string program) => $"{ShellKinds.QuotedAsSh(program)} {Marker}";
 }
 
 public sealed partial class Git

@@ -72,7 +72,7 @@ public static partial class UserTemporary
         string id = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
         string own = Own(Path.Combine(kept, id + suffix));
         string named = Path.Combine(kept, id);
-        ChildProcesses.AtIdeEnd($"{nameof(UserTemporary)} {kept}", $"rm -rf -- {Lifeline.Quoted(named)} {Lifeline.Quoted(named)}-*");
+        ChildProcesses.AtIdeEnd($"{nameof(UserTemporary)} {kept}", $"rm -rf -- {ShellKinds.QuotedAsSh(named)} {ShellKinds.QuotedAsSh(named)}-*");
         return own;
     }
 

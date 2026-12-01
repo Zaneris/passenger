@@ -51,4 +51,8 @@ public static class ShellKinds
 
     /// <summary>Whether a shell reads quotes as sh does: sh, zsh and bash.</summary>
     public static bool QuotesAsSh(this ShellKind shell) => shell is ShellKind.Posix or ShellKind.Zsh or ShellKind.Bash;
+
+    /// <summary>A word as sh takes it whole, nothing in it expanded: in single quotes, each single quote in it closing them,
+    /// escaped and opening them again.</summary>
+    public static string QuotedAsSh(string word) => $"'{word.Replace("'", "'\\''", StringComparison.Ordinal)}'";
 }

@@ -271,12 +271,12 @@ internal static partial class Lifeline
             return null;
         }
         System.Collections.IDictionary own = Environment.GetEnvironmentVariables();
-        string[] given = [.. start.Environment.Where(v => v.Value is not null && Named(v.Key) && own[v.Key] as string != v.Value).Select(v => Quoted($"{v.Key}={v.Value}"))];
+        string[] given = [.. start.Environment.Where(v => v.Value is not null && Named(v.Key) && own[v.Key] as string != v.Value).Select(v => ShellKinds.QuotedAsSh($"{v.Key}={v.Value}"))];
         string[] taken = [.. own.Keys.OfType<string>().Where(name => Named(name) && !start.Environment.ContainsKey(name))];
         StringBuilder line = new();
         if (start.WorkingDirectory.Length > 0)
         {
-            line.Append($"cd -- {Quoted(start.WorkingDirectory)} && ");
+            line.Append($"cd -- {ShellKinds.QuotedAsSh(start.WorkingDirectory)} && ");
         }
         if (given.Length > 0)
         {
@@ -286,13 +286,10 @@ internal static partial class Lifeline
         {
             line.Append($"unset {string.Join(' ', taken)} && ");
         }
-        return line.Append($"exec {string.Join(' ', start.ArgumentList.Prepend(start.FileName).Select(Quoted))}").ToString();
+        return line.Append($"exec {string.Join(' ', start.ArgumentList.Prepend(start.FileName).Select(ShellKinds.QuotedAsSh))}").ToString();
 
         static bool Named(string name) => name.Length > 0 && !char.IsAsciiDigit(name[0]) && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
     }
-
-    /// <summary>A word as the watchdog's shell takes it whole, nothing in it expanded.</summary>
-    internal static string Quoted(string word) => $"'{word.Replace("'", "'\\''", StringComparison.Ordinal)}'";
 
     /// <summary>The commands run first, each in a subshell in the background, its process kept to wait for. Under the gate.</summary>
     private static string First() => string.Join("; ", BeforeEnds.Values.Select(command => $"( {command} ) & firsts=\"$firsts $!\""));

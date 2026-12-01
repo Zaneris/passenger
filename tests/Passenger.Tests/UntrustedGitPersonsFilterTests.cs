@@ -266,7 +266,7 @@ public sealed class UntrustedGitPersonsFilterTests : IDisposable
         File.WriteAllText(elsewhere, "[user]\n\tname = Elsewhere\n");
         // As `git -c` gives them to what it starts, each quoted as a shell quotes a word.
         OwnEnvironment.Set(GitVariables.ConfigParameters,
-            $"{Quoted("filter.given.clean")}={Quoted(UntrustedGitTests.Marking(marks, "given", "cat"))} {Quoted(GitConfigKeys.CoreHooksPath)}={Quoted(hooks.Replace('\\', '/'))}");
+            $"{ShellKinds.QuotedAsSh("filter.given.clean")}={ShellKinds.QuotedAsSh(UntrustedGitTests.Marking(marks, "given", "cat"))} {ShellKinds.QuotedAsSh(GitConfigKeys.CoreHooksPath)}={ShellKinds.QuotedAsSh(hooks.Replace('\\', '/'))}");
         OwnEnvironment.Set(GitVariables.Config, elsewhere);
         foreach (string file in (string[])[own, given, plain])
         {
@@ -292,8 +292,6 @@ public sealed class UntrustedGitPersonsFilterTests : IDisposable
         {
             Assert.True(File.Exists(Path.Combine(marks, mark)), $"The {mark} program never ran once the folder was trusted, so the test proves nothing of the folder not trusted");
         }
-
-        static string Quoted(string word) => $"'{word.Replace("'", "'\\''", StringComparison.Ordinal)}'";
     }
 
     private static Task<Git> OpenAsync(string tree) => UntrustedGitTests.OpenAsync(tree);
