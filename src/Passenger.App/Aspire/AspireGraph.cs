@@ -174,22 +174,12 @@ public sealed class AspireGraph : Canvas
                 double below = graph.Bounds.Height - (Inset / 2);
                 Point first = skips ? new Point(start.X - half / 3, below) : new Point(start.X - half, start.Y);
                 Point second = skips ? new Point(end.X + half / 3, below) : new Point(end.X + half, end.Y);
-                StreamGeometry curve = new();
-                using (StreamGeometryContext draw = curve.Open())
-                {
-                    draw.BeginFigure(start, false);
-                    draw.CubicBezierTo(first, second, end);
-                    draw.EndFigure(false);
-                }
-                context.DrawGeometry(null, pen, curve);
+                GraphEdges.Curve(context, pen, start, first, second, end);
                 if (wait)
                 {
-                    Vector back = second - end;
-                    double length = Math.Max(1, Math.Sqrt((back.X * back.X) + (back.Y * back.Y)));
-                    Vector along = back / length * 7;
-                    Vector across = new Vector(-along.Y, along.X) * 0.6;
-                    context.DrawLine(pen, end, end + along + across);
-                    context.DrawLine(pen, end, end + along - across);
+                    (Point left, Point right) = GraphEdges.Head(second, end);
+                    context.DrawLine(pen, end, left);
+                    context.DrawLine(pen, end, right);
                 }
             }
         }

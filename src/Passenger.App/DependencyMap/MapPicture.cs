@@ -566,25 +566,14 @@ public sealed class MapPicture : Control
             first = new Point(x, start.Y + bend.Y);
             second = new Point(x, end.Y - bend.Y);
         }
-        StreamGeometry curve = new();
-        using (StreamGeometryContext draw = curve.Open())
-        {
-            draw.BeginFigure(start, false);
-            draw.CubicBezierTo(first, second, end);
-            draw.EndFigure(false);
-        }
-        context.DrawGeometry(null, pen, curve);
-        // The head points along the curve's last stretch.
-        Vector back = end - second;
-        double length = Math.Max(1, Math.Sqrt((back.X * back.X) + (back.Y * back.Y)));
-        Vector along = back / length * 7;
-        Vector across = new Vector(-along.Y, along.X) * 0.55;
+        GraphEdges.Curve(context, pen, start, first, second, end);
+        (Point oneSide, Point otherSide) = GraphEdges.Head(second, end);
         StreamGeometry arrow = new();
         using (StreamGeometryContext draw = arrow.Open())
         {
             draw.BeginFigure(end, true);
-            draw.LineTo(end - along + across);
-            draw.LineTo(end - along - across);
+            draw.LineTo(oneSide);
+            draw.LineTo(otherSide);
             draw.EndFigure(true);
         }
         context.DrawGeometry(head, null, arrow);

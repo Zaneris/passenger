@@ -4356,6 +4356,20 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "        window.Built += (_, _) => Follow();\n        window.PropertyChanged += (_, change) =>");
     }
 
+    /// <summary>A graph's edge is drawn by GraphEdges, so every graph's curves and heads are one shape: a curve bent through
+    /// two points drawn anywhere else fails here, naming its line. A diff's bands between its two sides are no edges, kept
+    /// apart.</summary>
+    [Fact]
+    public void Every_graphs_edge_is_drawn_by_GraphEdges()
+    {
+        Regex byHand = new(@"\bCubicBezierTo\(");
+        string[] apart = ["/GraphEdges.cs", "/Vcs/DiffStrip.cs"];
+        string[] found = [.. UiFiles().Where(f => !apart.Any(a => f.Path.EndsWith(a, StringComparison.Ordinal)))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} graph edges are drawn by hand, so one graph's curves and heads differ from another's: "
+            + $"draw each with GraphEdges.Curve and GraphEdges.Head:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]
