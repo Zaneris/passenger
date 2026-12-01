@@ -100,29 +100,29 @@
       },
       "AWSSDK.RDS": {
         "type": "Direct",
-        "requested": "[4.1.2, )",
-        "resolved": "4.1.2",
-        "contentHash": "H7XzJRc2LxaYE62ROqjnN1VesMtnHtb0ZBDOyvj8UqzsM3pi7Dm181JYkCScezMcRbYwH26Pkc5LFK+G4pka9Q==",
+        "requested": "[4.1.1.1, )",
+        "resolved": "4.1.1.1",
+        "contentHash": "nQtUQBGWbKDIrgGF6P3WIt1rFuTH3AnVhff6F78C/5bg+ZD5gUNbZfx+qC56MQMGu9fqpZqUxtjdTEtglmxaAw==",
         "dependencies": {
           "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
         }
       },
       "AWSSDK.Redshift": {
         "type": "Direct",
-        "requested": "[4.1.1, )",
-        "resolved": "4.1.1",
-        "contentHash": "WgnYl29kV4sAk3Nu7frqc+EdKSLXRWbMhuITnAjUipOn+b57FNMwlEgpyM+ya3a29cG687KFsuXgLscFA35NqQ==",
+        "requested": "[4.1.0.2, )",
+        "resolved": "4.1.0.2",
+        "contentHash": "bTQCvCp2BuhZ3lj0zlJqhC6NK44LYGXSpN8XSyQ0stLZxTMEfPCETP5A6Z+YMZGqKxAjRYO8mb6wP3Lrs+251g==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+          "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
         }
       },
       "AWSSDK.RedshiftServerless": {
         "type": "Direct",
-        "requested": "[4.1.1, )",
-        "resolved": "4.1.1",
-        "contentHash": "tKqwQMOIruzJM6C5CHAIm8f4NzCgUz4oiFTk1T5PRPVFN3eUYgu2OppENzlzu36sXpsfBPhCdQzu/OaJQe/Lcw==",
+        "requested": "[4.1.0.2, )",
+        "resolved": "4.1.0.2",
+        "contentHash": "uiCr9K7Mj1LNb8FQz5rnVIVmx2DJpKNF6NkxwK7ru4VbAgqT/wgloZE1RVwqLxIkoIQ3We6qHPmhm73OfZJzFw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+          "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
         }
       },
       "AWSSDK.SecretsManager": {
