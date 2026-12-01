@@ -23,6 +23,10 @@ issue says what Passenger does now, what it should do and when it is done:
 - **The aim:** what it should do instead.
 - **Done when:** the checks that say it's finished.
 
+For a feature, say also where it shows (which window, menu or setting) and which of Passenger's existing pieces it
+builds on. A maintainer agrees the change by labelling the issue `accepted`, sometimes after reshaping it; wait for
+that before starting. We may offer to build an accepted idea ourselves, crediting you as its co-author.
+
 A new feature is the best Passenger can make it from what it already has, not a copy of another IDE's. Only its
 keyboard shortcuts follow Rider's keymaps.
 
@@ -84,7 +88,11 @@ work on Passenger. Passenger can't tell you how those terms apply to you, so if 
 
 ## Pull requests
 
+- **A bug fix is welcome any time,** with a test that fails without it. **A feature or a larger change is considered
+  only for an `accepted` issue;** a pull request without one is closed with thanks and a pointer to propose it.
 - **One change a pull request,** with no unrelated edits or reformatting.
+- **Fill in the template's checklist.** Each box is something a maintainer would otherwise check by hand; a pull
+  request with boxes left empty waits until they're done.
 - **Commit messages** say in plain words what a person now sees or gets ("Undo near the end of a file keeps its step"),
   with the issue they close: `(Closes #123)`.
 - **The description** says what changed and why, links the issue, and lists the tests you ran and on which systems.
