@@ -261,7 +261,7 @@ public sealed class EditingSessionTests
             plain = [.. plain.Select(r => r with
             {
                 Start = TextEditing.MapOffset(r.Start, edits, afterInsertions: true),
-                End = TextEditing.MapOffset(r.End, edits, afterInsertions: true),
+                End = TextEditing.MapOffset(r.End, edits, afterInsertions: false),
             })];
         }
 

@@ -313,9 +313,13 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Where a caret at an offset is drawn: its row, and its x from the text's left edge, on the side of the hints
-    /// there it stands.</summary>
+    /// there it stands; past the chip for the place after a placeholder.</summary>
     private (int Row, double X) Place(TextSnapshot text, int offset, bool beforeWrap)
     {
+        if (FoldBefore(text, offset) is int folded && FoldedAt(folded) is { } fold)
+        {
+            return PastPlaceholder(text, folded, fold);
+        }
         (RowSpan span, int row) = RowOfOffset(text, offset, beforeWrap);
         LineView view = ViewOf(text, span);
         int at = Math.Clamp(offset, span.Start, span.End);
@@ -323,8 +327,9 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>The offset nearest an x on a row; at a wrapped row's end, the next row's first offset, whose caret then
-    /// stands before the wrap (<paramref name="beforeWrap"/>).</summary>
-    private int OffsetAtRow(TextSnapshot text, int row, double x, out bool beforeWrap)
+    /// stands before the wrap (<paramref name="beforeWrap"/>). With <paramref name="pastFolds"/>, an x past the middle of a
+    /// row's placeholder is the place after it, where a click or a move up or down goes; a column of carets stops before it.</summary>
+    private int OffsetAtRow(TextSnapshot text, int row, double x, out bool beforeWrap, bool pastFolds = false)
     {
         (int line, int sub) = Rows.LineOfRow(Math.Max(0, row));
         if (line >= text.LineCount)
@@ -333,6 +338,11 @@ public sealed partial class CodeEditor
         }
         RowSpan span = RowSpanOf(text, line, sub);
         LineView view = ViewOf(text, span);
+        if (pastFolds && span.IsLast && FoldedAt(line) is { } fold && AfterFold(text, line) is int after && x >= ChipLeft(span, view) + (ChipWidth(fold) / 2))
+        {
+            beforeWrap = false;
+            return after;
+        }
         int column = ColumnWith(view, GapsOn(span), x - span.Indent, span.Length);
         if (column > 0 && column < span.Length && char.IsLowSurrogate(text[span.Start + column]))
         {
@@ -434,22 +444,24 @@ public sealed partial class CodeEditor
         TextSnapshot text = document.Snapshot;
         if (Wraps is null)
         {
-            Move(s => TextNavigation.SmartHome(text, s.Caret), extend);
+            Move(s => TextNavigation.SmartHome(text, BeforeFold(text, s.Caret)), extend);
             return;
         }
         document.BreakUndoGroup();
         SetSelections(selections.With(s =>
         {
-            int line = text.GetLineFromOffset(s.Caret);
+            // From the place after a placeholder, as from its line's end.
+            int caret = BeforeFold(text, s.Caret);
+            int line = text.GetLineFromOffset(caret);
             LineWrap? wrap = WrapOf(line);
             LineSpan span = text.GetLine(line);
-            int sub = SubRowOf(wrap, s.Caret - span.Start, LeansBack(s.Caret));
+            int sub = SubRowOf(wrap, caret - span.Start, caret == s.Caret && LeansBack(caret));
             if (wrap is null || sub == 0)
             {
-                return s.MoveTo(TextNavigation.SmartHome(text, s.Caret), extend);
+                return s.MoveTo(TextNavigation.SmartHome(text, caret), extend);
             }
             int start = span.Start + wrap.Starts[sub - 1];
-            if (s.Caret > start)
+            if (caret > start)
             {
                 return s.MoveTo(start, extend);
             }
@@ -458,19 +470,23 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>End on a wrapped line: to the end of the caret's row, before the wrap, and from there to the end of the
-    /// next row; on a line's last row, to the line's end.</summary>
+    /// next row; on a line's last row, to the line's end, past its placeholder where one ends it.</summary>
     private void MoveToRowEnd(bool extend)
     {
         TextSnapshot text = document.Snapshot;
         if (Wraps is null)
         {
-            Move(s => TextNavigation.LineEnd(text, s.Caret), extend);
+            Move(s => PastFold(text, TextNavigation.LineEnd(text, s.Caret)), extend);
             return;
         }
         document.BreakUndoGroup();
         HashSet<int> lean = [];
         SelectionSet moved = selections.With(s =>
         {
+            if (FoldBefore(text, s.Caret) is not null)
+            {
+                return s.MoveTo(s.Caret, extend);
+            }
             int line = text.GetLineFromOffset(s.Caret);
             LineWrap? wrap = WrapOf(line);
             LineSpan span = text.GetLine(line);
@@ -478,7 +494,7 @@ public sealed partial class CodeEditor
             int sub = SubRowOf(wrap, s.Caret - span.Start, before);
             if (wrap is null)
             {
-                return s.MoveTo(span.End, extend);
+                return s.MoveTo(PastFold(text, span.End), extend);
             }
             if (sub < wrap.Starts.Length && s.Caret == span.Start + wrap.Starts[sub] && before)
             {
@@ -487,7 +503,7 @@ public sealed partial class CodeEditor
             }
             if (sub >= wrap.Starts.Length)
             {
-                return s.MoveTo(span.End, extend);
+                return s.MoveTo(PastFold(text, span.End), extend);
             }
             int end = span.Start + wrap.Starts[sub];
             lean.Add(end);

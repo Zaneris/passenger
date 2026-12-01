@@ -310,6 +310,7 @@ public sealed partial class CodeEditor
         {
             return;
         }
+        UnfoldEditedAfter(plan);
         IReadOnlyList<FoldRegion> foldsBefore = FoldRegions;
         editing = true;
         try
@@ -357,7 +358,7 @@ public sealed partial class CodeEditor
             }
             else
             {
-                offset = OffsetAtRow(text, target, x, out bool before);
+                offset = OffsetAtRow(text, target, x, out bool before, pastFolds: true);
                 if (before)
                 {
                     lean.Add(offset);
@@ -385,7 +386,7 @@ public sealed partial class CodeEditor
             return;
         }
         double x = double.IsNaN(edge.PreferredX) ? caretX : edge.PreferredX;
-        int offset = OffsetAtRow(text, row, x, out bool before);
+        int offset = OffsetAtRow(text, row, x, out bool before, pastFolds: true);
         // The carets there stand where they did, the new one before its wrap when it lands at a row's end.
         HashSet<int> lean = [.. wrapLeaning];
         if (before)
