@@ -583,6 +583,7 @@ public sealed class DebugSession
             Carried = Carried,
             Own = own.Folders,
             OwnAlone = own.Alone ? true : null,
+            OwnApart = own.Apart is { Count: > 0 } apart ? apart : null,
             OptimizedAdvice = own.OptimizedAdvice?.Shown,
         };
 

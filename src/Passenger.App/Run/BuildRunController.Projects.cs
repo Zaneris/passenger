@@ -596,7 +596,7 @@ public sealed partial class BuildRunController
             return null;
         }
         await AttachForHotReloadAsync(plan.Name, process, tab.Console, work, edits, LaunchWords.RunningReloaded(plan.Name),
-            builds: ProgramBuild.Of(plan));
+            started: plan);
         return null;
     }
 
@@ -636,7 +636,7 @@ public sealed partial class BuildRunController
             return null;
         }
         await AttachForHotReloadAsync(plan.Name, run.Debuggee, null, work, edits, LaunchWords.RunningReloaded(plan.Name),
-            builds: ProgramBuild.Of(plan));
+            started: plan);
         return null;
 
         async Task ProjectEnded()

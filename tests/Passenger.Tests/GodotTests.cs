@@ -104,8 +104,8 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
         game.Reset();
         game.Reset();
         game.Reset();
-        Flow.Step(nameof(A_breakpoint_in_Process_stops_the_game_and_a_Hot_Reload_edit_reaches_it_as_it_runs),
-            A_breakpoint_in_Process_stops_the_game_and_a_Hot_Reload_edit_reaches_it_as_it_runs);
+        Flow.Step(nameof(A_breakpoint_in_Process_stops_the_game_in_its_own_code_alone_and_a_Hot_Reload_edit_reaches_it),
+            A_breakpoint_in_Process_stops_the_game_in_its_own_code_alone_and_a_Hot_Reload_edit_reaches_it);
         OpenWindows.CloseAll();
         game.Reset();
     }
@@ -211,8 +211,11 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
     }
 
     /// <summary>Debug of the game stops at a breakpoint in its script's _Process, Godot having loaded the script's assembly
-    /// itself; an edit to the script applied by Hot Reload is what the game prints once it goes on.</summary>
-    private void A_breakpoint_in_Process_stops_the_game_and_a_Hot_Reload_edit_reaches_it_as_it_runs()
+    /// itself, the script's frames alone shown as the person's code: never GodotSharp's (which Godot carries built for
+    /// debugging) nor the glue Godot's generators write beside the script, which calls _Process; an edit to the script applied
+    /// by Hot Reload is what the game prints once it goes on, and Step Into at that print, a call into GodotSharp, stays in
+    /// the script.</summary>
+    private void A_breakpoint_in_Process_stops_the_game_in_its_own_code_alone_and_a_Hot_Reload_edit_reaches_it()
     {
         MainWindow window = game.Open(ScriptPath);
         try
@@ -223,8 +226,15 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
             editor.GoTo(new TextPosition(line, 9));
             Ui.Run(window, AppActions.ToggleBreakpoint);
             Ui.Launched(window, window.DebugAsync(), "the game's build and start under the debugger", TimeSpan.FromMinutes(3));
-            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line == line),
-                () => $"the game to stop at the breakpoint in _Process ({window.Debugger.Session?.State}, {Ui.Said(window)}; {window.Debugger.Output()})", TimeSpan.FromMinutes(1));
+            Passenger.App.ToolWindows.DebugModel debug = window.BottomPanel.Debug;
+            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line == line)
+                && debug.Frames.Count > 1, () => $"the game to stop at the breakpoint in _Process ({window.Debugger.Session?.State}, {Ui.Said(window)}; {window.Debugger.Output()})",
+                TimeSpan.FromMinutes(1));
+            string[] owned = [.. debug.Frames.Where(f => f.PresentationHint != Passenger.Dap.FrameHints.Subtle).Select(f => $"{f.Name} at {f.Source?.Path}:{f.Line}")];
+            Assert.True(debug.Frames.Any(f => f.Name.Contains("InvokeGodotClassMethod", StringComparison.Ordinal))
+                && debug.Frames.Where(f => f.PresentationHint != Passenger.Dap.FrameHints.Subtle).All(f => f.Source?.Path is { } path && PathNames.Same(path, ScriptPath)),
+                $"The stop's frames shown as the person's code are {string.Join("; ", owned)}, where only the script's are, the generated glue calling _Process and GodotSharp below it not: "
+                + string.Join("; ", debug.Frames.Select(f => $"{f.Name} {f.PresentationHint}")));
 
             editor.GoTo(new TextPosition(line, 9));
             Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -235,6 +245,19 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => window.Debugger.Output().ToString().Contains("tick", StringComparison.Ordinal),
                 () => $"the game to print what the edited script prints ({window.Debugger.Output()})", TimeSpan.FromMinutes(1));
+
+            // Step Into at a call into GodotSharp passes over it, Just My Code taking the script's own code alone.
+            int print = LineOf(editor, "GD.Print(");
+            editor.GoTo(new TextPosition(print - 1, 9));
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == print,
+                () => $"the game to stop at Say's print ({window.Debugger.Session?.State}, {string.Join(", ", debug.Frames.Take(1).Select(f => $"{f.Source?.Path}:{f.Line}"))})", TimeSpan.FromMinutes(1));
+            Ui.Run(window, AppActions.StepInto);
+            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line != print,
+                () => $"Step Into at Say's print to stop ({window.Debugger.Session?.State}; {Ui.Said(window)})", TimeSpan.FromMinutes(1));
+            Passenger.Dap.DapStackFrame stepped = debug.Frames[0];
+            Assert.True(stepped.Source?.Path is { } into && PathNames.Same(into, ScriptPath) && stepped.Line == print + 1,
+                $"Step Into at Say's print stopped in {stepped.Name} at {stepped.Source?.Path}:{stepped.Line}, where it passes over GodotSharp's GD.Print to Say's end, line {print + 1}");
         }
         finally
         {
