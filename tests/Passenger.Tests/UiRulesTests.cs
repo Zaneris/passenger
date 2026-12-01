@@ -4328,6 +4328,18 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "            open.TryAdd(document.Path, document.Text.Snapshot);");
     }
 
+    /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
+    /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
+    [Fact]
+    public void Every_hyphenated_name_is_Hyphenateds()
+    {
+        Regex byHand = new(@"\[\^1\]\s*!=\s*'-'");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Hyphenated.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} names are hyphenated by hand, so two of one name may differ: make each with Hyphenated.Of:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "            else if (made.Length > 0 && made[^1] != '-')");
+    }
+
     /// <summary>A tool window's tab, atop its pane or along an edge, is made by WindowTabs, so every one shows, reads to a
     /// screen reader and follows its window's title one way: a window's tab made anywhere else fails here, naming its
     /// line.</summary>

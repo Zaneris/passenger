@@ -666,6 +666,7 @@
        alone, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Godot/GodotDocs.cs" Link="App/GodotDocs.cs" />
+    <Compile Include="../../src/Passenger.App/Hyphenated.cs" Link="App/Hyphenated.cs" />
   </ItemGroup>
 
   <!-- What a program's output says of its serving and of its needing a terminal, from its lines alone, compiled in since

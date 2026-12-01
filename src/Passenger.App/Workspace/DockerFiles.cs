@@ -362,22 +362,7 @@ public static class DockerFiles
     }
 
     /// <summary>A compose service's name from a project's: lowercase, every run of other characters a dash.</summary>
-    public static string ServiceName(string name)
-    {
-        StringBuilder made = new();
-        foreach (char c in name.ToLowerInvariant())
-        {
-            if (char.IsAsciiLetterOrDigit(c))
-            {
-                made.Append(c);
-            }
-            else if (made.Length > 0 && made[^1] != '-')
-            {
-                made.Append('-');
-            }
-        }
-        return made.ToString().Trim('-') is { Length: > 0 } service ? service : "app";
-    }
+    public static string ServiceName(string name) => Hyphenated.Of(name) is { Length: > 0 } service ? service : "app";
 
     /// <summary>How compose.yaml builds a project's image, from the solution's folder (<paramref name="context"/>, where
     /// compose.yaml is), and the ports it publishes: Passenger's own Dockerfile (<paramref name="existing"/> null) from
