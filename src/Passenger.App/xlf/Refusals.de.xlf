@@ -2657,6 +2657,16 @@
         <target state="new">The Unity Editor on {project} has no Passenger package linked, and its log file is not there: install Passenger's Unity package in the project (Tools)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
+      <trans-unit id="UnityTestsNeedLinkedEditor">
+        <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
+        <target state="new">{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</target>
+        <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
+      </trans-unit>
+      <trans-unit id="UnityTestsRunning">
+        <source>The Unity Editor on {project} runs tests for Passenger already: wait for them to end</source>
+        <target state="new">The Unity Editor on {project} runs tests for Passenger already: wait for them to end</target>
+        <note>Why a run of a Unity project's tests did not start: {project} the Unity project's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -118,6 +118,8 @@ internal static class Evaluation
         Project first = each[0];
         HashSet<string> excluded = OutsideRoots(first);
         List<EvaluatedItem> items = Items(each);
+        string? definition = first.GetItems(MSBuildNames.ProjectCapability).Any(c => c.EvaluatedInclude.Equals(UnityArguments.Capability, StringComparison.OrdinalIgnoreCase))
+            ? UnityAssemblyDefinitions.Of(items) : null;
         return new EvaluatedProject
         {
             Path = path,
@@ -125,13 +127,15 @@ internal static class Evaluation
             OutputType = NonEmpty(first.GetPropertyValue(MSBuildNames.OutputType)),
             TargetFrameworks = frameworks,
             IsTestProject = each.Any(p => p.GetPropertyValue(MSBuildNames.IsTestProject).Equals("true", StringComparison.OrdinalIgnoreCase)),
+            UnityTests = definition is not null && UnityAssemblyDefinitions.FileHoldsTests(definition),
             IsAspireHost = each.Any(p => AspireHosts.Is(p.GetPropertyValue(AspireHosts.Property), p.GetItems(MSBuildNames.PackageReference).Select(i => i.EvaluatedInclude))),
             IsWeb = each.Any(p => WebSdks.Any(sdk => p.GetPropertyValue(sdk).Equals("true", StringComparison.OrdinalIgnoreCase))),
             Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i]))],
             Symbols = [.. each.Select(DefinedSymbols.Of).OfType<FrameworkSymbols>()],
             Items = items,
             Properties = Carried(first, excluded),
-            Inputs = Inputs(file, each, excluded, [.. LookedFor(path, first), .. ConfigsLookedFor(each), .. IncludedHeads(path, items)]),
+            Inputs = Inputs(file, each, excluded, [.. LookedFor(path, first), .. ConfigsLookedFor(each), .. IncludedHeads(path, items),
+                .. definition is null ? [] : new[] { Stamps.File(definition) }]),
             Folders = Folders(path, folders, items.Select(i => i.Path)),
         };
     }

@@ -28,7 +28,23 @@ public sealed class UnityTests : IDisposable
         ("A Unity editors messages are written and read as its Visual Studio Editor package does", test => test.A_Unity_editors_messages_are_written_and_read_as_its_Visual_Studio_Editor_package_does()),
         ("Passengers package is written where it differs and a newer copy is left as it is", test => test.Passengers_package_is_written_where_it_differs_and_a_newer_copy_is_left_as_it_is()),
         ("A player is built into the projects Builds and read back as the package says it and an editors log is where it writes it",
-            test => test.A_player_is_built_into_the_projects_Builds_and_read_back_as_the_package_says_it_and_an_editors_log_is_where_it_writes_it()));
+            test => test.A_player_is_built_into_the_projects_Builds_and_read_back_as_the_package_says_it_and_an_editors_log_is_where_it_writes_it()),
+        ("A test assembly is told by its definition naming NUnit and nothing else is", test => test.A_test_assembly_is_told_by_its_definition_naming_NUnit_and_nothing_else_is()));
+
+    /// <summary>An assembly definition makes a test assembly where it names NUnit among its precompiled references, as the
+    /// Test Framework's own asks, or TestAssemblies as older ones do; a plain one, or one Unity could not read, does not.</summary>
+    private Task A_test_assembly_is_told_by_its_definition_naming_NUnit_and_nothing_else_is()
+    {
+        Cases.Each<(string Name, string Text, bool Tests)>(
+        [
+            ("the framework's", """{ "name": "Probe.Tests", "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner"], "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll"], "defineConstraints": ["UNITY_INCLUDE_TESTS"], }""", true),
+            ("an older one", """{ "name": "Old.Tests", "optionalUnityReferences": ["TestAssemblies"] }""", true),
+            ("a plain one", """{ "name": "Game", "references": ["Unity.Mathematics"], "precompiledReferences": ["Newtonsoft.Json.dll"] }""", false),
+            ("an unreadable one", """{ "name": "Half", """, false),
+        ], row => Assert.True(UnityAssemblyDefinitions.HoldsTests(row.Text) == row.Tests, $"{row.Name} was {(row.Tests ? "not " : string.Empty)}told as a test assembly, so its tests are {(row.Tests ? "never listed" : "looked for")}"),
+            row => row.Name);
+        return Task.CompletedTask;
+    }
 
     /// <summary>The player goes under the project's Builds/Passenger, named for the project as this system's players are, a batch
     /// build asks the package's method for it, the package's line of what it built is read back (a CoreCLR player alone a

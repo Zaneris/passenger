@@ -14,12 +14,12 @@ public static class TestsAtCaret
 {
     /// <summary>The frameworks' own attributes that make a method a test, as written less "Attribute": xUnit's (and its
     /// culture's, STA's, WPF's, Avalonia's and Xunit.SkippableFact's, which Reqnroll's xUnit v2 code-behind writes), NUnit's
-    /// and TUnit's, and MSTest's (its STA and UI threads' too).</summary>
+    /// and TUnit's, MSTest's (its STA and UI threads' too), and the Unity Test Framework's coroutine test.</summary>
     private static readonly HashSet<string> TestAttributes = new(StringComparer.Ordinal)
     {
         "Fact", "Theory", "CulturedFact", "CulturedTheory", "StaFact", "StaTheory", "WpfFact", "WpfTheory", "UIFact", "UITheory",
         "AvaloniaFact", "AvaloniaTheory", "SkippableFact", "SkippableTheory", "Test", "TestCase", "TestCaseSource", "TestMethod", "DataTestMethod",
-        "STATestMethod", "UITestMethod",
+        "STATestMethod", "UITestMethod", "UnityTest",
     };
 
     /// <summary>The test the caret's line (from zero, the editor's line, which Roslyn may count as several) is in: its

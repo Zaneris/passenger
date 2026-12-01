@@ -2135,4 +2135,12 @@
     <value>The Unity Editor on {project} has no Passenger package linked, and its log file is not there: install Passenger's Unity package in the project (Tools)</value>
     <comment>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</comment>
   </data>
+  <data name="UnityTestsNeedLinkedEditor" xml:space="preserve">
+    <value>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</value>
+    <comment>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</comment>
+  </data>
+  <data name="UnityTestsRunning" xml:space="preserve">
+    <value>The Unity Editor on {project} runs tests for Passenger already: wait for them to end</value>
+    <comment>Why a run of a Unity project's tests did not start: {project} the Unity project's name.</comment>
+  </data>
 </root>

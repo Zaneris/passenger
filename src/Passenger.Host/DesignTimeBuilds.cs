@@ -347,7 +347,7 @@ internal static class DesignTimeBuilds
                 r.GetMetadataValue(ProgramFiles.RefMetadata) is { Length: > 0 } program ? program : r.EvaluatedInclude,
                 Aliases(r), !r.GetMetadataValue(MSBuildNames.ReferenceOutputAssembly).Equals("false", StringComparison.OrdinalIgnoreCase)))],
             PackageReferences = [.. instance.GetItems(MSBuildNames.PackageReference).Select(p => new PackageReferenceItem(p.EvaluatedInclude, p.GetMetadataValue(MSBuildNames.Version))).Distinct()],
-            ProjectCapabilities = [.. instance.GetItems("ProjectCapability").Select(c => c.EvaluatedInclude)],
+            ProjectCapabilities = [.. instance.GetItems(MSBuildNames.ProjectCapability).Select(c => c.EvaluatedInclude)],
             ContentFilePaths = [.. instance.GetItems(MSBuildNames.Content).Select(c => c.GetMetadataValue(MSBuildNames.FullPath))],
             CodePage = int.TryParse(Property("CodePage"), out int page) && page > 0 ? page : 0,
             ChecksumAlgorithm = Property("ChecksumAlgorithm") ?? Property("PdbChecksumAlgorithm"),

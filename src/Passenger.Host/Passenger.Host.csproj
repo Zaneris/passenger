@@ -40,6 +40,8 @@
     <Compile Include="../Passenger.Core/RawJson.cs" Link="RawJson.cs" />
     <Compile Include="../Passenger.Core/PooledBytes.cs" Link="PooledBytes.cs" />
     <Compile Include="../Passenger.Core/MSBuildNames.cs" Link="MSBuildNames.cs" />
+    <!-- An assembly definition's members read as Unity writes them (UnityAssemblyDefinitions). -->
+    <Compile Include="../Passenger.Core/JsonMembers.cs" Link="JsonMembers.cs" />
     <!-- .NET's frameworks' names, by which the host reads an evaluation's framework. -->
     <Compile Include="../Passenger.Core/FrameworkNames.cs" Link="FrameworkNames.cs" />
     <!-- A C# name's characters, as a program's first member is read by them (ProgramFiles). -->

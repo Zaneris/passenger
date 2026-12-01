@@ -155,9 +155,9 @@ public sealed class TestFinder
     }
 
     /// <summary>Whether a project holds tests: it says it is a test project or references a test adapter, or references
-    /// xUnit, NUnit, MSTest, GdUnit4 or GoDotTest itself.</summary>
+    /// xUnit, NUnit, MSTest, GdUnit4 or GoDotTest itself, or Unity generated it for a test assembly.</summary>
     public static bool HoldsTests(ProjectModel project) =>
-        project.Exists && (project.IsTestProject || project.Packages.Any(p => FrameworkPackages.Contains(p.Name)));
+        project.Exists && (project.IsTestProject || project.IsUnityTests || project.Packages.Any(p => FrameworkPackages.Contains(p.Name)));
 
     /// <summary>Reads the workspace's test projects, and its Godot projects that carry GUT (<paramref name="godot"/> their
     /// folders), those read before again only where their files changed.</summary>

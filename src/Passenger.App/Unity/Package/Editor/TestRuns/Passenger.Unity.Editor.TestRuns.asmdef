@@ -1,0 +1,28 @@
+{
+    "name": "Passenger.Unity.Editor.TestRuns",
+    "rootNamespace": "Passenger.Unity",
+    "references": [
+        "Passenger.Unity.Editor",
+        "UnityEditor.TestRunner",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "PASSENGER_TEST_FRAMEWORK"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.test-framework",
+            "expression": "1.1",
+            "define": "PASSENGER_TEST_FRAMEWORK"
+        }
+    ],
+    "noEngineReferences": false
+}

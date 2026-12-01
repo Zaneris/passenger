@@ -91,6 +91,7 @@ public partial class MainWindow
     private void FollowUnityEditors(ProjectSession next)
     {
         UnityEditorLink link = next.UnityEditors;
+        HearUnityTests(link, next);
         link.EditorsChanged += (_, _) =>
         {
             if (session == next)

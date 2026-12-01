@@ -56,7 +56,9 @@ public sealed class TestController : IAsyncDisposable
         this.workspaceModel = workspaceModel;
         this.log = log;
         this.startRunner = startRunner
-            ?? ((workspace, _) => Task.FromResult<ITestRunner>(new TestRunners(workspace, declared: Declared, goDotStart: GoDotStartAsync, devices: Devices)));
+            ?? ((workspace, _) => Task.FromResult<ITestRunner>(new TestRunners(workspace, declared: Declared, goDotStart: GoDotStartAsync, devices: Devices,
+                unity: new UnityTestRunner((project, mode, names, ended, debug, cancel) => UnityRun is { } run ? run(project, mode, names, ended, debug, cancel)
+                    : Task.FromResult<Words?>(TestingWords.UnityTestsUnrun), project => projects().FirstOrDefault(p => PathNames.Same(p.Path, project))))));
         Finder.Changed += (_, found) =>
         {
             code = found;
@@ -70,6 +72,10 @@ public sealed class TestController : IAsyncDisposable
     }
 
     public TestTree Tree { get; }
+
+    /// <summary>Runs a Unity project's tests in the Unity Editor open on it (<see cref="UnityTestRunner"/>); none where no
+    /// window links an editor.</summary>
+    public UnityTestRun? UnityRun { get; set; }
 
     /// <summary>Where a GoDotTest game's run of its tests starts, by its project (<see cref="GoDotTests.StartOf"/>); its main
     /// scene where nothing reads the game's scenes.</summary>
@@ -963,18 +969,20 @@ public sealed class TestController : IAsyncDisposable
     private IReadOnlyList<TestItem> Declared(string project) => (code.GetValueOrDefault(project) ?? CodeTests.None).Tests;
 
     /// <summary>The projects whose tests a run finds: the test projects; and those whose tests their code declares, GUT's
-    /// of each Godot project carrying GUT (its project.godot) and GoDotTest's of each C# game carrying it.</summary>
+    /// of each Godot project carrying GUT (its project.godot), GoDotTest's of each C# game carrying it, and the Unity Test
+    /// Framework's of each project Unity generated for a test assembly.</summary>
     private (IReadOnlyList<ProjectModel> Tests, List<(ProjectModel Project, string Framework)> Declaring) Testing() =>
         ([.. projects().Where(p => p.Exists && p.IsTestProject)],
         [.. Finder.Projects.Where(p => p.IsScriptGame).Select(p => (p, GutScripts.Framework)),
-            .. Finder.Projects.Where(p => !p.IsTestProject && GoDotTests.Carried(p)).Select(p => (p, GoDotTests.Framework))]);
+            .. Finder.Projects.Where(p => !p.IsTestProject && GoDotTests.Carried(p)).Select(p => (p, GoDotTests.Framework)),
+            .. Finder.Projects.Where(p => p.IsUnityTests).Select(p => (p, UnityTestRuns.Framework))]);
 
     /// <summary>What a run's build of these projects' tests builds: each .NET project, and for a Godot project's GDScript
-    /// the projects building its C#; none for a game of GDScript alone.</summary>
+    /// the projects building its C#; none for a game of GDScript alone, nor for Unity's tests, which Unity compiles.</summary>
     private List<string> Building(IReadOnlyList<ProjectModel> testing)
     {
         List<ProjectModel> built = [.. projects().Where(p => p.Exists && !p.IsScriptGame)];
-        return [.. testing.SelectMany(p => p.IsScriptGame ? WorkspaceModel.BuildingGodot(built, p.Folder) : [p.Path]).Distinct(PathNames.Comparer)];
+        return [.. testing.Where(p => !p.IsUnityTests).SelectMany(p => p.IsScriptGame ? WorkspaceModel.BuildingGodot(built, p.Folder) : [p.Path]).Distinct(PathNames.Comparer)];
     }
 
     /// <summary>The test projects a run of this choice builds and looks through: those of its rows, or of the tree's

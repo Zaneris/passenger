@@ -829,6 +829,11 @@
         <target state="translated" state-qualifier="leveraged-mt">No se pudo leer el informe de cobertura {file}: {why}</target>
         <note>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</note>
       </trans-unit>
+      <trans-unit id="UnityTestsUnrun">
+        <source>Unity's tests run in the Unity Editor, which no window here links to</source>
+        <target state="new">Unity's tests run in the Unity Editor, which no window here links to</target>
+        <note>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -141,6 +141,10 @@ public sealed record EvaluatedProject
     /// <summary>IsTestProject as evaluated (a test SDK's props set it).</summary>
     public bool IsTestProject { get; init; }
 
+    /// <summary>Whether it is a project Unity generated (its capability Unity) for a test assembly, its assembly definition
+    /// naming NUnit, whose tests Unity's editor runs.</summary>
+    public bool UnityTests { get; init; }
+
     /// <summary>Whether the evaluated project uses Aspire's AppHost SDK.</summary>
     public bool IsAspireHost { get; init; }
 

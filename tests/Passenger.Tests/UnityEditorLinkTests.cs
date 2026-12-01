@@ -17,7 +17,8 @@ namespace Passenger.Tests;
 /// Unity needed): Install Passenger's Unity Package writes the package into the project's Packages folder; the editor links
 /// to the window, which then plays, pauses and stops it from the actions and from the toolbar's Unity Editor configuration,
 /// shows its console in the Run window once it played it and whenever asked, refuses to profile that configuration, builds
-/// and runs the project's player through it, and opens a script the editor asks it to at its line.</summary>
+/// and runs the project's player through it, runs the project's tests in it, and opens a script the editor asks it to at
+/// its line.</summary>
 public sealed class UnityEditorLinkTests
 {
     [AvaloniaFact]
@@ -28,7 +29,27 @@ public sealed class UnityEditorLinkTests
         Directory.CreateDirectory(Path.Combine(project, UnityProject.Packages));
         TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a22\n");
         TestFolders.Write(project, "Assets/Scripts/Mover.cs", "using UnityEngine;\n\npublic class Mover : MonoBehaviour\n{\n    private void Update()\n    {\n    }\n}\n");
-        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = TestFolders.Create("unity-link-state-"), Autosaves = false };
+        // A test assembly of the editor's as Unity's Visual Studio Editor package writes its project.
+        TestFolders.Write(project, "Assets/Tests/Probe.Tests.asmdef", """{ "name": "Probe.Tests", "precompiledReferences": ["nunit.framework.dll"], "includePlatforms": ["Editor"] }""");
+        TestFolders.Write(project, "Assets/Tests/MoverTests.cs",
+            "using NUnit.Framework;\n\npublic class MoverTests\n{\n    [Test]\n    public void Moves()\n    {\n    }\n\n    [Test]\n    public void Stops()\n    {\n    }\n}\n");
+        TestFolders.Write(project, "Probe.Tests.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <ItemGroup>
+                <ProjectCapability Include="Unity" />
+              </ItemGroup>
+              <PropertyGroup>
+                <TargetFramework>netstandard2.1</TargetFramework>
+                <EnableDefaultItems>false</EnableDefaultItems>
+                <DefineConstants>UNITY_EDITOR;UNITY_EDITOR_ONLY_COMPILATION</DefineConstants>
+              </PropertyGroup>
+              <ItemGroup>
+                <Compile Include="Assets/Tests/MoverTests.cs" />
+                <None Include="Assets/Tests/Probe.Tests.asmdef" />
+              </ItemGroup>
+            </Project>
+            """);
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = TestFolders.Create("unity-link-state-"), Autosaves = false, StartsLanguageServer = false };
         window.Show();
         window.Confirm = (_, _, _) => Task.FromResult(true);
         window.KeepLayout();
@@ -86,6 +107,22 @@ public sealed class UnityEditorLinkTests
             Assert.True(editor.Params.TryGetValue("buildPlayer", out JsonElement asked) && JsonMembers.Text(asked, "output") is { } output
                 && PathNames.IsUnder(output, Path.Combine(project, UnityPlayers.Folder)), $"The player was not asked into {UnityPlayers.Folder}");
             Assert.Contains(BuildWords.UnityPlayerBuilt(Path.GetFileName(project), player).Shown, window.BottomPanel.Build.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            // The project's tests, found from its code, run by the editor: each case's end lands on its test.
+            editor.Told["runTests"] = asked => [
+                ("testFinished", new JsonObject { ["name"] = "MoverTests.Moves", ["status"] = "Passed", ["duration"] = 0.01 }),
+                ("testFinished", new JsonObject { ["name"] = "MoverTests.Stops", ["status"] = "Failed", ["message"] = "Mover did not stop", ["stack"] = "at MoverTests.Stops () [0x0] in Assets/Tests/MoverTests.cs:12" }),
+                ("runFinished", new JsonObject { ["status"] = "Failed" })];
+            Ui.WaitFor(() => window.Tests.Tree.Methods.Count(m => m.FullName?.StartsWith("MoverTests.", StringComparison.Ordinal) == true) == 2,
+                () => $"the Unity tests to be found from the code: {string.Join(", ", window.Tests.Tree.Methods.Select(m => m.FullName))}; {window.Tests.Tree.EmptyText}", TimeSpan.FromMinutes(2));
+            Assert.True(window.Perform(AppActions.RunAllTests));
+            Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.Tree.Methods.FirstOrDefault(m => m.FullName == "MoverTests.Stops")?.State == Passenger.App.Testing.TestState.Failed,
+                () => $"the run to tell each test as the editor told it ({window.BottomPanel.Tests.Status}; heard {string.Join(", ", editor.Asked)}): {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+            Assert.True(window.Tests.Tree.Methods.First(m => m.FullName == "MoverTests.Moves").State == Passenger.App.Testing.TestState.Passed, "The passing Unity test was not told passed");
+            Assert.Contains("Mover did not stop", window.Tests.Tree.Methods.First(m => m.FullName == "MoverTests.Stops").Details, StringComparison.Ordinal);
+            Assert.True(editor.Params.TryGetValue("runTests", out JsonElement run) && JsonMembers.Text(run, "mode") == "EditMode"
+                && JsonMembers.Texts(run, "names").Order(StringComparer.Ordinal).SequenceEqual(["MoverTests.Moves", "MoverTests.Stops"]),
+                $"The editor was asked {run}, not both tests by name in Edit Mode");
 
             // A player on IL2CPP, which no .NET debugger reaches, is refused to Debug, saying why.
             editor.Results["buildPlayer"] = () => new JsonObject { ["program"] = player, ["backend"] = "IL2CPP" };
@@ -148,6 +185,9 @@ public sealed class UnityEditorLinkTests
 
         /// <summary>The result each method is answered with, an empty object by default.</summary>
         public ConcurrentDictionary<string, Func<JsonObject>> Results { get; } = new();
+
+        /// <summary>What the editor tells after answering a method, in turn, given what it was asked.</summary>
+        public ConcurrentDictionary<string, Func<JsonElement, IReadOnlyList<(string Method, JsonObject Params)>>> Told { get; } = new();
 
         /// <summary>The listing this process wrote naming the project among its folders; null before there is one.</summary>
         public static JsonElement? ListingOf(string project)
@@ -223,6 +263,10 @@ public sealed class UnityEditorLinkTests
                         Asked.Enqueue(method);
                         JsonObject result = Results.TryGetValue(method, out Func<JsonObject>? made) ? made() : new JsonObject();
                         await writer.WriteLineAsync(new JsonObject { ["id"] = id, ["result"] = result }.ToJsonString());
+                        foreach ((string told, JsonObject parameters) in Told.TryGetValue(method, out Func<JsonElement, IReadOnlyList<(string Method, JsonObject Params)>>? after) ? after(Params[method]) : [])
+                        {
+                            await TellAsync(told, parameters);
+                        }
                     }
                     else if (id is int answered && answers.TryRemove(answered, out TaskCompletionSource<JsonElement?>? waiting))
                     {

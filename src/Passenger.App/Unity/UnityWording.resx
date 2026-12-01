@@ -145,7 +145,7 @@
     <comment>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</comment>
   </data>
   <data name="PackageDoes" xml:space="preserve">
-    <value>With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, its console shows in the Run window, and it builds the project's player for Run and Debug here. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</value>
+    <value>With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, its console shows in the Run window, it builds the project's player for Run and Debug here, and it runs the project's tests for the Tests window. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</value>
     <comment>What Passenger's Unity package gives, said before it is written: {project} the Unity project's name.</comment>
   </data>
   <data name="ConsoleFollows" xml:space="preserve">
