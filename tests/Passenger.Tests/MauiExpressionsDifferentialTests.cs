@@ -6,7 +6,8 @@ namespace Passenger.Tests;
 
 /// <summary>Passenger's reading of a MAUI page's C# expressions held to MAUI's own source generator over random expressions,
 /// seeded: operator words in any letter case, XML's entities, single-quoted strings with their escapes, interpolations
-/// whose holes hold conditionals, and <c>{=</c>. Each is written into a page of a project on MAUI's controls (from the
+/// whose holes hold conditionals, static members of a global using's types (<c>Math</c>, <c>string</c>) beside the data
+/// type's, and <c>{=</c>. Each is written into a page of a project on MAUI's controls (from the
 /// package cache tests/MauiGraphs fills), built, and the code the generator writes of it, the data type's members it
 /// qualifies (<c>__source.Name</c>) taken back to their names, held to the code <see cref="MauiExpressionCode"/> reads of
 /// it. A difference is shrunk to its smallest expression and said with its seed.</summary>
@@ -126,18 +127,20 @@ public sealed class MauiExpressionsDifferentialTests
                 4 => Of(kind, "!(§0)", Next(Kind.Bool)),
                 _ => Of(kind, "(§0)", Next(Kind.Bool)),
             },
-            Kind.Int => random.Next(4) switch
+            Kind.Int => random.Next(5) switch
             {
                 0 => Of(kind, "§0 + §1", Next(Kind.Int), Next(Kind.Int)),
                 1 => Of(kind, "§0 - §1", Next(Kind.Int), Next(Kind.Int)),
                 2 => Of(kind, "§0 * §1", Next(Kind.Int), Next(Kind.Int)),
+                3 when !hole => Of(kind, "Math.Max(§0, §1)", Next(Kind.Int), Next(Kind.Int)),
                 _ => Of(kind, "(§0)", Next(Kind.Int)),
             },
-            _ => random.Next(5) switch
+            _ => random.Next(6) switch
             {
                 0 or 1 => Of(kind, "§0 + §1", Next(Kind.Text), Next(Kind.Text)),
                 2 => Of(kind, "$'" + Plain(random) + "{§0}" + Plain(random) + "{§1}'", InHole(Kind.Text), InHole(Kind.Int)),
                 3 => Of(kind, "$'" + Plain(random) + "{§0 ? §1 : §2}'", InHole(Kind.Bool), InHole(Kind.Text), InHole(Kind.Text)),
+                4 when !hole => Of(kind, "string.Concat(§0, string.Empty)", Next(Kind.Text)),
                 _ => Of(kind, "(§0 ? §1 : §2)", Next(Kind.Bool), Next(Kind.Text), Next(Kind.Text)),
             },
         };

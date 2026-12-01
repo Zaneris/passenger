@@ -399,6 +399,11 @@ public static class XamlCompletion
         {
             return Extension(file, attribute, offset);
         }
+        // x:Array's element type, a type named bare as MAUI's XAML takes it too.
+        if (attribute is { Prefix.Length: 0, LocalName: "Type" } && element.LocalName == "Array" && XamlDialect.IsLanguageUri(file.UriOf(element, element.Prefix)))
+        {
+            return TypeNames(file, element, attribute.ValueStart, _ => true);
+        }
         XamlAttributeMeaning meaning = file.MeaningOf(attribute);
         switch (meaning.Kind)
         {
@@ -410,6 +415,7 @@ public static class XamlCompletion
                     "Class" => new XamlCompletionList(attribute.ValueStart, [.. file.Types.All.Where(t => t.IsFromSource && t.Kind == ClrTypeKind.Class && !t.IsNested)
                         .Select(t => new XamlItem(t.FullName, XamlItemKind.Type, t.FullName, XamlCompletionWords.Class))], "."),
                     "DataType" => TypeNames(file, element, attribute.ValueStart, t => t.Kind is ClrTypeKind.Class or ClrTypeKind.Struct or ClrTypeKind.Interface),
+                    "TypeArguments" => TypeNames(file, element, attribute.ValueStart, _ => true),
                     "CompileBindings" or "Shared" => Booleans(attribute.ValueStart),
                     _ => null,
                 };

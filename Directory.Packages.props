@@ -55,11 +55,12 @@
          the version to pin. -->
     <WindowsDesktopRefVersion>11.0.0</WindowsDesktopRefVersion>
     <!-- .NET MAUI's controls at their line's newest servicing release, which MAUI's support policy covers, newer than the
-         MAUI workload of global.json's band pins or not: the MAUI previewer draws with it, the MAUI XAML tests' app
-         (tests/MauiGraphs) is a plain net11.0 project of it, and the MAUI inspector, compiled against it, loads into an app
-         on any MAUI of the line, as each release keeps the line's assembly versions (11.0.0.0): a move checks that every
-         member the inspector references is in the line's first release. -->
+         MAUI workload of global.json's band pins or not: the MAUI previewer draws with it, and the MAUI XAML tests' app
+         (tests/MauiGraphs) is a plain net11.0 project of it. -->
     <MauiVersion>11.0.10</MauiVersion>
+    <!-- The line's first release, which the MAUI inspector is compiled against (VersionOverride), so it calls nothing an app
+         on any MAUI of the line lacks: each release keeps the line's assembly versions (11.0.0.0). -->
+    <MauiOldestVersion>11.0.0</MauiOldestVersion>
     <!-- EF Core and the dotnet-ef tool for the Migrations window's tests, downloaded for the tests' local feed: at its
          version, and at the one before for a tool that does not match and a stand-in provider that trails it. -->
     <EfCoreVersion>10.0.15</EfCoreVersion>

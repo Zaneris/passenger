@@ -132,11 +132,13 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.Settle();
         editor = window.EditorArea.CodeEditor;
         OpenDocument page = window.EditorArea.Active!;
-        // .NET 11's C# expressions are its source generator's to judge.
-        Replace(editor, "<Label Text=\"{Binding Age}\" />", "<Label Text=\"{Binding Age}\" />\n<Label Text=\"{$'{Name} ({Age})'}\" IsVisible=\"{Age GT 17}\" />");
+        // .NET 11's C# expressions are its source generator's to judge: one reading a static type of a global using's too.
+        Replace(editor, "<Label Text=\"{Binding Age}\" />", "<Label Text=\"{Binding Age}\" />\n<Label Text=\"{$'{Name} ({Age})'}\" IsVisible=\"{Age GT 17}\" />\n"
+            + "<Label Text=\"{string.Concat(Name, string.Empty)}\" FontSize=\"{OnIdiom 18, Phone=14}\" />\n<Label Text=\"{DateTime.Now.ToString()}\" />");
         Replace(editor, "Title=\"{Binding Greeting}\"", "Title=\"{Greeting}\"");
-        // A generic element names its type arguments.
-        Replace(editor, "<CollectionView.ItemTemplate>", "<CollectionView.Margin>\n<OnPlatform x:TypeArguments=\"Thickness\" Default=\"0\">\n<On Platform=\"iOS\" Value=\"0,8\" />\n</OnPlatform>\n</CollectionView.Margin>\n<CollectionView.ItemTemplate>");
+        // Type arguments by {x:Type}, an OnPlatform with no default and x:Array's bare Type, as MAUI 11.0.10 takes them.
+        Replace(editor, "<CollectionView.ItemTemplate>", "<CollectionView.Margin>\n<OnPlatform x:TypeArguments=\"{x:Type Thickness}\">\n<On Platform=\"iOS\" Value=\"0,8\" />\n</OnPlatform>\n</CollectionView.Margin>\n<CollectionView.ItemTemplate>");
+        Replace(editor, "<Color x:Key=\"Accent\">#512BD4</Color>", "<Color x:Key=\"Accent\">#512BD4</Color>\n<x:Array x:Key=\"Sizes\" Type=\"x:Double\">\n<x:Double>1.5</x:Double>\n</x:Array>");
         Replace(editor, "{Binding Owner.Name}", "{Binding Owner.Nam}");
         Replace(editor, "{Binding Age}", "{Binding Agee}");
         Replace(editor, "Light={StaticResource Primary}", "Light={StaticResource Primry}");

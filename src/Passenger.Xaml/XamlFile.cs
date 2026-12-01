@@ -239,14 +239,15 @@ public sealed class XamlFile
         element.IsPropertyElement ? null : types.GetOrAdd(element, e => (IsBindingElement(e) ? ResolveType(e, BindingMade(e), extension: true) : null)
             ?? (Directive(e, "TypeArguments") is { } generic ? ResolveType(e, $"{e.Name}`{Arity(generic.Value)}") : null) ?? ResolveType(e, e.Name));
 
-    /// <summary>How many type arguments an <c>x:TypeArguments</c> value gives, a nested generic's own not counted.</summary>
+    /// <summary>How many type arguments an <c>x:TypeArguments</c> value gives, a nested generic's own not counted, nor what
+    /// an argument's <c>{x:Type}</c> holds.</summary>
     private static int Arity(string arguments)
     {
         int count = 1;
         int depth = 0;
         foreach (char c in arguments)
         {
-            depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+            depth += c is '(' or '{' ? 1 : c is ')' or '}' ? -1 : 0;
             count += c == ',' && depth == 0 ? 1 : 0;
         }
         return count;
