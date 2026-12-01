@@ -60,7 +60,7 @@ internal static class CloneSearch
     /// <paramref name="from"/> on (counted from 0, the most code repeated first), or of a selection's statements across them;
     /// <paramref name="open"/> gives an open file's text, which the server read as the editor has it.</summary>
     public static async Task<FoundClones> FindAsync(RoslynSession roslyn, IReadOnlyList<string> within, CloneRun? selection, Words searched, int least, int from,
-        IReadOnlyDictionary<string, TextSnapshot> open, CancellationToken cancel)
+        Passenger.App.Editors.OpenTexts open, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
         ClonesFound found = await roslyn.ExtensionAsync<ClonesFound>(Handlers.CodeClones, new ClonesAsked(within, least, selection, from), cancel).ConfigureAwait(false);
@@ -80,7 +80,7 @@ internal static class CloneSearch
                 if (!files.TryGetValue(run.Path, out (string Path, ServerLines? Lines) file))
                 {
                     string path = PathNames.Canonical(run.Path);
-                    files[run.Path] = file = (path, open.TryGetValue(path, out TextSnapshot? text) ? ServerPlaces.Differing(text) : ServerPlaces.DifferingOnDisk(path));
+                    files[run.Path] = file = (path, open.Open(path) is { } text ? ServerPlaces.Differing(text) : ServerPlaces.DifferingOnDisk(path));
                 }
                 places.Add(new ClonePlace(file.Path, ServerPlaces.PositionOf(file.Lines, new LspPosition(run.Start.Line, run.Start.Character)),
                     ServerPlaces.PositionOf(file.Lines, new LspPosition(run.End.Line, run.End.Character)), run.Member ?? string.Empty, run));

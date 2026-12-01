@@ -8,6 +8,7 @@ using Avalonia.Remote.Protocol;
 using Avalonia.Remote.Protocol.Designer;
 using Avalonia.Remote.Protocol.Viewport;
 using RemoteFormat = Avalonia.Remote.Protocol.Viewport.PixelFormat;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Xaml.Projects;
@@ -341,7 +342,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     {
         if (result.Exception is { } details)
         {
-            string message = details.LineNumber is null ? details.Message : XamlDocument.Plain(details.Message);
+            string message = details.LineNumber is null ? details.Message : BuildOutput.Unplaced(details.Message);
             return XamlPreview.Where(Words.Verbatim($"{details.ExceptionType}: {message}"), sent, details.LineNumber, details.LinePosition);
         }
         return Words.Verbatim(ChildResult.FirstLineOf(result.Error));

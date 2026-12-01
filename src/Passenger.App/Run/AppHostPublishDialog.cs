@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Passenger.App.Aspire;
 using Passenger.Core;
 using Passenger.Editor;
@@ -189,8 +188,7 @@ public sealed class AppHostPublishDialog : IdeWindow
 
     private async Task BrowseAsync()
     {
-        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = LaunchWords.FolderToPublishTo.Shown });
-        if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
+        if (await Pickers.FolderAsync(this, LaunchWords.FolderToPublishTo) is { } path)
         {
             OutputFolder = PublishProfiles.Named(project, PathNames.Canonical(path), open).TrimEnd('/');
         }

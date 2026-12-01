@@ -376,34 +376,14 @@ internal sealed class ToolPane : DockPanel
         menu.Open(hiddenTabs);
     }
 
-    /// <summary>A window's tab, made the first time: its icon and its title as it is now.</summary>
+    /// <summary>A window's tab, made the first time.</summary>
     private Border TabOf(ToolWindow window)
     {
         if (tabs.TryGetValue(window, out Border? made))
         {
             return made;
         }
-        RowIcon icon = new() { DataKey = window.Icon };
-        TextBlock name = new() { Classes = { StyleClasses.TabName }, [ShownWords.TextProperty] = window.Title, VerticalAlignment = VerticalAlignment.Center };
-        Border tab = new() { Classes = { StyleClasses.Tab }, Tag = window.Id, Focusable = true, [ShownWords.NameProperty] = window.Title };
-        ChosenMark.Hold(tab, new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, Children = { icon, name } });
-        Avalonia.Automation.AutomationProperties.SetControlTypeOverride(tab, Avalonia.Automation.Peers.AutomationControlType.Button);
-        tab.KeyDown += (_, e) =>
-        {
-            if (e.Key is Key.Enter or Key.Space && e.KeyModifiers == KeyModifiers.None)
-            {
-                host.Show(window.Id);
-                e.Handled = true;
-            }
-        };
-        // Tool windows live as long as the dock, as their tabs do.
-        window.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ToolWindow.Title))
-            {
-                ShownWords.Set(name, TextBlock.TextProperty, window.Title);
-            }
-        };
+        Border tab = WindowTabs.Of(window, down: false, () => host.Show(window.Id));
         tab.PointerPressed += (_, e) =>
         {
             if (!e.GetCurrentPoint(tab).Properties.IsLeftButtonPressed)

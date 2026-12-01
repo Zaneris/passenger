@@ -75,6 +75,14 @@ public sealed class StateStore
     /// else the user's local application data.</summary>
     public static string DefaultRoot => Named ?? PersonsRoot;
 
+    /// <summary>A folder or file of the state's cache, which keeps what Passenger can make again (a definition's copy, a
+    /// decoded sound, an engine's API): <paramref name="parts"/> under the state folder in force. UiRulesTests fails a
+    /// cache's path built anywhere else.</summary>
+    public static string Cache(params ReadOnlySpan<string> parts) => CacheIn(DefaultRoot, parts);
+
+    /// <summary>A folder or file of the cache of the state folder <paramref name="stateFolder"/> (a window's).</summary>
+    public static string CacheIn(string stateFolder, params ReadOnlySpan<string> parts) => Path.Combine([stateFolder, "cache", .. parts]);
+
     /// <summary>The folder a Passenger keeps its state in where PASSENGER_SETTINGS names none: a portable copy's data folder,
     /// else the user's local application data's.</summary>
     public static string PersonsRoot => ThisCopy.Data ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Passenger");

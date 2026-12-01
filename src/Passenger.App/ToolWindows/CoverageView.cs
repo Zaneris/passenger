@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -60,15 +59,6 @@ public sealed class CoverageView : DockPanel
     public CoverageView()
     {
         TypedText.Hear(filter, List);
-        filter.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Down && list!.ItemCount > 0)
-            {
-                list.SelectedIndex = Math.Max(0, list.SelectedIndex);
-                ListKeys.Hold(list, chooseFirst: true);
-                e.Handled = true;
-            }
-        };
         // Its own wrapped line under the filter, as the window is often narrow beside the editor.
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
         DockPanel.SetDock(summary, Dock.Top);
@@ -81,6 +71,7 @@ public sealed class CoverageView : DockPanel
         Children.Add(summary);
         titles = ColumnTitles.OfNumbers((ToolWindowWords.NameColumn, 0), (ToolWindowWords.LinesColumn, LinesWidth), (ToolWindowWords.BranchesColumn, BranchesWidth)).Sorting(Sort);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
+        ListKeys.Below(filter, list);
         ReusedRows.Use(list, Row);
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
@@ -94,7 +85,7 @@ public sealed class CoverageView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not CoverageRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node), chosen.Node.Path is null ? Refusals.CoverageUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Name))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
         ]);
         placeholder = new EmptyState();
         table = new DockPanel { Children = { titles, list } };

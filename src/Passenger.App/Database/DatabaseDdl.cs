@@ -27,21 +27,10 @@ public enum DdlScript
 /// Its tab's copy is kept in the state's cache (<see cref="Folder"/>), where the editor shows it read-only.</summary>
 internal static class DatabaseDdl
 {
-    private static (string Root, string Folder)? known;
+    private static readonly State.CacheFolder Copies = new("ddl");
 
     /// <summary>The folder the definitions shown are copied to, as the file system names it.</summary>
-    public static string Folder
-    {
-        get
-        {
-            string root = State.StateStore.DefaultRoot;
-            if (known is not { } kept || kept.Root != root)
-            {
-                known = kept = (root, PathNames.Canonical(Path.Combine(root, "cache", "ddl")));
-            }
-            return kept.Folder;
-        }
-    }
+    public static string Folder => Copies.Folder;
 
     /// <summary>Whether a file is a definition's copy, which the editor shows read-only.</summary>
     public static bool IsCopy(string path) => PathNames.IsUnder(path, Folder);

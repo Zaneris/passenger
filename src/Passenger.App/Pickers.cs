@@ -1,0 +1,76 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using Passenger.Core;
+
+namespace Passenger.App;
+
+/// <summary>Every folder or file the person picks in the system's own panel, asked here alike: the panel titled, its kinds of
+/// file named (<see cref="Type"/>), opened in the folder given where it stands, and its answer the picked local path, null
+/// or none where the person cancelled or picked what has none. UiRulesTests fails a panel asked anywhere else.</summary>
+public static class Pickers
+{
+    /// <summary>A kind of file a panel offers, by the words naming it, the patterns its files match ("*.json") and, where a
+    /// system's panel filters by them, its media types ("text/csv").</summary>
+    public static FilePickerFileType Type(Words name, IEnumerable<string> patterns, IEnumerable<string>? mediaTypes = null) =>
+        new(name.Shown) { Patterns = [.. patterns], MimeTypes = mediaTypes is null ? null : [.. mediaTypes] };
+
+    /// <summary>A folder picked; null where none was.</summary>
+    public static async Task<string?> FolderAsync(Visual over, Words title, string? start = null)
+    {
+        if (TopLevel.GetTopLevel(over)?.StorageProvider is not { } storage)
+        {
+            return null;
+        }
+        IReadOnlyList<IStorageFolder> picked = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = title.Shown,
+            SuggestedStartLocation = await StartAsync(storage, start),
+        });
+        return picked is [{ } one] ? one.TryGetLocalPath() : null;
+    }
+
+    /// <summary>The files picked, of <paramref name="types"/> (any file with none), one alone unless <paramref name="several"/>.</summary>
+    public static async Task<IReadOnlyList<string>> FilesAsync(Visual over, Words title, string? start = null, IReadOnlyList<FilePickerFileType>? types = null,
+        bool several = false)
+    {
+        if (TopLevel.GetTopLevel(over)?.StorageProvider is not { } storage)
+        {
+            return [];
+        }
+        IReadOnlyList<IStorageFile> picked = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title.Shown,
+            AllowMultiple = several,
+            SuggestedStartLocation = await StartAsync(storage, start),
+            FileTypeFilter = types,
+        });
+        return [.. picked.Select(f => f.TryGetLocalPath()).OfType<string>()];
+    }
+
+    /// <summary>A file picked, of <paramref name="types"/> (any file with none); null where none was.</summary>
+    public static async Task<string?> FileAsync(Visual over, Words title, string? start = null, IReadOnlyList<FilePickerFileType>? types = null) =>
+        await FilesAsync(over, title, start, types) is [{ } one] ? one : null;
+
+    /// <summary>Where a file is to be written, named <paramref name="name"/> at first, of the one kind <paramref name="type"/>,
+    /// its extension <paramref name="extension"/> (no dot) where the person types none; null where they chose nowhere.</summary>
+    public static async Task<string?> SaveAsync(Visual over, Words title, string name, string extension, FilePickerFileType type, string? start = null)
+    {
+        if (TopLevel.GetTopLevel(over)?.StorageProvider is not { } storage)
+        {
+            return null;
+        }
+        IStorageFile? picked = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title.Shown,
+            SuggestedFileName = name,
+            DefaultExtension = extension,
+            FileTypeChoices = [type],
+            SuggestedStartLocation = await StartAsync(storage, start),
+        });
+        return picked?.TryGetLocalPath();
+    }
+
+    private static async Task<IStorageFolder?> StartAsync(IStorageProvider storage, string? start) =>
+        start is { Length: > 0 } && Path.IsPathFullyQualified(start) && Directory.Exists(start) ? await storage.TryGetFolderFromPathAsync(start) : null;
+}

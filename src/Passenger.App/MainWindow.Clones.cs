@@ -193,11 +193,7 @@ public partial class MainWindow
                 return null;
             }
             work.Say(WindowWords.FindingClones(searched));
-            Dictionary<string, TextSnapshot> open = new(PathNames.Comparer);
-            foreach (OpenDocument document in Editors.Documents.Where(d => d.HoldsText))
-            {
-                open.TryAdd(document.Path, document.Text.Snapshot);
-            }
+            Passenger.App.Editors.OpenTexts open = Editors.Texts();
             FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, within, selection, searched, CloneSearch.LeastTokens, 0, open, stop.Token), stop.Token)
                 with { Without = waits.WentWithout(untaken) };
             if (session != current)

@@ -112,7 +112,7 @@ public sealed class CommitSignatures
     /// against where the person's git config names none.</summary>
     private static string NoSigners()
     {
-        string path = Path.Combine(State.StateStore.DefaultRoot, "cache", "no_allowed_signers");
+        string path = State.StateStore.Cache("no_allowed_signers");
         if (!File.Exists(path))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);

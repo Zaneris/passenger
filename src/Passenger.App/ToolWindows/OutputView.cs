@@ -974,7 +974,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
 
     private async Task PasteAsync()
     {
-        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard || await clipboard.TryGetTextAsync() is not { Length: > 0 } pasted)
+        if (await ClipboardText.ReadAsync(this) is not { Length: > 0 } pasted)
         {
             return;
         }

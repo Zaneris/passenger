@@ -127,7 +127,7 @@ public sealed class MigrationsView : DockPanel
         [
             ListMenus.Item(ActionTitles.UpdateDatabaseToNamed(chosen.Name), () => ActionRequested?.Invoke(this, AppActions.UpdateDatabaseTo)),
             ListMenus.Item(ActionTitles.UpdateDatabase, () => ActionRequested?.Invoke(this, AppActions.UpdateDatabase)),
-            ListMenus.Item(MigrationsWords.CopyId, () => IdeErrors.Observe(ListMenus.CopyAsync(list, chosen.Id))),
+            ListMenus.Item(MigrationsWords.CopyId, () => IdeErrors.Observe(ClipboardText.CopyAsync(list, chosen.Id))),
         ]);
         placeholder = new EmptyState();
         Children.Add(leftBar);

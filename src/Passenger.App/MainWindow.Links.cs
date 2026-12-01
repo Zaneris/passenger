@@ -255,7 +255,7 @@ public partial class MainWindow
     {
         UiThread.Check();
         played.Add(file);
-        (string? playable, Words? whyNot) = await BackgroundWork.Run(() => Sounds.Playable(file, Path.Combine(StateFolder, "cache", "sounds")));
+        (string? playable, Words? whyNot) = await BackgroundWork.Run(() => Sounds.Playable(file, State.StateStore.CacheIn(StateFolder, "sounds")));
         if (playable is null)
         {
             return Said(whyNot);

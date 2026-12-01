@@ -4296,6 +4296,77 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"it is laid out and chosen, leaving the keys nowhere: give each its chosen row the keys through ListKeys.Hold:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A path in the state's cache is StateStore.Cache's (CacheIn's for a window's state folder), so every cache
+    /// lives in the one folder a clean-up or a portable copy finds: a cache path built from a state folder by hand fails
+    /// here, naming its line.</summary>
+    [Fact]
+    public void Every_path_in_the_states_cache_is_StateStores_Cache()
+    {
+        Regex byHand = new(@"Path\.Combine\(\s*[^,;]*\b(?:StateFolder|DefaultRoot|stateFolder|root)\b[^,;]*,\s*""cache""");
+        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && !f.Path.EndsWith("/State/StateStore.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} cache paths are built from a state folder by hand, so one cache may drift from the state's: "
+            + $"name each with StateStore.Cache or StateStore.CacheIn:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "    private static string Folder => Path.Combine(State.StateStore.DefaultRoot, \"cache\", \"godot\");");
+        Assert.Matches(byHand, "        string cache = System.IO.Path.Combine(stateFolder(), \"cache\", \"containers\");");
+    }
+
+    /// <summary>The open files' texts read off the window's thread are taken as OpenTexts (EditorArea.Texts), so every reader
+    /// passes over a tab holding no text of its file (an asset's, a workbook's) and finds a path however it is spelled: a
+    /// dictionary of the open files' snapshots made anywhere else fails here, naming its line. Those of a set of files alone
+    /// are kept apart: MSBuild's files changed since saved, which an evaluation reads in the disk's place, the XAML service's
+    /// own files, and the GDScript files a Godot project's read takes as strings.</summary>
+    [Fact]
+    public void Every_read_of_the_open_files_texts_is_OpenTexts()
+    {
+        Regex byHand = new(@"\b\w+(?:\.TryAdd\(\s*\w+\.Path\s*,|\[\s*\w+\.Path\s*\]\s*=)\s*\w+\.Text\.Snapshot\b");
+        string[] apart = ["/Editors/OpenTexts.cs", "/MSBuild/MSBuildService.cs", "/Xaml/XamlService.cs", "/CSharp/CodeActions.GDScript.cs"];
+        string[] found = [.. UiFiles().Where(f => !apart.Any(a => f.Path.EndsWith(a, StringComparison.Ordinal)))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places gather the open files' texts by hand, so one reads a tab's stand-in as its file's text or "
+            + $"misses a path spelled otherwise: take them as Editors.Texts():\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "            open.TryAdd(document.Path, document.Text.Snapshot);");
+    }
+
+    /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
+    /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
+    [Fact]
+    public void Every_hyphenated_name_is_Hyphenateds()
+    {
+        Regex byHand = new(@"\[\^1\]\s*!=\s*'-'");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Hyphenated.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} names are hyphenated by hand, so two of one name may differ: make each with Hyphenated.Of:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "            else if (made.Length > 0 && made[^1] != '-')");
+    }
+
+    /// <summary>A tool window's tab, atop its pane or along an edge, is made by WindowTabs, so every one shows, reads to a
+    /// screen reader and follows its window's title one way: a window's tab made anywhere else fails here, naming its
+    /// line.</summary>
+    [Fact]
+    public void Every_tool_windows_tab_is_made_by_WindowTabs()
+    {
+        Regex byHand = new(@"\bnew\s*(?:Border)?\s*\(\)\s*\{\s*Classes\s*=\s*\{\s*StyleClasses\.Tab\s*\}\s*,\s*Tag\s*=");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Docking/WindowTabs.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} tool windows' tabs are made by hand, so their look, keys and screen reader's name drift from the others': "
+            + $"make each with WindowTabs.Of:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        Border tab = new() { Classes = { StyleClasses.Tab }, Tag = window.Id, Focusable = true };");
+    }
+
+    /// <summary>A tool window's filter gives its Down to the list it narrows through ListKeys.Below, so every filter hands
+    /// the keys over one way: a field's own Down handler giving a list the keys fails here, naming its line.</summary>
+    [Fact]
+    public void Every_filters_Down_reaches_its_list_through_ListKeys_Below()
+    {
+        Regex byHand = new(@"\.KeyDown\s*\+=\s*\(_,\s*e\)\s*=>\s*\{\s*if\s*\(\s*e\.Key\s*==\s*Key\.Down\b[^}]*ListKeys\.Hold\(");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/ListKeys.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} filters hand Down to their lists by hand, so which row takes the keys drifts from filter to filter: "
+            + $"give each ListKeys.Below(filter, list):\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        filter.KeyDown += (_, e) =>\n        {\n            if (e.Key == Key.Down && list!.ItemCount > 0)\n            {\n                ListKeys.Hold(list, chooseFirst: true);");
+    }
+
     /// <summary>A menu's item is made by the shared pieces (ListMenus, MenuChoice, and the window's action menus in
     /// MainWindow.Menu), so every item shows only keys the keymap gives its action or its list's row does it by, and greys
     /// saying why: a MenuItem made anywhere else, or keys set beside an item by hand, fails here, naming its line. The
@@ -5173,6 +5244,36 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/BrowseRow.cs", StringComparison.Ordinal))
             .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
         Assert.True(found.Length == 0, $"{found.Length} Browse… buttons are made by hand beside their fields: make each row with BrowseRow.Of(field, pick):\n{string.Join("\n", found)}");
+    }
+
+    /// <summary>The system's panel for a folder or file is asked through Pickers, so every one is titled, opens where it was
+    /// given, names its kinds of file and answers a path one way: a panel asked, a start folder looked up or a kind of file
+    /// made anywhere else fails here, naming its line.</summary>
+    [Fact]
+    public void Every_folder_or_file_the_person_picks_is_asked_through_Pickers()
+    {
+        Regex byHand = new(@"\b(?:OpenFolderPickerAsync|OpenFilePickerAsync|SaveFilePickerAsync|TryGetFolderFromPathAsync)\b|\bnew\s+FilePickerFileType\b");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Pickers.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} panels are asked by hand, so their titles, start folders and answers drift apart: ask each through "
+            + $"Pickers.FolderAsync, FileAsync, FilesAsync or SaveAsync, its kinds of file Pickers.Type:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = t });");
+        Assert.Matches(byHand, "    private static FilePickerFileType Kind => new FilePickerFileType(\"x\") { Patterns = [\"*.x\"] };");
+    }
+
+    /// <summary>The window's clipboard is written and read through ClipboardText, so every copy lands one way and a control
+    /// shown in no window copies nothing: a clipboard reached anywhere else in the App fails here, naming its line. The
+    /// editor's and the terminal's own, below the App, are theirs.</summary>
+    [Fact]
+    public void Every_copy_and_read_of_the_clipboard_goes_through_ClipboardText()
+    {
+        Regex byHand = new(@"\.Clipboard\b|\bClipboard\s+is\b|\bClipboardExtensions\b|\bIClipboard\b");
+        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && !f.Path.EndsWith("/ClipboardText.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places reach the clipboard by hand, so a copy from a control shown in no window throws or is lost "
+            + $"unlike every other: copy with ClipboardText.CopyAsync and read with ClipboardText.ReadAsync:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)");
+        Assert.Matches(byHand, "        if (Clipboard is { } clipboard)");
     }
 
     /// <summary>A button that copies words for the person to paste elsewhere, then says Copied, is a CopyButton (Copy

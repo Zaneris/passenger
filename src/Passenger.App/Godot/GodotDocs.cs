@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Passenger.App.Godot;
@@ -38,7 +37,7 @@ public static partial class GodotDocs
         string label = kind == Enum ? $"enum_{item.Class}_{member}"
             : kind == Method && member.StartsWith('_') ? $"class_{item.Class}_private_method_{member}"
             : $"class_{item.Class}_{kind}_{member}";
-        return new Uri($"{page}#{IdOf(label)}");
+        return new Uri($"{page}#{Hyphenated.Of(label)}");
     }
 
     /// <summary>A place in the reference's shading language pages: a shader type's page (<see cref="ShaderPageOf"/>) or the
@@ -57,25 +56,6 @@ public static partial class GodotDocs
         "texture_blit" => "texture_blit_shader",
         _ => "shading_language",
     };
-
-    /// <summary>A label as the reference's pages make it an id: lower case, each run of characters but letters and digits one
-    /// hyphen, none at either end.</summary>
-    private static string IdOf(string label)
-    {
-        StringBuilder id = new(label.Length);
-        foreach (char c in label.ToLowerInvariant())
-        {
-            if (char.IsAsciiLetterOrDigit(c))
-            {
-                id.Append(c);
-            }
-            else if (id.Length > 0 && id[^1] != '-')
-            {
-                id.Append('-');
-            }
-        }
-        return id.ToString().TrimEnd('-');
-    }
 
     /// <summary>The native class or member a card of Godot's GDScript server is of, by the line it opens with
     /// (<c>func Node.get_tree() -> SceneTree</c>, <c>var Node2D.position: Vector2</c>, <c>&lt;Native&gt; class Node2D</c>); null

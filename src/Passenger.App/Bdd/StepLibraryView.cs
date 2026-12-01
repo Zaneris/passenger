@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.ToolWindows;
@@ -36,15 +35,7 @@ public sealed class StepLibraryView : DockPanel
         list = new ListBox { Classes = { StyleClasses.Tree } };
         filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         TypedText.Hear(filter, List);
-        filter.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Down && list.ItemCount > 0)
-            {
-                list.SelectedIndex = Math.Max(0, list.SelectedIndex);
-                ListKeys.Hold(list, chooseFirst: true);
-                e.Handled = true;
-            }
-        };
+        ListKeys.Below(filter, list);
         filters = new FilterMenu(BddWords.FilterDefinitions, FilterItems);
         filters.Inside(filter);
         Children.Add(ToolBars.Top(filter));
@@ -71,7 +62,7 @@ public sealed class StepLibraryView : DockPanel
                 ListMenus.Source(GoToChosen, chosen.Binding.MethodPlace is null ? Refusals.MethodUnplaced : null),
                 ListMenus.Item(ActionTitles.FindUsages, () => UsagesRequested?.Invoke(this, chosen), chosen.Uses is > 0 ? null : Refusals.StepUses(chosen.Uses)),
                 new Separator(),
-                ListMenus.Item(BddWords.CopyPhrase, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Sample.Text))),
+                ListMenus.Item(BddWords.CopyPhrase, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Sample.Text))),
             ],
             StepHook hook => [ListMenus.Source(GoToChosen, hook.MethodPlace is null ? Refusals.MethodUnplaced : null)],
             _ => [],

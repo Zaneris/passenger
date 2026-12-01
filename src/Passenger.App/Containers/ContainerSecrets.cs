@@ -768,7 +768,7 @@ public static partial class ContainerSecrets
     }
 
     /// <summary>Where Inspect writes its copies, under a state folder.</summary>
-    public static string InspectCopies(string stateFolder) => Path.Combine(stateFolder, "cache", "containers", "inspect");
+    public static string InspectCopies(string stateFolder) => State.StateStore.CacheIn(stateFolder, "containers", "inspect");
 
     /// <summary>The state folders whose Inspect copies this process has looked through.</summary>
     private static readonly HashSet<string> Looked = new(StringComparer.Ordinal);

@@ -22,7 +22,7 @@ public sealed record X86DebuggerSource(string Carried, ReleaseFeed Releases, str
     /// <summary>debugger/x86 beside the app, and the state's cache/debugger/VERSION/win-x86, downloaded from
     /// <paramref name="releases"/>.</summary>
     public static X86DebuggerSource Default(ReleaseFeed releases) =>
-        new(Path.Combine(AppContext.BaseDirectory, "debugger", "x86"), releases, Path.Combine(State.StateStore.DefaultRoot, "cache", "debugger"));
+        new(Path.Combine(AppContext.BaseDirectory, "debugger", "x86"), releases, State.StateStore.Cache("debugger"));
 
     /// <summary>The folder this version's host is downloaded into.</summary>
     public string Downloaded => ReleaseAssets.FolderOf(Cache, Platform);

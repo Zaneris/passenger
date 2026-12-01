@@ -92,14 +92,9 @@ public partial class MainWindow
     /// takes the folder's item out (<see cref="KeepFolders"/>), each with the file one command Undo takes back whole.</summary>
     public Words? CreateFile(string into, string name, string text)
     {
-        if (Invalid(name) is { } problem)
+        if (WhyNotMade(into, name, out string path) is { } problem)
         {
             return problem;
-        }
-        string path = Path.GetFullPath(Path.Combine(into, name));
-        if (File.Exists(path) || Directory.Exists(path))
-        {
-            return WindowWords.AlreadyThere(name);
         }
         using CommandHistory.Recording? recording = InShared([path]) || KeepsFolders([], [path], [])
             ? Editors.Commands.Record(WindowWords.NewFileCommand(Path.GetFileName(path))) : null;
@@ -133,14 +128,9 @@ public partial class MainWindow
     /// (<see cref="KeepFolders"/>), the two one command Undo takes back whole, setting the folder aside.</summary>
     public async Task<Words?> CreateFolderAsync(string into, string name)
     {
-        if (Invalid(name) is { } problem)
+        if (WhyNotMade(into, name, out string path) is { } problem)
         {
             return problem;
-        }
-        string path = Path.GetFullPath(Path.Combine(into, name));
-        if (File.Exists(path) || Directory.Exists(path))
-        {
-            return WindowWords.AlreadyThere(name);
         }
         // The first folder of its path not there yet, which Undo takes away with the folders made under it.
         string first = path;
@@ -941,6 +931,19 @@ public partial class MainWindow
         name.Trim().Length == 0 ? WindowWords.NameNeeded
         : name.IndexOfAny(Path.GetInvalidFileNameChars().Where(c => c is not '/' and not '\\').ToArray()) >= 0 || name.Split(['/', '\\']).Contains("..") ? WindowWords.NotAFileName(name)
         : null;
+
+    /// <summary>Why no file or folder may be made by <paramref name="name"/> in <paramref name="into"/>: the name is none
+    /// (<see cref="Invalid"/>), or something is there already. Null where one may, with the full path it is made at.</summary>
+    private static Words? WhyNotMade(string into, string name, out string path)
+    {
+        path = string.Empty;
+        if (Invalid(name) is { } problem)
+        {
+            return problem;
+        }
+        path = Path.GetFullPath(Path.Combine(into, name));
+        return File.Exists(path) || Directory.Exists(path) ? WindowWords.AlreadyThere(name) : null;
+    }
 
     /// <summary>Clauses said one after another (<see cref="Clauses.Then"/>); none from none.</summary>
     private static Words? Joined(IEnumerable<Words> clauses) => clauses.ToList() is { Count: > 0 } all ? all.Aggregate(Clauses.Then) : null;

@@ -176,7 +176,7 @@ public sealed partial class BuildRunController
                 return Said(new BuildOutcome(BuildStatus.Refused, said));
             }
         }
-        string staging = Path.Combine(parts.StateFolder(), "cache", "aspire-publish", ContainerLabels.FolderValue(request.Project));
+        string staging = State.StateStore.CacheIn(parts.StateFolder(), "aspire-publish", ContainerLabels.FolderValue(request.Project));
         try
         {
             if (Directory.Exists(staging))

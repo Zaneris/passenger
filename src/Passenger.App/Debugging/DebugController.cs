@@ -1167,7 +1167,7 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>Where each folder's browser profile for debugging is kept: its own place in the state.</summary>
     private string BrowserProfiles => Folder is { } open ? Passenger.App.State.ProjectState.FolderOf(Passenger.App.State.StateStore.DefaultRoot, open)
-        : Path.Combine(Passenger.App.State.StateStore.DefaultRoot, "cache");
+        : Passenger.App.State.StateStore.Cache();
 
     /// <summary>Debugs a Blazor Web App's WebAssembly half beside its server: a session of its own in a Chromium browser
     /// (<see cref="WebAssemblyAdapter"/>), in a tab beside the server's (<see cref="DebugTab.Companion"/>), which stays

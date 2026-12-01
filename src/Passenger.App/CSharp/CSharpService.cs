@@ -276,7 +276,7 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>The state's cache, where the server runs from a copy when it may not write beside itself in the
     /// app.</summary>
-    public static string ServerCache => Path.Combine(Passenger.App.State.StateStore.DefaultRoot, "cache");
+    public static string ServerCache => Passenger.App.State.StateStore.Cache();
 
     /// <summary>What the server is doing, as the status bar says it (Loading Shop.sln…, C# ready); nothing before it starts.</summary>
     public Words State { get; private set; } = string.Empty;

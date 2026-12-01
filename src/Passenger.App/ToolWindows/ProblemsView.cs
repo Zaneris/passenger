@@ -76,7 +76,7 @@ public sealed class ProblemsView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not ProblemRow { Problem: { } problem } ? [] :
         [
             ListMenus.Source(Choose, problem.Path is null ? Refusals.ProblemNamesNoFile : null),
-            ListMenus.Item(ToolWindowWords.CopyMessage, () => IdeErrors.Observe(ListMenus.CopyAsync(this, problem.Shown))),
+            ListMenus.Item(ToolWindowWords.CopyMessage, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, problem.Shown))),
             ListMenus.Item(ToolWindowWords.OpenLink, () => model.Open(problem.Link!), problem.Link is null ? Refusals.ProblemHasNoLink : null),
             new Separator(),
             ListMenus.Item(ActionTitles.QuickFix, () => model.Fix(problem), model.WhyNotFix(problem)),

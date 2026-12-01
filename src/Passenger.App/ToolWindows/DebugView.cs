@@ -224,7 +224,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         ListMenus.Attach(snapshots, () => snapshots.SelectedItem is not TakenSnapshot chosen ? [] :
         [
             ListMenus.Open(ShowAsStop, () => model.Choose(chosen)),
-            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ListMenus.CopyAsync(this, string.Join('\n', chosen.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{f.Line}" : f.Name))))),
+            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, string.Join('\n', chosen.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{f.Line}" : f.Name))))),
         ]);
         noSnapshots = new EmptyState(Refusals.NoSnapshots);
         noSnapshots.Offer(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint);
@@ -234,6 +234,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
 
         // Enter or a double click shows a moment as a past stop.
         moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
+        ListKeys.Below(momentsFilter, moments);
         Avalonia.Automation.AutomationProperties.SetName(moments, TimelineTab);
         ReusedRows.Use(moments, MomentRow);
         TreeKeys.Attach<TimelineRow>(moments, ToggleMoment, row =>
@@ -245,15 +246,6 @@ public sealed class DebugView : DockPanel, IOwnKeys
         noMoments = new EmptyState();
         noMoments.ActionRequested += (_, action) => model.Request(action);
         TypedText.Hear(momentsFilter, ShowTimeline);
-        momentsFilter.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Down && moments.ItemCount > 0)
-            {
-                moments.SelectedIndex = Math.Max(0, moments.SelectedIndex);
-                ListKeys.Hold(moments, chooseFirst: true);
-                e.Handled = true;
-            }
-        };
         momentsFilter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         Border filterBar = ToolBars.Top(momentsFilter);
         timelineSaid = new WrappingWords { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small) };
@@ -712,13 +704,13 @@ public sealed class DebugView : DockPanel, IOwnKeys
         DapStackFrame? chosen = frames.SelectedItem as DapStackFrame;
         return
         [
-            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ListMenus.CopyAsync(this, string.Join('\n', model.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{model.LineOf(f)}" : f.Name))))),
+            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, string.Join('\n', model.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{model.LineOf(f)}" : f.Name))))),
             ListMenus.Source(() => model.GoToFrame(chosen!), chosen is null ? Refusals.NoFrameChosen : chosen.Source is null ? Refusals.FrameUnplaced : null),
         ];
     }
 
     private IReadOnlyList<Control> ThreadsMenu() =>
-        threads.SelectedItem is DapThread thread ? [ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, ThreadLabel(thread).Shown)))] : [];
+        threads.SelectedItem is DapThread thread ? [ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, ThreadLabel(thread).Shown)))] : [];
 
     /// <summary>Apply Hot Reload Changes, a flame: shown while the session has Hot Reload.</summary>
     private Button HotReloadTool()

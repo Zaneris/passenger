@@ -333,6 +333,14 @@ public static partial class BuildOutput
                 ? $"{place.Groups["word"].Value} {now.Line + 1}{place.Groups["between"].Value}{now.Column + 1}"
                 : place.Value);
 
+    /// <summary>An XML reader's or XAML compiler's message without the place it repeats at its end (an XML reader's and
+    /// Avalonia's "Line 8, position 6.", WPF's MarkupCompile's "Line 8 Position 6."), which the problem carries.</summary>
+    public static string Unplaced(string message)
+    {
+        int at = message.LastIndexOf(" Line ", StringComparison.Ordinal);
+        return at > 0 && message.IndexOf(" position ", at, StringComparison.OrdinalIgnoreCase) > at ? message[..at].TrimEnd() : message;
+    }
+
     [GeneratedRegex(@"\b(?<word>Line) (?<line>\d{1,9})(?<between>,? [Pp]osition )(?<column>\d{1,9})\b")]
     private static partial Regex RepeatedPlace();
 

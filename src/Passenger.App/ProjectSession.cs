@@ -152,9 +152,9 @@ public sealed class ProjectSession : IAsyncDisposable
             Work = setup.Work,
             Refused = () => Trusted ? null : Refusals.Untrusted,
             // Its builds and runs' copies, a cache of the folder's in Passenger's state, never in the folder.
-            Root = folder is null ? null : Path.Combine(setup.StateFolder, "cache", "continuous", FileNames.Hash(folder, 12)),
+            Root = folder is null ? null : Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "continuous", FileNames.Hash(folder, 12)),
         };
-        ContinuousTests.PruneOnce(Path.Combine(setup.StateFolder, "cache", "continuous"));
+        ContinuousTests.PruneOnce(Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "continuous"));
         // What earlier versions downloaded from their releases, once no Passenger of theirs runs.
         Updates.ReleaseAssets.PruneOnce(setup.ContainerTools().Cache);
         Updates.ReleaseAssets.PruneOnce(setup.X86Debugger().Cache);

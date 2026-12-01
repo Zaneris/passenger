@@ -42,9 +42,8 @@ public partial class MainWindow
     /// where it is given).</summary>
     private async Task CopyAsync(string text, Words? said = null)
     {
-        if (Clipboard is { } clipboard)
+        if (await ClipboardText.CopyAsync(this, text))
         {
-            await clipboard.SetTextAsync(text);
             Remember(new CopiedText(text, WholeLines: false));
             status.Text = (said ?? WindowWords.Copied(text));
         }
@@ -56,7 +55,7 @@ public partial class MainWindow
     public async Task<ChoicePopup> ShowPasteHistoryAsync()
     {
         CodeEditor editor = Editors.CodeEditor;
-        if (Clipboard is { } clipboard && await clipboard.TryGetTextAsync() is { Length: > 0 } now && !copied.Any(c => c.Text == now))
+        if (await ClipboardText.ReadAsync(this) is { Length: > 0 } now && !copied.Any(c => c.Text == now))
         {
             Remember(new CopiedText(now, WholeLines: false));
         }

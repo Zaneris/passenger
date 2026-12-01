@@ -23,7 +23,7 @@ public partial class MainWindow
     private string? newSolutionWhyNot;
 
     /// <summary>What Open Solution's panel offers, and all it offers: the files that open as the workspace.</summary>
-    private static FilePickerFileType SolutionsAndProjects => new(WindowWords.SolutionsAndProjects.Shown) { Patterns = [.. WorkspaceModel.OpenedExtensions.Select(e => "*" + e)] };
+    private static FilePickerFileType SolutionsAndProjects => Pickers.Type(WindowWords.SolutionsAndProjects, WorkspaceModel.OpenedExtensions.Select(e => "*" + e));
 
     /// <summary>Asks the person for a folder, by a title, in the system's own panel, starting in the folder given, else beside
     /// the folder opened last.</summary>
@@ -154,15 +154,7 @@ public partial class MainWindow
         }
     }
 
-    private async Task<string?> PickFolderAsync(Words title, string? start)
-    {
-        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = title.Shown,
-            SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(start ?? BesideLast()),
-        });
-        return picked.Count == 1 ? picked[0].TryGetLocalPath() : null;
-    }
+    private Task<string?> PickFolderAsync(Words title, string? start) => Pickers.FolderAsync(this, title, start ?? BesideLast());
 
     /// <summary>File, Open File: any file in the system's panel, with no filter, opened in the editor
     /// (<see cref="OpenInEditor"/>).</summary>

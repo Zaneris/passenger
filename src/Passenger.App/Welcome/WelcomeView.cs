@@ -95,7 +95,7 @@ public sealed class WelcomeView : UserControl
         [
             ListMenus.Open(WelcomeWords.Open, () => Chosen?.Invoke(this, chosen)),
             ListMenus.Item(FileManager.Showing, () => RevealRequested?.Invoke(this, chosen), chosen.Missing ? Refusals.RecentGone : null),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Path))),
+            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
             new Separator(),
             ListMenus.Remove(WelcomeWords.RemoveFromRecent, () => RemoveRequested?.Invoke(this, chosen)),
         ]);

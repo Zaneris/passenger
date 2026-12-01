@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Passenger.App.Tables;
 using Passenger.Core;
 using Passenger.Editor;
@@ -311,13 +310,8 @@ public sealed class DatabaseImportDialog : IdeWindow
 
     private async Task BrowseAsync()
     {
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = DatabaseWords.ImportDataTitle.Shown,
-            FileTypeFilter = [new FilePickerFileType(DatabaseWords.CsvAndJsonFiles.Shown) { Patterns = ["*.csv", "*.tsv", "*.txt", "*.json", "*.jsonl", "*.ndjson"] }],
-            SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(folder),
-        });
-        if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
+        if (await Pickers.FileAsync(this, DatabaseWords.ImportDataTitle, folder,
+            [Pickers.Type(DatabaseWords.CsvAndJsonFiles, ["*.csv", "*.tsv", "*.txt", "*.json", "*.jsonl", "*.ndjson"])]) is { } path)
         {
             File = path;
         }

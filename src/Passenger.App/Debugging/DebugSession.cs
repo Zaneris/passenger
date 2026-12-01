@@ -492,7 +492,7 @@ public sealed class DebugSession
 
     /// <summary>Where the adapter keeps symbols it decompiles for assemblies that ship none, and prunes them as it starts:
     /// under the state folder's cache/.</summary>
-    public static string SymbolCache => Path.Combine(Passenger.App.State.StateStore.DefaultRoot, "cache", "symbols");
+    public static string SymbolCache => Passenger.App.State.StateStore.Cache("symbols");
 
     /// <summary>Where an adapter in a container keeps the engine's log while PASSENGER_ENGINE_LOG asks for one.</summary>
     public const string ContainerEngineLog = "/tmp/passenger-engine.log";
@@ -1388,7 +1388,7 @@ public sealed class DebugSession
             await SendFunctionBreakpointsAsync();
             if (breakpoints.Muted)
             {
-                breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
+                ReportUnknown(path);
             }
             return;
         }
@@ -1436,7 +1436,7 @@ public sealed class DebugSession
         }
         if (breakpoints.Muted)
         {
-            breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
+            ReportUnknown(path);
             return;
         }
         Words unbuiltWhy = neverHit ?? (Engine == DebugEngine.GDScript ? NotLoaded : NotBuilt);
@@ -1505,7 +1505,7 @@ public sealed class DebugSession
         generatedSent[path] = documents;
         if (breakpoints.Muted)
         {
-            breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
+            ReportUnknown(path);
             return;
         }
         List<LineBreakpoint> answeredFor = [.. bound.Select(b => b.Breakpoint).Where(answered.ContainsKey)];
@@ -1715,6 +1715,10 @@ public sealed class DebugSession
         }
         breakpoints.ReportData(this, [.. response.Breakpoints.Select(b => (b.Verified ? BreakpointStatus.Bound : BreakpointStatus.Invalid, Said(b)))], sending);
     }
+
+    /// <summary>A file's breakpoints told as known nothing of: what the debugger would say of them, muted or unsent, is unknown.</summary>
+    private void ReportUnknown(string path) =>
+        breakpoints.Report(this, path, [.. breakpoints.In(path).Select(_ => (BreakpointStatus.Unknown, (Words?)null, (int?)null))], breakpoints.In(path));
 
     private void OnDataChanged(object? sender, EventArgs e)
     {

@@ -45,7 +45,7 @@ public sealed class CopyButton : Button
         {
             return;
         }
-        await ListMenus.CopyAsync(this, copied);
+        await ClipboardText.CopyAsync(this, copied);
         foreach (CopyButton other in group ?? [])
         {
             ShownWords.Set(other, ContentProperty, other.label);

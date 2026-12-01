@@ -1,6 +1,5 @@
 using System.Data.Common;
 using Avalonia;
-using Avalonia.Platform.Storage;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -695,12 +694,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     /// <summary>A file chosen in the system's own panel for a field, from the open folder.</summary>
     private async Task BrowseAsync(TextBox field, Words title)
     {
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = title.Shown,
-            SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(folder),
-        });
-        if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
+        if (await Pickers.FileAsync(this, title, folder) is { } path)
         {
             field.Text = path;
         }

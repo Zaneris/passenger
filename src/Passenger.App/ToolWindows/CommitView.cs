@@ -269,7 +269,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             ListMenus.Item(ActionTitles.ResolveConflicts, () => ResolveRequested?.Invoke(this, EventArgs.Empty)),
             ListMenus.Source(() => OpenRequested?.Invoke(this, chosen.Change.Path)),
             new Separator(),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Change.Path))),
+            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Change.Path))),
         ] :
         [
             ListMenus.Open(ActionTitles.ShowDiff, () => DiffRequested?.Invoke(this, chosen.Change.Path)),
@@ -281,7 +281,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             ListMenus.Item(ToolWindowWords.DeleteFile, () => DeleteRequested?.Invoke(this, chosen.Change.Path), Deleted(chosen.Change)),
             ListMenus.Item(ActionTitles.AddToGitIgnore, () => IgnoreRequested?.Invoke(this, chosen.Change.Path), chosen.Change.Kind is ChangeKind.Unversioned ? null : Refusals.Tracked),
             new Separator(),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Change.Path))),
+            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Change.Path))),
         ]);
         list.SelectionChanged += (_, _) =>
         {

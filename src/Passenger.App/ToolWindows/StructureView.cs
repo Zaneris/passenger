@@ -60,7 +60,7 @@ public sealed class StructureView : DockPanel
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen)),
             ListMenus.Item(ActionTitles.FindUsages, () => UsagesRequested?.Invoke(this, chosen)),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Name))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Name))),
         ]);
         HairlineDivider split = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1, IsVisible = false };
         details = new ContentControl { IsVisible = false, [Grid.RowProperty] = 2 };

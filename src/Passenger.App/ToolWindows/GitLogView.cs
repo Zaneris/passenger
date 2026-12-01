@@ -87,7 +87,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 ListMenus.Item(ToolWindowWords.CompareWithLocal, () => CompareRequested?.Invoke(this, (Scope!.Path, commit, change))),
                 new Separator(),
             } : [],
-            ListMenus.Item(ToolWindowWords.CopyRevisionNumber, () => IdeErrors.Observe(ListMenus.CopyAsync(this, commit.Hash))),
+            ListMenus.Item(ToolWindowWords.CopyRevisionNumber, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, commit.Hash))),
             new Separator(),
             ListMenus.Item(ToolWindowWords.CheckoutRevision, () => CheckoutRequested?.Invoke(this, commit)),
             ListMenus.Item(ActionTitles.NewBranch, () => NewBranchRequested?.Invoke(this, commit)),

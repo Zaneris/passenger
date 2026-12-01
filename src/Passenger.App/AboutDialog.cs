@@ -89,10 +89,7 @@ public sealed class AboutDialog : IdeWindow
 
     private async Task CopyAndCloseAsync()
     {
-        if (Clipboard is { } clipboard)
-        {
-            await clipboard.SetTextAsync(Text);
-        }
+        await ClipboardText.CopyAsync(this, Text);
         Close();
     }
 

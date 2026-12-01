@@ -6,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Passenger.App.Workspace;
 using Passenger.Editor;
@@ -182,8 +181,8 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         ToolWindows.ListMenus.Attach(results, () => results.SelectedItem is not SearchLine chosen ? [] :
         [
             ToolWindows.ListMenus.Open(NavigationWords.GoTo, Choose),
-            ToolWindows.ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ToolWindows.ListMenus.CopyAsync(this, chosen.Path))),
-            ToolWindows.ListMenus.Item(NavigationWords.CopyLine, () => IdeErrors.Observe(ToolWindows.ListMenus.CopyAsync(this, chosen.LineText.Trim()))),
+            ToolWindows.ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
+            ToolWindows.ListMenus.Item(NavigationWords.CopyLine, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.LineText.Trim()))),
         ]);
         preview = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, Height = PreviewHeight, Focusable = false, Ligatures = ligatures };
         // Clear of the frame's rounded foot, which the editor's square corners would cover.
@@ -470,16 +469,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 
     private async Task BrowseAsync()
     {
-        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
-        {
-            return;
-        }
-        IReadOnlyList<IStorageFolder> picked = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = NavigationWords.Directory.Shown,
-            SuggestedStartLocation = System.IO.Directory.Exists(Directory) ? await storage.TryGetFolderFromPathAsync(Directory!) : null,
-        });
-        if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
+        if (await Pickers.FolderAsync(this, NavigationWords.Directory, Directory) is { } path)
         {
             Directory = path;
         }

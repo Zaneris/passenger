@@ -56,7 +56,7 @@ internal sealed class MemoryByteGrid : ScrollViewer
             menu.ItemsSource = new Control[]
             {
                 ListMenus.Keyed(SharedWords.Copy, EditorActions.Copy, Copy),
-                ListMenus.Item(ToolWindowWords.CopyAddress, () => IdeErrors.Observe(ListMenus.CopyAsync(this, MemoryAddresses.Show(address + (ulong)selected)))),
+                ListMenus.Item(ToolWindowWords.CopyAddress, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, MemoryAddresses.Show(address + (ulong)selected)))),
             };
         };
         ContextMenu = menu;
@@ -174,7 +174,7 @@ internal sealed class MemoryByteGrid : ScrollViewer
     }
 
     /// <summary>The bytes the data inspector reads, from the one chosen, in hexadecimal.</summary>
-    private void Copy() => IdeErrors.Observe(ListMenus.CopyAsync(this,
+    private void Copy() => IdeErrors.Observe(ClipboardText.CopyAsync(this,
         string.Join(' ', bytes.Skip(selected).Take(width).Select(value => value.ToString("X2", CultureInfo.InvariantCulture)))));
 
     private void Choose(int index)

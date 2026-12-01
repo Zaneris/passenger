@@ -368,11 +368,7 @@ public sealed class AspireInteractionDialog : IdeWindow
             return null;
         }
         string[] parts = filter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return [new FilePickerFileType("AppHost files")
-        {
-            Patterns = parts.Where(part => part.StartsWith('.')).Select(part => "*" + part).ToArray(),
-            MimeTypes = parts.Where(part => part.Contains('/')).ToArray(),
-        }];
+        return [Pickers.Type(AspireWords.AppHostFiles, parts.Where(part => part.StartsWith('.')).Select(part => "*" + part), parts.Where(part => part.Contains('/')))];
     }
 
     private void Changed(InteractionInput input, string value)

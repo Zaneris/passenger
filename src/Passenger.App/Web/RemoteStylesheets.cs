@@ -32,25 +32,13 @@ public sealed class RemoteStylesheets(Func<bool> download)
     /// <summary>Until when each download that was not what its link's integrity says is left, by its address and that integrity.</summary>
     private readonly ConcurrentDictionary<(string Address, string? Integrity), Deadline> refused = new();
 
-    /// <summary>The copies' folder as last made of the state's root, swapped whole as any thread may read it.</summary>
-    private static (string Root, string Folder)? known;
+    private static readonly State.CacheFolder Copies = new("stylesheets");
 
     /// <summary>A stylesheet's copy and its text, or why there is none.</summary>
     public sealed record Fetched(string? Path, string? Text, Words? Why);
 
     /// <summary>The folder the copies are kept in, as the file system names it.</summary>
-    public static string Folder
-    {
-        get
-        {
-            string root = State.StateStore.DefaultRoot;
-            if (known is not { } kept || kept.Root != root)
-            {
-                known = kept = (root, PathNames.Canonical(Path.Combine(root, "cache", "stylesheets")));
-            }
-            return kept.Folder;
-        }
-    }
+    public static string Folder => Copies.Folder;
 
     /// <summary>Whether a file is a stylesheet's copy, which the editor shows read-only.</summary>
     public static bool IsCopy(string path) => PathNames.IsUnder(path, Folder);

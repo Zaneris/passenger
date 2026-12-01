@@ -66,7 +66,7 @@ public partial class MainWindow
 
     private async Task PlayCueAsync(SoundCue cue)
     {
-        string file = await BackgroundWork.Run(() => SoundCues.FileOf(cue, Path.Combine(StateFolder, "cache", "sound-cues")));
+        string file = await BackgroundWork.Run(() => SoundCues.FileOf(cue, State.StateStore.CacheIn(StateFolder, "sound-cues")));
         if (await PlaySoundAsync(file, sayWhyNot: !cueRefusalSaid) is not null)
         {
             cueRefusalSaid = true;

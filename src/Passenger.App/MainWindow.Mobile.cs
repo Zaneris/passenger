@@ -457,7 +457,7 @@ public partial class MainWindow
             }
             Stage(MobileWords.InstallingWorkloads(ids.Count, named));
             string temporary = Path.GetTempPath();
-            string cache = Path.Combine(StateFolder, "cache");
+            string cache = State.StateStore.CacheIn(StateFolder);
             string? downloads = OperatingSystem.IsLinux() ? await BackgroundWork.Run(() => MadeDownloads(temporary, cache)) : null;
             int code;
             IReadOnlyList<string> said;

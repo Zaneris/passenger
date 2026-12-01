@@ -390,7 +390,7 @@ public sealed class HtmlPreview : DockPanel
     /// <summary>The web view keeps nothing a page leaves (cookies, storage), its folders the state's cache, never the app's.</summary>
     private static void Private(WebViewEnvironmentRequestedEventArgs e)
     {
-        string folder = Path.Combine(Passenger.App.State.StateStore.DefaultRoot, "cache", "webview");
+        string folder = Passenger.App.State.StateStore.Cache("webview");
         Containers.OwnFiles.Folder(folder);
         switch (e)
         {

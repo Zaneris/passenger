@@ -42,7 +42,7 @@ internal sealed class MemoryDataInspector : DockPanel
         };
         interpretations.SelectionChanged += (_, _) => WidthSelected?.Invoke(this, (interpretations.SelectedItem as Meaning)?.Size ?? 1);
         ListMenus.Attach(interpretations, () => interpretations.SelectedItem is not Meaning chosen ? [] :
-            [ListMenus.Item(Debugging.DebuggingWords.CopyValue, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Value.Shown)), chosen.Size > bytes.Length ? chosen.Value : null)]);
+            [ListMenus.Item(Debugging.DebuggingWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Value.Shown)), chosen.Size > bytes.Length ? chosen.Value : null)]);
     }
 
     public event EventHandler<int>? WidthSelected;

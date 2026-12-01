@@ -34,12 +34,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             preview.SayUnbuilt(inputs);
             return null;
         }
-        if (!File.Exists(Previewer))
-        {
-            preview.Say(XamlWords.PreviewerMissing(Words.Verbatim("WPF"), Words.Verbatim("wpfpreview")));
-            return null;
-        }
-        if (await CopyAsync(said => preview.Say(said), built) is not { } copied)
+        if (await ShadowedAsync(preview, built, Previewer, "WPF", "wpfpreview") is not { } copied)
         {
             return null;
         }
@@ -89,7 +84,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             arguments.AddRange(["--depsfile", dependencies]);
         }
         // A class library's build leaves its packages where restore put them, which its dependencies name as a cache does.
-        foreach (string cache in inputs.PackageFolders.Values.Select(f => Path.GetDirectoryName(Path.GetDirectoryName(f))).OfType<string>().Distinct(StringComparer.Ordinal))
+        foreach (string cache in PackageCaches(inputs))
         {
             arguments.AddRange(["--additionalprobingpath", cache]);
         }
