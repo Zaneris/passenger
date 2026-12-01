@@ -106,7 +106,7 @@ public sealed partial class BuildRunController
         }
         if (parts.Work.Begin(AppActions.Publish, BuildWords.ReadingExport(request.Preset)) is not { } work)
         {
-            return Refused(ActionWork.Busy(parts.Work.Of(AppActions.Publish)!));
+            return Refused(parts.Work.Busy(AppActions.Publish));
         }
         using (work)
         using (cancel.Register(work.Cancel))

@@ -64,7 +64,7 @@ public partial class MainWindow
         using Working? work = actions!.Work.Begin(AppActions.ShowDependencyMap, WindowWords.WaitingToLoadSolution);
         if (work is null)
         {
-            return Said(ActionWork.Busy(actions.Work.Of(AppActions.ShowDependencyMap)!));
+            return Said(actions.Work.Busy(AppActions.ShowDependencyMap));
         }
         ShowToolWindow(ToolWindowIds.DependencyMap);
         try

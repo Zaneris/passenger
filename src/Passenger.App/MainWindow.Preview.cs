@@ -218,7 +218,7 @@ public partial class MainWindow
         {
             if (work.Begin(A.BuildForPreview, WindowWords.BuildingForNoPlatform(owning.Name)) is not { } plainWork)
             {
-                Say(ActionWork.Busy(work.Of(A.BuildForPreview)!));
+                Say(work.Busy(A.BuildForPreview));
                 return;
             }
             using (plainWork)
@@ -234,7 +234,7 @@ public partial class MainWindow
         if (work.Begin(A.BuildForPreview, framework is null ? WindowWords.BuildingForPreview(project.Name) : WindowWords.BuildingForFramework(project.Name, framework))
             is not { } working)
         {
-            Say(ActionWork.Busy(work.Of(A.BuildForPreview)!));
+            Say(work.Busy(A.BuildForPreview));
             return;
         }
         using (working)

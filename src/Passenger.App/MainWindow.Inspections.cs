@@ -33,7 +33,7 @@ public partial class MainWindow
         {
             if (reading is null)
             {
-                status.Text = ActionWork.Busy(actions.Work.Of(AppActions.RunInspectionByName)!);
+                status.Text = actions.Work.Busy(AppActions.RunInspectionByName);
                 return null;
             }
             try
@@ -85,7 +85,7 @@ public partial class MainWindow
         using Working? running = actions!.Work.Begin(AppActions.RunInspectionByName, CSharp.AssistWords.RunningRuleOver(rule.Id));
         if (running is null)
         {
-            status.Text = ActionWork.Busy(actions.Work.Of(AppActions.RunInspectionByName)!);
+            status.Text = actions.Work.Busy(AppActions.RunInspectionByName);
             return;
         }
         if (session.CSharp?.Session is not { } server)

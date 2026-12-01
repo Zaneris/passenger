@@ -237,7 +237,7 @@ public partial class MainWindow
         }
         if (work.Begin(AppActions.MakeMobileEdits, MobileWords.MakingMobileEdits) is not { } making)
         {
-            return (false, ActionWork.Busy(work.Of(AppActions.MakeMobileEdits)!));
+            return (false, work.Busy(AppActions.MakeMobileEdits));
         }
         using (making)
         {
@@ -315,7 +315,7 @@ public partial class MainWindow
         }
         if (work.Begin(AppActions.KeepAssembliesWhole, MobileWords.KeepingWhole(model.Name)) is not { } keeping)
         {
-            return (false, ActionWork.Busy(work.Of(AppActions.KeepAssembliesWhole)!));
+            return (false, work.Busy(AppActions.KeepAssembliesWhole));
         }
         using (keeping)
         {
@@ -410,7 +410,7 @@ public partial class MainWindow
         Words named = Plural.Listed(Words.Names(ids));
         if (work.Begin(AppActions.InstallWorkloads, asks ? MobileWords.AskingToInstallWorkloads : MobileWords.InstallingWorkloads(ids.Count, named)) is not { } installing)
         {
-            return (false, ActionWork.Busy(work.Of(AppActions.InstallWorkloads)!), null);
+            return (false, work.Busy(AppActions.InstallWorkloads), null);
         }
         using (installing)
         {

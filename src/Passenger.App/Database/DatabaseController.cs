@@ -397,7 +397,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         UiThread.Check();
         if (work.Begin(AppActions.DatabaseExport, DatabaseWords.Exporting(source.Title)) is not { } started)
         {
-            return ActionWork.Busy(work.Of(AppActions.DatabaseExport)!);
+            return work.Busy(AppActions.DatabaseExport);
         }
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
@@ -463,7 +463,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say)
         string file = Path.GetFileName(choice.File.Path);
         if (work.Begin(AppActions.DatabaseImport, DatabaseWords.Importing(file, choice.Table.ToString())) is not { } started)
         {
-            return ActionWork.Busy(work.Of(AppActions.DatabaseImport)!);
+            return work.Busy(AppActions.DatabaseImport);
         }
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);

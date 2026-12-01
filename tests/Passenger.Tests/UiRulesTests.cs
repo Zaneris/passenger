@@ -4433,6 +4433,17 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "    private static string Cut(string name) => name.Length > 40 ? name[..39] + \"…\" : name;");
     }
 
+    /// <summary>What a second ask for an action under way is told comes from ActionWork.Busy(id), so every refusal names the
+    /// work's stage one way: the work found and told by hand fails here, naming its line.</summary>
+    [Fact]
+    public void Every_busy_action_is_told_by_ActionWork_Busy()
+    {
+        Regex byHand = new(@"ActionWork\.Busy\([^()]*\.Of\(");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/ActionWork.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} busy actions are told by hand: tell each with the work's Busy(id):\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]

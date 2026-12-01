@@ -47,7 +47,7 @@ public sealed partial class BuildRunController
         string action = debug ? AppActions.Debug : AppActions.RunProgram;
         if (parts.Work.Begin(action, LaunchWords.WorkingOut(doing, chosen.Name)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(action)!));
+            return Said(parts.Work.Busy(action));
         }
         using (work)
         using (cancellation.Register(work.Cancel))
@@ -490,7 +490,7 @@ public sealed partial class BuildRunController
         UiThread.Check();
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.Restarting(part.Name)) is not { } work)
         {
-            part.Console.Say(ActionWork.Busy(parts.Work.Of(AppActions.RunProgram)!), error: true);
+            part.Console.Say(parts.Work.Busy(AppActions.RunProgram), error: true);
             return false;
         }
         using (work)
@@ -714,7 +714,7 @@ public sealed partial class BuildRunController
     {
         if (parts.Work.Begin(AppActions.Debug, LaunchWords.Restarting(name)) is not { } work)
         {
-            return ActionWork.Busy(parts.Work.Of(AppActions.Debug)!);
+            return parts.Work.Busy(AppActions.Debug);
         }
         using (work)
         using (BackgroundWork.Scope())

@@ -234,7 +234,7 @@ public sealed class ProfilerCommands
         Words name = (configuration ?? profiled.Configurations.Chosen)?.Name is { } chosenName ? Words.Verbatim(chosenName) : ProfilingWords.TheProgram;
         if (parts.Actions.Work.Begin(AppActions.Profile, ProfilingWords.WorkingOut(name)) is not { } work)
         {
-            return ActionWork.Busy(parts.Actions.Work.Of(AppActions.Profile)!);
+            return parts.Actions.Work.Busy(AppActions.Profile);
         }
         launching = profiled;
         try
@@ -763,7 +763,7 @@ public sealed class ProfilerCommands
         parts.Dock.Show(ToolWindowIds.Profiler);
         if (parts.Actions.Work.Begin(AppActions.AttachProfiler, ProfilingWords.Attaching(target.Name)) is not { } work)
         {
-            return ActionWork.Busy(parts.Actions.Work.Of(AppActions.AttachProfiler)!);
+            return parts.Actions.Work.Busy(AppActions.AttachProfiler);
         }
         using (work)
         {
@@ -1163,7 +1163,7 @@ public sealed class ProfilerCommands
         string name = profilingName;
         if (parts.Actions.Work.Begin(AppActions.MemorySnapshot, ProfilingWords.TakingMemorySnapshot(name)) is not { } work)
         {
-            Words busy = ActionWork.Busy(parts.Actions.Work.Of(AppActions.MemorySnapshot)!);
+            Words busy = parts.Actions.Work.Busy(AppActions.MemorySnapshot);
             parts.Say(busy);
             return (null, busy.English);
         }

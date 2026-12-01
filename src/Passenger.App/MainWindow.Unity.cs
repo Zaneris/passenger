@@ -63,7 +63,7 @@ public partial class MainWindow
         }
         if (session.Workspace?.Unity is not { } project || BeginWork(id, UnityWording.FindingEditor(Path.GetFileName(project))) is not { } working)
         {
-            return ActionWork.Busy(work.Of(id)!);
+            return work.Busy(id);
         }
         using Working held = working;
         return await ToUnityEditorAsync(held, project, UnityMessageType.Play, debug);

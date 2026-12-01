@@ -97,6 +97,10 @@ public sealed class ActionWork
     /// <summary>What a second ask for an action under way is told.</summary>
     public static Words Busy(Working work) => Refusals.AlreadyUnderWay(work.Stage);
 
+    /// <summary>What a second ask for the action <paramref name="id"/> is told, its work under way as <see cref="Begin"/>
+    /// refused one.</summary>
+    public Words Busy(string id) => Busy(Of(id)!);
+
     /// <summary>Ends every start that Stop can end: each sees its <see cref="Working.Stopping"/> and ends itself.</summary>
     public void Stop()
     {

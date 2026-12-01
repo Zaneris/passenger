@@ -51,7 +51,7 @@ public sealed partial class BuildRunController
         string action = how == RunStart.Debug ? AppActions.Debug : AppActions.RunProgram;
         if (parts.Work.Begin(action, LaunchWords.WorkingOut(how == RunStart.Debug ? "debug" : "run", configuration.Name)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(action)!));
+            return Said(parts.Work.Busy(action));
         }
         using (work)
         {
@@ -598,7 +598,7 @@ public sealed partial class BuildRunController
     {
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.BuildingAgain(run.Plan.Name)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(AppActions.RunProgram)!));
+            return Said(parts.Work.Busy(AppActions.RunProgram));
         }
         using (work)
         {
@@ -650,7 +650,7 @@ public sealed partial class BuildRunController
         }
         if (parts.Work.Begin(AppActions.ContainerRestart, LaunchWords.Restarting(run.Plan.ProjectName)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(AppActions.ContainerRestart)!));
+            return Said(parts.Work.Busy(AppActions.ContainerRestart));
         }
         using (work)
         {

@@ -20,7 +20,7 @@ public partial class MainWindow
         string name = Path.GetFileNameWithoutExtension(project);
         if (work.Begin(AppActions.GenerateOpenApiRequests, WindowWords.ReadingOpenApi(name)) is not { } working)
         {
-            return Said(ActionWork.Busy(work.Of(AppActions.GenerateOpenApiRequests)!));
+            return Said(work.Busy(AppActions.GenerateOpenApiRequests));
         }
         using (working)
         using (BackgroundWork.Scope())

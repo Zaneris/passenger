@@ -41,7 +41,7 @@ public partial class MainWindow
         UiThread.Check();
         if (this.work.Begin(AppActions.GodotSolution, GodotWording.ReadingSolutions, stoppable: false) is not { } work)
         {
-            status.Text = ActionWork.Busy(this.work.Of(AppActions.GodotSolution)!);
+            status.Text = this.work.Busy(AppActions.GodotSolution);
             return;
         }
         using (work)
@@ -181,7 +181,7 @@ public partial class MainWindow
         }
         if (this.work.Begin(AppActions.InstallGodotTemplates, GodotWording.ReadingArchive(Path.GetFileName(archive))) is not { } work)
         {
-            status.Text = ActionWork.Busy(this.work.Of(AppActions.InstallGodotTemplates)!);
+            status.Text = this.work.Busy(AppActions.InstallGodotTemplates);
             return false;
         }
         using (work)

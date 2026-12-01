@@ -65,7 +65,7 @@ public partial class MainWindow
     {
         if (work.Begin(id, stage, stoppable) is not { } working)
         {
-            status.Text = ActionWork.Busy(work.Of(id)!);
+            status.Text = work.Busy(id);
             return;
         }
         using (working)
@@ -84,7 +84,7 @@ public partial class MainWindow
         {
             return begun;
         }
-        status.Text = ActionWork.Busy(work.Of(id)!);
+        status.Text = work.Busy(id);
         return null;
     }
 

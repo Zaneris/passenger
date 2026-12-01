@@ -831,7 +831,7 @@ public sealed class ContainersView : DockPanel
         }
         if (parts.Work.Begin(id, ContainerCommands.Stage(action, row)) is not { } working)
         {
-            return ActionWork.Busy(parts.Work.Of(id)!);
+            return parts.Work.Busy(id);
         }
         using (working)
         {

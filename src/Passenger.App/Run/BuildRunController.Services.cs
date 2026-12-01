@@ -583,7 +583,7 @@ public sealed partial class BuildRunController
         }
         if (parts.Work.Begin(action, LaunchWords.ServiceActing(acting, name)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(action)!));
+            return Said(parts.Work.Busy(action));
         }
         using (work)
         {

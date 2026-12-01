@@ -57,7 +57,7 @@ public sealed partial class BuildRunController
         }
         if (parts.Work.Begin(AppActions.Publish, BuildWords.ReadingPublish(request.Shown)) is not { } work)
         {
-            return Refused(ActionWork.Busy(parts.Work.Of(AppActions.Publish)!));
+            return Refused(parts.Work.Busy(AppActions.Publish));
         }
         (PublishRequest? resolved, Words? unread) = (null, null);
         using (BackgroundWork.Scope())
@@ -144,7 +144,7 @@ public sealed partial class BuildRunController
         Words begun = request.Deploys ? BuildWords.RunningStep(request.Step, request.Name) : BuildWords.PublishingThrough(request.Name);
         if (parts.Work.Begin(AppActions.Publish, begun) is not { } work)
         {
-            return Said(new BuildOutcome(BuildStatus.Refused, ActionWork.Busy(parts.Work.Of(AppActions.Publish)!)));
+            return Said(new BuildOutcome(BuildStatus.Refused, parts.Work.Busy(AppActions.Publish)));
         }
         if (request.Needs != Aspire.DeployNeeds.None)
         {

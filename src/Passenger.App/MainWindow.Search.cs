@@ -420,7 +420,7 @@ public partial class MainWindow
     {
         if (work.Begin(AppActions.ReplaceInFiles, WindowWords.FindingEveryMatch) is not { } finding)
         {
-            return (null, ActionWork.Busy(work.Of(AppActions.ReplaceInFiles)!));
+            return (null, work.Busy(AppActions.ReplaceInFiles));
         }
         using (finding)
         {

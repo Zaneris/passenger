@@ -1347,7 +1347,7 @@ public sealed partial class BuildRunController
         // Begun before what runs of it ends, so an agent's Run hears this start through to its hand-over.
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.WorkingOut("run", chosen.Name)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(AppActions.RunProgram)!));
+            return Said(parts.Work.Busy(AppActions.RunProgram));
         }
         using (work)
         {
@@ -1854,7 +1854,7 @@ public sealed partial class BuildRunController
         }
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.WorkingOutCopy("run", chosen.Name)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(AppActions.RunProgram)!));
+            return Said(parts.Work.Busy(AppActions.RunProgram));
         }
         using (work)
         using (cancellation.Register(work.Cancel))
@@ -2450,7 +2450,7 @@ public sealed partial class BuildRunController
         string action = mode switch { RunStart.Debug => AppActions.Debug, RunStart.Profile => AppActions.Profile, _ => AppActions.RunProgram };
         if (parts.Work.Begin(action, LaunchWords.Starting(chosen.Name)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(action)!));
+            return Said(parts.Work.Busy(action));
         }
         using (work)
         using (BackgroundWork.Scope())
@@ -2619,7 +2619,7 @@ public sealed partial class BuildRunController
     {
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.LookingAtChanges(chosen.Name)) is not { } work)
         {
-            return Said(ActionWork.Busy(parts.Work.Of(AppActions.RunProgram)!));
+            return Said(parts.Work.Busy(AppActions.RunProgram));
         }
         using (work)
         using (BackgroundWork.Scope())
@@ -2723,7 +2723,7 @@ public sealed partial class BuildRunController
     {
         if (parts.Work.Begin(AppActions.Debug, LaunchWords.Restarting(tab.Name)) is not { } work)
         {
-            return ActionWork.Busy(parts.Work.Of(AppActions.Debug)!);
+            return parts.Work.Busy(AppActions.Debug);
         }
         using (work)
         using (BackgroundWork.Scope())
@@ -2771,7 +2771,7 @@ public sealed partial class BuildRunController
         }
         if (parts.Work.Begin(AppActions.Debug, LaunchWords.WorkingOut("debug", chosen.Name)) is not { } work)
         {
-            return ActionWork.Busy(parts.Work.Of(AppActions.Debug)!);
+            return parts.Work.Busy(AppActions.Debug);
         }
         using (work)
         {
@@ -2872,7 +2872,7 @@ public sealed partial class BuildRunController
         }
         if (parts.Work.Begin(AppActions.Debug, LaunchWords.WorkingOutCopy("debug", chosen.Name)) is not { } work)
         {
-            return ActionWork.Busy(parts.Work.Of(AppActions.Debug)!);
+            return parts.Work.Busy(AppActions.Debug);
         }
         using (work)
         using (cancellation.Register(work.Cancel))

@@ -274,7 +274,7 @@ public sealed class EndpointsView : DockPanel
         UiThread.Check();
         if (parts.Work.Begin(AppActions.TestEndpoint, EndpointWords.Testing(draft.Method, request.Title)) is not { } testing)
         {
-            parts.Say(ActionWork.Busy(parts.Work.Of(AppActions.TestEndpoint)!));
+            parts.Say(parts.Work.Busy(AppActions.TestEndpoint));
             return EndpointSent.Withheld;
         }
         using Working held = testing;

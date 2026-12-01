@@ -734,7 +734,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         if (parts.Work.Begin(action, MigrationsWords.Going(stage)) is not { } work)
         {
-            return Said(new EfDone(false, ActionWork.Busy(parts.Work.Of(action)!)));
+            return Said(new EfDone(false, parts.Work.Busy(action)));
         }
         running = work;
         commandStage = stage;
@@ -939,7 +939,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         if (parts.Work.Begin(action, MigrationsWords.FindingDatabase(context)) is not { } work)
         {
-            return (null, Said(new EfDone(false, ActionWork.Busy(parts.Work.Of(action)!))).Said);
+            return (null, Said(new EfDone(false, parts.Work.Busy(action))).Said);
         }
         using (work)
         {
@@ -1123,7 +1123,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         if (parts.Work.Begin(AppActions.MigrationsFix, MigrationsWords.Going(fix.Title)) is not { } work)
         {
-            return Said(new EfDone(false, ActionWork.Busy(parts.Work.Of(AppActions.MigrationsFix)!))).Said;
+            return Said(new EfDone(false, parts.Work.Busy(AppActions.MigrationsFix))).Said;
         }
         running = work;
         try

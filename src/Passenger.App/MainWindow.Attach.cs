@@ -109,7 +109,7 @@ public partial class MainWindow
         }
         if (work.Begin(AppActions.AttachToProcess, DebuggingWords.Attaching(process.Program)) is not { } attaching)
         {
-            return ActionWork.Busy(work.Of(AppActions.AttachToProcess)!);
+            return work.Busy(AppActions.AttachToProcess);
         }
         using Working held = attaching;
         using IDisposable background = BackgroundWork.Scope();
