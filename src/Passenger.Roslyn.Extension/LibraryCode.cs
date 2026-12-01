@@ -51,6 +51,13 @@ internal static class LibraryCode
     /// <summary>The server's options, from the same composition.</summary>
     public static IGlobalOptionService? Options(Solution solution) =>
         solution.Services.ExportProvider.GetExports<IGlobalOptionService>().FirstOrDefault()?.Value;
+
+    /// <summary>A file of a library's code the server wrote, by the server's URI of it, as its workspace holds it; null for any
+    /// other file.</summary>
+    public static async Task<Document?> DocumentAsync(Solution solution, string uri, CancellationToken cancel) =>
+        Writer(solution)?.TryGetWorkspace() is { } written && System.Uri.TryCreate(uri, UriKind.Absolute, out _)
+        && (await written.CurrentSolution.GetTextDocumentsAsync(new DocumentUri(uri), cancel).ConfigureAwait(false)).FirstOrDefault() is Document document
+            ? document : null;
 }
 
 /// <summary>The symbol at a caret in a library's code the server wrote, as the solution's project the code was written for
@@ -60,8 +67,7 @@ public sealed class LibrarySymbolAt : IExtensionWorkspaceMessageHandler<LibraryC
 {
     public async Task<SymbolsFound> ExecuteAsync(LibraryCaret message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
-        if (LibraryCode.Writer(context.Solution)?.TryGetWorkspace() is not { } written || !System.Uri.TryCreate(message.Uri, UriKind.Absolute, out _)
-            || (await written.CurrentSolution.GetTextDocumentsAsync(new DocumentUri(message.Uri), cancellationToken).ConfigureAwait(false)).FirstOrDefault() is not Document document
+        if (await LibraryCode.DocumentAsync(context.Solution, message.Uri, cancellationToken).ConfigureAwait(false) is not { } document
             || await SymbolNames.AtAsync(document, message.At, cancellationToken).ConfigureAwait(false) is not { } symbol
             || document.Project.Solution.Services.GetService<ISymbolMappingService>() is not { } mapping
             || await mapping.MapSymbolAsync(document, symbol, cancellationToken).ConfigureAwait(false) is not { } mapped)
@@ -69,6 +75,23 @@ public sealed class LibrarySymbolAt : IExtensionWorkspaceMessageHandler<LibraryC
             return new SymbolsFound([], 0);
         }
         return new SymbolsFound([SymbolNames.Named(mapped.Solution, mapped.Symbol)], 0);
+    }
+}
+
+/// <summary>Where the symbol at a caret in a library's code the server wrote is declared in that same file: none where the
+/// file declares it nowhere, is no such code, or the place is no symbol.</summary>
+public sealed class LibraryDeclaredHere : IExtensionWorkspaceMessageHandler<LibraryCaret, LibraryDeclared>
+{
+    public async Task<LibraryDeclared> ExecuteAsync(LibraryCaret message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        if (await LibraryCode.DocumentAsync(context.Solution, message.Uri, cancellationToken).ConfigureAwait(false) is not { } document
+            || await SymbolNames.AtAsync(document, message.At, cancellationToken).ConfigureAwait(false) is not { } symbol
+            || await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is not { } tree)
+        {
+            return new LibraryDeclared([]);
+        }
+        return new LibraryDeclared([.. symbol.Locations.Where(l => l.SourceTree == tree).Select(l => l.GetLineSpan().Span)
+            .Select(span => new UriSpan(message.Uri, new Place(span.Start.Line, span.Start.Character), new Place(span.End.Line, span.End.Character)))]);
     }
 }
 

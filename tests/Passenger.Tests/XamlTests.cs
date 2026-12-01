@@ -1080,26 +1080,30 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             $"Go to Declaration from XAML at a library type opened {library.Path}, not the language server's code of it, which it reads on from");
         Assert.True(library.IsReadOnly, "the library's code opened editable");
         Assert.Contains("class |Button", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
-        // From its code, the field Avalonia makes for the button the window names, and the button.
+        // From its code, the field Avalonia makes for the button the window names, the button, and its declaration here.
         IReadOnlyList<string> buttonUses = FoundUsages(window);
-        Assert.True(buttonUses.Any(u => u.Contains("Button Go", StringComparison.Ordinal)) && buttonUses.Any(u => u.StartsWith("MainWindow.axaml:12 <Button Name=\"Go\"", StringComparison.Ordinal)),
-            $"Find Usages of the decompiled Button lists {string.Join(" | ", buttonUses)}");
+        Assert.True(buttonUses.Any(u => u.Contains("Button Go", StringComparison.Ordinal)) && buttonUses.Any(u => u.StartsWith("MainWindow.axaml:12 <Button Name=\"Go\"", StringComparison.Ordinal))
+            && DeclaredIn(window) == library.Path, $"Find Usages of the decompiled Button lists {string.Join(" | ", buttonUses)}, declared in {DeclaredIn(window)}, not {library.Path}");
         window.EditorArea.Activate(library);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Button : Content");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "ContentControl.cs", "Go to Declaration from the decompiled Button to the type it derives from, in its own file");
-        // From the XAML, the same; from C#, a library type's tag.
+        // From the XAML, the same; from C#, a library type's tag and its declaration where Go to Declaration goes.
         window.OpenFile(app.PathOf("MainWindow.axaml"));
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "<Butt");
         buttonUses = FoundUsages(window);
-        Assert.True(buttonUses.Any(u => u.StartsWith("MainWindow.axaml:12 <Button Name=\"Go\"", StringComparison.Ordinal)),
-            $"Find Usages of the library's Button from XAML lists {string.Join(" | ", buttonUses)}");
+        Assert.True(buttonUses.Any(u => u.StartsWith("MainWindow.axaml:12 <Button Name=\"Go\"", StringComparison.Ordinal)) && DeclaredIn(window) == library.Path,
+            $"Find Usages of the library's Button from XAML lists {string.Join(" | ", buttonUses)}, declared in {DeclaredIn(window)}, not {library.Path}");
         window.OpenFile(app.PathOf("MainWindow.axaml.cs"));
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, " : Win");
         IReadOnlyList<string> windowUses = FoundUsages(window);
-        Assert.True(windowUses.Any(u => u.StartsWith("MainWindow.axaml:1 <Window ", StringComparison.Ordinal)), $"Find Usages of the library's Window from C# lists {string.Join(" | ", windowUses)}");
+        string? declaring = DeclaredIn(window);
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.EditorArea.Active?.Name == "Window.cs", "Go to Declaration from the code-behind to the library's Window");
+        Assert.True(windowUses.Any(u => u.StartsWith("MainWindow.axaml:1 <Window ", StringComparison.Ordinal)) && declaring == window.EditorArea.Active!.Path,
+            $"Find Usages of the library's Window from C# lists {string.Join(" | ", windowUses)}, declared in {declaring}, not where Go to Declaration goes, {window.EditorArea.Active!.Path}");
 
         window.OpenFile(app.PathOf("MainWindow.axaml"));
         Ui.Settle();
@@ -1443,6 +1447,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "Safe Delete to list the usages");
         return DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
     }
+
+    /// <summary>The one file of a library's code among the usages the Find window lists, which declares their symbol; null
+    /// where there is none, or more.</summary>
+    private static string? DeclaredIn(MainWindow window) =>
+        window.Find.Rows.Where(r => r.Usage is not null && Passenger.Lsp.MetadataAsSource.Holds(r.Usage.Path)).Select(r => r.Usage!.Path).Distinct(StringComparer.Ordinal).ToList()
+            is [{ } only] ? only : null;
 
     /// <summary>The usages Find Usages lists from the caret, each as its file's name, its line and its code.</summary>
     internal static IReadOnlyList<string> FoundUsages(MainWindow window)

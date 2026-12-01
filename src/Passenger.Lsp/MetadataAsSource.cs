@@ -10,4 +10,7 @@ public static class MetadataAsSource
 
     /// <summary>Whether a file (a path as the disk or a URI's local path names it) is such code.</summary>
     public static bool Holds(string path) => path.Contains($"{Path.DirectorySeparatorChar}{Folder}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+
+    /// <summary>Whether a document a server names by its URI is a file of such code.</summary>
+    public static bool HoldsDocument(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) && parsed.IsFile && Holds(parsed.LocalPath);
 }

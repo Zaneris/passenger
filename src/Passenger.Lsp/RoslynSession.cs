@@ -995,12 +995,39 @@ public sealed class LspDocument : IDisposable
         ReferencesAsync(Server, Identifier, PositionOf(offset), cancel);
 
     /// <summary>Every place the symbol at a place of a document is used (<see cref="ReferencesAsync(int, CancellationToken)"/>),
-    /// a partial member's two halves among them, of which the server names only one as its declaration.</summary>
+    /// a partial member's two halves among them, of which the server names only one as its declaration, and a library's
+    /// symbol declared where Go to Declaration goes (<see cref="LibraryDeclaredAsync"/>).</summary>
     internal static async Task<IReadOnlyList<LspLocation>> ReferencesAsync(LanguageServer server, TextDocumentIdentifier document, LspPosition at, CancellationToken cancel)
     {
         IReadOnlyList<LspLocation> served = Shapes.Locations(await Read(server.RequestAsync<JsonElement>(LspMethods.References,
             new ReferenceParams(document, at, new ReferenceContext(true)), cancel)));
+        served = await LibraryDeclaredAsync(server, document, at, served, cancel);
         return [.. served.Concat(await HalvesAsync(server, document, at, cancel)).DistinctBy(place => (place.Uri, place.Range.Start))];
+    }
+
+    /// <summary>A library's symbol's usages with its declaration in the library's code asked from, where that file declares it
+    /// (<see cref="Roslyn.Extension.Handlers.LibraryDeclaredHere"/>), else in the code of it Go to Declaration opens. The
+    /// server names it in code of the library's signatures it writes again for the answer, a copy apart from both; any
+    /// other answer is as given.</summary>
+    private static async Task<IReadOnlyList<LspLocation>> LibraryDeclaredAsync(LanguageServer server, TextDocumentIdentifier document, LspPosition at,
+        IReadOnlyList<LspLocation> served, CancellationToken cancel)
+    {
+        bool Copied(LspLocation place) => MetadataAsSource.HoldsDocument(place.Uri) && !DocumentUris.Same(place.Uri, document.Uri);
+        if (!served.Any(Copied))
+        {
+            return served;
+        }
+        IReadOnlyList<LspLocation> declared = MetadataAsSource.HoldsDocument(document.Uri) && server.ExtensionProblem is null
+            ? [.. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryDeclaredHere,
+                new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places
+                .Select(p => new LspLocation(p.Uri, new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character))))]
+            : [];
+        if (declared.Count == 0)
+        {
+            declared = [.. Shapes.Locations(await Read(server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(document, at), cancel)))
+                .Where(place => MetadataAsSource.HoldsDocument(place.Uri))];
+        }
+        return declared.Count == 0 ? served : [.. served.Where(place => !Copied(place)), .. declared];
     }
 
     /// <summary>Where both halves of the partial member at a place are declared, the half that declares it and the half with
@@ -1106,7 +1133,7 @@ public sealed class LspDocument : IDisposable
     /// documentation id; in a library's code the server wrote, the symbol as the project it was written for knows it
     /// (<see cref="Roslyn.Extension.Handlers.LibrarySymbolAt"/>); none where there is no symbol.</summary>
     public async Task<Roslyn.Extension.NamedSymbol?> SymbolAtAsync(int offset, CancellationToken cancel = default) =>
-        (MetadataAsSource.Holds(new System.Uri(Uri).LocalPath)
+        (MetadataAsSource.HoldsDocument(Uri)
             ? await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.SymbolsFound>(Server, Roslyn.Extension.Handlers.LibrarySymbolAt,
                 new Roslyn.Extension.LibraryCaret(Uri, PlaceOf(offset)), cancel).ConfigureAwait(false)
             : await ExtensionAsync<Roslyn.Extension.SymbolsFound>(Roslyn.Extension.Handlers.SymbolAt, new Roslyn.Extension.Caret(PlaceOf(offset)), cancel).ConfigureAwait(false))

@@ -78,6 +78,10 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.Equal("ready", (await Call(client, McpTools.Workspace)).GetProperty("languageServer").GetString());
     }
 
+    /// <summary>The one file of a library's code among usages, which declares its symbol; null where there is none, or more.</summary>
+    private static string? Declared(IReadOnlyList<(string Path, int Line, int Column, string Text)> used) =>
+        used.Select(u => u.Path).Where(Passenger.Lsp.MetadataAsSource.Holds).Distinct(StringComparer.Ordinal).ToList() is [{ } only] ? only : null;
+
     /// <summary>A class whose one method's pattern nests <paramref name="deep"/> levels: 2 KB of the parser's stack each.</summary>
     private static string Patterns(string name, int deep) => $"public static class {name}\n{{\n    public static bool Is(object x) => x is "
         + string.Concat(Enumerable.Repeat("{ a: ", deep)) + "1" + string.Concat(Enumerable.Repeat(" }", deep)) + ";\n}\n";
@@ -122,18 +126,24 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             $"definition of the type the decompiled {library} derives from answered {next.GetRawText()}, so an agent can't follow a library's code on from it");
         string card = (await Call(client, McpTools.SymbolInfo, derived)).GetString()!;
         Assert.True(card.Contains("class Avalonia.Controls.WindowBase", StringComparison.Ordinal), $"symbol_info of the type the decompiled Window derives from answered: {card}");
-        // A library type's usages, from its code, from C# and from XAML, list its XAML.
+        // A library type's usages list its XAML, declared in the file asked from, else where definition goes.
         Dictionary<string, object?>[] windowAt = [At(File.ReadAllText(library), library, "class Win"), At(File.ReadAllText(Path.Combine(gallery, "MainWindow.axaml.cs")), "MainWindow.axaml.cs", " : Win")];
         foreach (Dictionary<string, object?> asked in windowAt)
         {
             JsonElement windowUses = await Call(client, McpTools.Usages, asked);
             IReadOnlyList<(string Path, int Line, int Column, string Text)> used = Used(windowUses);
             Assert.True(windowUses.GetProperty("symbol").GetString() == "Window (class)" && used.Any(u => u.Path == "MainWindow.axaml.cs" && u.Line == 5)
-                && used.Any(u => u.Path == "MainWindow.axaml" && u.Line == 1),
-                $"usages of the decompiled Window from {asked["path"]} did not list the gallery's MainWindow deriving from it and its XAML's root: {windowUses.GetRawText()}");
+                && used.Any(u => u.Path == "MainWindow.axaml" && u.Line == 1) && Declared(used) == library,
+                $"usages of the decompiled Window from {asked["path"]} did not list the gallery's MainWindow deriving from it, its XAML's root and its declaration in {library}: {windowUses.GetRawText()}");
         }
         JsonElement buttonUses = await Call(client, McpTools.Usages, At(window, "MainWindow.axaml", "<Butt"));
-        Assert.True(Used(buttonUses).Any(u => u.Path == "MainWindow.axaml" && u.Line == 12), $"usages of the library's Button from XAML did not list the button: {buttonUses.GetRawText()}");
+        string button = Declared(Used(buttonUses)) ?? string.Empty;
+        JsonElement goneTo = await Call(client, McpTools.Definition, At(window, "MainWindow.axaml", "<Butt"));
+        Assert.True(Used(buttonUses).Any(u => u.Path == "MainWindow.axaml" && u.Line == 12) && goneTo.EnumerateArray().Any(d => d.GetProperty("path").GetString() == button),
+            $"usages of the library's Button from XAML did not list the button and its declaration where definition goes, {goneTo.GetRawText()}: {buttonUses.GetRawText()}");
+        buttonUses = await Call(client, McpTools.Usages, At(File.ReadAllText(button), button, "class Butt"));
+        Assert.True(Used(buttonUses).Any(u => u.Path == "MainWindow.axaml" && u.Line == 12) && Declared(Used(buttonUses)) == button,
+            $"usages of the decompiled Button from its own code did not list the button its window's XAML names and its declaration in {button}: {buttonUses.GetRawText()}");
 
         string outline = (await Call(client, McpTools.Outline, new() { ["path"] = "MainWindow.axaml" })).GetString()!;
         Assert.True(outline.StartsWith("Gallery.MainWindow: Window x:DataType=\"vm:MainViewModel\" (line 1)\n  StackPanel (line 10)\n", StringComparison.Ordinal)
