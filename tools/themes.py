@@ -490,6 +490,9 @@ def variant(theme, p, dark):
     banner = mix(editor, accent, 0.12)
     text_grounds.append(banner)
     t["Passenger.Banner"] = banner
+    past = mix(editor, hue("purple"), 0.14 if dark else 0.11)
+    text_grounds.append(past)
+    t["Passenger.Banner.Past"] = past
     t["Passenger.DropZone"] = ("opacity", accent, "0.22" if dark else "0.14")
 
     t["Passenger.Divider"] = divider
@@ -504,8 +507,8 @@ def variant(theme, p, dark):
     t["Passenger.TextDisabled"] = mix(panel, text, 0.36)
     t["Passenger.DisabledBorder"] = t["Passenger.Separator"]
     marks = [panel, frame, popup, editor]
-    t["Passenger.Icon"] = legible(mix(text, muted, 0.5), marks, M, dark)
-    link = legible(hue("blue"), marks, T, dark)
+    t["Passenger.Icon"] = legible(mix(text, muted, 0.5), marks + [past], M, dark)
+    link = legible(hue("blue"), marks + [past], T, dark)
     t["Passenger.Link"] = link
     t["Passenger.LinkHover"] = legible(shift(link, 0.06 if dark else -0.06), [panel], T, dark)
     t["Passenger.AccentText"] = accent_text

@@ -62,8 +62,10 @@
                 <GradientStop Offset="0" Color="#3D78F5" />
                 <GradientStop Offset="1" Color="#1FB5A5" />
             </LinearGradientBrush>
-            <!-- An editor's notice above its text (a file not the project's own). -->
+            <!-- An editor's notice above its text (a file not the project's own); a past stop's over its values (step back
+                 debugging's recorded moment), a ground of its own. -->
             <SolidColorBrush x:Key="Passenger.Banner" Color="#18233C" />
+            <SolidColorBrush x:Key="Passenger.Banner.Past" Color="#26263C" />
             <!-- Where a dragged tool window or tab would land. -->
             <SolidColorBrush x:Key="Passenger.DropZone" Color="#2F6BF2" Opacity="0.22" read:None="a wash where a dragged window would land, while it drags" />
 
@@ -77,12 +79,12 @@
 
             <!-- Words and icons: text, quieter text, what cannot be used now (and a disabled control's edge), icons,
                  links, words on the accent, a kind badge's letter on its colour, an error's and a warning's words. -->
-            <SolidColorBrush x:Key="Passenger.Text" Color="#E4E9F2" read:Text="Panel Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Button ButtonHover ButtonPressed Welcome.Tile TextSelection" />
-            <SolidColorBrush x:Key="Passenger.TextMuted" Color="#9AA5BA" read:Text="Panel Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Button Welcome.Tile" />
+            <SolidColorBrush x:Key="Passenger.Text" Color="#E4E9F2" read:Text="Panel Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Banner.Past Button ButtonHover ButtonPressed Welcome.Tile TextSelection" />
+            <SolidColorBrush x:Key="Passenger.TextMuted" Color="#9AA5BA" read:Text="Panel Frame Field Popup List Hover Hover/Frame Selected RowSelected Editor.Background Banner Banner.Past Button Welcome.Tile" />
             <SolidColorBrush x:Key="Passenger.TextDisabled" Color="#576178" read:None="what cannot be used now, which WCAG exempts" />
             <SolidColorBrush x:Key="Passenger.DisabledBorder" Color="#262E3E" read:None="what cannot be used now, which WCAG exempts" />
-            <SolidColorBrush x:Key="Passenger.Icon" Color="#B9C3D7" read:Mark="Panel Frame Popup Editor.Background" />
-            <SolidColorBrush x:Key="Passenger.Link" Color="#80A8FF" read:Text="Panel Frame Popup Editor.Background" />
+            <SolidColorBrush x:Key="Passenger.Icon" Color="#B9C3D7" read:Mark="Panel Frame Popup Editor.Background Banner.Past" />
+            <SolidColorBrush x:Key="Passenger.Link" Color="#80A8FF" read:Text="Panel Frame Popup Editor.Background Banner.Past" />
             <SolidColorBrush x:Key="Passenger.LinkHover" Color="#A6C2FF" read:Text="Panel" />
             <SolidColorBrush x:Key="Passenger.AccentText" Color="#FFFFFF" read:Text="Accent AccentHover AccentPressed Welcome.Badge" />
             <SolidColorBrush x:Key="Passenger.BadgeText" Color="#0F131C" read:Text="TextMuted Editor.Error Editor.Warning Syntax.Keyword Syntax.Class Syntax.Interface Syntax.Struct Syntax.Enum Syntax.TypeParameter Syntax.Method Syntax.Property Syntax.Field Syntax.Constant Syntax.EnumMember Syntax.Event Syntax.Heading" />
@@ -364,6 +366,7 @@
                 <GradientStop Offset="1" Color="#0E9A8C" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="Passenger.Banner" Color="#E8F0FF" />
+            <SolidColorBrush x:Key="Passenger.Banner.Past" Color="#EEE6FB" />
             <SolidColorBrush x:Key="Passenger.DropZone" Color="#2F6BF2" Opacity="0.14" />
 
             <SolidColorBrush x:Key="Passenger.Divider" Color="#D3DAE6" />

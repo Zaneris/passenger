@@ -53,6 +53,18 @@ public sealed class Banner : Border
         return banner;
     }
 
+    /// <summary>A banner over what a past stop shows (a recorded moment), on a ground of its own with the history's mark at
+    /// its start, so it reads as the past and as no other notice.</summary>
+    public static Banner Past()
+    {
+        Banner banner = new(wraps: false);
+        banner.Bind(BackgroundProperty, banner.GetResourceObservable(TokenKeys.Banner_Past));
+        RowIcon mark = new() { DataKey = IconKeys.History };
+        banner.words.Margin = new Thickness(Gaps.Wide + RowIcon.Size + Gaps.Normal, 0, Gaps.Wide, 0);
+        banner.line.Mark = mark;
+        return banner;
+    }
+
     /// <summary>The warning's mark beside words that warn, at their top and a step before them.</summary>
     public static PathIcon WarningMark()
     {
@@ -109,11 +121,13 @@ public sealed class Banner : Border
     /// <summary>The banner's words and its links: on one line, the links at its right, where the words stand whole beside
     /// them; else the words across the whole line, wrapped or ended in an ellipsis, and the links under them from where the
     /// words start, each line of them as many as fit, a step under the words and <c>inset</c> in from the banner's top and
-    /// bottom. The links stand in the order they show beside the words, the first made at the right.</summary>
+    /// bottom. The links stand in the order they show beside the words, the first made at the right; a mark, where there is
+    /// one, before the words' first line, in their margin.</summary>
     private sealed class Line : Panel
     {
         private readonly TextBlock words;
         private readonly double inset;
+        private Control? mark;
 
         // New words may stand whole beside the links where the old did not, which their measure in the room they had never tells.
         static Line() => AffectsParentMeasure<Line>(TextBlock.TextProperty);
@@ -127,11 +141,30 @@ public sealed class Banner : Border
 
         public bool Under { get; private set; }
 
+        /// <summary>The mark before the words, in the margin they leave it.</summary>
+        public Control? Mark
+        {
+            get => mark;
+            set
+            {
+                if (mark is not null)
+                {
+                    Children.Remove(mark);
+                }
+                mark = value;
+                if (value is not null)
+                {
+                    Children.Add(value);
+                }
+            }
+        }
+
         /// <summary>The links shown, as they read from the left.</summary>
-        private IEnumerable<Control> Links() => Children.Where(c => c != words && c.IsVisible).Reverse();
+        private IEnumerable<Control> Links() => Children.Where(c => c != words && c != mark && c.IsVisible).Reverse();
 
         protected override Size MeasureOverride(Size availableSize)
         {
+            mark?.Measure(Size.Infinity);
             double room = availableSize.Width;
             double across = 0;
             double tallest = 0;
@@ -167,11 +200,23 @@ public sealed class Banner : Border
                     link.Arrange(new Rect(right, 0, link.DesiredSize.Width, finalSize.Height));
                 }
                 words.Arrange(new Rect(0, 0, Math.Max(0, right), finalSize.Height));
+                PlaceMark(0, finalSize.Height);
                 return finalSize;
             }
             words.Arrange(new Rect(0, inset, finalSize.Width, words.DesiredSize.Height));
+            PlaceMark(inset, words.DesiredSize.Height);
             Rows(finalSize.Width, place: true);
             return finalSize;
+        }
+
+        /// <summary>The mark in the words' margin, upright in the middle of their line at <paramref name="top"/>.</summary>
+        private void PlaceMark(double top, double height)
+        {
+            if (mark is not null)
+            {
+                Size size = mark.DesiredSize;
+                mark.Arrange(new Rect(Gaps.Wide, top + Math.Max(0, (height - size.Height) / 2), size.Width, size.Height));
+            }
         }
 
         /// <summary>The links' lines under the words in <paramref name="room"/>, each as many as fit from where the words

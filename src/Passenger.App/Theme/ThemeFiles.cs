@@ -358,6 +358,8 @@ public static partial class ThemeFiles
             Work("Editor.Fine", Given("Test.Passed"));
             // A byte the debugged program changed in the file's own error colour.
             Work("Memory.Changed", Given("Error"));
+            // A past stop's banner on the file's own banner ground, its history mark still setting it apart.
+            Work("Banner.Past", Given("Banner"));
         }
     }
 

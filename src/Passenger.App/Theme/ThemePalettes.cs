@@ -74,8 +74,9 @@ public static class ThemePalettes
         uint accentHover = G("AccentHover", Shift(accent, IsDark(accentText) ? 0.04 : -0.04));
         uint row = Ground("RowSelected", Mix(panel, accent, dark ? 0.24 : 0.16), panel);
         uint banner = Mix(editor, accent, 0.12);
+        uint past = Mix(editor, p.Purple, dark ? 0.14 : 0.11);
         uint tile = Mix(editor, panel, 0.5);
-        uint[] textGrounds = [panel, frame, field, popup, list, Over(hover, panel), Over(hover, frame), Over(selected, panel), row, editor, button, banner, tile];
+        uint[] textGrounds = [panel, frame, field, popup, list, Over(hover, panel), Over(hover, frame), Over(selected, panel), row, editor, button, banner, past, tile];
         // A plain button under the pointer and pressed: the hover and pressed washes over its ground.
         uint buttonHover = Over(hover, button);
         uint buttonPressed = Over(selected, button);
@@ -94,6 +95,7 @@ public static class ThemePalettes
         t["PopupBorder"] = G("PopupBorder", Mix(popup, text, 0.16));
         t["Popup.Edge"] = t["PopupBorder"];
         t["Banner"] = banner;
+        t["Banner.Past"] = past;
         t["DropZone"] = Wash(accent, dark ? (byte)0x38 : (byte)0x24);
         t["Divider"] = divider;
         t["Separator"] = G("Separator", Mix(panel, text, 0.1));
@@ -105,8 +107,8 @@ public static class ThemePalettes
         t["TextDisabled"] = Mix(panel, text, 0.36);
         t["DisabledBorder"] = t["Separator"];
         uint[] marks = [panel, frame, popup, editor];
-        t["Icon"] = L("Icon", Mix(text, muted, 0.5), marks, Mark, dark);
-        uint link = L("Link", p.Blue, marks, Text, dark);
+        t["Icon"] = L("Icon", Mix(text, muted, 0.5), [.. marks, past], Mark, dark);
+        uint link = L("Link", p.Blue, [.. marks, past], Text, dark);
         t["Link"] = link;
         t["LinkHover"] = L("LinkHover", Shift(link, dark ? 0.06 : -0.06), [panel], Text, dark);
         t["AccentText"] = accentText;
