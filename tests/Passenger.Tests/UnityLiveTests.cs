@@ -256,9 +256,26 @@ public sealed class UnityLiveTests
             Assert.True(player.Properties.Any(p => p.Name == "Presses" && p.Value == "1") && player.Properties.Any(p => p.Name == "Clicks" && p.Value == "1"),
                 $"The game did not read the key and the click given it once each ({pressed}; {clicked}): {string.Join(", ", player.Properties.Select(p => $"{p.Name}={p.Value}"))}");
             CallToolResult picture = Ui.Await(tools.AppScreenshot(), "app_screenshot of the Game view", TimeSpan.FromMinutes(1));
+            (int across, int down) = (0, 0);
             using (SKBitmap drawn = SKBitmap.Decode(Assert.Single(picture.Content.OfType<ImageContentBlock>()).DecodedData.ToArray()))
             {
                 Assert.True(drawn.Width > 0 && drawn.Pixels.Distinct().Skip(1).Any(), $"The Game view's picture is {drawn.Width}x{drawn.Height} of one colour, which its camera drew nothing of");
+                (across, down) = (drawn.Width, drawn.Height);
+            }
+
+            // Select Element: an agent's click picks the cube the camera draws at the Game view's middle, which the tree chooses and the picture outlines.
+            Assert.Null(window.Actions.Run(App.AppActions.SelectElement)?.Shown);
+            Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveGame { Picking: true }, () => $"Select Element to have the editor pick: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            string picked = Ui.Await(tools.AppClick(x: across / 2.0, y: down / 2.0), "app_click to pick the cube", TimeSpan.FromMinutes(1));
+            Ui.WaitFor(() => picked.Contains("Select Element picked", StringComparison.Ordinal) && window.LiveTree.Tree.SelectedItem is App.LiveTree.LiveTreeRow { Element.Name: "Cube" },
+                () => $"the click to pick the Cube and the tree to choose it ({picked}): {(window.LiveTree.Tree.SelectedItem as App.LiveTree.LiveTreeRow)?.Element.Name}", TimeSpan.FromMinutes(1));
+            Avalonia.Media.Color accent = Avalonia.Controls.ResourceNodeExtensions.TryFindResource(window, TokenKeys.Accent, window.ActualThemeVariant, out object? found)
+                && found is Avalonia.Media.ISolidColorBrush brush ? brush.Color : throw new InvalidOperationException("The theme gives no accent");
+            CallToolResult outlined = Ui.Await(tools.AppScreenshot(), "app_screenshot of the cube outlined", TimeSpan.FromMinutes(1));
+            using (SKBitmap drawn = SKBitmap.Decode(Assert.Single(outlined.Content.OfType<ImageContentBlock>()).DecodedData.ToArray()))
+            {
+                int marked = drawn.Pixels.Count(p => Math.Abs(p.Red - accent.R) <= 3 && Math.Abs(p.Green - accent.G) <= 3 && Math.Abs(p.Blue - accent.B) <= 3);
+                Assert.True(marked > 100, $"The picture of the Game view shows {marked} pixels of the accent, so no outline marks the Cube picked");
             }
 
             // A line added as it plays, taken by Unity's own reload, its breakpoint bound in the code loaded and hit.

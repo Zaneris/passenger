@@ -208,4 +208,16 @@
     <value>{property} is a {type}, which is not set from here</value>
     <comment>Why a property of a GameObject in a Unity Editor's Play mode cannot be set from the Live Visual Tree or by an agent: {property} its name as Unity's Inspector shows it, {type} Unity's type of it (Quaternion, PPtr&lt;Material&gt;).</comment>
   </data>
+  <data name="PickInGameView" xml:space="preserve">
+    <value>Select Element: click a GameObject in {game}'s Game view, which picks the one drawn there: a UI element of a canvas over the screen first, else what a camera's ray hits or draws</value>
+    <comment>The Live Visual Tree window: Select Element turned on in a Unity Editor's Play mode; {game} its run configuration's name.</comment>
+  </data>
+  <data name="PickInBatch" xml:space="preserve">
+    <value>Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (app_click) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</value>
+    <comment>The Live Visual Tree window: Select Element turned on in a Unity Editor in batch mode, which shows no window; {game} its run configuration's name; app_click is an agent's tool.</comment>
+  </data>
+  <data name="NoGameObjectPicked" xml:space="preserve">
+    <value>Select Element: {game} draws no GameObject there</value>
+    <comment>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</comment>
+  </data>
 </root>

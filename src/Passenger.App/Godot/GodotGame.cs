@@ -1344,7 +1344,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
     /// in a game drawing nothing, whose pick takes only nodes with a collision shape: null where it cannot say.</summary>
     public async Task<Words?> MissedAsync()
     {
-        if (!Headless)
+        if (!Headless || Picking != GodotPicking.In3D)
         {
             return null;
         }
@@ -1363,14 +1363,27 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
         }
     }
 
-    /// <summary>A click in the game picked a node (as Godot sent it), or none Godot could pick there (null), while it picked.</summary>
-    public event EventHandler<GodotObjectState?>? Picked;
+    public event EventHandler<LivePick?>? ElementPicked;
+
+    bool ILiveGame.Picking => Picking != GodotPicking.Off;
+
+    LivePick? ILiveGame.LastPicked => LastPick is { } picked ? new LivePick((long)picked.Id, picked.Class) : null;
+
+    Task ILiveGame.PickAsync(bool on, bool in3D, (double Red, double Green, double Blue) outline) =>
+        PickAsync(!on ? GodotPicking.Off : in3D ? GodotPicking.In3D : GodotPicking.In2D, outline);
+
+    Task ILiveGame.OutlineAsync(long? element, (double Red, double Green, double Blue) outline) => OutlineAsync(element is long id ? (ulong)id : null, outline);
+
+    /// <summary>Where the game is clicked, its window or an agent's click, and among which of its nodes Godot picks.</summary>
+    public Words PickHow(bool in3D) => Headless ? LiveTreeWords.PickHeadless(Name, in3D ? "in3D" : "in2D") : LiveTreeWords.PickInWindow(Name, in3D ? "in3D" : "in2D");
+
+    public Words NothingPicked => LiveTreeWords.NoNodePicked(Name);
 
     private void Pick(GodotObjectState? picked)
     {
         Picks++;
         LastPick = picked;
-        Picked?.Invoke(this, picked);
+        ElementPicked?.Invoke(this, picked is null ? null : new LivePick((long)picked.Id, picked.Class));
     }
 
     /// <summary>Has a click in the game's window pick a node, among its 2D nodes and controls or its 3D nodes, or takes

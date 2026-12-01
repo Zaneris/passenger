@@ -145,6 +145,20 @@ public sealed class UnityEditorLinkTests
             editor.Results["scene"] = () => Scene("Spawned");
             Ui.Await(Waiting.Apart(() => editor.TellAsync("hierarchy", [])), "the editor to tell its hierarchy changed");
             Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Spawned"), () => $"the Live Visual Tree to follow the hierarchy: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}");
+            // The GameObject chosen outlined in the Game view; Select Element's click there picks the one drawn, which the tree chooses.
+            Ui.WaitFor(() => editor.Params.TryGetValue("outline", out JsonElement outlined) && JsonMembers.Text(outlined, "id") == "4242",
+                () => $"the Mover chosen in the tree to be outlined in the Game view; the editor heard {string.Join(", ", editor.Asked)}");
+            Assert.Null(window.Actions.Run(AppActions.SelectElement)?.Shown);
+            Ui.WaitFor(() => window.LiveTree.SelectElement.IsChecked == true && Ui.Said(window).Contains(UnityWording.PickInGameView(configuration).Shown, StringComparison.Ordinal)
+                    && editor.Params.TryGetValue("pick", out JsonElement pick) && JsonMembers.Bool(pick, "on") == true,
+                () => $"Select Element to have the editor pick at a click in its Game view, saying how; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
+            Ui.Await(Waiting.Apart(() => editor.TellAsync("picked", [])), "the editor to tell a click picked nothing");
+            Ui.WaitFor(() => Ui.Said(window).Contains(UnityWording.NoGameObjectPicked(configuration).Shown, StringComparison.Ordinal),
+                () => $"a click that picked nothing to be said, Select Element left on: {Ui.Said(window)}");
+            Assert.True(window.LiveTree.SelectElement.IsChecked, "Select Element went off with a click that picked nothing");
+            Ui.Await(Waiting.Apart(() => editor.TellAsync("picked", new JsonObject { ["id"] = "4243", ["name"] = "Spawned", ["type"] = "GameObject" })), "the editor to tell a click picked Spawned");
+            Ui.WaitFor(() => window.LiveTree.SelectElement.IsChecked == false && window.LiveTree.Tree.SelectedItem is App.LiveTree.LiveTreeRow { Element.Name: "Spawned" },
+                () => $"the tree to choose the Spawned picked, Select Element off: {(window.LiveTree.Tree.SelectedItem as App.LiveTree.LiveTreeRow)?.Element.Name}; {Ui.Said(window)}");
 
             // Its loop paused, run a frame and let go on by the Live Visual Tree's own actions, as the editor's Pause and Step do.
             editor.Results["pause"] = () => new JsonObject { ["paused"] = true, ["frame"] = 120 };

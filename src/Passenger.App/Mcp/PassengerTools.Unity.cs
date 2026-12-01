@@ -12,7 +12,8 @@ namespace Passenger.App.Mcp;
 /// <summary>The Play mode of the Unity Editor linked to the window as an agent's app_ tools read it, as they read a Godot
 /// game's scene: its scenes and GameObjects (app_tree), one GameObject's components' properties (app_details), one set as
 /// it plays (app_type's property), its Game view as its cameras draw it (app_screenshot), and clicks, keys, text and the wheel
-/// given the game through Unity's Input System as its hardware's are (app_click, app_key, app_type, app_scroll).</summary>
+/// given the game through Unity's Input System as its hardware's are (app_click, app_key, app_type, app_scroll); a click
+/// while Select Element is on picks the GameObject drawn there instead.</summary>
 public sealed partial class PassengerTools
 {
     /// <summary>The Unity Editor's Play mode an app_ tool's app names: its configuration's name, or none while no other app or
@@ -85,6 +86,13 @@ public sealed partial class PassengerTools
             _ => throw new ArgumentException($"No button '{button}': there are left, right and middle"),
         };
         JsonObject asked = await PointedAsync(play, control, x, y, window);
+        if (play.Picking)
+        {
+            // Select Element takes the click, as it takes a person's in the Game view: the game reads none of it.
+            int picks = play.Picks;
+            await play.PickAtAsync(asked);
+            return $"Clicked {play.Name}'s Game view{await PickedAsync(play, picking: true, picks, AppQuery.Flatten(await play.TreeAsync()))}";
+        }
         asked["button"] = pressed;
         asked["count"] = Math.Max(1, count);
         asked["modifiers"] = UnityModifiers(modifiers);

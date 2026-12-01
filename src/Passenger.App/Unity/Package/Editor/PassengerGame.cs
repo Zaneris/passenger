@@ -115,6 +115,7 @@ namespace Passenger.Unity
                     }
                 }
                 RenderTexture.active = target;
+                PassengerPicks.DrawOutline();
                 read.ReadPixels(new Rect(0, 0, across, down), 0, 0);
                 read.Apply();
                 return new JsonObject

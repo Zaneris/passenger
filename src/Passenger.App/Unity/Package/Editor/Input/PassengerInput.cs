@@ -14,7 +14,8 @@ namespace Passenger.Unity
     /// onBeforeUpdate), one change an update, so the game reads each press in the frame it comes as it reads its hardware's;
     /// text as the keyboard's. A change made there reaches the game whether or not a Game view has the focus, the project's
     /// input settings untouched. uGUI's event systems take a pointer only while told the application has the focus, so each
-    /// is told so for the input's frames, then told what Unity says. Compiled only where the project has the Input System.</summary>
+    /// is told so for the input's frames, then told what Unity says. While Select Element picks, a pointer's press in the Game
+    /// view picks what is drawn there instead (PassengerPicks). Compiled only where the project has the Input System.</summary>
     [NoAutoStaticsCleanup]
     public static partial class PassengerInput
     {
@@ -27,6 +28,7 @@ namespace Passenger.Unity
         private static readonly Queue<Action> Changes = new Queue<Action>();
         private static int changedAt = -1;
         private static bool listening;
+        private static bool hearing;
 
         [OnCodeInitializing]
         private static void Register()
@@ -40,12 +42,27 @@ namespace Passenger.Unity
             PassengerLink.HandleOverFrames("type", Type);
             PassengerLink.HandleOverFrames("scroll", Scroll);
             EditorApplication.playModeStateChanged += PlayModeChanged;
+            // The Input System takes no listener until it is up, after the code's first load.
+            EditorApplication.delayCall += Hear;
         }
 
         [OnCodeDeinitializing]
         private static void Unregister()
         {
             EditorApplication.playModeStateChanged -= PlayModeChanged;
+            EditorApplication.delayCall -= Hear;
+            if (hearing)
+            {
+                hearing = false;
+                try
+                {
+                    InputSystem.onEvent -= Heard;
+                }
+                catch (ArgumentNullException)
+                {
+                    // The Input System went first, its listeners with it.
+                }
+            }
             Changes.Clear();
             Listen(false);
         }
@@ -74,6 +91,29 @@ namespace Passenger.Unity
             }
         }
 
+        private static void Hear()
+        {
+            if (!hearing)
+            {
+                InputSystem.onEvent += Heard;
+                hearing = true;
+            }
+        }
+
+        /// <summary>A press of a pointer in the Game view while Select Element picks: the GameObject drawn at its point picked,
+        /// the press taken from the game, which never reads it.</summary>
+        private static void Heard(InputEventPtr heard, InputDevice device)
+        {
+            if (!PassengerPicks.Picking || device is not Pointer pointer || InputState.currentUpdateType == InputUpdateType.Editor
+                || !(heard.IsA<StateEvent>() || heard.IsA<DeltaStateEvent>())
+                || !pointer.press.ReadValueFromEvent(heard, out float pressed) || pressed < 0.5f || pointer.press.isPressed)
+            {
+                return;
+            }
+            heard.handled = true;
+            PassengerPicks.Clicked(pointer.position.ReadValueFromEvent(heard, out Vector2 at) ? at : pointer.position.ReadValue());
+        }
+
         /// <summary>The next change, made in the update the game reads its input in.</summary>
         private static void BeforeUpdate()
         {
@@ -98,7 +138,7 @@ namespace Passenger.Unity
         private static IEnumerator<JsonNode> Click(JsonObject asked)
         {
             Mouse mouse = Playing(Mouse.current, "mouse");
-            Vector2 point = PointOf(asked, out string aimed);
+            Vector2 point = PassengerPicks.PointOf(asked, out string aimed);
             MouseButton button = (asked["button"]?.GetValue<int>() ?? 0) switch
             {
                 1 => MouseButton.Right,
@@ -164,7 +204,7 @@ namespace Passenger.Unity
         private static IEnumerator<JsonNode> Scroll(JsonObject asked)
         {
             Mouse mouse = Playing(Mouse.current, "mouse");
-            Vector2 point = PointOf(asked, out string aimed);
+            Vector2 point = PassengerPicks.PointOf(asked, out string aimed);
             float notch = InputSystem.settings.scrollDeltaBehavior == InputSettings.ScrollDeltaBehavior.KeepPlatformSpecificInputRange
                 && Application.platform == RuntimePlatform.WindowsEditor ? 120 : 1;
             Vector2 turned = new Vector2((asked["dx"]?.GetValue<float>() ?? 0) * notch, -(asked["dy"]?.GetValue<float>() ?? 0) * notch);
@@ -265,35 +305,6 @@ namespace Passenger.Unity
                 throw new PassengerRefused("The Unity Editor's Play mode is paused, and the game takes input only as it runs: resume it");
             }
             return device ?? throw new PassengerRefused($"The Input System in this editor has no {what}");
-        }
-
-        /// <summary>Where a pointer goes, in the Input System's pixels from the Game view's bottom left: the point given from its
-        /// top left, else the middle of the GameObject named as its camera, or its canvas, draws it.</summary>
-        private static Vector2 PointOf(JsonObject asked, out string aimed)
-        {
-            aimed = null;
-            if (asked["id"]?.GetValue<string>() is not string id)
-            {
-                return new Vector2(asked["x"]?.GetValue<float>() ?? 0, Screen.height - (asked["y"]?.GetValue<float>() ?? 0));
-            }
-            GameObject node = PassengerScenes.Find(id);
-            aimed = node.name;
-#if PASSENGER_UI_MODULE
-            if (node.transform is RectTransform rect && node.GetComponentInParent<Canvas>() is Canvas canvas)
-            {
-                Camera seeing = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-                return RectTransformUtility.WorldToScreenPoint(seeing, rect.TransformPoint(rect.rect.center));
-            }
-#endif
-            if (Camera.main is Camera camera)
-            {
-                Vector3 seen = camera.WorldToScreenPoint(node.GetComponent<Renderer>() is Renderer drawn ? drawn.bounds.center : node.transform.position);
-                if (seen.z > 0)
-                {
-                    return new Vector2(seen.x, seen.y);
-                }
-            }
-            throw new PassengerRefused($"{node.name} is drawn nowhere the main camera sees: give x and y in the Game view's pixels");
         }
 
         private static Key[] KeysNamed(JsonArray names)

@@ -247,6 +247,21 @@
         <target state="new">{property} is a {type}, which is not set from here</target>
         <note>Why a property of a GameObject in a Unity Editor's Play mode cannot be set from the Live Visual Tree or by an agent: {property} its name as Unity's Inspector shows it, {type} Unity's type of it (Quaternion, PPtr&lt;Material&gt;).</note>
       </trans-unit>
+      <trans-unit id="PickInGameView">
+        <source>Select Element: click a GameObject in {game}'s Game view, which picks the one drawn there: a UI element of a canvas over the screen first, else what a camera's ray hits or draws</source>
+        <target state="new">Select Element: click a GameObject in {game}'s Game view, which picks the one drawn there: a UI element of a canvas over the screen first, else what a camera's ray hits or draws</target>
+        <note>The Live Visual Tree window: Select Element turned on in a Unity Editor's Play mode; {game} its run configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="PickInBatch">
+        <source>Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (app_click) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</source>
+        <target state="new">Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (app_click) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</target>
+        <note>The Live Visual Tree window: Select Element turned on in a Unity Editor in batch mode, which shows no window; {game} its run configuration's name; app_click is an agent's tool.</note>
+      </trans-unit>
+      <trans-unit id="NoGameObjectPicked">
+        <source>Select Element: {game} draws no GameObject there</source>
+        <target state="new">Select Element: {game} draws no GameObject there</target>
+        <note>The Live Visual Tree window: a click in a Unity Editor's Game view picked nothing; {game} its run configuration's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

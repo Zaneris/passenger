@@ -131,7 +131,7 @@ namespace Passenger.Unity
 
         /// <summary>What a GameObject is, by the component that says most of it: its first script, else its first component
         /// past its transform, else that it is a GameObject.</summary>
-        private static string TypeOf(GameObject node)
+        internal static string TypeOf(GameObject node)
         {
             string first = null;
             foreach (Component component in node.GetComponents<Component>())

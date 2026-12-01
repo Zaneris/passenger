@@ -152,6 +152,13 @@ public partial class MainWindow
                 play.Changed();
             }
         });
+        link.Hear("picked", (peer, told) =>
+        {
+            if (session == next && next.UnityPlay is { State: LiveAppState.Connected } play && play.Editor == peer)
+            {
+                play.PickTold(told);
+            }
+        });
     }
 
     /// <summary>The Live Visual Tree's Play mode follows the editors linked: one begun as an editor plays, read through its

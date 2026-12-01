@@ -336,7 +336,7 @@ public sealed partial class PassengerTools
             _ => throw new ArgumentException($"No button '{button}': there are left, right and middle"),
         };
         (List<AppNode> nodes, AppNode? element, AppNode target) = await GameTarget(game, control, window, needsPoint: true, x, y);
-        GodotPicking picking = game.Picking;
+        bool picking = ((ILiveGame)game).Picking;
         int picks = game.Picks;
         List<object?> said = await game.AskAsync("click", element?.Element.Id ?? 0L, target.Element.Id, x is not null && y is not null, x ?? 0, y ?? 0, pressed, (long)Math.Max(1, count),
             GameModifiers(modifiers));
@@ -350,19 +350,19 @@ public sealed partial class PassengerTools
         return $"{clicked} {Aimed(element, done)}{Took(element, done, "click")}{Said(done)}{await PickedAsync(game, picking, picks, nodes)}";
     }
 
-    /// <summary>What a click given while Select Element picks in the game came to: the node Godot picked, which the Live
-    /// Visual Tree chose (its pick comes before the helper's answer on the one connection), or that it picked none there.</summary>
-    private static async Task<string> PickedAsync(GodotGame game, GodotPicking picking, int picks, List<AppNode> nodes)
+    /// <summary>What a click given while Select Element picks in a game came to: the element it picked, which the Live Visual
+    /// Tree chose (the pick heard before the click's answer), or that it picked none there, and why where the game can say.</summary>
+    private static async Task<string> PickedAsync(ILiveGame game, bool picking, int picks, List<AppNode> nodes)
     {
-        if (picking == GodotPicking.Off)
+        if (!picking)
         {
             return string.Empty;
         }
-        if (game.Picks == picks || game.LastPick is not { } picked)
+        if (game.Picks == picks || game.LastPicked is not { } picked)
         {
-            return picking == GodotPicking.In3D && await game.MissedAsync() is { } missed ? $"; Select Element picked no node there: {missed.English}" : "; Select Element picked no node there";
+            return await game.MissedAsync() is { } missed ? $"; Select Element picked nothing there: {missed.English}" : "; Select Element picked nothing there";
         }
-        string named = nodes.FirstOrDefault(n => n.Element.Id == (long)picked.Id) is { } node ? AppQuery.Short(node.Element) : $"{picked.Class} {Id((long)picked.Id)}";
+        string named = nodes.FirstOrDefault(n => n.Element.Id == picked.Id) is { } node ? AppQuery.Short(node.Element) : $"{picked.Type} {Id(picked.Id)}";
         return $"; Select Element picked {named}, which the Live Visual Tree chose";
     }
 

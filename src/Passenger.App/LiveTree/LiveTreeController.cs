@@ -548,11 +548,11 @@ public sealed partial class LiveTreeController
         if (app is ILiveGame looped)
         {
             looped.LoopChanged -= OnLoopChanged;
+            looped.ElementPicked -= OnGamePicked;
         }
         if (app is Godot.GodotGame was)
         {
             was.MonitorsChanged -= OnMonitors;
-            was.Picked -= OnGamePicked;
             was.Tuning.Changed -= OnTuning;
             OfferUnkept(was);
             WatchLeft(was);
@@ -588,11 +588,11 @@ public sealed partial class LiveTreeController
         if (next is ILiveGame looping)
         {
             looping.LoopChanged += OnLoopChanged;
+            looping.ElementPicked += OnGamePicked;
         }
         if (next is Godot.GodotGame game)
         {
             game.MonitorsChanged += OnMonitors;
-            game.Picked += OnGamePicked;
             game.Tuning.Changed += OnTuning;
         }
         ShowState();
@@ -926,17 +926,17 @@ public sealed partial class LiveTreeController
             // Nothing outlined in the app while the window that chose it is away.
             IdeErrors.Observe(Unoutline(live));
         }
-        else if (!window.IsShown && WhyNotAsk() is null && app is Godot.GodotGame game && outlined)
+        else if (!window.IsShown && WhyNotAsk() is null && app is ILiveGame game && outlined)
         {
             outlined = false;
             IdeErrors.Observe(UnoutlineAsync(game));
         }
     }
 
-    /// <summary>Whether a node of the game followed is outlined in its window, Godot drawing the outline.</summary>
+    /// <summary>Whether an element of the game followed is outlined in it, the game drawing the outline.</summary>
     private bool outlined;
 
-    private async Task UnoutlineAsync(Godot.GodotGame game)
+    private async Task UnoutlineAsync(ILiveGame game)
     {
         try
         {
@@ -1115,12 +1115,13 @@ public sealed partial class LiveTreeController
                 // The outline is a courtesy: the details say what went wrong, if anything did.
             }
         }
-        else if (app is Godot.GodotGame { State: LiveAppState.Connected, Headless: false } game && !Paused && window.IsShown)
+        // A headless Godot game draws nothing to outline in, where a Unity Editor in batch mode still draws its pictures.
+        else if (app is ILiveGame { State: LiveAppState.Connected } game && game is not Godot.GodotGame { Headless: true } && !Paused && window.IsShown)
         {
             try
             {
                 outlined = true;
-                await game.OutlineAsync((ulong)id, Outline());
+                await game.OutlineAsync(id, Outline());
             }
             catch (LiveAppException)
             {
@@ -1176,7 +1177,7 @@ public sealed partial class LiveTreeController
             parts.Say(LiveTreeWords.Titled(ActionTitles.SelectElement, why));
             return;
         }
-        if (app is Godot.GodotGame game)
+        if (app is ILiveGame game)
         {
             await PickInGameAsync(game, on);
             return;
@@ -1223,21 +1224,21 @@ public sealed partial class LiveTreeController
     {
         pickChosen = true;
         ShowPickIn(in3D);
-        if (picking && app is Godot.GodotGame { State: LiveAppState.Connected } game)
+        if (picking && app is ILiveGame { State: LiveAppState.Connected } game)
         {
             await PickInGameAsync(game, on: true);
         }
     }
 
-    /// <summary>Select Element on or off in a game: a click in its window picks a node among its 2D or 3D ones, as the
-    /// window's chooser says, which the tree then chooses; the status bar (and an agent's ide_action) says what to do.</summary>
-    private async Task PickInGameAsync(Godot.GodotGame game, bool on)
+    /// <summary>Select Element on or off in a game: a click in it picks an element (a Godot game's among its 2D or 3D nodes,
+    /// as the window's chooser says), which the tree then chooses; the status bar (and an agent's ide_action) says what to do.</summary>
+    private async Task PickInGameAsync(ILiveGame game, bool on)
     {
-        Godot.GodotPicking kind = !on ? Godot.GodotPicking.Off : pickIn3D ? Godot.GodotPicking.In3D : Godot.GodotPicking.In2D;
+        bool in3D = pickIn3D && game is Godot.GodotGame;
         using Working? work = parts.Actions.Work.Begin(AppActions.SelectElement, on ? LiveTreeWords.TellingToPick(game.Name) : LiveTreeWords.TellingToTakeInput(game.Name), stoppable: false);
         try
         {
-            await game.PickAsync(kind, Outline());
+            await game.PickAsync(on, in3D, Outline());
         }
         catch (LiveAppException error)
         {
@@ -1246,41 +1247,35 @@ public sealed partial class LiveTreeController
             parts.Say(LiveTreeWords.Titled(ActionTitles.SelectElement, error.Why));
             return;
         }
-        string among = kind == Godot.GodotPicking.In3D ? "in3D" : "in2D";
-        Words said = !on ? LiveTreeWords.SelectElementOff(game.Name)
-            : game.Headless ? LiveTreeWords.PickHeadless(game.Name, among)
-            : LiveTreeWords.PickInWindow(game.Name, among);
+        Words said = !on ? LiveTreeWords.SelectElementOff(game.Name) : game.PickHow(in3D);
         work?.Tell(true, said);
         parts.Say(said);
     }
 
-    /// <summary>A click in the game picked a node, or found none: the tree, asked again, chooses the node, its details and
-    /// script's link shown; Select Element is off once one is picked.</summary>
-    private void OnGamePicked(object? sender, Godot.GodotObjectState? picked)
+    /// <summary>A click in the game picked an element, or found none: the tree, asked again, chooses the element, its details
+    /// and script's link shown; Select Element is off once one is picked.</summary>
+    private void OnGamePicked(object? sender, LivePick? picked)
     {
-        if (sender != app || app is not Godot.GodotGame game)
+        if (sender != app || app is not ILiveGame game)
         {
             return;
         }
         if (picked is null)
         {
-            Words said = LiveTreeWords.NoNodePicked(game.Name);
+            Words said = game.NothingPicked;
             parts.Say(said);
-            if (game.Picking == Godot.GodotPicking.In3D)
-            {
-                IdeErrors.Observe(SayMissedAsync(game, said));
-            }
+            IdeErrors.Observe(SayMissedAsync(game, said));
             return;
         }
         Picking(false);
         outlined = true;
-        Choose((long)picked.Id);
+        Choose(picked.Id);
         ShowWindow();
         IdeErrors.Observe(RefreshAsync());
     }
 
-    /// <summary>What a 3D pick that found nothing says once the helper looked at the point: why, where it can say.</summary>
-    private async Task SayMissedAsync(Godot.GodotGame game, Words said)
+    /// <summary>What a pick that found nothing says once the game looked at the point: why, where it can say.</summary>
+    private async Task SayMissedAsync(ILiveGame game, Words said)
     {
         if (await game.MissedAsync() is { } missed && app == game)
         {

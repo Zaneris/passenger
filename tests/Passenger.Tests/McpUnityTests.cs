@@ -51,7 +51,7 @@ public sealed class McpUnityTests : McpRig
             Assert.True(unlinked.IsError == true && Text(unlinked).Contains(Refusals.UnityEditorIsPersons.English, StringComparison.Ordinal),
                 $"Play in Unity Editor, with no editor linked to the agent's own Passenger, did not refuse as the person's editor: {Text(unlinked)}");
 
-            UnityEditorStandIn editor = await UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project, OwnState)!.Value, project);
+            UnityEditorStandIn editor = await UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project, OwnState)!.Value, project, batch: true);
             Assert.DoesNotContain("person's own", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.UnityPlay })), StringComparison.Ordinal);
             await Until(() => editor.Asked.Contains("play"), $"Play in Unity Editor to reach the editor linked to the agent's own Passenger; it heard {string.Join(", ", editor.Asked)}");
 
@@ -127,6 +127,16 @@ public sealed class McpUnityTests : McpRig
                 && JsonMembers.Text(one, "key") == "Digit1" && JsonMembers.Text(one, "text") == "1", $"app_key named keys the Input System has none of: {keys}");
             await Call(client, McpTools.AppType, new() { ["text"] = "hi" });
             Assert.True(editor.Params.TryGetValue("type", out JsonElement typed) && JsonMembers.Text(typed, "text") == "hi", $"app_type did not give the game its text: {typed}");
+
+            // With Select Element on, a click picks the GameObject drawn at its point, which the game never reads, and the tree chooses it.
+            string picking = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.SelectElement }));
+            Assert.True(picking.Contains(McpTools.AppClick, StringComparison.Ordinal) && editor.Params.TryGetValue("pick", out JsonElement pick) && JsonMembers.Bool(pick, "on") == true,
+                $"Select Element in an editor in batch mode did not have it pick, saying app_click picks: {picking}");
+            editor.Results["pickAt"] = () => new JsonObject { ["id"] = "18446744073709551000", ["name"] = "Mover", ["type"] = "Mover" };
+            string picked = Text(await Call(client, McpTools.AppClick, new() { ["x"] = 100, ["y"] = 50 }));
+            Assert.True(picked.Contains("Select Element picked Mover#Mover", StringComparison.Ordinal) && picked.EndsWith("which the Live Visual Tree chose", StringComparison.Ordinal) && editor.Params.TryGetValue("pickAt", out JsonElement at)
+                && JsonMembers.Number(at, "x") == 100 && JsonMembers.Number(at, "y") == 50 && editor.Asked.Count(m => m == "click") == 1,
+                $"app_click with Select Element on did not pick the Mover at its point, or gave the game the click: {picked}");
 
             // Unity's reload as it plays links the editor again, which reads on through its new link.
             await editor.DisposeAsync();

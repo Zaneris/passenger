@@ -17,8 +17,10 @@ namespace Passenger.App.Unity;
 /// looked at closely, its components' serialized properties as Unity's Inspector shows them and its project script, each
 /// set from typed text as the package sets it (<see cref="UnitySetting"/>); a picture of its Game view, and clicks, keys and
 /// text given the game, through the package (picture, click, key, type, scroll); its loop paused, run a frame at a time and
-/// let go on, and its audio muted, as the editor's Pause, Step and the Game view's Mute Audio do. Up while the editor plays,
-/// ended as it stops or goes; its tree asked again as the package tells the hierarchy changed. On the UI thread.</summary>
+/// let go on, and its audio muted, as the editor's Pause, Step and the Game view's Mute Audio do; Select Element's click
+/// picking the GameObject drawn there, which the package outlines as it does the one chosen (pick, pickAt, outline). Up
+/// while the editor plays, ended as it stops or goes; its tree asked again as the package tells the hierarchy changed. On
+/// the UI thread.</summary>
 internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
 {
     internal UnityPlayMode(string name, UnityEditorPeer editor)
@@ -94,6 +96,60 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
         AudioChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public bool Picking { get; private set; }
+
+    public int Picks { get; private set; }
+
+    public LivePick? LastPicked { get; private set; }
+
+    public event EventHandler<LivePick?>? ElementPicked;
+
+    /// <summary>Has a click in the Game view pick the GameObject drawn there (its 3D and 2D alike), or takes picking off,
+    /// through the package, which outlines the one picked.</summary>
+    public async Task PickAsync(bool on, bool in3D, (double Red, double Green, double Blue) outline)
+    {
+        JsonElement answer = await AskAsync("pick", new() { ["on"] = on, ["outline"] = Colour(outline) });
+        Picking = JsonMembers.Bool(answer, "picking") ?? on;
+    }
+
+    /// <summary>Outlines a GameObject in the Game view as one picked is, or takes the outline away (null).</summary>
+    public async Task OutlineAsync(long? element, (double Red, double Green, double Blue) outline)
+    {
+        if (element is long chosen && sceneIds.Contains(chosen))
+        {
+            element = null;
+        }
+        await AskAsync("outline", new() { ["id"] = element is long id ? Id(id) : null, ["outline"] = Colour(outline) });
+    }
+
+    public Words PickHow(bool in3D) => Editor.Batch ? UnityWording.PickInBatch(Name) : UnityWording.PickInGameView(Name);
+
+    public Words NothingPicked => UnityWording.NoGameObjectPicked(Name);
+
+    public Task<Words?> MissedAsync() => Task.FromResult<Words?>(null);
+
+    /// <summary>A click in the Game view picked a GameObject, or none there, as the package told or answered it: picking
+    /// ends with the one picked, as the package ends it.</summary>
+    internal void PickTold(JsonElement told)
+    {
+        UiThread.Check();
+        if (!Picking)
+        {
+            return;
+        }
+        LivePick? picked = JsonMembers.Text(told, "id") is { Length: > 0 } ? new LivePick(IdOf(told), JsonMembers.Text(told, "type") ?? "GameObject") : null;
+        Picks++;
+        LastPicked = picked;
+        Picking = picked is null;
+        ElementPicked?.Invoke(this, picked);
+    }
+
+    /// <summary>An agent's click while Select Element is on, at a GameObject's middle or a point of the Game view: the
+    /// GameObject drawn there picked, the game taking no click, as a person's click there picks.</summary>
+    internal async Task PickAtAsync(System.Text.Json.Nodes.JsonObject pointed) => PickTold(await AskAsync("pickAt", pointed));
+
+    private static System.Text.Json.Nodes.JsonArray Colour((double Red, double Green, double Blue) outline) => [outline.Red, outline.Green, outline.Blue];
+
     /// <summary>Taken as the window's Play mode: up from now, the Live Visual Tree shown with its tree.</summary>
     internal void Begin()
     {
@@ -110,6 +166,7 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
     {
         UiThread.Check();
         Editor = editor;
+        Picking = false;
         TreeChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -127,6 +184,7 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
         if (State != LiveAppState.Ended)
         {
             read.Clear();
+            Picking = false;
             State = LiveAppState.Ended;
             StateChanged?.Invoke(this, EventArgs.Empty);
         }

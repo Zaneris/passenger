@@ -37,8 +37,8 @@ public interface ILiveTreeSource
 public interface ILiveScene : ILiveTreeSource;
 
 /// <summary>A game whose loop the Live Visual Tree holds at its frame and runs a frame at a time, the debugger not breaking
-/// in, and whose audio Mute Game Audio mutes while it plays on: a Godot game, a Unity Editor's Play mode. Events on the UI
-/// thread.</summary>
+/// in, whose audio Mute Game Audio mutes while it plays on, and in which Select Element picks an element by a click and
+/// outlines the one chosen: a Godot game, a Unity Editor's Play mode. Events on the UI thread.</summary>
 public interface ILiveGame : ILiveScene
 {
     /// <summary>Why its loop is not Passenger's to hold now (the editor playing it holds it), or null.</summary>
@@ -64,7 +64,39 @@ public interface ILiveGame : ILiveScene
 
     /// <summary>Mutes its audio, or lets it play, done once the game is told.</summary>
     Task MuteAudioAsync(bool muted);
+
+    /// <summary>Whether a click in it picks an element now, as Select Element asked, rather than reaching the game.</summary>
+    bool Picking { get; }
+
+    /// <summary>The picks heard so far: an agent's click compares it before and after.</summary>
+    int Picks { get; }
+
+    /// <summary>The element the last pick found; null for none, or before a pick.</summary>
+    LivePick? LastPicked { get; }
+
+    /// <summary>A click in it picked an element, or none there (null), while it picked; one element a pick, after which the
+    /// game takes its own input again, as it does not after a click that picked none.</summary>
+    event EventHandler<LivePick?>? ElementPicked;
+
+    /// <summary>Has a click in it pick an element, among its 3D ones where <paramref name="in3D"/> and it picks those apart, or
+    /// takes picking off; the element picked outlined in <paramref name="outline"/>'s colour (red, green, blue from 0 to 1).</summary>
+    Task PickAsync(bool on, bool in3D, (double Red, double Green, double Blue) outline);
+
+    /// <summary>Outlines an element in it as one picked is, or takes the outline away (null).</summary>
+    Task OutlineAsync(long? element, (double Red, double Green, double Blue) outline);
+
+    /// <summary>What Select Element on says to do in it, picking among its 3D elements where <paramref name="in3D"/>.</summary>
+    Words PickHow(bool in3D);
+
+    /// <summary>What a click that picked nothing says.</summary>
+    Words NothingPicked { get; }
+
+    /// <summary>Why a click that picked nothing found none there, once it looked at the point; null where it cannot say.</summary>
+    Task<Words?> MissedAsync();
 }
+
+/// <summary>An element a click in a game picked: its id in the game's tree and its type.</summary>
+public sealed record LivePick(long Id, string Type);
 
 /// <summary>A source whose elements' properties can be set as it runs, from the text the person types.</summary>
 public interface ILiveTreeValues

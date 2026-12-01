@@ -16,6 +16,16 @@
             "name": "com.unity.modules.ui",
             "expression": "1.0",
             "define": "PASSENGER_UI_MODULE"
+        },
+        {
+            "name": "com.unity.modules.physics",
+            "expression": "1.0",
+            "define": "PASSENGER_PHYSICS"
+        },
+        {
+            "name": "com.unity.modules.physics2d",
+            "expression": "1.0",
+            "define": "PASSENGER_PHYSICS_2D"
         }
     ],
     "noEngineReferences": false

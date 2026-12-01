@@ -52,6 +52,7 @@ namespace Passenger.Unity
         private static readonly Queue<JsonObject> Logs = new Queue<JsonObject>();
         private static string Folder = string.Empty;
         private static string UnityVersion = string.Empty;
+        private static bool Batch;
         private static volatile TcpClient client;
         private static volatile NetworkStream stream;
         private static volatile bool ending;
@@ -67,6 +68,7 @@ namespace Passenger.Unity
         {
             Folder = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             UnityVersion = Application.unityVersion;
+            Batch = Application.isBatchMode;
             if (!MainEditor)
             {
                 return;
@@ -409,6 +411,7 @@ namespace Passenger.Unity
                     ["playing"] = playing,
                     ["paused"] = paused,
                     ["optimization"] = optimization,
+                    ["batch"] = Batch,
                 };
                 byte[] asking = Encoding.UTF8.GetBytes(new JsonObject { ["id"] = 0, ["method"] = "hello", ["params"] = hello }.ToJsonString() + "\n");
                 wire.Write(asking, 0, asking.Length);

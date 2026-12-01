@@ -64,7 +64,8 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
         return null;
     }
 
-    public static async Task<UnityEditorStandIn> ConnectAsync(JsonElement listing, string project, bool playing = false)
+    /// <summary>The package linked as an editor on the project says it, playing or not, in batch mode or seen.</summary>
+    public static async Task<UnityEditorStandIn> ConnectAsync(JsonElement listing, string project, bool playing = false, bool batch = false)
     {
         TcpClient connected = new();
         await connected.ConnectAsync(System.Net.IPAddress.Loopback, JsonMembers.Number(listing, "port") ?? 0);
@@ -85,6 +86,7 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
             ["package"] = 1,
             ["playing"] = playing,
             ["paused"] = false,
+            ["batch"] = batch,
         });
         Assert.True(hello is not null, $"The window refused the Unity Editor's hello for {project}");
         Assert.True(standIn.firstHeard == "answer", $"The window asked the editor's package {standIn.firstHeard} before answering its hello, which the package takes its link by");
