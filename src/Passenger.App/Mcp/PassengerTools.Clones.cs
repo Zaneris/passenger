@@ -63,11 +63,7 @@ public sealed partial class PassengerTools
             selection = CloneSearch.Selection(full, text, new TextPosition(first - 1, 0), new TextPosition(last - 1, text.GetLine(last - 1).Length));
         }
         (RoslynSession roslyn, IReadOnlyList<(string Path, string Project)> untaken) = await WholeCodeServerAsync(cancel);
-        Dictionary<string, TextSnapshot> open = new(PathNames.Comparer);
-        foreach (OpenDocument document in Editors.Documents.Where(d => d.HoldsText))
-        {
-            open.TryAdd(document.Path, document.Text.Snapshot);
-        }
+        Passenger.App.Editors.OpenTexts open = Editors.Texts();
         FoundClones found = await BackgroundWork.Run(() => CloneSearch.FindAsync(roslyn, inside is null ? [] : [inside], selection, within is null ? ToolWindowWords.ClonesInSolution : Core.Words.Verbatim(within),
             Math.Max(1, tokens), skipped, open, cancel), cancel);
         if (found.Problem is { } problem)

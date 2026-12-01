@@ -4573,11 +4573,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         string? folder = Session.Folder;
         // An editor's snapshot is immutable, so an open file's lines (unsaved edits and all) are read off the UI thread too.
-        Dictionary<string, TextSnapshot> open = new(StringComparer.Ordinal);
-        foreach (OpenDocument document in Editors.Documents)
-        {
-            open.TryAdd(document.Path, document.Text.Snapshot);
-        }
+        Passenger.App.Editors.OpenTexts open = Editors.Texts();
         return BackgroundWork.Run(() =>
         {
             Dictionary<string, string> byUri = places.Select(p => p.Uri).Distinct(StringComparer.Ordinal).ToDictionary(u => u, DocumentUris.ToPath, StringComparer.Ordinal);
@@ -4593,7 +4589,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 string path = byUri[place.Uri];
                 if (!texts.TryGetValue(path, out TextSnapshot? text))
                 {
-                    texts[path] = text = open.GetValueOrDefault(path) ?? ServerPlaces.Read(path);
+                    texts[path] = text = open.Open(path) ?? ServerPlaces.Read(path);
                 }
                 // Gone or refused since the language server read it: its places are still places, without their text.
                 TextPosition at = place.Server ? ServerPlaces.PositionOf(text, place.At) : new TextPosition(place.At.Line, place.At.Character);

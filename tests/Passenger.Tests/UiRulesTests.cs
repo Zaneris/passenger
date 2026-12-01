@@ -4311,6 +4311,23 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "        string cache = System.IO.Path.Combine(stateFolder(), \"cache\", \"containers\");");
     }
 
+    /// <summary>The open files' texts read off the window's thread are taken as OpenTexts (EditorArea.Texts), so every reader
+    /// passes over a tab holding no text of its file (an asset's, a workbook's) and finds a path however it is spelled: a
+    /// dictionary of the open files' snapshots made anywhere else fails here, naming its line. Those of a set of files alone
+    /// are kept apart: MSBuild's files changed since saved, which an evaluation reads in the disk's place, the XAML service's
+    /// own files, and the GDScript files a Godot project's read takes as strings.</summary>
+    [Fact]
+    public void Every_read_of_the_open_files_texts_is_OpenTexts()
+    {
+        Regex byHand = new(@"\b\w+(?:\.TryAdd\(\s*\w+\.Path\s*,|\[\s*\w+\.Path\s*\]\s*=)\s*\w+\.Text\.Snapshot\b");
+        string[] apart = ["/Editors/OpenTexts.cs", "/MSBuild/MSBuildService.cs", "/Xaml/XamlService.cs", "/CSharp/CodeActions.GDScript.cs"];
+        string[] found = [.. UiFiles().Where(f => !apart.Any(a => f.Path.EndsWith(a, StringComparison.Ordinal)))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places gather the open files' texts by hand, so one reads a tab's stand-in as its file's text or "
+            + $"misses a path spelled otherwise: take them as Editors.Texts():\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "            open.TryAdd(document.Path, document.Text.Snapshot);");
+    }
+
     /// <summary>A tool window's tab, atop its pane or along an edge, is made by WindowTabs, so every one shows, reads to a
     /// screen reader and follows its window's title one way: a window's tab made anywhere else fails here, naming its
     /// line.</summary>

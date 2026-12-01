@@ -407,11 +407,7 @@ public sealed class Navigator
         }
         IReadOnlyList<Lsp.SymbolInformation> found = await server.SymbolsAsync(query.Trim(), cancel);
         string? root = Session.Folder;
-        Dictionary<string, TextSnapshot> open = new(StringComparer.Ordinal);
-        foreach (OpenDocument document in Editors.Documents)
-        {
-            open.TryAdd(document.Path, document.Text.Snapshot);
-        }
+        Passenger.App.Editors.OpenTexts open = Editors.Texts();
         System.Collections.Concurrent.ConcurrentDictionary<string, Lsp.ServerLines?> files = symbolFiles;
         // What only a source generator declares after the solution's own files' symbols, its place read as it is gone to.
         return await BackgroundWork.Run(() => (IReadOnlyList<SymbolRow>)[.. Lsp.WorkspaceSymbols.Kept(found).OrderBy(Lsp.WorkspaceSymbols.Generated).Take(200).Select(symbol =>
@@ -426,7 +422,7 @@ public sealed class Navigator
                 };
             }
             string path = Lsp.DocumentUris.ToPath(symbol.Location.Uri);
-            Lsp.ServerLines? lines = open.TryGetValue(path, out TextSnapshot? text)
+            Lsp.ServerLines? lines = open.Open(path) is { } text
                 ? ServerPlaces.Differing(text)
                 : files.GetOrAdd(path, at => ServerPlaces.Differing(ServerPlaces.Read(at)));
             return SymbolRowOf(symbol, path, root, ServerPlaces.PositionOf(lines, symbol.Location.Range.Start));
