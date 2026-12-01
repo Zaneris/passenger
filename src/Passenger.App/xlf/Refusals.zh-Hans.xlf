@@ -2104,7 +2104,7 @@
       </trans-unit>
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">“启用 MCP 服务器”只能由用户在“设置”中更改，代理不能更改</target>
+        <target state="translated" state-qualifier="leveraged-mt">“启用 MCP 服务器”只能由用户在“设置”中更改，代理不能更改</target>
         <note>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersAreThePersons">
