@@ -281,6 +281,11 @@ public static class CarriedProperties
     /// which WPF tells a debugger of as the app reads it.</summary>
     public const string XamlDebuggingInformation = "XamlDebuggingInformation";
 
+    /// <summary>The platforms a project of Unity's MSBuild mode says its assembly definition includes ("Editor" for an assembly
+    /// of the editor's alone), written in the project itself: the editor's own symbols come only from what Unity generates
+    /// beside it, which a project read as Unity writes may not import yet.</summary>
+    public const string UnityPlatformInclude = "UnityPlatformInclude";
+
     public static readonly IReadOnlyList<string> Names =
     [
         EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
@@ -288,7 +293,7 @@ public static class CarriedProperties
         NuGetPackageRoot, NuGetPackageFolders, TargetPath, NuGetLockFilePath, RootNamespace, PublishProfileRootFolder, ManagePackageVersionsCentrally,
         DirectoryPackagesPropsPath, GodotProjectDir, GodotProjectDirBase64, UsingGodotNETSdk, StaticWebAssetBasePath, PackageId, AspireHostingSDKVersion,
         AndroidApplication, Configurations, Platforms, AzureFunctionsVersion, EnableAvaloniaXamlCompilation, MSBuildNames.UseMaui,
-        MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, XamlDebuggingInformation,
+        MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, XamlDebuggingInformation, UnityPlatformInclude,
     ];
 }
 

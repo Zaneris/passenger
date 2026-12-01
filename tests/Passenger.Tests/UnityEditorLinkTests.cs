@@ -64,6 +64,24 @@ public sealed class UnityEditorLinkTests
               </ItemGroup>
             </Project>
             """);
+        // An editor test assembly of that mode read before Unity writes the imports its symbols come from: its own word runs it in Edit Mode.
+        TestFolders.Write(project, "Assets/EditorTests/BuilderTests.cs", "using NUnit.Framework;\n\npublic class BuilderTests\n{\n    [Test]\n    public void Builds()\n    {\n    }\n}\n");
+        TestFolders.Write(project, "Assets/EditorTests/Probe.EditorTests.gen.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <ItemGroup>
+                <ProjectCapability Include="Unity" />
+              </ItemGroup>
+              <PropertyGroup>
+                <TargetFramework>netstandard2.1</TargetFramework>
+                <EnableDefaultItems>false</EnableDefaultItems>
+                <IsUnityTestAssembly>true</IsUnityTestAssembly>
+                <UnityPlatformInclude>Editor</UnityPlatformInclude>
+              </PropertyGroup>
+              <ItemGroup>
+                <Compile Include="BuilderTests.cs" />
+              </ItemGroup>
+            </Project>
+            """);
         MainWindow window = new() { Width = 1200, Height = 800, StateFolder = TestFolders.Create("unity-link-state-"), Autosaves = false, StartsLanguageServer = false };
         window.Show();
         window.Confirm = (_, _, _) => Task.FromResult(true);
@@ -72,8 +90,8 @@ public sealed class UnityEditorLinkTests
         Ui.Settle();
         try
         {
-            Ui.WaitFor(() => window.Session.Workspace?.Unity is { } unity && PathNames.Same(unity, project) && window.Session.Workspace.Projects.Count == 2,
-                () => $"the folder to be read as a Unity project with its two test projects ({window.Session.Workspace?.Unity ?? "none"}): {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Session.Workspace?.Unity is { } unity && PathNames.Same(unity, project) && window.Session.Workspace.Projects.Count == 3,
+                () => $"the folder to be read as a Unity project with its three test projects ({window.Session.Workspace?.Unity ?? "none"}): {Ui.Said(window)}");
             // Unity compiles every project of both its ways of writing them: Passenger builds none and offers none's configurations.
             Assert.Equal(Refusals.UnityCompiles.Shown, window.Actions.WhyNot(AppActions.Build, window.Actions.Context())?.Shown);
             Ui.WaitFor(() => window.Session.Workspace?.Projects.All(p => p.IsEvaluated) == true, () => $"the Unity projects to be evaluated: {Ui.Said(window)}");
@@ -237,13 +255,15 @@ public sealed class UnityEditorLinkTests
                 runs.Enqueue($"{mode}: {string.Join(' ', JsonMembers.Texts(asked, "names").Order(StringComparer.Ordinal))}");
                 return mode == "PlayMode"
                     ? [("testFinished", new JsonObject { ["name"] = "SpawnerTests.Spawns", ["status"] = "Passed" }), ("runFinished", new JsonObject { ["status"] = "Passed" })]
+                    : JsonMembers.Texts(asked, "names").Contains("BuilderTests.Builds")
+                    ? [("testFinished", new JsonObject { ["name"] = "BuilderTests.Builds", ["status"] = "Passed" }), ("runFinished", new JsonObject { ["status"] = "Passed" })]
                     : [
                         ("testFinished", new JsonObject { ["name"] = "MoverTests.Moves", ["status"] = "Passed", ["duration"] = 0.01 }),
                         ("testFinished", new JsonObject { ["name"] = "MoverTests.Stops", ["status"] = "Failed", ["message"] = "Mover did not stop", ["stack"] = "at MoverTests.Stops () [0x0] in Assets/Tests/MoverTests.cs:12" }),
                         ("runFinished", new JsonObject { ["status"] = "Failed" })];
             };
             Ui.WaitFor(() => window.Tests.Tree.Methods.Count(m => m.FullName?.StartsWith("MoverTests.", StringComparison.Ordinal) == true) == 2
-                    && window.Tests.Tree.Methods.Any(m => m.FullName == "SpawnerTests.Spawns"),
+                    && window.Tests.Tree.Methods.Any(m => m.FullName == "SpawnerTests.Spawns") && window.Tests.Tree.Methods.Any(m => m.FullName == "BuilderTests.Builds"),
                 () => $"the Unity tests to be found from the code: {string.Join(", ", window.Tests.Tree.Methods.Select(m => m.FullName))}; {window.Tests.Tree.EmptyText}", TimeSpan.FromMinutes(2));
             Assert.True(window.Perform(AppActions.RunAllTests));
             Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.Tree.Methods.FirstOrDefault(m => m.FullName == "MoverTests.Stops")?.State == Passenger.App.Testing.TestState.Failed,
@@ -252,8 +272,9 @@ public sealed class UnityEditorLinkTests
             Assert.Contains("Mover did not stop", window.Tests.Tree.Methods.First(m => m.FullName == "MoverTests.Stops").Details, StringComparison.Ordinal);
             Assert.True(window.Tests.Tree.Methods.First(m => m.FullName == "SpawnerTests.Spawns").State == Passenger.App.Testing.TestState.Passed,
                 $"The Play Mode test of a project Unity's MSBuild mode writes beside its sources was not run in the project's editor: {Ui.Said(window)}");
-            Assert.True(runs.Order(StringComparer.Ordinal).SequenceEqual(["EditMode: MoverTests.Moves MoverTests.Stops", "PlayMode: SpawnerTests.Spawns"]),
-                $"The editor was asked {string.Join("; ", runs)}, not each assembly's tests by name in its mode");
+            Assert.True(runs.Order(StringComparer.Ordinal).SequenceEqual(["EditMode: BuilderTests.Builds", "EditMode: MoverTests.Moves MoverTests.Stops", "PlayMode: SpawnerTests.Spawns"]),
+                $"The editor was asked {string.Join("; ", runs)}, not each assembly's tests by name in its mode (an MSBuild-mode assembly of the editor's alone in Edit Mode "
+                + "by its project's word, as Unity's symbols for it may not be there yet)");
 
             // A player on IL2CPP, which no .NET debugger reaches, is refused to Debug, saying why.
             editor.Results["buildPlayer"] = () => new JsonObject { ["program"] = player, ["backend"] = "IL2CPP" };

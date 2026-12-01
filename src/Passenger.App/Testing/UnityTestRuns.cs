@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Passenger.Core;
+using Passenger.Host;
 using Passenger.Workspace;
 
 namespace Passenger.App.Testing;
@@ -31,9 +32,15 @@ public static class UnityTestRuns
     /// <summary>The symbol Unity defines in an assembly compiled for its editor alone.</summary>
     private const string EditorOnly = "UNITY_EDITOR_ONLY_COMPILATION";
 
-    /// <summary>The mode a project's tests run in: Edit Mode for an assembly of the editor's alone, else Play Mode.</summary>
+    /// <summary>The platform an assembly of the editor's alone includes.</summary>
+    private const string Editor = "Editor";
+
+    /// <summary>The mode a project's tests run in: Edit Mode for an assembly of the editor's alone, else Play Mode. A project
+    /// of Unity's MSBuild mode says its platforms itself, which counts first: its symbols come from what Unity generates
+    /// beside it, written after the project.</summary>
     public static string ModeOf(ProjectModel project) =>
-        project.Evaluated?.Symbols.Any(s => s.Symbols.Contains(EditorOnly, StringComparer.Ordinal)) == true ? EditMode : PlayMode;
+        project.Property(CarriedProperties.UnityPlatformInclude) is { } platforms ? platforms.Trim() == Editor ? EditMode : PlayMode
+        : project.Evaluated?.Symbols.Any(s => s.Symbols.Contains(EditorOnly, StringComparer.Ordinal)) == true ? EditMode : PlayMode;
 
     /// <summary>A test case's state as the framework says its status.</summary>
     public static TestState StateOf(string status) => status switch
