@@ -126,14 +126,13 @@ ICONS = [
     ("Overlays", "Layer", "20_regular"),
     # A Godot game's loop stepped one frame while it is held.
     ("NextFrame", "Next", "20_regular"),
-    # Step back debugging: Record Calls on the Debug window's side, the steps back and forward through what it recorded.
-    ("RecordCalls", "Record", "20_regular"),
-    ("StepBackOver", "Arrow Undo", "20_regular"),
-    ("StepBackInto", "Arrow Previous", "20_regular"),
-    ("StepBackOut", "Arrow Up Left", "20_regular"),
-    ("StepForwardOver", "Arrow Redo", "20_regular"),
-    ("StepForwardInto", "Arrow Next", "20_regular"),
-    ("StepForwardOut", "Arrow Up Right", "20_regular"),
+    # Step back debugging: Record Calls a trail back to its start; Over Step Over's arrow turned, Into along time, Out up and back.
+    ("RecordCalls", "Arrow Counterclockwise Dashes", "20_regular"),
+    ("StepBackOver", "Arrow Step Back", "20_regular"),
+    ("StepBackInto", "Arrow Step In Left", "20_regular"),
+    ("StepBackOut", "Arrow Turn Up Left", "20_regular"),
+    ("StepForwardOver", "Arrow Step Over", "20_regular"),
+    ("StepForwardInto", "Arrow Step In Right", "20_regular"),
     # A debugged Godot game's audio muted from the Debug window's toolbar.
     ("MuteAudio", "Speaker Mute", "20_regular"),
     # Apply Hot Reload Changes on the toolbar and the Run and Debug windows: a flame.
@@ -209,6 +208,12 @@ COMPOSED = [
     ("PropertiesFolder", ("Folder Globe", "20_regular"), ("Calendar Settings", "20_regular")),
 ]
 
+# Resource key, then an icon (as above) drawn mirrored left to right: the twin of one going the other way.
+MIRRORED = [
+    # Step Forward Out, out of a recorded moment's call up and on, Step Back Out's mirror.
+    ("StepForwardOut", ("Arrow Turn Up Left", "20_regular")),
+]
+
 # Resource key and the Codicon's name.
 CODICONS = [
     # A XAML or Markdown file's preview beside its editor, shown or hidden from the editor's tab strip.
@@ -243,11 +248,13 @@ def main():
         if not shape or not badge or stem != badge_stem:
             sys.exit(f"icons: {key} has no shape of {folder} or no badge of {badged} at its size")
         lines.append(f'    <StreamGeometry x:Key="Icon.{key}">F1 {"".join(shape + badge)}</StreamGeometry>')
+    for key, (folder, stem) in MIRRORED:
+        lines.append(f'    <StreamGeometry x:Key="Icon.{key}">F1 {mirrored(f"{folder} {stem}", fetch(folder, stem, cache), stem)}</StreamGeometry>')
     lines.append("</ResourceDictionary>")
     target = os.path.join(root, "src", "Passenger.App", "Theme", "Icons.axaml")
     with open(target, "w", encoding="utf-8") as out:
         out.write("\n".join(lines) + "\n")
-    print(f"icons: {len(ICONS) + len(CODICONS) + len(COMPOSED)} written to {os.path.relpath(target, root)}")
+    print(f"icons: {len(ICONS) + len(CODICONS) + len(COMPOSED) + len(MIRRORED)} written to {os.path.relpath(target, root)}")
 
 
 def path_of(named, svg):
@@ -267,6 +274,21 @@ def parts(named, svg):
     if re.search(r"[a-df-z]", data):
         sys.exit(f"icons: {named} has relative commands, whose figures cannot be taken apart")
     return [part for part in re.split(r"(?=M)", data) if part]
+
+
+def mirrored(named, svg, stem):
+    """An icon's path flipped left to right about its middle, each x taken from its size: one of absolute moves, lines and
+    curves alone, as an arc's sweep would turn too."""
+    data = path_of(named, svg)
+    if re.search(r"[^MLCHVZ\d\s.,-]", data):
+        sys.exit(f"icons: {named} has relative commands or arcs, which a mirror cannot take as they are")
+    size = int(stem.split("_")[0])
+    out = []
+    for command, numbers in re.findall(r"([MLCHVZ])([^MLCHVZ]*)", data):
+        values = [float(n) for n in re.findall(r"-?\d*\.?\d+(?:e-?\d+)?", numbers)]
+        flipped = [size - v if command == "H" or command != "V" and i % 2 == 0 else v for i, v in enumerate(values)]
+        out.append(command + " ".join(f"{v:.5f}".rstrip("0").rstrip(".") for v in flipped))
+    return "".join(out)
 
 
 def in_badge(part, stem):
