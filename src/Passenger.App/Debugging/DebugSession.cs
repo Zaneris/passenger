@@ -1181,6 +1181,9 @@ public sealed class DebugSession
     /// <summary>What the debugger was last told of recording, null before it is told.</summary>
     private bool? recordsSent;
 
+    /// <summary>Whether the debugger was ever told to record, so the program may have recorded moments to step back to.</summary>
+    public bool HasRecorded { get; private set; }
+
     /// <summary>Records the program's calls from now on, or no longer; told at once once the program runs.</summary>
     public Task RecordAsync(bool on)
     {
@@ -1195,6 +1198,7 @@ public sealed class DebugSession
         if (recordsSent != on && (on || recordsSent is not null))
         {
             recordsSent = on;
+            HasRecorded |= on;
             await connection.RequestAsync(DapCommands.Record, new RecordArguments(on));
         }
     }

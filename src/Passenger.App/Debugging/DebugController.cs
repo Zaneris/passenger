@@ -178,6 +178,7 @@ public sealed partial class DebugController : IDisposable
         view.PinRequested += pinned;
         view.MarkRequested += marked;
         view.MarksWhyNot = () => Session is { } debugged ? debugged.MarksWhyNot : Refusals.NothingDebugged;
+        view.StepsInTimeWhyNot = back => back ? WhyNotStepBack() : WhyNotStepForward();
         view.Pinned = node => PinPlace() is { } place && node.Expression is { } expression && Breakpoints.Pins.At(place.Path, place.Line, expression) is not null;
         view.ReadAgainRequested += readAgain;
         view.TextOpened += textOpened;
@@ -2197,8 +2198,7 @@ public sealed partial class DebugController : IDisposable
         Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line, force: true), DebuggingWords.RunToCursorVerb)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 22));
         Add(AppActions.StepBack, ActionTitles.StepBack, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepBackAsync())), (d, _) => d.WhyNotStepBack(), new("Run", 1, 7));
-        Add(AppActions.StepForward, ActionTitles.StepForward, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepForwardAsync())),
-            (d, _) => d.NotPaused() ?? (d.MomentShown is null ? Refusals.LiveStop : null), new("Run", 1, 8));
+        Add(AppActions.StepForward, ActionTitles.StepForward, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepForwardAsync())), (d, _) => d.WhyNotStepForward(), new("Run", 1, 8));
         // Recorded from the program's start where it is on before Debug, else from then on; before Step Back, as on the toolbar.
         actions.Add(new IdeAction(AppActions.RecordCalls, ActionTitles.RecordCalls, ActionGroups.Debug, _ => current().SetRecording(!current().RecordsCalls))
         {
@@ -3131,7 +3131,11 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         // A stop shows in place of a snapshot or a recorded moment shown as a past one.
-        view.ShowSnapshot(null);
+        if (view.ShownSnapshot is not null)
+        {
+            view.ShowSnapshot(null);
+            UpdateAllMarks();
+        }
         FollowTimeline(session);
         using IDisposable placing = BackgroundWork.Scope();
         int stop = shown;
@@ -3385,6 +3389,7 @@ public sealed partial class DebugController : IDisposable
     {
         UiThread.Check();
         view.ShowSnapshot(snapshot);
+        UpdateAllMarks();
         if (snapshot.Moment is null)
         {
             LeaveMoment();
@@ -3614,9 +3619,10 @@ public sealed partial class DebugController : IDisposable
             // The code ahead a live stop won't run is faded, and the values its locals will take shown after their lines.
             document.Faded = past ? [] : FadedAhead(document, current);
             inline = past ? inline : [.. inline, .. ValuesAhead(document, current, line)];
-            document.LineAnnotations = stopException is { } thrown && thrown.FrameId == current.Id
+            // The live stop's exception or failed binding is never a past stop's, whose frames are numbered apart.
+            document.LineAnnotations = !past && stopException is { } thrown && thrown.FrameId == current.Id
                 ? [new LineAnnotation(line, thrown.Text, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
-                : bindingStop is { } failed && bindingFrame == current.Id
+                : !past && bindingStop is { } failed && bindingFrame == current.Id
                     ? [new LineAnnotation(line, (BindingErrors.Where(failed.Problem) is { } where ? DebuggingWords.BindingErrorAt(where, BindingErrors.Stopped(failed.Problem.Failure))
                         : DebuggingWords.BindingError(BindingErrors.Stopped(failed.Problem.Failure))), LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
                     : [.. tip, .. inline];
@@ -4078,6 +4084,11 @@ public sealed partial class DebugController : IDisposable
         if (executionPoint is { } point && point.Path == document.Path)
         {
             marks.Add(new LineMark(Current(point.Path, point.Line), LineMarkKind.ExecutionPoint));
+        }
+        // A past stop's place stands apart from the live stop's, which goes on from where it is.
+        if (view.ShownSnapshot?.Top is { Source.Path: { } pastIn } past && PathNames.Same(pastIn, document.Path))
+        {
+            marks.Add(new LineMark(Current(document.Path, Math.Max(0, past.Line - 1)), LineMarkKind.PastPoint));
         }
         document.LineMarks = marks;
 

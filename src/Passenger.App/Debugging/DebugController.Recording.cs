@@ -101,10 +101,14 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>Why Step Back goes nowhere now; null where it goes.</summary>
+    /// <summary>Why Step Back goes nowhere now (a program never told to record has recorded nothing); null where it goes.</summary>
     private Words? WhyNotStepBack() => NotPaused() ?? (Session!.Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
+        : !Session.HasRecorded ? Refusals.NothingRecorded
         : timeline is { } read && read.Session == Session && read.Stop == Session.Stops && read.Timeline.Moments.Count == 0 && !RecordsCalls ? Refusals.NothingRecorded
         : null);
+
+    /// <summary>Why Step Forward goes nowhere now; null where it goes.</summary>
+    private Words? WhyNotStepForward() => NotPaused() ?? (MomentShown is null ? Refusals.LiveStop : null);
 
     /// <summary>Shows the moment recorded before the one shown (before the live stop, the newest); refused, says why.</summary>
     public async Task<Words?> StepBackAsync()
@@ -129,14 +133,11 @@ public sealed partial class DebugController
     public async Task<Words?> StepForwardAsync()
     {
         UiThread.Check();
-        if (NotPaused() is { } why)
+        if (WhyNotStepForward() is { } why)
         {
             return why;
         }
-        if (MomentShown is not { } shownNow)
-        {
-            return Refusals.LiveStop;
-        }
+        DapMoment shownNow = MomentShown!;
         DebugSession session = Session!;
         IReadOnlyList<DapMoment> moments = (await TimelineAsync(session)).Moments;
         int at = IndexOf(moments, shownNow) + 1;

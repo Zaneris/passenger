@@ -286,14 +286,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         });
     }
 
-    /// <summary>Record Calls on before Debug, past a caught exception and Add(2, 3) to a breakpoint: Step Back shows Add's
-    /// return (5, its arguments 2 and 3, Variables naming the moment, Set Value, View Memory and Memory refusing it), then
-    /// its call, its line's a: 2 read by Read as Text, the Timeline tab listing each moment under its call and filtering
-    /// them, saying how many of them its filter shows, then the exception caught and thrown; Step Forward comes back to the live stop. The Timeline tab shown reads
-    /// the next stop's moments anew, and, shown again after the program has ended, lists none.</summary>
+    /// <summary>Record Calls on before Debug, past a caught exception and Add(2, 3) to a breakpoint: Step Back shows Add's return
+    /// (5 from 2 and 3, its line marked apart from the live stop's, Set Value and Memory refusing it), its call (a: 2 read as
+    /// text), the Timeline listing and filtering each moment under its call, the exception caught and thrown; Step Forward
+    /// comes back to the live stop, greying there. The Timeline reads the next stop anew; at a later throw's stop, a moment
+    /// before it shows no word of it; and once the program has ended it lists none.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
-        Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1));\nint Add(int a, int b)\n{\n"
+        Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1)); Fail();\nint Add(int a, int b)\n{\n"
             + "    return a + b;\n}\nvoid Fail() => throw new InvalidOperationException(\"no\");\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 1);
@@ -308,6 +308,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"Add's return shows it returned {Value(window, "Add() returned")} with a {Value(window, "a")} and b {Value(window, "b")} at line {debug.Frames[0].Line}, "
             + "where it returned 5 from 2 and 3 at its end, line 7");
         DebugView view = window.DebugWindow;
+        // The moment's line is marked apart from the live stop's, which keeps its arrow.
+        CodeEditor shownIn = window.EditorArea.CodeEditor;
+        Assert.True(shownIn.LineMarks.Contains(new LineMark(6, LineMarkKind.PastPoint)) && shownIn.LineMarks.Contains(new LineMark(1, LineMarkKind.ExecutionPoint)),
+            $"The editor marks {string.Join(", ", shownIn.LineMarks.Select(m => $"{m.Kind} at {m.Line + 1}"))}, where Add's return is marked at line 7 beside the live stop's arrow at line 2");
         Assert.Matches(@"^Recorded moment \d+: Add\(\) returned 5, at \d\d:\d\d:\d\d\.\d{3} on Main Thread\. Its arguments are as they were at its call\.$",
             view.GetVisualDescendants().OfType<Banner>().Select(b => b.Said).Single(said => said?.StartsWith("Recorded", StringComparison.Ordinal) == true)!);
         Assert.Equal(Refusals.SnapshotValue.Shown, Row(window, "a")!.NoSetting);
@@ -387,6 +391,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => window.Debugger.MomentShown is null && debug.ShownSnapshot is null && debug.Frames.Count > 0 && debug.Frames[0].Line == 2, "the live stop shown again");
         Assert.Equal("5", Value(window, "sum"));
         Assert.Equal(Refusals.LiveStop.Shown, window.Actions.WhyNot(AppActions.StepForward, window.Actions.Context())?.Shown);
+        // The Debug window's Step Forward greys there, its tip saying why, and no line is marked as a past stop's.
+        Button forward = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.StepForward);
+        Assert.True(!forward.IsEnabled && ToolTip.GetTip(forward) is string why && why.EndsWith(Refusals.LiveStop.Shown, StringComparison.Ordinal),
+            $"Step Forward at the live stop is {(forward.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(forward) ?? "nothing"}, where it greys saying it is the live stop");
+        Assert.DoesNotContain(window.EditorArea.CodeEditor.LineMarks, m => m.Kind == LineMarkKind.PastPoint);
 
         // The Timeline tab shown by its action follows the stops: read anew at the next one, and listing nothing once the program has ended.
         Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
@@ -396,6 +405,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 6, "the stop in Add's second call");
         Ui.WaitFor(() => debug.Moments.Count > 0 && debug.Moments[^1].Said.Format == "Add(5, 1)",
             () => $"the second stop's timeline to end with Add's second call, where it ends {string.Join(", ", debug.Moments.TakeLast(2).Select(m => m.Said.Format))}");
+        // At the stop on the exception Fail throws at the end, the moment of Add's second return shows no word of it.
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, StopReason: StopReasons.Exception }, "the stop on the exception Fail throws at the end");
+        while (window.Debugger.MomentShown?.Kind != DapMomentKinds.Return)
+        {
+            DapMoment? before = window.Debugger.MomentShown;
+            Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, "the moment before shown");
+        }
+        string returned = window.Debugger.MomentShown!.Said.Format;
+        Assert.True(returned == "Add() returned 6" && !window.EditorArea.CodeEditor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround),
+            $"Add's second return ({returned}) shows {string.Join(", ", window.EditorArea.CodeEditor.LineAnnotations.Select(a => $"{a.Text} at {a.Line + 1}"))}, "
+            + "where the exception thrown after it is no word of its lines");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         // The stop brought the Debugger tab forward: the Timeline, hidden as the program ended, says so as it is shown again.
