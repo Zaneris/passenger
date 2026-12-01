@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using Passenger.Core;
 
@@ -70,7 +69,7 @@ public sealed record FirstOnPath(string Folder, string Variable, string Value, s
     public static string ZshFolder(string cache)
     {
         byte[] text = Encoding.UTF8.GetBytes(ZshEnv);
-        string folder = Path.Combine(cache, $"zsh-{Convert.ToHexStringLower(SHA256.HashData(text))[..12]}");
+        string folder = Path.Combine(cache, $"zsh-{FileNames.Hash(ZshEnv, 12)}");
         string file = Path.Combine(folder, ".zshenv");
         if (!File.Exists(file))
         {
