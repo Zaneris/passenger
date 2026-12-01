@@ -242,15 +242,8 @@ internal sealed class CodeMetricsView : Panel
     private void Toggle(Row row)
     {
         row.IsExpanded = !row.IsExpanded;
-        if (row.IsExpanded)
-        {
-            string[] words = (filter.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            rows.Open(row, TreeRows<Row>.Shown(Below(row.Children, words), child => Below(child.Children, words)));
-        }
-        else
-        {
-            rows.Close(row);
-        }
+        string[] words = (filter.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        rows.Follow(row, () => TreeRows<Row>.Shown(Below(row.Children, words), child => Below(child.Children, words)));
     }
 
     private Control MakeRow()

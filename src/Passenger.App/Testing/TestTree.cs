@@ -1033,14 +1033,7 @@ public sealed class TestTree
             return;
         }
         node.IsExpanded = !node.IsExpanded;
-        if (node.IsExpanded)
-        {
-            Rows.Open(node, Visible(node, includeSelf: false, Passing()));
-        }
-        else
-        {
-            Rows.Close(node);
-        }
+        Rows.Follow(node, () => Visible(node, includeSelf: false, Passing()));
     }
 
     /// <summary>Opens the rows that hold a node, so it is one of the rows shown.</summary>

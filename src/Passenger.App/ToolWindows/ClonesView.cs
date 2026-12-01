@@ -173,15 +173,10 @@ public sealed class ClonesView : DockPanel
     /// <summary>Opens or closes a group's row, as a click on its chevron does.</summary>
     public void Toggle(CloneRow row)
     {
-        if (row.IsExpanded)
+        if (row.IsExpanded || row.Expands)
         {
-            row.IsExpanded = false;
-            rows.Close(row);
-        }
-        else if (row.Expands)
-        {
-            row.IsExpanded = true;
-            rows.Open(row, row.Below);
+            row.IsExpanded = !row.IsExpanded;
+            rows.Follow(row, () => row.Below);
         }
     }
 

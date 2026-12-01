@@ -64,6 +64,20 @@ public sealed class TreeRows<T> : ObservableCollection<T>
         }
     }
 
+    /// <summary>Shows the rows under a row as it now stands: those <paramref name="below"/> gives after it where it is open,
+    /// none where it is closed.</summary>
+    public void Follow(T row, Func<IEnumerable<T>> below)
+    {
+        if (row.IsExpanded)
+        {
+            Open(row, below());
+        }
+        else
+        {
+            Close(row);
+        }
+    }
+
     /// <summary>Takes out the rows under a row, where it is shown.</summary>
     public void Close(T row)
     {

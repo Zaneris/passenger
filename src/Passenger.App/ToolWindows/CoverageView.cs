@@ -150,15 +150,10 @@ public sealed class CoverageView : DockPanel
     /// <summary>Opens or closes a row, as a click on its chevron does.</summary>
     public void Toggle(CoverageRow row)
     {
-        if (row.IsExpanded)
+        if (row.IsExpanded || row.Expands)
         {
-            row.IsExpanded = false;
-            rows.Close(row);
-        }
-        else if (row.Expands)
-        {
-            row.IsExpanded = true;
-            rows.Open(row, TreeRows<CoverageRow>.Shown(row.Below, r => r.Below));
+            row.IsExpanded = !row.IsExpanded;
+            rows.Follow(row, () => TreeRows<CoverageRow>.Shown(row.Below, r => r.Below));
         }
     }
 

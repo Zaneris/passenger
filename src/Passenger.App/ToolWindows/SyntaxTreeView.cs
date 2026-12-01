@@ -255,14 +255,7 @@ internal sealed class SyntaxTreeView : Panel
     private void Toggle(Row row)
     {
         row.IsExpanded = !row.IsExpanded;
-        if (row.IsExpanded)
-        {
-            rows.Open(row, TreeRows<Row>.Shown(row.Children, child => child.Children));
-        }
-        else
-        {
-            rows.Close(row);
-        }
+        rows.Follow(row, () => TreeRows<Row>.Shown(row.Children, child => child.Children));
     }
 
     private Control MakeRow()

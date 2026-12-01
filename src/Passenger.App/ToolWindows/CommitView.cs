@@ -770,13 +770,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
         if (branch.IsExpanded)
         {
             closed.Remove(branch.Key);
-            rows.Open(branch, TreeRows<ITreeRow>.Shown(branch.Children, ChildrenOf));
         }
         else
         {
             closed.Add(branch.Key);
-            rows.Close(branch);
         }
+        rows.Follow(branch, () => TreeRows<ITreeRow>.Shown(branch.Children, ChildrenOf));
     }
 
     private static IEnumerable<ITreeRow>? ChildrenOf(ITreeRow row) => (row as CommitBranch)?.Children;

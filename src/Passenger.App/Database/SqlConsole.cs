@@ -275,14 +275,7 @@ public sealed class SqlConsoleView : DockPanel
             return;
         }
         row.IsExpanded = !row.IsExpanded;
-        if (row.IsExpanded)
-        {
-            planRows.Open(row, TreeRows<PlanRow>.Shown(row.Children, r => r.IsExpanded ? r.Children : null));
-        }
-        else
-        {
-            planRows.Close(row);
-        }
+        planRows.Follow(row, () => TreeRows<PlanRow>.Shown(row.Children, r => r.IsExpanded ? r.Children : null));
     }
 
     /// <summary>A plan's rows, every step open, the one that costs the most alone marked.</summary>

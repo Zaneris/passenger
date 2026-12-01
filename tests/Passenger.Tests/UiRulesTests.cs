@@ -4407,6 +4407,20 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"follow each with AnchoredLine.Edited:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A tree's row opened or closed shows the rows under it through TreeRows.Follow, so every tree opens and closes
+    /// its rows one way: a row's rows put in on one branch and taken out on the other by hand fails here, naming its line.</summary>
+    [Fact]
+    public void Every_trees_row_opens_and_closes_through_TreeRows_Follow()
+    {
+        Regex byHand = new(@"\.Open\((\w+),[^;]*;\s*\}\s*else[^{]*\{[^}]*\.Close\(\1\)|\.Close\((\w+)\);\s*\}\s*else[^{]*\{[^}]*\.Open\(\2,");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/TreeRows.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} trees open and close a row's rows by hand, so one may leave its rows as they were: "
+            + $"show them with TreeRows.Follow:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "            rows.Open(row, row.Children);\n        }\n        else\n        {\n            rows.Close(row);");
+        Assert.Matches(byHand, "            rows.Close(row);\n        }\n        else if (row.Expands)\n        {\n            row.IsExpanded = true;\n            rows.Open(row, row.Below);");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]

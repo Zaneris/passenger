@@ -516,14 +516,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
     private void ToggleMoment(TimelineRow row)
     {
         row.IsExpanded = !row.IsExpanded;
-        if (row.IsExpanded)
-        {
-            momentRows.Open(row, TreeRows<TimelineRow>.Shown(row.Below.Where(below => below.Fits), below => below.Below.Where(under => under.Fits)));
-        }
-        else
-        {
-            momentRows.Close(row);
-        }
+        momentRows.Follow(row, () => TreeRows<TimelineRow>.Shown(row.Below.Where(below => below.Fits), below => below.Below.Where(under => under.Fits)));
         moments.SelectedItem = row;
         moments.Retell();
     }

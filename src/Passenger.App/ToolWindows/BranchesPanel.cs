@@ -446,19 +446,15 @@ public sealed class BranchesPanel : DockPanel
         }
         node.IsExpanded = !node.IsExpanded;
         expanded[node.Key] = node.IsExpanded;
-        if (node.IsExpanded)
+        rows.Follow(node, () =>
         {
             List<BranchNode> below = [];
             foreach (BranchNode child in node.Children)
             {
                 Flatten(child, below, SearchText.Trim().Length > 0);
             }
-            rows.Open(node, below);
-        }
-        else
-        {
-            rows.Close(node);
-        }
+            return below;
+        });
         list.SelectedItem = node;
     }
 

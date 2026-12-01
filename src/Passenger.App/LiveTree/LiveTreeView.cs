@@ -883,19 +883,12 @@ public sealed class LiveTreeView : DockPanel
     public void Toggle(LiveTreeRow row)
     {
         long id = row.Element.Id;
-        if (row.IsExpanded)
+        if (row.IsExpanded || row.Expands)
         {
-            opened.Remove(id);
-            closed.Add(id);
-            row.IsExpanded = false;
-            rows.Close(row);
-        }
-        else if (row.Expands)
-        {
-            closed.Remove(id);
-            opened.Add(id);
-            row.IsExpanded = true;
-            rows.Open(row, RowsOf(row.Element.Children, row.Depth + 1));
+            row.IsExpanded = !row.IsExpanded;
+            (row.IsExpanded ? closed : opened).Remove(id);
+            (row.IsExpanded ? opened : closed).Add(id);
+            rows.Follow(row, () => RowsOf(row.Element.Children, row.Depth + 1));
         }
     }
 

@@ -131,14 +131,7 @@ public sealed class DocumentTree : DockPanel
             return;
         }
         row.IsExpanded = !row.IsExpanded;
-        if (row.IsExpanded)
-        {
-            rows.Open(row, TreeRows<DocumentRow>.Shown(row.Children, r => r.IsExpanded ? r.Children : null));
-        }
-        else
-        {
-            rows.Close(row);
-        }
+        rows.Follow(row, () => TreeRows<DocumentRow>.Shown(row.Children, r => r.IsExpanded ? r.Children : null));
     }
 
     private Control Row()

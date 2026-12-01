@@ -123,15 +123,10 @@ public sealed class FramesView : DockPanel
     /// <summary>Opens or closes a type's row, as a click on its chevron does.</summary>
     public void Toggle(LayoutRow row)
     {
-        if (row.IsExpanded)
+        if (row.IsExpanded || row.Expands)
         {
-            row.IsExpanded = false;
-            rows.Close(row);
-        }
-        else if (row.Expands)
-        {
-            row.IsExpanded = true;
-            rows.Open(row, row.Controls);
+            row.IsExpanded = !row.IsExpanded;
+            rows.Follow(row, () => row.Controls);
         }
     }
 
