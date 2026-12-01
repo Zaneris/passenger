@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Convés BD: ferramentas de banco de dados gratuitas no Passenger, o IDE de C#</title>
+    <meta name="description" content="Navegue, consulte e edite SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e muito mais, inclusive os do Azure e da AWS, em um IDE .NET gratuito e de código aberto.">
+    <link rel="canonical" href="https://passenger-ide.net/pt/databases">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:url" content="https://passenger-ide.net/pt/databases">
+    <meta property="og:title" content="Convés BD: ferramentas de banco de dados gratuitas no Passenger, o IDE de C#">
+    <meta property="og:description" content="Navegue, consulte e edite SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e muito mais, inclusive os do Azure e da AWS, em um IDE .NET gratuito e de código aberto.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Código C# no depurador do Passenger, parado em um ponto de interrupção: o código que os valores atuais não vão executar aparece esmaecido e os próximos valores aparecem ao lado, junto ao texto “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Convés BD: ferramentas de banco de dados gratuitas no Passenger, o IDE de C#">
+    <meta name="twitter:description" content="Navegue, consulte e edite SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e muito mais, inclusive os do Azure e da AWS, em um IDE .NET gratuito e de código aberto.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Código C# no depurador do Passenger, parado em um ponto de interrupção: o código que os valores atuais não vão executar aparece esmaecido e os próximos valores aparecem ao lado, junto ao texto “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "Ainda não há nenhuma versão: o Passenger está no início do desenvolvimento. Até a primeira, ele pode ser compilado a partir do código-fonte.", "howToBuild": "Como compilar", "linuxNoRelease": "Ainda não há nenhuma versão, então estas etapas são para quando sair o primeiro build para Linux.", "notReleased": "Ainda não lançado", "primaryNoRelease": "Ainda sem versão. O Passenger já pode ser compilado a partir do código-fonte hoje.", "released": "Passenger {tag}, lançado em {date}.", "releaseNotes": "Notas da versão", "notIn": "Não está na {tag}", "linuxNotIn": "A {tag} não tem build para Linux, então estas etapas são para quando sair um.", "downloadFor": "Baixar <small>para {label}<\/small>", "linuxNext": "Depois veja <a href=\"/pt/linux\">como instalar no Linux<\/a>. <a href=\"#download\">Outros sistemas<\/a>.", "otherSystems": "<a href=\"#download\">Outros sistemas e arquiteturas<\/a>", "armOrX64": "Arm64 para um PC com processador Arm, como um Snapdragon; x64 para um com Intel ou AMD. Configurações &rsaquo; Sistema &rsaquo; Sobre diz qual. <a href=\"#download\">Outros sistemas<\/a>", "copy": "Copiar", "copied": "Copiado", "selectAndCopy": "Selecionar e copiar", "copyCommand": "Copiar o comando", "copyPath": "Copiar o caminho {label}"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o conteúdo</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/pt/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Páginas">
+            <a class="wide" href="/pt/">Início</a>
+            <a class="wide" href="#databases">Bancos de dados</a>
+            <a class="wide" href="#sql">SQL e dados</a>
+            <a class="wide" href="#tied">Os do seu aplicativo</a>
+            <a href="/pt/#download">Baixar</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Idioma: </span><span class="name">Português</span></summary>
+            <ul>
+                <li><a href="/databases" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/databases" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/databases" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/databases" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/databases" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/databases" hreflang="pt" lang="pt-BR" aria-current="true">Português</a></li>
+                <li><span class="missing"><span lang="zh-Hans">简体中文</span> <small>ainda não traduzido</small></span></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>ainda não traduzido</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>ainda não traduzido</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Convés BD</p>
+            <h1>Seus bancos de dados, ao lado do seu código</h1>
+            <p class="lede">O Convés BD são as ferramentas de banco de dados do Passenger: conecte-se aos bancos que você usa, inclusive na nuvem, navegue pelos esquemas, escreva SQL com preenchimento a partir do banco ao vivo, e leia e edite os dados deles, sem uma segunda ferramenta nem uma segunda licença. Ele encontra as conexões que seu aplicativo já usa. Gratuito e de código aberto, no Windows, macOS e Linux.</p>
+            <div class="actions">
+                <a class="button primary" href="/pt/#download">Baixar o Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Novidades da 0.5.0</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/db-deck-light.webp" width="2400" height="1500">
+                <img src="/images/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="O Convés BD no Passenger: o banco SQLite da API, encontrado pela cadeia de conexão do seu appsettings.json, aberto na árvore à direita com as tabelas Plants e Waterings, e as linhas da tabela Plants em uma grade entre as guias do editor, com as ferramentas da grade para adicionar, excluir, filtrar e enviar">
+            </picture>
+        </figure>
+
+        <section id="databases">
+            <h2>Todos os bancos de dados comuns</h2>
+            <p class="intro">Cada um por um driver de código aberto que o Passenger traz, nada para instalar. Nada se conecta até você pedir, e as senhas ficam no armazenamento de credenciais do seu sistema, nunca em um arquivo.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Relacionais</h3>
+                    <p>SQLite, PostgreSQL, SQL Server, MySQL e MariaDB, cada um com as cores, o preenchimento e as verificações do próprio dialeto.</p>
+                </div>
+                <div class="card">
+                    <h3>Analíticos</h3>
+                    <p>DuckDB, que abre um arquivo de banco de dados ou os arquivos Parquet e CSV da sua pasta, ClickHouse, Snowflake e Amazon Redshift.</p>
+                </div>
+                <div class="card">
+                    <h3>Azure</h3>
+                    <p>Azure SQL Database e Managed Instance, e Azure Database para PostgreSQL e MySQL, encontrados a partir das assinaturas em que você entra e conectados com Entra ID.</p>
+                </div>
+                <div class="card">
+                    <h3>AWS</h3>
+                    <p>RDS e Aurora, PostgreSQL, MySQL ou SQL Server, com autenticação IAM ou um segredo do Secrets Manager do seu perfil da AWS.</p>
+                </div>
+                <div class="card">
+                    <h3>Documentos e chaves</h3>
+                    <p>Os documentos do Cosmos DB e do MongoDB como uma árvore JSON ao lado de uma grade, as chaves do Redis por tipo com seu tempo de vida, DynamoDB por PartiQL e Cassandra por CQL.</p>
+                </div>
+                <div class="card">
+                    <h3>Caminhos seguros</h3>
+                    <p>SSL com certificados de cliente e túneis SSH por um bastion que leem seu <code>ssh-agent</code> e seu <code>~/.ssh/config</code> como o ssh faz.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sql">
+            <h2>SQL e dados, do jeito certo</h2>
+            <div class="grid two">
+                <div class="card">
+                    <h3>Um console que conhece o esquema</h3>
+                    <p>Um console por conexão, com preenchimento e verificação em relação ao esquema ao vivo enquanto você digita, formatado pelo seu <code>.editorconfig</code>, parâmetros pedidos, vários conjuntos de resultados e um histórico para pesquisar. Um arquivo <code>.sql</code> roda direto do Explorador.</p>
+                </div>
+                <div class="card">
+                    <h3>Edições que você envia</h3>
+                    <p>As linhas de uma tabela abrem entre seus arquivos, ordenadas, filtradas e paginadas. Edições e linhas adicionadas e excluídas esperam até você enviá-las em uma única transação, e um console faz commit manual ou automaticamente.</p>
+                </div>
+                <div class="card">
+                    <h3>Planos e esquemas</h3>
+                    <p>Planos de execução desenhados como árvore, a DDL de cada objeto mostrada e escrita, gatilhos na árvore, uma comparação de esquemas que escreve as instruções que transformam um esquema no outro, e um diagrama entidade-relacionamento para ampliar, mover e organizar.</p>
+                </div>
+                <div class="card">
+                    <h3>Produção, protegida</h3>
+                    <p>Marque uma conexão como somente leitura, ou como produção, que pergunta antes de qualquer instrução que altere dados. As leituras do SQL Server também são mantidas somente leitura pelo próprio servidor, onde ele consegue.</p>
+                </div>
+                <div class="card">
+                    <h3>Dados entrando e saindo</h3>
+                    <p>Um resultado ou uma tabela exportados como CSV, JSON ou INSERTs SQL, um arquivo CSV ou JSON importado para uma tabela com as colunas mapeadas, e qualquer um deles copiado.</p>
+                </div>
+                <div class="card">
+                    <h3>Seu agente, somente leitura</h3>
+                    <p>Pelo <a href="/pt/agents">servidor MCP</a> do Passenger, um agente de programação lista as conexões, lê um esquema e executa uma consulta, e qualquer instrução que alteraria dados é recusada a ele.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tied">
+            <h2>Os bancos do seu aplicativo, encontrados</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>O Convés BD lista as cadeias de conexão que seus projetos leem, do <code>appsettings.json</code>, dos segredos do usuário e das suas configurações de execução, e cada banco de dados que uma execução do Compose ou do Aspire inicia, enquanto ela roda, na porta que ele recebeu.</p>
+                    <p>O banco de dados de uma migração abre pela janela Migrações, e o SQL de uma solicitação na janela Solicitações abre em um console da conexão dela: o que seu aplicativo executou está a um clique de você mesmo executar.</p>
+                    <a class="more" href="/pt/#web">Solicitações, SQL e migrações</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
+                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="A janela Solicitações do Passenger acompanhando uma API ASP.NET Core em execução: cada solicitação GET /plants/thirsty marcada como N+1, com sua consulta SQL repetida marcada com leituras e tempos">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Bom saber</h2>
+            <ul class="limits">
+                <li><strong>O mecanismo do DuckDB</strong> é baixado uma vez da própria versão do Passenger, na primeira vez que você abre um banco DuckDB, verificado em relação às somas de verificação da versão.</li>
+                <li><strong>O login na nuvem</strong> usa os próprios fluxos de login do Azure e da AWS e seus perfis da AWS; o Passenger não executa nenhuma linha de comando de nuvem.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>O Passenger é gratuito e de código aberto sob a licença MIT.</p>
+        <p class="machine-made">Esta página foi traduzida por máquina. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Ajude a melhorá-la</a>.</p>
+        <nav aria-label="Mais">
+            <a href="/pt/">Início</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/pt/debugging">Depuração</a>
+            <a href="/pt/databases">Convés BD</a>
+            <a href="/pt/designers">Designers</a>
+            <a href="/pt/languages">Idiomas</a>
+            <a href="/pt/godot">Godot</a>
+            <a href="/pt/containers">Contêineres e Aspire</a>
+            <a href="/pt/agents">Agentes</a>
+            <a href="/pt/linux">Linux</a>
+            <a href="/pt/accessibility">Acessibilidade</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licença</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Avisos de terceiros</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

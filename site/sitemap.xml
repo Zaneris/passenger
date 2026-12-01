@@ -8,6 +8,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
     </url>
     <url>
@@ -18,6 +19,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
     </url>
     <url>
@@ -28,6 +30,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
     </url>
     <url>
@@ -38,6 +41,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
     </url>
     <url>
@@ -48,6 +52,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
     </url>
     <url>
@@ -58,6 +63,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
     </url>
     <url>
@@ -68,6 +74,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
     </url>
     <url>
@@ -78,6 +85,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
     </url>
     <url>
@@ -88,6 +96,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/languages"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/languages"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/languages"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
     </url>
     <url>
@@ -98,6 +107,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
@@ -108,6 +118,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
     </url>
     <url>
@@ -118,6 +129,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
     </url>
     <url>
@@ -128,6 +140,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
     </url>
     <url>
@@ -138,6 +151,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
     </url>
     <url>
@@ -148,6 +162,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
     </url>
     <url>
@@ -158,6 +173,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
     </url>
     <url>
@@ -168,6 +184,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
     </url>
     <url>
@@ -178,6 +195,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
     </url>
     <url>
@@ -188,6 +206,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/languages"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/languages"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/languages"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
     </url>
     <url>
@@ -198,6 +217,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
@@ -208,6 +228,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
     </url>
     <url>
@@ -218,6 +239,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
     </url>
     <url>
@@ -228,6 +250,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
     </url>
     <url>
@@ -238,6 +261,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
     </url>
     <url>
@@ -248,6 +272,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
     </url>
     <url>
@@ -258,6 +283,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
     </url>
     <url>
@@ -268,6 +294,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
     </url>
     <url>
@@ -278,6 +305,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
     </url>
     <url>
@@ -288,6 +316,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/languages"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/languages"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/languages"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
     </url>
     <url>
@@ -298,6 +327,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
@@ -308,6 +338,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
     </url>
     <url>
@@ -318,6 +349,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
     </url>
     <url>
@@ -328,6 +360,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
     </url>
     <url>
@@ -338,6 +371,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
     </url>
     <url>
@@ -348,6 +382,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
     </url>
     <url>
@@ -358,6 +393,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
     </url>
     <url>
@@ -368,6 +404,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
     </url>
     <url>
@@ -378,6 +415,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
     </url>
     <url>
@@ -388,6 +426,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/languages"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/languages"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/languages"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
     </url>
     <url>
@@ -398,6 +437,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
     <url>
@@ -408,6 +448,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
     </url>
     <url>
@@ -418,6 +459,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
     </url>
     <url>
@@ -428,6 +470,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
     </url>
     <url>
@@ -438,6 +481,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
     </url>
     <url>
@@ -448,6 +492,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
     </url>
     <url>
@@ -458,6 +503,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
     </url>
     <url>
@@ -468,6 +514,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
     </url>
     <url>
@@ -478,6 +525,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
     </url>
     <url>
@@ -488,6 +536,7 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/languages"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/languages"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/languages"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
     </url>
     <url>
@@ -498,6 +547,117 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
         <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/accessibility</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/agents</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/containers</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/databases</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/debugging</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/designers</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/godot</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/languages</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/languages"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/languages"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/languages"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
+    </url>
+    <url>
+        <loc>https://passenger-ide.net/pt/linux</loc>
+        <lastmod>2026-12-01</lastmod>
+        <xhtml:link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux"/>
+        <xhtml:link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
+        <xhtml:link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
         <xhtml:link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
     </url>
 </urlset>
