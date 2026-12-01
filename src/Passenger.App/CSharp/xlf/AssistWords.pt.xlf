@@ -1566,7 +1566,7 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
       </trans-unit>
       <trans-unit id="XamlUsesWhat">
         <source>Find Usages in XAML finds an element''s name, a resource''s key, or a type or member of the folder''s C#, or of a library its projects reference once the C# language server has loaded them</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Localizar Usos no XAML localiza o nome de um elemento, a chave de um recurso ou um tipo ou membro do C# da pasta</target>
+        <target state="translated" state-qualifier="leveraged-mt">Localizar Usos no XAML localiza o nome de um elemento, a chave de um recurso ou um tipo ou membro do C# da pasta ou de uma biblioteca que os projetos dela referenciam, depois que o servidor de linguagem C# os carregar</target>
         <note>Why Find Usages in XAML finds nothing at the caret: what it finds.</note>
       </trans-unit>
       <trans-unit id="XamlRenamesWhat">

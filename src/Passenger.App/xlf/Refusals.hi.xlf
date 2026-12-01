@@ -569,37 +569,37 @@
       </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
-        <target state="new">The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</target>
+        <target state="translated" state-qualifier="leveraged-mt">खुला फ़ोल्डर कोई Unity प्रोजेक्ट नहीं है और किसी में स्थित भी नहीं है (किसी Assets फ़ोल्डर के बगल में कोई ProjectSettings/ProjectVersion.txt नहीं)</target>
         <note>A Unity action asked of a folder that is no Unity project.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorOn">
         <source>No Unity Editor has {project} open: open the project in Unity first</source>
-        <target state="new">No Unity Editor has {project} open: open the project in Unity first</target>
+        <target state="translated" state-qualifier="leveraged-mt">किसी Unity एडिटर में {project} खुला नहीं है: पहले प्रोजेक्ट को Unity में खोलें</target>
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
         <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="new">The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर इस विंडो से लिंक नहीं है: प्रोजेक्ट में Passenger का Unity पैकेज इंस्टॉल करें (टूल), या उसका External Script Editor Visual Studio Code या Visual Studio रखें, जिनके पैकेज के संदेश Passenger भी भेजता है</target>
         <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityEditorIsPersons">
         <source>The Unity Editor is the person's own, which an agent's own Passenger does not drive</source>
-        <target state="new">The Unity Editor is the person's own, which an agent's own Passenger does not drive</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर व्यक्ति का अपना है, जिसे किसी एजेंट का अपना Passenger नहीं चलाता</target>
         <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
         <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
-        <target state="new">Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, जिससे {project} पिछली बार खोला गया था, वहाँ इंस्टॉल नहीं है जहाँ Unity Hub एडिटर इंस्टॉल करता है: इसे Unity Hub से इंस्टॉल करें</target>
         <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
       </trans-unit>
       <trans-unit id="UnityEditorUnseen">
         <source>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</source>
-        <target state="new">A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</target>
+        <target state="translated" state-qualifier="leveraged-mt">कोई न देखने वाला Passenger कोई Unity एडिटर नहीं खोलता, जिसकी विंडो व्यक्ति की स्क्रीन पर आ जाती</target>
         <note>Open in Unity Editor asked of a Passenger that shows no window (a screenshot's, an agent's).</note>
       </trans-unit>
       <trans-unit id="UnityCompiles">
         <source>The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</source>
-        <target state="new">The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</target>
+        <target state="translated" state-qualifier="leveraged-mt">खुला फ़ोल्डर एक Unity प्रोजेक्ट है, जिसका कोड Unity एडिटर उसकी स्क्रिप्ट बदलने पर ख़ुद कंपाइल करता है: Passenger के पास बिल्ड करने को कुछ नहीं है</target>
         <note>A build asked of a folder whose projects are those Unity generated for a Unity project, which Unity's editor compiles itself.</note>
       </trans-unit>
       <trans-unit id="NothingToBuildOfScripts">
@@ -2629,7 +2629,7 @@
       </trans-unit>
       <trans-unit id="UnityEditorProfiled">
         <source>{configuration} plays in the Unity Editor, which Passenger profiles by attaching to it: once it plays, use Attach Profiler</source>
-        <target state="new">{configuration} plays in the Unity Editor, which Passenger profiles by attaching to it: once it plays, use Attach Profiler</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} Unity एडिटर में प्ले होता है, जिसे Passenger उससे अटैच होकर प्रोफ़ाइल करता है: प्ले शुरू होने पर, प्रोफ़ाइलर अटैच करें का उपयोग करें</target>
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
     </body>

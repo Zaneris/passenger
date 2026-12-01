@@ -569,37 +569,37 @@
       </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
-        <target state="new">The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier ouvert n’est pas un projet Unity et ne se trouve dans aucun (pas de ProjectSettings/ProjectVersion.txt à côté d’un dossier Assets)</target>
         <note>A Unity action asked of a folder that is no Unity project.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorOn">
         <source>No Unity Editor has {project} open: open the project in Unity first</source>
-        <target state="new">No Unity Editor has {project} open: open the project in Unity first</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun éditeur Unity n’a {project} ouvert : ouvrez d’abord le projet dans Unity</target>
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
         <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="new">The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’éditeur Unity sur {project} n’est pas lié à cette fenêtre : installez le package Unity de Passenger dans le projet (Outils), ou choisissez Visual Studio Code ou Visual Studio comme son External Script Editor, dont Passenger envoie aussi les messages du package</target>
         <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityEditorIsPersons">
         <source>The Unity Editor is the person's own, which an agent's own Passenger does not drive</source>
-        <target state="new">The Unity Editor is the person's own, which an agent's own Passenger does not drive</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’éditeur Unity appartient à la personne, et le Passenger propre à un agent ne le pilote pas</target>
         <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
         <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
-        <target state="new">Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, avec lequel {project} a été ouvert la dernière fois, n’est pas installé là où Unity Hub installe les éditeurs : installez-le avec Unity Hub</target>
         <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
       </trans-unit>
       <trans-unit id="UnityEditorUnseen">
         <source>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</source>
-        <target state="new">A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un Passenger que personne ne voit n’ouvre aucun éditeur Unity, dont la fenêtre apparaîtrait sur l’écran de la personne</target>
         <note>Open in Unity Editor asked of a Passenger that shows no window (a screenshot's, an agent's).</note>
       </trans-unit>
       <trans-unit id="UnityCompiles">
         <source>The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</source>
-        <target state="new">The open folder is a Unity project, whose code the Unity Editor compiles itself as its scripts change: there is nothing for Passenger to build</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier ouvert est un projet Unity, dont l’éditeur Unity compile lui-même le code à mesure que ses scripts changent : Passenger n’a rien à générer</target>
         <note>A build asked of a folder whose projects are those Unity generated for a Unity project, which Unity's editor compiles itself.</note>
       </trans-unit>
       <trans-unit id="NothingToBuildOfScripts">
@@ -2629,7 +2629,7 @@
       </trans-unit>
       <trans-unit id="UnityEditorProfiled">
         <source>{configuration} plays in the Unity Editor, which Passenger profiles by attaching to it: once it plays, use Attach Profiler</source>
-        <target state="new">{configuration} plays in the Unity Editor, which Passenger profiles by attaching to it: once it plays, use Attach Profiler</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} s’exécute en mode Play dans l’éditeur Unity, que Passenger profile en s’y attachant : une fois en mode Play, utilisez Attacher le profileur</target>
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
     </body>

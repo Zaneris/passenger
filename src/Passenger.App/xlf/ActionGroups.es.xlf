@@ -84,7 +84,7 @@
       </trans-unit>
       <trans-unit id="Unity">
         <source>Unity</source>
-        <target state="new">Unity</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity</target>
         <note>The group Find Action lists actions of Unity under, after each title.</note>
       </trans-unit>
       <trans-unit id="Help">

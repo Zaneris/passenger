@@ -319,42 +319,42 @@
       </trans-unit>
       <trans-unit id="UnityPlay">
         <source>Play in Unity Editor</source>
-        <target state="new">Play in Unity Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Reproduzir no Editor do Unity</target>
         <note>The title of the action app.unity.play, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityDebug">
         <source>Debug in Unity Editor</source>
-        <target state="new">Debug in Unity Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Depurar no Editor do Unity</target>
         <note>The title of the action app.unity.debug, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityPause">
         <source>Pause in Unity Editor</source>
-        <target state="new">Pause in Unity Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pausar no Editor do Unity</target>
         <note>The title of the action app.unity.pause, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityResume">
         <source>Resume in Unity Editor</source>
-        <target state="new">Resume in Unity Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Retomar no Editor do Unity</target>
         <note>The title of the action app.unity.resume, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityStop">
         <source>Stop in Unity Editor</source>
-        <target state="new">Stop in Unity Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Parar no Editor do Unity</target>
         <note>The title of the action app.unity.stop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityRefresh">
         <source>Refresh Unity Assets</source>
-        <target state="new">Refresh Unity Assets</target>
+        <target state="translated" state-qualifier="leveraged-mt">Atualizar Assets do Unity</target>
         <note>The title of the action app.unity.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityOpen">
         <source>Open in Unity Editor</source>
-        <target state="new">Open in Unity Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Abrir no Editor do Unity</target>
         <note>The title of the action app.unity.open, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityPackage">
         <source>Install Passenger's Unity Package…</source>
-        <target state="new">Install Passenger's Unity Package…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Instalar o Pacote Unity do Passenger…</target>
         <note>The title of the action app.unity.package, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GodotScriptTemplates">

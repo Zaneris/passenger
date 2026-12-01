@@ -1566,7 +1566,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="XamlUsesWhat">
         <source>Find Usages in XAML finds an element''s name, a resource''s key, or a type or member of the folder''s C#, or of a library its projects reference once the C# language server has loaded them</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">XAML में उपयोग ढूँढें किसी एलिमेंट का नाम, रिसोर्स की कुंजी, या फ़ोल्डर के C# का टाइप या मेंबर ढूँढता है</target>
+        <target state="translated" state-qualifier="leveraged-mt">XAML में उपयोग ढूँढें किसी एलिमेंट का नाम, रिसोर्स की कुंजी, या फ़ोल्डर के C# का टाइप या मेंबर ढूँढता है, या उसके प्रोजेक्ट जिस लाइब्रेरी को संदर्भित करते हैं उसका, जब C# लैंग्वेज सर्वर उन्हें लोड कर ले</target>
         <note>Why Find Usages in XAML finds nothing at the caret: what it finds.</note>
       </trans-unit>
       <trans-unit id="XamlRenamesWhat">

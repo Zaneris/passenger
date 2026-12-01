@@ -4,177 +4,177 @@
     <body>
       <trans-unit id="EditorProgram">
         <source>{project} (Unity Editor)</source>
-        <target state="new">{project} (Unity Editor)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} (Unity एडिटर)</target>
         <note>A Unity editor running, as Attach to Process lists it and the debugger names its session: {project} the name of the project it has open.</note>
       </trans-unit>
       <trans-unit id="PlayerProgram">
         <source>{player} (Unity Player)</source>
-        <target state="new">{player} (Unity Player)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{player} (Unity प्लेयर)</target>
         <note>A Unity player (a built game) running, as Attach to Process lists it and the debugger names its session: {player} the player's name.</note>
       </trans-unit>
       <trans-unit id="EditorOptimized">
         <source>Switch the Unity Editor's code optimization to Debug (the bug icon at the right of its status bar): Unity then compiles the project's code again for debugging.</source>
-        <target state="new">Switch the Unity Editor's code optimization to Debug (the bug icon at the right of its status bar): Unity then compiles the project's code again for debugging.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर का कोड ऑप्टिमाइज़ेशन Debug पर स्विच करें (उसकी स्थिति पट्टी के दाईं ओर कीड़े वाला आइकन): तब Unity प्रोजेक्ट का कोड डीबगिंग के लिए फिर से कंपाइल करता है।</target>
         <note>The debugger's advice where it attached to a Unity editor whose project code Unity compiled for release, so steps and locals are lost.</note>
       </trans-unit>
       <trans-unit id="PlayerOptimized">
         <source>Build the player with Development Build and Script Debugging on, then attach to it again.</source>
-        <target state="new">Build the player with Development Build and Script Debugging on, then attach to it again.</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्लेयर को Development Build और Script Debugging चालू करके बिल्ड करें, फिर उससे दोबारा अटैच करें।</target>
         <note>The debugger's advice where it attached to a Unity player built for release, so steps and locals are lost; Development Build and Script Debugging are Unity's build options.</note>
       </trans-unit>
       <trans-unit id="ReleaseCodeOptimization">
         <source>started with Release code optimization: switch it to Debug to step through the project's code</source>
-        <target state="new">started with Release code optimization: switch it to Debug to step through the project's code</target>
+        <target state="translated" state-qualifier="leveraged-mt">Release कोड ऑप्टिमाइज़ेशन के साथ शुरू हुआ: प्रोजेक्ट के कोड में स्टेप करने के लिए इसे Debug पर स्विच करें</target>
         <note>What Attach to Process notes of a Unity editor whose command line starts it compiling code for release.</note>
       </trans-unit>
       <trans-unit id="FindingEditor">
         <source>Finding the Unity Editor on {project}</source>
-        <target state="new">Finding the Unity Editor on {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर ढूँढा जा रहा है</target>
         <note>What a Unity action does first, as its work and the status bar say it: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="Plays">
         <source>The Unity Editor on {project} enters Play mode</source>
-        <target state="new">The Unity Editor on {project} enters Play mode</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर Play मोड में जाता है</target>
         <note>What Play in Unity Editor came to: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="Pauses">
         <source>The Unity Editor on {project} pauses</source>
-        <target state="new">The Unity Editor on {project} pauses</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर विराम लेता है</target>
         <note>What Pause in Unity Editor came to: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="Resumes">
         <source>The Unity Editor on {project} resumes</source>
-        <target state="new">The Unity Editor on {project} resumes</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर फिर से जारी होता है</target>
         <note>What Resume in Unity Editor came to: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="Stops">
         <source>The Unity Editor on {project} leaves Play mode</source>
-        <target state="new">The Unity Editor on {project} leaves Play mode</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर Play मोड से बाहर आता है</target>
         <note>What Stop in Unity Editor came to: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="Refreshes">
         <source>The Unity Editor on {project} refreshes its assets, compiling scripts that changed</source>
-        <target state="new">The Unity Editor on {project} refreshes its assets, compiling scripts that changed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर अपने एसेट रीफ़्रेश करता है, बदली हुई स्क्रिप्ट कंपाइल करते हुए</target>
         <note>What Refresh Unity Assets came to: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="OpenAlready">
         <source>A Unity Editor has {project} open already</source>
-        <target state="new">A Unity Editor has {project} open already</target>
+        <target state="translated" state-qualifier="leveraged-mt">किसी Unity एडिटर में {project} पहले से खुला है</target>
         <note>What Open in Unity Editor came to where an editor has the project open: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="Opening">
         <source>Unity {version} opens {project}</source>
-        <target state="new">Unity {version} opens {project}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, {project} खोलता है</target>
         <note>What Open in Unity Editor came to: {version} the editor's version (7000.0.0a22), {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="AskedBeforeHello">
         <source>The Unity Editor asked {method} before hello</source>
-        <target state="new">The Unity Editor asked {method} before hello</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर ने hello से पहले {method} माँगा</target>
         <note>Why Passenger ended its link with the Unity Editor; {method} is the request's name, hello the first request's.</note>
       </trans-unit>
       <trans-unit id="NamedAnotherProject">
         <source>The Unity Editor named another project</source>
-        <target state="new">The Unity Editor named another project</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर ने कोई दूसरा प्रोजेक्ट बताया</target>
         <note>Why Passenger ended its link with the Unity Editor.</note>
       </trans-unit>
       <trans-unit id="TakesNoRequest">
         <source>Passenger takes no {method} from the Unity Editor</source>
-        <target state="new">Passenger takes no {method} from the Unity Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, Unity एडिटर से कोई {method} नहीं लेता</target>
         <note>Passenger's answer to a request of the Unity Editor it does not know, shown in the Unity Editor's console; {method} is the request's name.</note>
       </trans-unit>
       <trans-unit id="WindowOpenOnNone">
         <source>this Passenger window is open on no Unity project</source>
-        <target state="new">this Passenger window is open on no Unity project</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह Passenger विंडो किसी Unity प्रोजेक्ट पर नहीं खुली है</target>
         <note>Passenger's answer to the Unity Editor linking while no Unity project is open.</note>
       </trans-unit>
       <trans-unit id="WindowOpenOn">
         <source>this Passenger window is open on {projects}</source>
-        <target state="new">this Passenger window is open on {projects}</target>
+        <target state="translated" state-qualifier="leveraged-mt">यह Passenger विंडो {projects} पर खुली है</target>
         <note>Passenger's answer to the Unity Editor linking for another project; {projects} is a list of folders.</note>
       </trans-unit>
       <trans-unit id="EditorUnanswered">
         <source>The Unity Editor went, or gave no answer within {limit}</source>
-        <target state="new">The Unity Editor went, or gave no answer within {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर चला गया, या {limit} में जवाब नहीं दिया</target>
         <note>Why the Unity Editor did not do what Passenger asked; {limit} is a while (10 seconds).</note>
       </trans-unit>
       <trans-unit id="EditorRefusedUnsaid">
         <source>The Unity Editor refused, saying nothing of why</source>
-        <target state="new">The Unity Editor refused, saying nothing of why</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर ने मना कर दिया, बिना कारण बताए</target>
         <note>Why the Unity Editor did not do what Passenger asked, where it gave no reason.</note>
       </trans-unit>
       <trans-unit id="Linked">
         <source>The Unity Editor on {projects} is linked: Play, Pause and Stop drive it here, its console shows in the Run window, and its scripts open here</source>
-        <target state="new">The Unity Editor on {projects} is linked: Play, Pause and Stop drive it here, its console shows in the Run window, and its scripts open here</target>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} पर Unity एडिटर लिंक है: प्ले, विराम और रोकें उसे यहाँ से चलाते हैं, उसका कंसोल रन विंडो में दिखता है, और उसकी स्क्रिप्ट यहाँ खुलती हैं</target>
         <note>Said in the status bar once Passenger's package in the Unity Editor linked to this window; {projects} the Unity projects' names.</note>
       </trans-unit>
       <trans-unit id="LinkLetGo">
         <source>The Unity Editor let go of this window</source>
-        <target state="new">The Unity Editor let go of this window</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर ने इस विंडो को छोड़ दिया</target>
         <note>Said in the status bar once the Unity Editor linked to this window went (it quit, or reloads its scripts and links again).</note>
       </trans-unit>
       <trans-unit id="ReadingPackages">
         <source>Reading the project's packages</source>
-        <target state="new">Reading the project's packages</target>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट के पैकेज पढ़े जा रहे हैं</target>
         <note>Install Passenger's Unity Package's first stage.</note>
       </trans-unit>
       <trans-unit id="NewerPackage">
         <source>{folder} holds a newer Passenger's package (version {version}), left as it is</source>
-        <target state="new">{folder} holds a newer Passenger's package (version {version}), left as it is</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} में किसी नए Passenger का पैकेज (संस्करण {version}) है, जैसा था वैसा छोड़ा गया</target>
         <note>What Install Passenger's Unity Package came to where the project has a newer one: {folder} its folder, {version} its version.</note>
       </trans-unit>
       <trans-unit id="PackageInstalled">
         <source>Passenger's package is installed in {folder}</source>
-        <target state="new">Passenger's package is installed in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का पैकेज {folder} में इंस्टॉल है</target>
         <note>What Install Passenger's Unity Package came to where the project has it as this Passenger carries it: {folder} its folder.</note>
       </trans-unit>
       <trans-unit id="AskingToInstallPackage">
         <source>Asking to install Passenger's package</source>
-        <target state="new">Asking to install Passenger's package</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का पैकेज इंस्टॉल करने की अनुमति माँगी जा रही है</target>
         <note>Install Passenger's Unity Package's stage while it asks the person.</note>
       </trans-unit>
       <trans-unit id="InstallPackageAsked">
         <source>Install Passenger's Unity Package?</source>
-        <target state="new">Install Passenger's Unity Package?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का Unity पैकेज इंस्टॉल करें?</target>
         <note>The title of the question before Passenger writes its package into a Unity project.</note>
       </trans-unit>
       <trans-unit id="InstallPackageQuestion">
         <source>{does} Passenger writes these into the project's Packages folder, where the Unity Editor takes them as a package of the project and compiles them as it next looks.</source>
-        <target state="new">{does} Passenger writes these into the project's Packages folder, where the Unity Editor takes them as a package of the project and compiles them as it next looks.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{does} Passenger इन्हें प्रोजेक्ट के Packages फ़ोल्डर में लिखता है, जहाँ Unity एडिटर इन्हें प्रोजेक्ट के पैकेज के रूप में लेता है और अगली बार देखने पर कंपाइल करता है।</target>
         <note>The question before Passenger writes its package into a Unity project: {does} what the package gives, then the files listed below it.</note>
       </trans-unit>
       <trans-unit id="InstallPackageYes">
         <source>{updated, select, true {Update Package} other {Install Package}}</source>
-        <target state="new">{updated, select, true {Update Package} other {Install Package}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{updated, select, true {पैकेज अपडेट करें} other {पैकेज इंस्टॉल करें}}</target>
         <note>The question's button that writes Passenger's package: {updated} true where an earlier copy is updated.</note>
       </trans-unit>
       <trans-unit id="PackageNotInstalled">
         <source>Passenger's package was not installed</source>
-        <target state="new">Passenger's package was not installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का पैकेज इंस्टॉल नहीं किया गया</target>
         <note>What Install Passenger's Unity Package came to where the person said no.</note>
       </trans-unit>
       <trans-unit id="InstallPackageCommand">
         <source>{updated, select, true {Update Passenger's Unity Package} other {Install Passenger's Unity Package}}</source>
-        <target state="new">{updated, select, true {Update Passenger's Unity Package} other {Install Passenger's Unity Package}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{updated, select, true {Passenger का Unity पैकेज अपडेट करें} other {Passenger का Unity पैकेज इंस्टॉल करें}}</target>
         <note>The name of the step of Undo that writes Passenger's package: {updated} true where an earlier copy is updated.</note>
       </trans-unit>
       <trans-unit id="PackageUnwritten">
         <source>Passenger's package could not be written: {why}</source>
-        <target state="new">Passenger's package could not be written: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का पैकेज लिखा नहीं जा सका: {why}</target>
         <note>What Install Passenger's Unity Package came to where its files could not be written: {why} the reason.</note>
       </trans-unit>
       <trans-unit id="PackageWritten">
         <source>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, choose Passenger as its External Script Editor (Preferences, External Tools), and the editor links to this window</source>
-        <target state="new">Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, choose Passenger as its External Script Editor (Preferences, External Tools), and the editor links to this window</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का पैकेज {folder} में {updated, select, true {अपडेट} other {इंस्टॉल}} हो गया है: Unity एडिटर के इसे कंपाइल करने के बाद, Passenger को उसके External Script Editor के रूप में चुनें (Preferences, External Tools), और एडिटर इस विंडो से लिंक हो जाता है</target>
         <note>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</note>
       </trans-unit>
       <trans-unit id="PackageDoes">
         <source>With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, and its console shows in the Run window. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</source>
-        <target state="new">With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, and its console shows in the Run window. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger के पैकेज के साथ, Unity एडिटर अपनी स्क्रिप्ट इसी विंडो में उनकी पंक्ति पर खोलता है, यहाँ के प्ले, विराम और रोकें एडिटर को चलाते हैं, और उसका कंसोल रन विंडो में दिखता है। उसके प्रोजेक्ट वही रहते हैं जो Visual Studio Editor पैकेज लिखता है। Passenger बंद होने पर Unity एडिटर पहले की तरह ही काम करता है।</target>
         <note>What Passenger's Unity package gives, said before it is written: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="ConsoleFollows">
         <source>The Unity Editor on {project} plays; its console follows</source>
-        <target state="new">The Unity Editor on {project} plays; its console follows</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर प्ले करता है; उसका कंसोल नीचे है</target>
         <note>The Run window's first line once Passenger played the Unity Editor, whose console messages follow it: {project} the Unity project's name.</note>
       </trans-unit>
     </body>
