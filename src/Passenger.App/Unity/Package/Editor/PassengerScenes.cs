@@ -199,7 +199,7 @@ namespace Passenger.Unity
         }
 
         /// <summary>The GameObject an entity id names, refused where it is gone.</summary>
-        private static GameObject Find(string id) =>
+        public static GameObject Find(string id) =>
             ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out ulong raw) && EditorUtility.EntityIdToObject(EntityId.FromULong(raw)) is GameObject node
                 ? node
                 : throw new PassengerRefused("That GameObject is gone: read the scene again");

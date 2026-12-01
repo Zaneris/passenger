@@ -1,5 +1,9 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Passenger.App.EditorLinks;
 using Passenger.App.LiveTree;
 using Passenger.Core;
@@ -11,8 +15,9 @@ namespace Passenger.App.Unity;
 /// linked to the window (scene, object): each loaded scene with its GameObjects under it as their transforms nest them, each
 /// by the component that says most of it, every component among its classes, shown while active in the hierarchy; one
 /// looked at closely, its components' serialized properties as Unity's Inspector shows them and its project script, each
-/// set from typed text as the package sets it (<see cref="UnitySetting"/>). Up while the editor plays, ended as it stops or
-/// goes; its tree asked again as the package tells the hierarchy changed. On the UI thread.</summary>
+/// set from typed text as the package sets it (<see cref="UnitySetting"/>); a picture of its Game view, and clicks, keys and
+/// text given the game, through the package (picture, click, key, type, scroll). Up while the editor plays, ended as it stops
+/// or goes; its tree asked again as the package tells the hierarchy changed. On the UI thread.</summary>
 internal sealed class UnityPlayMode : ILiveScene, ILiveTreeValues
 {
     internal UnityPlayMode(string name, UnityEditorPeer editor)
@@ -180,8 +185,58 @@ internal sealed class UnityPlayMode : ILiveScene, ILiveTreeValues
     private static long IdOf(JsonElement node) =>
         ulong.TryParse(JsonMembers.Text(node, "id"), NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) ? unchecked((long)id) : 0;
 
+    /// <summary>How long input given over the game's frames (click, key, type, scroll) is waited for.</summary>
+    internal static TimeSpan InputLimit => Waits.Of(TimeSpan.FromSeconds(40));
+
+    /// <summary>Input given the game through the package's Input System (click, key, type, scroll): what it came to, once the
+    /// game has read it.</summary>
+    internal Task<JsonElement> InputAsync(string method, System.Text.Json.Nodes.JsonObject parameters, CancellationToken cancel) =>
+        AskAsync(method, parameters, InputLimit, cancel);
+
+    /// <summary>The Game view as the game's cameras draw it, as a PNG, the package's pixels (RGBA, the bottom row first) laid
+    /// top row first and opaque; with the Game view's own size, which it may be drawn smaller than.</summary>
+    internal async Task<UnityPicture> PictureAsync()
+    {
+        JsonElement answer = await AskAsync("picture", []);
+        int width = JsonMembers.Number(answer, "width") ?? 0;
+        int height = JsonMembers.Number(answer, "height") ?? 0;
+        byte[] rgba;
+        try
+        {
+            rgba = Convert.FromBase64String(JsonMembers.Text(answer, "rgba") ?? string.Empty);
+        }
+        catch (FormatException misread)
+        {
+            throw new LiveAppException(UnityWording.SceneMisread(Name, Words.Verbatim(misread.Message)));
+        }
+        if (width <= 0 || height <= 0 || rgba.Length != (long)width * height * 4)
+        {
+            throw new LiveAppException(UnityWording.SceneMisread(Name, Words.Verbatim($"{rgba.Length} bytes for {width}x{height} pixels")));
+        }
+        byte[] png = await BackgroundWork.Run(() => Png(rgba, width, height));
+        return new UnityPicture(png, width, height, JsonMembers.Number(answer, "viewWidth") ?? width, JsonMembers.Number(answer, "viewHeight") ?? height);
+    }
+
+    /// <summary>A PNG of pixels Unity read from the bottom row up.</summary>
+    private static byte[] Png(byte[] rgba, int width, int height)
+    {
+        using WriteableBitmap bitmap = new(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Rgba8888, AlphaFormat.Opaque);
+        using (ILockedFramebuffer frame = bitmap.Lock())
+        {
+            for (int row = 0; row < height; row++)
+            {
+                Marshal.Copy(rgba, (height - 1 - row) * width * 4, frame.Address + (row * frame.RowBytes), width * 4);
+            }
+        }
+        using MemoryStream png = new();
+        bitmap.Save(png, PngBitmapEncoderOptions.Default);
+        return png.ToArray();
+    }
+
     /// <summary>A request of the package, its refusal or silence said as the Live Visual Tree says an app's.</summary>
-    private async Task<JsonElement> AskAsync(string method, System.Text.Json.Nodes.JsonObject parameters)
+    private Task<JsonElement> AskAsync(string method, System.Text.Json.Nodes.JsonObject parameters) => AskAsync(method, parameters, UnityEditorLink.Answering, CancellationToken.None);
+
+    private async Task<JsonElement> AskAsync(string method, System.Text.Json.Nodes.JsonObject parameters, TimeSpan limit, CancellationToken cancel)
     {
         UiThread.Check();
         if (State != LiveAppState.Connected)
@@ -190,7 +245,7 @@ internal sealed class UnityPlayMode : ILiveScene, ILiveTreeValues
         }
         try
         {
-            return await Editor.RequestAsync(method, parameters, UnityEditorLink.Answering);
+            return await Editor.RequestAsync(method, parameters, limit, cancel);
         }
         catch (Exception refused) when (refused is EditorRefused or EditorUnanswered or EditorBroke)
         {
@@ -198,3 +253,6 @@ internal sealed class UnityPlayMode : ILiveScene, ILiveTreeValues
         }
     }
 }
+
+/// <summary>A picture of a Unity Editor's Game view: the PNG, its size, and the Game view's, which it may be drawn smaller than.</summary>
+internal sealed record UnityPicture(byte[] Png, int Width, int Height, int ViewWidth, int ViewHeight);

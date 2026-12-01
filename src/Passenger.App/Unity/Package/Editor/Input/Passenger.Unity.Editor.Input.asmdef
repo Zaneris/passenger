@@ -1,0 +1,32 @@
+{
+    "name": "Passenger.Unity.Editor.Input",
+    "rootNamespace": "Passenger.Unity",
+    "references": [
+        "Passenger.Unity.Editor",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "PASSENGER_INPUT_SYSTEM"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.8",
+            "define": "PASSENGER_INPUT_SYSTEM"
+        },
+        {
+            "name": "com.unity.modules.ui",
+            "expression": "1.0",
+            "define": "PASSENGER_UI_MODULE"
+        }
+    ],
+    "noEngineReferences": false
+}

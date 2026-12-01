@@ -7,6 +7,7 @@ using Passenger.App.Mcp;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Workspace;
+using SkiaSharp;
 
 namespace Passenger.Tests;
 
@@ -14,9 +15,9 @@ namespace Passenger.Tests;
 /// itself there for both engines' editors, so an editor started on that state links to it, and Passenger's package in a
 /// Unity Editor, stood in for here (no Unity needed), is then the agent's to play, and its Play mode the agent's app_ tools
 /// read as a Godot game's: the scenes' GameObjects, one GameObject's components' properties with its script, one of them
-/// set, read on as the editor links again while it plays; nothing listed where a person's editors look, nor in the person's own state
-/// folder were the agent's named it, and the editor the person's to play until one links. Its Passenger is a process of
-/// its own, so it runs beside the window tests.</summary>
+/// set, a picture of its Game view and input given the game, read on as the editor links again while it plays; nothing listed
+/// where a person's editors look, nor in the person's own state folder were the agent's named it, and the editor the person's
+/// to play until one links. Its Passenger is a process of its own, so it runs beside the window tests.</summary>
 [Collection(Beside.Name)]
 public sealed class McpUnityTests : McpRig
 {
@@ -97,6 +98,35 @@ public sealed class McpUnityTests : McpRig
             CallToolResult unset = await Result(client, McpTools.AppType, new() { ["text"] = "(0, 0, 0)", ["control"] = "#Mover", ["property"] = "Position" });
             Assert.True(unset.IsError == true && Text(unset).Contains(App.Unity.UnityWording.NotSetFromHere("Position", "Vector3").English, StringComparison.Ordinal),
                 $"app_type's property set a property the package gives no way to set, or did not say why: {Text(unset)}");
+
+            // The Game view's picture made from the package's pixels, and input given the game by the Input System's names.
+            editor.Results["picture"] = () => new JsonObject
+            {
+                ["width"] = 1,
+                ["height"] = 2,
+                ["viewWidth"] = 2,
+                ["viewHeight"] = 4,
+                // Unity reads its pixels from the bottom row up: red below, blue above.
+                ["rgba"] = Convert.ToBase64String([255, 0, 0, 255, 0, 0, 255, 255]),
+            };
+            CallToolResult picture = await Result(client, McpTools.AppScreenshot);
+            using (SKBitmap drawn = SKBitmap.Decode(Assert.Single(picture.Content.OfType<ImageContentBlock>()).DecodedData.ToArray()))
+            {
+                Assert.True((drawn.Width, drawn.Height, drawn.GetPixel(0, 0), drawn.GetPixel(0, 1)) == (1, 2, SKColors.Blue, SKColors.Red)
+                    && Text(picture).Contains("1x2 pixels, of its 2x4", StringComparison.Ordinal),
+                    $"app_screenshot did not give the Game view the editor drew, its top row first: {drawn.Width}x{drawn.Height} {drawn.GetPixel(0, 0)} above {drawn.GetPixel(0, 1)}; {Text(picture)}");
+            }
+            editor.Results["click"] = () => new JsonObject { ["x"] = 320, ["y"] = 240, ["on"] = "Mover", ["width"] = 640, ["height"] = 480 };
+            string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Mover", ["button"] = "right", ["modifiers"] = new JsonArray("shift") }));
+            Assert.True(clicked.StartsWith("Right-clicked Mover at 320,240", StringComparison.Ordinal) && editor.Params.TryGetValue("click", out JsonElement click)
+                && JsonMembers.Text(click, "id") == "18446744073709551000" && JsonMembers.Number(click, "button") == 1 && JsonMembers.Texts(click, "modifiers").SequenceEqual(["LeftShift"]),
+                $"app_click did not ask the editor to right-click the Mover with Shift held: {clicked}");
+            await Call(client, McpTools.AppKey, new() { ["keys"] = "ctrl+Left 1" });
+            Assert.True(editor.Params.TryGetValue("key", out JsonElement keys) && JsonMembers.Items(keys, "keys") is [{ } left, { } one]
+                && JsonMembers.Text(left, "key") == "LeftArrow" && JsonMembers.Texts(left, "modifiers").SequenceEqual(["LeftCtrl"])
+                && JsonMembers.Text(one, "key") == "Digit1" && JsonMembers.Text(one, "text") == "1", $"app_key named keys the Input System has none of: {keys}");
+            await Call(client, McpTools.AppType, new() { ["text"] = "hi" });
+            Assert.True(editor.Params.TryGetValue("type", out JsonElement typed) && JsonMembers.Text(typed, "text") == "hi", $"app_type did not give the game its text: {typed}");
 
             // Unity's reload as it plays links the editor again, which reads on through its new link.
             await editor.DisposeAsync();

@@ -2,21 +2,24 @@ using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using ModelContextProtocol.Protocol;
 using Passenger.App;
+using Passenger.App.Mcp;
 using Passenger.App.Unity;
 using Passenger.Core;
 using Passenger.Workspace;
+using SkiaSharp;
 
 namespace Passenger.Tests;
 
 /// <summary>The Unity 7 editor installed here, in batch mode on a project of the test's own, linked to a window through
 /// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals, the
-/// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, and Apply Hot
-/// Reload Changes taking a line added as it plays, a breakpoint on that line bound and hit. Skips where no Unity 7 is
-/// installed. Unity imports the project first, a minute or more, reading its licence as the person's editor does. Its
-/// preferences folder, caches and application support go to a home of the test's (<see cref="FixedHome"/>); its
-/// preferences domains can't (macOS keeps them by the user whatever the home), so the project names a company and product
-/// of its own, one domain every run reuses where each would add one named for its folder.</summary>
+/// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, an agent's key
+/// and click reaching the game and its picture drawn, and Apply Hot Reload Changes taking a line added as it plays, a
+/// breakpoint on that line bound and hit. Skips where no Unity 7 is installed. Unity imports the project first, a minute or
+/// more, reading its licence as the person's editor does. Its preferences folder, caches and application support go to a
+/// home of the test's (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps them by the user whatever the
+/// home), so the project names a company and product of its own, one domain every run reuses.</summary>
 [Collection(Alone.Name)]
 public sealed class UnityLiveTests
 {
@@ -35,7 +38,32 @@ public sealed class UnityLiveTests
         }
         """;
 
-    /// <summary>Keeps the editor up until the stop file is there or the time passes, and opens a scene holding a Mover.</summary>
+    /// <summary>Counts the space bar's presses and the mouse's left clicks the game reads through the Input System.</summary>
+    private const string Player = """
+        using UnityEngine;
+        using UnityEngine.InputSystem;
+
+        public class Player : MonoBehaviour
+        {
+            public int Presses;
+            public int Clicks;
+
+            private void Update()
+            {
+                if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+                {
+                    Presses++;
+                }
+                if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+                {
+                    Clicks++;
+                }
+            }
+        }
+        """;
+
+    /// <summary>Keeps the editor up until the stop file is there or the time passes, and opens a scene holding a Mover, a
+    /// Player and a camera, which the Universal Render Pipeline draws.</summary>
     private const string Keep = """
         using System;
         using System.IO;
@@ -43,6 +71,8 @@ public sealed class UnityLiveTests
         using UnityEditor;
         using UnityEditor.SceneManagement;
         using UnityEngine;
+        using UnityEngine.Rendering;
+        using UnityEngine.Rendering.Universal;
 
         public static partial class LiveKeep
         {
@@ -72,8 +102,17 @@ public sealed class UnityLiveTests
                     return;
                 }
                 Directory.CreateDirectory("Assets/Scenes");
+                UniversalRendererData renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(renderer, "Assets/Renderer.asset");
+                UniversalRenderPipelineAsset pipeline = UniversalRenderPipelineAsset.Create(renderer);
+                AssetDatabase.CreateAsset(pipeline, "Assets/Pipeline.asset");
+                GraphicsSettings.defaultRenderPipeline = pipeline;
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 new GameObject("Mover").AddComponent<Mover>();
+                new GameObject("Player").AddComponent<Player>();
+                GameObject camera = new GameObject("Main Camera") { tag = "MainCamera" };
+                camera.AddComponent<Camera>().transform.position = new Vector3(0, 0, -5);
+                GameObject.CreatePrimitive(PrimitiveType.Cube);
                 EditorSceneManager.SaveScene(scene, path);
             }
         }
@@ -90,6 +129,7 @@ public sealed class UnityLiveTests
         PlayerSettings:
           companyName: Passenger
           productName: UnityLiveTests
+          activeInputHandler: 1
         """;
 
     [AvaloniaFact]
@@ -103,12 +143,13 @@ public sealed class UnityLiveTests
         string project = PathNames.Canonical(TestFolders.Create("unity-live-"));
         TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {unity.Version}\n");
         TestFolders.Write(project, "ProjectSettings/ProjectSettings.asset", Settings + "\n");
-        TestFolders.Write(project, "Packages/manifest.json", """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.29" } }""");
+        TestFolders.Write(project, "Packages/manifest.json", """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.29", "com.unity.inputsystem": "7.0.0", "com.unity.render-pipelines.universal": "17.7.0" } }""");
         foreach ((string file, string text) in UnityPackageFiles.Carried)
         {
             TestFolders.Write(UnityPackage.FolderIn(project), file, text);
         }
         string mover = TestFolders.Write(project, "Assets/Scripts/Mover.cs", Mover + "\n");
+        TestFolders.Write(project, "Assets/Scripts/Player.cs", Player + "\n");
         TestFolders.Write(project, "Assets/Editor/LiveKeep.cs", Keep + "\n");
         string stopping = TestFolders.Create("unity-live-stop-");
         string stop = Path.Combine(stopping, "stop");
@@ -157,6 +198,19 @@ public sealed class UnityLiveTests
             Ui.Press(window, "ENTER");
             Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "Frames" && int.TryParse(p.Value, CultureInfo.InvariantCulture, out int now) && now >= 100000),
                 () => $"the editor to take Frames as typed: {string.Join(", ", tree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+
+            // An agent's key and click reaching the game through the Input System, and the Game view as its camera draws it.
+            PassengerTools tools = new(window);
+            string pressed = Ui.Await(tools.AppKey("Space"), "app_key's Space to reach the game", TimeSpan.FromMinutes(1));
+            string clicked = Ui.Await(tools.AppClick(x: 10, y: 10), "app_click to reach the game", TimeSpan.FromMinutes(1));
+            AppElementDetails player = (AppElementDetails)Ui.Await(tools.AppDetails("#Player"), "app_details of the Player", TimeSpan.FromMinutes(1));
+            Assert.True(player.Properties.Any(p => p.Name == "Presses" && p.Value == "1") && player.Properties.Any(p => p.Name == "Clicks" && p.Value == "1"),
+                $"The game did not read the key and the click given it once each ({pressed}; {clicked}): {string.Join(", ", player.Properties.Select(p => $"{p.Name}={p.Value}"))}");
+            CallToolResult picture = Ui.Await(tools.AppScreenshot(), "app_screenshot of the Game view", TimeSpan.FromMinutes(1));
+            using (SKBitmap drawn = SKBitmap.Decode(Assert.Single(picture.Content.OfType<ImageContentBlock>()).DecodedData.ToArray()))
+            {
+                Assert.True(drawn.Width > 0 && drawn.Pixels.Distinct().Skip(1).Any(), $"The Game view's picture is {drawn.Width}x{drawn.Height} of one colour, which its camera drew nothing of");
+            }
 
             // A line added as it plays, taken by Unity's own reload, its breakpoint bound in the code loaded and hit.
             TestFolders.Write(project, "Assets/Scripts/Mover.cs", Mover.Replace("        Frames++;\n", "        Frames++;\n        int tripled = Frames * 3;\n", StringComparison.Ordinal) + "\n");

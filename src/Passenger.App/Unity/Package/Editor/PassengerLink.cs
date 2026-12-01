@@ -44,6 +44,9 @@ namespace Passenger.Unity
         private static readonly BlockingCollection<string> Outgoing = new BlockingCollection<string>(new ConcurrentQueue<string>(), 10000);
         private static readonly Queue<string> Unsent = new Queue<string>();
         private static readonly Dictionary<string, Func<JsonObject, JsonNode>> Handlers = new Dictionary<string, Func<JsonObject, JsonNode>>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, Func<JsonObject, IEnumerator<JsonNode>>> Stepped = new Dictionary<string, Func<JsonObject, IEnumerator<JsonNode>>>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, string> Unhandled = new Dictionary<string, string>(StringComparer.Ordinal);
+        private static readonly List<(int? Id, IEnumerator<JsonNode> Steps)> Running = new List<(int?, IEnumerator<JsonNode>)>();
         private static readonly ConcurrentDictionary<int, ManualResetEventSlim> Waiting = new ConcurrentDictionary<int, ManualResetEventSlim>();
         private static readonly ConcurrentDictionary<int, JsonObject> Answers = new ConcurrentDictionary<int, JsonObject>();
         private static readonly Queue<JsonObject> Logs = new Queue<JsonObject>();
@@ -52,6 +55,7 @@ namespace Passenger.Unity
         private static volatile TcpClient client;
         private static volatile NetworkStream stream;
         private static volatile bool ending;
+        private static bool looking;
         private static volatile bool playing;
         private static volatile bool paused;
         private static string optimization = string.Empty;
@@ -105,8 +109,6 @@ namespace Passenger.Unity
             CompilationPipeline.compilationStarted += CompilationStarted;
             CompilationPipeline.assemblyCompilationFinished += AssemblyCompiled;
             CompilationPipeline.compilationFinished += CompilationFinished;
-            new Thread(Look) { IsBackground = true, Name = "Passenger's link" }.Start();
-            new Thread(Write) { IsBackground = true, Name = "Passenger's link, writing" }.Start();
         }
 
         /// <summary>Whether this is the editor the person works in, never an import worker or a secondary process.</summary>
@@ -123,6 +125,13 @@ namespace Passenger.Unity
 
         /// <summary>A request's handler by its method, run on the main thread: its result, or a <see cref="PassengerRefused"/>.</summary>
         public static void Handle(string method, Func<JsonObject, JsonNode> handler) => Handlers[method] = handler;
+
+        /// <summary>A request's handler run a step between each of the editor's frames, a null step waiting for the next: its
+        /// first other step its result, or a <see cref="PassengerRefused"/>.</summary>
+        public static void HandleOverFrames(string method, Func<JsonObject, IEnumerator<JsonNode>> handler) => Stepped[method] = handler;
+
+        /// <summary>Why a request is refused where no handler takes it, one that comes only with another package of Unity's.</summary>
+        public static void Refuse(string method, string why) => Unhandled[method] = why;
 
         /// <summary>Tells Passenger what needs no answer; kept a while where no window is linked.</summary>
         public static void Tell(string method, JsonObject parameters) => Send(new JsonObject { ["method"] = method, ["params"] = parameters }, keep: true);
@@ -158,6 +167,12 @@ namespace Passenger.Unity
             CompilationPipeline.compilationStarted -= CompilationStarted;
             CompilationPipeline.assemblyCompilationFinished -= AssemblyCompiled;
             CompilationPipeline.compilationFinished -= CompilationFinished;
+            // A stepped request's own clean-up (its finally) runs as it is let go, the code it is going with.
+            foreach ((int? _, IEnumerator<JsonNode> steps) in Running)
+            {
+                steps.Dispose();
+            }
+            Running.Clear();
             End();
         }
 
@@ -239,12 +254,59 @@ namespace Passenger.Unity
             return new JsonObject { ["changed"] = true };
         }
 
-        /// <summary>Passenger's requests, run between the editor's frames.</summary>
+        /// <summary>Passenger's requests, run between the editor's frames; the link looked for from the first, once the editor
+        /// has done what it began loading its code with (a method its command line names), so a window it links to is answered.</summary>
         private static void Pump()
         {
+            if (!looking)
+            {
+                looking = true;
+                new Thread(Look) { IsBackground = true, Name = "Passenger's link" }.Start();
+                new Thread(Write) { IsBackground = true, Name = "Passenger's link, writing" }.Start();
+            }
             while (OnMain.TryDequeue(out Action next))
             {
                 next();
+            }
+            for (int at = Running.Count - 1; at >= 0; at--)
+            {
+                (int? id, IEnumerator<JsonNode> steps) = Running[at];
+                if (Step(id, steps))
+                {
+                    Running.RemoveAt(at);
+                }
+            }
+        }
+
+        /// <summary>A stepped request's next step: whether it ended, answered with its result or its refusal.</summary>
+        private static bool Step(int? id, IEnumerator<JsonNode> steps)
+        {
+            try
+            {
+                if (steps.MoveNext() && steps.Current is null)
+                {
+                    return false;
+                }
+                Answered(id, steps.Current ?? new JsonObject(), null);
+            }
+            catch (PassengerRefused refused)
+            {
+                Answered(id, null, refused.Message);
+            }
+            catch (Exception failed)
+            {
+                Debug.LogException(failed);
+                Answered(id, null, $"{failed.GetType().Name}: {failed.Message}");
+            }
+            steps.Dispose();
+            return true;
+        }
+
+        private static void Answered(int? id, JsonNode result, string error)
+        {
+            if (id is not null)
+            {
+                Send(error is null ? new JsonObject { ["id"] = id, ["result"] = result } : new JsonObject { ["id"] = id, ["error"] = error }, keep: false);
             }
         }
 
@@ -423,25 +485,29 @@ namespace Passenger.Unity
         /// <summary>A request of Passenger's run on the main thread and answered where it asked for one.</summary>
         private static void Answer(int? id, string method, JsonObject parameters)
         {
-            JsonObject answer = new JsonObject { ["id"] = id };
             try
             {
-                answer["result"] = Handlers.TryGetValue(method, out Func<JsonObject, JsonNode> handle) ? handle(parameters)
-                    : throw new PassengerRefused($"This Unity Editor's Passenger package takes no {method}: update it from Passenger");
+                if (Stepped.TryGetValue(method, out Func<JsonObject, IEnumerator<JsonNode>> steps))
+                {
+                    IEnumerator<JsonNode> started = steps(parameters);
+                    if (!Step(id, started))
+                    {
+                        Running.Add((id, started));
+                    }
+                    return;
+                }
+                Answered(id, Handlers.TryGetValue(method, out Func<JsonObject, JsonNode> handle) ? handle(parameters)
+                    : throw new PassengerRefused(Unhandled.TryGetValue(method, out string why) ? why : $"This Unity Editor's Passenger package takes no {method}: update it from Passenger"), null);
             }
             catch (PassengerRefused refused)
             {
-                answer["error"] = refused.Message;
+                Answered(id, null, refused.Message);
             }
             catch (Exception failed)
             {
                 // Unity's own failure in a request, which Passenger still hears the end of rather than waiting on.
                 Debug.LogException(failed);
-                answer["error"] = $"{failed.GetType().Name}: {failed.Message}";
-            }
-            if (id is not null)
-            {
-                Send(answer, keep: false);
+                Answered(id, null, $"{failed.GetType().Name}: {failed.Message}");
             }
         }
 

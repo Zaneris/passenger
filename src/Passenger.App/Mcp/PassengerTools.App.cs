@@ -65,6 +65,10 @@ public sealed partial class PassengerTools
         {
             return await GamePictureAsync(game, control, x is not null || y is not null || width is not null || height is not null);
         }
+        if (UnityPlayOf(app) is { } play)
+        {
+            return await ScenePictureAsync(play, control, x is not null || y is not null || width is not null || height is not null);
+        }
         LiveApp live = await InspectedAsync(app, cancel);
         (List<AppNode> nodes, AppNode chosenWindow) = await TreeOf(live, window, cancel);
         AppNode shown = control is { Length: > 0 } query ? AppQuery.One(Within(nodes, window is null ? null : chosenWindow), query) : chosenWindow;
@@ -235,6 +239,10 @@ public sealed partial class PassengerTools
         {
             return await GameClickAsync(game, control, x, y, window, button, count, modifiers);
         }
+        if (UnityPlayOf(app) is { } play)
+        {
+            return await SceneClickAsync(play, control, x, y, window, button, count, modifiers, cancel);
+        }
         (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Click) { Button = button, Count = count }, cancel, (x, y), modifiers);
         string clicked = count switch
         {
@@ -274,6 +282,10 @@ public sealed partial class PassengerTools
         {
             return await GameTypeAsync(game, text, control, replace, window);
         }
+        if (UnityPlayOf(app) is { } playing)
+        {
+            return await SceneTypeAsync(playing, text, control, replace, cancel);
+        }
         (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Type)
         {
             Text = text,
@@ -302,6 +314,10 @@ public sealed partial class PassengerTools
         if (await GameAsync(app, cancel) is { } game)
         {
             return await GameKeyAsync(game, keys, control, window);
+        }
+        if (UnityPlayOf(app) is { } play)
+        {
+            return await SceneKeyAsync(play, keys, control, cancel);
         }
         List<Pressed> chords = Chords(keys);
         (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Key)
@@ -337,6 +353,10 @@ public sealed partial class PassengerTools
         if (await GameAsync(app, cancel) is { } game)
         {
             return await GameScrollAsync(game, control, down, across, x, y, window, modifiers);
+        }
+        if (UnityPlayOf(app) is { } play)
+        {
+            return await SceneScrollAsync(play, control, down, across, x, y, window, modifiers, cancel);
         }
         (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Scroll) { DeltaX = across, DeltaY = down }, cancel, (x, y), modifiers);
         if (sent is not { } done)
