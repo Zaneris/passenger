@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger pour Godot 4 : un IDE C# et GDScript gratuit</title>
+    <meta name="description" content="Un IDE gratuit et open source pour les jeux Godot 4 en C# et GDScript : le C# vérifié par rapport à vos scènes, GDScript lu comme Godot le lit, et le jeu en cours dans votre code.">
+    <link rel="canonical" href="https://passenger-ide.net/fr/godot">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:url" content="https://passenger-ide.net/fr/godot">
+    <meta property="og:title" content="Passenger pour Godot 4 : un IDE C# et GDScript gratuit">
+    <meta property="og:description" content="Un IDE gratuit et open source pour les jeux Godot 4 en C# et GDScript : le C# vérifié par rapport à vos scènes, GDScript lu comme Godot le lit, et le jeu en cours dans votre code.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Step back debugging. The free IDE for C# and .NET. »">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger pour Godot 4 : un IDE C# et GDScript gratuit">
+    <meta name="twitter:description" content="Un IDE gratuit et open source pour les jeux Godot 4 en C# et GDScript : le C# vérifié par rapport à vos scènes, GDScript lu comme Godot le lit, et le jeu en cours dans votre code.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Step back debugging. The free IDE for C# and .NET. »">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "Il n’y a pas encore de version : Passenger est en début de développement. D’ici la première, il peut être généré depuis les sources.", "howToBuild": "Comment le générer", "linuxNoRelease": "Il n’y a pas encore de version : ces étapes valent pour la sortie de la première version Linux.", "notReleased": "Pas encore publié", "primaryNoRelease": "Pas encore de version. Passenger peut déjà être généré depuis les sources.", "released": "Passenger {tag}, publié le {date}.", "releaseNotes": "Notes de version", "notIn": "Absent de {tag}", "linuxNotIn": "{tag} n’a pas de version Linux : ces étapes valent pour la sortie d’une prochaine.", "downloadFor": "Télécharger <small>pour {label}<\/small>", "linuxNext": "Voyez ensuite <a href=\"/fr/linux\">comment installer sous Linux<\/a>. <a href=\"#download\">Autres systèmes<\/a>.", "otherSystems": "<a href=\"#download\">Autres systèmes et architectures<\/a>", "armOrX64": "Arm64 pour un PC à processeur Arm, comme un Snapdragon ; x64 pour un PC Intel ou AMD. Paramètres &rsaquo; Système &rsaquo; Informations système vous l’indique. <a href=\"#download\">Autres systèmes<\/a>", "copy": "Copier", "copied": "Copié", "selectAndCopy": "Sélectionner et copier", "copyCommand": "Copier la commande", "copyPath": "Copier le chemin {label}"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/fr/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Pages">
+            <a class="wide" href="/fr/">Accueil</a>
+            <a class="wide" href="#run">Exécuter et déboguer</a>
+            <a class="wide" href="#scenes">Scènes</a>
+            <a class="wide" href="#gdscript">GDScript</a>
+            <a class="wide" href="#running">Le jeu en cours</a>
+            <a href="/fr/#download">Télécharger</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Langue: </span><span class="name">Français</span></summary>
+            <ul>
+                <li><a href="/godot" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/godot" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/godot" hreflang="fr" lang="fr" aria-current="true">Français</a></li>
+                <li><span class="missing"><span lang="es">Español</span> <small>pas encore traduit</small></span></li>
+                <li><span class="missing"><span lang="it">Italiano</span> <small>pas encore traduit</small></span></li>
+                <li><span class="missing"><span lang="pt-BR">Português</span> <small>pas encore traduit</small></span></li>
+                <li><span class="missing"><span lang="zh-Hans">简体中文</span> <small>pas encore traduit</small></span></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>pas encore traduit</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>pas encore traduit</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Godot</p>
+            <h1>Un IDE gratuit pour les jeux Godot 4 en C# et GDScript</h1>
+            <p class="lede">Passenger exécute, débogue, profile et recharge à chaud votre jeu, vérifie son C# par rapport à ses scènes, lit son GDScript et ses shaders comme Godot, et montre l’arbre et les valeurs du jeu en cours à côté de votre code. Il fonctionne à côté de l’éditeur Godot, ou en tant que son éditeur de scripts. Gratuit et open source, sous Windows, macOS et Linux.</p>
+            <div class="actions">
+                <a class="button primary" href="/fr/#download">Télécharger Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.3.0">Nouveautés de la 0.3.0</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/godot-values-light.webp" width="2400" height="1500">
+                <img src="/images/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="Un jeu Godot 4 lancé depuis Passenger : les propriétés et champs de son script C# chacun avec sa valeur actuelle après sa ligne, les litres du réservoir et le jour changeant pendant la partie">
+            </picture>
+        </figure>
+
+        <section id="run">
+            <h2>Exécutez, déboguez et rechargez le jeu à chaud</h2>
+            <p class="intro">Exécuter et Déboguer démarrent le jeu sur le Godot que nomment les Paramètres ou sur celui trouvé, un jeu en GDScript seul compris. Passenger est son débogueur distant, comme l’éditeur Godot : son C# sous le débogueur de Passenger et son GDScript sous le débogueur GDScript de Passenger, les deux à la fois.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Deux langages, un seul arrêt</h3>
+                    <p>Un point d’arrêt en C# ou en GDScript arrête le jeu. Les types de Godot se lisent comme vous les imaginez dans Variables et au survol, dont Vector3, Transform2D et Color.</p>
+                </div>
+                <div class="card">
+                    <h3>Modifié pendant qu’il tourne</h3>
+                    <p>Le rechargement à chaud applique vos modifications C# au jeu en cours, sous Exécuter aussi, et un GDScript enregistré s’y recharge.</p>
+                </div>
+                <div class="card">
+                    <h3>Le jeu dans un volet</h3>
+                    <p>Sous Windows, macOS et Linux avec X11, le jeu peut se dessiner dans la fenêtre Jeu de Passenger, à côté de son code. Il prend les touches quand vous cliquez dessus, et Ctrl+F11 les reprend.</p>
+                </div>
+                <div class="card">
+                    <h3>Une scène, ou plusieurs instances</h3>
+                    <p>Exécuter la scène actuelle lance la scène ouverte dans l’éditeur. Exécuter une autre instance lance jusqu’à 16 instances pour un jeu multijoueur, chacune dans son propre onglet Exécution qui la redémarre ou l’arrête seule, déboguées comme un seul groupe qu’un seul Arrêter termine.</p>
+                </div>
+                <div class="card">
+                    <h3>D’un nouveau jeu jusqu’à l’exportation</h3>
+                    <p>Nouvelle solution et Nouveau projet créent un jeu Godot 4, C# ou GDScript, prêt à exécuter, un jeu C# sur le .NET avec lequel votre Godot génère et s’exécute. Publier l’exporte via les préréglages de votre <code>export_presets.cfg</code>.</p>
+                </div>
+                <div class="card">
+                    <h3>Le projet en un coup d’œil</h3>
+                    <p><code>project.godot</code> s’ouvre en une page avec sa scène principale, ses autoloads, sa carte des entrées, ses préréglages d’exportation et ses plugins. Les profils de lancement d’un projet s’exécutent comme des configurations, ceux en <code>%GODOT%</code> de Chickensoft compris, et F1 ouvre la documentation de Godot sur la classe ou le membre.</p>
+                </div>
+            </div>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/godot-game-light.webp" width="2400" height="1543">
+                    <img src="/images/godot-game-dark.webp" width="2400" height="1543" loading="lazy" decoding="async"
+                         alt="Un jeu Godot lancé dans la fenêtre Jeu de Passenger à côté de son script C#, dont les membres affichent leur valeur actuelle sur leurs lignes, avec l’Arborescence d’éléments visuels en direct sous le jeu.">
+                </picture>
+                <figcaption>Squash the Creeps (3D) en C#, issu des projets de démonstration de Godot, © Godot Engine contributors, licence MIT.</figcaption>
+            </figure>
+        </section>
+
+        <section id="scenes">
+            <h2>Vos scènes, lues avec votre code</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>L’arbre de la scène à côté de son C#</h3>
+                    <p>Un <code>.tscn</code> s’ouvre dans Structure sous forme d’arbre de ses nœuds, chacun avec son type et son script, ses propriétés modifiables sur place. Une scène est signalée là où Godot ne chargerait pas ce qu’elle indique, avec des correctifs, et un script montre les scènes dans lesquelles il s’exécute.</p>
+                    <h3>Un C# qui connaît ses scènes</h3>
+                    <p>Le C# d’un script est vérifié par rapport à chaque scène qui l’exécute. Les chemins et types de <code>GetNode&lt;T&gt;</code>, les chemins <code>res://</code> et <code>uid://</code> et les valeurs <code>[Export]</code> se complètent et sont vérifiés, et chaque chaîne que Godot accepte (actions d’entrée, groupes, animations, autoloads, paramètres de shader, traductions, calques et éléments de thème) se complète, est vérifiée et se renomme. Les signaux et leurs gestionnaires mènent les uns aux autres, et un renommage atteint les scènes.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-scene-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-scene-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Le script C# d’un jeu Godot à côté de sa scène, dont Structure montre l’arbre : les tables, les plantes, l’arroseur et le réservoir de la serre, chacun avec son type et son script">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>C# et GDScript, ensemble</h3>
+                    <p>Les appels, connexions, utilisations et renommages traversent les deux langages : les appelants GDScript d’un membre C# sont trouvés et renommés avec lui.</p>
+                </div>
+                <div class="card">
+                    <h3>Le travail de votre éditeur Godot préservé</h3>
+                    <p>Ce que votre éditeur Godot garde sans l’avoir enregistré est en sécurité : Passenger demande avant d’écrire par-dessus, et le Godot headless derrière le serveur de langage GDScript ne modifie jamais votre projet.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="gdscript">
+            <h2>GDScript et shaders, lus comme Godot les lit</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Un GDScript bien à lui</h3>
+                    <p>Le portage par Passenger de l’analyseur syntaxique et sémantique de Godot donne les avertissements et erreurs de Godot avec leurs correctifs, et répond à la saisie semi-automatique, au survol, à Rechercher les utilisations, à Renommer et au plan, le plus souvent sans démarrer Godot. Il ne signale que ce que Godot signalerait, dans l’ordre de Godot.</p>
+                    <p>Renommer, Modifier la signature et Déplacer atteignent chaque appelant, via les connexions des scènes et les chaînes C#. Reformater le code suit le guide de style de Godot, et Ordonner les parties du script remet un script dans son ordre.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/gdscript-light.webp" width="2400" height="1500">
+                        <img src="/images/gdscript-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un GDScript dans Passenger avec son aide au code ouverte et un avertissement de Godot signalé dans les propres termes de Godot, sans éditeur Godot en cours">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Des shaders vérifiés comme les vérifie le compilateur de Godot</h3>
+                    <p>Un <code>.gdshader</code> montre toutes ses erreurs et tous ses avertissements d’un coup, sans Godot en cours, ses éléments intégrés complétés et expliqués au survol. Le shader d’une scène est vérifié aussi, et un <code>.tres</code>, les uids et les chemins <code>res://</code> sont lus et vérifiés.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-shader-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-shader-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un .gdshader Godot dans Passenger : ses signalements dans les termes de Godot, et un élément intégré complété">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="running">
+            <h2>Le jeu en cours, dans votre code</h2>
+            <p class="intro">Pendant que le jeu tourne, Passenger le suit via le protocole de débogage distant de Godot : son arbre, ses valeurs et ses erreurs, à côté du code qui les a produits.</p>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>L’arbre en direct</h3>
+                    <p>L’Arborescence d’éléments visuels en direct montre les nœuds du jeu tels qu’ils sont, chaque propriété avec sa valeur actuelle. Ajustez-en une avec un nuancier, un curseur ou les composantes d’un vecteur, et le jeu la prend aussitôt ; Conserver la réécrit dans la scène. Cliquez dans le jeu pour sélectionner un nœud, et mettez le jeu en pause ou faites-le avancer d’une image.</p>
+                    <h3>Valeurs et erreurs sur leurs lignes</h3>
+                    <p>Les valeurs des membres d’un script s’affichent après leurs lignes pendant la partie, sans point d’arrêt. Une erreur rencontrée par le jeu reste épinglée à sa ligne après l’exécution, et le temps par image et vos propres moniteurs sont tracés en direct.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-live-tree-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="L’Arborescence d’éléments visuels en direct d’un jeu Godot en cours dans Passenger : les nœuds de sa scène tels qu’ils sont, une plante choisie avec ses propriétés et ses valeurs, à côté du GDScript de la plante avec la valeur de chaque membre après sa ligne">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>Avec l’éditeur Godot</h3>
+                    <p>Outils &rsaquo; Faire de Passenger l’éditeur de scripts de Godot&hellip; fait ouvrir chaque script par Godot dans Passenger à sa ligne, et Ouvrir dans l’éditeur Godot fait le chemin inverse. Avec l’extension de Passenger, un jeu lancé par le Play de Godot est débogué dans Passenger, et Passenger peut lancer et arrêter le jeu dans votre éditeur.</p>
+                </div>
+                <div class="card">
+                    <h3>Pour votre agent de codage</h3>
+                    <p>Un agent joue au jeu et le débogue via le serveur MCP de Passenger : son arbre, ses valeurs, des clics et des touches, une image de sa frame sans aucune fenêtre sur votre écran, et les scènes de votre éditeur Godot ouvert modifiées, chaque modification étant une étape de l’Annuler de Godot.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tests">
+            <h2>Les tests de votre jeu, exécutés et débogués</h2>
+            <div class="feature">
+                <div class="text">
+                    <p>Les tests GdUnit4, GUT et GoDotTest apparaissent dans la fenêtre Tests unitaires, et s’y exécutent et s’y déboguent comme n’importe quel autre test.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-tests-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-tests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="La fenêtre Tests unitaires avec les tests d’un jeu Godot dans Passenger, l’un échoué avec sa ligne, à côté du code du test">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="profile">
+            <h2>Un seul profil, GDScript et C#</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>Profilez le jeu et son arbre des appels réunit les deux langages : les fonctions de son GDScript telles que les a mesurées le profileur de Godot, chacune s’ouvrant sur sa ligne, à côté du C# échantillonné, sur une même échelle. La page Images trace le temps de chaque image et ouvre la plus lente sur ce qu’elle a consommé, sa fonction la plus coûteuse sélectionnée, en GDScript ou en C#. Des instantanés de la mémoire du jeu se prennent aussi.</p>
+                    <a class="more" href="/fr/#profiling">Le profileur</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-profile-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-profile-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un jeu Godot profilé dans Passenger : un seul arbre des appels avec la méthode C# Forecast de la serre et ses appels au-dessus des fonctions GDScript _process et grow des plantes, chacune avec son temps, le GDScript ouvert à sa ligne">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Bon à savoir</h2>
+            <ul class="limits">
+                <li><strong>Godot 4.</strong> GDScript fonctionne avec n’importe quel Godot 4 ; le C# demande la version .NET de Godot. Passenger la trouve via <code>GODOT</code>, le PATH ou vos applications, ou là où Paramètres &rsaquo; Langages et frameworks &rsaquo; Godot l’indique, et il est testé sur Godot 4.7 et la release candidate de la 4.8.</li>
+                <li><strong>La fenêtre Jeu</strong> demande Godot 4.4 ou ultérieur (4.5 ou ultérieur sous macOS), et sous Wayland il lui faut XWayland ; sinon le jeu se dessine dans sa propre fenêtre.</li>
+                <li><strong>GdUnit4 sous Godot 4.8 :</strong> ses tests qui ont besoin du moteur ne s’exécutent pas encore, car l’exécuteur de GdUnit4 ne s’y génère pas ; les détails de chacun de ces tests disent pourquoi. Ils s’exécutent sous Godot 4.7.</li>
+                <li><strong>Un <code>.gdshaderinc</code></strong> est vérifié seul, comme le vérifie l’éditeur de shaders de Godot.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger est gratuit et open source sous licence MIT. Il n’est pas affilié à la Godot Foundation.</p>
+        <p class="machine-made">Cette page a été traduite par machine. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Aidez-nous à l’améliorer</a>.</p>
+        <nav aria-label="Plus">
+            <a href="/fr/">Accueil</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/fr/debugging">Débogage</a>
+            <a href="/fr/databases">Pont BDD</a>
+            <a href="/fr/designers">Concepteurs</a>
+            <a href="/fr/languages">Langues</a>
+            <a href="/fr/godot">Godot</a>
+            <a href="/fr/containers">Conteneurs et Aspire</a>
+            <a href="/fr/agents">Agents</a>
+            <a href="/fr/linux">Linux</a>
+            <a href="/fr/accessibility">Accessibilité</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licence</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Mentions tierces</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>
