@@ -559,14 +559,14 @@ public partial class ManagedDebugger
         DecompiledSourceInfo = frame.DecompiledSourceInfo,
     };
 
-    /// <summary>The recording's timeline of the run a stopped thread is in (<see cref="FlowOf"/>; every run's where none is
-    /// named), oldest first.</summary>
+    /// <summary>The recording's timeline of the run a stopped thread is in (<see cref="RunOf"/>; every run's where none is
+    /// named), oldest first, with the depth the thread stands at.</summary>
     public RecordedTimeline Timeline(int? threadId)
     {
         _logger?.Invoke($"Recording: {_walked.Hits} hits read {_walked.Frames} frames from their walks");
-        int? flow = threadId is int stopped ? FlowOf(stopped) : null;
-        return new(_records, [.. _moments.Where(kept => flow is not int only || kept.Flow == only).Select(kept => kept.Moment)], _momentsDropped, _momentsRecorded,
-            _recordingHeld, MostMoments, MostRecordedBytes);
+        (int Flow, int Depth)? run = threadId is int stopped ? RunOf(stopped) : null;
+        return new(_records, [.. _moments.Where(kept => run is not { } only || kept.Flow == only.Flow).Select(kept => kept.Moment)], _momentsDropped, _momentsRecorded,
+            _recordingHeld, MostMoments, MostRecordedBytes, run?.Depth ?? 0);
     }
 
     /// <summary>A moment as a past stop: its method's frame where it stood, its values as they were, then the frames of the

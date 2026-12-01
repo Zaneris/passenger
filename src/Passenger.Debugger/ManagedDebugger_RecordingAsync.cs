@@ -286,13 +286,14 @@ public partial class ManagedDebugger
             capture.Said, call?.Flow ?? thread.Id));
     }
 
-    /// <summary>The run a stopped thread is in: that of the newest recorded call its frames are in (a call open on it, or an
-    /// async call whose code it runs), else its own.</summary>
-    private int FlowOf(int threadId)
+    /// <summary>The run a stopped thread is in and how many recorded calls it stands in: that of the newest recorded call its
+    /// frames are in (a call open on it, or an async call whose code it runs), one deeper than that call, as a moment kept
+    /// there would be; else its own run, in none.</summary>
+    private (int Flow, int Depth) RunOf(int threadId)
     {
         if (!_records && _openCalls.Count == 0 || _threads.GetValueOrDefault(threadId)?.Thread is not { } thread)
         {
-            return threadId;
+            return (threadId, 0);
         }
         List<OpenCall> open = OpenOn(threadId);
         try
@@ -305,15 +306,15 @@ public partial class ManagedDebugger
                 }
                 if (RangeOf(code) is { } range && open.FindLast(call => call.Frame == range) is { } inside)
                 {
-                    return inside.Flow;
+                    return (inside.Flow, DepthUnder(inside.Moment, open.IndexOf(inside) + 1));
                 }
                 if (AsyncCallRunIn(code) is { } running)
                 {
-                    return running.Flow;
+                    return (running.Flow, DepthUnder(running.Moment, running.Depth + 1));
                 }
                 if (RangeOf(code) is { } at && Resumed(threadId, open, code, at) is { } resumed)
                 {
-                    return resumed.Flow;
+                    return (resumed.Flow, DepthUnder(resumed.Moment, open.IndexOf(resumed) + 1));
                 }
             }
         }
@@ -321,6 +322,6 @@ public partial class ManagedDebugger
         {
             _logger?.Invoke($"The run of thread {threadId} is not told: {error.Message}");
         }
-        return threadId;
+        return (threadId, 0);
     }
 }

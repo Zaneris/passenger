@@ -19,5 +19,7 @@ public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, Da
 
 /// <summary>A recording's timeline on a thread: whether the session records now, its moments oldest first, how many older
 /// ones it let go to keep within its bounds (<see cref="MostMoments"/>, <see cref="MostBytes"/> of values), how many it
-/// recorded in all, and how long recording them held the program in all.</summary>
-public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMoment> Moments, int Dropped, int Recorded, TimeSpan Held, int MostMoments, long MostBytes);
+/// recorded in all, how long recording them held the program in all, and how many recorded calls the stopped thread stands
+/// in, the depth a moment kept where it stands would have.</summary>
+public sealed record RecordedTimeline(bool Recording, IReadOnlyList<RecordedMoment> Moments, int Dropped, int Recorded, TimeSpan Held, int MostMoments, long MostBytes,
+    int StopDepth);

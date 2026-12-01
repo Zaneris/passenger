@@ -187,7 +187,8 @@ public sealed class DebugAdapter
                     MomentKind.Caught => DapMomentKinds.Caught,
                     _ => DapMomentKinds.Passed,
                 },
-                m.ThreadId, m.At, ToProtocol(m.Place), m.Depth, m.Said))], timeline.Dropped, timeline.Recorded, timeline.Held.TotalMilliseconds, timeline.MostMoments, timeline.MostBytes);
+                m.ThreadId, m.At, ToProtocol(m.Place), m.Depth, m.Said))], timeline.Dropped, timeline.Recorded, timeline.Held.TotalMilliseconds, timeline.MostMoments, timeline.MostBytes,
+                timeline.StopDepth);
         });
         connection.Handle<AheadArguments, AheadResponse>(DapCommands.Ahead, async arguments =>
             await Read(() => debugger.Ahead(arguments.FrameId)) is { } read
