@@ -32,6 +32,8 @@
     <Compile Include="../Passenger.Core/FileLinks.cs" Link="FileLinks.cs" />
     <!-- How long a session's end waits for the processes it started to be gone. -->
     <Compile Include="../Passenger.Core/Deadline.cs" Link="Deadline.cs" />
+    <!-- A value's words cut short at a whole character, as Passenger cuts what it shows. -->
+    <Compile Include="../Passenger.Core/TextCuts.cs" Link="TextCuts.cs" />
     <Compile Include="../Passenger.Core/PathComparer.cs" Link="PathComparer.cs" />
     <Compile Include="../Passenger.Core/ProjectFolders.cs" Link="ProjectFolders.cs" />
     <Compile Include="../Passenger.Core/FolderNames.cs" Link="FolderNames.cs" />

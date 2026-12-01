@@ -259,7 +259,7 @@ internal static class Inspection
         };
     }
 
-    private static string Clip(string value) => value.Length > LongestValue ? value[..LongestValue] + "…" : value;
+    private static string Clip(string value) => TextCuts.To(value, LongestValue + 1);
 
     /// <summary>The files places name, each once.</summary>
     private sealed class FileTable

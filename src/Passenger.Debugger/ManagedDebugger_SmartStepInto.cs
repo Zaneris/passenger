@@ -295,7 +295,7 @@ public partial class ManagedDebugger
     private static string Shortened(string source)
     {
         string flat = Regex.Replace(source, @"\s+", " ").Trim();
-        return flat.Length <= 60 ? flat : flat[..59] + "…";
+        return TextCuts.To(flat, 60);
     }
 
     /// <summary>Where a lambda is shown as a target: its parameters and arrow ("n =>"), or "delegate".</summary>

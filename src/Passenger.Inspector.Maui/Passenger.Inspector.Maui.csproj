@@ -41,6 +41,8 @@
     <Compile Include="../Passenger.Core/SocketFolders.Limit.cs" Link="SocketFolders.Limit.cs" />
     <!-- A wait's limit on the clock that stops while the machine sleeps, as Passenger's own waits keep one. -->
     <Compile Include="../Passenger.Core/Deadline.cs" Link="Deadline.cs" />
+    <!-- A value's words cut short at a whole character, as Passenger cuts what it shows. -->
+    <Compile Include="../Passenger.Core/TextCuts.cs" Link="TextCuts.cs" />
     <!-- When a wait for the app to set itself up looks again, as every inspector looks. -->
     <Compile Include="../Passenger.Inspector/Looking.cs" Link="Looking.cs" />
   </ItemGroup>

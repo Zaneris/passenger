@@ -1,4 +1,5 @@
 using System.Text;
+using Passenger.Core;
 
 namespace Passenger.Workspace;
 
@@ -35,7 +36,7 @@ public sealed record CssSheet(string Text, IReadOnlyList<CssClassRule> Rules, IR
             }
             int colon = declaration.IndexOf(':', StringComparison.Ordinal);
             string line = colon < 0 ? declaration : $"{declaration[..colon].TrimEnd()}: {declaration[(colon + 1)..].TrimStart()}";
-            shown.Append("\n    ").Append(widest is { } cut && line.Length > cut ? line[..(cut - 1)] + "…" : line + ";");
+            shown.Append("\n    ").Append(widest is { } cut && line.Length > cut ? TextCuts.To(line, cut) : line + ";");
         }
         return shown.Append("\n}").ToString();
     }

@@ -487,7 +487,7 @@ public partial class ManagedDebugger
         _ => Core.Words.Verbatim(MethodLabel(method.Name)),
     };
 
-    private static string Cut(string value) => value.Length <= SaidValueLength ? value : $"{value[..(SaidValueLength - 1)]}…";
+    private static string Cut(string value) => TextCuts.To(value, SaidValueLength);
 
     private string? ThreadNameOf(ICorDebugThread thread) =>
         _threads.GetValueOrDefault(thread.Id)?.Name ?? (thread.Id == _mainThreadId ? "Main Thread" : null);

@@ -190,7 +190,7 @@ public sealed class ProjectHost : IAsyncDisposable
                 PassengerLog.WriteMasked(mask => $"Project host (process {id}): {mask(line)}");
                 if (started is { crashed: null } host && line.StartsWith("Unhandled exception.", StringComparison.Ordinal))
                 {
-                    host.crashed = line.Length > 300 ? line[..300] + "…" : line;
+                    host.crashed = TextCuts.To(line, 301);
                 }
             }
         });

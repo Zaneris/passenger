@@ -745,7 +745,7 @@ internal static class Words
     public static string Spot(double x, double y) => string.Create(CultureInfo.InvariantCulture, $"{x:0.##},{y:0.##}");
 
     /// <summary>Text no longer than <paramref name="longest"/>, its end cut to "...".</summary>
-    private static string Cut(string text, int longest) => text.Length > longest ? text[..(longest - 3)] + "..." : text;
+    private static string Cut(string text, int longest) => TextCuts.To(text, longest, "...");
 
     /// <summary>What an object says it is, or its type when it says nothing more (an object's ToString is its type's name).</summary>
     private static string Described(object value)
