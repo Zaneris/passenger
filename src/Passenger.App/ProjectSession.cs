@@ -839,8 +839,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>Find in Files' scope as its popup left it last.</summary>
     public FindScopeState FindScope { get; set; } = new();
 
-    /// <summary>The rows of the Solution view Find in Files was opened on last, when they are a scope of their own.</summary>
-    public (string Name, IReadOnlyList<string> Files, IReadOnlyList<string> Folders)? ChosenScope { get; set; }
+    /// <summary>The rows of the Solution view Find in Files was opened on last, when they are a scope of their own: its key,
+    /// its words in the Scope drop-down and what it searches.</summary>
+    public (string Name, Words Shown, IReadOnlyList<string> Files, IReadOnlyList<string> Folders)? ChosenScope { get; set; }
 
     public RunConfigurations Configurations { get; }
 

@@ -17,9 +17,10 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Passenger.App.Navigation;
 
 /// <summary>What Find in Files' scope offers and where it starts: the scope kept (or asked for from the Solution view),
-/// the solution's projects, the directories and file masks used lately, the latest first, and the named scopes.</summary>
+/// the solution's projects, the directories and file masks used lately, the latest first, and the named scopes by their
+/// keys, each shown by its words (<paramref name="ScopeWords"/>).</summary>
 public sealed record FindChoices(SearchScope Start, IReadOnlyList<ProjectModel> Projects, IReadOnlyList<string> Directories,
-    IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks);
+    IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks, Func<string, Words> ScopeWords);
 
 /// <summary>Find in Files (and Replace in Files): the query with Match case, Words and Regex (Alt+C, Alt+O, Alt+X), the
 /// scope (Solution, Project, Directory with Recursively, or a named Scope: Alt+U, Alt+P, Alt+D, Alt+S, Alt+Y) and the
@@ -144,6 +145,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         DockPanel.SetDock(recursive, Dock.Right);
         DockPanel.SetDock(browse, Dock.Right);
         scopeBox = Field(choices.Scopes, editable: false);
+        ReusedRows.Use(scopeBox, () =>
+        {
+            TextBlock named = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            return named.Showing<string>(key => ShownWords.Set(named, TextBlock.TextProperty, choices.ScopeWords(key)));
+        });
         scopeBox.SelectedItem = choices.Scopes.FirstOrDefault(s => s == choices.Start.Named) ?? choices.Scopes.FirstOrDefault();
         details[SearchScopeKind.Solution] = new Panel();
         details[SearchScopeKind.Project] = projectBox;

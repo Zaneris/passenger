@@ -217,6 +217,26 @@
         <target state="translated" state-qualifier="leveraged-mt">范围</target>
         <note>Find in Files' scope: a named scope.</note>
       </trans-unit>
+      <trans-unit id="ScopeRecentlyViewed">
+        <source>Recently Viewed Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">最近查看的文件</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the files opened lately.</note>
+      </trans-unit>
+      <trans-unit id="ScopeOpenFiles">
+        <source>Open Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the files open in tabs.</note>
+      </trans-unit>
+      <trans-unit id="ScopeCurrentFile">
+        <source>Current File</source>
+        <target state="translated" state-qualifier="leveraged-mt">当前文件</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the file in the editor.</note>
+      </trans-unit>
+      <trans-unit id="ScopeChosenRows">
+        <source>{name} and {more, plural, one {# more item} other {# more items}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 及另外 {more, plural, other {# 项}}</target>
+        <note>Find in Files' named scope, a choice in its Scope drop-down: the rows chosen in the Solution view as Find opened on them, the first by its name (a file, folder or project), the rest counted.</note>
+      </trans-unit>
       <trans-unit id="GoTo">
         <source>Go to</source>
         <target state="translated" state-qualifier="leveraged-mt">转到</target>
