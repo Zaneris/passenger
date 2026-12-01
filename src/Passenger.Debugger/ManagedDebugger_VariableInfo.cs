@@ -731,7 +731,7 @@ public partial class ManagedDebugger
                 {
                     // An auto-property's value is its field's, read there while its getter may not run; another's says why it is not read.
                     if (IsCompilerGenerated(metadataImport, getMethodDef)
-                        && metadataImport.EnumFieldsWithName(corDebugClass.Token, $"<{propertyName}>k__BackingField").FirstOrDefault() is { IsNil: false } backing)
+                        && metadataImport.EnumFieldsWithName(corDebugClass.Token, ModuleMetadataReader.BackingField(propertyName)).FirstOrDefault() is { IsNil: false } backing)
                     {
                         ICorDebugValue stored = isStatic ? await GetStaticFieldValueAsync(declaringType, backing, threadId, stackDepth)
                             : corDebugValue.UnwrapDebugValueToObject().GetFieldValue(corDebugClass, backing);

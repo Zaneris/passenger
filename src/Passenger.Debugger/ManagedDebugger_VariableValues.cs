@@ -479,7 +479,7 @@ public partial class ManagedDebugger
         }
         IMetaDataImport metadata = objectValue.Class.Module.GetMetaDataInterface<IMetaDataImport>();
         if (metadata.TryGetCustomAttributeByName(objectValue.Class.Token, "System.Runtime.CompilerServices.UnionAttribute", out _, out _) is not Cor.S_OK
-            || metadata.EnumFieldsWithName(objectValue.Class.Token, UnionValueField).SingleOrDefault() is not { IsNil: false } field)
+            || metadata.EnumFieldsWithName(objectValue.Class.Token, ModuleMetadataReader.BackingField("Value")).SingleOrDefault() is not { IsNil: false } field)
         {
             return false;
         }
@@ -488,9 +488,6 @@ public partial class ManagedDebugger
         held = value is ICorDebugReferenceValue { IsNull: true } ? null : value;
         return true;
     }
-
-    /// <summary>The field a compiler-made union keeps its value in, its Value property's.</summary>
-    private const string UnionValueField = "<Value>k__BackingField";
 
     private CorDebugValueValueResult GetCorDebugReferenceValue_Value_AsString(ICorDebugReferenceValue corDebugReferenceValue, bool escapeStringValue)
     {

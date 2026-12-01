@@ -577,7 +577,7 @@ internal sealed partial class AsyncStepper
             }
 
             ICorDebugClass thisClass = thisObjectValue.Class;
-            mdFieldDef fieldDef = metadataImport.EnumFieldsWithName(thisClass.Token, "<>t__builder").SingleOrDefault();
+            mdFieldDef fieldDef = metadataImport.EnumFieldsWithName(thisClass.Token, ModuleMetadataReader.BuilderField).SingleOrDefault();
             if (fieldDef.IsNil)
             {
                 return null;

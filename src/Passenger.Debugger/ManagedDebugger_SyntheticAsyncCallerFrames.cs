@@ -86,7 +86,7 @@ public partial class ManagedDebugger
     private static ICorDebugValue? GetStateMachineTask(ICorDebugValue stateMachine)
     {
         ICorDebugObjectValue? stateMachineObject = stateMachine.UnwrapDebugValueToObjectOrNull();
-        ICorDebugValue? builder = stateMachineObject?.FieldNamed("<>t__builder") ?? stateMachineObject?.FieldNamed("$Builder");
+        ICorDebugValue? builder = stateMachineObject?.FieldNamed(ModuleMetadataReader.BuilderField) ?? stateMachineObject?.FieldNamed("$Builder");
         ICorDebugObjectValue? builderObject = builder?.UnwrapDebugValueToObjectOrNull();
         return builderObject?.FieldNamed("m_task") ?? builderObject?.FieldNamed("_task");
     }
@@ -181,7 +181,7 @@ public partial class ManagedDebugger
             return null;
         }
 
-        int? state = ReadInt32Field(objectValue, "<>1__state") ?? ReadInt32Field(objectValue, "$State");
+        int? state = ReadInt32Field(objectValue, ModuleMetadataReader.StateField) ?? ReadInt32Field(objectValue, "$State");
         ModuleMetadataReader.AsyncMethodSteppingInfo? steppingInfo = module.MetadataReader.GetAsyncMethodSteppingInfo(frame.MoveNextToken);
         if (state is null || state < 0 || steppingInfo is null || state >= steppingInfo.AwaitInfos.Count)
         {

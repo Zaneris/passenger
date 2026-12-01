@@ -214,7 +214,7 @@ public partial class ManagedDebugger
             {
                 return (null, default, DebuggerWords.DataCustomSetter);
             }
-            mdFieldDef backing = metadata.EnumFieldsWithName(declaring.Token, $"<{name}>k__BackingField").FirstOrDefault();
+            mdFieldDef backing = metadata.EnumFieldsWithName(declaring.Token, ModuleMetadataReader.BackingField(name)).FirstOrDefault();
             if (getter.IsNil || !IsCompilerGenerated(metadata, getter) || backing.IsNil)
             {
                 return (null, default, DebuggerWords.DataNoBackingField);

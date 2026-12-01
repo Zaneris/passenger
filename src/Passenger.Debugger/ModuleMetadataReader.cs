@@ -114,6 +114,12 @@ public partial class ModuleMetadataReader : IDisposable
     /// <summary>The field a state machine holds its state in.</summary>
     internal const string StateField = "<>1__state";
 
+    /// <summary>The field an async method's state machine holds its builder in.</summary>
+    internal const string BuilderField = "<>t__builder";
+
+    /// <summary>The field the compiler keeps an auto-property's value in.</summary>
+    internal static string BackingField(string property) => $"<{property}>k__BackingField";
+
     private static readonly string[] AsyncStateMachine =
         ["System.Runtime.CompilerServices.AsyncStateMachineAttribute", "System.Runtime.CompilerServices.AsyncIteratorStateMachineAttribute"];
 

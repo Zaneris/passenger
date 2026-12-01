@@ -204,7 +204,7 @@ public partial class ManagedDebugger
                 {
                     continue;
                 }
-                mdFieldDef backing = metadata.EnumFieldsWithName(declaring.Token, $"<{name}>k__BackingField").FirstOrDefault();
+                mdFieldDef backing = metadata.EnumFieldsWithName(declaring.Token, ModuleMetadataReader.BackingField(name)).FirstOrDefault();
                 if (backing.IsNil || !IsCompilerGenerated(metadata, getter))
                 {
                     return null;

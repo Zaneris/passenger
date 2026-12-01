@@ -238,7 +238,7 @@ public partial class ManagedDebugger
     /// <summary>Where a suspended async method goes on once what it awaits is done, the IL offset its await resumes at.</summary>
     private static int? ResumeOffset(ModuleInfo module, int moveNext, ICorDebugValue stateMachine) =>
         stateMachine.UnwrapDebugValueToObjectOrNull() is { } machine
-            && (ReadInt32Field(machine, "<>1__state") ?? ReadInt32Field(machine, "$State")) is int state and >= 0
+            && (ReadInt32Field(machine, ModuleMetadataReader.StateField) ?? ReadInt32Field(machine, "$State")) is int state and >= 0
             && module.MetadataReader.GetAsyncMethodSteppingInfo(moveNext) is { } awaits && state < awaits.AwaitInfos.Count
             ? (int)awaits.AwaitInfos[state].ResumeOffset
             : null;
