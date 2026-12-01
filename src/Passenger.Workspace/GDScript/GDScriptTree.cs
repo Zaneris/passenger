@@ -55,6 +55,9 @@ public sealed class GDScriptTree
     /// <summary>The script's own members in the order written.</summary>
     public IReadOnlyList<GDScriptMember> Members => members ??= [.. runs.SelectMany((run, i) => run.Members.Select(m => new GDScriptMember(m, starts[i])))];
 
+    /// <summary>Whether the script declares a member of its own by the name given.</summary>
+    public bool Declares(string name) => Members.Any(m => GDScriptNodes.NameOf(m.Node) == name);
+
     /// <summary>Godot's errors for the script, in the order its parser finds them, then members named twice and warning
     /// regions begun or ended amiss.</summary>
     public IReadOnlyList<GDScriptError> Errors => allErrors ??= [.. runs.SelectMany((run, i) => run.Errors.Select(e => e with { Start = Clamped(e.Start + starts[i]), End = Clamped(e.End + starts[i]) }))

@@ -95,6 +95,12 @@ public static partial class GDScriptRefactorings
         : WhyNotName(name) is { } bad ? (null, bad)
         : (tree, null);
 
+    /// <summary>Why a signature's names are refused: its own or a parameter's not one GDScript declares, or two parameters
+    /// of one name; null where none is.</summary>
+    private static Words? WhyNotNames(string name, IReadOnlyList<GDScriptParameterChange> parameters) =>
+        WhyNotName(name) ?? parameters.Select(p => WhyNotName(p.Name)).FirstOrDefault(w => w is not null)
+        ?? (parameters.GroupBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } twice ? GDScriptWords.ParametersNamedTwice(twice.Key) : null);
+
     /// <summary>Why a name cannot be one GDScript declares; null where it can.</summary>
     public static Words? WhyNotName(string name) =>
         !GDScriptTokenizer.IsIdentifier(name) ? GDScriptWords.NotAName(name)
@@ -288,7 +294,7 @@ public static partial class GDScriptRefactorings
         {
             return GDScriptWords.LocalAlready(name);
         }
-        if (analysis.Tree?.Members.Any(m => GDScriptNodes.NameOf(m.Node) == name) == true)
+        if (analysis.Tree?.Declares(name) == true)
         {
             return GDScriptWords.MemberAlready(name);
         }
@@ -610,7 +616,7 @@ public static partial class GDScriptRefactorings
         {
             return GDScriptRefactored.No(GDScriptWords.ChooseStatementsInBody);
         }
-        if (tree.Members.Any(m => GDScriptNodes.NameOf(m.Node) == name))
+        if (tree.Declares(name))
         {
             return GDScriptRefactored.No(GDScriptWords.MemberAlready(name));
         }

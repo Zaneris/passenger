@@ -25,7 +25,7 @@ public static partial class GDScriptRefactorings
         {
             return GDScriptRefactored.No(GDScriptWords.GodotsOwnOnNode(target.Named));
         }
-        if (to.Tree.Members.Any(m => GDScriptNodes.NameOf(m.Node) == target.Named))
+        if (to.Tree.Declares(target.Named))
         {
             return GDScriptRefactored.No(GDScriptWords.ScriptHasMember(destination, target.Named));
         }

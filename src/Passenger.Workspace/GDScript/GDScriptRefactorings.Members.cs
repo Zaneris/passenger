@@ -574,17 +574,13 @@ public static partial class GDScriptRefactorings
         {
             return GDScriptRefactored.No(GDScriptWords.TakesRest);
         }
-        if ((WhyNotName(name) ?? parameters.Select(p => WhyNotName(p.Name)).FirstOrDefault(w => w is not null)) is { } bad)
+        if (WhyNotNames(name, parameters) is { } bad)
         {
             return GDScriptRefactored.No(bad);
         }
         if (parameters.SkipWhile(p => p.Default.Length == 0).FirstOrDefault(p => p.Default.Length == 0) is { } undefaulted)
         {
             return GDScriptRefactored.No(GDScriptWords.NoDefaultAfter(undefaulted.Name));
-        }
-        if (parameters.GroupBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } twice)
-        {
-            return GDScriptRefactored.No(GDScriptWords.ParametersNamedTwice(twice.Key));
         }
         GDScriptRead own = scripts.First(s => s.Script == target.Script);
         IReadOnlyList<GDScriptParameterChange> was = ParametersOf(own, target);
@@ -595,7 +591,7 @@ public static partial class GDScriptRefactorings
         {
             return GDScriptRefactored.No(GodotsOwn(target.Named));
         }
-        if (renamed && own.Tree.Members.Any(m => GDScriptNodes.NameOf(m.Node) == name))
+        if (renamed && own.Tree.Declares(name))
         {
             return GDScriptRefactored.No(GDScriptWords.MemberAlready(name));
         }

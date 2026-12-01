@@ -25,13 +25,9 @@ public static partial class GDScriptRefactorings
         {
             return GDScriptRefactored.No(GDScriptWords.ChooseSignal);
         }
-        if ((WhyNotName(name) ?? parameters.Select(p => WhyNotName(p.Name)).FirstOrDefault(w => w is not null)) is { } bad)
+        if (WhyNotNames(name, parameters) is { } bad)
         {
             return GDScriptRefactored.No(bad);
-        }
-        if (parameters.GroupBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } twice)
-        {
-            return GDScriptRefactored.No(GDScriptWords.ParametersNamedTwice(twice.Key));
         }
         if (parameters.FirstOrDefault(p => p.From < 0 && p.CallValue.Length == 0) is { } unpassed)
         {
@@ -41,7 +37,7 @@ public static partial class GDScriptRefactorings
         IReadOnlyList<GDScriptParameterChange> was = SignalParametersOf(own, target);
         bool reshaped = parameters.Count != was.Count || parameters.Select((p, i) => p.From != i).Any(x => x);
         bool renamed = name != target.Named;
-        if (renamed && own.Tree.Members.Any(m => GDScriptNodes.NameOf(m.Node) == name))
+        if (renamed && own.Tree.Declares(name))
         {
             return GDScriptRefactored.No(GDScriptWords.MemberAlready(name));
         }
