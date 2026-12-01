@@ -92,6 +92,14 @@ public sealed record LaunchArguments
     /// compiled unoptimized as it loads where the runtime still lets it be, so steps stop in it as in a Debug build.</summary>
     public IReadOnlyList<string>? Own { get; init; }
 
+    /// <summary>Passenger's own: a module is the user's code only where its symbols name a file under <see cref="Own"/>, as
+    /// <see cref="AttachArguments.OwnAlone"/> says (an engine's player).</summary>
+    public bool? OwnAlone { get; init; }
+
+    /// <summary>Passenger's own: what the console says to do where the user's code was compiled optimized, as
+    /// <see cref="AttachArguments.OptimizedAdvice"/> says.</summary>
+    public string? OptimizedAdvice { get; init; }
+
     /// <summary>Passenger's own: the symbol servers, by their addresses, a library with no symbols of its own has its PDB
     /// fetched from before it is decompiled; none where the person allows none.</summary>
     public IReadOnlyList<string>? SymbolServers { get; init; }

@@ -2632,6 +2632,31 @@
         <target state="translated" state-qualifier="leveraged-mt">A configuração {configuration} entra no modo Play no editor do Unity, cujo perfil o Passenger cria anexando-se a ele: quando estiver no modo Play, use Anexar Criador de Perfil</target>
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
+      <trans-unit id="UnityEditorBuildsUnlinked">
+        <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
+        <target state="new">The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</target>
+        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackageBuildsPlayer">
+        <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
+        <target state="new">Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</target>
+        <note>Why a Unity player configuration did not start with no editor open: the project lacks Passenger's package, whose code Unity runs to build the player; Tools is Passenger's menu, the rest its action's title. {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="UnityPlayerUndebuggable">
+        <source>{configuration} built a player on {backend}, which no .NET debugger reaches: choose CoreCLR as its Scripting Backend (Project Settings, Player), or Run it</source>
+        <target state="new">{configuration} built a player on {backend}, which no .NET debugger reaches: choose CoreCLR as its Scripting Backend (Project Settings, Player), or Run it</target>
+        <note>Why Debug of a Unity player configuration did not launch: {configuration} the configuration's name, {backend} the scripting backend Unity built it with (IL2CPP); Scripting Backend, Project Settings and Player are Unity's own words.</note>
+      </trans-unit>
+      <trans-unit id="RunWindowHasProgram">
+        <source>A program Passenger started has the Run window: stop it first</source>
+        <target state="new">A program Passenger started has the Run window: stop it first</target>
+        <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityEditorLog">
+        <source>The Unity Editor on {project} has no Passenger package linked, and its log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="new">The Unity Editor on {project} has no Passenger package linked, and its log file is not there: install Passenger's Unity package in the project (Tools)</target>
+        <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

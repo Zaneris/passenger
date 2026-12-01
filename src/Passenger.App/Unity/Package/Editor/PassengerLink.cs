@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -9,6 +10,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEngine;
 
 namespace Passenger.Unity
@@ -36,6 +38,7 @@ namespace Passenger.Unity
 
         private const string ListingFolder = "unity-editors";
         private const int Kept = 1000;
+        private const int Recent = 200;
 
         private static readonly ConcurrentQueue<Action> OnMain = new ConcurrentQueue<Action>();
         private static readonly BlockingCollection<string> Outgoing = new BlockingCollection<string>(new ConcurrentQueue<string>(), 10000);
@@ -43,6 +46,7 @@ namespace Passenger.Unity
         private static readonly Dictionary<string, Func<JsonObject, JsonNode>> Handlers = new Dictionary<string, Func<JsonObject, JsonNode>>(StringComparer.Ordinal);
         private static readonly ConcurrentDictionary<int, ManualResetEventSlim> Waiting = new ConcurrentDictionary<int, ManualResetEventSlim>();
         private static readonly ConcurrentDictionary<int, JsonObject> Answers = new ConcurrentDictionary<int, JsonObject>();
+        private static readonly Queue<JsonObject> Logs = new Queue<JsonObject>();
         private static string Folder = string.Empty;
         private static string UnityVersion = string.Empty;
         private static volatile TcpClient client;
@@ -50,6 +54,7 @@ namespace Passenger.Unity
         private static volatile bool ending;
         private static volatile bool playing;
         private static volatile bool paused;
+        private static string optimization = string.Empty;
         private static int asked;
 
         [OnCodeInitializing]
@@ -63,6 +68,7 @@ namespace Passenger.Unity
             }
             playing = EditorApplication.isPlayingOrWillChangePlaymode;
             paused = EditorApplication.isPaused;
+            optimization = CompilationPipeline.codeOptimization.ToString();
             Handle("play", _ =>
             {
                 EditorApplication.EnterPlaymode();
@@ -89,6 +95,8 @@ namespace Passenger.Unity
                 return new JsonObject();
             });
             Handle("state", _ => State());
+            Handle("debugCode", _ => DebugCode());
+            Handle("console", _ => ConsoleMessages());
             EditorApplication.update += Pump;
             EditorApplication.playModeStateChanged += PlayModeChanged;
             EditorApplication.pauseStateChanged += PauseChanged;
@@ -162,9 +170,45 @@ namespace Passenger.Unity
             Tell("state", State());
         }
 
-        /// <summary>A console message told as it comes, on whichever thread logged it.</summary>
-        private static void Logged(string message, string stack, LogType type) =>
-            Tell("log", new JsonObject { ["type"] = type.ToString(), ["message"] = message, ["stack"] = stack ?? string.Empty });
+        /// <summary>A console message told as it comes, on whichever thread logged it, the last ones kept for <see cref="ConsoleMessages"/>.</summary>
+        private static void Logged(string message, string stack, LogType type)
+        {
+            JsonObject logged = new JsonObject { ["type"] = type.ToString(), ["message"] = message, ["stack"] = stack ?? string.Empty };
+            lock (Logs)
+            {
+                Logs.Enqueue((JsonObject)logged.DeepClone());
+                if (Logs.Count > Recent)
+                {
+                    Logs.Dequeue();
+                }
+            }
+            Tell("log", logged);
+        }
+
+        /// <summary>The console's last messages since the editor last loaded its code, oldest first.</summary>
+        private static JsonObject ConsoleMessages()
+        {
+            lock (Logs)
+            {
+                return new JsonObject { ["messages"] = new JsonArray(Logs.Select(m => (JsonNode)m.DeepClone()).ToArray()) };
+            }
+        }
+
+        /// <summary>Has Unity compile the project's code for debugging where it compiles it for release, which it does at once
+        /// outside Play mode, loading the code again (this link with it); whether it changed anything.</summary>
+        private static JsonObject DebugCode()
+        {
+            if (CompilationPipeline.codeOptimization == CodeOptimization.Debug)
+            {
+                return new JsonObject { ["changed"] = false };
+            }
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                throw new PassengerRefused("The Unity Editor compiles the project's code for release and is in Play mode: stop it, then switch to Debug");
+            }
+            CompilationPipeline.codeOptimization = CodeOptimization.Debug;
+            return new JsonObject { ["changed"] = true };
+        }
 
         /// <summary>Passenger's requests, run between the editor's frames.</summary>
         private static void Pump()
@@ -257,6 +301,7 @@ namespace Passenger.Unity
                     ["package"] = Version,
                     ["playing"] = playing,
                     ["paused"] = paused,
+                    ["optimization"] = optimization,
                 };
                 byte[] asking = Encoding.UTF8.GetBytes(new JsonObject { ["id"] = 0, ["method"] = "hello", ["params"] = hello }.ToJsonString() + "\n");
                 wire.Write(asking, 0, asking.Length);
@@ -358,6 +403,12 @@ namespace Passenger.Unity
             catch (PassengerRefused refused)
             {
                 answer["error"] = refused.Message;
+            }
+            catch (Exception failed)
+            {
+                // Unity's own failure in a request, which Passenger still hears the end of rather than waiting on.
+                Debug.LogException(failed);
+                answer["error"] = $"{failed.GetType().Name}: {failed.Message}";
             }
             if (id is not null)
             {

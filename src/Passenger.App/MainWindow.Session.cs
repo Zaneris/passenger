@@ -118,6 +118,7 @@ public partial class MainWindow
         LandFiles = LandFilesAsync,
         InEditor = (chosen, debug, cancel) => chosen.UnityEditor ? PlayInUnityEditorAsync(debug) : PlayInGodotEditorAsync(chosen, debug, cancel),
         StopInEditor = () => Task.WhenAll(StopInGodotEditorAsync(), StopInUnityEditorAsync()),
+        UnityPlayer = BuildUnityPlayerAsync,
         PlaysInEditor = () => PlaysInGodotEditor || PlaysInUnityEditor,
     };
 

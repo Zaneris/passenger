@@ -171,6 +171,9 @@ public static class AppActions
     public const string UnityRefresh = "app.unity.refresh";
     public const string UnityOpen = "app.unity.open";
 
+    // The console of the Unity Editor open on the folder's Unity project in the Run window, its package's or its log file's: no key of Rider's.
+    public const string UnityConsole = "app.unity.console";
+
     // Passenger's own package written into the folder's Unity project, which links its editor to the window: no key of Rider's.
     public const string UnityPackage = "app.unity.package";
 

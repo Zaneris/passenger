@@ -43,9 +43,9 @@ public static class UnseenApps
     }
 
     /// <summary>What desktop app a plan starts where nobody is to see it (<see cref="LaunchPlan.DesktopApp"/>); null
-    /// for a plan people see run, a Godot game's or a Mac Catalyst app's (whose launch hides it itself), or a program with
-    /// no windows of its own.</summary>
+    /// for a plan people see run, a Godot game's, a Unity player's or a Mac Catalyst app's (whose launch hides it itself), or
+    /// a program with no windows of its own.</summary>
     private static DesktopProgram? Hidden(LaunchPlan plan) =>
         // An app on a device or an emulator opens its windows there, never on this machine's screen.
-        plan.Unseen && plan.Godot is null && plan.Device is null && plan.MacCatalyst is null ? plan.DesktopApp() : null;
+        plan.Unseen && plan.Godot is null && plan.Unity is null && plan.Device is null && plan.MacCatalyst is null ? plan.DesktopApp() : null;
 }

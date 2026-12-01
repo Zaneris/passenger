@@ -93,6 +93,14 @@ public sealed record RunConfiguration
     /// Play in Unity Editor). Nothing is built, as the editor compiles the project's code itself.</summary>
     public bool UnityEditor { get; init; }
 
+    /// <summary>For a Unity project's (its folder as <see cref="Project"/>), its player for this machine, which the project's
+    /// editor builds before each start (<see cref="UnityLaunch"/>), then started, its log in the Run window, as any program is.</summary>
+    public bool UnityPlayer { get; init; }
+
+    /// <summary>Whether it is a Unity project's, its editor's or its player's, which needs no .NET SDK: Unity compiles.</summary>
+    [JsonIgnore]
+    public bool Unity => UnityEditor || UnityPlayer;
+
     /// <summary>Whether an engine's editor open on the project plays it, Godot's or Unity's, rather than Passenger starting it.</summary>
     [JsonIgnore]
     public bool PlaysInEditor => GodotInEditor || UnityEditor;
@@ -377,7 +385,7 @@ public sealed record RunConfiguration
     /// <summary>The configurations the folder's projects make: one per launch profile, "Project: profile", and the project
     /// itself when none runs it here (a Godot project's game, a device test project's app), a library's profiles starting a
     /// program of their own alone (<see cref="LaunchProfile.OfLibrary"/>), a Godot project's editor ("Project: Godot Editor"),
-    /// Godot projects of GDScript alone (<see cref="WorkspaceModel.ScriptGames"/>), a Unity project ("Probe: Unity Editor"); then single-file AppHosts,
+    /// Godot projects of GDScript alone (<see cref="WorkspaceModel.ScriptGames"/>), a Unity project's editor and player ("Probe: Unity Editor", "Probe: Unity Player"); then single-file AppHosts,
     /// the container ones (<see cref="Containers.ContainerConfigurations"/>), and each Node package's scripts (<see cref="OfScript"/>).</summary>
     public static IReadOnlyList<RunConfiguration> Generate(IEnumerable<ProjectModel> projects, WorkspaceModel? workspace = null,
         IEnumerable<string>? singleFileAppHosts = null, IEnumerable<NodePackage>? packages = null)
@@ -426,6 +434,7 @@ public sealed record RunConfiguration
         if (workspace?.Unity is { } unity)
         {
             generated.Add(new RunConfiguration { Name = $"{Path.GetFileName(unity)}: {UnityEditorName}", Project = unity, UnityEditor = true, Generated = true });
+            generated.Add(new RunConfiguration { Name = $"{Path.GetFileName(unity)}: {UnityPlayerName}", Project = unity, UnityPlayer = true, Generated = true });
         }
         foreach (string path in singleFileAppHosts ?? [])
         {
@@ -515,6 +524,9 @@ public sealed record RunConfiguration
 
     /// <summary>The name of a Unity project's configuration that plays it in the Unity Editor ("Probe: Unity Editor").</summary>
     public const string UnityEditorName = "Unity Editor";
+
+    /// <summary>The name of a Unity project's configuration that builds and runs its player ("Probe: Unity Player").</summary>
+    public const string UnityPlayerName = "Unity Player";
 
     /// <summary>The name of the configuration generated for a project itself, which those of its launch profiles begin with
     /// ("Hello", "Aspire: Host").</summary>

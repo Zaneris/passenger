@@ -33,6 +33,27 @@ public static class UnityEditors
             .Where(editor => File.Exists(editor.Executable))
             .OrderByDescending(editor => editor.Version, StringComparer.Ordinal)];
 
+    /// <summary>The flag naming the file an editor writes its log to, "-" for its standard output.</summary>
+    public const string LogFlag = "-logFile";
+
+    /// <summary>The log an editor run with <paramref name="words"/> (its own path first) writes: the file its -logFile names,
+    /// else the one Unity writes on this system (Logs/Unity in the person's Library on macOS, Unity/Editor in local
+    /// application data on Windows, .config/unity3d on Linux); null where it writes its log to its standard output.</summary>
+    public static string? LogOf(IReadOnlyList<string> words)
+    {
+        for (int i = 1; i + 1 < words.Count; i++)
+        {
+            if (words[i].Equals(LogFlag, StringComparison.OrdinalIgnoreCase))
+            {
+                return words[i + 1] is "-" or "" ? null : words[i + 1];
+            }
+        }
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Logs", "Unity", "Editor.log")
+            : OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Unity", "Editor", "Editor.log")
+            : Path.Combine(home, ".config", "unity3d", "Editor.log");
+    }
+
     /// <summary>The editor of the version a project was last opened with, where it is installed.</summary>
     public static UnityEditor? For(string project) =>
         UnityProject.EditorVersion(project) is { } version ? Installed().FirstOrDefault(editor => editor.Version == version) : null;

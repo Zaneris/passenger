@@ -26,7 +26,40 @@ public sealed class UnityTests : IDisposable
         ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
         ("A projects compiler options are the ones Unitys editor last compiled its assembly with", test => test.A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()),
         ("A Unity editors messages are written and read as its Visual Studio Editor package does", test => test.A_Unity_editors_messages_are_written_and_read_as_its_Visual_Studio_Editor_package_does()),
-        ("Passengers package is written where it differs and a newer copy is left as it is", test => test.Passengers_package_is_written_where_it_differs_and_a_newer_copy_is_left_as_it_is()));
+        ("Passengers package is written where it differs and a newer copy is left as it is", test => test.Passengers_package_is_written_where_it_differs_and_a_newer_copy_is_left_as_it_is()),
+        ("A player is built into the projects Builds and read back as the package says it and an editors log is where it writes it",
+            test => test.A_player_is_built_into_the_projects_Builds_and_read_back_as_the_package_says_it_and_an_editors_log_is_where_it_writes_it()));
+
+    /// <summary>The player goes under the project's Builds/Passenger, named for the project as this system's players are, a batch
+    /// build asks the package's method for it, the package's line of what it built is read back (a CoreCLR player alone a
+    /// debugger reaches), and an editor's log is the file its -logFile names, else Unity's own place, none for its output.</summary>
+    private Task A_player_is_built_into_the_projects_Builds_and_read_back_as_the_package_says_it_and_an_editors_log_is_where_it_writes_it()
+    {
+        string project = Path.Combine(root, "Probe");
+        string output = UnityPlayers.OutputIn(project);
+        Assert.True(PathNames.Same(Path.GetDirectoryName(output)!, Path.Combine(project, "Builds", "Passenger"))
+            && Path.GetFileNameWithoutExtension(output) == "Probe", $"Probe's player goes to {output}, not Builds/Passenger/Probe, where Unity builds it");
+        Assert.True(UnityPlayers.ProgramIn(Path.Combine(root, "Probe.app")) == Path.Combine(root, "Probe.app", "Contents", "MacOS", "Probe")
+            && UnityPlayers.ProgramIn(Path.Combine(root, "Probe.exe")) == Path.Combine(root, "Probe.exe"), "A player's program is not where its build puts it");
+        IReadOnlyList<string> batch = UnityPlayers.BatchArguments(project, output);
+        Assert.True(batch.SkipWhile(w => w != "-executeMethod").Skip(1).FirstOrDefault() == UnityPlayers.BatchMethod
+            && batch.SkipWhile(w => w != UnityPlayers.OutputFlag).Skip(1).FirstOrDefault() == output && batch.Contains("-batchmode")
+            && UnityPrograms.ProjectIn(["Unity", .. batch]) == project, $"A batch build is asked as {string.Join(' ', batch)}");
+        Cases.Each<(string Line, UnityPlayerBuilt? Read)>(
+        [
+            ("""Passenger's player: {"output":"/p/Probe.app","program":"/p/Probe.app/Contents/MacOS/Probe","backend":"CoreCLR"}""", new UnityPlayerBuilt("/p/Probe.app/Contents/MacOS/Probe", "CoreCLR")),
+            ("""UnityEngine.Debug:Log - Passenger's player: {"program":"/p/Probe.exe","backend":"IL2CPP"}""", new UnityPlayerBuilt("/p/Probe.exe", "IL2CPP")),
+            ("""Passenger's player was not built: Scenes are missing""", null),
+            ("""Passenger's player: {"program":""", null),
+        ], row => Assert.True(UnityPlayers.ReadLine(row.Line) == row.Read, $"'{row.Line}' was read as {UnityPlayers.ReadLine(row.Line)?.ToString() ?? "no player"}"),
+            row => row.Line);
+        Assert.True(new UnityPlayerBuilt("p", "CoreCLR").Debuggable && !new UnityPlayerBuilt("p", "IL2CPP").Debuggable, "A player's backend is misjudged for the debugger");
+        string log = Path.Combine(root, "editor.log");
+        Assert.True(UnityEditors.LogOf(["Unity", "-projectPath", project, "-logFile", log]) == log, "An editor's -logFile is not the log followed");
+        Assert.True(UnityEditors.LogOf(["Unity", "-logfile", "-"]) is null, "An editor logging to its output was given a log file");
+        Assert.True(UnityEditors.LogOf(["Unity"]) is { } own && Path.GetFileName(own) == "Editor.log", "An editor with no -logFile was not given Unity's own Editor.log");
+        return Task.CompletedTask;
+    }
 
     /// <summary>An install writes each carried file the project lacks or holds otherwise (line breaks aside), under
     /// Packages/net.passenger-ide.unity, and nothing over a copy of a newer version.</summary>

@@ -918,7 +918,7 @@ public sealed partial class DebugController : IDisposable
         }
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
         (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
-        return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, Own(), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
+        return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, refreshed.Own ?? new OwnCode(Own()), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
             x86Host, JustMyCode, SymbolServers()),
             plan.Name, launched: true, inTerminal: inTerminal is not null, hotReloadOn: hotReloadOn, group: copies, tab: tab, app: app, plan: refreshed, edits: edits, hook: hook,
             browser: browser, unkept: unkept, copy: copies is not null);
@@ -959,11 +959,11 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Attaches the debugger to a running .NET process beside any other program debugged, a 32-bit one once its host
     /// is had (<see cref="X86HostAsync"/>, by <paramref name="work"/>). With <paramref name="hotReload"/> it started held for
     /// Hot Reload, offered while Settings has it on (its build checked, <paramref name="builds"/>), told to <paramref name="handlers"/>;
-    /// <paramref name="elsewhere"/> runs it on another machine, <paramref name="place"/> the adapter where it is; <paramref name="startedElsewhere"/>
-    /// names another program keeping it, which Stop lets it go on in; <paramref name="own"/>, its user code. Null once open, else why not.</summary>
+    /// <paramref name="elsewhere"/> runs it on another machine, <paramref name="place"/> the adapter where it is; Stop lets it go on running where
+    /// another program keeps it (<paramref name="startedElsewhere"/>) or the person does (<paramref name="kept"/>, an engine's editor); <paramref name="own"/>, its user code.</summary>
     public async Task<Words?> AttachAsync(int processId, string name, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null, string? group = null,
         LiveApp? app = null, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null, Words? startedElsewhere = null,
-        ProgramBuild? builds = null, Working? work = null, OwnCode? own = null)
+        ProgramBuild? builds = null, Working? work = null, OwnCode? own = null, bool kept = false)
     {
         string? x86Host = null;
         Words? unattached;
@@ -992,7 +992,7 @@ public sealed partial class DebugController : IDisposable
                 justMyCode: JustMyCode, symbolServers: SymbolServers());
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
-            browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null, builds: builds);
+            browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds);
     }
 
     /// <summary>Debugs a program another starts from <paramref name="plan"/> (func a Functions app's worker, Passenger's starter

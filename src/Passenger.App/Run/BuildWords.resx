@@ -300,4 +300,28 @@
     <value>Wrote {path}</value>
     <comment>A line of the Build window's console for each file an AppHost's publish wrote: its path, a link to the file.</comment>
   </data>
+  <data name="BuildingUnityPlayer" xml:space="preserve">
+    <value>Building {project}'s player</value>
+    <comment>What a start of a Unity project's player configuration does first, as its work, the status bar and the Build window say it: {project} the Unity project's name.</comment>
+  </data>
+  <data name="BuildingUnityPlayerInBatch" xml:space="preserve">
+    <value>No Unity Editor has {project} open: Unity {version} builds its player in batch mode</value>
+    <comment>The Build window's line as Passenger starts the project's version of Unity with no window to build its player: {project} the Unity project's name, {version} the editor's version (7000.0.0a22).</comment>
+  </data>
+  <data name="UnityPlayerBuilt" xml:space="preserve">
+    <value>Built {project}'s player: {program}</value>
+    <comment>The Build window's last line once Unity built the project's player: {project} the Unity project's name, {program} the path of the player's program.</comment>
+  </data>
+  <data name="UnityPlayerUnbuilt" xml:space="preserve">
+    <value>Unity did not build {project}'s player: {why}</value>
+    <comment>Why a start of a Unity project's player did not start: {project} the Unity project's name, {why} the reason (Unity's first error, say).</comment>
+  </data>
+  <data name="UnityPlayerUnnamed" xml:space="preserve">
+    <value>Passenger's package named no program it built</value>
+    <comment>Why a Unity player was not run where the editor's package answered its build naming no program; package is Passenger's Unity package.</comment>
+  </data>
+  <data name="UnityBatchEnded" xml:space="preserve">
+    <value>Unity ended with exit code {code, number} before saying it built the player: its words are in the Build window above</value>
+    <comment>Why a Unity player was not built where the batch-mode editor ended without building it: {code} its exit code.</comment>
+  </data>
 </root>

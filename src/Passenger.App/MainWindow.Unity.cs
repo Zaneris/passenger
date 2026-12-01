@@ -1,7 +1,10 @@
+using System.Text.Json;
 using Passenger.App.Debugging;
 using Passenger.App.EditorLinks;
+using Passenger.App.ToolWindows;
 using Passenger.App.Unity;
 using Passenger.Core;
+using Passenger.Workspace;
 using A = Passenger.App.AppActions;
 
 namespace Passenger.App;
@@ -29,7 +32,10 @@ public partial class MainWindow
         Add(A.UnityRefresh, ActionTitles.UnityRefresh, ActionGroups.Unity, _ => IdeErrors.Observe(ToUnityEditorAsync(A.UnityRefresh, UnityMessageType.Refresh)),
             NoUnityEditor, ("Tools", 2, 5));
         Add(A.UnityOpen, ActionTitles.UnityOpen, ActionGroups.Unity, _ => IdeErrors.Observe(OpenUnityEditorAsync()),
-            context => NoUnityEditor(context) ?? (PassengerApp.ShowsNoWindow ? Refusals.UnityEditorUnseen : null), ("Tools", 2, 6));
+            context => NoUnityEditor(context) ?? Untrusted() ?? (PassengerApp.ShowsNoWindow ? Refusals.UnityEditorUnseen : null), ("Tools", 2, 6));
+        // Reading the editor's console drives nothing of it, so an agent's own Passenger reads it too.
+        Add(A.UnityConsole, ActionTitles.UnityConsole, ActionGroups.Unity, _ => IdeErrors.Observe(ShowUnityConsoleAsync()),
+            _ => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is null ? Refusals.NoUnityProject : null, ("Tools", 2, 8));
 
         Words? NoUnityEditor(ActionContext _) => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is null ? Refusals.NoUnityProject
             : AgentsOwn ? Refusals.UnityEditorIsPersons : null;
@@ -102,9 +108,13 @@ public partial class MainWindow
         {
             return Told(Refusals.UnityEditorSilent(name));
         }
-        if (debug && await AttachAsync(UnityDebugging.Known(editor!)) is { } unattached)
+        if (debug)
         {
-            return Told(unattached);
+            (linked, Words? undebugged) = await DebugUnityEditorAsync(project, editor!, linked, held.Say, held.Stopping);
+            if (undebugged is not null)
+            {
+                return Told(undebugged);
+            }
         }
         if (linked is not null)
         {
@@ -129,6 +139,10 @@ public partial class MainWindow
         else
         {
             await messenger!.SendAsync(new UnityMessage(message), CancellationToken.None);
+            if (message == UnityMessageType.Play && UnityEditors.LogOf(editor!.CommandWords) is { } log && buildRun.TakeConsole(UnityConsole(project), UnityWording.LogFollows(name, log)))
+            {
+                FollowUnityLog(project, log);
+            }
         }
         held.Tell(true, message switch
         {
@@ -146,6 +160,108 @@ public partial class MainWindow
             held.Tell(false, why);
             return why;
         }
+    }
+
+    /// <summary>The debugger attached to the editor on <paramref name="project"/>, its project's code first compiled for
+    /// debugging where Passenger's package linked here (<paramref name="linked"/>) says Unity compiled it for release outside
+    /// Play mode, each stage said to <paramref name="say"/>: the editor's link as it stands after, or why not.</summary>
+    private async Task<(UnityEditorPeer? Linked, Words? Why)> DebugUnityEditorAsync(string project, DotnetProcess editor, UnityEditorPeer? linked, Action<Words> say,
+        CancellationToken stop)
+    {
+        string name = Path.GetFileName(project);
+        if (linked is { CompiledForRelease: true, Playing: false })
+        {
+            // Unity compiles the project's code again for debugging and loads it, its package linking here again after.
+            say(UnityWording.SwitchingToDebugCode(name));
+            try
+            {
+                JsonElement switched = await linked.RequestAsync("debugCode", [], UnityEditorLink.Answering, stop);
+                if (JsonMembers.Bool(switched, "changed") == true)
+                {
+                    linked = await session.UnityEditors.RelinkedAsync(project, linked, p => !p.CompiledForRelease, UnityEditorLink.Reloading, stop);
+                    if (linked is null)
+                    {
+                        return (null, stop.IsCancellationRequested ? Run.BuildRunController.StoppedStarting(name) : UnityWording.NotRelinked(name));
+                    }
+                }
+            }
+            catch (Exception refused) when (refused is EditorRefused or EditorUnanswered or EditorBroke)
+            {
+                return (null, ((IWordedFailure)refused).Why);
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                return (null, Run.BuildRunController.StoppedStarting(name));
+            }
+        }
+        return await AttachAsync(UnityDebugging.Known(editor)) is { } unattached ? (null, unattached) : (linked, null);
+    }
+
+    /// <summary>Show Unity Editor Console: the Run window given to the console of the editor on the folder's project, its
+    /// last messages first, told by Passenger's package linked here, else its log file followed (<see cref="UnityEditorLog"/>);
+    /// what a start of Passenger's own then takes the window from.</summary>
+    private async Task ShowUnityConsoleAsync()
+    {
+        UiThread.Check();
+        if (session.Workspace?.Unity is not { } project || BeginWork(A.UnityConsole, UnityWording.FindingEditor(Path.GetFileName(project))) is not { } working)
+        {
+            return;
+        }
+        using Working held = working;
+        string name = Path.GetFileName(project);
+        if (session.UnityEditors.Editors.FirstOrDefault(e => PathNames.Same(e.Project, project)) is { } linked)
+        {
+            JsonElement? recent = await linked.AskAsync("console", [], UnityEditorLink.Answering);
+            if (!buildRun.TakeConsole(UnityConsole(project), UnityWording.ConsoleShown(name)))
+            {
+                held.Tell(false, Refusals.RunWindowHasProgram);
+                return;
+            }
+            Dock.Show(ToolWindowIds.Run);
+            foreach (JsonElement message in recent is { } answered ? JsonMembers.Items(answered, "messages") : [])
+            {
+                WriteUnityLog(buildRun.ConsoleOf(UnityConsole(project))!, message);
+            }
+            held.Tell(true, UnityWording.ConsoleShown(name));
+            return;
+        }
+        string? log = await BackgroundWork.Run(() => RunningUnityEditor(project) is { } editor ? UnityEditors.LogOf(editor.CommandWords) : UnityEditors.LogOf([]));
+        if (log is null || !await BackgroundWork.Run(() => FoundPaths.Askable(log) && File.Exists(log)))
+        {
+            held.Tell(false, Refusals.NoUnityEditorLog(name));
+            return;
+        }
+        if (!buildRun.TakeConsole(UnityConsole(project), UnityWording.LogFollows(name, log)))
+        {
+            held.Tell(false, Refusals.RunWindowHasProgram);
+            return;
+        }
+        Dock.Show(ToolWindowIds.Run);
+        FollowUnityLog(project, log);
+        held.Tell(true, UnityWording.LogFollows(name, log));
+    }
+
+    /// <summary>The editor log the Run window follows, while it shows the editor's console.</summary>
+    private UnityEditorLog? unityLog;
+
+    /// <summary>Follows an editor's log into the Run window while it shows the console of the editor on <paramref name="project"/>.</summary>
+    private void FollowUnityLog(string project, string log)
+    {
+        unityLog?.Dispose();
+        unityLog = buildRun.ConsoleOf(UnityConsole(project)) is { } console ? new UnityEditorLog(log, console, () => buildRun.ConsoleOf(UnityConsole(project)) == console) : null;
+    }
+
+    /// <summary>Writes one of the editor's console messages: errors, exceptions and failed assertions with the stack Unity's
+    /// console shows under them.</summary>
+    private static void WriteUnityLog(ConsoleSink console, JsonElement told)
+    {
+        if (JsonMembers.Text(told, "message") is not { } said)
+        {
+            return;
+        }
+        bool error = JsonMembers.Text(told, "type") is "Error" or "Exception" or "Assert";
+        string stack = error ? JsonMembers.Text(told, "stack") ?? string.Empty : string.Empty;
+        console.Write($"{said}\n{(stack.Length > 0 ? stack.TrimEnd('\n') + "\n" : string.Empty)}", error ? ConsoleStream.Error : ConsoleStream.Output);
     }
 
     /// <summary>Open in Unity Editor: the editor of the version the folder's project was last opened with, where Unity Hub

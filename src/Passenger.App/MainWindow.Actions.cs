@@ -594,7 +594,7 @@ public partial class MainWindow
             ?? (SelectedProjects().Count == 0 ? WindowWords.NoProjectChosen : null);
 
         Words? Unconfigured(string verb) => Untrusted() is { } untrusted ? untrusted : Configuration is null ? WithoutSdk() ?? session.NothingTo(verb)
-            : Configuration is { Kind: Run.RunKind.Project or Run.RunKind.Projects, RunsScriptGame: false, UnityEditor: false } ? WithoutSdk() : null;
+            : Configuration is { Kind: Run.RunKind.Project or Run.RunKind.Projects, RunsScriptGame: false, Unity: false } ? WithoutSdk() : null;
     }
 
     /// <summary>The unit tests' actions: in context (the Unit Tests window's chosen rows while it has the keys, else the

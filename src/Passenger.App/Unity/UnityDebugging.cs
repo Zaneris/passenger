@@ -25,6 +25,10 @@ public static class UnityDebugging
         return process with { Known = Named(unity).Shown, Note = release ? UnityWording.ReleaseCodeOptimization : process.Note };
     }
 
+    /// <summary>Whether a process is a Unity editor, the person's own program, which a debugger leaves running as it lets go.
+    /// It reads the disk, so off the window's thread.</summary>
+    public static bool IsEditor(DotnetProcess process) => UnityPrograms.Of(process) is { Kind: UnityProgramKind.Editor };
+
     /// <summary>What a Unity program is debugged as: its project's or its own name, and whether it is the editor or a player.</summary>
     public static Words Named(UnityProgram unity) =>
         unity.Kind == UnityProgramKind.Editor ? UnityWording.EditorProgram(unity.Name) : UnityWording.PlayerProgram(unity.Name);
@@ -50,4 +54,8 @@ public static class UnityDebugging
         return new OwnCode([.. folders.Distinct(PathNames.Comparer)], Alone: true,
             unity.Kind == UnityProgramKind.Editor ? UnityWording.EditorOptimized : UnityWording.PlayerOptimized);
     }
+
+    /// <summary>The user's code in the player Passenger builds of <paramref name="project"/> and launches: the project's own
+    /// scripts alone, a player built for release said so.</summary>
+    public static OwnCode OwnOfPlayer(string project) => new(UnityProject.OwnFolders(project), Alone: true, UnityWording.PlayerOptimized);
 }

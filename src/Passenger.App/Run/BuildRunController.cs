@@ -85,6 +85,10 @@ public sealed record BuildRunParts(
     /// (<see cref="RunConfiguration.PlaysInEditor"/>), under the debugger where asked: null once it plays, else why not.</summary>
     public Func<RunConfiguration, bool, CancellationToken, Task<Words?>>? InEditor { get; init; }
 
+    /// <summary>Builds a Unity project's player for this machine through the project's editor, into the output given, what
+    /// the editor says as it builds written to the console given: the player built, or why not (<see cref="LaunchPlan.Unity"/>).</summary>
+    public Func<string, string, ConsoleSink, CancellationToken, Task<(UnityPlayerBuilt? Built, Words? Problem)>>? UnityPlayer { get; init; }
+
     /// <summary>Stop's end of what the engines' editors play because Passenger asked them to.</summary>
     public Func<Task>? StopInEditor { get; init; }
 
@@ -1031,6 +1035,17 @@ public sealed partial class BuildRunController
             }
             plan = installed;
         }
+        if (build && plan.Unity is { } unity)
+        {
+            (LaunchPlan? built, Words? noPlayer) = await BuildUnityPlayerAsync(plan, unity, work);
+            if (built is null)
+            {
+                await collecting.CancelAsync();
+                await AbandonAsync(told);
+                return (null, Checkpoint(work, chosen.Name) ?? noPlayer, false);
+            }
+            plan = built;
+        }
         if (build && plan.MacCatalyst is { App: null } && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, plan.Project!)) is { } catalyst)
         {
             (LaunchPlan? opened, Words? unopened) = await Devices.MacCatalystApps.ReadyAsync(plan, Workspace.ProjectModels.Properties(plan.Workspace, catalyst), work.Stopping);
@@ -1376,7 +1391,8 @@ public sealed partial class BuildRunController
             UnfollowWatched();
             // dotnet watch builds the project itself, and runs it again after an edit it cannot apply.
             bool functions = chosen.RunsFunctions(session.Projects);
-            bool wanted = (hotReload ?? parts.Settings().HotReload) && chosen.NamesNoOtherProgram(session.Projects) && !functions;
+            // A Unity player takes no edits as it runs: the Unity Editor reloads the project's code itself.
+            bool wanted = (hotReload ?? parts.Settings().HotReload) && chosen.NamesNoOtherProgram(session.Projects) && !functions && !chosen.UnityPlayer;
             bool godot = chosen.RunsGodot(session.Projects);
             // An app on a device, or a Mac Catalyst app, takes its edits through Passenger's relay in it, which holds its start until the debugger attaches.
             bool elsewhere = RunsOnDevice(chosen) || RunsOnMacCatalyst(chosen);
@@ -2926,6 +2942,10 @@ public sealed partial class BuildRunController
             {
                 return Canceled(work, chosen.Name);
             }
+        }
+        if (plan.UnityBuilt is { Debuggable: false } unity)
+        {
+            return Refusals.UnityPlayerUndebuggable(plan.Name, unity.Backend);
         }
         if (plan.Device?.App is { } device)
         {

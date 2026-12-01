@@ -502,7 +502,7 @@ public sealed class DebugSession
     /// to <paramref name="output"/> on the connection's thread, in order; with <paramref name="runInTerminal"/> it runs in the
     /// terminal it starts, its output there. <paramref name="starting"/> is handed the session as it begins, so Stop can end
     /// it while it starts; with <paramref name="elsewhere"/> the program is on another machine.</summary>
-    public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, IReadOnlyList<string> own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
+    public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null, Func<string, int, string?, int?, int?>? columns = null, bool hotReload = false,
         Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true,
         IReadOnlyList<string>? symbolServers = null)
@@ -520,7 +520,9 @@ public sealed class DebugSession
             HotReload = hotReload,
             Presentations = Godot.GodotValues.Presentations,
             Carried = Carried,
-            Own = own,
+            Own = own.Folders,
+            OwnAlone = own.Alone ? true : null,
+            OptimizedAdvice = own.OptimizedAdvice?.Shown,
             Unseen = plan.OnOwnDesktop ? true : null,
         }, breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place);
     }

@@ -2747,6 +2747,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Bezeichnung setzen…</target>
         <note>The title of the action app.localHistory.putLabel, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="UnityConsole">
+        <source>Show Unity Editor Console</source>
+        <target state="new">Show Unity Editor Console</target>
+        <note>The title of the action app.unity.console, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

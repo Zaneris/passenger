@@ -192,6 +192,17 @@ public sealed partial record LaunchPlan
     /// null for any other plan.</summary>
     public string? Godot { get; init; }
 
+    /// <summary>The folder of the Unity project whose player the plan runs (<see cref="UnityLaunch"/>), which the project's
+    /// editor builds before each start; null for any other plan.</summary>
+    public string? Unity { get; init; }
+
+    /// <summary>The Unity player the plan's start built, once built: its program, and the backend it runs on.</summary>
+    public UnityPlayerBuilt? UnityBuilt { get; init; }
+
+    /// <summary>The user's code in the program where the folder's own is not it (a Unity player's: its project's scripts
+    /// alone), or null.</summary>
+    public Debugging.OwnCode? Own { get; init; }
+
     /// <summary>The version of the Godot a Godot game's plan runs on, where known.</summary>
     public string? GodotVersion { get; init; }
 
@@ -318,6 +329,12 @@ public sealed partial record LaunchPlan
         {
             // Run starts it with its package manager (BuildRunController.Scripts.cs): no .NET program to plan.
             throw new LaunchException(Refusals.ScriptOnlyRuns(configuration.Name));
+        }
+        if (configuration.UnityPlayer)
+        {
+            // Unity's editor builds the player before each start (BuildRunController.UnityPlayerAsync): no MSBuild to ask.
+            return UnityLaunch.Plan(configuration, Unnamed(configuration.Environment.ToDictionary(v => v.Key, v => System.Environment.ExpandEnvironmentVariables(v.Value)), headless),
+                headless);
         }
         if (configuration.RunsScriptGame)
         {

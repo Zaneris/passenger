@@ -134,12 +134,13 @@ public partial class MainWindow
             }
         }
         IReadOnlyList<string> folders = session.Debug.Own();
-        OwnCode? own = place is null ? await BackgroundWork.Run(() => Unity.UnityDebugging.OwnIn(target, folders)) : null;
+        // A Unity editor is the person's own, which Stop lets go on running, Play mode and all.
+        (OwnCode? own, bool kept) = place is null ? await BackgroundWork.Run(() => (Unity.UnityDebugging.OwnIn(target, folders), Unity.UnityDebugging.IsEditor(target))) : (null, false);
         attachedTo.RemoveAll(p => Same(p, target));
         attachedTo.Add(target);
         ShowToolWindow(ToolWindowIds.Debug);
         Bottom.Debug.ShowTab(console: false);
-        Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held, own: own);
+        Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held, own: own, kept: kept);
         attachSession = session.Debug.SessionNamed(name);
         if (refused is not null && target.Note is { } note && place is not null)
         {

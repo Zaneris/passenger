@@ -145,11 +145,27 @@
     <comment>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</comment>
   </data>
   <data name="PackageDoes" xml:space="preserve">
-    <value>With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, and its console shows in the Run window. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</value>
+    <value>With Passenger's package in {project}, the Unity Editor opens its scripts in this window at their line, Play, Pause and Stop here drive the editor, its console shows in the Run window, and it builds the project's player for Run and Debug here. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</value>
     <comment>What Passenger's Unity package gives, said before it is written: {project} the Unity project's name.</comment>
   </data>
   <data name="ConsoleFollows" xml:space="preserve">
     <value>The Unity Editor on {project} plays; its console follows</value>
     <comment>The Run window's first line once Passenger played the Unity Editor, whose console messages follow it: {project} the Unity project's name.</comment>
+  </data>
+  <data name="SwitchingToDebugCode" xml:space="preserve">
+    <value>The Unity Editor on {project} compiles its code for release: switching it to Debug, which compiles the code again</value>
+    <comment>What Debug in Unity Editor does first where Unity compiled the project's code for release, as its work and the status bar say it: {project} the Unity project's name; Debug and release are Unity's code optimization modes.</comment>
+  </data>
+  <data name="NotRelinked" xml:space="preserve">
+    <value>The Unity Editor on {project} did not link to this window again after compiling its code for debugging: look at its console for compile errors</value>
+    <comment>Why Debug in Unity Editor stopped after switching the editor to Debug code optimization: {project} the Unity project's name.</comment>
+  </data>
+  <data name="ConsoleShown" xml:space="preserve">
+    <value>The Unity Editor on {project}: its console follows</value>
+    <comment>The Run window's first line, and what Show Unity Editor Console came to, as the editor's console messages follow: {project} the Unity project's name.</comment>
+  </data>
+  <data name="LogFollows" xml:space="preserve">
+    <value>The Unity Editor on {project} has no Passenger package linked: its log {log} follows</value>
+    <comment>The Run window's first line, and what Show Unity Editor Console came to, where the editor's log file is followed: {project} the Unity project's name, {log} the log file's path.</comment>
   </data>
 </root>

@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.App.Unity;
 using Passenger.Core;
@@ -15,8 +16,8 @@ namespace Passenger.Tests;
 /// <summary>A Unity project and Passenger's package in its Unity Editor, stood in for here as the package speaks its link (no
 /// Unity needed): Install Passenger's Unity Package writes the package into the project's Packages folder; the editor links
 /// to the window, which then plays, pauses and stops it from the actions and from the toolbar's Unity Editor configuration,
-/// shows its console in the Run window once it played it, refuses to profile that configuration, and opens a script the
-/// editor asks it to at its line.</summary>
+/// shows its console in the Run window once it played it and whenever asked, refuses to profile that configuration, builds
+/// and runs the project's player through it, and opens a script the editor asks it to at its line.</summary>
 public sealed class UnityEditorLinkTests
 {
     [AvaloniaFact]
@@ -65,6 +66,33 @@ public sealed class UnityEditorLinkTests
             Assert.Null(window.Actions.Run(AppActions.Stop)?.Shown);
             Ui.WaitFor(() => editor.Asked.Contains("stop"), () => $"Stop to stop the editor's Play; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
 
+            // The editor's console in the Run window whenever asked: its last messages, then each as it comes.
+            editor.Results["console"] = () => new JsonObject { ["messages"] = new JsonArray(new JsonObject { ["type"] = "Log", ["message"] = "Mover woke" }) };
+            Assert.Null(window.Actions.Run(AppActions.UnityConsole)?.Shown);
+            Ui.WaitFor(() => Output(window).Contains("Mover woke", StringComparison.Ordinal),
+                () => $"Show Unity Editor Console to show the editor's last messages in the Run window: {Output(window)}: {Ui.Said(window)}");
+            Ui.Await(Waiting.Apart(() => editor.TellAsync("log", new JsonObject { ["type"] = "Warning", ["message"] = "Mover slowed" })), "the editor to tell its console's warning");
+            Ui.WaitFor(() => Output(window).Contains("Mover slowed", StringComparison.Ordinal), () => $"the editor's next message to follow in the Run window: {Output(window)}");
+
+            // Its player built by the editor, then run with its log in the Run window.
+            string player = Player(project);
+            editor.Results["buildPlayer"] = () => new JsonObject { ["program"] = player, ["backend"] = "CoreCLR" };
+            string players = $"{Path.GetFileName(project)}: {App.Run.RunConfiguration.UnityPlayerName}";
+            Assert.True(window.SelectConfiguration(players), $"no {players} among {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            Assert.Null(window.Actions.Run(AppActions.RunProgram)?.Shown);
+            Ui.WaitFor(() => Output(window).Contains("player ran: -logFile -", StringComparison.Ordinal),
+                () => $"Run of {players} to build the player in the editor and run it, its log to its output; the editor heard {string.Join(", ", editor.Asked)}: "
+                    + $"{Output(window)}: {window.BottomPanel.Build.Document.Snapshot}: {Ui.Said(window)}");
+            Assert.True(editor.Params.TryGetValue("buildPlayer", out JsonElement asked) && JsonMembers.Text(asked, "output") is { } output
+                && PathNames.IsUnder(output, Path.Combine(project, UnityPlayers.Folder)), $"The player was not asked into {UnityPlayers.Folder}");
+            Assert.Contains(BuildWords.UnityPlayerBuilt(Path.GetFileName(project), player).Shown, window.BottomPanel.Build.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            // A player on IL2CPP, which no .NET debugger reaches, is refused to Debug, saying why.
+            editor.Results["buildPlayer"] = () => new JsonObject { ["program"] = player, ["backend"] = "IL2CPP" };
+            Assert.Null(window.Actions.Run(AppActions.Debug)?.Shown);
+            Ui.WaitFor(() => Ui.Said(window).Contains(Refusals.UnityPlayerUndebuggable(players, "IL2CPP").Shown, StringComparison.Ordinal),
+                () => $"Debug of an IL2CPP player to be refused, saying why: {Ui.Said(window)}");
+
             string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
             JsonElement? taken = Ui.Await(Waiting.Apart(() => editor.AskAsync("open", new JsonObject { ["file"] = mover, ["line"] = 5, ["column"] = 18 })),
                 "the window to answer the editor's open");
@@ -79,6 +107,18 @@ public sealed class UnityEditorLinkTests
     }
 
     private static string Output(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
+
+    /// <summary>A stand-in for the project's player, which says the arguments it was run with.</summary>
+    private static string Player(string project)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return TestFolders.Write(project, "StandIn/player.cmd", "@echo player ran: %*\r\n");
+        }
+        string script = TestFolders.Write(project, "StandIn/player.sh", "#!/bin/sh\necho \"player ran: $*\"\n");
+        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return script;
+    }
 
     /// <summary>Passenger's package in one Unity Editor as the window hears it: linked by the listing naming its project, its
     /// secret and hello said, every request of Passenger's recorded and answered, and its own asked.</summary>
@@ -102,6 +142,12 @@ public sealed class UnityEditorLinkTests
 
         /// <summary>The methods Passenger asked, in turn.</summary>
         public ConcurrentQueue<string> Asked { get; } = new();
+
+        /// <summary>What Passenger last asked each method with.</summary>
+        public ConcurrentDictionary<string, JsonElement> Params { get; } = new();
+
+        /// <summary>The result each method is answered with, an empty object by default.</summary>
+        public ConcurrentDictionary<string, Func<JsonObject>> Results { get; } = new();
 
         /// <summary>The listing this process wrote naming the project among its folders; null before there is one.</summary>
         public static JsonElement? ListingOf(string project)
@@ -173,8 +219,10 @@ public sealed class UnityEditorLinkTests
                     int? id = JsonMembers.Number(message, "id");
                     if (JsonMembers.Text(message, "method") is { } method)
                     {
+                        Params[method] = JsonMembers.Object(message, "params")?.Clone() ?? default;
                         Asked.Enqueue(method);
-                        await writer.WriteLineAsync(new JsonObject { ["id"] = id, ["result"] = new JsonObject() }.ToJsonString());
+                        JsonObject result = Results.TryGetValue(method, out Func<JsonObject>? made) ? made() : new JsonObject();
+                        await writer.WriteLineAsync(new JsonObject { ["id"] = id, ["result"] = result }.ToJsonString());
                     }
                     else if (id is int answered && answers.TryRemove(answered, out TaskCompletionSource<JsonElement?>? waiting))
                     {

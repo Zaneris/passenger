@@ -465,7 +465,7 @@ public sealed class DebugAdapter
             };
             debugger.Present(arguments.Presentations ?? []);
             debugger.Carry(arguments.Carried ?? []);
-            debugger.Own(arguments.Own ?? []);
+            debugger.Own(arguments.Own ?? [], arguments.OwnAlone ?? false, arguments.OptimizedAdvice);
             debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
             await Locked(() => debugger.Launch(launch, arguments.JustMyCode ?? true));
         }

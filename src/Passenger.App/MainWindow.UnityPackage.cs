@@ -116,12 +116,11 @@ public partial class MainWindow
         });
         link.Hear("log", (peer, told) =>
         {
-            if (session == next && buildRun.ConsoleOf(UnityConsole(peer.Project)) is { } console && JsonMembers.Text(told, "message") is { } said)
+            // Into the Build window while the editor builds the project's player, else the Run window once Passenger played it.
+            ConsoleSink? console = unityBuilding.GetValueOrDefault(peer.Project) ?? buildRun.ConsoleOf(UnityConsole(peer.Project));
+            if (session == next && console is not null)
             {
-                // Unity's errors, exceptions and failed assertions with the stack its console shows under them.
-                bool error = JsonMembers.Text(told, "type") is "Error" or "Exception" or "Assert";
-                string stack = error ? JsonMembers.Text(told, "stack") ?? string.Empty : string.Empty;
-                console.Write($"{said}\n{(stack.Length > 0 ? stack.TrimEnd('\n') + "\n" : string.Empty)}", error ? ConsoleStream.Error : ConsoleStream.Output);
+                WriteUnityLog(console, told);
             }
         });
         link.Hear("state", (peer, told) =>

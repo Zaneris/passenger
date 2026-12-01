@@ -2208,4 +2208,8 @@
     <value>Put Label…</value>
     <comment>The title of the action app.localHistory.putLabel, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UnityConsole" xml:space="preserve">
+    <value>Show Unity Editor Console</value>
+    <comment>The title of the action app.unity.console, as the menus, Find Action and its tips show it.</comment>
+  </data>
 </root>

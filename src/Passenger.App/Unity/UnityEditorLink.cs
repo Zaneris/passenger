@@ -20,6 +20,42 @@ internal sealed class UnityEditorLink() : EditorLink<UnityEditorPeer>(ListingFol
     /// seconds apart (an import, a compilation).</summary>
     public static readonly TimeSpan Answering = TimeSpan.FromSeconds(10);
 
+    /// <summary>How long the editor has to build the project's player, which takes minutes on a large project.</summary>
+    public static readonly TimeSpan Building = TimeSpan.FromMinutes(30);
+
+    /// <summary>How long the editor has to compile the project's code again and link again once it loaded it: minutes on a
+    /// large project.</summary>
+    public static readonly TimeSpan Reloading = TimeSpan.FromMinutes(5);
+
+    /// <summary>The editor on <paramref name="project"/> as it links again after this moment's link
+    /// (<paramref name="before"/>) went with its code, once <paramref name="ready"/> takes it; null where none does within
+    /// <paramref name="limit"/> or the wait is stopped.</summary>
+    public async Task<UnityEditorPeer?> RelinkedAsync(string project, UnityEditorPeer before, Func<UnityEditorPeer, bool> ready, TimeSpan limit, CancellationToken stop)
+    {
+        TaskCompletionSource<UnityEditorPeer?> linked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Look(object? sender, EventArgs e)
+        {
+            if (Editors.FirstOrDefault(p => p != before && PathNames.Same(p.Project, project) && ready(p)) is { } again)
+            {
+                linked.TrySetResult(again);
+            }
+        }
+        EditorsChanged += Look;
+        try
+        {
+            Look(null, EventArgs.Empty);
+            return await linked.Task.WaitAsync(limit, stop);
+        }
+        catch (Exception unlinked) when (unlinked is TimeoutException or OperationCanceledException)
+        {
+            return null;
+        }
+        finally
+        {
+            EditorsChanged -= Look;
+        }
+    }
+
     protected override UnityEditorPeer Made(TcpClient client, Stream stream) => new(client, stream, Words);
 
     protected override JsonObject Welcome(UnityEditorPeer peer, JsonElement hello)
@@ -28,6 +64,7 @@ internal sealed class UnityEditorLink() : EditorLink<UnityEditorPeer>(ListingFol
         peer.Package = JsonMembers.Number(hello, "package") ?? 0;
         peer.Playing = JsonMembers.Bool(hello, "playing") == true;
         peer.Paused = JsonMembers.Bool(hello, "paused") == true;
+        peer.Optimization = JsonMembers.Text(hello, "optimization");
         return new JsonObject { ["passenger"] = Product.Version };
     }
 }
@@ -47,4 +84,11 @@ internal sealed class UnityEditorPeer(TcpClient client, Stream stream, EditorLin
 
     /// <summary>Whether its Play mode is paused.</summary>
     public bool Paused { get; set; }
+
+    /// <summary>How Unity compiles the project's code as the editor last loaded it: Debug, or Release, under which a debugger
+    /// sees no locals and steps run on.</summary>
+    public string? Optimization { get; set; }
+
+    /// <summary>Whether Unity compiled the project's code as the editor last loaded it for release.</summary>
+    public bool CompiledForRelease => Optimization == "Release";
 }

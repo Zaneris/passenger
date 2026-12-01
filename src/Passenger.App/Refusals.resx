@@ -2115,4 +2115,24 @@
     <value>{configuration} plays in the Unity Editor, which Passenger profiles by attaching to it: once it plays, use Attach Profiler</value>
     <comment>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</comment>
   </data>
+  <data name="UnityEditorBuildsUnlinked" xml:space="preserve">
+    <value>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</value>
+    <comment>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</comment>
+  </data>
+  <data name="UnityPackageBuildsPlayer" xml:space="preserve">
+    <value>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</value>
+    <comment>Why a Unity player configuration did not start with no editor open: the project lacks Passenger's package, whose code Unity runs to build the player; Tools is Passenger's menu, the rest its action's title. {project} the Unity project's name.</comment>
+  </data>
+  <data name="UnityPlayerUndebuggable" xml:space="preserve">
+    <value>{configuration} built a player on {backend}, which no .NET debugger reaches: choose CoreCLR as its Scripting Backend (Project Settings, Player), or Run it</value>
+    <comment>Why Debug of a Unity player configuration did not launch: {configuration} the configuration's name, {backend} the scripting backend Unity built it with (IL2CPP); Scripting Backend, Project Settings and Player are Unity's own words.</comment>
+  </data>
+  <data name="RunWindowHasProgram" xml:space="preserve">
+    <value>A program Passenger started has the Run window: stop it first</value>
+    <comment>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</comment>
+  </data>
+  <data name="NoUnityEditorLog" xml:space="preserve">
+    <value>The Unity Editor on {project} has no Passenger package linked, and its log file is not there: install Passenger's Unity package in the project (Tools)</value>
+    <comment>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</comment>
+  </data>
 </root>
