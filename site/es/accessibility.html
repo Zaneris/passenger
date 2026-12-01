@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito</title>
+    <meta name="description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema.">
+    <link rel="canonical" href="https://passenger-ide.net/es/accessibility">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="es_LA">
+    <meta property="og:url" content="https://passenger-ide.net/es/accessibility">
+    <meta property="og:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito">
+    <meta property="og:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Step back debugging. The free IDE for C# and .NET.»">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito">
+    <meta name="twitter:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Step back debugging. The free IDE for C# and .NET.»">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.", "howToBuild": "Cómo compilarlo", "linuxNoRelease": "Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.", "notReleased": "Aún no publicado", "primaryNoRelease": "Aún no hay versión. Passenger ya se puede compilar desde el código fuente.", "released": "Passenger {tag}, publicado el {date}.", "releaseNotes": "Notas de la versión", "notIn": "No está en {tag}", "linuxNotIn": "{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.", "downloadFor": "Descargar <small>para {label}<\/small>", "linuxNext": "Después consulte <a href=\"/es/linux\">cómo instalar en Linux<\/a>. <a href=\"#download\">Otros sistemas<\/a>.", "otherSystems": "<a href=\"#download\">Otros sistemas y arquitecturas<\/a>", "armOrX64": "Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href=\"#download\">Otros sistemas<\/a>", "copy": "Copiar", "copied": "Copiado", "selectAndCopy": "Seleccionar y copiar", "copyCommand": "Copiar el comando", "copyPath": "Copiar la ruta de {label}"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al contenido</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Páginas">
+            <a class="wide" href="/es/">Inicio</a>
+            <a class="wide" href="#systems">Lectores de pantalla</a>
+            <a class="wide" href="#keyboard">Teclado</a>
+            <a class="wide" href="#seeing">Ver</a>
+            <a href="/es/#download">Descargar</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
+            <ul>
+                <li><a href="/accessibility" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/accessibility" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/accessibility" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/accessibility" hreflang="es" lang="es" aria-current="true">Español</a></li>
+                <li><span class="missing"><span lang="it">Italiano</span> <small>sin traducir todavía</small></span></li>
+                <li><span class="missing"><span lang="pt-BR">Português</span> <small>sin traducir todavía</small></span></li>
+                <li><span class="missing"><span lang="zh-Hans">简体中文</span> <small>sin traducir todavía</small></span></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>sin traducir todavía</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>sin traducir todavía</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Accesibilidad</p>
+            <h1>Un IDE de C# que su lector de pantalla puede leer</h1>
+            <p class="lede">Desde la 0.4.0, un lector de pantalla lee el editor de código y el terminal de Passenger como lee un campo de texto, anuncia lo que Passenger le dice y recorre la ventana desde el teclado. Esta página indica lo que recibe cada sistema hoy, y lo que aún falta.</p>
+            <div class="actions">
+                <a class="button primary" href="/es/#download">Descargar Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/issues">Díganos qué le estorba</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="systems">
+            <h2>Su lector de pantalla, sistema por sistema</h2>
+            <p class="intro">Passenger dibuja su propio editor y su propio terminal, así que entrega él mismo su texto al lector de pantalla de cada sistema, mediante las interfaces de accesibilidad del propio sistema.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Windows: Narrador, NVDA y JAWS</h3>
+                    <p>El editor de código y el terminal se leen mediante el patrón de texto de UI Automation, como un campo de texto del sistema: por carácter, palabra, línea y texto completo, siguiendo el cursor y cada selección, revisando cualquier línea lejos del cursor y buscando texto.</p>
+                    <p>Lo que Passenger le dice, las ventanas emergentes del código y cada árbol también se anuncian.</p>
+                </div>
+                <div class="card">
+                    <h3>macOS: VoiceOver</h3>
+                    <p>El editor de código y el terminal se leen como un área de texto del sistema: por carácter, palabra y línea, siguiendo y anunciando la selección, revisando cualquier línea, y oyendo lo que escribió o borró cada tecla y adónde fue el cursor.</p>
+                    <p>Lo que Passenger le dice, las ventanas emergentes del código y cada árbol también se anuncian.</p>
+                </div>
+                <div class="card">
+                    <h3>Linux: Orca, en parte</h3>
+                    <p>Orca lee la línea donde está el cursor en el editor de código y el terminal, de nuevo cuando el cursor pasa a otra línea o la línea cambia, y cada árbol con el nivel y la posición de cada fila.</p>
+                    <p>La lectura por carácter y palabra y el seguimiento de la selección aún no están en Linux, y lo que Passenger le dice solo llega a Orca como texto cambiado, que puede no leer en voz alta.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="heard">
+            <h2>Anunciado mientras trabaja</h2>
+            <p class="intro">Lo que cambia en la pantalla mientras trabaja se comunica a su lector de pantalla, mientras las teclas se quedan donde está usted.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Lo que Passenger le dice</dt>
+                    <dd>Los mensajes de la barra de estado, un rechazo o un error al instante, cada etapa de una operación larga y en qué terminó, y una notificación o la pregunta de un agente en cuanto llega, cada uno anunciado una vez, con sus teclas donde estaban.</dd>
+                </div>
+                <div>
+                    <dt>Autocompletado</dt>
+                    <dd>El elemento elegido en cuanto la lista se abre, se filtra y se mueve («Autocompletado, Equals, método, elemento 1 de 4»), y que se cerró. Documentación rápida con la lista abierta lee la documentación del elemento elegido.</dd>
+                </div>
+                <div>
+                    <dt>Información de parámetros</dt>
+                    <dd>La firma en cuanto aparece, y luego el parámetro al que llega el cursor al escribir una coma o moverse por la llamada.</dd>
+                </div>
+                <div>
+                    <dt>Tarjetas y correcciones</dt>
+                    <dd>Una tarjeta que abre una tecla, Documentación rápida o Evaluación rápida de expresión, se lee en cuanto aparece, y la lista de correcciones y refactorizaciones habla mientras se mueve por ella.</dd>
+                </div>
+                <div>
+                    <dt>Árboles</dt>
+                    <dd>El Explorador y la vista de solución, Pruebas unitarias, Problemas, las ramas de Git, las variables de la depuración y las llamadas del generador de perfiles son árboles para un lector de pantalla: el nivel de cada fila, su posición entre las de al lado y si está abierta.</dd>
+                </div>
+                <div>
+                    <dt>Leer como texto</dt>
+                    <dd>Ctrl+Alt+R (Ctrl+Cmd+R en el Mac) abre lo que dice la parte que tiene las teclas como texto sin formato para leer línea a línea: los problemas de la línea del cursor y su tarjeta, el último comando del terminal y su salida, los cambios de unas diferencias, el resultado de una prueba, el problema elegido en Problemas o el último mensaje. Escape devuelve las teclas.</dd>
+                </div>
+                <div>
+                    <dt>Señales sonoras</dt>
+                    <dd>Un tono breve cuando el cursor llega a una línea con un error, una advertencia, un punto de interrupción, un pliegue o un cambio, y cuando una compilación o una serie de pruebas pasa o falla, el depurador detiene su programa, un comando falla en el terminal o se rechaza un guardado. Suenan mientras se ejecuta un lector de pantalla, o siempre, y Configuración &rsaquo; Accesibilidad activa o desactiva cada una.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="keyboard">
+            <h2>Recorra la ventana desde el teclado</h2>
+            <p class="intro">Cada parte del trabajo de arriba se alcanza desde el teclado, y también cada parte de la ventana.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Áreas</dt>
+                    <dd>Siguiente área (Ctrl+Alt+` en Windows y Linux, Ctrl+Cmd+` en el Mac) y Área anterior, lo mismo con Mayús, recorren la barra de herramientas, las ventanas de herramientas, los editores y la barra de estado en el orden en que están, cada uno nombrado al entrar: «Explorador, ventana de herramientas», «Notes.txt, editor».</dd>
+                </div>
+                <div>
+                    <dt>Cada acción por su nombre</dt>
+                    <dd>Buscar acción ejecuta cualquier acción del IDE por su nombre, y Buscar en todas partes, Ir a archivo e Ir a símbolo encuentran el resto.</dd>
+                </div>
+                <div>
+                    <dt>Listas</dt>
+                    <dd>Entrar hace lo que un doble clic en cualquier lista, y Espacio marca una fila en la ventana de confirmación.</dd>
+                </div>
+                <div>
+                    <dt>Métodos abreviados a su ritmo</dt>
+                    <dd>La opción Esperar la segunda tecla de un método abreviado da a un método abreviado de dos teclas hasta un minuto entre ellas. Las teclas siguen la asignación de teclado de Visual Studio, VS Code o IntelliJ IDEA, y el modo Vim está a una opción de distancia.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="seeing">
+            <h2>Más fácil de ver</h2>
+            <p class="intro">Para la baja visión y para los ojos cansados: contraste, tamaño y movimiento.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Contraste legible</dt>
+                    <dd>El propio tema de Passenger, oscuro y claro, cumple WCAG 2.2 AA dondequiera que dibuja: 4,5:1 para las palabras, 3:1 para los iconos, el cursor, los anillos de foco y los bordes de los campos, garantizado por una prueba.</dd>
+                </div>
+                <div>
+                    <dt>Contraste alto</dt>
+                    <dd>Un tema de contraste alto, oscuro y claro, lleva cada palabra al 7:1 de WCAG AAA y cada marca y borde a 4,5:1, y toma el relevo mientras están activos los temas de contraste de Windows, Aumentar contraste de macOS o el contraste alto de GNOME.</dd>
+                </div>
+                <div>
+                    <dt>No solo con color</dt>
+                    <dd>Los errores, advertencias y sugerencias se subrayan con formas propias, las líneas agregadas, cambiadas y en conflicto se marcan con formas distintas, unas diferencias señalan sus líneas con signos y un archivo cambiado muestra su letra. Configuración &rsaquo; Accesibilidad &rsaquo; Colores de los estados pone una paleta segura para daltonismo sobre cualquier tema.</dd>
+                </div>
+                <div>
+                    <dt>Dónde está usted</dt>
+                    <dd>La fila elegida, la pestaña abierta y la ventana de herramientas abierta llevan una marca de acento a 3:1 junto a su fondo tintado, nunca solo el tinte.</dd>
+                </div>
+                <div>
+                    <dt>Más grande</dt>
+                    <dd>La escala de pantalla de Configuración &rsaquo; Apariencia dibuja toda la interfaz más grande por encima del escalado de su sistema, y el tamaño y la fuente del código son de su elección.</dd>
+                </div>
+                <div>
+                    <dt>Estable</dt>
+                    <dd>Passenger sigue la configuración de movimiento y de cursor de su sistema en macOS, Windows y GNOME: si pide menos movimiento, los desplazamientos por inercia, el anillo de actividad y las barras de progreso se quedan quietos, y los cursores se quedan fijos o parpadean a su ritmo. Ancho del cursor fija lo ancho que es el cursor, también el del terminal.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="limits">
+            <h2>Todavía no</h2>
+            <p class="intro">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.0. Si algo más se le interpone, <a href="https://github.com/Zaneris/passenger/issues">abra una incidencia</a> indicando su sistema y su lector de pantalla.</p>
+            <ul class="limits">
+                <li><strong>En Linux</strong>, la lectura por carácter y palabra, el seguimiento de la selección y oír con certeza lo que Passenger le dice.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger es gratuito y de código abierto con licencia MIT.</p>
+        <p class="machine-made">Esta página se tradujo por máquina. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Ayude a mejorarla</a>.</p>
+        <nav aria-label="Más">
+            <a href="/es/">Inicio</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/es/debugging">Depuración</a>
+            <a href="/es/databases">Cubierta BD</a>
+            <a href="/es/designers">Diseñadores</a>
+            <a href="/es/languages">Idiomas</a>
+            <a href="/es/godot">Godot</a>
+            <a href="/es/containers">Contenedores y Aspire</a>
+            <a href="/es/agents">Agentes</a>
+            <a href="/es/linux">Linux</a>
+            <a href="/es/accessibility">Accesibilidad</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licencia</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Avisos de terceros</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>
