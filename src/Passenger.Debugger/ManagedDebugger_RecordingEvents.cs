@@ -64,18 +64,7 @@ public partial class ManagedDebugger
         {
             return null;
         }
-        ICorDebugType? type = thrown.ExactType;
-        for (int level = 0; level < 16 && type is not null; level++)
-        {
-            ICorDebugClass declaring = type.Class;
-            mdFieldDef field = declaring.Module.GetMetaDataInterface<IMetaDataImport>().EnumFieldsWithName(declaring.Token, "_message").FirstOrDefault();
-            if (!field.IsNil)
-            {
-                return thrown.GetFieldValue(declaring, field)?.UnwrapDebugValue() is ICorDebugStringValue text ? text.String : null;
-            }
-            type = type.TryGetBase(out ICorDebugType? next) is Cor.S_OK ? next : null;
-        }
-        return null;
+        return thrown.FieldNamed("_message")?.UnwrapDebugValue() is ICorDebugStringValue text ? text.String : null;
     }
 
     /// <summary>Keeps a hit of the person's breakpoint that went on, and why, with its frame's values.</summary>

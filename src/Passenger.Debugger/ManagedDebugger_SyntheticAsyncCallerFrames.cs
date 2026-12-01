@@ -55,7 +55,7 @@ public partial class ManagedDebugger
                 yield break;
             }
 
-            ICorDebugValue? continuation = GetInstanceFieldValue(taskObject, "m_continuationObject");
+            ICorDebugValue? continuation = taskObject.FieldNamed("m_continuationObject");
             if (continuation is null)
             {
                 yield break;
@@ -86,11 +86,9 @@ public partial class ManagedDebugger
     private static ICorDebugValue? GetStateMachineTask(ICorDebugValue stateMachine)
     {
         ICorDebugObjectValue? stateMachineObject = stateMachine.UnwrapDebugValueToObjectOrNull();
-        ICorDebugValue? builder = stateMachineObject is null ? null : GetInstanceFieldValue(stateMachineObject, "<>t__builder") ??
-            GetInstanceFieldValue(stateMachineObject, "$Builder");
-        ICorDebugObjectValue? builderObject = builder is null ? null : builder.UnwrapDebugValueToObjectOrNull();
-        return builderObject is null ? null : GetInstanceFieldValue(builderObject, "m_task") ??
-            GetInstanceFieldValue(builderObject, "_task");
+        ICorDebugValue? builder = stateMachineObject?.FieldNamed("<>t__builder") ?? stateMachineObject?.FieldNamed("$Builder");
+        ICorDebugObjectValue? builderObject = builder?.UnwrapDebugValueToObjectOrNull();
+        return builderObject?.FieldNamed("m_task") ?? builderObject?.FieldNamed("_task");
     }
 
     private static readonly string[] StateMachineFieldNameCandidates = ["StateMachine", "m_stateMachine", "m_action"];
@@ -109,7 +107,7 @@ public partial class ManagedDebugger
 
         foreach (string fieldName in StateMachineFieldNameCandidates)
         {
-            ICorDebugValue? nested = GetInstanceFieldValue(objectValue, fieldName);
+            ICorDebugValue? nested = objectValue.FieldNamed(fieldName);
             if (nested is null)
             {
                 continue;
@@ -213,26 +211,12 @@ public partial class ManagedDebugger
     {
         try
         {
-            ICorDebugGenericValue? field = GetInstanceFieldValue(objectValue, name)?.UnwrapDebugValue() as ICorDebugGenericValue;
+            ICorDebugGenericValue? field = objectValue.FieldNamed(name)?.UnwrapDebugValue() as ICorDebugGenericValue;
             return field is null ? null : BitConverter.ToInt32(field.GetValueAsBytes());
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
             return null;
         }
-    }
-
-    private static ICorDebugValue? GetInstanceFieldValue(ICorDebugObjectValue objectValue, string fieldName)
-    {
-        for (ICorDebugType? type = objectValue.ExactType; type is not null; type = type.Base)
-        {
-            IMetaDataImport metadata = type.Class.Module.GetMetaDataInterface<IMetaDataImport>();
-            mdFieldDef field = metadata.EnumFieldsWithName(type.Class.Token, fieldName).FirstOrDefault();
-            if (!field.IsNil)
-            {
-                return objectValue.GetFieldValue(type.Class, field);
-            }
-        }
-        return null;
     }
 }

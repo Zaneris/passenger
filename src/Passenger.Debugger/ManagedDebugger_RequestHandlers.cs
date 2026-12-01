@@ -1589,8 +1589,7 @@ public partial class ManagedDebugger
             if (GetCorDebugTypeFriendlyName(type) == "System.Exception")
             {
                 ICorDebugClass declaring = type.Class;
-                mdFieldDef field = declaring.Module.GetMetaDataInterface<IMetaDataImport>().EnumFieldsWithName(declaring.Token, name).FirstOrDefault();
-                return field.IsNil ? null : exception.GetFieldValue(declaring, field);
+                return declaring.FieldNamed(name) is { IsNil: false } field ? exception.GetFieldValue(declaring, field) : null;
             }
         }
         return null;

@@ -78,7 +78,7 @@ public partial class ManagedDebugger
     private Awaiting? AwaiterOf(ICorDebugValue stateMachine)
     {
         if (GetStateMachineTask(stateMachine)?.UnwrapDebugValueToObjectOrNull() is not { } task
-            || GetInstanceFieldValue(task, "m_continuationObject") is not { } continuation
+            || task.FieldNamed("m_continuationObject") is not { } continuation
             || FindStateMachine(continuation, 0) is not { } awaiter
             || CreateSyntheticAsyncCallerFrame(awaiter) is not { } method)
         {
@@ -135,7 +135,7 @@ public partial class ManagedDebugger
     {
         if (_process is not { } process || module.MetadataReader.GetStateMachineKickoffMethodToken(moveNext) is not int kickoff
             || GetStateMachineTask(stateMachine)?.UnwrapDebugValueToObjectOrNull() is not { } task
-            || GetInstanceFieldValue(task, "m_continuationObject") is not ICorDebugReferenceValue { IsNull: true })
+            || task.FieldNamed("m_continuationObject") is not ICorDebugReferenceValue { IsNull: true })
         {
             return null;
         }
@@ -227,7 +227,7 @@ public partial class ManagedDebugger
         try
         {
             return value.UnwrapDebugValueToObjectOrNull() is { } held
-                && (GetStateMachineTask(value)?.UnwrapDebugValueToObjectOrNull()?.Address == task || GetInstanceFieldValue(held, "m_task")?.UnwrapDebugValueToObjectOrNull()?.Address == task);
+                && (GetStateMachineTask(value)?.UnwrapDebugValueToObjectOrNull()?.Address == task || held.FieldNamed("m_task")?.UnwrapDebugValueToObjectOrNull()?.Address == task);
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {

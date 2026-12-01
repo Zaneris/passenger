@@ -420,7 +420,7 @@ public partial class ManagedDebugger
                     };
                 case ICorDebugObjectValue structure:
                     // An enum is its number; another struct is read by its fields.
-                    return StoredField(structure, "value__") is { } number ? HeldOf(number) : new Held(AheadKind.Reference, Value: structure);
+                    return structure.OwnField("value__") is { } number ? HeldOf(number) : new Held(AheadKind.Reference, Value: structure);
                 default:
                     return Held.Unknown;
             }
@@ -608,7 +608,7 @@ public partial class ManagedDebugger
                         return HeldOf(held.GetFieldValue(declaring, new mdFieldDef(checked((uint)fieldToken))));
                     }
                 }
-                else if (declaring.Module.GetMetaDataInterface<IMetaDataImport>().EnumFieldsWithName(declaring.Token, name).FirstOrDefault() is { IsNil: false } field)
+                else if (declaring.FieldNamed(name) is { IsNil: false } field)
                 {
                     if (named is not null)
                     {

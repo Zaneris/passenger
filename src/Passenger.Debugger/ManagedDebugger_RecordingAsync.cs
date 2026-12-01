@@ -269,9 +269,7 @@ public partial class ManagedDebugger
         {
             return null;
         }
-        ICorDebugClass declaring = held.ExactType.Class;
-        mdFieldDef field = declaring.Module.GetMetaDataInterface<IMetaDataImport>().EnumFieldsWithName(declaring.Token, name).FirstOrDefault();
-        return field.IsNil ? null : held.GetFieldValue(declaring, field);
+        return held.OwnField(name);
     }
 
     /// <summary>A moment of an async call kept at a frame of its MoveNext, at <paramref name="place"/>: <paramref name="value"/>

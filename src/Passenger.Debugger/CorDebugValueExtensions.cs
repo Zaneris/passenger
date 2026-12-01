@@ -83,37 +83,48 @@ public static class CorDebugValueExtensions
         _ => null,
     };
 
+    /// <summary>The field a class declares by the name given; nil where it declares none so named.</summary>
+    public static mdFieldDef FieldNamed(this ICorDebugClass declaring, string name) =>
+        declaring.Module.GetMetaDataInterface<IMetaDataImport>().EnumFieldsWithName(declaring.Token, name).FirstOrDefault();
+
+    /// <summary>The type nearest an object, its own or a base it derives from, that declares a field by the name given, with
+    /// the field; null where none does.</summary>
+    public static (ICorDebugType Type, mdFieldDef Field)? DeclaringField(this ICorDebugObjectValue value, string name)
+    {
+        for (ICorDebugType? type = value.ExactType; type is not null; type = type.TryGetBase(out ICorDebugType? next) is Cor.S_OK ? next : null)
+        {
+            if (type.Class.FieldNamed(name) is { IsNil: false } field)
+            {
+                return (type, field);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>An object's instance field by the name given, its own type's or the nearest base's that declares one so named;
+    /// null where none does.</summary>
+    public static ICorDebugValue? FieldNamed(this ICorDebugObjectValue value, string name) =>
+        value.DeclaringField(name) is ({ } type, var field) ? value.GetFieldValue(type.Class, field) : null;
+
+    /// <summary>An object's instance field its own type declares by the name given; null where its type declares none so named.</summary>
+    public static ICorDebugValue? OwnField(this ICorDebugObjectValue value, string name)
+    {
+        ICorDebugClass declaring = value.ExactType.Class;
+        return declaring.FieldNamed(name) is { IsNil: false } field ? value.GetFieldValue(declaring, field) : null;
+    }
+
+    /// <summary>A field by the name given that an object's type or a base declares, read as it is held: a constant's value, a
+    /// static field's in the frame's context, an instance field's of the object; null where none declares one so named.</summary>
     public static ICorDebugValue? GetClassFieldValue(this ICorDebugObjectValue objectValue, ICorDebugILFrame ilFrame, string fieldName)
     {
-        ICorDebugType? currentType = objectValue.ExactType;
-        mdFieldDef foundFieldDef = default;
-        ICorDebugClass? foundClass = null;
-        IMetaDataImport? foundMetadata = null;
-
-        while (currentType is not null)
-        {
-            ICorDebugClass cls = currentType.Class;
-            IMetaDataImport meta = cls.Module.GetMetaDataInterface<IMetaDataImport>();
-            mdFieldDef field = meta.EnumFieldsWithName(cls.Token, fieldName).SingleOrDefault();
-            if (field.IsNil is false)
-            {
-                foundFieldDef = field;
-                foundClass = cls;
-                foundMetadata = meta;
-                break;
-            }
-            currentType = currentType.Base;
-        }
-
-        if (foundClass is null || foundMetadata is null || currentType is null || foundFieldDef.IsNil)
+        if (objectValue.DeclaringField(fieldName) is not ({ } type, var field))
         {
             return null;
         }
-
-        bool isStatic = foundFieldDef.IsStatic(foundMetadata);
-        bool isLiteral = foundFieldDef.IsLiteral(foundMetadata);
-        ICorDebugValue fieldCorDebugValue = isLiteral ? foundFieldDef.GetLiteralCorDebugValue(foundMetadata, ilFrame) : isStatic ? currentType.GetStaticFieldValue(foundFieldDef, ilFrame) : objectValue.GetFieldValue(foundClass, foundFieldDef);
-        return fieldCorDebugValue;
+        IMetaDataImport metadata = type.Class.Module.GetMetaDataInterface<IMetaDataImport>();
+        return field.IsLiteral(metadata) ? field.GetLiteralCorDebugValue(metadata, ilFrame)
+            : field.IsStatic(metadata) ? type.GetStaticFieldValue(field, ilFrame)
+            : objectValue.GetFieldValue(type.Class, field);
     }
 
     /// <summary>A constant field's value made in the program, its bytes the constant's own; a null reference's is the null

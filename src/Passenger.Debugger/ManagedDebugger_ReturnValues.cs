@@ -246,7 +246,7 @@ public partial class ManagedDebugger
         for (ICorDebugType? type = task.ExactType; type is not null; type = type.Base)
         {
             ICorDebugClass declaring = type.Class;
-            mdFieldDef field = declaring.Module.GetMetaDataInterface<IMetaDataImport>().EnumFieldsWithName(declaring.Token, "m_result").FirstOrDefault();
+            mdFieldDef field = declaring.FieldNamed("m_result");
             if (field.IsNil)
             {
                 continue;

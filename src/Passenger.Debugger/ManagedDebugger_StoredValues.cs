@@ -125,7 +125,7 @@ public partial class ManagedDebugger
                     listed++;
                     continue;
                 }
-                element = StoredField(entry, "Value") ?? throw new DebuggerException(DebuggerWords.SetEntryNoValue);
+                element = entry.OwnField("Value") ?? throw new DebuggerException(DebuggerWords.SetEntryNoValue);
             }
             string name = $"[{listed}]";
             await WithFailureHandling(result, name, async () => result.Add(await ValueRow(name, null, element, threadId, stackDepth, displayed: true, namesPointee: false)));
@@ -154,8 +154,8 @@ public partial class ManagedDebugger
     /// <summary>A dictionary's entry as its debugger view shows one: named by its key, its value the row's.</summary>
     private async Task AddEntryRow(ICorDebugObjectValue entry, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result)
     {
-        ICorDebugValue key = StoredField(entry, "key") ?? throw new DebuggerException(DebuggerWords.DictionaryEntryNoKey);
-        ICorDebugValue value = StoredField(entry, "value") ?? throw new DebuggerException(DebuggerWords.DictionaryEntryNoValue);
+        ICorDebugValue key = entry.OwnField("key") ?? throw new DebuggerException(DebuggerWords.DictionaryEntryNoKey);
+        ICorDebugValue value = entry.OwnField("value") ?? throw new DebuggerException(DebuggerWords.DictionaryEntryNoValue);
         string named = $"[{(await GetDisplayedValueAsync(key, threadId, stackDepth, true)).value}]";
         await WithFailureHandling(result, named, async () => result.Add(await ValueRow(named, null, value, threadId, stackDepth, displayed: false, namesPointee: false)));
     }
@@ -279,21 +279,13 @@ public partial class ManagedDebugger
         }
     }
 
-    /// <summary>A field of a value's own type by its name, or null where its type has none so named.</summary>
-    private static ICorDebugValue? StoredField(ICorDebugObjectValue value, string name)
-    {
-        ICorDebugClass declaring = value.ExactType.Class;
-        mdFieldDef field = declaring.Module.GetMetaDataInterface<IMetaDataImport>().EnumFieldsWithName(declaring.Token, name).FirstOrDefault();
-        return field.IsNil ? null : value.GetFieldValue(declaring, field);
-    }
-
     /// <summary>A field of a value's own type holding an int, or null where it has none so named or of another kind.</summary>
     private static int? StoredInt(ICorDebugObjectValue value, string name) =>
-        StoredField(value, name)?.UnwrapDebugValue() is ICorDebugGenericValue { Type: CorElementType.I4 } stored ? BitConverter.ToInt32(stored.GetValueAsBytes()) : null;
+        value.OwnField(name)?.UnwrapDebugValue() is ICorDebugGenericValue { Type: CorElementType.I4 } stored ? BitConverter.ToInt32(stored.GetValueAsBytes()) : null;
 
     /// <summary>A field of a value's own type holding a one-dimensional array: found, and the array (null where it holds
     /// none); not found where there is no such field or it holds anything else.</summary>
-    private static (bool Found, ICorDebugArrayValue? Array) StoredArray(ICorDebugObjectValue value, string name) => StoredField(value, name) switch
+    private static (bool Found, ICorDebugArrayValue? Array) StoredArray(ICorDebugObjectValue value, string name) => value.OwnField(name) switch
     {
         null => (false, null),
         ICorDebugReferenceValue { IsNull: true } => (true, null),
