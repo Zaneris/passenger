@@ -44,6 +44,35 @@ public sealed partial class GodotShaderLanguage
         return false;
     }
 
+    /// <summary>A break or a continue: its ';' read and its flow added to the block; false where the ';' is missing,
+    /// said.</summary>
+    private bool FlowStatement(BlockNode block, FlowOperation op, string keyword)
+    {
+        if (!EndsStatement(GetToken(), keyword))
+        {
+            return false;
+        }
+        block.Statements.Add(new ControlFlowNode { FlowOp = op });
+        return true;
+    }
+
+    /// <summary>Where a case or a default stands: within a switch's block, null to read on; ending the case before it, the
+    /// token put back and Ok; anywhere else an error, said.</summary>
+    private Err? SwitchBranchAt(BlockNode block, TkPos pos, string keyword)
+    {
+        if (block.BlockType == BlockType.Case)
+        {
+            SetTkPos(pos);
+            return Err.Ok;
+        }
+        if (block.BlockType != BlockType.Switch)
+        {
+            SetError(Format(("'%s' must be placed within a '%s' block."), keyword, "switch"));
+            return Err.ParseError;
+        }
+        return null;
+    }
+
     /// <summary>Whether a statement <paramref name="keyword"/> begins ends at <paramref name="tk"/>, its ';', the error said where
     /// it does not.</summary>
     private bool EndsStatement(Token tk, string keyword)
@@ -683,16 +712,9 @@ public sealed partial class GodotShaderLanguage
             {
                 // case x : break; | return;
 
-                if (pBlock.BlockType == BlockType.Case)
+                if (SwitchBranchAt(pBlock, pos, "case") is { } ended)
                 {
-                    SetTkPos(pos);
-                    return Err.Ok;
-                }
-
-                if (pBlock.BlockType != BlockType.Switch)
-                {
-                    SetError(Format(("'%s' must be placed within a '%s' block."), "case", "switch"));
-                    return Err.ParseError;
+                    return ended;
                 }
 
                 tk = GetToken();
@@ -819,16 +841,9 @@ public sealed partial class GodotShaderLanguage
             }
             else if (tk.Type == Tk.CfDefault)
             {
-                if (pBlock.BlockType == BlockType.Case)
+                if (SwitchBranchAt(pBlock, pos, "default") is { } ended)
                 {
-                    SetTkPos(pos);
-                    return Err.Ok;
-                }
-
-                if (pBlock.BlockType != BlockType.Switch)
-                {
-                    SetError(Format(("'%s' must be placed within a '%s' block."), "default", "switch"));
-                    return Err.ParseError;
+                    return ended;
                 }
 
                 return ParseSwitchBranch(pBlock, pFunctionInfo, FlowOperation.Default, BlockType.Default, null);
@@ -1102,17 +1117,10 @@ public sealed partial class GodotShaderLanguage
                     return Err.ParseError;
                 }
 
-                ControlFlowNode flow = new ControlFlowNode();
-                flow.FlowOp = FlowOperation.Break;
-
-                pos = GetTkPos();
-                tk = GetToken();
-                if (!EndsStatement(tk, "break"))
+                if (!FlowStatement(pBlock, FlowOperation.Break, "break"))
                 {
                     return Err.ParseError;
                 }
-
-                pBlock.Statements.Add(flow);
 
                 if (InCase(pBlock))
                 {
@@ -1128,17 +1136,10 @@ public sealed partial class GodotShaderLanguage
                     return Err.ParseError;
                 }
 
-                ControlFlowNode flow = new ControlFlowNode();
-                flow.FlowOp = FlowOperation.Continue;
-
-                pos = GetTkPos();
-                tk = GetToken();
-                if (!EndsStatement(tk, "continue"))
+                if (!FlowStatement(pBlock, FlowOperation.Continue, "continue"))
                 {
                     return Err.ParseError;
                 }
-
-                pBlock.Statements.Add(flow);
 
             }
             else
