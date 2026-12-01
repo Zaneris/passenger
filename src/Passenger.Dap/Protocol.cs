@@ -92,6 +92,11 @@ public abstract record SessionArguments
     /// however it was built, as in a program that runs its own code unoptimized (an engine's editor or player).</summary>
     public bool? OwnAlone { get; init; }
 
+    /// <summary>Passenger's own: folders under <see cref="Own"/> whose files are not the user's (a game engine's cache, where
+    /// its build writes the code it generates); with <see cref="OwnAlone"/>, a method its symbols place only in files that are
+    /// not the user's is not the user's code either.</summary>
+    public IReadOnlyList<string>? OwnApart { get; init; }
+
     /// <summary>Passenger's own: what the console says to do where the user's code was compiled optimized before the
     /// debugger came, in place of the debugger's own advice (how the program's host compiles it for debugging).</summary>
     public string? OptimizedAdvice { get; init; }

@@ -90,6 +90,9 @@ public partial class ManagedDebugger
     /// <summary>The folders whose source is the user's own (<see cref="Own"/>).</summary>
     private IReadOnlyList<string> _ownFolders = [];
 
+    /// <summary>Folders under <see cref="_ownFolders"/> whose files are not the user's (<see cref="Own"/>).</summary>
+    private IReadOnlyList<string> _ownApart = [];
+
     /// <summary>Whether a module is the user's code only where its symbols name a file under <see cref="_ownFolders"/>.</summary>
     private bool _ownAlone;
 
@@ -97,14 +100,15 @@ public partial class ManagedDebugger
     /// debugger's own words.</summary>
     private string? _optimizedAdvice;
 
-    /// <summary>Takes the folders whose source the user writes for this session, before it launches or attaches: a module
-    /// whose symbols name a file under one of them is the user's code however it was built, a Release build's compiled
-    /// unoptimized as it loads where the runtime still lets it be (<see cref="OwnUnoptimized"/>). With <paramref name="alone"/>
-    /// no other module is, however it was built (a program that runs its own code unoptimized, as an engine's editor);
-    /// <paramref name="optimizedAdvice"/>, where given, says how to have the user's code compiled for debugging.</summary>
-    public void Own(IReadOnlyList<string> folders, bool alone = false, string? optimizedAdvice = null)
+    /// <summary>Takes the folders whose source the user writes for this session, before it launches or attaches, none of
+    /// <paramref name="apart"/>'s files the user's: a module whose symbols name a file of them is the user's code however it
+    /// was built (<see cref="OwnUnoptimized"/>). With <paramref name="alone"/> no other module is (an engine's editor runs its
+    /// own unoptimized), nor a method placed only in other files; <paramref name="optimizedAdvice"/>, where given, says how
+    /// to have the user's code compiled for debugging.</summary>
+    public void Own(IReadOnlyList<string> folders, bool alone = false, string? optimizedAdvice = null, IReadOnlyList<string>? apart = null)
     {
         _ownFolders = [.. folders.Where(f => f.Length > 0)];
+        _ownApart = [.. (apart ?? []).Where(f => f.Length > 0)];
         _ownAlone = alone && _ownFolders.Count > 0;
         _optimizedAdvice = optimizedAdvice;
     }

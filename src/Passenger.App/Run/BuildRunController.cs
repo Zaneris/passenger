@@ -1551,7 +1551,7 @@ public sealed partial class BuildRunController
                         {
                             return Said(unfollowed.Why);
                         }
-                        await AttachForHotReloadAsync(chosen.Name, inTerminal.Debuggee, null, work, Take(ref edits), running, Take(ref handlers), inspected, ProgramBuild.Of(plan));
+                        await AttachForHotReloadAsync(chosen.Name, inTerminal.Debuggee, null, work, Take(ref edits), running, plan, Take(ref handlers), inspected);
                     }
                 }
                 if (refused is null && session.InTerminal is { } apart)
@@ -1624,7 +1624,7 @@ public sealed partial class BuildRunController
             }
             if (notStarted is null && heldStart && (startedFile is null || !OperatingSystem.IsWindows() ? session.Runner.ProcessId : await WindowsPackages.StartedAsync(startedFile, () => session.Runner.Ended.IsCompleted)) is int id)
             {
-                await AttachForHotReloadAsync(chosen.Name, id, parts.Views.Run, work, Take(ref edits), running, Take(ref handlers), inspected, ProgramBuild.Of(plan));
+                await AttachForHotReloadAsync(chosen.Name, id, parts.Views.Run, work, Take(ref edits), running, plan, Take(ref handlers), inspected);
             }
             return notStarted;
         }
@@ -1749,7 +1749,7 @@ public sealed partial class BuildRunController
             return null;
         }
         await AttachForHotReloadAsync(each.Name, process, tab.Console, work, edits, LaunchWords.RunningReloaded(each.Name),
-            builds: ProgramBuild.Of(each));
+            started: each);
         return null;
     }
 
@@ -1807,7 +1807,7 @@ public sealed partial class BuildRunController
             return unfollowed.Why;
         }
         await AttachForHotReloadAsync(each.Name, run.Debuggee, null, work, edits, LaunchWords.RunningReloaded(each.Name),
-            builds: ProgramBuild.Of(each));
+            started: each);
         return null;
 
         async Task CopyEnded()
@@ -2058,19 +2058,19 @@ public sealed partial class BuildRunController
     }
 
     /// <summary>A Godot game or a XAML app (its inspector in <paramref name="app"/>, its update handlers' hook <paramref name="handlers"/>)
-    /// Run started held for Hot Reload, attached to quietly (<see cref="DebugController.AttachForHotReloadAsync"/>), which
-    /// lets it go: what its applies come to is said in <paramref name="console"/> (null for the terminal's tab, whose text is
-    /// the program's own) and the status bar, which says <paramref name="running"/> once attached. One the debugger cannot
-    /// reach is let go and runs without Hot Reload, saying why.</summary>
+    /// <paramref name="started"/> started held for Hot Reload, attached to quietly as its build and user code are, which lets
+    /// it go: what its applies come to is said in <paramref name="console"/> (null for the terminal's tab, whose text is the
+    /// program's own) and the status bar, which says <paramref name="running"/> once attached. One the debugger cannot reach
+    /// is let go and runs without Hot Reload, saying why.</summary>
     private async Task AttachForHotReloadAsync(string name, int processId, OutputView? console, Working work, BuiltEdits? edits, Words running,
-        UpdateHandlerHook? handlers = null, LiveApp? app = null, ProgramBuild? builds = null)
+        LaunchPlan started, UpdateHandlerHook? handlers = null, LiveApp? app = null)
     {
         work.Say(LaunchWords.AttachingForHotReload(name));
         Words? refused = await session.Debug.AttachForHotReloadAsync(processId, name, (line, error) =>
         {
             console?.Say(line, error);
             parts.Say(line);
-        }, cancellation: work.Stopping, edits: edits, handlers: handlers, app: app, builds: builds);
+        }, cancellation: work.Stopping, edits: edits, handlers: handlers, app: app, builds: ProgramBuild.Of(started), own: session.Debug.OwnOf(started));
         if (refused is null)
         {
             Running(work, running);

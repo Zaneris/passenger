@@ -295,6 +295,10 @@ public partial class ManagedDebugger
         bool builtUnoptimized = Unoptimized(corModule);
         bool isUserCode = !emitted && !(AssemblyNameOf(metadataReader) is { } assembly && _carried.Contains(assembly))
             && (builtUnoptimized && (!_ownAlone || OwnSources(metadataReader)) || OwnUnoptimized(corModule, metadataReader, moduleName));
+        if (isUserCode && _ownAlone)
+        {
+            metadataReader.OwnFilesOnly(IsOwnFile);
+        }
         if (_justMyCode && isUserCode && metadataReader.HasSymbols)
         {
             MarkUsersCode(corModule, metadataReader);
@@ -375,9 +379,13 @@ public partial class ManagedDebugger
         return false;
     }
 
-    /// <summary>Whether a module's symbols name a source file under a folder the client named as the user's (<see cref="Own"/>).</summary>
+    /// <summary>Whether a module's symbols name a source file of the user's (<see cref="IsOwnFile"/>).</summary>
     private bool OwnSources(ModuleMetadataReader reader) =>
-        _ownFolders.Count > 0 && reader.HasSymbols && reader.GetSourceFiles().Any(file => _ownFolders.Any(folder => PathNames.IsUnder(file, folder)));
+        _ownFolders.Count > 0 && reader.HasSymbols && reader.GetSourceFiles().Any(IsOwnFile);
+
+    /// <summary>Whether a source file is the user's: under a folder the client named as the user's, none it set apart (<see cref="Own"/>).</summary>
+    private bool IsOwnFile(string file) =>
+        _ownFolders.Any(folder => PathNames.IsUnder(file, folder)) && !_ownApart.Any(apart => PathNames.IsUnder(file, apart));
 
     /// <summary>A type loaded: one emitted into a module made as the program runs adds to that module's metadata, which is
     /// read again when next needed.</summary>

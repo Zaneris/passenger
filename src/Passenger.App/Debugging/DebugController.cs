@@ -352,6 +352,14 @@ public sealed partial class DebugController : IDisposable
     /// debugger takes for the user's code however they were built (a Release build's compiled unoptimized as it loads).</summary>
     public Func<IReadOnlyList<string>> Own { get; init; } = () => [];
 
+    /// <summary>The user's code in the program a plan starts: the plan's own where it names it (a Unity player's), a Godot
+    /// game's or editor's as every Godot game's is taken (<see cref="OwnOfGodot"/>), else the folders' own.</summary>
+    public OwnCode OwnOf(Run.LaunchPlan plan) => plan.Own ?? (plan.Godot is { } project ? OwnOfGodot(project) : new OwnCode(Own()));
+
+    /// <summary>The user's code in a game of the Godot project at <paramref name="project"/>, however it is debugged
+    /// (<see cref="Godot.GodotDebugging.OwnIn"/>).</summary>
+    public OwnCode OwnOfGodot(string project) => Godot.GodotDebugging.OwnIn(Own(), project);
+
     /// <summary>The C# language server whose Edit and Continue computes Hot Reload's updates, when it runs.</summary>
     public Func<Lsp.RoslynSession?> Server { get; init; } = () => null;
 
@@ -924,7 +932,7 @@ public sealed partial class DebugController : IDisposable
         }
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
         (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
-        return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, refreshed.Own ?? new OwnCode(Own()), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
+        return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, OwnOf(refreshed), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
             x86Host, JustMyCode, SymbolServers()),
             plan.Name, launched: true, inTerminal: inTerminal is not null, hotReloadOn: hotReloadOn, group: copies, tab: tab, app: app, plan: refreshed, edits: edits, hook: hook,
             browser: browser, unkept: unkept, copy: copies is not null);
@@ -1617,11 +1625,12 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Attaches quietly for Hot Reload alone to a program run, which Run with Hot Reload (a run's service, a Godot
     /// game) held at its start with DOTNET_MODIFIABLE_ASSEMBLIES=debug: the attach lets it go. What its applies come to is said by
     /// <paramref name="says"/>, where its output is, each told to <paramref name="handlers"/> it started with; its build,
-    /// which Hot Reload checks, <paramref name="builds"/>. Null once attached, else why not.</summary>
+    /// which Hot Reload checks, <paramref name="builds"/>; its user code <paramref name="own"/>, the folders' own where not
+    /// given. Null once attached, else why not.</summary>
     public Task<Words?> AttachForHotReloadAsync(int processId, string name, Action<Words, bool> says, AdapterPlace? place = null,
         CancellationToken cancellation = default, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null,
-        LiveTree.LiveApp? app = null, ProgramBuild? builds = null) =>
-        AttachQuietlyAsync(name, async (built, starting) => await DebugSession.AttachAsync(processId, Breakpoints, new OwnCode(Own()), built, _ => { }, _ => { }, starting: starting,
+        LiveTree.LiveApp? app = null, ProgramBuild? builds = null, OwnCode? own = null) =>
+        AttachQuietlyAsync(name, async (built, starting) => await DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, _ => { }, _ => { }, starting: starting,
             hotReload: true, place: place, quiet: true,
             x86Host: await X86HostOrFailAsync(place is null && DotnetProcesses.Runs32Bit(processId), null)), says, cancellation, edits, handlers, browser, app, builds);
 

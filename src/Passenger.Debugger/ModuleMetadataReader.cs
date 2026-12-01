@@ -58,10 +58,11 @@ public partial class ModuleMetadataReader : IDisposable
 
     /// <summary>The methods a module's own code says are not the user's: marked [DebuggerNonUserCode],
     /// [DebuggerStepThrough] or [DebuggerHidden], or declared in a type (or a type nested in one) marked with either of
-    /// the first two. Just My Code leaves them out.</summary>
+    /// the first two; and, where only some files are the user's (<see cref="OwnFilesOnly"/>), those its symbols place in
+    /// none of them. Just My Code leaves them out, and a recording records none.</summary>
     internal HashSet<int> NonUserCodeMethodTokens() => _nonUserCode ??= [.. FindNonUserCodeMethodTokens()];
 
-    /// <summary>Whether the module's own code says a method is not the user's.</summary>
+    /// <summary>Whether a method is not the user's (<see cref="NonUserCodeMethodTokens"/>).</summary>
     internal bool IsNonUserCode(int methodToken) => NonUserCodeMethodTokens().Contains(methodToken);
 
     /// <summary>The methods whose calls a recording of the user's code takes: those its symbols place in a source file,
@@ -227,6 +228,17 @@ public partial class ModuleMetadataReader : IDisposable
     private HashSet<int>? _hidden;
     private readonly Dictionary<int, bool> _hiddenFrames = [];
 
+    /// <summary>Which source files are the user's, where only those are (<see cref="OwnFilesOnly"/>); null where every one is.</summary>
+    private Func<string, bool>? _ownFile;
+
+    /// <summary>Takes a method its symbols place only in files that are not the user's as not the user's either (a session
+    /// whose own code is its folders' alone: a generator's code its build writes beside them is the build's).</summary>
+    internal void OwnFilesOnly(Func<string, bool> own)
+    {
+        _ownFile = own;
+        _nonUserCode = null;
+    }
+
     private IEnumerable<int> FindNonUserCodeMethodTokens()
     {
         MetadataReader reader = _peMetadataReader;
@@ -240,6 +252,31 @@ public partial class ModuleMetadataReader : IDisposable
                 {
                     yield return MetadataTokens.GetToken(methodHandle);
                 }
+            }
+        }
+        if (_ownFile is { } own && _pdbMetadataReader is { } pdb)
+        {
+            Dictionary<DocumentHandle, bool> owned = [];
+            foreach (MethodDebugInformationHandle handle in pdb.MethodDebugInformation)
+            {
+                MethodDebugInformation method = pdb.GetMethodDebugInformation(handle);
+                if (!method.SequencePointsBlob.IsNil && !PlacedInOwn(method))
+                {
+                    yield return MetadataTokens.GetToken(handle.ToDefinitionHandle());
+                }
+            }
+
+            // A method spanning several files is the user's where any of them is.
+            bool PlacedInOwn(MethodDebugInformation method) => !method.Document.IsNil ? Owned(method.Document)
+                : method.GetSequencePoints().Any(point => !point.IsHidden && Owned(point.Document));
+
+            bool Owned(DocumentHandle document)
+            {
+                if (!owned.TryGetValue(document, out bool mine))
+                {
+                    owned[document] = mine = own(pdb.GetString(pdb.GetDocument(document).Name));
+                }
+                return mine;
             }
         }
 

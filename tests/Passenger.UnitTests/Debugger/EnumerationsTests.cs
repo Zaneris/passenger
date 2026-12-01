@@ -27,7 +27,45 @@ public class EnumerationsTests
 
             COMException thrown = Assert.Throws<COMException>(() => new Frame(new ValueEnum(first, Cor.CORDBG_E_PROCESS_TERMINATED)).LocalVariables);
             Assert.True(thrown.HResult == Cor.CORDBG_E_PROCESS_TERMINATED, $"A frame's locals of a process gone were thrown as {thrown.HResult:X8}");
+        }),
+        ("a type's parameters are enumerated once however often they are read, a type of none never", () =>
+        {
+            // Each enumerator a type gives is kept until the program ends, so a read past the first would grow the debugger for good.
+            CountedType plain = new(null);
+            CountedType generic = new(new CountedType(null));
+            ICorDebugType[][] read = [plain.TypeParameters, plain.TypeParameters, generic.TypeParameters, generic.TypeParameters, generic.TypeParameters];
+            Assert.True((plain.Enumerated, generic.Enumerated) == (0, 1) && read.Select(each => each.Length).SequenceEqual([0, 0, 1, 1, 1]),
+                $"A type of no parameters was enumerated {plain.Enumerated} times and a generic one {generic.Enumerated} times over their reads, where they are enumerated never and once");
         }));
+
+    /// <summary>A type with at most one parameter, counting the enumerators asked of it.</summary>
+    private sealed class CountedType(ICorDebugType? parameter) : ICorDebugType
+    {
+        public int Enumerated { get; private set; }
+
+        public int TryEnumerateTypeParameters(out ICorDebugTypeEnum ppTyParEnum)
+        {
+            Enumerated++;
+            ppTyParEnum = parameter is null ? new TypeEnum() : new TypeEnum(parameter);
+            return Cor.S_OK;
+        }
+
+        public int TryGetFirstTypeParameter(out ICorDebugType value)
+        {
+            value = parameter!;
+            return parameter is null ? unchecked((int)0x80070057) : Cor.S_OK;
+        }
+
+        public int TryGetType(out CorElementType ty) => throw new NotSupportedException();
+
+        public int TryGetClass(out ICorDebugClass ppClass) => throw new NotSupportedException();
+
+        public int TryGetBase(out ICorDebugType pBase) => throw new NotSupportedException();
+
+        public int TryGetStaticFieldValue(mdFieldDef fieldDef, ICorDebugFrame pFrame, out ICorDebugValue ppValue) => throw new NotSupportedException();
+
+        public int TryGetRank(out uint pnRank) => throw new NotSupportedException();
+    }
 
     /// <summary>Next's answers in turn, each an element fetched or an HRESULT with nothing fetched; S_FALSE after the last.</summary>
     private abstract class Answers(object[] answers) : ICorDebugEnum

@@ -335,7 +335,7 @@ public partial class MainWindow
                 undebugged = off;
             }
             else if (await into.Debug.AttachAsync(process, game.Name, hotReload: true, edits: peer.Kept is { } kept ? into.Debug.Copied(kept) : null,
-                startedElsewhere: GodotWording.PlayedByGodotEditor(game.Name)) is { } refused)
+                startedElsewhere: GodotWording.PlayedByGodotEditor(game.Name), own: into.Debug.OwnOfGodot(game.Folder)) is { } refused)
             {
                 undebugged = refused;
             }
