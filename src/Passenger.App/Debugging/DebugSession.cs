@@ -1250,9 +1250,10 @@ public sealed class DebugSession
         await NamedOrKeptAsync((await connection.RequestAsync<ResolveStackFrameResponse>(DapCommands.ResolveStackFrame, new ResolveStackFrameArguments(frameId)).ConfigureAwait(false)).StackFrame)
             .ConfigureAwait(false);
 
-    /// <summary>The recording's moments on a thread, oldest first, with what it keeps at most and let go.</summary>
-    public Task<TimelineResponse> TimelineAsync(int? threadId) =>
-        connection.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(threadId));
+    /// <summary>The recording's moments on a thread, oldest first, with what it keeps at most and let go: all of them, or
+    /// those <paramref name="window"/> asks for (its thread the one given).</summary>
+    public Task<TimelineResponse> TimelineAsync(int? threadId, TimelineArguments? window = null) =>
+        connection.RequestAsync<TimelineResponse>(DapCommands.Timeline, (window ?? new()) with { ThreadId = threadId });
 
     /// <summary>What a stopped frame's method will do from where it stands: the code it won't run and the values ahead.</summary>
     public Task<AheadResponse> AheadAsync(int frameId) =>

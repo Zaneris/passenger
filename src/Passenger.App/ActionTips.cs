@@ -17,8 +17,9 @@ public static class ActionTips
     private static readonly AttachedProperty<Tip?> TipProperty = AvaloniaProperty.RegisterAttached<Control, Tip?>("Tip", typeof(ActionTips));
 
     /// <summary>Gives a control the tip of an action named in words, and those words, without the keys, as the name a
-    /// screen reader says for it.</summary>
-    public static void Set(Control control, string action, Words words)
+    /// screen reader says for it; with <paramref name="about"/>, what to know of it before it is pressed (what it costs) on
+    /// a line of its own under them.</summary>
+    public static void Set(Control control, string action, Words words, Words? about = null)
     {
         ShownWords.Set(control, AutomationProperties.NameProperty, words);
         if (control.GetValue(TipProperty) is null)
@@ -26,7 +27,7 @@ public static class ActionTips
             // A hidden tool window's buttons are out of the tree when the keymap changes.
             control.AttachedToVisualTree += (_, _) => Show(control);
         }
-        control.SetValue(TipProperty, new Tip(action, words, null));
+        control.SetValue(TipProperty, new Tip(action, words, null) { About = about });
         Show(control);
     }
 
@@ -59,7 +60,9 @@ public static class ActionTips
     public static string? Of(Control control) => Said(control)?.Shown;
 
     /// <summary>The control's tip as <see cref="Of"/> says it, as Words.</summary>
-    public static Words? Said(Control control) => control.GetValue(TipProperty) is { Text: null, Action: { } action } tip ? Named(tip.Words, Keys(action)) : null;
+    public static Words? Said(Control control) => control.GetValue(TipProperty) is { Text: null, Action: { } action } tip
+        ? tip.About is { } about ? SharedWords.Explained(Named(tip.Words, Keys(action)), about) : Named(tip.Words, Keys(action))
+        : null;
 
     /// <summary>An action's keys in words as the keymap in force has them now (<see cref="KeyWords"/>), those of the action
     /// whose keys it takes where it takes another's (<see cref="AppActions.KeysIn"/>), or null while nothing runs it: for
@@ -99,5 +102,9 @@ public static class ActionTips
         }
     }
 
-    private sealed record Tip(string? Action, Words Words, Func<Func<string, string?>, Words>? Text);
+    private sealed record Tip(string? Action, Words Words, Func<Func<string, string?>, Words>? Text)
+    {
+        /// <summary>What to know of the action, under its name in the tip.</summary>
+        public Words? About { get; init; }
+    }
 }

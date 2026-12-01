@@ -728,11 +728,17 @@ public partial class MainWindow : IdeWindow
     /// still where the line already stands in it, and the Debug window's frames.</summary>
     private void ShowStop(string path, TextPosition position)
     {
+        // A moment chosen in the Timeline is shown with the keys left there, so Up and Down walk on.
+        bool walking = debugView?.MomentsList.IsKeyboardFocusWithin == true;
         navigator.NavigateTo(path, position, keepingView: true);
         ShowToolWindow(ToolWindowIds.Debug);
         if (!Bottom.Debug.IsMemoryShown)
         {
             Bottom.Debug.ShowTab(console: false);
+        }
+        if (walking)
+        {
+            ListKeys.Hold(debugView!.MomentsList);
         }
     }
 

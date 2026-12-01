@@ -556,6 +556,10 @@
     <value>{name}: paused ({reason})</value>
     <comment>The status bar: a debugged program paused, {reason} the debugger's word for why (breakpoint, step, pause…).</comment>
   </data>
+  <data name="PausedRecorded" xml:space="preserve">
+    <value>{said} · {moments, plural, one {# moment recorded} other {# moments recorded}}</value>
+    <comment>The status bar: a debugged program paused ({said}, PausedFor or the like) while it records its calls, and how many moments it recorded (step back debugging).</comment>
+  </data>
   <data name="PausedOn" xml:space="preserve">
     <value>{name}: paused on {exception}</value>
     <comment>The status bar: a debugged program paused on an exception, {exception} its type and message.</comment>
@@ -1029,9 +1033,25 @@
 {note}</value>
     <comment>The tip of a program's command line in Attach to Process, with what to know of it below.</comment>
   </data>
-  <data name="RecordedMomentSaid" xml:space="preserve">
-    <value>{kind, select, call {Recorded moment {index}: {what} called, at {time} on {thread}. Its arguments are as they were then.} return {Recorded moment {index}: {what}, at {time} on {thread}. Its arguments are as they were at its call.} other {Recorded moment {index}: {what}, at {time} on {thread}. Its values are as they were then.}}</value>
-    <comment>What a recorded moment of step back debugging is, over its values: {index} its number, {what} the debugger's words for it (Add() returned 5), {kind} call, return or other, {time} when (14:02:11.532), {thread} its thread.</comment>
+  <data name="MomentOf" xml:space="preserve">
+    <value>{kind, select, call {Moment {index} of {recorded} · {what} called} other {Moment {index} of {recorded} · {what}}}</value>
+    <comment>What a recorded moment of step back debugging is, over its values: {index} its number, {recorded} how many the program recorded in all, {what} the debugger's words for it (Add() returned 5), {kind} call or other.</comment>
+  </data>
+  <data name="MomentNumbered" xml:space="preserve">
+    <value>{kind, select, call {Moment {index} · {what} called} other {Moment {index} · {what}}}</value>
+    <comment>What a recorded moment of step back debugging is, over its values, where how many were recorded is not read: {index} its number, {what} the debugger's words for it, {kind} call or other.</comment>
+  </data>
+  <data name="MomentBeforeStop" xml:space="preserve">
+    <value>{moment} · {before} before the stop</value>
+    <comment>A recorded moment over its values ({moment}, MomentOf) and how long before the program's stop it was recorded ({before}: 600 ms).</comment>
+  </data>
+  <data name="MomentOnThread" xml:space="preserve">
+    <value>{moment} · on {thread}</value>
+    <comment>A recorded moment over its values ({moment}) recorded on another thread than the one the program stopped on, {thread} its name (Worker (12)).</comment>
+  </data>
+  <data name="ReturnedChip" xml:space="preserve">
+    <value>returned {value}</value>
+    <comment>A chip after the line a recorded call returned at, while step back debugging shows that moment: {value} the value it returned (24.50).</comment>
   </data>
   <data name="SnapshotSaid" xml:space="preserve">
     <value>Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</value>

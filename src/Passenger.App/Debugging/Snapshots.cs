@@ -40,12 +40,34 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
     public IReadOnlyList<DapVariable> LocalsOf(DapStackFrame frame) =>
         Taken.Frames.FirstOrDefault(f => f.Frame.Id == frame.Id) is { Locals: > 0 } read ? Values(read.Locals) : [];
 
-    /// <summary>What it is, when it was taken and how long the program was held for it, plainly: "Snapshot 3 of Program.cs:12,
-    /// taken at 14:02:11.532 on Main Thread. The program was held 1.3 ms."</summary>
-    public Words Said => Moment is { } recorded
-        ? DebuggingWords.RecordedMomentSaid(kind: recorded.Kind is DapMomentKinds.Call or DapMomentKinds.Return ? recorded.Kind : "other",
-            index: Numbers.Words(recorded.Index), what: recorded.Said.Said, time: Time, thread: ThreadWords)
+    /// <summary>How many moments the program had recorded, where it is a recorded moment and that was read.</summary>
+    public int? Recorded { get; init; }
+
+    /// <summary>When the program stopped, on the clock its moments were stamped by, where that was read.</summary>
+    public DateTimeOffset? StoppedAt { get; init; }
+
+    /// <summary>The thread the program stopped on, where it is a recorded moment.</summary>
+    public int? StopThread { get; init; }
+
+    /// <summary>What it is, plainly. A snapshot: when it was taken and how long the program was held for it ("Snapshot 3 of
+    /// Program.cs:12, taken at 14:02:11.532 on Main Thread. The program was held 1.3 ms."). A recorded moment: its number of
+    /// those recorded, what happened and how long before the stop, its thread only where the stop's is another ("Moment 54
+    /// of 54 · PriceAsync() returned 24.50 · 600 ms before the stop").</summary>
+    public Words Said => Moment is { } recorded ? MomentSaid(recorded)
         : DebuggingWords.SnapshotSaid(number: Numbers.Words(Number), point: Point, time: Time, thread: ThreadWords, paused: Durations.Words(Paused));
+
+    private Words MomentSaid(DapMoment recorded)
+    {
+        string kind = recorded.Kind == DapMomentKinds.Call ? recorded.Kind : "other";
+        Words said = Recorded is int all
+            ? DebuggingWords.MomentOf(kind: kind, index: Numbers.Words(recorded.Index), recorded: Numbers.Words(all), what: recorded.Said.Said)
+            : DebuggingWords.MomentNumbered(kind: kind, index: Numbers.Words(recorded.Index), what: recorded.Said.Said);
+        if (StoppedAt is { } stopped)
+        {
+            said = DebuggingWords.MomentBeforeStop(said, Durations.Words(stopped > recorded.At ? stopped - recorded.At : TimeSpan.Zero));
+        }
+        return StopThread is int stop && stop != recorded.ThreadId ? DebuggingWords.MomentOnThread(said, ThreadName) : said;
+    }
 
     private Words ThreadWords => string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : Taken.ThreadName;
 

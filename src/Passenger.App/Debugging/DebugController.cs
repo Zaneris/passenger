@@ -153,11 +153,11 @@ public sealed partial class DebugController : IDisposable
             }
         };
         EventHandler liveAgain = (_, _) => IdeErrors.Observe(BackToLiveAsync());
-        EventHandler timelineAsked = (_, _) =>
+        EventHandler<TimelineArguments> timelineAsked = (_, window) =>
         {
-            if (Session is { State: DebugState.Paused, Engine: DebugEngine.Managed } paused)
+            if (Session is { State: DebugState.Paused, Engine: DebugEngine.Managed, HasRecorded: true } paused)
             {
-                IdeErrors.Observe(TimelineAsync(paused));
+                IdeErrors.Observe(ReadWindowAsync(paused, window));
             }
         };
         EventHandler<DebugTab> tabClosed = (_, tab) => IdeErrors.Observe(CloseTabAsync(tab));
@@ -189,13 +189,13 @@ public sealed partial class DebugController : IDisposable
         view.SnapshotChosen += snapshotChosen;
         view.MomentChosen += momentChosen;
         view.LiveStopRequested += liveAgain;
-        view.TimelineRequested += timelineAsked;
+        view.TimelineWanted += timelineAsked;
         letGo = () =>
         {
             view.SnapshotChosen -= snapshotChosen;
             view.MomentChosen -= momentChosen;
             view.LiveStopRequested -= liveAgain;
-            view.TimelineRequested -= timelineAsked;
+            view.TimelineWanted -= timelineAsked;
             view.SessionChosen -= tabChosen;
             view.SessionClosed -= tabClosed;
             view.ActionRequested -= asked;
@@ -3038,6 +3038,8 @@ public sealed partial class DebugController : IDisposable
             case DebugState.Paused:
                 int stop = shown;
                 await ShowStop(session);
+                // A recording's stop says how many moments it holds, read beside the frames.
+                await WindowReadAsync(session);
                 if (stop != shown)
                 {
                     break;
@@ -3107,7 +3109,15 @@ public sealed partial class DebugController : IDisposable
             ? Clauses.Then(Said(tab.Session!, tab.Name, tab == chosen), notDebugged)
             : Said(tab.Session!, tab.Name, tab == chosen);
 
-    private Words Said(DebugSession session, string name, bool read) => session.State switch
+    /// <summary>A session's state in words, at a stop of a recording how many moments it holds.</summary>
+    private Words Said(DebugSession session, string name, bool read) =>
+        session.State == DebugState.Paused && read && RecordedAtStop(session) is int recorded and > 0
+            ? DebuggingWords.PausedRecorded(SaidStopped(session, name, read), recorded)
+            : SaidStopped(session, name, read);
+
+    /// <summary>A session's state in words, as <see cref="Said(DebugSession, string, bool)"/> says it but for what a
+    /// recording holds.</summary>
+    private Words SaidStopped(DebugSession session, string name, bool read) => session.State switch
     {
         DebugState.Starting when session.Records => DebuggingWords.DebuggingRecorded(name),
         DebugState.Starting => DebuggingWords.DebuggingName(name),
@@ -3343,6 +3353,7 @@ public sealed partial class DebugController : IDisposable
         if (thread == session.StoppedThread)
         {
             Stop = new DebugStop(thread, session.StopReason, stack, top, stopException?.Text) { Binding = bindingStop?.Problem };
+            view.ShowLivePlace(top is null ? null : top.Source?.Path is { } stoppedIn ? $"{Path.GetFileName(stoppedIn)}:{top.Line}" : top.Name);
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;
             StopRead?.Invoke(this, EventArgs.Empty);
         }
@@ -3466,9 +3477,17 @@ public sealed partial class DebugController : IDisposable
             {
                 values.TryAdd(row.Name, row.Value);
             }
-            ShowInlineValues(chosen, values, past: true);
+            ShowInlineValues(chosen, values, past: true, returned: chosen.Id == snapshot.Frames.FirstOrDefault()?.Id ? ReturnedOf(snapshot, rows) : null);
         }
     }
+
+    /// <summary>What a recorded return gave back, as a chip on its line says it ("returned 24.50"): its returned row, the first,
+    /// whose name its moment's words begin with; null for another moment, or a return whose value was not read.</summary>
+    private static Words? ReturnedOf(TakenSnapshot snapshot, IReadOnlyList<VariableNode> rows) =>
+        snapshot.Moment is { Kind: DapMomentKinds.Return } moment && rows.FirstOrDefault() is { Failure: null } first
+            && moment.Said.Format.StartsWith(first.Name + " ", StringComparison.Ordinal)
+            ? DebuggingWords.ReturnedChip(InlineValues.Cut(first.Value))
+            : null;
 
     /// <summary>The chosen frame's variables, under its watches and the last result evaluated; nothing more is asked once the
     /// program has gone on.</summary>
@@ -3618,8 +3637,9 @@ public sealed partial class DebugController : IDisposable
     private (DapStackFrame Frame, IReadOnlyDictionary<string, string> Values)? inlineShown;
 
     /// <summary>The chosen frame's values after the lines of its method, in its file and no other; a <paramref name="past"/>
-    /// stop's without how long the program ran to the live one.</summary>
-    private void ShowInlineValues(DapStackFrame current, IReadOnlyDictionary<string, string> values, bool past = false)
+    /// stop's without how long the program ran to the live one, a recorded return's value (<paramref name="returned"/>) on
+    /// a chip at its line.</summary>
+    private void ShowInlineValues(DapStackFrame current, IReadOnlyDictionary<string, string> values, bool past = false, Words? returned = null)
     {
         if (disposed)
         {
@@ -3645,6 +3665,8 @@ public sealed partial class DebugController : IDisposable
             // The code ahead a live stop won't run is faded, and the values its locals will take shown after their lines.
             document.Faded = past ? [] : FadedAhead(document, current);
             inline = past ? inline : [.. inline, .. ValuesAhead(document, current, line)];
+            // A recorded return's value on its line, before the values its arguments had.
+            inline = returned is { } value ? [new LineAnnotation(line, value, LineAnnotationLook.Chip), .. inline] : inline;
             // The live stop's exception or failed binding is never a past stop's, whose frames are numbered apart.
             document.LineAnnotations = !past && stopException is { } thrown && thrown.FrameId == current.Id
                 ? [new LineAnnotation(line, thrown.Text, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]

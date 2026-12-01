@@ -284,6 +284,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a long recording's timeline reads what it shows and a step back costs what a short one's does", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
     }
 
     /// <summary>Record Calls on, an async Main past a caught exception and Add(2, 3) to a breakpoint: Step Back Into shows Add's
@@ -304,25 +310,38 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 2, "the stop after Add's call");
+        // The stop says it holds a recording, whose Timeline stands over the frames in the Debugger tab, its live stop's row chosen.
+        DebugView view = window.DebugWindow;
+        Ui.WaitFor(() => window.Debugger.Summary?.English.EndsWith(" moments recorded", StringComparison.Ordinal) == true && view.ShowsTimeline
+            && view.MomentsList.SelectedItem is TimelineRow { Place: TimelinePlace.Live, Where: "Program.cs:2" },
+            () => $"the stop to say how many moments it recorded and the Timeline over the frames to choose its live stop, where it says {window.Debugger.Summary} "
+                + $"and the Timeline {(view.ShowsTimeline ? "shows" : "is hidden")} with {(view.MomentsList.SelectedItem as TimelineRow)?.Place} chosen");
+        Assert.Matches(@"^\d+ moments led to this stop \(\d+ recorded in all\)\.$", view.TimelineWords ?? string.Empty);
 
         Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Return && Value(window, "Add() returned") is not null, "Add's return shown as a past stop");
         Assert.True((Value(window, "Add() returned"), Value(window, "a"), Value(window, "b"), debug.Frames[0].Line) == ("5", "2", "3", 7),
             $"Add's return shows it returned {Value(window, "Add() returned")} with a {Value(window, "a")} and b {Value(window, "b")} at line {debug.Frames[0].Line}, "
             + "where it returned 5 from 2 and 3 at its end, line 7");
-        DebugView view = window.DebugWindow;
         // The row's name is the debugger's words, said in the person's language; its English is an agent's.
         VariableNode returnedRow = Row(window, "Add() returned")!;
         UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
         Assert.True(returnedRow.NameWords?.In(pseudo) is { } pseudoName && pseudoName != returnedRow.Name && pseudoName.Contains("Add()", StringComparison.Ordinal),
             $"Add's returned row reads {returnedRow.NameWords?.In(pseudo) ?? "no words of the debugger's"} in the pseudo-locale, where the debugger's words name it there");
-        // The moment's line is marked apart from the live stop's, which keeps its arrow.
+        // The moment's line is marked apart from the live stop's, which keeps its arrow, and says what it returned.
         CodeEditor shownIn = window.EditorArea.CodeEditor;
         Assert.True(shownIn.LineMarks.Contains(new LineMark(6, LineMarkKind.PastPoint)) && shownIn.LineMarks.Contains(new LineMark(1, LineMarkKind.ExecutionPoint)),
             $"The editor marks {string.Join(", ", shownIn.LineMarks.Select(m => $"{m.Kind} at {m.Line + 1}"))}, where Add's return is marked at line 7 beside the live stop's arrow at line 2");
-        // Its thread is named as the live stop names it, though no stop had named it yet as the moment was recorded.
-        Assert.Matches(@"^Recorded moment \d+: Add\(\) returned 5, at \d\d:\d\d:\d\d\.\d{3} on Shop\. Its arguments are as they were at its call\.$",
-            view.GetVisualDescendants().OfType<Banner>().Select(b => b.Said).Single(said => said?.StartsWith("Recorded", StringComparison.Ordinal) == true)!);
+        Assert.Contains(new LineAnnotation(6, DebuggingWords.ReturnedChip("5"), LineAnnotationLook.Chip), shownIn.LineAnnotations);
+        // Over the values, which moment of how many, what it was and when, on the past's ground; the status bar keeps the stop's.
+        Banner past = view.GetVisualDescendants().OfType<Banner>().Single(b => b.Said?.StartsWith("Moment ", StringComparison.Ordinal) == true);
+        Assert.Matches(@"^Moment \d+ of \d+ · Add\(\) returned 5 · [\d.]+ (ms|s) before the stop$", past.Said!);
+        Assert.True(past.Background is Avalonia.Media.ISolidColorBrush ground && Application.Current!.TryFindResource(TokenKeys.Banner_Past, window.ActualThemeVariant, out object? token)
+            && token is Avalonia.Media.ISolidColorBrush pastGround && ground.Color == pastGround.Color && Ui.Said(window) != past.Said
+            && (view.MomentsList.SelectedItem as TimelineRow)?.Moment?.Said.Format == "Add() returned 5",
+            $"The past banner stands on {past.Background}, the status bar says {Ui.Said(window)} and the Timeline chooses {(view.MomentsList.SelectedItem as TimelineRow)?.Moment?.Said.Format}, "
+            + "where the banner has the past's ground, the status bar not its words, and the Timeline Add's return");
+        // Its thread, the stop's (which the banner leaves unsaid), is named as the live stop names it, though no stop had yet.
         Assert.Contains(debug.Threads, t => t.Name == "Shop");
         Assert.Equal(Refusals.SnapshotValue.Shown, Row(window, "a")!.NoSetting);
         // Memory reads the program at its live stop: a recorded moment kept none of its bytes, as View Memory greyed says.
@@ -355,31 +374,38 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         PlainTextView read = ReadAsTextTests.Opened(window, window, "a recorded call's line");
         Assert.Contains("a: 2", read.Text, StringComparison.Ordinal);
         ReadAsTextTests.Escaped(window, window, () => editor.IsFocused, "the editor");
-        Ui.Click(view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => t.Name == "debugTimelineTab"));
-        Ui.WaitFor(() => debug.Moments.Count >= 2, "the timeline read");
         Assert.Equal(["Add(2, 3)", "Add() returned 5"], debug.Moments.TakeLast(2).Select(m => m.Said.Format));
-        Assert.Equal("Add(2, 3)", (view.MomentsList.SelectedItem as TimelineRow)?.Moment.Said.Format);
-        // Left closes a call over its moments, Right opens it; the filter keeps a fitting moment's call.
+        Assert.Equal("Add(2, 3)", (view.MomentsList.SelectedItem as TimelineRow)?.Moment?.Said.Format);
+        // A row chosen shows its moment beside the list; Left and Right close and open a call; Down walks on, keeping the keys.
         List<TimelineRow> Shown() => [.. view.MomentsList.Items.OfType<TimelineRow>()];
-        TimelineRow thrown = Shown().Single(r => r.Moment.Kind == DapMomentKinds.Thrown);
+        TimelineRow thrown = Shown().Single(r => r.Moment?.Kind == DapMomentKinds.Thrown);
         TimelineRow fail = Shown().Take(Shown().IndexOf(thrown)).Last(r => r.Depth < thrown.Depth);
-        Assert.True(fail.Moment.Kind == DapMomentKinds.Call && fail.Moment.Said.Format.StartsWith("Fail(", StringComparison.Ordinal),
-            $"The exception thrown is listed under {fail.Moment.Said.Format}, where it ran in Fail's call");
+        Assert.True(fail.Moment?.Kind == DapMomentKinds.Call && fail.Moment.Said.Format.StartsWith("Fail(", StringComparison.Ordinal),
+            $"The exception thrown is listed under {fail.Moment?.Said.Format}, where it ran in Fail's call");
         Ui.Click(Ui.Row(view.MomentsList, fail));
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Index == fail.Moment!.Index && debug.Frames.FirstOrDefault()?.Line == 8 && view.ShowsTimeline,
+            () => $"Fail's call chosen in the Timeline to show it beside the list, where it shows {window.Debugger.MomentShown?.Said.Format}");
         Ui.Press(window, "left");
         Assert.DoesNotContain(thrown, Shown());
         Ui.Press(window, "right");
         Assert.Contains(thrown, Shown());
+        Ui.Press(window, "down");
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Thrown && Row(window, DapRows.Exception) is not null && view.MomentsList.IsKeyboardFocusWithin,
+            () => $"Down to show the exception thrown with the keys still in the Timeline, where it shows {window.Debugger.MomentShown?.Said.Format}");
         view.MomentsFilter = "Add";
         Ui.Settle();
-        Assert.Equal(["Add(2, 3)", "Add() returned 5"], Shown().Where(r => r.Moment.Said.Format.Contains("Add", StringComparison.Ordinal)).Select(r => r.Moment.Said.Format));
-        Assert.DoesNotContain(Shown(), r => r.Moment.Kind is DapMomentKinds.Thrown or DapMomentKinds.Caught);
+        Assert.Equal(["Add(2, 3)", "Add() returned 5"], Shown().Where(r => r.Moment?.Said.Format.Contains("Add", StringComparison.Ordinal) == true).Select(r => r.Moment!.Said.Format));
+        Assert.DoesNotContain(Shown(), r => r.Moment?.Kind is DapMomentKinds.Thrown or DapMomentKinds.Caught);
         // The header counts the moments the filter shows of them all, and only while it has words.
-        Assert.EndsWith($" The filter shows {Shown().Count} of {debug.Moments.Count}.", view.TimelineWords, StringComparison.Ordinal);
+        Assert.EndsWith($" The filter shows {Shown().Count(r => r.Moment is not null)} of {debug.Moments.Count}.", view.TimelineWords, StringComparison.Ordinal);
         view.MomentsFilter = string.Empty;
         Ui.Settle();
         Assert.Contains(thrown, Shown());
         Assert.DoesNotContain("The filter shows", view.TimelineWords, StringComparison.Ordinal);
+        // Each moment's row says where it ran and how long before the stop.
+        Assert.Matches(@"^Program\.cs:8 · −[\d.]+ (ms|s)$", Ui.Row(view.MomentsList, thrown).GetVisualDescendants().OfType<TextBlock>().Last().Text ?? string.Empty);
+        Ui.Click(Ui.Row(view.MomentsList, Shown().Single(r => r.Moment?.Said.Format == "Add(2, 3)")));
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format == "Add(2, 3)", "Add's call chosen again in the Timeline");
 
         Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown?.Kind == DapMomentKinds.Caught, "the exception caught shown as a past stop");
@@ -400,6 +426,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(window.Perform(AppActions.StepForwardInto), $"Step Forward Into did not run: {Ui.Said(window)}");
         Ui.WaitFor(() => window.Debugger.MomentShown is null && debug.ShownSnapshot is null && debug.Frames.Count > 0 && debug.Frames[0].Line == 2, "the live stop shown again");
         Assert.Equal("5", Value(window, "sum"));
+        Assert.Equal(TimelinePlace.Live, (view.MomentsList.SelectedItem as TimelineRow)?.Place);
         // The Debug window's steps forward grey there, their tips saying why, and no line is marked as a past stop's.
         foreach (string step in new[] { AppActions.StepForwardOver, AppActions.StepForwardInto, AppActions.StepForwardOut })
         {
@@ -410,8 +437,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
         Assert.DoesNotContain(window.EditorArea.CodeEditor.LineMarks, m => m.Kind == LineMarkKind.PastPoint);
 
-        // The Timeline tab shown by its action follows the stops: read anew at the next one, and listing nothing once the program has ended.
+        // The Timeline shown by its action follows the stops: read anew at the next one, and listing nothing once the program has ended.
         Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
+        Assert.True(view.MomentsList.IsKeyboardFocusWithin, "Show Timeline left the keys outside the Timeline's list");
         Ui.WaitFor(() => debug.Moments.Count >= 4, "the live stop's timeline read");
         window.Debugger.Breakpoints.Toggle(Program, 5);
         Ui.Run(window, AppActions.Resume);
@@ -480,8 +508,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + "where the exception thrown after it is no word of its lines");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
-        // The stop brought the Debugger tab forward: the Timeline, hidden as the program ended, says so as it is shown again.
-        Assert.False(debug.IsTimelineShown, "The Timeline stayed in front through the stop, where a stop shows its frames");
+        // The Timeline stays over the frames once the program has ended, saying nothing is debugged.
         Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
         EmptyState noMoments = ((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
         Ui.WaitFor(() => debug.Moments.Count == 0 && noMoments.Text == Refusals.NothingDebugged.Shown,
@@ -495,6 +522,60 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, () => $"{action} to show {what}, where it {Ui.Said(window)}");
             Assert.True(window.Debugger.MomentShown!.Said.Format.StartsWith(said, StringComparison.Ordinal),
                 $"{action} showed {window.Debugger.MomentShown.Said.Format}, where it shows {what}, {said}");
+        }
+    }
+
+    /// <summary>A stop after thousands of recorded calls: its Timeline reads only its newest moments, an earlier row standing
+    /// for the rest, which choosing reads and walks into; and a step back there allocates on the window's thread what one
+    /// after two calls does, the rows kept and the choice moved.</summary>
+    private void A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does()
+    {
+        Write("Program.cs", "int total = 0;\nfor (int i = 0; i < 2; i++) { total += Tick(i); }\nConsole.WriteLine(total);\n"
+            + "for (int i = 0; i < 2500; i++) { total += Tick(i); }\nConsole.WriteLine(total);\nint Tick(int i) => i % 7;\n");
+        MainWindow window = Open();
+        window.Debugger.Breakpoints.Toggle(Program, 2);
+        window.Debugger.Breakpoints.Toggle(Program, 4);
+        Assert.True(window.Perform(AppActions.RecordCalls) && window.Debugger.RecordsCalls, $"Record Calls did not turn on: {Ui.Said(window)}");
+        StartDebugging(window);
+        DebugModel debug = window.BottomPanel.Debug;
+        DebugView view = window.DebugWindow;
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 3, "the stop after two calls");
+        long few = StepBackCost();
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 5 && debug.TimelineRead is { Total: > 5000 },
+            "the stop after thousands of calls, its timeline read");
+        TimelineResponse read = debug.TimelineRead!;
+        Assert.True(read.Moments.Count == DebugModel.MomentsRead && view.MomentsList.Items.OfType<TimelineRow>().First() is { Place: TimelinePlace.Earlier } earlier
+            && earlier.Count == read.Total - DebugModel.MomentsRead,
+            $"The Timeline read {read.Moments.Count} of {read.Total} moments and lists {view.MomentsList.ItemCount} rows, where it reads its newest {DebugModel.MomentsRead}, an earlier row for the rest");
+        long many = StepBackCost();
+        Assert.True(many < few + (256 << 10),
+            $"A step back among {read.Total} moments allocated {many >> 10} KB on the window's thread, where one among a few allocated {few >> 10} KB: the Timeline made its rows again");
+        // The earlier row, chosen, reads on and walks into the moment before those it had.
+        int first = read.Moments[0].Index;
+        Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First()));
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Index == first - 1 && debug.TimelineRead!.First == read.First - DebugModel.MomentsRead,
+            () => $"the earlier row to read on and show moment {first - 1}, where the Timeline begins at {debug.TimelineRead?.First} showing {window.Debugger.MomentShown?.Index}");
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        window.Close();
+
+        long StepBackCost()
+        {
+            Ui.WaitFor(() => view.MomentsList.SelectedItem is TimelineRow { Place: TimelinePlace.Live }, "the Timeline at its live stop");
+            Ui.Settle();
+            long least = long.MaxValue;
+            for (int i = 0; i < 3; i++)
+            {
+                DapMoment? before = window.Debugger.MomentShown;
+                long allocated = GC.GetAllocatedBytesForCurrentThread();
+                Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
+                Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index
+                    && (view.MomentsList.SelectedItem as TimelineRow)?.Moment?.Index == now.Index, "the moment before chosen in the Timeline");
+                Ui.Settle();
+                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - allocated);
+            }
+            return least;
         }
     }
 

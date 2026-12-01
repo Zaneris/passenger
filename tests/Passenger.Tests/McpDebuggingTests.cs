@@ -204,7 +204,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4, ["condition"] = "i == 2" });
         JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["record"] = true });
         Assert.Equal(("Program.cs:4:5", "2"), (stop.GetProperty("location").GetString(), Local(stop, "i")));
-        Assert.True(Recording(stop)?.StartsWith("Recording: ", StringComparison.Ordinal) == true && Recording(stop)!.Contains(" moments of the run this stop is in", StringComparison.Ordinal),
+        Assert.True(Recording(stop)?.StartsWith("Recording: ", StringComparison.Ordinal) == true && Recording(stop)!.Contains(" moments led to this stop (", StringComparison.Ordinal),
             $"debug_start with record true answered {stop}, where its stop says the program records and how many moments it holds");
 
         JsonElement back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "back" });

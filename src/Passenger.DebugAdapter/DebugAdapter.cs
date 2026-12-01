@@ -19,6 +19,9 @@ public sealed class DebugAdapter
     private readonly Action<string>? log;
     private bool linesStartAt1 = true;
     private int? stoppedThread;
+
+    /// <summary>When the program last stopped, on the clock a recording stamps its moments by.</summary>
+    private DateTimeOffset? stoppedAt;
     private bool columnsStartAt1 = true;
     private int shutdownRequested;
 
@@ -179,7 +182,8 @@ public sealed class DebugAdapter
         connection.Handle<TimelineArguments, TimelineResponse>(DapCommands.Timeline, async arguments =>
         {
             RecordedTimeline timeline = await Read(() => debugger.Timeline(arguments.ThreadId));
-            return new TimelineResponse(timeline.Recording, [.. timeline.Moments.Select(m => new DapMoment(m.Index, m.Kind switch
+            (int first, int count) = arguments.WindowOf(timeline.Moments.Count, at => timeline.Moments[at].Index);
+            return new TimelineResponse(timeline.Recording, [.. timeline.Moments.Skip(first).Take(count).Select(m => new DapMoment(m.Index, m.Kind switch
                 {
                     MomentKind.Call => DapMomentKinds.Call,
                     MomentKind.Return => DapMomentKinds.Return,
@@ -188,7 +192,7 @@ public sealed class DebugAdapter
                     _ => DapMomentKinds.Passed,
                 },
                 m.ThreadId, m.At, ToProtocol(m.Place), m.Depth, m.Said))], timeline.Dropped, timeline.Recorded, timeline.Held.TotalMilliseconds, timeline.MostMoments, timeline.MostBytes,
-                timeline.StopDepth);
+                timeline.StopDepth) { First = first, Total = timeline.Moments.Count, StoppedAt = stoppedAt };
         });
         connection.Handle<AheadArguments, AheadResponse>(DapCommands.Ahead, async arguments =>
             await Read(() => debugger.Ahead(arguments.FrameId)) is { } read
@@ -334,6 +338,7 @@ public sealed class DebugAdapter
         debugger.OnStopped += stop =>
         {
             stoppedThread = stop.ThreadId;
+            stoppedAt = DateTimeOffset.UtcNow;
             connection.SendEvent(DapEvents.Stopped, new StoppedEvent
             {
                 Reason = StopReason(stop.Reason),

@@ -753,7 +753,7 @@
       <trans-unit id="TimelineTab">
         <source>Timeline</source>
         <target state="translated" state-qualifier="leveraged-mt">Linha do Tempo</target>
-        <note>The Debug window's tab of the calls recorded.</note>
+        <note>The Debug window's pane of the calls recorded, over the frames, as a screen reader names its list.</note>
       </trans-unit>
       <trans-unit id="ReadAgain">
         <source>Read Again</source>
@@ -780,25 +780,62 @@
         <target state="translated" state-qualifier="leveraged-mt">{time} · {program} · {thread} · retido por {paused}</target>
         <note>A snapshot's row in the Debug window, after its point: when it was taken, the program, the thread, and how long the program was held.</note>
       </trans-unit>
-      <trans-unit id="MomentsKept">
-        <source>{moments, plural, one {# moment} other {# moments}} of the run this stop is in, of {recorded, number} recorded</source>
-        <target state="translated" state-qualifier="leveraged-mt">{moments, plural, one {# momento} many {# de momentos} other {# momentos}} da execução em que está esta parada, de {recorded, number} gravados</target>
-        <note>What a timeline of recorded calls keeps, a clause.</note>
+      <trans-unit id="MomentsLed">
+        <source>{moments, plural, one {# moment led} other {# moments led}} to this stop ({recorded, number} recorded in all)</source>
+        <target state="new">{moments, plural, one {# moment led} other {# moments led}} to this stop ({recorded, number} recorded in all)</target>
+        <note>What the Debug window's Timeline says over its moments: how many recorded moments of the stopped thread's run led to its stop, of how many the program recorded, a clause.</note>
       </trans-unit>
       <trans-unit id="MomentsLetGo">
         <source>{kept}; the oldest {dropped, number} were let go, as a recording keeps {most, number} moments and {size} of values</source>
         <target state="translated" state-qualifier="leveraged-mt">{kept}; os {dropped, number} mais antigos foram descartados, pois uma gravação guarda {most, number} momentos e {size} de valores</target>
         <note>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps.</note>
       </trans-unit>
-      <trans-unit id="Timeline">
-        <source>{state, select, on {Recording} other {Not recording now}}: {what}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{state, select, on {Gravando} other {Sem gravação agora}}: {what}.</target>
-        <note>What the Debug window's Timeline tab says over its moments: whether calls are recorded now, then what it keeps.</note>
+      <trans-unit id="TimelineSaid">
+        <source>{what}.</source>
+        <target state="new">{what}.</target>
+        <note>What the Debug window's Timeline says over its moments, a sentence: {what} how many led to the stop (MomentsLed), and what it let go.</note>
       </trans-unit>
-      <trans-unit id="TimelineHeld">
-        <source>{state, select, on {Recording} other {Not recording now}}: {what}. Each held the program {held} on average.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{state, select, on {Gravando} other {Sem gravação agora}}: {what}. Cada um reteve o programa por {held} em média.</target>
-        <note>What the Timeline tab says over its moments: whether calls are recorded now, what it keeps, and how long each held the program.</note>
+      <trans-unit id="TimelineCost">
+        <source>Each held the program {held} on average.</source>
+        <target state="new">Each held the program {held} on average.</target>
+        <note>What recording the Timeline's moments cost the program, {held} how long each held it (1.2 ms), in its tip.</note>
+      </trans-unit>
+      <trans-unit id="TimelineTip">
+        <source>{said}
+{cost}</source>
+        <target state="new">{said}
+{cost}</target>
+        <note>The tip of the words over the Debug window's Timeline: what they say ({said}), then what recording cost ({cost}, TimelineCost) on a line of its own.</note>
+      </trans-unit>
+      <trans-unit id="EarlierMoments">
+        <source>{count, plural, one {# earlier moment} other {# earlier moments}}</source>
+        <target state="new">{count, plural, one {# earlier moment} other {# earlier moments}}</target>
+        <note>A row at the top of the Debug window's Timeline standing for the moments recorded before those it lists, which choosing it lists.</note>
+      </trans-unit>
+      <trans-unit id="LaterMoments">
+        <source>{count, plural, one {# later moment} other {# later moments}}</source>
+        <target state="new">{count, plural, one {# later moment} other {# later moments}}</target>
+        <note>A row of the Debug window's Timeline standing for the moments recorded after those it lists, which choosing it lists.</note>
+      </trans-unit>
+      <trans-unit id="LiveStopRow">
+        <source>Live stop</source>
+        <target state="new">Live stop</target>
+        <note>The last row of the Debug window's Timeline: where the program is stopped now, after every moment recorded; choosing it shows its values again.</note>
+      </trans-unit>
+      <trans-unit id="MomentWhere">
+        <source>{place} · {before}</source>
+        <target state="new">{place} · {before}</target>
+        <note>A recorded moment's row in the Debug window's Timeline, after what happened: where ({place}: Shop.cs:53) and how long before the stop ({before}: BeforeTheStop).</note>
+      </trans-unit>
+      <trans-unit id="BeforeTheStop">
+        <source>−{time}</source>
+        <target state="new">−{time}</target>
+        <note>How long before the program's stop a moment was recorded, in a Timeline row: {time} the while (600 ms), with a minus sign before it.</note>
+      </trans-unit>
+      <trans-unit id="RecordCallsCost">
+        <source>Holds the program about a millisecond for each call it records: turn it on just before the part to step back through</source>
+        <target state="new">Holds the program about a millisecond for each call it records: turn it on just before the part to step back through</target>
+        <note>Under Record Calls' name in its tip on the Debug window's toolbar: what recording costs a program (step back debugging).</note>
       </trans-unit>
       <trans-unit id="TimelineFiltered">
         <source>{said} The filter shows {shown, number, integer} of {all, number, integer}.</source>

@@ -610,7 +610,7 @@
   </data>
   <data name="TimelineTab" xml:space="preserve">
     <value>Timeline</value>
-    <comment>The Debug window's tab of the calls recorded.</comment>
+    <comment>The Debug window's pane of the calls recorded, over the frames, as a screen reader names its list.</comment>
   </data>
   <data name="ReadAgain" xml:space="preserve">
     <value>Read Again</value>
@@ -632,21 +632,50 @@
     <value>{time} · {program} · {thread} · held {paused}</value>
     <comment>A snapshot's row in the Debug window, after its point: when it was taken, the program, the thread, and how long the program was held.</comment>
   </data>
-  <data name="MomentsKept" xml:space="preserve">
-    <value>{moments, plural, one {# moment} other {# moments}} of the run this stop is in, of {recorded, number} recorded</value>
-    <comment>What a timeline of recorded calls keeps, a clause.</comment>
+  <data name="MomentsLed" xml:space="preserve">
+    <value>{moments, plural, one {# moment led} other {# moments led}} to this stop ({recorded, number} recorded in all)</value>
+    <comment>What the Debug window's Timeline says over its moments: how many recorded moments of the stopped thread's run led to its stop, of how many the program recorded, a clause.</comment>
   </data>
   <data name="MomentsLetGo" xml:space="preserve">
     <value>{kept}; the oldest {dropped, number} were let go, as a recording keeps {most, number} moments and {size} of values</value>
     <comment>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps.</comment>
   </data>
-  <data name="Timeline" xml:space="preserve">
-    <value>{state, select, on {Recording} other {Not recording now}}: {what}.</value>
-    <comment>What the Debug window's Timeline tab says over its moments: whether calls are recorded now, then what it keeps.</comment>
+  <data name="TimelineSaid" xml:space="preserve">
+    <value>{what}.</value>
+    <comment>What the Debug window's Timeline says over its moments, a sentence: {what} how many led to the stop (MomentsLed), and what it let go.</comment>
   </data>
-  <data name="TimelineHeld" xml:space="preserve">
-    <value>{state, select, on {Recording} other {Not recording now}}: {what}. Each held the program {held} on average.</value>
-    <comment>What the Timeline tab says over its moments: whether calls are recorded now, what it keeps, and how long each held the program.</comment>
+  <data name="TimelineCost" xml:space="preserve">
+    <value>Each held the program {held} on average.</value>
+    <comment>What recording the Timeline's moments cost the program, {held} how long each held it (1.2 ms), in its tip.</comment>
+  </data>
+  <data name="TimelineTip" xml:space="preserve">
+    <value>{said}
+{cost}</value>
+    <comment>The tip of the words over the Debug window's Timeline: what they say ({said}), then what recording cost ({cost}, TimelineCost) on a line of its own.</comment>
+  </data>
+  <data name="EarlierMoments" xml:space="preserve">
+    <value>{count, plural, one {# earlier moment} other {# earlier moments}}</value>
+    <comment>A row at the top of the Debug window's Timeline standing for the moments recorded before those it lists, which choosing it lists.</comment>
+  </data>
+  <data name="LaterMoments" xml:space="preserve">
+    <value>{count, plural, one {# later moment} other {# later moments}}</value>
+    <comment>A row of the Debug window's Timeline standing for the moments recorded after those it lists, which choosing it lists.</comment>
+  </data>
+  <data name="LiveStopRow" xml:space="preserve">
+    <value>Live stop</value>
+    <comment>The last row of the Debug window's Timeline: where the program is stopped now, after every moment recorded; choosing it shows its values again.</comment>
+  </data>
+  <data name="MomentWhere" xml:space="preserve">
+    <value>{place} · {before}</value>
+    <comment>A recorded moment's row in the Debug window's Timeline, after what happened: where ({place}: Shop.cs:53) and how long before the stop ({before}: BeforeTheStop).</comment>
+  </data>
+  <data name="BeforeTheStop" xml:space="preserve">
+    <value>−{time}</value>
+    <comment>How long before the program's stop a moment was recorded, in a Timeline row: {time} the while (600 ms), with a minus sign before it.</comment>
+  </data>
+  <data name="RecordCallsCost" xml:space="preserve">
+    <value>Holds the program about a millisecond for each call it records: turn it on just before the part to step back through</value>
+    <comment>Under Record Calls' name in its tip on the Debug window's toolbar: what recording costs a program (step back debugging).</comment>
   </data>
   <data name="TimelineFiltered" xml:space="preserve">
     <value>{said} The filter shows {shown, number, integer} of {all, number, integer}.</value>

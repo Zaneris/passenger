@@ -37,6 +37,13 @@
         <target state="translated" state-qualifier="leveraged-mt">{name}: {why}</target>
         <note>A greyed button's tip: what it does, then why it cannot do it now (Delete: main is checked out).</note>
       </trans-unit>
+      <trans-unit id="Explained">
+        <source>{name}
+{about}</source>
+        <target state="new">{name}
+{about}</target>
+        <note>A button's tip: what it does with its keys ({name}: Record Calls (⌃⇧⌘R)), then on a line of its own what to know of it before it is pressed (what it costs).</note>
+      </trans-unit>
       <trans-unit id="KeysToFilter">
         <source>{keys} to filter</source>
         <target state="translated" state-qualifier="leveraged-mt">{keys} per filtrare</target>

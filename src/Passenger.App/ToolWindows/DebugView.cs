@@ -13,15 +13,37 @@ using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A recorded moment's row in the Timeline tab: under the call it ran in, a call's own moments under it, open
-/// until closed.</summary>
-public sealed class TimelineRow(DapMoment moment, int depth) : Observable, ITreeRow
+/// <summary>What a Timeline row stands for: a recorded moment; how many came before or after those read, which choosing
+/// it reads; or the live stop, after them all.</summary>
+public enum TimelinePlace
+{
+    Moment,
+    Earlier,
+    Later,
+    Live,
+}
+
+/// <summary>A row of the Timeline pane: a recorded moment, under the call it ran in, a call's own moments under it, open
+/// until closed; round those read, how many moments came before or after them (<see cref="Count"/>); and last the live stop.</summary>
+public sealed class TimelineRow(DapMoment? moment, int depth, TimelinePlace place = TimelinePlace.Moment, int count = 0) : Observable, ITreeRow
 {
     private bool expanded = true;
 
-    public DapMoment Moment { get; } = moment;
+    /// <summary>The moment it is, null for the rows round them.</summary>
+    public DapMoment? Moment { get; } = moment;
 
     public int Depth { get; } = depth;
+
+    public TimelinePlace Place { get; } = place;
+
+    /// <summary>How many moments an earlier or later row stands for.</summary>
+    public int Count { get; } = count;
+
+    /// <summary>The call's row it is under, null at the top.</summary>
+    internal TimelineRow? Holder { get; set; }
+
+    /// <summary>Where the live stop's row says the program stopped ("Program.cs:13").</summary>
+    public string? Where { get; init; }
 
     /// <summary>The moments recorded in its call, in order.</summary>
     internal List<TimelineRow> Below { get; } = [];
@@ -69,14 +91,34 @@ public sealed class DebugView : DockPanel, IOwnKeys
     private readonly TreeRows<TimelineRow> momentRows = [];
     private readonly TextBox momentsFilter = SearchBox.Finding(ToolWindowWords.FilterMoments);
     private List<TimelineRow> momentsTop = [];
-    private IReadOnlyList<DapMoment>? momentsRead;
-    private DapMoment? momentChosen;
 
-    /// <summary>Whether the timeline or the tools changed while its tab was hidden, to be shown again as the tab is.</summary>
-    private bool timelineBehind = true;
+    /// <summary>Each moment's row by its number, those read.</summary>
+    private readonly Dictionary<int, TimelineRow> momentsByNumber = [];
+
+    /// <summary>The read the rows were made of.</summary>
+    private TimelineResponse? momentsRead;
+
+    /// <summary>The live stop's row, the last, while moments are read.</summary>
+    private TimelineRow? liveRow;
+
+    /// <summary>The moment shown as the rows last chose it, the live stop's number (0) for none.</summary>
+    private int momentChosen = -1;
+
+    /// <summary>Whether the view is choosing a row itself, as the moment shown changes, so no moment is asked for.</summary>
+    private bool choosingMoment;
+
+    /// <summary>The place among the run's moments (from the oldest, 0) to choose once the read an edge's row asked for lands.</summary>
+    private int? choiceAfterRead;
+
+    /// <summary>The moment whose neighbours were last asked for, so a step past those read asks once.</summary>
+    private int askedAround;
+
+    /// <summary>How many moments the filter leaves of those read.</summary>
+    private int momentsFitting;
     private readonly EmptyState noMoments;
     private readonly TextBlock timelineSaid;
     private readonly DockPanel timelinePane;
+    private readonly PaneSplit framesColumn;
     private readonly ToggleButton record;
     private readonly ToggleButton justMyCode;
     private bool showingFrames;
@@ -181,21 +223,64 @@ public sealed class DebugView : DockPanel, IOwnKeys
         Banner past = Banner.Wrapping();
         past.Link(BackToSnapshots, model.ShowSnapshots);
         past.Say(PastSaid());
-        // Over the values of a recorded moment shown as a past stop: which it is, the live stop a link away.
-        Banner recalled = Banner.Wrapping();
+        // Over the values of a recorded moment shown as a past stop: which it is, the live stop a link away, heard as it changes.
+        Banner recalled = Banner.Past();
         recalled.Link(BackToLive, model.BackToLive);
         recalled.Say(RecalledSaid());
         model.MovedChanged += (_, _) =>
         {
             moved.Say(model.Moved);
             past.Say(PastSaid());
+            string? before = recalled.Said;
             recalled.Say(RecalledSaid());
+            if (recalled.Said is { } now && now != before)
+            {
+                Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(now, Urgency.Polite, recalled);
+            }
             ShowTools();
         };
         DockPanel variablesPane = new() { Children = { evaluate, moved, past, recalled, variables } };
 
+        // Enter or a double click shows a moment as a past stop, as choosing it does.
+        moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
+        ListKeys.Below(momentsFilter, moments);
+        ShownWords.Set(moments, Avalonia.Automation.AutomationProperties.NameProperty, ToolWindowWords.TimelineTab);
+        ReusedRows.Use(moments, MomentRow);
+        TreeKeys.Attach<TimelineRow>(moments, ToggleMoment, row =>
+        {
+            Take(row);
+            return true;
+        });
+        moments.SelectionChanged += (_, _) =>
+        {
+            if (!choosingMoment && moments.SelectedItem is TimelineRow row)
+            {
+                Take(row);
+            }
+        };
+        ListMenus.Attach(moments, () => moments.SelectedItem is not TimelineRow { Moment: not null } chosen ? [] : [ListMenus.Open(ShowAsStop, () => Take(chosen))]);
+        noMoments = new EmptyState();
+        noMoments.ActionRequested += (_, action) => model.Request(action);
+        TypedText.Hear(momentsFilter, ShowTimeline);
+        momentsFilter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
+        Border filterBar = ToolBars.Top(momentsFilter);
+        // One line, its whole words and what recording cost in its tip.
+        timelineSaid = new TextBlock { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+        timelineSaid.Classes.Add(StyleClasses.Caption);
+        timelineSaid.Classes.Add(StyleClasses.Muted);
+        timelinePane = new DockPanel { Children = { filterBar, timelineSaid, new Panel { Children = { moments, noMoments } } } };
+        model.TimelineChanged += (_, _) =>
+        {
+            FollowTimeline();
+            ShowStepsInTime();
+        };
+        model.TimelineFocused += (_, _) => ListKeys.Hold(moments, chooseFirst: false, NavigationMethod.Tab);
+
+        // While a program records, its Timeline over the frames: beside them neither has room, across the tab it takes the values'.
+        framesColumn = new PaneSplit(timelinePane, framesPane, "*,1,*", "3*,1,2*");
+        framesColumn.SetPresentation(stack: true, onlySecond: !model.HasTimeline);
         // The frames a third of the window and the variables the rest, so a narrow window narrows both.
-        PaneSplit split = new(framesPane, variablesPane, "*,1,2*");
+        PaneSplit split = new(framesColumn, variablesPane, "*,1,2*");
         placeholder = new EmptyState(ToolWindowWords.NotDebugging);
         placeholder.Offer(AppActions.Debug, ActionTitles.Debug);
         placeholder.ActionRequested += (_, action) => model.Request(action);
@@ -232,38 +317,13 @@ public sealed class DebugView : DockPanel, IOwnKeys
         snapshotsPane = new Panel { IsVisible = false, Children = { snapshots, noSnapshots } };
         model.Snapshots.CollectionChanged += (_, _) => noSnapshots.IsVisible = model.Snapshots.Count == 0;
 
-        // Enter or a double click shows a moment as a past stop.
-        moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
-        ListKeys.Below(momentsFilter, moments);
-        Avalonia.Automation.AutomationProperties.SetName(moments, TimelineTab);
-        ReusedRows.Use(moments, MomentRow);
-        TreeKeys.Attach<TimelineRow>(moments, ToggleMoment, row =>
-        {
-            model.Choose(row.Moment);
-            return true;
-        });
-        ListMenus.Attach(moments, () => moments.SelectedItem is not TimelineRow chosen ? [] : [ListMenus.Open(ShowAsStop, () => model.Choose(chosen.Moment))]);
-        noMoments = new EmptyState();
-        noMoments.ActionRequested += (_, action) => model.Request(action);
-        TypedText.Hear(momentsFilter, ShowTimeline);
-        momentsFilter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
-        Border filterBar = ToolBars.Top(momentsFilter);
-        timelineSaid = new WrappingWords { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small) };
-        timelineSaid.Classes.Add(StyleClasses.Muted);
-        timelinePane = new DockPanel { IsVisible = false, Children = { filterBar, timelineSaid, new Panel { Children = { moments, noMoments } } } };
-        model.TimelineChanged += (_, _) =>
-        {
-            FollowTimeline();
-            ShowStepsInTime();
-        };
-        model.ToolsChanged += (_, _) => FollowTimeline();
+        model.ToolsChanged += (_, _) => ShowWhyNoMoments();
 
         tabs.Add(DebuggerTab, ToolWindowWords.DebuggerTab);
         tabs.Add(ConsoleTab, ToolWindowWords.ConsoleTab);
         tabs.Add(MemoryTab, ToolWindowWords.MemoryTab, name: "debugMemoryTab");
         tabs.Add(RunWindows.TelemetryTab, RunWindows.TitleOf(RunWindows.TelemetryTab), name: "debugTelemetryTab").IsVisible = false;
         tabs.Add(SnapshotsTab, ToolWindowWords.SnapshotsTab, name: "debugSnapshotsTab");
-        tabs.Add(TimelineTab, ToolWindowWords.TimelineTab, name: "debugTimelineTab");
         tabs.Choice = DebuggerTab;
         tabs.Chosen += (_, tab) =>
         {
@@ -274,10 +334,6 @@ public sealed class DebugView : DockPanel, IOwnKeys
             else if (tab == SnapshotsTab)
             {
                 model.ShowSnapshots();
-            }
-            else if (tab == TimelineTab)
-            {
-                model.ShowTimelineTab();
             }
             else if (tab == MemoryTab)
             {
@@ -290,7 +346,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         };
         // Pressed while the programs debugged record their calls.
         record = ToolButtons.Toggle(IconKeys.RecordCalls, ActionTitles.RecordCalls);
-        ActionTips.Set(record, AppActions.RecordCalls, ActionTitles.RecordCalls);
+        // What recording keeps and costs, before it is paid.
+        ActionTips.Set(record, AppActions.RecordCalls, ActionTitles.RecordCalls, ToolWindowWords.RecordCallsCost);
         record.Click += (_, _) =>
         {
             model.Request(AppActions.RecordCalls);
@@ -359,7 +416,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
 
         Children.Add(leftBar);
         Children.Add(topBar);
-        Children.Add(new Panel { Children = { debugger, consolePane, Memory, telemetry, snapshotsPane, timelinePane } });
+        Children.Add(new Panel { Children = { debugger, consolePane, Memory, telemetry, snapshotsPane } });
         model.ToolsChanged += (_, _) => ShowTools();
         model.FramesShown += (_, _) => ShowChosen();
         model.TabShown += (_, _) => ShowTab();
@@ -384,21 +441,21 @@ public sealed class DebugView : DockPanel, IOwnKeys
     /// <summary>The link over a recorded moment's values back to the live stop.</summary>
     public static Words BackToLive => ToolWindowWords.LiveStop;
 
-    /// <summary>The tab of the chosen program's recorded moments.</summary>
-    public const string TimelineTab = "Timeline";
-
-    /// <summary>The Timeline tab's list, oldest first.</summary>
+    /// <summary>The Timeline pane's list, oldest first, the live stop last.</summary>
     public TreeList MomentsList => moments;
 
-    /// <summary>The Timeline tab's filter's words.</summary>
+    /// <summary>The Timeline pane's filter's words.</summary>
     public string MomentsFilter
     {
         get => momentsFilter.Text ?? string.Empty;
         set => momentsFilter.Text = value;
     }
 
-    /// <summary>What the Timeline tab says over its moments.</summary>
-    public string? TimelineWords => timelineSaid.Text;
+    /// <summary>What the Timeline pane says over its moments.</summary>
+    public string? TimelineWords => timelineSaid.IsVisible ? timelineSaid.Text : null;
+
+    /// <summary>Whether the Debugger tab shows its Timeline pane.</summary>
+    public bool ShowsTimeline => timelinePane.IsEffectivelyVisible;
 
     /// <summary>A snapshot's menu item that shows it as a past stop, as Enter does.</summary>
     public static Words ShowAsStop => ToolWindowWords.ShowFramesAndValues;
@@ -420,108 +477,266 @@ public sealed class DebugView : DockPanel, IOwnKeys
     /// <summary>What Variables says over a recorded moment's values shown as a past stop, null while it shows none.</summary>
     private Words? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said) : shown.Said : null;
 
-    /// <summary>A recorded moment's row: a call's chevron, what happened, indented by the recorded calls it ran in, then where
-    /// and when, muted.</summary>
+    /// <summary>A Timeline row: a call's chevron, its kind's mark (a call, a return, an exception thrown or caught in the
+    /// error's colour, a breakpoint passed), what happened, indented by the recorded calls it ran in, then where and how long
+    /// before the stop, muted; the rows round them say how many moments they stand for, the live stop where it stands.</summary>
     private Control MomentRow()
     {
         RowExpander chevron = RowExpander.Of<TimelineRow>(ToggleMoment);
+        RowIcon mark = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
         TextBlock said = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock where = After();
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, said, where } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, mark, said, where } };
         return row.Showing<TimelineRow>(shown =>
         {
-            DapMoment moment = shown.Moment;
             row.Margin = new Thickness(shown.Depth * Gaps.Indent, 0, 0, 0);
             chevron.Expands = shown.Expands;
             chevron.IsOpen = shown.IsExpanded;
-            ShownWords.Set(said, TextBlock.TextProperty, moment.Said.Said);
-            string place = moment.Place.Source?.Path is { } path ? $"{System.IO.Path.GetFileName(path)}:{moment.Place.Line}" : moment.Place.Name;
-            where.Text = $"{place} · {moment.At.ToLocalTime().ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)}";
+            (mark.DataKey, mark.ForegroundKey) = MarkOf(shown);
+            mark.IsVisible = mark.DataKey is not null;
+            said.Classes.Set(StyleClasses.Muted, shown.Place is TimelinePlace.Earlier or TimelinePlace.Later);
+            ShownWords.Set(said, TextBlock.TextProperty, shown.Place switch
+            {
+                TimelinePlace.Earlier => ToolWindowWords.EarlierMoments(shown.Count),
+                TimelinePlace.Later => ToolWindowWords.LaterMoments(shown.Count),
+                TimelinePlace.Live => ToolWindowWords.LiveStopRow,
+                _ => shown.Moment!.Said.Said,
+            });
+            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(PlaceOf(moment.Place), BeforeStop(moment))
+                : shown.Where is { } live ? Words.Verbatim(live) : null);
         });
     }
 
-    /// <summary>The timeline shown again where its tab shows; while it is hidden, only once the tab is (<see cref="ShowTab"/>),
-    /// as each stop and each change of the tools would read every moment again.</summary>
+    /// <summary>A row's mark, its icon and colour by the theme's keys: none for the rows round the moments.</summary>
+    private static (string? Icon, string? Colour) MarkOf(TimelineRow row) => row.Place switch
+    {
+        TimelinePlace.Live => (IconKeys.Pause, null),
+        TimelinePlace.Moment => row.Moment!.Kind switch
+        {
+            DapMomentKinds.Call => (IconKeys.StepInto, null),
+            DapMomentKinds.Return => (IconKeys.StepOut, null),
+            DapMomentKinds.Thrown => (IconKeys.Error, TokenKeys.Error),
+            DapMomentKinds.Caught => (IconKeys.Problems, TokenKeys.Error),
+            _ => (IconKeys.Breakpoints, null),
+        },
+        _ => (null, null),
+    };
+
+    /// <summary>A frame's place as a row names it: its file and line, else its method.</summary>
+    private static string PlaceOf(DapStackFrame place) => place.Source?.Path is { } path ? $"{System.IO.Path.GetFileName(path)}:{place.Line}" : place.Name;
+
+    /// <summary>How long before the stop a moment was recorded, as its row says it ("−600 ms").</summary>
+    private Words BeforeStop(DapMoment moment) =>
+        model.TimelineRead?.StoppedAt is { } stopped ? ToolWindowWords.BeforeTheStop(Core.Durations.Words(stopped > moment.At ? stopped - moment.At : TimeSpan.Zero)) : Words.Verbatim(string.Empty);
+
+    /// <summary>The rows follow what is read and the moment shown: made again only for a new read, the moment shown chosen in
+    /// them, those round it asked for where a step went past those read.</summary>
     private void FollowTimeline()
     {
-        timelineBehind = true;
-        if (model.IsTimelineShown)
+        if (!ReferenceEquals(momentsRead, model.TimelineRead))
         {
             ShowTimeline();
+            return;
         }
+        ShowLivePlace();
+        ChooseShown();
     }
 
-    /// <summary>The timeline as last read, as the filter leaves it, saying over it how many the filter shows of them all,
-    /// the moment shown chosen in it.</summary>
+    /// <summary>The timeline as last read, as the filter leaves it (all of it read for the filter first), saying over it how
+    /// many led to the stop and how many the filter shows, the moment shown chosen in it.</summary>
     private void ShowTimeline()
     {
-        timelineBehind = false;
-        bool read = !ReferenceEquals(momentsRead, model.Moments);
-        if (read)
-        {
-            momentsRead = model.Moments;
-            momentsTop = Rows(model.Moments);
-        }
         string[] words = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        TimelineResponse? read = model.TimelineRead;
+        if (words.Length > 0 && read is not null && (read.First > 0 || read.Moments.Count < read.Total))
+        {
+            // The filter weighs every moment the run keeps.
+            model.Want(new TimelineArguments());
+        }
+        if (!ReferenceEquals(momentsRead, read))
+        {
+            momentsRead = read;
+            momentsTop = Rows(read);
+            momentChosen = -1;
+        }
         int fitting = 0;
         // Those under a row are weighed before it, so it fits where one of them does.
         foreach (TimelineRow row in Trees.DepthFirst(momentsTop, held => held.Below).Reverse())
         {
-            row.Fits = row.Below.Any(below => below.Fits) || words.All(word => Fits(row.Moment, word));
-            fitting += row.Fits ? 1 : 0;
+            row.Fits = row.Place switch
+            {
+                TimelinePlace.Moment => row.Below.Any(below => below.Fits) || words.All(word => Fits(row.Moment!, word)),
+                TimelinePlace.Live => true,
+                _ => words.Length == 0,
+            };
+            fitting += row.Fits && row.Moment is not null ? 1 : 0;
         }
         momentRows.Show([.. TreeRows<TimelineRow>.Shown(momentsTop.Where(row => row.Fits), row => row.Below.Where(below => below.Fits))]);
         moments.Retell();
-        Words? said = model.TimelineSaid is { } all && words.Length > 0 ? ToolWindowWords.TimelineFiltered(all, fitting, model.Moments.Count) : model.TimelineSaid;
+        Words? said = model.TimelineSaid is { } all && words.Length > 0 ? ToolWindowWords.TimelineFiltered(all, fitting, read?.Total ?? 0) : model.TimelineSaid;
         ShownWords.Set(timelineSaid, TextBlock.TextProperty, said);
+        ShownWords.Set(timelineSaid, ToolTip.TipProperty, said is not null && read is not null && DebugModel.Held(read) is { } held ? ToolWindowWords.TimelineTip(said, held) : said);
         timelineSaid.IsVisible = said is not null;
-        noMoments.IsVisible = momentRows.Count == 0;
+        momentsFitting = fitting;
+        ShowWhyNoMoments();
+        if (choiceAfterRead is int place && read is not null && place >= read.First && place < read.First + read.Moments.Count)
+        {
+            // An edge's row asked for what lies past it: the moment beside it, as Up or Down would have gone.
+            choiceAfterRead = null;
+            Take(momentsByNumber[read.Moments[place - read.First].Index]);
+        }
+        ChooseShown();
+    }
+
+    /// <summary>Why the Timeline lists no moment, where it lists none: Record Calls offered where it would record, Debug where
+    /// nothing is debugged.</summary>
+    private void ShowWhyNoMoments()
+    {
+        noMoments.IsVisible = momentsFitting == 0;
         if (noMoments.IsVisible)
         {
-            // Record Calls is offered where it would record, Debug where nothing is debugged.
             Words why = model.Moments.Count > 0 ? ToolWindowWords.NoMomentFits : model.TimelineEmpty();
             noMoments.Say(why);
             noMoments.Offer(why == Refusals.NothingRecorded ? model.ShowsRecording ? null : AppActions.RecordCalls : model.NotLive() is null ? null : AppActions.Debug,
                 why == Refusals.NothingRecorded ? ActionTitles.RecordCalls : ActionTitles.Debug);
         }
-        // The moment shown is chosen as it changes, the person's own choice left as it is otherwise.
-        if (model.MomentShown != momentChosen || model.MomentShown is not null && moments.SelectedItem is null)
+    }
+
+    /// <summary>The moment shown chosen among the rows as it changes (the live stop's row for none), its call opened, the
+    /// person's own choice left as it is otherwise; one a step went to past those read asks for those round it.</summary>
+    private void ChooseShown()
+    {
+        int shown = model.MomentShown?.Index ?? 0;
+        if (shown == momentChosen && moments.SelectedItem is not null)
         {
-            momentChosen = model.MomentShown;
-            TimelineRow? shown = momentChosen is { } moment ? momentRows.FirstOrDefault(row => row.Moment.Index == moment.Index) : null;
-            moments.SelectedItem = shown;
-            if (shown is not null)
+            return;
+        }
+        TimelineRow? row = model.MomentShown is { } moment ? momentsByNumber.GetValueOrDefault(moment.Index) : liveRow;
+        if (row is null)
+        {
+            if (model.MomentShown is { } past && momentsRead is not null && askedAround != past.Index && MomentsFilter.Length == 0)
             {
-                moments.ScrollIntoView(shown);
+                askedAround = past.Index;
+                model.Want(new TimelineArguments(Count: DebugModel.MomentsRead, Around: past.Index));
+            }
+            return;
+        }
+        momentChosen = shown;
+        askedAround = 0;
+        for (TimelineRow? holder = row.Holder; holder is not null; holder = holder.Holder)
+        {
+            if (!holder.IsExpanded)
+            {
+                ToggleMoment(holder);
             }
         }
-        if (read && model.MomentShown is null && momentRows.Count > 0)
+        if (!momentRows.Contains(row))
         {
-            // At the live stop the newest moments, those that led to it, are in view.
-            moments.ScrollIntoView(momentRows[^1]);
+            return;
+        }
+        choosingMoment = true;
+        try
+        {
+            moments.SelectedItem = row;
+        }
+        finally
+        {
+            choosingMoment = false;
+        }
+        moments.ScrollIntoView(row);
+    }
+
+    /// <summary>A row chosen by the person: its moment shown, the live stop's back to it, an edge's the moments past it read.</summary>
+    private void Take(TimelineRow row)
+    {
+        TimelineResponse? read = momentsRead;
+        switch (row.Place)
+        {
+            case TimelinePlace.Moment when model.MomentShown?.Index != row.Moment!.Index:
+                model.Choose(row.Moment);
+                break;
+            case TimelinePlace.Live when model.MomentShown is not null:
+                model.BackToLive();
+                break;
+            case TimelinePlace.Earlier when read is not null:
+                choiceAfterRead = read.First - 1;
+                int from = Math.Max(0, read.First - DebugModel.MomentsRead);
+                model.Want(new TimelineArguments(Count: read.First + read.Moments.Count - from, From: from));
+                break;
+            case TimelinePlace.Later when read is not null:
+                choiceAfterRead = read.First + read.Moments.Count;
+                model.Want(new TimelineArguments(Count: read.Moments.Count + DebugModel.MomentsRead, From: read.First));
+                break;
         }
     }
 
-    /// <summary>Moments as rows, each under the recorded call it ran in: those after a call deeper than it, until one as
-    /// shallow (its return, or the next call beside it).</summary>
-    private static List<TimelineRow> Rows(IReadOnlyList<DapMoment> read)
+    /// <summary>Moments read as rows, each under the recorded call it ran in: those after a call deeper than it, until one as
+    /// shallow (its return, or the next call beside it), indented by how deep it ran among those read; how many came before
+    /// and after them round them, and the live stop last.</summary>
+    private List<TimelineRow> Rows(TimelineResponse? read)
     {
+        momentsByNumber.Clear();
+        liveRow = null;
         List<TimelineRow> top = [];
-        Stack<TimelineRow> calls = new();
-        foreach (DapMoment moment in read)
+        if (read is null || read.Moments.Count == 0)
         {
-            while (calls.TryPeek(out TimelineRow? call) && call.Moment.Depth >= moment.Depth)
+            return top;
+        }
+        if (read.First > 0)
+        {
+            top.Add(new TimelineRow(null, 0, TimelinePlace.Earlier, read.First));
+        }
+        int shallowest = read.Moments.Min(moment => moment.Depth);
+        Stack<TimelineRow> calls = new();
+        foreach (DapMoment moment in read.Moments)
+        {
+            while (calls.TryPeek(out TimelineRow? call) && call.Moment!.Depth >= moment.Depth)
             {
                 calls.Pop();
             }
-            TimelineRow row = new(moment, calls.Count);
-            (calls.TryPeek(out TimelineRow? holder) ? holder.Below : top).Add(row);
+            TimelineRow row = new(moment, moment.Depth - shallowest);
+            row.Holder = calls.TryPeek(out TimelineRow? holder) ? holder : null;
+            (row.Holder?.Below ?? top).Add(row);
+            momentsByNumber[moment.Index] = row;
             if (moment.Kind == DapMomentKinds.Call)
             {
                 calls.Push(row);
             }
         }
+        if (read.Total - read.First - read.Moments.Count is int later and > 0)
+        {
+            top.Add(new TimelineRow(null, 0, TimelinePlace.Later, later));
+        }
+        top.Add(liveRow = new TimelineRow(null, 0, TimelinePlace.Live) { Where = model.LivePlace });
         return top;
+    }
+
+    /// <summary>The live stop's row saying where the program stopped, once that is read after its moments.</summary>
+    private void ShowLivePlace()
+    {
+        if (liveRow is not { } old || old.Where == model.LivePlace)
+        {
+            return;
+        }
+        liveRow = new TimelineRow(null, 0, TimelinePlace.Live) { Where = model.LivePlace };
+        momentsTop[^1] = liveRow;
+        if (momentRows.IndexOf(old) is int at and >= 0)
+        {
+            bool chosen = moments.SelectedItem == old;
+            choosingMoment = true;
+            try
+            {
+                momentRows[at] = liveRow;
+                if (chosen)
+                {
+                    moments.SelectedItem = liveRow;
+                }
+            }
+            finally
+            {
+                choosingMoment = false;
+            }
+        }
     }
 
     /// <summary>Whether a moment's words or place hold a word of the filter's.</summary>
@@ -534,7 +749,15 @@ public sealed class DebugView : DockPanel, IOwnKeys
     {
         row.IsExpanded = !row.IsExpanded;
         momentRows.Follow(row, () => TreeRows<TimelineRow>.Shown(row.Below.Where(below => below.Fits), below => below.Below.Where(under => under.Fits)));
-        moments.SelectedItem = row;
+        choosingMoment = true;
+        try
+        {
+            moments.SelectedItem = row;
+        }
+        finally
+        {
+            choosingMoment = false;
+        }
         moments.Retell();
     }
 
@@ -631,6 +854,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         record.IsChecked = model.ShowsRecording;
         justMyCode.IsChecked = model.ShowsJustMyCode;
         evaluate.IsEnabled = paused && model.ShownSnapshot is null;
+        framesColumn.SetPresentation(stack: true, onlySecond: !model.HasTimeline);
         placeholder.IsVisible = state == DebugState.Ended && model.Frames.Count == 0 && model.ShownSnapshot is null;
     }
 
@@ -659,17 +883,12 @@ public sealed class DebugView : DockPanel, IOwnKeys
         bool records = model.IsTelemetryShown && telemetry.Source is not null;
         bool console = model.IsConsoleShown || model.IsTelemetryShown && !records;
         bool taken = model.IsSnapshotsShown;
-        bool recorded = model.IsTimelineShown;
         bool memory = model.IsMemoryShown;
-        tabs.Choice = memory ? MemoryTab : recorded ? TimelineTab : taken ? SnapshotsTab : records ? RunWindows.TelemetryTab : console ? ConsoleTab : DebuggerTab;
-        debugger.IsVisible = !memory && !console && !records && !taken && !recorded;
+        tabs.Choice = memory ? MemoryTab : taken ? SnapshotsTab : records ? RunWindows.TelemetryTab : console ? ConsoleTab : DebuggerTab;
+        debugger.IsVisible = !memory && !console && !records && !taken;
         Memory.IsVisible = memory;
         Memory.UpdateStop();
-        timelinePane.IsVisible = recorded;
-        if (recorded && timelineBehind)
-        {
-            ShowTimeline();
-        }
+        framesColumn.SetPresentation(stack: true, onlySecond: !model.HasTimeline);
         consolePane.IsVisible = console;
         telemetry.IsVisible = records;
         snapshotsPane.IsVisible = taken;

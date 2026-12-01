@@ -22,8 +22,10 @@ public sealed partial class DebugController
     /// <summary>The past stop the frames and values show: a snapshot or a recorded moment; null for none.</summary>
     public TakenSnapshot? ShownPast => view.ShownSnapshot;
 
-    /// <summary>What a timeline keeps, let go and cost, as the Timeline tab says it.</summary>
-    public string TimelineWords(TimelineResponse read) => DebugModel.Said(read).English;
+    /// <summary>What a timeline keeps, let go and cost, as the Timeline pane says it and its tip, after whether the program
+    /// records now, for an agent.</summary>
+    public string TimelineWords(TimelineResponse read) =>
+        $"{(read.Recording ? "Recording" : "Not recording now")}: {DebugModel.Said(read).English}{(DebugModel.Held(read) is { } held ? " " + held.English : string.Empty)}";
 
     /// <summary>Turns recording on or off for every program debugged now and those started after.</summary>
     public void SetRecording(bool on)
@@ -60,7 +62,8 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>The stopped thread's timeline, read once a stop; refused where the session's debugger records no calls.</summary>
+    /// <summary>The stopped thread's timeline, read whole once a stop, for the steps through it; refused where the session's
+    /// debugger records no calls. The Timeline pane reads only what it shows (<see cref="ReadWindowAsync"/>).</summary>
     public async Task<TimelineResponse> TimelineAsync(DebugSession session)
     {
         UiThread.Check();
@@ -70,37 +73,79 @@ public sealed partial class DebugController
         }
         if (timeline is { } read && read.Session == session && read.Stop == session.Stops)
         {
-            if (session == Session)
-            {
-                view.ShowTimeline(read.Timeline, MomentShown);
-            }
             return read.Timeline;
         }
         int stop = session.Stops;
         TimelineResponse now = await session.TimelineAsync(session.StoppedThread);
         timeline = (session, stop, now);
-        if (session == Session && session.Stops == stop && session.State == DebugState.Paused)
-        {
-            view.ShowTimeline(now, MomentShown);
-        }
         return now;
     }
 
-    /// <summary>The Timeline tab follows the chosen session: at a stop its moments read anew while the tab shows (let go
-    /// until it is shown otherwise), and none while the program runs, has ended or is another debugger's.</summary>
+    /// <summary>The Timeline pane's read at the stop shown: the session and stop it is of, and the read, which lands as the
+    /// stop is said.</summary>
+    private (DebugSession Session, int Stop, Task<TimelineResponse?> Read)? windowAtStop;
+
+    /// <summary>The Timeline pane follows the chosen session: at a stop of a program that records or recorded, its newest
+    /// moments read (kept while the stop stays, a moment shown or not), and none while the program runs, has ended or
+    /// is another debugger's.</summary>
     private void FollowTimeline(DebugSession? session)
     {
         MomentShown = null;
-        view.ForgetTimeline();
         if (timeline?.Session.State == DebugState.Ended)
         {
             timeline = null;
         }
-        if (view.IsTimelineShown && session is { State: DebugState.Paused, Engine: DebugEngine.Managed })
+        view.ShowRecorded(session is { Engine: DebugEngine.Managed, HasRecorded: true });
+        if (session is { State: DebugState.Paused, Engine: DebugEngine.Managed, HasRecorded: true }
+            && windowAtStop is { } kept && kept.Session == session && kept.Stop == session.Stops)
         {
-            IdeErrors.Observe(TimelineAsync(session));
+            view.ShowMoment(null);
+            return;
+        }
+        windowAtStop = null;
+        view.ForgetTimeline();
+        if (session is { State: DebugState.Paused, Engine: DebugEngine.Managed, HasRecorded: true })
+        {
+            Task<TimelineResponse?> read = ReadWindowAsync(session, new TimelineArguments(Count: DebugModel.MomentsRead));
+            windowAtStop = (session, session.Stops, read);
+            IdeErrors.Observe(read);
         }
     }
+
+    /// <summary>A window of the stopped thread's moments as the pane asks it (all of them for its filter), shown there while
+    /// the stop stays; null where the debugger refused it.</summary>
+    private async Task<TimelineResponse?> ReadWindowAsync(DebugSession session, TimelineArguments window)
+    {
+        UiThread.Check();
+        int stop = session.Stops;
+        TimelineResponse read;
+        try
+        {
+            read = window.Count is null ? await TimelineAsync(session) : await session.TimelineAsync(session.StoppedThread, window);
+        }
+        catch (DapException refused)
+        {
+            Message?.Invoke(this, refused.Why);
+            return null;
+        }
+        recordedAtStop = (session, stop, read.Recorded);
+        if (session == Session && session.Stops == stop && session.State == DebugState.Paused)
+        {
+            view.ShowTimeline(read);
+        }
+        return read;
+    }
+
+    /// <summary>How many moments a program had recorded, as last read at its stop.</summary>
+    private (DebugSession Session, int Stop, int Recorded)? recordedAtStop;
+
+    /// <summary>How many moments the program has recorded, as read at its stop shown; null before a read lands.</summary>
+    private int? RecordedAtStop(DebugSession session) =>
+        recordedAtStop is { } read && read.Session == session && read.Stop == session.Stops ? read.Recorded : null;
+
+    /// <summary>Waits for the read of the stop's moments, which its words count.</summary>
+    private Task WindowReadAsync(DebugSession session) =>
+        windowAtStop is { } kept && kept.Session == session && kept.Stop == session.Stops ? kept.Read.Ended() : Task.CompletedTask;
 
     /// <summary>The step through the recording under way, which the next waits for, so each press goes on from where the
     /// last went.</summary>
@@ -222,26 +267,37 @@ public sealed partial class DebugController
         return moments.Count;
     }
 
-    /// <summary>A recorded moment shown as a past stop: its frames, its values as they were, its place gone to.</summary>
+    /// <summary>The moment asked to be shown last, which one read after it no longer is.</summary>
+    private int momentAsked;
+
+    /// <summary>A recorded moment shown as a past stop: its frames, its values as they were, its place gone to; one asked
+    /// for after it while it is read is shown in its place.</summary>
     public async Task ShowMomentAsync(DebugSession session, DapMoment moment)
     {
         UiThread.Check();
+        momentAsked = moment.Index;
         SnapshotEvent read = await session.MomentAsync(moment.Index);
-        if (session != Session || session.State != DebugState.Paused)
+        if (session != Session || session.State != DebugState.Paused || momentAsked != moment.Index)
         {
             return;
         }
         string place = moment.Place.Source?.Path is { } path ? $"{Path.GetFileName(path)}:{moment.Place.Line}" : moment.Place.Name;
-        ShowSnapshot(new TakenSnapshot(read, place, TabOf(session)?.Name ?? session.Program, moment.Index, moment));
+        TimelineResponse? known = view.TimelineRead ?? (timeline is { } whole && whole.Session == session && whole.Stop == session.Stops ? whole.Timeline : null);
+        ShowSnapshot(new TakenSnapshot(read, place, TabOf(session)?.Name ?? session.Program, moment.Index, moment)
+        {
+            Recorded = known?.Recorded,
+            StoppedAt = known?.StoppedAt,
+            StopThread = session.StoppedThread,
+        });
         MomentShown = moment;
-        view.ShowTimeline(null, moment);
-        Message?.Invoke(this, view.ShownSnapshot?.Said ?? Words.Verbatim(string.Empty));
+        view.ShowMoment(moment);
     }
 
     /// <summary>The live stop shown again in place of a recorded moment.</summary>
     public async Task BackToLiveAsync()
     {
         UiThread.Check();
+        momentAsked = 0;
         if (Session is { State: DebugState.Paused } session)
         {
             await DescribeStop(session);
@@ -252,6 +308,6 @@ public sealed partial class DebugController
     private void LeaveMoment()
     {
         MomentShown = null;
-        view.ShowTimeline(null, null);
+        view.ShowMoment(null);
     }
 }

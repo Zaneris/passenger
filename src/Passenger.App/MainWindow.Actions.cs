@@ -201,7 +201,7 @@ public partial class MainWindow
         {
             Menus = [new("Run", 1, 21)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
         });
-        actions.Add(new IdeAction(A.ShowDebugTimeline, ActionTitles.ShowDebugTimeline, ActionGroups.ToolWindows, context => ShowDebugTab(context, Bottom.Debug.ShowTimelineTab))
+        actions.Add(new IdeAction(A.ShowDebugTimeline, ActionTitles.ShowDebugTimeline, ActionGroups.ToolWindows, context => ShowDebugTab(context, () => Bottom.Debug.ShowTimelinePane(focus: !context.ByAgent)))
         {
             Menus = [new("Run", 1, 22)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
         });

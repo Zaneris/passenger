@@ -1730,7 +1730,7 @@
   </data>
   <data name="ShowDebugTimeline" xml:space="preserve">
     <value>Timeline</value>
-    <comment>The title of the action app.showDebugTimeline, as the menus, Find Action and its tips show it: the Debug window's tab of the calls recorded.</comment>
+    <comment>The title of the action app.showDebugTimeline, as the menus, Find Action and its tips show it: the Debug window's pane of the calls recorded, over the frames.</comment>
   </data>
   <data name="FindClones" xml:space="preserve">
     <value>Find Code Clones</value>

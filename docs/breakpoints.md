@@ -78,9 +78,9 @@ sets one with `breakpoint_set`'s `snapshot` and reads them with `debug_state` of
 Run › Record Calls (or its toggle before the steps back on the Debug window's toolbar; `debug_start`'s `record` for an agent)
 has the programs debugged by Passenger's own .NET debugger record the calls of their own code, from their start when it
 is on before Debug, else from then on. It is off until asked for, as each moment recorded holds the program while the
-debugger reads it, which the status bar says while a program runs so and the Timeline tab says on average: on an M2 Max,
-about 0.4 ms for a call of numbers and 1.7 ms for one taking an object whose members it reads, a call being two
-moments, its start and its return.
+debugger reads it, which Record Calls' tip says, the status bar while a program runs so and the Timeline's tip on
+average: on an M2 Max, about 0.4 ms for a call of numbers and 1.7 ms for one taking an object whose members it reads, a
+call being two moments, its start and its return.
 
 Each call of a method the program's symbols place (none the compiler wrote, a lambda's or an auto-property's) is kept as
 it begins, its arguments and their members one level down read as a snapshot reads them, running none of the program's
@@ -119,10 +119,14 @@ in every keymap:
 | Step Back Out, Step Forward Out | Ctrl+Alt+;, Ctrl+Alt+' | Ctrl+Option+Cmd+[, Ctrl+Option+Cmd+] |
 | Record Calls | Alt+Shift+R (Ctrl+Alt+Shift+R in VS Code's keymap) | Ctrl+Shift+Cmd+R |
 
-The Debug window's Timeline tab (Run › Timeline) lists the stop's moments, read again
-at each stop while it shows, each under the call it ran in, which Left closes over them and Right opens; its filter leaves
-the moments whose words or place fit, with the calls they ran in, and Enter shows one. An agent lists them with
-`debug_state` of `timeline`.
+While a program records, the Debug window's Timeline (Run › Timeline) stands over the frames in the Debugger tab, the
+values beside it: the moments that led to the stop, each under the call it ran in (which Left closes over them and Right
+opens), marked by its kind, with where it ran and how long before the stop, the live stop last. The row chosen is the
+moment shown: choosing one shows it, and Up and Down walk the moments, Variables and the editor following, as each step
+back or forward chooses its row. It reads the newest 200 at a stop, an earlier row standing for the rest, which choosing
+reads; its filter leaves the moments whose words or place fit, with the calls they ran in. A stop of a recording says how
+many moments it holds, a moment shown says which of them it is and how long before the stop it was, and a return's moment
+shows what it returned on its line. An agent lists them with `debug_state` of `timeline`.
 
 ## The code ahead of a stop
 

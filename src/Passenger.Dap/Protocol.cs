@@ -726,15 +726,43 @@ public sealed record ProgressStartEvent
 /// <summary>The end of a <see cref="ProgressStartEvent"/>'s work.</summary>
 public sealed record ProgressEndEvent(string ProgressId);
 
-/// <summary>Passenger's own request: the recording's moments on a thread, every thread's without one.</summary>
-public sealed record TimelineArguments(int? ThreadId = null);
+/// <summary>Passenger's own request: the recording's moments on a thread, every thread's without one; all of them, or with
+/// <see cref="Count"/> at most that many: from the one at <see cref="From"/> (the oldest 0), round the moment numbered
+/// <see cref="Around"/>, else the newest.</summary>
+public sealed record TimelineArguments(int? ThreadId = null, int? Count = null, int? From = null, int? Around = null)
+{
+    /// <summary>Where the moments asked for begin among <paramref name="total"/> kept, and how many, a moment's number at
+    /// each place given by <paramref name="numberAt"/> (rising, oldest first).</summary>
+    public (int First, int Count) WindowOf(int total, Func<int, int> numberAt)
+    {
+        if (Count is not int most)
+        {
+            return (0, total);
+        }
+        most = Math.Clamp(most, 0, total);
+        int first = From is int from ? Math.Clamp(from, 0, total)
+            : Around is int number ? Math.Clamp(Sorted.FirstAtOrAfter(total, numberAt, static (key, at) => key(at), number) - most / 2, 0, total - most)
+            : total - most;
+        return (first, Math.Min(most, total - first));
+    }
+}
 
 /// <summary>What a recording kept: whether it records now, its moments oldest first, how many older ones it let go to keep
 /// within <see cref="MostMoments"/> and <see cref="MostBytes"/> of values, how many it recorded in all, how long recording
 /// them held the program in all, in milliseconds, and the depth the stopped thread stands at (<see cref="DapMoment.Depth"/>
 /// of a moment kept there).</summary>
 public sealed record TimelineResponse(bool Recording, IReadOnlyList<DapMoment> Moments, int Dropped, int Recorded, double HeldMilliseconds, int MostMoments, long MostBytes,
-    int StopDepth = 0);
+    int StopDepth = 0)
+{
+    /// <summary>Where <see cref="Moments"/> begin among those the run keeps, from the oldest (0).</summary>
+    public int First { get; init; }
+
+    /// <summary>How many moments the run keeps, of which <see cref="Moments"/> are those asked for.</summary>
+    public int Total { get; init; }
+
+    /// <summary>When the program last stopped, on the clock its moments were stamped by; null before it has.</summary>
+    public DateTimeOffset? StoppedAt { get; init; }
+}
 
 /// <summary>A recorded moment: its number in the session's recording, what it is (<see cref="DapMomentKinds"/>), its
 /// thread, when, its method's frame where it stood, how many recorded calls it ran inside, and what happened, in words.</summary>

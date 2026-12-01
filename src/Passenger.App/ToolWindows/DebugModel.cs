@@ -222,14 +222,18 @@ public sealed class DebugModel
     /// <summary>A snapshot opened from the Snapshots tab, to be shown as a past stop.</summary>
     public event EventHandler<TakenSnapshot>? SnapshotChosen;
 
-    /// <summary>A recorded moment opened from the Timeline tab, to be shown as a past stop.</summary>
+    /// <summary>A recorded moment chosen in the Timeline, to be shown as a past stop.</summary>
     public event EventHandler<DapMoment>? MomentChosen;
 
     /// <summary>The live stop asked for again in place of a recorded moment.</summary>
     public event EventHandler? LiveStopRequested;
 
-    /// <summary>The Timeline tab shown, whose moments are to be read.</summary>
-    public event EventHandler? TimelineRequested;
+    /// <summary>The Timeline pane asks for moments it has not read: those before or after its window, those round a moment a
+    /// step went to, or all of them for its filter (<see cref="TimelineArguments.Count"/> null).</summary>
+    public event EventHandler<TimelineArguments>? TimelineWanted;
+
+    /// <summary>The Timeline pane asked for as its action shows it, the keys put in its list.</summary>
+    internal event EventHandler? TimelineFocused;
 
     /// <summary>The timeline read again, or the moment shown changed.</summary>
     internal event EventHandler? TimelineChanged;
@@ -304,17 +308,39 @@ public sealed class DebugModel
     /// <summary>Whether the Snapshots tab is shown.</summary>
     public bool IsSnapshotsShown { get; private set; }
 
-    /// <summary>The chosen program's recorded moments on its stopped thread as last read, oldest first.</summary>
-    public IReadOnlyList<DapMoment> Moments { get; private set; } = [];
+    /// <summary>The chosen program's recorded moments on its stopped thread as last read: those the Timeline pane shows,
+    /// a window of those its run keeps (<see cref="TimelineResponse.First"/> of <see cref="TimelineResponse.Total"/>), or
+    /// all of them for its filter; null while none is read.</summary>
+    public TimelineResponse? TimelineRead { get; private set; }
 
-    /// <summary>What the Timeline tab says over its moments: what the recording keeps, let go and costs.</summary>
-    public Words? TimelineSaid { get; private set; }
+    /// <summary>The moments last read (<see cref="TimelineRead"/>), oldest first.</summary>
+    public IReadOnlyList<DapMoment> Moments => TimelineRead?.Moments ?? [];
+
+    /// <summary>What the Timeline pane says over its moments: how many led to the stop, what the recording let go.</summary>
+    public Words? TimelineSaid => TimelineRead is { } read ? Said(read) : null;
 
     /// <summary>The recorded moment shown as a past stop, null while none is.</summary>
     public DapMoment? MomentShown { get; private set; }
 
-    /// <summary>Whether the Timeline tab is shown.</summary>
-    public bool IsTimelineShown { get; private set; }
+    /// <summary>How many moments the Timeline pane reads at a time: its newest at a stop, more as it is scrolled to its
+    /// edge or a step goes past those read.</summary>
+    public const int MomentsRead = 200;
+
+    /// <summary>Where the live stop stands ("Program.cs:13"), as its Timeline row says it; null where it is not read.</summary>
+    public string? LivePlace { get; private set; }
+
+    /// <summary>Whether the chosen program records or recorded, so the Debugger tab has its Timeline pane.</summary>
+    public bool HasRecorded { get; private set; }
+
+    /// <summary>Whether the Timeline pane was asked for by its action, so it stands where nothing is recorded too.</summary>
+    private bool timelineAsked;
+
+    /// <summary>Whether the Debugger tab has its Timeline pane: while Record Calls is on, the chosen program recorded, or
+    /// the pane was asked for.</summary>
+    public bool HasTimeline => ShowsRecording || HasRecorded || timelineAsked;
+
+    /// <summary>Whether the Timeline pane is shown: the Debugger tab, and the pane in it.</summary>
+    public bool IsTimelineShown => HasTimeline && !IsConsoleShown && !IsMemoryShown && !IsTelemetryShown && !IsSnapshotsShown;
 
     /// <summary>Whether Record Calls is on, as its toggle shows.</summary>
     public bool ShowsRecording { get; private set; }
@@ -471,44 +497,72 @@ public sealed class DebugModel
         ToolsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The timeline read (<paramref name="read"/>, kept as it was where null) and the moment shown of it.</summary>
-    public void ShowTimeline(TimelineResponse? read, DapMoment? shown)
+    /// <summary>The moments read for the Timeline pane at the stop shown.</summary>
+    public void ShowTimeline(TimelineResponse read)
     {
-        if (read is not null)
-        {
-            Moments = read.Moments;
-            TimelineSaid = Said(read);
-        }
-        MomentShown = shown;
+        TimelineRead = read;
         TimelineChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The recorded moment shown as a past stop, or the live stop (null).</summary>
+    public void ShowMoment(DapMoment? shown)
+    {
+        if (MomentShown?.Index != shown?.Index)
+        {
+            MomentShown = shown;
+            TimelineChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Where the live stop stands, as its Timeline row says it.</summary>
+    public void ShowLivePlace(string? place)
+    {
+        if (LivePlace != place)
+        {
+            LivePlace = place;
+            TimelineChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Whether the chosen program records or recorded, which brings the Timeline pane in.</summary>
+    public void ShowRecorded(bool recorded)
+    {
+        if (HasRecorded != recorded)
+        {
+            HasRecorded = recorded;
+            TabShown?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Lets the timeline go: it was read at a stop the chosen program has left, or of another program.</summary>
     public void ForgetTimeline()
     {
-        Moments = [];
-        TimelineSaid = null;
+        TimelineRead = null;
         MomentShown = null;
         TimelineChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Why the Timeline tab lists no moment, as every action of a stop says it, the debugger's kind known once it
+    /// <summary>Asks for moments the Timeline pane has not read.</summary>
+    internal void Want(TimelineArguments window) => TimelineWanted?.Invoke(this, window);
+
+    /// <summary>Why the Timeline lists no moment, as every action of a stop says it, the debugger's kind known once it
     /// has started; at a stop of Passenger's .NET debugger, that nothing is recorded before it.</summary>
     public Words TimelineEmpty() => NotLive()
         ?? (Chosen!.Session is { State: not DebugState.Starting, Engine: not DebugEngine.Managed } ? Refusals.RecordsDotnet : null)
         ?? NotPaused()
         ?? Refusals.NothingRecorded;
 
-    /// <summary>What a timeline keeps, let go and cost the program, plainly.</summary>
+    /// <summary>What a timeline keeps and let go, plainly: how many moments led to the stop of how many recorded.</summary>
     internal static Words Said(TimelineResponse read)
     {
-        Words kept = ToolWindowWords.MomentsKept(read.Moments.Count, read.Recorded);
-        Words what = read.Dropped > 0 ? ToolWindowWords.MomentsLetGo(kept, read.Dropped, read.MostMoments, Core.Sizes.Words(read.MostBytes)) : kept;
-        string state = read.Recording ? "on" : "off";
-        return read.Recorded > 0
-            ? ToolWindowWords.TimelineHeld(state, what, Core.Durations.Words(TimeSpan.FromMilliseconds(read.HeldMilliseconds / read.Recorded)))
-            : ToolWindowWords.Timeline(state, what);
+        Words kept = ToolWindowWords.MomentsLed(read.Total, read.Recorded);
+        return ToolWindowWords.TimelineSaid(read.Dropped > 0 ? ToolWindowWords.MomentsLetGo(kept, read.Dropped, read.MostMoments, Core.Sizes.Words(read.MostBytes)) : kept);
     }
+
+    /// <summary>What recording the moments cost the program, plainly; null where it recorded none.</summary>
+    internal static Words? Held(TimelineResponse read) => read.Recorded > 0
+        ? ToolWindowWords.TimelineCost(Core.Durations.Words(TimeSpan.FromMilliseconds(read.HeldMilliseconds / read.Recorded)))
+        : null;
 
     /// <summary>Shows Apply Hot Reload Changes while the session has Hot Reload, pressable while its program runs.</summary>
     public void ShowHotReload(bool on, bool canApply)
@@ -531,10 +585,11 @@ public sealed class DebugModel
     }
 
     /// <summary>Lets the last debugger's tabs go, as another folder's debugger takes the window: every console but the first,
-    /// which is shown, and the timeline read of one.</summary>
+    /// which is shown, and the timeline read of one, its pane gone until asked for again.</summary>
     public void ForgetSessions()
     {
         ForgetTimeline();
+        timelineAsked = false;
         // A session still ending as another folder's debugger takes the window ends where no tab hears it.
         foreach (DebugTab tab in Sessions)
         {
@@ -559,7 +614,6 @@ public sealed class DebugModel
         IsMemoryShown = memory;
         IsTelemetryShown = false;
         IsSnapshotsShown = false;
-        IsTimelineShown = false;
         TabShown?.Invoke(this, EventArgs.Empty);
     }
 
@@ -572,7 +626,6 @@ public sealed class DebugModel
         IsConsoleShown = false;
         IsTelemetryShown = true;
         IsSnapshotsShown = false;
-        IsTimelineShown = false;
         TabShown?.Invoke(this, EventArgs.Empty);
     }
 
@@ -583,20 +636,19 @@ public sealed class DebugModel
         IsConsoleShown = false;
         IsTelemetryShown = false;
         IsSnapshotsShown = true;
-        IsTimelineShown = false;
         TabShown?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Shows the Timeline tab, the chosen program's recorded moments, read anew.</summary>
-    public void ShowTimelineTab()
+    /// <summary>Shows the Debugger tab with its Timeline pane, the chosen program's recorded moments, the keys in its list
+    /// for a person.</summary>
+    public void ShowTimelinePane(bool focus)
     {
-        IsMemoryShown = false;
-        IsConsoleShown = false;
-        IsTelemetryShown = false;
-        IsSnapshotsShown = false;
-        IsTimelineShown = true;
-        TabShown?.Invoke(this, EventArgs.Empty);
-        TimelineRequested?.Invoke(this, EventArgs.Empty);
+        timelineAsked = true;
+        ShowTab(console: false);
+        if (focus)
+        {
+            TimelineFocused?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Keeps a snapshot, the newest first, the oldest past <see cref="MostSnapshots"/> let go.</summary>

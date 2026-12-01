@@ -40,6 +40,11 @@
     <value>{name}: {why}</value>
     <comment>A greyed button's tip: what it does, then why it cannot do it now (Delete: main is checked out).</comment>
   </data>
+  <data name="Explained" xml:space="preserve">
+    <value>{name}
+{about}</value>
+    <comment>A button's tip: what it does with its keys ({name}: Record Calls (⌃⇧⌘R)), then on a line of its own what to know of it before it is pressed (what it costs).</comment>
+  </data>
   <data name="KeysToFilter" xml:space="preserve">
     <value>{keys} to filter</value>
     <comment>A tool window's filter field while it is empty: the keys that take it there (⌘F to filter).</comment>

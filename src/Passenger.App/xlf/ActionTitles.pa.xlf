@@ -2150,7 +2150,7 @@
       <trans-unit id="ShowDebugTimeline">
         <source>Timeline</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟਾਈਮਲਾਈਨ</target>
-        <note>The title of the action app.showDebugTimeline, as the menus, Find Action and its tips show it: the Debug window's tab of the calls recorded.</note>
+        <note>The title of the action app.showDebugTimeline, as the menus, Find Action and its tips show it: the Debug window's pane of the calls recorded, over the frames.</note>
       </trans-unit>
       <trans-unit id="FindClones">
         <source>Find Code Clones</source>

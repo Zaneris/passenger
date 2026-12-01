@@ -780,7 +780,7 @@ public static class AppActions
     public const string ExportCoverage = "app.tests.exportCoverage";
     public const string ShowCoverage = "app.showCoverage";
 
-    // The Modules window and the Debug window's Memory, Snapshots and Timeline tabs, which Rider's keymaps give no keys.
+    // The Modules window and the Debug window's Memory and Snapshots tabs and its Timeline, which Rider's keymaps give no keys.
     public const string ShowModules = "app.showModules";
     public const string ShowDebugMemory = "app.showDebugMemory";
     public const string ShowDebugSnapshots = "app.showDebugSnapshots";

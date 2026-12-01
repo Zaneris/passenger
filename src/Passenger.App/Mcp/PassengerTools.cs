@@ -3207,7 +3207,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return debugger.MomentShown is { } moment && debugger.ShownPast is { } shown ? MomentOf(shown, moment) : (object)await DebugSnapshotAsync(paused);
     });
 
-    /// <summary>A recorded moment by its number shown as a past stop, as the Timeline tab shows the one chosen there.</summary>
+    /// <summary>A recorded moment by its number shown as a past stop, as the Timeline shows the one chosen there.</summary>
     private Task<object> Recalled(int number, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: true);
@@ -3813,7 +3813,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         };
     }
 
-    /// <summary>At a stop of a program told to record its calls, what its recording holds, as the Timeline tab says it, and how
+    /// <summary>At a stop of a program told to record its calls, what its recording holds, as the Timeline pane says it, and how
     /// an agent goes through it; why not where the debugger did not answer (the program went on meanwhile).</summary>
     private async Task<string> RecordingSaidAsync(DebugSession session)
     {
@@ -5143,7 +5143,7 @@ public sealed record DebugSnapshot(
     public string? Elapsed { get; init; }
 
     /// <summary>At a stop of a program told to record its calls (debug_start's record), whether it records now and how many
-    /// moments it holds, as the Timeline tab says it.</summary>
+    /// moments it holds, as the Timeline says it.</summary>
     public string? Recording { get; init; }
 
     /// <summary>At a stop whose window shows a past one (a recorded moment, a snapshot) in its place, which it is: the frames
