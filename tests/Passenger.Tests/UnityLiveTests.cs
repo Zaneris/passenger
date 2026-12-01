@@ -15,8 +15,8 @@ namespace Passenger.Tests;
 /// <summary>The Unity 7 editor installed here, in batch mode on a project of the test's own, linked to a window through
 /// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals, the
 /// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, its loop paused and
-/// run a frame and its audio muted from here, an agent's key
-/// and click reaching the game and its picture drawn, and Apply Hot Reload Changes taking a line added as it plays, a
+/// run a frame and its audio muted from here, an agent's key and click reaching the game and its picture drawn, a GameObject
+/// picked there selected in the editor's Hierarchy too, and Apply Hot Reload Changes taking a line added as it plays, a
 /// breakpoint on that line bound and hit; in Unity's MSBuild mode too, its tests run from here and a breakpoint hit. Skips
 /// where no Unity 7 is installed. Unity imports the project first, a minute or more, reading its licence as the person's
 /// editor does. Its preferences folder, caches and application support go to a home of the test's (<see cref="FixedHome"/>);
@@ -64,7 +64,8 @@ public sealed class UnityLiveTests
         }
         """;
 
-    /// <summary>Keeps the editor up until the stop file is there or the time passes.</summary>
+    /// <summary>Keeps the editor up until the stop file is there or the time passes, and writes the name of the GameObject its
+    /// Hierarchy selects to the selection file as the selection changes.</summary>
     private const string Keep = """
         using System;
         using System.IO;
@@ -80,11 +81,19 @@ public sealed class UnityLiveTests
                 long until = long.TryParse(Environment.GetEnvironmentVariable("LIVE_KEEP_UNTIL"), out long given) ? given : 0;
                 if (stop.Length > 0)
                 {
+                    string selected = Path.Combine(Path.GetDirectoryName(stop), "selected");
+                    string written = null;
                     EditorApplication.update += () =>
                     {
                         if (File.Exists(stop) || DateTimeOffset.UtcNow.ToUnixTimeSeconds() > until)
                         {
                             EditorApplication.Exit(0);
+                        }
+                        string now = Selection.activeGameObject != null ? Selection.activeGameObject.name : "";
+                        if (now != written)
+                        {
+                            written = now;
+                            File.WriteAllText(selected, now);
                         }
                     };
                 }
@@ -269,6 +278,10 @@ public sealed class UnityLiveTests
             string picked = Ui.Await(tools.AppClick(control: "#Cube"), "app_click to pick the cube", TimeSpan.FromMinutes(1));
             Ui.WaitFor(() => picked.Contains("Select Element picked", StringComparison.Ordinal) && window.LiveTree.Tree.SelectedItem is App.LiveTree.LiveTreeRow { Element.Name: "Cube" },
                 () => $"the click to pick the Cube and the tree to choose it ({picked}; {string.Concat(picture.Content.OfType<TextContentBlock>().Select(t => t.Text))}): {(window.LiveTree.Tree.SelectedItem as App.LiveTree.LiveTreeRow)?.Element.Name}", TimeSpan.FromMinutes(1));
+            // The editor's own Hierarchy selects the Cube picked, as the person would find it there.
+            string selection = Path.Combine(Path.GetDirectoryName(stop)!, "selected");
+            Ui.WaitFor(() => File.Exists(selection) && File.ReadAllText(selection) == "Cube",
+                () => $"the Unity Editor's Hierarchy to select the Cube picked: it selects '{(File.Exists(selection) ? File.ReadAllText(selection) : "nothing")}'", TimeSpan.FromMinutes(1));
             Avalonia.Media.Color accent = Avalonia.Controls.ResourceNodeExtensions.TryFindResource(window, TokenKeys.Accent, window.ActualThemeVariant, out object? found)
                 && found is Avalonia.Media.ISolidColorBrush brush ? brush.Color : throw new InvalidOperationException("The theme gives no accent");
             CallToolResult outlined = Ui.Await(tools.AppScreenshot(), "app_screenshot of the cube outlined", TimeSpan.FromMinutes(1));

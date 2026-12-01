@@ -12,8 +12,8 @@ namespace Passenger.Unity
 {
     /// <summary>Passenger's Select Element in the game the editor plays: while it is on (pick), a click in the Game view picks
     /// the GameObject drawn at its point, a person's through the Input System (PassengerInput), an agent's asked at a point
-    /// (pickAt), the game reading neither; one GameObject a pick, after which the game takes its clicks again, a click that
-    /// finds none leaving it on. What is drawn there is a UI element of a canvas over the screen first, the one drawn last,
+    /// (pickAt), the game reading neither, and selects it in the editor's own Hierarchy; one GameObject a pick, after which the
+    /// game takes its clicks again, a click that finds none leaving it on. What is drawn there is a UI element of a canvas over the screen first, the one drawn last,
     /// else, from the topmost camera drawing to the screen down, what its ray hits (Physics, Physics2D) and else whose
     /// renderer's bounds it passes through. The GameObject picked or chosen in Passenger is outlined in the Game view
     /// (outline), a rectangle drawn after the last camera and into a picture of the Game view, the scene left as it is.</summary>
@@ -88,8 +88,8 @@ namespace Passenger.Unity
         /// view's bottom left: the GameObject drawn there picked and told.</summary>
         public static void Clicked(Vector2 point) => PassengerLink.Tell("picked", Pick(point));
 
-        /// <summary>The GameObject drawn at a point picked, outlined, and picking ended; or none there, picking left on, with how
-        /// many cameras draw to the Game view there.</summary>
+        /// <summary>The GameObject drawn at a point picked, outlined, selected as the Hierarchy selects one, and picking ended; or
+        /// none there, picking left on, with how many cameras draw to the Game view there.</summary>
         private static JsonObject Pick(Vector2 point)
         {
             GameObject found = At(point);
@@ -99,6 +99,7 @@ namespace Passenger.Unity
             }
             picking = false;
             outlined = found;
+            Selection.activeGameObject = found;
             return new JsonObject
             {
                 ["id"] = EntityId.ToULong(found.GetEntityId()).ToString(CultureInfo.InvariantCulture),
