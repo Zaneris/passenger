@@ -61,64 +61,19 @@ public sealed record DapCapabilities
 
 public sealed record DapExceptionFilter(string Filter, string Label, bool? Default = null, bool? SupportsCondition = null);
 
-/// <summary>The launch configuration a .NET adapter takes: a program (an apphost or a .dll, which runs
-/// under <c>dotnet</c>), its arguments, folder and environment.</summary>
-public sealed record LaunchArguments
+/// <summary>What a .NET adapter's session takes, launched or attached: Just My Code, how values are shown, which modules are
+/// the user's code and where a library's symbols come from.</summary>
+public abstract record SessionArguments
 {
-    public string? Program { get; init; }
-    public IReadOnlyList<string>? Args { get; init; }
-    public string? Cwd { get; init; }
-    public IReadOnlyDictionary<string, string>? Env { get; init; }
-    public bool? StopAtEntry { get; init; }
     public bool? JustMyCode { get; init; }
-
-    /// <summary>Where the program reads and writes (<see cref="ConsoleKinds"/>), the debug console where none is given.</summary>
-    [IdentifierOf(typeof(ConsoleKinds))]
-    public string? Console { get; init; }
-
-    /// <summary>Passenger's own: the program's code may be changed as it runs (Hot Reload, applyChanges). The runtime is
-    /// told DOTNET_MODIFIABLE_ASSEMBLIES=debug and each of the user's modules gets Edit and Continue as it loads.</summary>
-    public bool? HotReload { get; init; }
-
-    /// <summary>Passenger's own: how the values of types that carry no debugger attributes of their own are shown.</summary>
-    public IReadOnlyList<DapTypePresentation>? Presentations { get; init; }
-
-    /// <summary>Passenger's own: the assemblies, by name, that Passenger carries into the program (its inspectors, its Hot
-    /// Reload and test hooks), which the debugger never takes for the user's code, however they were built.</summary>
-    public IReadOnlyList<string>? Carried { get; init; }
-
-    /// <summary>Passenger's own: the folders whose source the user writes (the open folder and the projects lent beside it): a
-    /// module whose symbols name a file under one of them is the user's code however it was built, a Release build's
-    /// compiled unoptimized as it loads where the runtime still lets it be, so steps stop in it as in a Debug build.</summary>
-    public IReadOnlyList<string>? Own { get; init; }
-
-    /// <summary>Passenger's own: a module is the user's code only where its symbols name a file under <see cref="Own"/>, as
-    /// <see cref="AttachArguments.OwnAlone"/> says (an engine's player).</summary>
-    public bool? OwnAlone { get; init; }
-
-    /// <summary>Passenger's own: what the console says to do where the user's code was compiled optimized, as
-    /// <see cref="AttachArguments.OptimizedAdvice"/> says.</summary>
-    public string? OptimizedAdvice { get; init; }
 
     /// <summary>Passenger's own: the symbol servers, by their addresses, a library with no symbols of its own has its PDB
     /// fetched from before it is decompiled; none where the person allows none.</summary>
     public IReadOnlyList<string>? SymbolServers { get; init; }
 
-    /// <summary>Passenger's own: no one is to see the program's windows (an agent's Godot game, drawn for its frames, or a
-    /// desktop app a Passenger nobody sees runs): on Windows it runs on a desktop of its own, which nobody switches to.</summary>
-    public bool? Unseen { get; init; }
-}
-
-public sealed record AttachArguments
-{
-    public int? ProcessId { get; init; }
-    public bool? JustMyCode { get; init; }
-
-    /// <summary>Passenger's own: the symbol servers a library's PDB is fetched from, as <see cref="LaunchArguments.SymbolServers"/>.</summary>
-    public IReadOnlyList<string>? SymbolServers { get; init; }
-
-    /// <summary>Passenger's own: the program was started held with DOTNET_MODIFIABLE_ASSEMBLIES=debug, so each of the
-    /// user's modules, loading after the attach, gets Edit and Continue (Hot Reload, applyChanges).</summary>
+    /// <summary>Passenger's own: the program's code may be changed as it runs (Hot Reload, applyChanges): each of the user's
+    /// modules gets Edit and Continue as it loads, the runtime told DOTNET_MODIFIABLE_ASSEMBLIES=debug at a launch, an
+    /// attached program started held with it.</summary>
     public bool? HotReload { get; init; }
 
     /// <summary>Passenger's own: how the values of types that carry no debugger attributes of their own are shown.</summary>
@@ -134,12 +89,38 @@ public sealed record AttachArguments
     public IReadOnlyList<string>? Own { get; init; }
 
     /// <summary>Passenger's own: a module is the user's code only where its symbols name a file under <see cref="Own"/>,
-    /// however it was built, as in a program that runs its own code unoptimized (an engine's editor).</summary>
+    /// however it was built, as in a program that runs its own code unoptimized (an engine's editor or player).</summary>
     public bool? OwnAlone { get; init; }
 
     /// <summary>Passenger's own: what the console says to do where the user's code was compiled optimized before the
     /// debugger came, in place of the debugger's own advice (how the program's host compiles it for debugging).</summary>
     public string? OptimizedAdvice { get; init; }
+}
+
+/// <summary>The launch configuration a .NET adapter takes: a program (an apphost or a .dll, which runs
+/// under <c>dotnet</c>), its arguments, folder and environment.</summary>
+public sealed record LaunchArguments : SessionArguments
+{
+    public string? Program { get; init; }
+    public IReadOnlyList<string>? Args { get; init; }
+    public string? Cwd { get; init; }
+    public IReadOnlyDictionary<string, string>? Env { get; init; }
+    public bool? StopAtEntry { get; init; }
+
+    /// <summary>Where the program reads and writes (<see cref="ConsoleKinds"/>), the debug console where none is given.</summary>
+    [IdentifierOf(typeof(ConsoleKinds))]
+    public string? Console { get; init; }
+
+    /// <summary>Passenger's own: no one is to see the program's windows (an agent's Godot game, drawn for its frames, or a
+    /// desktop app a Passenger nobody sees runs): on Windows it runs on a desktop of its own, which nobody switches to.</summary>
+    public bool? Unseen { get; init; }
+}
+
+/// <summary>The attach configuration a .NET adapter takes: a running process, or an app on a device reached through
+/// Passenger's relay.</summary>
+public sealed record AttachArguments : SessionArguments
+{
+    public int? ProcessId { get; init; }
 
     /// <summary>Passenger's own: an app on a device or simulator, reached through Passenger's relay inside it at this
     /// host:port, in place of <see cref="ProcessId"/>.</summary>

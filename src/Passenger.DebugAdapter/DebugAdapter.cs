@@ -463,10 +463,7 @@ public sealed class DebugAdapter
                 HotReload = hotReload,
                 Unseen = arguments.Unseen ?? false,
             };
-            debugger.Present(arguments.Presentations ?? []);
-            debugger.Carry(arguments.Carried ?? []);
-            debugger.Own(arguments.Own ?? [], arguments.OwnAlone ?? false, arguments.OptimizedAdvice);
-            debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
+            Prepare(arguments);
             await Locked(() => debugger.Launch(launch, arguments.JustMyCode ?? true));
         }
         catch (Exception error)
@@ -475,15 +472,21 @@ public sealed class DebugAdapter
         }
     }
 
+    /// <summary>Tells the debugger what a session takes, launched or attached, before it starts.</summary>
+    private void Prepare(SessionArguments arguments)
+    {
+        debugger.Present(arguments.Presentations ?? []);
+        debugger.Carry(arguments.Carried ?? []);
+        debugger.Own(arguments.Own ?? [], arguments.OwnAlone ?? false, arguments.OptimizedAdvice);
+        debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
+    }
+
     private async Task Attach(AttachArguments arguments)
     {
         try
         {
             bool justMyCode = arguments.JustMyCode ?? true;
-            debugger.Present(arguments.Presentations ?? []);
-            debugger.Carry(arguments.Carried ?? []);
-            debugger.Own(arguments.Own ?? [], arguments.OwnAlone ?? false, arguments.OptimizedAdvice);
-            debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
+            Prepare(arguments);
             if (arguments.Relay is { } relay)
             {
                 await Locked(() => debugger.AttachThroughRelay(relay, arguments.RelayModules, arguments.RelayToken, justMyCode, arguments.HotReload ?? false));
