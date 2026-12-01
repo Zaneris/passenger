@@ -32,8 +32,7 @@ internal static partial class GodotSource
         IReadOnlyList<(Document Document, Project Project)> documents = await LocalizationSource.DocumentsOfAsync(solution, asked.Path, false, cancel).ConfigureAwait(false);
         if (documents.Count == 0 || await documents[0].Project.GetCompilationAsync(cancel).ConfigureAwait(false) is not { } compilation
             || GodotSharp.ObjectIn(compilation) is not { } godotObject
-            || await documents[0].Document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
-            || await documents[0].Document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model)
+            || await BoundAsync(documents[0].Document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return GodotCodeFound.None;
         }

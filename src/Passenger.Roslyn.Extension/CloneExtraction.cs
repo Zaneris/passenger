@@ -71,8 +71,7 @@ internal static class CloneExtraction
     private static async Task<Region?> RegionAsync(Solution solution, CloneRun run, CancellationToken cancel)
     {
         if (DocumentIdsOf(solution, run.Path).Select(solution.GetDocument).OfType<Document>().FirstOrDefault() is not { } document
-            || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
-            || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model)
+            || await BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return null;
         }

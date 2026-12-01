@@ -111,8 +111,8 @@ internal static class Changes
     /// <summary>The type declared at an offset of a file: the one the caret names, else the innermost one around it.</summary>
     public static async Task<(INamedTypeSymbol? Type, BaseTypeDeclarationSyntax? Declaration)> TypeAtAsync(Document document, int offset, CancellationToken cancel)
     {
-        SyntaxNode root = (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
+        (SyntaxNode root, SemanticModel model) = await BoundAsync(document, cancel).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"{document.FilePath} has no syntax tree or semantic model");
         SyntaxToken token = TokenAt(root, offset);
         foreach (BaseTypeDeclarationSyntax declaration in token.Parent?.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>() ?? [])
         {
@@ -136,8 +136,8 @@ internal static class Changes
     /// <summary>A document's syntax root and semantic model, with the token at an offset (<see cref="TokenAt"/>).</summary>
     public static async Task<(SyntaxNode Root, SemanticModel Model, SyntaxToken Token)> TokenAtAsync(Document document, int offset, CancellationToken cancel)
     {
-        SyntaxNode root = (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
+        (SyntaxNode root, SemanticModel model) = await BoundAsync(document, cancel).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"{document.FilePath} has no syntax tree or semantic model");
         return (root, model, TokenAt(root, offset));
     }
 

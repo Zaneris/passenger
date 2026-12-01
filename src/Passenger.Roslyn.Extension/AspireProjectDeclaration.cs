@@ -16,9 +16,7 @@ public sealed class AspireProjectDeclaration : IExtensionDocumentMessageHandler<
 
     private static async Task<AspireProjectTarget> ProjectAsync(Caret message, Document document, CancellationToken cancellationToken)
     {
-        SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        SemanticModel? model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-        if (root is null || model is null)
+        if (await BoundAsync(document, cancellationToken).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return new AspireProjectTarget(null);
         }

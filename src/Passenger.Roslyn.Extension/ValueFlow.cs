@@ -142,8 +142,7 @@ public sealed class ValueFlow : IExtensionWorkspaceMessageHandler<ValueFlowAsked
             foreach (ReferenceLocation location in referenced.Locations)
             {
                 if (location.IsCandidateLocation || location.IsImplicit || location.Document is SourceGeneratedDocument || location.Document.FilePath is not { } path
-                    || await location.Document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
-                    || await location.Document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model
+                    || await SyntaxReads.BoundAsync(location.Document, cancel).ConfigureAwait(false) is not ({ } root, { } model)
                     || OperationAt(model, root.FindNode(location.Location.SourceSpan, getInnermostNodeForTie: true), cancel) is not { } read
                     || Landing(read, model) is not (var holder, var where)
                     || !seen.Add((location.Document.Id, where.Span)))

@@ -66,8 +66,7 @@ public sealed class SymbolContainers : IExtensionWorkspaceMessageHandler<Contain
     private static async Task<string?> ContainerAsync(Solution solution, UriSpan declared, CancellationToken cancel)
     {
         if ((await solution.GetTextDocumentsAsync(new global::Roslyn.LanguageServer.Protocol.DocumentUri(declared.Uri), cancel).ConfigureAwait(false)).OfType<Document>().FirstOrDefault() is not { } document
-            || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
-            || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model)
+            || await BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return null;
         }

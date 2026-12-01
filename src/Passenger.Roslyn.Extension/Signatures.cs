@@ -371,8 +371,8 @@ internal static class Signatures
                     {
                         continue;
                     }
-                    SyntaxNode root = (await place.Document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-                    SemanticModel model = (await place.Document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
+                    (SyntaxNode root, SemanticModel model) = await BoundAsync(place.Document, cancel).ConfigureAwait(false)
+                        ?? throw new InvalidOperationException($"{place.Document.FilePath} has no syntax tree or semantic model");
                     int at = place.Location.SourceSpan.Start;
                     if (root.FindToken(at, findInsideTrivia: true).Parent?.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().FirstOrDefault() is { } cref)
                     {

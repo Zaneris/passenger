@@ -13,8 +13,7 @@ public sealed class ExpressionType : IExtensionDocumentMessageHandler<Caret, Exp
     {
         Document document = context.Document();
         int position = await Changes.OffsetAsync(document, message.At, cancellationToken).ConfigureAwait(false);
-        if (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root
-            || await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model)
+        if (await SyntaxReads.BoundAsync(document, cancellationToken).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return new ExpressionTyped(null);
         }

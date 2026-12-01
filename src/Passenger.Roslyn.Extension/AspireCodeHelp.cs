@@ -82,9 +82,7 @@ internal static class AspireSource
         foreach (Document document in project.Documents)
         {
             cancel.ThrowIfCancellationRequested();
-            SyntaxNode? root = await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false);
-            SemanticModel? model = await document.GetSemanticModelAsync(cancel).ConfigureAwait(false);
-            if (root is null || model is null || document.FilePath is null)
+            if (await BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model) || document.FilePath is null)
             {
                 continue;
             }
@@ -755,9 +753,7 @@ internal static class AspireSource
     /// <summary>The string literal at an offset of a document, and what it reads, when it names a resource.</summary>
     private static async Task<(SyntaxNode Root, SemanticModel Model, Read Read)?> ReadAtAsync(Document document, Place at, CancellationToken cancel)
     {
-        SyntaxNode? root = await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false);
-        SemanticModel? model = await document.GetSemanticModelAsync(cancel).ConfigureAwait(false);
-        if (root is null || model is null)
+        if (await BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return null;
         }
@@ -832,9 +828,7 @@ internal static class AspireSource
         {
             foreach (Document source in project.Documents)
             {
-                SyntaxNode? sourceRoot = await source.GetSyntaxRootAsync(cancel).ConfigureAwait(false);
-                SemanticModel? model = await source.GetSemanticModelAsync(cancel).ConfigureAwait(false);
-                if (sourceRoot is null || model is null || source.FilePath is null)
+                if (await BoundAsync(source, cancel).ConfigureAwait(false) is not ({ } sourceRoot, { } model) || source.FilePath is null)
                 {
                     continue;
                 }
@@ -865,9 +859,7 @@ internal static class AspireSource
     /// (<see cref="MadeOptional"/>) is left out, as its AppHost asks for none.</summary>
     public static async Task<AspireParametersFound> ParametersAsync(Document document, CancellationToken cancel)
     {
-        SyntaxNode? root = await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false);
-        SemanticModel? model = await document.GetSemanticModelAsync(cancel).ConfigureAwait(false);
-        if (root is null || model is null)
+        if (await BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return new AspireParametersFound([]);
         }

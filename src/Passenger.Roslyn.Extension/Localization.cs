@@ -299,8 +299,7 @@ internal static class LocalizationSource
         SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
         // Only a document that names the property is bound.
         if (!text.ToString().Contains("ResourcesPath", StringComparison.Ordinal)
-            || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
-            || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model)
+            || await BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return null;
         }

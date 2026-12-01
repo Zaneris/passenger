@@ -113,8 +113,7 @@ internal static partial class GodotSource
     /// its res://), and with it the type of a local the call declares by name.</summary>
     private static async Task<Refactored> NodeTypeAsync(Solution solution, Document document, Compilation compilation, Engine engine, GodotFixRequest asked, CancellationToken cancel)
     {
-        if (asked.At is not { } at || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
-            || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model)
+        if (asked.At is not { } at || await BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return Changes.Refused(Wordings.GetNodeNotFound);
         }

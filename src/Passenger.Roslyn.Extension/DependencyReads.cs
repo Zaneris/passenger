@@ -46,8 +46,7 @@ internal static class DependencyMap
     /// of the document's first type.</summary>
     public static async Task<IReadOnlyList<string>> PlaceAsync(Document document, int position, CancellationToken cancel)
     {
-        if (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
-            || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model)
+        if (await SyntaxReads.BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model))
         {
             return [];
         }

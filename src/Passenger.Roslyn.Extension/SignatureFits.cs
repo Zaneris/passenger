@@ -19,9 +19,7 @@ internal static class SignatureFits
     /// server lists them; null where the call or a signature's parameters can't be read.</summary>
     public static async Task<(bool Fits, int Parameter)[]?> OfAsync(Document document, int position, SignatureHelpItems items, CancellationToken cancellationToken)
     {
-        SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        SemanticModel? model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-        if (root is null || model is null || position > root.FullSpan.End
+        if (await SyntaxReads.BoundAsync(document, cancellationToken).ConfigureAwait(false) is not ({ } root, { } model) || position > root.FullSpan.End
             || root.FindToken(position).Parent?.AncestorsAndSelf().OfType<BaseArgumentListSyntax>()
                 .FirstOrDefault(l => l.Span.IntersectsWith(items.ApplicableSpan)) is not { } list)
         {
@@ -51,9 +49,7 @@ internal static class SignatureFits
     public static async Task<bool[]> OfNameAsync(Document document, int position, IReadOnlyList<IMethodSymbol> overloads, CancellationToken cancellationToken)
     {
         bool[] fits = [.. overloads.Select(_ => true)];
-        SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        SemanticModel? model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-        if (root is null || model is null || position > root.FullSpan.End)
+        if (await SyntaxReads.BoundAsync(document, cancellationToken).ConfigureAwait(false) is not ({ } root, { } model) || position > root.FullSpan.End)
         {
             return fits;
         }

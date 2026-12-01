@@ -43,8 +43,7 @@ internal sealed class UnityMessageCompletion : CompletionProvider
     {
         Document document = context.Document;
         CancellationToken cancel = context.CancellationToken;
-        if (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
-            || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model
+        if (await SyntaxReads.BoundAsync(document, cancel).ConfigureAwait(false) is not ({ } root, { } model)
             || UnityMessagePlaces.At(root, model, context.Position, cancel) is not { } place)
         {
             return;

@@ -89,8 +89,8 @@ internal static partial class TestDoubles
     /// them a double's; none for anything else.</summary>
     public static async Task<(ArgumentListSyntax List, IReadOnlyList<IParameterSymbol> Missing)?> ToFillAsync(Document document, int offset, CancellationToken cancel)
     {
-        SyntaxNode root = (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
+        (SyntaxNode root, SemanticModel model) = await SyntaxReads.BoundAsync(document, cancel).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"{document.FilePath} has no syntax tree or semantic model");
         foreach (SyntaxNode node in Changes.TokenAt(root, offset).Parent?.AncestorsAndSelf() ?? [])
         {
             if (node is not (BaseObjectCreationExpressionSyntax { ArgumentList: { } } or InvocationExpressionSyntax))

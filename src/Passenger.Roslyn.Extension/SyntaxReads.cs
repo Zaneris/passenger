@@ -12,6 +12,12 @@ namespace Passenger.Roslyn.Extension;
 /// receiver and the argument it gives a parameter.</summary>
 internal static class SyntaxReads
 {
+    /// <summary>A document's syntax root and semantic model, read together; null where it has either none (no C# document).</summary>
+    public static async Task<(SyntaxNode Root, SemanticModel Model)?> BoundAsync(Document document, CancellationToken cancel) =>
+        await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is { } root && await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is { } model
+            ? (root, model)
+            : null;
+
     /// <summary>An offset in a document as the protocol's line and character.</summary>
     public static Place PlaceAt(SourceText text, int offset) => PlaceOf(text.Lines.GetLinePosition(offset));
 

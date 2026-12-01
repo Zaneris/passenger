@@ -17,8 +17,7 @@ public sealed class TypeFits : IExtensionDocumentMessageHandler<Caret, FittingNa
     {
         Document document = context.Document();
         int position = await Changes.OffsetAsync(document, message.At, cancellationToken).ConfigureAwait(false);
-        if (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root
-            || await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model
+        if (await SyntaxReads.BoundAsync(document, cancellationToken).ConfigureAwait(false) is not ({ } root, { } model)
             || document.Project.Services.GetService<ITypeInferenceService>() is not { } inference)
         {
             return new FittingNames(null, []);
