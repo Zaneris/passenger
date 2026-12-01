@@ -420,7 +420,7 @@ public sealed class GodotShaderPreprocessor
     private static bool IsWhitespace(char c) => c is ' ' or '\t' or '\n' or '\v' or '\f' or '\r';
 
     private static bool IsValidAsciiIdentifier(string id) =>
-        id.Length > 0 && !char.IsAsciiDigit(id[0]) && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+        id.Length > 0 && !char.IsAsciiDigit(id[0]) && id.All(GodotShaderLanguage.IsAsciiIdentifierChar);
 
     /// <summary>Godot's strip_edges: every character up to a space taken from both ends.</summary>
     private static string StripEdges(string text)

@@ -1,5 +1,6 @@
 using System.Text;
 using Passenger.Core;
+using Passenger.Workspace.GodotShader;
 
 namespace Passenger.Workspace;
 
@@ -633,10 +634,10 @@ public sealed class GodotShaderCode
                 continue;
             }
             lineStart = false;
-            if (char.IsLetter(c) || c == '_')
+            if (char.IsAsciiLetter(c) || c == '_')
             {
                 int start = at;
-                while (at < text.Length && (char.IsLetterOrDigit(text[at]) || text[at] == '_'))
+                while (at < text.Length && GodotShaderLanguage.IsAsciiIdentifierChar(text[at]))
                 {
                     at++;
                 }
@@ -705,7 +706,7 @@ public sealed class GodotShaderCode
                 name++;
             }
             int nameEnd = name;
-            while (nameEnd < directive.Length && (char.IsLetterOrDigit(directive[nameEnd]) || directive[nameEnd] == '_'))
+            while (nameEnd < directive.Length && GodotShaderLanguage.IsAsciiIdentifierChar(directive[nameEnd]))
             {
                 nameEnd++;
             }

@@ -1,3 +1,5 @@
+using Passenger.Workspace.GodotShader;
+
 namespace Passenger.Workspace;
 
 /// <summary>What Godot's front end said of a shader: an error or a warning, the file it names (empty for the shader itself,
@@ -124,8 +126,8 @@ public sealed record GodotShaderUnit(string Res, string Code, IReadOnlyDictionar
             string quoted = message[(open + 1)..close];
             for (int at = row.IndexOf(quoted, StringComparison.Ordinal); at >= 0; at = row.IndexOf(quoted, at + 1, StringComparison.Ordinal))
             {
-                bool before = at == 0 || !(char.IsLetterOrDigit(row[at - 1]) || row[at - 1] == '_');
-                bool after = at + quoted.Length >= row.Length || !(char.IsLetterOrDigit(row[at + quoted.Length]) || row[at + quoted.Length] == '_');
+                bool before = at == 0 || !GodotShaderLanguage.IsAsciiIdentifierChar(row[at - 1]);
+                bool after = at + quoted.Length >= row.Length || !GodotShaderLanguage.IsAsciiIdentifierChar(row[at + quoted.Length]);
                 if (before && after)
                 {
                     return (start + at, start + at + quoted.Length);

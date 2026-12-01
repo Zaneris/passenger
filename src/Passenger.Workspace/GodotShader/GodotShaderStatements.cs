@@ -224,7 +224,7 @@ internal static partial class GodotShaderStatements
         TextRange before = TextRange.Trimmed(code, TextRange.FromBounds(start, open));
         int end = before.Length > 0 ? before.End : start;
         int begin = end;
-        while (begin > start && IsWordChar(code[begin - 1]))
+        while (begin > start && GodotShaderLanguage.IsAsciiIdentifierChar(code[begin - 1]))
         {
             begin--;
         }
@@ -318,9 +318,7 @@ internal static partial class GodotShaderStatements
 
     /// <summary>Whether a word stands at an offset, whole.</summary>
     private static bool StartsWord(string code, int at, string word) =>
-        code.AsSpan(at).StartsWith(word) && (at + word.Length >= code.Length || !IsWordChar(code[at + word.Length]));
-
-    private static bool IsWordChar(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
+        code.AsSpan(at).StartsWith(word) && (at + word.Length >= code.Length || !GodotShaderLanguage.IsAsciiIdentifierChar(code[at + word.Length]));
 
     /// <summary>Words a declaration's pattern reads in a type's place that are none.</summary>
     private static readonly HashSet<string> NoType = new(StringComparer.Ordinal)
