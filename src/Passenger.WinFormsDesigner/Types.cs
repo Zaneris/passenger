@@ -64,6 +64,10 @@ internal sealed class Types
         return brought is [var only] && only == type || brought.Count == 0 && Full(local) == type ? local : full;
     }
 
+    /// <summary>A type by a name as the runtime writes one (assembly-qualified, a nested type's after a '+'), else by its
+    /// name in the code's scope; null where neither finds one.</summary>
+    public Type? Named(string name, bool ignoreCase = false) => Type.GetType(name, false, ignoreCase) ?? Find(name.Split(',')[0].Trim().Replace('+', '.'));
+
     /// <summary>A type by its written name; null where none of that name is found.</summary>
     public Type? Find(string written)
     {

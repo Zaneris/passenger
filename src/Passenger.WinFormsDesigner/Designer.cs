@@ -320,8 +320,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         public Type? GetType(string name, bool throwOnError) => GetType(name, throwOnError, false);
 
         public Type? GetType(string name, bool throwOnError, bool ignoreCase) =>
-            Type.GetType(name, false, ignoreCase) ?? types.Find(name.Split(',')[0].Trim().Replace('+', '.'))
-            ?? (throwOnError ? throw new TypeLoadException($"No type {name} is found") : null);
+            types.Named(name, ignoreCase) ?? (throwOnError ? throw new TypeLoadException($"No type {name} is found") : null);
 
         public void ReferenceAssembly(AssemblyName name)
         {

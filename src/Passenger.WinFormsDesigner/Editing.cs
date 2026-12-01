@@ -62,7 +62,7 @@ internal static class Editing
         IComponent owner = edit.Components is [var only] ? Components.Find(host, root, only) ?? throw new DesignerException($"The form has no component {only}")
             : throw new DesignerException("Items are added to one component at a time");
         string written = edit.Type ?? throw new DesignerException("No type of item was named");
-        Type type = System.Type.GetType(written, throwOnError: false) ?? types.Find(written.Split(',')[0].Trim()) ?? throw new DesignerException($"{written.Split(',')[0]} is not found");
+        Type type = types.Named(written) ?? throw new DesignerException($"{written.Split(',')[0]} is not found");
         PropertyDescriptor property = TypeDescriptor.GetProperties(owner)[edit.Member ?? string.Empty] ?? throw new DesignerException($"{owner.GetType().Name} has no {edit.Member}");
         if (property.GetValue(owner) is not System.Collections.IList items)
         {
@@ -122,8 +122,7 @@ internal static class Editing
     private static List<string> Added(DesignEdit edit, IDesignerHost host, Control root, Point origin, Types types)
     {
         string written = edit.Type ?? throw new DesignerException("No type to add was named");
-        Type type = System.Type.GetType(written, throwOnError: false) ?? types.Find(written.Split(',')[0].Trim())
-            ?? throw new DesignerException($"{written.Split(',')[0]} is not found (built the project yet?)");
+        Type type = types.Named(written) ?? throw new DesignerException($"{written.Split(',')[0]} is not found (built the project yet?)");
         Point at = new(origin.X + edit.X, origin.Y + edit.Y);
         Control container = edit.Parent is { } parent ? Control(host, root, parent) : ContainerAt(host, root, root, at);
         if (host.GetDesigner(container) is not ParentControlDesigner designer)
