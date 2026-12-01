@@ -173,19 +173,6 @@ internal static class DatabaseDiscovery
         DatabaseKinds.Value(value, "Server Compatibility Mode", "ServerCompatibilityMode") is { } mode && mode.Equals("Redshift", StringComparison.OrdinalIgnoreCase)
         || DatabaseKinds.Value(value, "Host", "Server") is { } host && DatabaseKinds.IsRedshiftHost(host);
 
-    /// <summary>Marks each secret a connection string of keys and values holds, by its key's name.</summary>
-    private static void MarkSecrets(string value)
-    {
-        DbConnectionStringBuilder read = new() { ConnectionString = value };
-        foreach (string key in read.Keys)
-        {
-            if (ContainerSecrets.Secret(key))
-            {
-                ContainerSecrets.Mark(Convert.ToString(read[key], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
-            }
-        }
-    }
-
     /// <summary>A Redis connection string as Passenger keeps one: a redis:// or rediss:// URI's parts, or StackExchange.Redis's
     /// configuration (host:port,password=…) whole where the project reads Redis; its password marked. Null for another.</summary>
     private static string? Redis(string value, IEnumerable<string> packages)
@@ -255,12 +242,12 @@ internal static class DatabaseDiscovery
         // DynamoDB's own endpoint (DynamoDB Local's) where the project reads DynamoDB.
         if (value.Contains("ServiceURL=", StringComparison.OrdinalIgnoreCase) && packages.Any(p => p.Contains("DynamoDB", StringComparison.OrdinalIgnoreCase)))
         {
-            MarkSecrets(value);
+            DatabaseKinds.MarkSecrets(value);
             return new DatabaseSource(name, DatabaseKind.DynamoDb, folder) { ConnectionString = value, FoundWhere = found };
         }
         if (value.Contains("AccountEndpoint=", StringComparison.OrdinalIgnoreCase))
         {
-            MarkSecrets(value);
+            DatabaseKinds.MarkSecrets(value);
             return new DatabaseSource(name, DatabaseKind.CosmosDb, folder) { ConnectionString = value, FoundWhere = found };
         }
         if (string.IsNullOrWhiteSpace(value) || !value.Contains('=') || value.Contains("://", StringComparison.Ordinal))
@@ -269,13 +256,7 @@ internal static class DatabaseDiscovery
         }
         DbConnectionStringBuilder parsed = new() { ConnectionString = value };
         ContainerSecrets.Mark(value);
-        foreach (string key in parsed.Keys)
-        {
-            if (ContainerSecrets.Secret(key))
-            {
-                ContainerSecrets.Mark(Convert.ToString(parsed[key], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
-            }
-        }
+        DatabaseKinds.MarkSecrets(value);
         string[] references = [.. packages];
         bool sqlServer = parsed.ContainsKey("Initial Catalog") || parsed.ContainsKey("Integrated Security") || parsed.ContainsKey("Trusted_Connection")
             || references.Any(p => p.Contains("SqlClient", StringComparison.OrdinalIgnoreCase) || p.Contains("SqlServer", StringComparison.OrdinalIgnoreCase));

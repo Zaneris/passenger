@@ -56,6 +56,20 @@ public static partial class DatabaseKinds
         _ => new DbConnectionStringBuilder { ConnectionString = connection },
     };
 
+    /// <summary>Marks each secret a connection string of keys and values holds, by its key's name, so it is masked wherever
+    /// it is said (<see cref="Containers.ContainerSecrets"/>).</summary>
+    public static void MarkSecrets(string connection)
+    {
+        DbConnectionStringBuilder read = new() { ConnectionString = connection };
+        foreach (string key in read.Keys)
+        {
+            if (Containers.ContainerSecrets.Secret(key))
+            {
+                Containers.ContainerSecrets.Mark(Convert.ToString(read[key], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
+            }
+        }
+    }
+
     /// <summary>A plain connection string's value for the first of <paramref name="keys"/> it holds, letter case aside; null
     /// where it holds none.</summary>
     public static string? Value(string connection, params ReadOnlySpan<string> keys)

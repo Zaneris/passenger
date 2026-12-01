@@ -4370,6 +4370,18 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"draw each with GraphEdges.Curve and GraphEdges.Head:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A connection string's secrets are marked by DatabaseKinds.MarkSecrets, so every one found, typed or kept is
+    /// masked by the same keys: a connection string's keys walked for secrets by hand fails here, naming its line.</summary>
+    [Fact]
+    public void Every_connection_strings_secrets_are_marked_by_DatabaseKinds()
+    {
+        Regex byHand = new(@"foreach\s*\(\s*string\s+\w+\s+in\s+\w+\.Keys\s*\)\s*\{\s*if\s*\(\s*(?:Containers\.)?ContainerSecrets\.Secret\(\w+\)\s*\)");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Database/DatabaseKinds.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} connection strings' secrets are marked by hand, so one may leave a secret unmasked another masks: "
+            + $"mark each with DatabaseKinds.MarkSecrets:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]

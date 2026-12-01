@@ -1,4 +1,3 @@
-using System.Data.Common;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -811,14 +810,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         ContainerSecrets.Mark(text);
         try
         {
-            DbConnectionStringBuilder read = new() { ConnectionString = text };
-            foreach (string key in read.Keys)
-            {
-                if (ContainerSecrets.Secret(key))
-                {
-                    ContainerSecrets.Mark(Convert.ToString(read[key], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
-                }
-            }
+            DatabaseKinds.MarkSecrets(text);
         }
         catch (ArgumentException)
         {
