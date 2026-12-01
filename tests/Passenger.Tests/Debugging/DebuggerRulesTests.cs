@@ -13,8 +13,9 @@ namespace Passenger.Tests.Debugging;
 
 /// <summary>The debugger's code says each of its own rows by one name and takes each failure of the runtime's interfaces
 /// one way: no string outside <see cref="DapRows"/> is one of its rows' names (the words naming a group row say its name),
-/// no catch lists the runtime's failures by hand rather than through Failures.OfRuntime, and a frame's locals are read in
-/// one place. Its tests say where their processes stood only once they failed.</summary>
+/// no catch lists the runtime's failures by hand rather than through Failures.OfRuntime, a frame's locals are read in one
+/// place, and the runtime's interface pointers are wrapped one way. Its tests say where their processes stood only once
+/// they failed.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class DebuggerRulesTests
@@ -61,6 +62,30 @@ public sealed class DebuggerRulesTests
                 MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "XNamespace" } } => true,
                 _ => false,
             };
+    }
+
+    /// <summary>Every interface of the runtime's debugger declares its marshalling through InterfacePointers, and the engine
+    /// wraps a pointer through no other marshaller or ComWrappers: one native object is one wrapper however it was reached,
+    /// and every wrapper's casts look its interfaces up where InterfaceWrappers keeps them.</summary>
+    [Fact]
+    public void An_interface_pointer_of_the_runtimes_debugger_is_wrapped_only_through_InterfaceWrappers()
+    {
+        List<string> unmarshalled = Written(["src", "Passenger.Debugger.Interop"], "src/Passenger.Debugger.Interop/InterfaceWrappers.cs", node =>
+            node is InterfaceDeclarationSyntax declared && declared.AttributeLists.SelectMany(list => list.Attributes) is var attributes
+                && attributes.Any(attribute => attribute.Name.ToString() == "GeneratedComInterface")
+                && !attributes.Any(attribute => attribute.Name.ToString() == "NativeMarshalling"
+                    && attribute.ArgumentList?.Arguments.FirstOrDefault()?.Expression.ToString() == $"typeof(InterfacePointers<{declared.Identifier.ValueText}>)")
+                ? declared.Identifier.ValueText
+                : null);
+        List<string> found = [.. Written(["src"], "src/Passenger.Debugger.Interop/InterfaceWrappers.cs", node => node switch
+        {
+            GenericNameSyntax { Identifier.ValueText: "ComInterfaceMarshaller" or "UniqueComInterfaceMarshaller" } named => named.ToString(),
+            IdentifierNameSyntax { Identifier.ValueText: "StrategyBasedComWrappers" } named => named.ToString(),
+            _ => null,
+        }).Where(place => place.StartsWith("src/Passenger.Debug", StringComparison.Ordinal))];
+        Assert.True(unmarshalled.Count == 0 && found.Count == 0, $"{unmarshalled.Count} interfaces declare no marshalling through InterfacePointers of their own "
+            + $"({string.Join("; ", unmarshalled)}) and {found.Count} places wrap pointers otherwise, so the runtime's own strategy reads an interface's "
+            + $"attributes again for every value read and one object can be two wrappers, which a module's lookup takes for two modules:\n{string.Join("\n", found)}");
     }
 
     [Fact]

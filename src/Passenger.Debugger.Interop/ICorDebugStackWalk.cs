@@ -10,6 +10,7 @@ namespace Passenger.Debugger.Interop;
 /// (<see cref="ICorDebugProcess12.TryGetAsyncStack"/>).</para>
 /// </summary>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugStackWalk>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("A0647DE9-55DE-4816-929C-385271C64CF7")]
 public partial interface ICorDebugStackWalk

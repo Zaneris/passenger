@@ -24,6 +24,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/metadata/interfaces/imetadataimport-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[NativeMarshalling(typeof(InterfacePointers<IMetaDataImport>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("7DAC8207-D3AE-4C75-9B67-92801A497D44")]
 public partial interface IMetaDataImport

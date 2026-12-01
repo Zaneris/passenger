@@ -135,7 +135,7 @@ public partial class ManagedDebugger
 
             unsafe
             {
-                enumMetadataImport = ComInterfaceMarshaller<IMetaDataImport>.ConvertToManaged((void*)resolvedScope);
+                enumMetadataImport = InterfacePointers<IMetaDataImport>.ConvertToManaged((void*)resolvedScope);
             }
             if (enumMetadataImport is null)
             {
@@ -163,7 +163,7 @@ public partial class ManagedDebugger
             {
                 if (resolvedScope != 0)
                 {
-                    ComInterfaceMarshaller<IMetaDataImport>.Free((void*)resolvedScope);
+                    InterfacePointers<IMetaDataImport>.Free((void*)resolvedScope);
                 }
             }
         }

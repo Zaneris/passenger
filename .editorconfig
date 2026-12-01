@@ -29,6 +29,10 @@ dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 [src/Passenger.Debugger.Interop/**.cs]
 generated_code = true
 
+# Passenger's own wrapping of those interfaces, held to the analyzers as the rest of its code is.
+[src/Passenger.Debugger.Interop/InterfaceWrappers.cs]
+generated_code = false
+
 # Roslyn metrics retain their upstream style (THIRD_PARTY_NOTICES.md).
 [src/Passenger.Roslyn.Extension/Roslyn/CodeMetrics/**.cs]
 generated_code = true

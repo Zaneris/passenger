@@ -17,7 +17,7 @@ public static class ClrDebugExtensions
     [UnmanagedCallersOnly]
     public static unsafe void OnRuntimeStartup(void* pCorDebug, void* parameter, int hr)
     {
-        ICorDebug? corDebug = ComInterfaceMarshaller<ICorDebug>.ConvertToManaged(pCorDebug);
+        ICorDebug? corDebug = InterfacePointers<ICorDebug>.ConvertToManaged(pCorDebug);
         if (GCHandle.FromIntPtr((IntPtr)parameter).Target is RuntimeStartup startup)
         {
             startup.Told(hr);

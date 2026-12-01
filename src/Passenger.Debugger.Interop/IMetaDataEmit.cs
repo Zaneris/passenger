@@ -14,6 +14,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/metadata/interfaces/imetadataemit-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<IMetaDataEmit>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("BA3FEE4C-ECB9-4e41-83B7-183FA41CD859")]
 public partial interface IMetaDataEmit

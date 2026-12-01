@@ -17,6 +17,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugeval-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugEval>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("CC7BCAF6-8A68-11D2-983C-0000F808342D")]
 public partial interface ICorDebugEval

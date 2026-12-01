@@ -13,6 +13,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugeditandcontinuesnapshot-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugEditAndContinueSnapshot>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("6DC3FA01-D7CB-11D2-8A95-0080C792E5D8")]
 public partial interface ICorDebugEditAndContinueSnapshot

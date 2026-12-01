@@ -12,6 +12,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugprocess8-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugProcess8>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("2E6F28C1-85EB-4141-80AD-0A90944B9639")]
 public partial interface ICorDebugProcess8

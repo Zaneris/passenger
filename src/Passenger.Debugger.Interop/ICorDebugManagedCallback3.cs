@@ -14,6 +14,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugmanagedcallback3-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugManagedCallback3>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("264EA0FC-2591-49AA-868E-835E6515323F")]
 public partial interface ICorDebugManagedCallback3

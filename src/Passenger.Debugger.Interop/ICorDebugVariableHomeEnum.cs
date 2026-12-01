@@ -16,6 +16,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugvariablehomeenum-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugVariableHomeEnum>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("E76B7A57-4F7A-4309-85A7-5D918C3DEAF7")]
 public partial interface ICorDebugVariableHomeEnum : ICorDebugEnum

@@ -13,6 +13,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugclass2-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugClass2>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("B008EA8D-7AB1-43F7-BB20-FBB5A04038AE")]
 public partial interface ICorDebugClass2

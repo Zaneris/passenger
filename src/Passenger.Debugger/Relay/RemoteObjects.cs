@@ -24,7 +24,7 @@ internal static unsafe class RemoteObjects
         RelaySession session = new(relay, modules, log);
         nint corDebug = session.Take(new RemotePointer(relay.CorDebug, 0), RemoteInterfaces.Of(typeof(ICorDebug)));
         session.HandOnCallbacks();
-        return ComInterfaceMarshaller<ICorDebug>.ConvertToManaged((void*)corDebug)!;
+        return InterfacePointers<ICorDebug>.ConvertToManaged((void*)corDebug)!;
     }
 
     /// <summary>A new stand-in's block: its vtable, then nothing of the host's (the table finds its stand-in).</summary>

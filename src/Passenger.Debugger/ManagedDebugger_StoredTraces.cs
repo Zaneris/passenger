@@ -289,7 +289,7 @@ public partial class ManagedDebugger
         {
             foreach (CorDebugExceptionObjectStackFrame frame in frames)
             {
-                if (frame.pModule == 0 || ComInterfaceMarshaller<ICorDebugModule>.ConvertToManaged((void*)frame.pModule) is not { } module)
+                if (frame.pModule == 0 || InterfacePointers<ICorDebugModule>.ConvertToManaged((void*)frame.pModule) is not { } module)
                 {
                     return null;
                 }
@@ -308,7 +308,7 @@ public partial class ManagedDebugger
             {
                 if (frame.pModule != 0)
                 {
-                    ComInterfaceMarshaller<ICorDebugModule>.Free((void*)frame.pModule);
+                    InterfacePointers<ICorDebugModule>.Free((void*)frame.pModule);
                 }
             }
         }

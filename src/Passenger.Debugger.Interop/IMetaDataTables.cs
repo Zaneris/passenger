@@ -13,6 +13,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/metadata/interfaces/imetadatatables-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[NativeMarshalling(typeof(InterfacePointers<IMetaDataTables>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("D8F579AB-402D-4B8E-82D9-5D63B1065C68")]
 public partial interface IMetaDataTables

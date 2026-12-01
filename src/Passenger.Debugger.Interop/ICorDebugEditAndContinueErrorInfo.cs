@@ -12,6 +12,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugeditandcontinueerrorinfo-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugEditAndContinueErrorInfo>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("8D600D41-F4F6-4CB3-B7EC-7BD164944036")]
 public partial interface ICorDebugEditAndContinueErrorInfo

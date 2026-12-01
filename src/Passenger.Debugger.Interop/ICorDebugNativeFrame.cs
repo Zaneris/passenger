@@ -15,6 +15,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugnativeframe-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugNativeFrame>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("03E26314-4F76-11D3-88C6-006097945418")]
 public partial interface ICorDebugNativeFrame : ICorDebugFrame

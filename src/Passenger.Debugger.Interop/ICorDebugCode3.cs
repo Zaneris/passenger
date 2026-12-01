@@ -13,6 +13,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugcode3-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugCode3>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("D13D3E88-E1F2-4020-AA1D-3D162DCBE966")]
 public partial interface ICorDebugCode3

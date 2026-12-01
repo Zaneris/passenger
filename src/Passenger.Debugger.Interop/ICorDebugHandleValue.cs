@@ -16,6 +16,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebughandlevalue-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugHandleValue>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("029596E8-276B-46A1-9821-732E96BBB00B")]
 public partial interface ICorDebugHandleValue : ICorDebugReferenceValue

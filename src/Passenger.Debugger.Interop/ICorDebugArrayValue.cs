@@ -16,6 +16,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugarrayvalue-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugArrayValue>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("0405B0DF-A660-11D2-BD02-0000F80849BD")]
 public partial interface ICorDebugArrayValue : ICorDebugHeapValue

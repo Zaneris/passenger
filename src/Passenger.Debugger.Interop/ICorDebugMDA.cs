@@ -13,6 +13,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugmda-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugMDA>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("CC726F2F-1DB7-459B-B0EC-05F01D841B42")]
 public partial interface ICorDebugMDA

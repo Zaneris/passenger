@@ -7,6 +7,7 @@ namespace Passenger.Debugger.Interop;
 
 /// <summary>The frames an exception object stores (<see cref="ICorDebugExceptionObjectValue"/>), the newest first.</summary>
 [GeneratedComInterface]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugExceptionObjectCallStackEnum>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("ED775530-4DC4-41F7-86D0-9E2DEF7DFC66")]
 public partial interface ICorDebugExceptionObjectCallStackEnum : ICorDebugEnum

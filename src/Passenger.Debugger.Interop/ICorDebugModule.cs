@@ -14,6 +14,7 @@ namespace Passenger.Debugger.Interop;
 /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugmodule-interface">Microsoft Learn</see>.</para>
 /// </remarks>
 [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+[NativeMarshalling(typeof(InterfacePointers<ICorDebugModule>))]
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [Guid("DBA2D8C1-E5C5-4069-8C13-10A7C6ABF43D")]
 public partial interface ICorDebugModule
@@ -176,7 +177,7 @@ public partial interface ICorDebugModule
     /// <para>Documentation adapted from <see href="https://learn.microsoft.com/dotnet/core/unmanaged-api/debugging/icordebug/icordebugmodule-getmetadatainterface-method">Microsoft Learn</see>.</para>
     /// </remarks>
     [PreserveSig]
-    int TryGetMetaDataInterface(ref Guid riid, [MarshalUsing(typeof(UniqueComInterfaceMarshaller<object>))] out object? ppObj);
+    int TryGetMetaDataInterface(ref Guid riid, [MarshalUsing(typeof(UniqueInterfacePointers<object>))] out object? ppObj);
 
     /// <summary>
     /// <para>Gets the token for the table entry for this module.</para>
