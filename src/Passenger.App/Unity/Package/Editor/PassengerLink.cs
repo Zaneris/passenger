@@ -92,7 +92,7 @@ namespace Passenger.Unity
             Handle("refresh", _ =>
             {
                 AssetDatabase.Refresh();
-                return new JsonObject();
+                return new JsonObject { ["compiling"] = EditorApplication.isCompiling, ["playing"] = EditorApplication.isPlaying };
             });
             Handle("state", _ => State());
             Handle("debugCode", _ => DebugCode());
@@ -102,6 +102,9 @@ namespace Passenger.Unity
             EditorApplication.pauseStateChanged += PauseChanged;
             EditorApplication.quitting += End;
             Application.logMessageReceivedThreaded += Logged;
+            CompilationPipeline.compilationStarted += CompilationStarted;
+            CompilationPipeline.assemblyCompilationFinished += AssemblyCompiled;
+            CompilationPipeline.compilationFinished += CompilationFinished;
             new Thread(Look) { IsBackground = true, Name = "Passenger's link" }.Start();
             new Thread(Write) { IsBackground = true, Name = "Passenger's link, writing" }.Start();
         }
@@ -152,8 +155,34 @@ namespace Passenger.Unity
             EditorApplication.pauseStateChanged -= PauseChanged;
             EditorApplication.quitting -= End;
             Application.logMessageReceivedThreaded -= Logged;
+            CompilationPipeline.compilationStarted -= CompilationStarted;
+            CompilationPipeline.assemblyCompilationFinished -= AssemblyCompiled;
+            CompilationPipeline.compilationFinished -= CompilationFinished;
             End();
         }
+
+        /// <summary>The errors of the compilation under way, told as it ends.</summary>
+        private static readonly JsonArray CompileErrors = new JsonArray();
+
+        private static void CompilationStarted(object _)
+        {
+            CompileErrors.Clear();
+            Tell("compiling", new JsonObject());
+        }
+
+        private static void AssemblyCompiled(string assembly, CompilerMessage[] messages)
+        {
+            foreach (CompilerMessage message in messages)
+            {
+                if (message.type == CompilerMessageType.Error)
+                {
+                    CompileErrors.Add(new JsonObject { ["file"] = message.file, ["line"] = message.line, ["column"] = message.column, ["message"] = message.message });
+                }
+            }
+        }
+
+        /// <summary>A compilation ended: its errors told, the code loaded again after it where there were none.</summary>
+        private static void CompilationFinished(object _) => Tell("compiled", new JsonObject { ["errors"] = CompileErrors.DeepClone() });
 
         private static void PlayModeChanged(PlayModeStateChange _) => Changed();
 

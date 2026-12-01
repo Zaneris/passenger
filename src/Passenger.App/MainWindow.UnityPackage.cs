@@ -139,6 +139,7 @@ public partial class MainWindow
                 FollowUnityPlay(next);
             }
         });
+        link.Hear("compiled", (peer, told) => peer.Compiled(told));
         link.Hear("hierarchy", (peer, _) =>
         {
             if (session == next && next.UnityPlay is { State: LiveAppState.Connected } play && play.Editor == peer)

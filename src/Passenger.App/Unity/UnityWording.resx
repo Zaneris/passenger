@@ -180,4 +180,28 @@
     <value>A GameObject with no script of the project's</value>
     <comment>The Live Visual Tree's details of a GameObject in a Unity Editor's Play mode with no script of the project's.</comment>
   </data>
+  <data name="Reloading" xml:space="preserve">
+    <value>Saving the edits and asking the Unity Editor on {project} to compile and load its code again</value>
+    <comment>What Apply Hot Reload Changes says it does for a Unity Editor Passenger debugs or played: {project} the Unity project's name.</comment>
+  </data>
+  <data name="Reloaded" xml:space="preserve">
+    <value>The Unity Editor on {project} compiled its code and loaded it again: breakpoints bind in it as it runs</value>
+    <comment>What Apply Hot Reload Changes came to once the Unity Editor reloaded the project's code: {project} the Unity project's name.</comment>
+  </data>
+  <data name="ReloadFailed" xml:space="preserve">
+    <value>The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it runs the code it had: {error}</value>
+    <comment>What Apply Hot Reload Changes came to where Unity's compilation failed: {project} the Unity project's name, {count} how many errors, {error} the first, as file(line,column): message.</comment>
+  </data>
+  <data name="NothingToReload" xml:space="preserve">
+    <value>The Unity Editor on {project} found nothing changed to compile</value>
+    <comment>What Apply Hot Reload Changes came to where the Unity Editor began no compilation after its refresh: {project} the Unity project's name.</comment>
+  </data>
+  <data name="CompilesOncePlayEnds" xml:space="preserve">
+    <value>The Unity Editor on {project} compiles the edits once it stops playing, as its preferences say</value>
+    <comment>What Apply Hot Reload Changes came to where the Unity Editor, in Play mode, began no compilation after its refresh: {project} the Unity project's name.</comment>
+  </data>
+  <data name="NotReloaded" xml:space="preserve">
+    <value>The Unity Editor on {project} did not load its code again in time: look at its console</value>
+    <comment>What Apply Hot Reload Changes came to where the Unity Editor compiled but did not link again within the limit: {project} the Unity project's name.</comment>
+  </data>
 </root>

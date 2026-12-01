@@ -91,4 +91,19 @@ internal sealed class UnityEditorPeer(TcpClient client, Stream stream, EditorLin
 
     /// <summary>Whether Unity compiled the project's code as the editor last loaded it for release.</summary>
     public bool CompiledForRelease => Optimization == "Release";
+
+    private TaskCompletionSource<IReadOnlyList<string>> compiled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>The end of the editor's next compilation, as it tells it: its errors, each "file(line,column): message";
+    /// none where it compiled, after which it loads the code again and links anew.</summary>
+    public Task<IReadOnlyList<string>> NextCompiled => compiled.Task;
+
+    /// <summary>The editor told a compilation ended, with its errors.</summary>
+    public void Compiled(JsonElement told)
+    {
+        TaskCompletionSource<IReadOnlyList<string>> ended = compiled;
+        compiled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ended.TrySetResult([.. JsonMembers.Items(told, "errors").Select(e =>
+            $"{JsonMembers.Text(e, "file")}({JsonMembers.Number(e, "line") ?? 0},{JsonMembers.Number(e, "column") ?? 0}): {JsonMembers.Text(e, "message")}")]);
+    }
 }

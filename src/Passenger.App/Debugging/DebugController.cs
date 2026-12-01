@@ -1093,6 +1093,23 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
+    /// <summary>The program with this process id loaded its code again, built from the files as they stand saved (a Unity
+    /// Editor's own reload): its sessions' lines of each file edited since are the file's now, and its breakpoints go to them
+    /// there, binding in the code loaded.</summary>
+    public async Task CodeReloadedAsync(int process)
+    {
+        UiThread.Check();
+        foreach (DebugTab tab in view.Sessions.Where(t => t.IsLive && t.Session == SessionOfProcess(process)).ToList())
+        {
+            List<string> files = [.. tab.Lines?.Files ?? []];
+            foreach (string path in files)
+            {
+                tab.Lines!.Reset(path);
+            }
+            await tab.Session!.SendBreakpointsAgainAsync(files);
+        }
+    }
+
     /// <summary>What a Godot game's GDScript tab is called after the game's own.</summary>
     public static string ScriptsTab(string name) => $"{name} (GDScript)";
 

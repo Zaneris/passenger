@@ -1,12 +1,8 @@
-using System.Collections.Concurrent;
-using System.Net.Sockets;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Run;
-using Passenger.App.State;
 using Passenger.App.Unity;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -18,7 +14,7 @@ namespace Passenger.Tests;
 /// to the window, which then plays, pauses and stops it from the actions and from the toolbar's Unity Editor configuration,
 /// shows its console in the Run window once it played it and whenever asked, refuses to profile that configuration, builds
 /// and runs the project's player through it, runs the project's tests in it, shows the scenes it plays in the Live Visual
-/// Tree, and opens a script the editor asks it to at its line.</summary>
+/// Tree, takes Hot Reload by its own reload, and opens a script the editor asks it to at its line.</summary>
 public sealed class UnityEditorLinkTests
 {
     [AvaloniaFact]
@@ -104,6 +100,17 @@ public sealed class UnityEditorLinkTests
             editor.Results["scene"] = () => Scene("Spawned");
             Ui.Await(Waiting.Apart(() => editor.TellAsync("hierarchy", [])), "the editor to tell its hierarchy changed");
             Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Spawned"), () => $"the Live Visual Tree to follow the hierarchy: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}");
+
+            // Hot Reload by Unity's own reload: the editor asked to refresh, its compile error said.
+            editor.Results["refresh"] = () => new JsonObject { ["compiling"] = true, ["playing"] = true };
+            editor.Told["refresh"] = _ => [("compiled", new JsonObject
+            {
+                ["errors"] = new JsonArray(new JsonObject { ["file"] = "Assets/Scripts/Mover.cs", ["line"] = 6, ["column"] = 9, ["message"] = "CS1002: ; expected" }),
+            })];
+            Assert.Null(window.Actions.Run(AppActions.ApplyHotReloadChanges)?.Shown);
+            string failed = UnityWording.ReloadFailed(Path.GetFileName(project), 1, "Assets/Scripts/Mover.cs(6,9): CS1002: ; expected").Shown;
+            Ui.WaitFor(() => editor.Asked.Contains("refresh") && Ui.Said(window).Contains(failed, StringComparison.Ordinal),
+                () => $"Apply Hot Reload Changes to ask the editor to refresh and say its compile error; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
             Assert.Null(window.Actions.Run(AppActions.Stop)?.Shown);
             Ui.WaitFor(() => editor.Asked.Contains("stop"), () => $"Stop to stop the editor's Play; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
             Ui.Await(Waiting.Apart(() => editor.TellAsync("state", new JsonObject { ["playing"] = false, ["paused"] = false })), "the editor to tell it stopped");

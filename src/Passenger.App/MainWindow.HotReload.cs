@@ -4,6 +4,7 @@ using Passenger.App.Editors;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
+using Passenger.App.Unity;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Workspace;
@@ -35,8 +36,25 @@ public partial class MainWindow
     {
         Add(AppActions.ApplyHotReloadChanges, ActionTitles.ApplyHotReloadChanges, ActionGroups.Run, context =>
         {
+            // A Unity Editor Passenger debugs or played compiles and loads the project's code again by its own reload.
+            if (UnityEditorReloaded() is { } unity)
+            {
+                IdeErrors.Observe(WorkingAsync(AppActions.ApplyHotReloadChanges, UnityWording.Reloading(Path.GetFileName(unity.Project)), async () =>
+                {
+                    (bool reloaded, Words said) = await ReloadInUnityAsync(unity);
+                    if (reloaded)
+                    {
+                        status.Text = said;
+                    }
+                    else
+                    {
+                        Refuse(said);
+                    }
+                    return (reloaded, said);
+                }));
+            }
             // A game whose GDScript Godot reloads as each file is saved takes its edits as they are saved.
-            if (UnsavedGameScripts() is { Count: > 0 } unsaved)
+            else if (UnsavedGameScripts() is { Count: > 0 } unsaved)
             {
                 IdeErrors.Observe(WorkingAsync(AppActions.ApplyHotReloadChanges, DebuggingWords.SavingGameScripts, async () =>
                 {
@@ -59,7 +77,7 @@ public partial class MainWindow
                         : (true, savedForWatch ?? DebuggingWords.SavedForWatch)));
             }
         }, _ => Untrusted() is { } untrusted ? untrusted
-            : session.Debug.Running.Count > 0 || UnsavedGameScripts().Count > 0 ? null
+            : session.Debug.Running.Count > 0 || UnsavedGameScripts().Count > 0 || UnityEditorReloaded() is not null ? null
             : session.Debug.HotReload is not null || session.Debug.IsDebugging ? session.Debug.WhyNotApply()
             : buildRun.WatchesHotReload ? null
             : RunXamlEdited ? null

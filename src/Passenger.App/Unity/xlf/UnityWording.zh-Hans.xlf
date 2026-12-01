@@ -212,6 +212,36 @@
         <target state="new">A GameObject with no script of the project's</target>
         <note>The Live Visual Tree's details of a GameObject in a Unity Editor's Play mode with no script of the project's.</note>
       </trans-unit>
+      <trans-unit id="Reloading">
+        <source>Saving the edits and asking the Unity Editor on {project} to compile and load its code again</source>
+        <target state="new">Saving the edits and asking the Unity Editor on {project} to compile and load its code again</target>
+        <note>What Apply Hot Reload Changes says it does for a Unity Editor Passenger debugs or played: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="Reloaded">
+        <source>The Unity Editor on {project} compiled its code and loaded it again: breakpoints bind in it as it runs</source>
+        <target state="new">The Unity Editor on {project} compiled its code and loaded it again: breakpoints bind in it as it runs</target>
+        <note>What Apply Hot Reload Changes came to once the Unity Editor reloaded the project's code: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="ReloadFailed">
+        <source>The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it runs the code it had: {error}</source>
+        <target state="new">The Unity Editor on {project} could not compile its code ({count, plural, one {# error} other {# errors}}), so it runs the code it had: {error}</target>
+        <note>What Apply Hot Reload Changes came to where Unity's compilation failed: {project} the Unity project's name, {count} how many errors, {error} the first, as file(line,column): message.</note>
+      </trans-unit>
+      <trans-unit id="NothingToReload">
+        <source>The Unity Editor on {project} found nothing changed to compile</source>
+        <target state="new">The Unity Editor on {project} found nothing changed to compile</target>
+        <note>What Apply Hot Reload Changes came to where the Unity Editor began no compilation after its refresh: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="CompilesOncePlayEnds">
+        <source>The Unity Editor on {project} compiles the edits once it stops playing, as its preferences say</source>
+        <target state="new">The Unity Editor on {project} compiles the edits once it stops playing, as its preferences say</target>
+        <note>What Apply Hot Reload Changes came to where the Unity Editor, in Play mode, began no compilation after its refresh: {project} the Unity project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotReloaded">
+        <source>The Unity Editor on {project} did not load its code again in time: look at its console</source>
+        <target state="new">The Unity Editor on {project} did not load its code again in time: look at its console</target>
+        <note>What Apply Hot Reload Changes came to where the Unity Editor compiled but did not link again within the limit: {project} the Unity project's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
