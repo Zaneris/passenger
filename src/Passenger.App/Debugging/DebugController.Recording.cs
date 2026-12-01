@@ -85,6 +85,26 @@ public sealed partial class DebugController
     /// stop is said.</summary>
     private (DebugSession Session, int Stop, Task<TimelineResponse?> Read)? windowAtStop;
 
+    /// <summary>What the stopped thread's recording holds, its moments counted rather than listed: the timeline read at this
+    /// stop, or the Timeline pane's window of it, which count them all, else a window of none.</summary>
+    public async Task<TimelineResponse> TimelineCountAsync(DebugSession session)
+    {
+        UiThread.Check();
+        if (session.Engine != DebugEngine.Managed)
+        {
+            throw new RefusedException(Refusals.RecordsDotnet);
+        }
+        if (timeline is { } whole && whole.Session == session && whole.Stop == session.Stops)
+        {
+            return whole.Timeline;
+        }
+        if (windowAtStop is { } window && window.Session == session && window.Stop == session.Stops && await window.Read is { } read)
+        {
+            return read;
+        }
+        return await session.TimelineAsync(session.StoppedThread, new TimelineArguments(Count: 0));
+    }
+
     /// <summary>The Timeline pane follows the chosen session: at a stop of a program that records or recorded, its newest
     /// moments read (kept while the stop stays, a moment shown or not), and none while the program runs, has ended or
     /// is another debugger's.</summary>

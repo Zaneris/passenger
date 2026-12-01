@@ -3814,12 +3814,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>At a stop of a program told to record its calls, what its recording holds, as the Timeline pane says it, and how
-    /// an agent goes through it; why not where the debugger did not answer (the program went on meanwhile).</summary>
+    /// an agent goes through it, its moments counted, none listed; why not where the debugger did not answer (the program
+    /// went on meanwhile).</summary>
     private async Task<string> RecordingSaidAsync(DebugSession session)
     {
         try
         {
-            TimelineResponse read = await Session.Debug.TimelineAsync(session);
+            TimelineResponse read = await Session.Debug.TimelineCountAsync(session);
             return $"{Session.Debug.TimelineWords(read)} {McpTools.DebugStep} back steps through them, {McpTools.DebugState} of timeline lists them.";
         }
         catch (DapException error)
