@@ -281,7 +281,7 @@ public sealed class VariablesTree
             }
             catch (DapException error)
             {
-                node.Children = [new VariableNode("error", error.Reason, null, 0, node.Depth + 1, VariableRole.Error) { Failure = error.Why }];
+                node.Children = [new VariableNode(DebuggerWords.ErrorRow.English, error.Reason, null, 0, node.Depth + 1, VariableRole.Error) { Failure = error.Why, NameWords = DebuggerWords.ErrorRow }];
             }
         }
         if (!Rows.Contains(node))

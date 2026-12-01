@@ -119,7 +119,7 @@ public partial class ManagedDebugger
             {
                 StoredReferenceKind.StaticClassVariable => new DataBreakpointAnswer(null, DebuggerWords.DataNotStatic),
                 StoredReferenceKind.StackVariable when container.DebuggerProxyInstance is not null =>
-                    new DataBreakpointAnswer(null, DebuggerWords.DataInDebuggerView(DapRows.RawView)),
+                    new DataBreakpointAnswer(null, DebuggerWords.DataInDebuggerView(DebuggerWords.RawViewRow)),
                 StoredReferenceKind.StackVariable or StoredReferenceKind.RawView or StoredReferenceKind.ArrayRange => Locate(container.ObjectValue!, name, container.ThreadId),
                 _ => new DataBreakpointAnswer(null, NotAMember),
             };

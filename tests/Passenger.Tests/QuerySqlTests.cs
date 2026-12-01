@@ -103,7 +103,7 @@ public sealed class QuerySqlTests : McpRig, IClassFixture<QuerySqlTests.Shop>, I
         int query = stop.GetProperty("locals").EnumerateArray().Single(l => l.GetProperty("name").GetString() == "stocked").GetProperty("reference").GetInt32();
 
         JsonElement row = (await Call(client, McpTools.DebugState, new() { ["reference"] = query })).EnumerateArray().First();
-        Assert.Equal((DapRows.QuerySql, DapRows.QuerySqlUnread), (row.GetProperty("name").GetString(), row.GetProperty("value").GetString()));
+        Assert.Equal((DapRows.QuerySql, DebuggerWords.QuerySqlUnread.English), (row.GetProperty("name").GetString(), row.GetProperty("value").GetString()));
         JsonElement read = Assert.Single((await Call(client, McpTools.DebugState, new() { ["reference"] = row.GetProperty("reference").GetInt32() })).EnumerateArray());
         string sql = read.GetProperty("value").GetString()!;
         Assert.True(read.GetProperty("name").GetString() == DapRows.QuerySql && sql.Contains("FROM \"Products\" AS \"p\"", StringComparison.Ordinal),
@@ -119,7 +119,7 @@ public sealed class QuerySqlTests : McpRig, IClassFixture<QuerySqlTests.Shop>, I
         Ui.WaitFor(() => DebuggerHoverTests.Member(list, query, DapRows.QuerySql) is not null,
             $"the SQL row of {query.Name}, where the list showed {DebuggerHoverTests.Shown(list)}");
         VariableNode row = DebuggerHoverTests.Member(list, query, DapRows.QuerySql)!;
-        Assert.True(row is { IsLazy: true, Value: DapRows.QuerySqlUnread }, $"The SQL row of {query.Name} was read before it was opened: {row.Value}");
+        Assert.True(row.IsLazy && row.Value == DebuggerWords.QuerySqlUnread.English, $"The SQL row of {query.Name} was read before it was opened: {row.Value}");
         return row;
     }
 

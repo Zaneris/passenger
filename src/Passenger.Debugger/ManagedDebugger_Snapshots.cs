@@ -145,7 +145,7 @@ public partial class ManagedDebugger
         catch (Exception error) when (error is EvalException or ArgumentException or InvalidOperationException || Failures.OfRuntime(error))
         {
             // A frame whose values cannot be read says so in their place; the frames below it are read still.
-            locals = [FailedRow("error", DebuggerException.Of(error))];
+            locals = [FailedRow(DebuggerWords.ErrorRow, DebuggerException.Of(error))];
         }
         capture.Count += locals.Count;
         return capture.Add([.. locals.Where(Kept).Select(row => Copied(row, SnapshotLevels, capture, opening))]);
@@ -170,7 +170,7 @@ public partial class ManagedDebugger
         }
         catch (Exception error) when (error is EvalException or ArgumentException or InvalidOperationException || Failures.OfRuntime(error))
         {
-            members = [FailedRow("error", DebuggerException.Of(error))];
+            members = [FailedRow(DebuggerWords.ErrorRow, DebuggerException.Of(error))];
         }
         if (members.Count > left)
         {
@@ -268,7 +268,7 @@ public partial class ManagedDebugger
         {
             if (!unread.TryGetValue(why.English, out int reference))
             {
-                reference = Add([new VariableInfo { Name = "Not read", Value = why.English, Failure = why, Type = null, VariablesReference = 0, PresentationHint = new VariablePresentationHint { Kind = PresentationHintKind.Virtual } }]);
+                reference = Add([new VariableInfo { Name = DebuggerWords.NotReadRow.English, NameWords = DebuggerWords.NotReadRow, Value = why.English, Failure = why, Type = null, VariablesReference = 0, PresentationHint = new VariablePresentationHint { Kind = PresentationHintKind.Virtual } }]);
                 unread[why.English] = reference;
             }
             return reference;

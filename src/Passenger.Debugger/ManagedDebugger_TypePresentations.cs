@@ -89,7 +89,7 @@ public partial class ManagedDebugger
                 result.Add(shown);
             });
         }
-        result.Add(GroupRow(DapRows.RawView, opened with { ReferenceKind = StoredReferenceKind.RawView }));
+        result.Add(GroupRow(DebuggerWords.RawViewRow, opened with { ReferenceKind = StoredReferenceKind.RawView }));
     }
 
     /// <summary>The names of the fields and properties a type and the types above it, as far as <paramref name="levels"/>

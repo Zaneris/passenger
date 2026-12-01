@@ -3560,7 +3560,7 @@ public sealed partial class DebugController : IDisposable
         }
         catch (DapException error)
         {
-            rows.Add(new VariableNode("error", error.Reason, null, 0, 0, VariableRole.Error) { Failure = error.Why });
+            rows.Add(new VariableNode(DebuggerWords.ErrorRow.English, error.Reason, null, 0, 0, VariableRole.Error) { Failure = error.Why, NameWords = DebuggerWords.ErrorRow });
         }
         if (frame == current && stop == shown)
         {

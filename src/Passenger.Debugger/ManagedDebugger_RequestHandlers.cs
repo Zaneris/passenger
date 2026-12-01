@@ -1060,7 +1060,7 @@ public partial class ManagedDebugger
                         // What the view holds it made itself, but for a list's elements, each the list's own.
                         Copies(result);
                     }
-                    result.Add(GroupRow(DapRows.RawView, new VariablesReference(StoredReferenceKind.RawView, variablesReference.ObjectValue, variablesReference.ThreadId, variablesReference.FrameStackDepth, null,
+                    result.Add(GroupRow(DebuggerWords.RawViewRow, new VariablesReference(StoredReferenceKind.RawView, variablesReference.ObjectValue, variablesReference.ThreadId, variablesReference.FrameStackDepth, null,
                         Declared: variablesReference.Declared, Expression: expression, Copied: variablesReference.Copied)));
                     return result;
                 }
@@ -1077,7 +1077,7 @@ public partial class ManagedDebugger
                     {
                         // Its items as its debugger view gives them, read from what it stores, its fields under them.
                         await AddStoredItems(stored, variablesReference.ThreadId, variablesReference.FrameStackDepth, variablesReference.Expression, result);
-                        result.Add(GroupRow(DapRows.RawView, new VariablesReference(StoredReferenceKind.RawView, variablesReference.ObjectValue, variablesReference.ThreadId,
+                        result.Add(GroupRow(DebuggerWords.RawViewRow, new VariablesReference(StoredReferenceKind.RawView, variablesReference.ObjectValue, variablesReference.ThreadId,
                             variablesReference.FrameStackDepth, null, Declared: variablesReference.Declared, Expression: variablesReference.Expression)));
                     }
                     else if (OpenedBy(objectValue.ExactType) is ({ } presentation, int own))
@@ -1260,7 +1260,7 @@ public partial class ManagedDebugger
         }
         if (result.Void)
         {
-            return new VariableInfo { Name = named, Value = DapRows.RanWithNoValue, Type = "void", VariablesReference = 0 };
+            return new VariableInfo { Name = named, Value = DebuggerWords.RanWithNoValue.English, Failure = DebuggerWords.RanWithNoValue, Type = "void", VariablesReference = 0 };
         }
         VariableInfo row = await ValueRow(named, named, result.Value!, threadId, frameStackDepth, result.Declared);
         if (row.VariablesReference != 0)

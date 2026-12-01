@@ -149,7 +149,7 @@ public partial class ManagedDebugger
             }
             if (result.Void)
             {
-                return (DapRows.RanWithNoValue, false, "void");
+                return (DebuggerWords.RanWithNoValue.English, false, "void");
             }
             if ((result.Error is not null || result.Value is null) && target is not null && IsDottedName(expression)
                 && await target.GetPropertyValue(ProcessRuntimeEventsUntilEvalEvent, EvalStatus, GetIlFrameForThreadIdAndStackDepth(threadId, frameStackDepth), expression) is { } implemented)

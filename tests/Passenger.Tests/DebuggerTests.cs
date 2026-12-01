@@ -2872,8 +2872,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>A HashSet's element, a dictionary entry's Value and a list's explicit interface implementation, each added to
-    /// Watches from its row, evaluate there to the row's value; Raw View, a row the debugger adds, has Set Value, Add to
-    /// Watches and Inspect greyed, each saying why.</summary>
+    /// Watches from its row, evaluate there to the row's value; Raw View, a row the debugger adds and names in its own words,
+    /// has Set Value, Add to Watches and Inspect greyed, each saying why.</summary>
     private void A_hashset_element_a_dictionary_entrys_value_and_an_explicit_interface_member_added_to_watches_evaluate()
     {
         Write("Program.cs", "HashSet<int> set = [7, 9];\nDictionary<string, int> ages = new() { [\"Ada\"] = 36 };\nList<string> names = [\"Ada\", \"Grace\"];\n"
@@ -2899,6 +2899,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
 
         VariableNode raw = Opened(window, "names", "Raw View");
+        // The debugger's own row is named in its words, said in the person's language; Raw View is their English, an agent's.
+        UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
+        Assert.True(raw.NameWords?.In(pseudo) is { } pseudoName && pseudoName != raw.Name,
+            $"Raw View's row reads {raw.NameWords?.In(pseudo) ?? "no words of the debugger's"} in the pseudo-locale, where the debugger's words name it there");
         window.DebugWindow.VariablesList.SelectedItem = raw;
         ContextMenu menu = window.DebugWindow.VariablesList.ContextMenu ?? throw new InvalidOperationException("Raw View's row has no menu");
         window.DebugWindow.VariablesList.RaiseEvent(new ContextRequestedEventArgs());

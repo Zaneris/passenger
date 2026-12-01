@@ -177,15 +177,13 @@ public static class EventReasons
 
 /// <summary>The rows Passenger's debug adapter adds to a frame's values and among a value's members, by their names, which
 /// the IDE tells apart and an expression may name (<see cref="Exception"/>, <see cref="ReturnValue"/>): each written once
-/// for both ends.</summary>
+/// for both ends. A group row's is the English of the debugger's words for it (DebuggerWords.RawViewRow), which its row
+/// says in the person's language.</summary>
 [IdentifierHome]
 public static class DapRows
 {
     /// <summary>An EF Core query's SQL: a lazy row, read only as it is opened.</summary>
     public const string QuerySql = "SQL";
-
-    /// <summary>What <see cref="QuerySql"/> says before it is opened.</summary>
-    public const string QuerySqlUnread = "Opening it runs ToQueryString() in the program";
 
     /// <summary>A value's own members, beneath the rows its debugger view or enumeration shows in their place.</summary>
     public const string RawView = "Raw View";
@@ -196,19 +194,12 @@ public static class DapRows
     /// <summary>What a sequence yields, enumerated in the program as the row is opened.</summary>
     public const string Results = "Results";
 
-    /// <summary>What <see cref="Results"/> says before it is opened.</summary>
-    public const string ResultsUnread = "Expanding will force enumeration of the object";
-
     /// <summary>The exception the thread stopped with, as its row and an expression name it.</summary>
     public const string Exception = "$exception";
 
     /// <summary>The value the last step's last call returned, as an expression names it; the calls before it are this name
     /// followed by their place from one, in the order they returned.</summary>
     public const string ReturnValue = "$ReturnValue";
-
-    /// <summary>What an evaluation's row, of type void, says of an expression that ran and has no value: a call of a method
-    /// that returns nothing.</summary>
-    public const string RanWithNoValue = "Ran, with no value";
 }
 
 /// <summary>A value's presentation hint kinds, by the protocol's names, each written once for both ends.</summary>

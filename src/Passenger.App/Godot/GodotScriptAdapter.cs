@@ -428,7 +428,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         {
             rows.Add(new DapVariable
             {
-                Name = "Globals",
+                NameWords = DebuggerWords.GlobalsRow,
                 ValueWords = DebuggerWords.Autoloads(globals.Count),
                 VariablesReference = Reference(() => Task.FromResult<IReadOnlyList<DapVariable>>([.. globals.Select(v => Row(v.Name, v.Name, v.Value, v.Type, v.Hint)
                     with { Unsettable = DebuggerWords.AutoloadNotSettable })])),
@@ -474,7 +474,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         }
         catch (LiveTree.LiveAppException unread)
         {
-            return [new DapVariable { Name = "error", Value = unread.Message }];
+            return [new DapVariable { NameWords = DebuggerWords.ErrorRow, Value = unread.Message }];
         }
         List<DapVariable> rows = [];
         foreach (IGrouping<string, GodotProperty> category in state.Properties.Where(p => script || (p.Usage & ScriptVariable) == 0).GroupBy(p => p.Category))

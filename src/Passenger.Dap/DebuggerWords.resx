@@ -1159,6 +1159,46 @@
     <value>{call} yielded</value>
     <comment>The name of the Variables row whose value is the item an async iterator gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</comment>
   </data>
+  <data name="ErrorRow" xml:space="preserve">
+    <value>error</value>
+    <comment>The name of the Variables row standing in place of values that could not be read (a frame's locals, a value's members, a watch's), its value saying why; lower case, as a local's name is written.</comment>
+  </data>
+  <data name="NotReadRow" xml:space="preserve">
+    <value>Not read</value>
+    <comment>The name of the Variables row under a value a snapshot or a recorded moment of step back debugging did not read the members of, its value saying why.</comment>
+  </data>
+  <data name="RawViewRow" xml:space="preserve">
+    <value>Raw View</value>
+    <comment>The name of the Variables row grouping a value's own fields and properties, under the rows its debugger view or its items show in their place.</comment>
+  </data>
+  <data name="StaticMembersRow" xml:space="preserve">
+    <value>Static members</value>
+    <comment>The name of the Variables row grouping the static fields and properties of a value's type and the types it derives from.</comment>
+  </data>
+  <data name="ResultsRow" xml:space="preserve">
+    <value>Results</value>
+    <comment>The name of the Variables row grouping the items a sequence (an IEnumerable, a LINQ query) yields, read by running it in the program as the row is opened.</comment>
+  </data>
+  <data name="ResultsUnread" xml:space="preserve">
+    <value>Expanding will force enumeration of the object</value>
+    <comment>What the Results row (ResultsRow) says before it is opened: opening it runs the sequence in the program, which may have effects.</comment>
+  </data>
+  <data name="QuerySqlRow" xml:space="preserve">
+    <value>SQL</value>
+    <comment>The name of the Variables row holding the SQL an EF Core query sends to its database, read as the row is opened; SQL as written, the language's name.</comment>
+  </data>
+  <data name="QuerySqlUnread" xml:space="preserve">
+    <value>Opening it runs ToQueryString() in the program</value>
+    <comment>What the SQL row (QuerySqlRow) says before it is opened; ToQueryString() as written, the EF Core method it calls.</comment>
+  </data>
+  <data name="RanWithNoValue" xml:space="preserve">
+    <value>Ran, with no value</value>
+    <comment>What the row of an evaluation (a watch, an expression evaluated) says of an expression that ran and gives no value: a call of a method that returns nothing.</comment>
+  </data>
+  <data name="GlobalsRow" xml:space="preserve">
+    <value>Globals</value>
+    <comment>The name of the Variables row grouping a Godot game's autoloads (its global singletons) at a stop in a GDScript script, its value counting them.</comment>
+  </data>
   <data name="RecordingLevels" xml:space="preserve">
     <value>Not read: a recording reads {levels, plural, one {# level} other {# levels}} of members below each value</value>
     <comment>What a recorded moment's row says where its members past the levels a recording reads were not read.</comment>

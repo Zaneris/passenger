@@ -1438,6 +1438,56 @@
         <target state="translated" state-qualifier="leveraged-mt">{call} ने yield किया</target>
         <note>The name of the Variables row whose value is the item an async iterator gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</note>
       </trans-unit>
+      <trans-unit id="ErrorRow">
+        <source>error</source>
+        <target state="translated" state-qualifier="leveraged-mt">त्रुटि</target>
+        <note>The name of the Variables row standing in place of values that could not be read (a frame's locals, a value's members, a watch's), its value saying why; lower case, as a local's name is written.</note>
+      </trans-unit>
+      <trans-unit id="NotReadRow">
+        <source>Not read</source>
+        <target state="translated" state-qualifier="leveraged-mt">नहीं पढ़ा</target>
+        <note>The name of the Variables row under a value a snapshot or a recorded moment of step back debugging did not read the members of, its value saying why.</note>
+      </trans-unit>
+      <trans-unit id="RawViewRow">
+        <source>Raw View</source>
+        <target state="translated" state-qualifier="leveraged-mt">रॉ व्यू</target>
+        <note>The name of the Variables row grouping a value's own fields and properties, under the rows its debugger view or its items show in their place.</note>
+      </trans-unit>
+      <trans-unit id="StaticMembersRow">
+        <source>Static members</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्टैटिक मेंबर</target>
+        <note>The name of the Variables row grouping the static fields and properties of a value's type and the types it derives from.</note>
+      </trans-unit>
+      <trans-unit id="ResultsRow">
+        <source>Results</source>
+        <target state="translated" state-qualifier="leveraged-mt">परिणाम</target>
+        <note>The name of the Variables row grouping the items a sequence (an IEnumerable, a LINQ query) yields, read by running it in the program as the row is opened.</note>
+      </trans-unit>
+      <trans-unit id="ResultsUnread">
+        <source>Expanding will force enumeration of the object</source>
+        <target state="translated" state-qualifier="leveraged-mt">विस्तृत करने पर ऑब्जेक्ट का एन्यूमरेशन होगा</target>
+        <note>What the Results row (ResultsRow) says before it is opened: opening it runs the sequence in the program, which may have effects.</note>
+      </trans-unit>
+      <trans-unit id="QuerySqlRow">
+        <source>SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQL</target>
+        <note>The name of the Variables row holding the SQL an EF Core query sends to its database, read as the row is opened; SQL as written, the language's name.</note>
+      </trans-unit>
+      <trans-unit id="QuerySqlUnread">
+        <source>Opening it runs ToQueryString() in the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसे खोलने पर प्रोग्राम में ToQueryString() चलता है</target>
+        <note>What the SQL row (QuerySqlRow) says before it is opened; ToQueryString() as written, the EF Core method it calls.</note>
+      </trans-unit>
+      <trans-unit id="RanWithNoValue">
+        <source>Ran, with no value</source>
+        <target state="translated" state-qualifier="leveraged-mt">चला, कोई मान नहीं</target>
+        <note>What the row of an evaluation (a watch, an expression evaluated) says of an expression that ran and gives no value: a call of a method that returns nothing.</note>
+      </trans-unit>
+      <trans-unit id="GlobalsRow">
+        <source>Globals</source>
+        <target state="translated" state-qualifier="leveraged-mt">ग्लोबल</target>
+        <note>The name of the Variables row grouping a Godot game's autoloads (its global singletons) at a stop in a GDScript script, its value counting them.</note>
+      </trans-unit>
       <trans-unit id="RecordingLevels">
         <source>Not read: a recording reads {levels, plural, one {# level} other {# levels}} of members below each value</source>
         <target state="translated" state-qualifier="leveraged-mt">नहीं पढ़ा: रिकॉर्डिंग हर मान के नीचे मेंबर के {levels, plural, one {# स्तर} other {# स्तर}} पढ़ती है</target>

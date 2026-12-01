@@ -12,9 +12,9 @@ using Passenger.Tests.Debugging.Helpers;
 namespace Passenger.Tests.Debugging;
 
 /// <summary>The debugger's code says each of its own rows by one name and takes each failure of the runtime's interfaces
-/// one way: no string outside <see cref="DapRows"/> is one of its rows' names, no catch lists the runtime's failures by
-/// hand rather than through Failures.OfRuntime, and a frame's locals are read in one place. Its tests say where their
-/// processes stood only once they failed.</summary>
+/// one way: no string outside <see cref="DapRows"/> is one of its rows' names (the words naming a group row say its name),
+/// no catch lists the runtime's failures by hand rather than through Failures.OfRuntime, and a frame's locals are read in
+/// one place. Its tests say where their processes stood only once they failed.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class DebuggerRulesTests
@@ -35,6 +35,12 @@ public sealed class DebuggerRulesTests
         Assert.True(found.Count == 0, $"{found.Count} strings write a row's name outside DapRows, so the debugger and the window can come to name one "
             + $"row two ways and the window no longer tells it apart (Set Value offered on Raw View, the exception or a value returned not marked "
             + $"as one): name each through DapRows:\n{string.Join("\n", found)}");
+        // A group row is named in the debugger's words, whose English is the name the window tells it apart by.
+        (string Name, Words Said)[] grouping = [(DapRows.RawView, DebuggerWords.RawViewRow), (DapRows.StaticMembers, DebuggerWords.StaticMembersRow),
+            (DapRows.Results, DebuggerWords.ResultsRow), (DapRows.QuerySql, DebuggerWords.QuerySqlRow)];
+        Assert.True(grouping.All(row => row.Said.English == row.Name), "The debugger's words for its group rows say "
+            + $"{string.Join(", ", grouping.Where(row => row.Said.English != row.Name).Select(row => $"{row.Said.English} for {row.Name}"))} in English, "
+            + "so the window no longer tells those rows apart: say each row's name");
 
         // A language's name as its entry declares it (Language.Sql's "SQL"), the language's own word, never a row's.
         static bool LanguagesName(LiteralExpressionSyntax literal) => literal.Parent is ArgumentSyntax { NameColon: null, Parent: ArgumentListSyntax list } argument

@@ -38,8 +38,10 @@ public partial class ManagedDebugger
     /// <summary>The SQL row a query's members begin with, unread until it is opened.</summary>
     private void AddQuerySqlRow(VariablesReference query, List<VariableInfo> result) => result.Add(new VariableInfo
     {
-        Name = DapRows.QuerySql,
-        Value = DapRows.QuerySqlUnread,
+        Name = DebuggerWords.QuerySqlRow.English,
+        NameWords = DebuggerWords.QuerySqlRow,
+        Value = DebuggerWords.QuerySqlUnread.English,
+        Failure = DebuggerWords.QuerySqlUnread,
         Type = null,
         PresentationHint = new VariablePresentationHint { Kind = PresentationHintKind.Virtual, Lazy = true },
         VariablesReference = _variableManager.CreateReference(query with { ReferenceKind = StoredReferenceKind.QuerySql, DebuggerProxyInstance = null }),
@@ -51,11 +53,11 @@ public partial class ManagedDebugger
     {
         try
         {
-            return new VariableInfo { Name = DapRows.QuerySql, Value = await QuerySqlAsync(query), Type = null, VariablesReference = 0 };
+            return new VariableInfo { Name = DebuggerWords.QuerySqlRow.English, NameWords = DebuggerWords.QuerySqlRow, Value = await QuerySqlAsync(query), Type = null, VariablesReference = 0 };
         }
         catch (Exception error) when (error is EvalException || Failures.OfRuntime(error))
         {
-            return FailedRow(DapRows.QuerySql, DebuggerException.Of(error));
+            return FailedRow(DebuggerWords.QuerySqlRow, DebuggerException.Of(error));
         }
     }
 

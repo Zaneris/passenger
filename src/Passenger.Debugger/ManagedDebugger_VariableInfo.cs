@@ -333,14 +333,14 @@ public partial class ManagedDebugger
         bool requiresStaticPseudoVariable = await AddMembers(corDebugValue, corDebugType, threadId, stackDepth, result, includeNonPublicMembers, declared, owner, listed);
         if (requiresStaticPseudoVariable)
         {
-            result.Add(GroupRow(DapRows.StaticMembers, new VariablesReference(StoredReferenceKind.StaticClassVariable, corDebugValue, threadId, stackDepth, null)));
+            result.Add(GroupRow(DebuggerWords.StaticMembersRow, new VariablesReference(StoredReferenceKind.StaticClassVariable, corDebugValue, threadId, stackDepth, null)));
         }
     }
 
     private void AddEnumerablePseudoVariables(VariablesReference variablesReference, List<VariableInfo> result)
     {
-        result.Add(GroupRow(DapRows.RawView, variablesReference with { ReferenceKind = StoredReferenceKind.RawView }));
-        result.Add(GroupRow(DapRows.Results, variablesReference with { ReferenceKind = StoredReferenceKind.EnumerableResults }, value: DapRows.ResultsUnread));
+        result.Add(GroupRow(DebuggerWords.RawViewRow, variablesReference with { ReferenceKind = StoredReferenceKind.RawView }));
+        result.Add(GroupRow(DebuggerWords.ResultsRow, variablesReference with { ReferenceKind = StoredReferenceKind.EnumerableResults }, said: DebuggerWords.ResultsUnread));
     }
 
     /// <summary>Whether a type is a list, whose elements C# reaches by their index.</summary>
@@ -967,6 +967,14 @@ public partial class ManagedDebugger
     private static VariableInfo FailedRow(string name, Words why, string? type = null) =>
         new() { Name = name, Value = why.English, Failure = why, Type = type, PresentationHint = FailedHint(why.English), VariablesReference = 0 };
 
+    /// <summary>A row the debugger names in words of its own (<see cref="DebuggerWords.ErrorRow"/>) saying why its value could not be read.</summary>
+    private static VariableInfo FailedRow(Words name, Words why)
+    {
+        VariableInfo row = FailedRow(name.English, why);
+        row.NameWords = name;
+        return row;
+    }
+
     /// <summary>The hint of a row whose value is why it could not be read, marked where that says it probably needs another
     /// thread to run, to be run again with every thread let go.</summary>
     private static VariablePresentationHint FailedHint(string why) => why.Contains(DebuggerWords.NeedsThreads.English, StringComparison.Ordinal) ? FailedNeedingThreads : FailedRead;
@@ -975,16 +983,27 @@ public partial class ManagedDebugger
 
     private static readonly VariablePresentationHint FailedNeedingThreads = new() { Attributes = AttributesValue.FailedNeedingThreads };
 
-    /// <summary>A row the debugger adds to group values under it (<see cref="DapRows"/>' own, a range of an array's
-    /// elements), which no expression reaches and which opens to <paramref name="opens"/>.</summary>
-    private VariableInfo GroupRow(string name, VariablesReference opens, PresentationHintKind kind = PresentationHintKind.Class, string value = "") => new()
+    /// <summary>A row the debugger adds to group values under it (a range of an array's elements), which no expression
+    /// reaches and which opens to <paramref name="opens"/>.</summary>
+    private VariableInfo GroupRow(string name, VariablesReference opens, PresentationHintKind kind = PresentationHintKind.Class) => new()
     {
         Name = name,
-        Value = value,
+        Value = "",
         Type = "",
         PresentationHint = new VariablePresentationHint { Kind = kind },
         VariablesReference = _variableManager.CreateReference(opens),
     };
+
+    /// <summary>A group row of <see cref="DapRows"/>' own, named in the debugger's words, which the IDE tells apart by their
+    /// English; with <paramref name="said"/>, what it says before it is opened.</summary>
+    private VariableInfo GroupRow(Words name, VariablesReference opens, Words? said = null)
+    {
+        VariableInfo row = GroupRow(name.English, opens);
+        row.NameWords = name;
+        row.Value = said?.English ?? "";
+        row.Failure = said;
+        return row;
+    }
 
     /// <summary>How a field's or property's [DebuggerBrowsable] has its row shown; null where it has none.</summary>
     private static DebuggerBrowsableState? BrowsableOf(IMetaDataImport metadata, mdToken member) =>
