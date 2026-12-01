@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Step back debugging. The free IDE for C# and .NET.“</target>
+        <target state="translated" state-qualifier="leveraged-mt">C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“</target>
         <note>index: meta og:image:alt 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
@@ -4066,6 +4066,21 @@
         <source>That page does not exist. &lt;a href="/"&gt;Back to Passenger&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Diese Seite gibt es nicht. &lt;a href="/"&gt;Zurück zu Passenger&lt;/a&gt;.</target>
         <note>404: p 1</note>
+      </trans-unit>
+      <trans-unit id="a5fb398f9d7d">
+        <source>&lt;span&gt;Step back debugging.&lt;/span&gt;The free IDE for&lt;br&gt;C# and .NET.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Schritt-zurück-Debugging.&lt;/span&gt;Die kostenlose IDE für&lt;br&gt;C# und .NET.</target>
+        <note>social-card: h1 1</note>
+      </trans-unit>
+      <trans-unit id="e19ed21ff815">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and nine languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DB-Deck für Ihre Datenbanken, ein Windows Forms-Designer, Tests, die beim Bearbeiten neu laufen, und neun Sprachen – und Ihr Coding-Agent steuert alles.</target>
+        <note>social-card: p 1</note>
+      </trans-unit>
+      <trans-unit id="078be6f76791">
+        <source>passenger-ide.net · free and open source, MIT</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net · kostenlos und Open Source, MIT</target>
+        <note>social-card: span 1</note>
       </trans-unit>
       <trans-unit id="script.language">
         <source>Language</source>

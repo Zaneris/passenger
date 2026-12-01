@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “Step back debugging. The free IDE for C# and .NET.”</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”</target>
         <note>index: meta og:image:alt 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
@@ -4066,6 +4066,21 @@
         <source>That page does not exist. &lt;a href="/"&gt;Back to Passenger&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਪੇਜ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। &lt;a href="/"&gt;Passenger 'ਤੇ ਵਾਪਸ ਜਾਓ&lt;/a&gt;।</target>
         <note>404: p 1</note>
+      </trans-unit>
+      <trans-unit id="a5fb398f9d7d">
+        <source>&lt;span&gt;Step back debugging.&lt;/span&gt;The free IDE for&lt;br&gt;C# and .NET.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ।&lt;/span&gt;C# ਅਤੇ .NET ਲਈ&lt;br&gt;ਮੁਫ਼ਤ IDE।</target>
+        <note>social-card: h1 1</note>
+      </trans-unit>
+      <trans-unit id="e19ed21ff815">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and nine languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਡਾਟਾਬੇਸਾਂ ਲਈ DB ਡੈੱਕ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਸੋਧਦੇ-ਸੋਧਦੇ ਮੁੜ ਚੱਲਣ ਵਾਲੇ ਟੈਸਟ, ਅਤੇ ਨੌਂ ਭਾਸ਼ਾਵਾਂ, ਅਤੇ ਇਹ ਸਭ ਤੁਹਾਡਾ ਕੋਡਿੰਗ ਏਜੰਟ ਵੀ ਚਲਾ ਸਕਦਾ ਹੈ।</target>
+        <note>social-card: p 1</note>
+      </trans-unit>
+      <trans-unit id="078be6f76791">
+        <source>passenger-ide.net · free and open source, MIT</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net · ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, MIT</target>
+        <note>social-card: span 1</note>
       </trans-unit>
       <trans-unit id="script.language">
         <source>Language</source>

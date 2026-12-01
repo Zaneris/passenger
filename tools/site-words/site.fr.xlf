@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Step back debugging. The free IDE for C# and .NET. »</target>
+        <target state="translated" state-qualifier="leveraged-mt">Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage pas en arrière. L’IDE gratuit pour C# et .NET. »</target>
         <note>index: meta og:image:alt 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
@@ -4066,6 +4066,21 @@
         <source>That page does not exist. &lt;a href="/"&gt;Back to Passenger&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Cette page n’existe pas. &lt;a href="/"&gt;Retour à Passenger&lt;/a&gt;.</target>
         <note>404: p 1</note>
+      </trans-unit>
+      <trans-unit id="a5fb398f9d7d">
+        <source>&lt;span&gt;Step back debugging.&lt;/span&gt;The free IDE for&lt;br&gt;C# and .NET.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Débogage pas en arrière.&lt;/span&gt;L’IDE gratuit pour&lt;br&gt;C# et .NET.</target>
+        <note>social-card: h1 1</note>
+      </trans-unit>
+      <trans-unit id="e19ed21ff815">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and nine languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pont BDD pour vos bases de données, un concepteur Windows Forms, des tests relancés pendant que vous modifiez, et neuf langues, le tout piloté par votre agent de codage.</target>
+        <note>social-card: p 1</note>
+      </trans-unit>
+      <trans-unit id="078be6f76791">
+        <source>passenger-ide.net · free and open source, MIT</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net · gratuit et open source, MIT</target>
+        <note>social-card: span 1</note>
       </trans-unit>
       <trans-unit id="script.language">
         <source>Language</source>

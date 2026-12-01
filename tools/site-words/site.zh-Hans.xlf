@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“Step back debugging. The free IDE for C# and .NET.”</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”</target>
         <note>index: meta og:image:alt 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
@@ -4066,6 +4066,21 @@
         <source>That page does not exist. &lt;a href="/"&gt;Back to Passenger&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">该页面不存在。&lt;a href="/"&gt;返回 Passenger&lt;/a&gt;。</target>
         <note>404: p 1</note>
+      </trans-unit>
+      <trans-unit id="a5fb398f9d7d">
+        <source>&lt;span&gt;Step back debugging.&lt;/span&gt;The free IDE for&lt;br&gt;C# and .NET.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;后退调试。&lt;/span&gt;面向 C# 与 .NET 的&lt;br&gt;免费 IDE。</target>
+        <note>social-card: h1 1</note>
+      </trans-unit>
+      <trans-unit id="e19ed21ff815">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and nine languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">用数据库甲板管理数据库，还有 Windows 窗体设计器、边编辑边重跑的测试和九种语言，这一切都可以交给你的编码代理来操作。</target>
+        <note>social-card: p 1</note>
+      </trans-unit>
+      <trans-unit id="078be6f76791">
+        <source>passenger-ide.net · free and open source, MIT</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net · 免费开源，MIT 许可证</target>
+        <note>social-card: span 1</note>
       </trans-unit>
       <trans-unit id="script.language">
         <source>Language</source>

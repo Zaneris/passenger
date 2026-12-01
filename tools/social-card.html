@@ -7,7 +7,8 @@
        --screenshot=artifacts/card.png tools/social-card.html
      then halved to 1200x630 (sips -z 630 1200 artifacts/card.png --out artifacts/social.png), moved to
      site/images/social-$(shasum -a 256 artifacts/social.png | cut -c1-8).png in place of the old one, and named so in
-     every page of site/ that has them (og:image, twitter:image, the JSON-LD image). -->
+     every page of site/ that has them (og:image, twitter:image, the JSON-LD image). Each language's card is drawn from
+     this page with its words, picture and script's font by just site-words cards. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -40,11 +41,11 @@
 </head>
 <body>
     <div class="text">
-        <div class="brand"><img src="../src/Passenger.App/Assets/passenger.svg" alt="">Passenger</div>
+        <div class="brand"><img src="../src/Passenger.App/Assets/passenger.svg" alt=""><span>Passenger</span></div>
         <h1><span>Step back debugging.</span>The free IDE for<br>C# and .NET.</h1>
         <p>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and nine languages, with your coding agent driving it all.</p>
     </div>
-    <div class="url">passenger-ide.net · free and open source, MIT</div>
+    <div class="url"><span>passenger-ide.net · free and open source, MIT</span></div>
     <div class="shot"><img class="code" src="../site/images/debug-ahead-dark.webp" alt=""></div>
 </body>
 </html>

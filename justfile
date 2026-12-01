@@ -219,8 +219,8 @@ site-shots *scenes:
     tools/site-shots/shots.sh {{scenes}}
 
 # The site in each language Passenger carries (tools/site-words.py): site/<lang>/ written from the English pages and each
-# language's tools/site-words/site.<lang>.xlf, with the language switch, hreflang alternates and sitemap; --check writes
-# nothing and fails naming each page or text untranslated: just site-words [--check | todo LANG | put LANG FILE | fonts]
+# language's tools/site-words/site.<lang>.xlf, with the switch, alternates, sitemap and share card; --check writes nothing
+# and fails naming each page, text or card out of step: just site-words [--check | todo LANG | put LANG FILE | fonts | cards]
 site-words *args:
     python3 -I tools/site-words.py {{args}}
 

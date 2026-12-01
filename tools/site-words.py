@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""The site in every language Passenger carries. Each English page, site/<page>.html, holds its words; each language's
-translation of them is tools/site-words/site.<lang>.xlf, XLIFF 1.2 as the app's words are, a unit for each text the pages
-say, keyed by its English, with the words no page holds (the language switch's, site.js's: tools/site-words/words.json).
-From them come site/<lang>/<page>.html, every page's language switch and hreflang alternates, and sitemap.xml.
-
+"""The site in every language Passenger carries. Each English page, site/<page>.html, and the share card,
+tools/social-card.html, hold their words; each language's are tools/site-words/site.<lang>.xlf (XLIFF 1.2 as the app's), a
+unit for each text keyed by its English, with the words no page holds (tools/site-words/words.json). From them come
+site/<lang>/<page>.html, each page's switch, hreflang and Open Graph alternates, sitemap.xml and each language's card.
     just site-words                 # each translation in step with its English; every page and the sitemap written
     just site-words --check         # nothing written: fails naming each page or unit untranslated and each file out of step
     just site-words todo LANG       # the units LANG has left to translate, numbered, one English a line
     just site-words put LANG FILE   # FILE's NUMBER<TAB>translation lines (or "NUMBER| "), as todo numbered them, written
-    just site-words fonts           # the scripts' fonts subset to what the pages say (fontTools and brotli, in a venv)"""
+    just site-words fonts           # the scripts' fonts subset to what the pages say (fontTools and brotli, in a venv)
+    just site-words cards           # each language's share card drawn by Chrome (macOS), and the pages naming it"""
 import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import unicodedata
 import urllib.request
@@ -25,6 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 WORDS = os.path.join(ROOT, "tools", "site-words")
 ORIGIN = "https://passenger-ide.net"
+CARD = os.path.join(ROOT, "tools", "social-card.html")
+CARDS = os.path.join(ROOT, "artifacts", "social-card")
 XLIFF = "urn:oasis:names:tc:xliff:document:1.2"
 X = "{" + XLIFF + "}"
 REVIEW = "needs-review-translation"
@@ -46,7 +50,7 @@ ENGLISH = Language("en", "en", "en", "en_US", "English")
 LANGUAGES = [
     Language("de", "de", "de", "de_DE", "Deutsch"),
     Language("fr", "fr", "fr", "fr_FR", "Français"),
-    Language("es", "es", "es", "es_LA", "Español"),
+    Language("es", "es", "es", "es_ES", "Español"),
     Language("it", "it", "it", "it_IT", "Italiano"),
     Language("pt", "pt-BR", "pt", "pt_BR", "Português"),
     Language("zh-Hans", "zh-Hans", "zh-Hans", "zh_CN", "简体中文"),
@@ -314,8 +318,8 @@ def script_words():
 
 
 def wanted():
-    """Every unit the pages and the shared words want, in order, by id: its English and where it first stands (with
-    how many more pages say it); and each page's segments."""
+    """Every unit the pages, the share card and the shared words want, in order, by id: its English and where it first
+    stands (with how many more pages say it); each page's segments; and the card's."""
     order, by_page, places = {}, {}, {}
     for page in pages():
         path = os.path.join(SITE, f"{page}.html")
@@ -327,13 +331,17 @@ def wanted():
             if key not in order:
                 order[key] = (segment.english, segment.place)
             places.setdefault(key, set()).add(page)
+    card_source = read(CARD)
+    card = (card_source, segments("social-card", card_source, parsed(card_source, CARD)))
+    for segment in card[1]:
+        order.setdefault(unit_id(segment.english), (segment.english, segment.place))
     for key, word in script_words().items():
         order[f"script.{key}"] = (word["en"], f"words.json: {word['note']}")
     for key, (english, place) in order.items():
         more = len(places.get(key, ())) - 1
         if more > 0:
             order[key] = (english, f"{place} (and {more} more {'page' if more == 1 else 'pages'})")
-    return order, by_page
+    return order, by_page, card
 
 
 def stood(key, english, place, units, orphans):
@@ -453,6 +461,9 @@ def written_page(page, language, source, found, units, have):
         text = localized_links(text, language, have)
         text = re.sub(r'<html lang="[^"]*">', f'<html lang="{language.lang}">', text, count=1)
         text = re.sub(r'(<meta property="og:locale" content=")[^"]*(")', rf"\g<1>{language.locale}\g<2>", text, count=1)
+        card = card_of(language)
+        if card:
+            text = re.sub(re.escape(ORIGIN) + r"/images/social-[0-9a-f]+\.png", ORIGIN + card, text)
     return with_generated(page, language, text, units, have)
 
 
@@ -532,8 +543,14 @@ def script_block(language, units, have):
 
 def with_generated(page, language, text, units, have):
     """A page with what every page has from this tool, written again where it stands: the hreflang alternates after
-    its canonical link, the switch in its header, site.js's words before site.js, and a translated page's note."""
+    its canonical link, the other languages' Open Graph locales after its own, the switch in its header, site.js's words before site.js, and a translated page's note."""
     text = re.sub(r'    <link rel="alternate" hreflang="[^"]*" href="[^"]*">\n', "", text)
+    text = re.sub(r'    <meta property="og:locale:alternate" content="[^"]*">\n', "", text)
+    locale = re.search(r'    <meta property="og:locale" content="[^"]*">\n', text)
+    if locale:
+        others = "".join(f'    <meta property="og:locale:alternate" content="{other.locale}">\n'
+                         for other in [ENGLISH, *LANGUAGES] if other is not language and page in have[other.tag])
+        text = text[:locale.end()] + others + text[locale.end():]
     text = re.sub(r'    <script type="application/json" id="site-words">.*?</script>\n', "", text)
     text = re.sub(r"\n        <details class=\"languages\">.*?</details>", "", text, flags=re.S)
     text = re.sub(r'\n        <p class="machine-made">.*?</p>', "", text, flags=re.S)
@@ -582,7 +599,7 @@ def sitemap(have):
 
 def everything():
     """Every file this tool writes, by path, with its text; and what is left untranslated, by language."""
-    order, by_page = wanted()
+    order, by_page, card = wanted()
     all_units = {language.tag: in_step(language, order) for language in LANGUAGES}
     all_units[ENGLISH.tag] = {}
     have = translated_pages(all_units, by_page)
@@ -602,7 +619,8 @@ def everything():
             review = [(key, unit) for key, unit in units.items() if unit.state == REVIEW]
             untranslated[language.tag] = (left, review, sorted(set(by_page) - have[language.tag]))
     files[os.path.join(SITE, "sitemap.xml")], missing = sitemap(have)
-    return files, untranslated, missing, all_units, by_page
+    cards = {language.tag: card_page(language, all_units[language.tag], card) for language in LANGUAGES}
+    return files, untranslated, missing, all_units, by_page, cards
 
 
 def stale_pages():
@@ -617,7 +635,7 @@ def stale_pages():
 
 
 def write_all():
-    files, untranslated, missing, _, _ = everything()
+    files, untranslated, missing, _, _, _ = everything()
     for path, text in files.items():
         before = read(path) if os.path.exists(path) else None
         if text != before:
@@ -637,7 +655,7 @@ def write_all():
 
 
 def check():
-    files, untranslated, missing, _, by_page = everything()
+    files, untranslated, missing, _, by_page, cards = everything()
     problems = []
     for path, text in files.items():
         if not os.path.exists(path) or read(path) != text:
@@ -649,7 +667,8 @@ def check():
             problems.append(f"{tag}: site/{page}.html is not translated at all, so the site has no {tag} page of it")
         for _, unit in left:
             problems.append(f"{tag}: untranslated at {unit.place}: {unit.english[:120]}")
-    problems += fonts_uncovered(files)
+    problems += fonts_uncovered({**files, **drawn_cards(cards)})
+    problems += cards_out_of_step(cards)
     problems += outside_links(files)
     for tag, (_, review, _) in untranslated.items():
         if review:
@@ -686,7 +705,7 @@ def outside_links(files):
 
 def todo(tag, page=None):
     language = BY_TAG[tag]
-    files, _, _, all_units, by_page = everything()
+    files, _, _, all_units, by_page, _ = everything()
     units = all_units[tag]
     wanted_keys = None
     if page:
@@ -712,7 +731,7 @@ def markup(text):
 
 def put(tag, path):
     language = BY_TAG[tag]
-    order, _ = wanted()
+    order, _, _ = wanted()
     units = in_step(language, order)
     keys = list(units)
     refused = 0
@@ -786,7 +805,8 @@ def fonts():
     except ImportError:
         sys.exit("site-words fonts needs fontTools and brotli: python3 -m venv V && V/bin/pip install fonttools brotli, "
                  "then V/bin/python tools/site-words.py fonts")
-    files, _, _, _, _ = everything()
+    files, _, _, _, _, cards = everything()
+    files = {**files, **drawn_cards(cards)}
     cache = os.path.join(ROOT, "artifacts", "site-fonts")
     os.makedirs(cache, exist_ok=True)
     archive = os.path.join(cache, os.path.basename(SC_ARCHIVE[0]))
@@ -815,6 +835,115 @@ def fonts():
         out.write("\n")
 
 
+# What each language's drawn card was drawn from, by its digest, so a card whose words or picture changed is redrawn.
+CARDS_DRAWN = os.path.join(WORDS, "cards.json")
+
+
+# A script's lines on the card as the site sets them (style.css): marks above and below a line, painted through its text.
+CARD_SCRIPT_STYLE = {
+    "noto-sans-devanagari": "    h1 { line-height: 1.32; letter-spacing: 0; } p { line-height: 1.55; } .brand { margin-bottom: 44px; }\n",
+    "noto-sans-gurmukhi": "    h1 { line-height: 1.32; letter-spacing: 0; } p { line-height: 1.55; } .brand { margin-bottom: 44px; }\n",
+    "noto-sans-sc": "    h1 { line-height: 1.24; letter-spacing: 0; }\n",
+}
+
+
+def card_page(language, units, card):
+    """The share card's page in a language, as Chrome draws it from artifacts/social-card/: its words, the window's
+    picture in the language where the site has it, and its script's font from the site's own."""
+    source, found = card
+    text = source
+    for segment in sorted(found, key=lambda segment: segment.start, reverse=True):
+        words = said(units, segment.english)
+        if words is not None:
+            text = text[:segment.start] + words + text[segment.end:]
+    text = re.sub(r'<html lang="[^"]*">', f'<html lang="{language.lang}">', text, count=1)
+
+    def picture(match):
+        name, theme = match.group(1), match.group(2)
+        if all(os.path.exists(os.path.join(SITE, "images", language.tag, f"{name}-{both}.webp")) for both in ("dark", "light")):
+            return f"../site/images/{language.tag}/{name}-{theme}.webp"
+        return match.group(0)
+
+    text = re.sub(r"\.\./site/images/([a-z0-9-]+)-(dark|light)\.webp", picture, text)
+    for name, (tag, faces, _) in FONTS.items():
+        if tag != language.tag:
+            continue
+        rules = "".join(f'    @font-face {{ font-family: "{name}"; font-weight: {weight}; '
+                        f'src: url("../site/fonts/{name}-{weight}.woff2") format("woff2"); }}\n' for weight in faces)
+        text = text.replace("<style>\n", "<style>\n" + rules, 1)
+        text = text.replace("</style>", CARD_SCRIPT_STYLE[name] + "</style>", 1)
+        text = text.replace("font-family: -apple-system,", f'font-family: "{name}", -apple-system,', 1)
+    return text.replace('="../', '="../../').replace('url("../', 'url("../../')
+
+
+def drawn_cards(cards):
+    return {os.path.join(CARDS, f"{tag}.html"): text for tag, text in cards.items()}
+
+
+def card_of(language):
+    """A language's drawn share card's address on the site, or None."""
+    folder = os.path.join(SITE, "images", language.tag)
+    found = sorted(name for name in os.listdir(folder) if re.fullmatch(r"social-[0-9a-f]{8}\.png", name)) \
+        if os.path.isdir(folder) else []
+    return f"/images/{language.tag}/{found[-1]}" if found else None
+
+
+def card_digest(text):
+    """What a card is drawn from: its page, the pictures and fonts it names."""
+    digest = hashlib.sha256(text.encode("utf-8"))
+    for named_file in re.findall(r'(?:src="|url\(")\.\./\.\./([^"]+)"', text):
+        with open(os.path.join(ROOT, named_file), "rb") as file:
+            digest.update(file.read())
+    return digest.hexdigest()[:16]
+
+
+def cards_out_of_step(cards):
+    kept = json.loads(read(CARDS_DRAWN)) if os.path.exists(CARDS_DRAWN) else {}
+    problems = []
+    for language in LANGUAGES:
+        if card_of(language) is None:
+            problems.append(f"{language.tag}: no share card in site/images/{language.tag}/ (just site-words cards)")
+        elif kept.get(language.tag) != card_digest(cards[language.tag]):
+            problems.append(f"{language.tag}: the share card was drawn from other words, picture or font (just site-words cards)")
+    return problems
+
+
+def cards():
+    """Each language's share card drawn by Chrome at twice its size, halved, named by its content as the English one is
+    (an embed keeps an image by its address), the one before taken out; then every page written again naming it."""
+    chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    if not os.path.exists(chrome):
+        sys.exit(f"site-words cards draws with Chrome, which is not at {chrome}")
+    _, _, _, _, _, made = everything()
+    os.makedirs(CARDS, exist_ok=True)
+    kept = {}
+    for language in LANGUAGES:
+        page = os.path.join(CARDS, f"{language.tag}.html")
+        with open(page, "w", encoding="utf-8", newline="\n") as out:
+            out.write(made[language.tag])
+        large, card = os.path.join(CARDS, f"{language.tag}-2x.png"), os.path.join(CARDS, f"{language.tag}.png")
+        subprocess.run([chrome, "--headless=new", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
+                        "--disable-updater-scheduler", "--use-mock-keychain", "--allow-file-access-from-files",
+                        f"--user-data-dir={os.path.join(ROOT, 'artifacts', 'social-card-chrome')}",
+                        "--window-size=1200,630", "--force-device-scale-factor=2", "--virtual-time-budget=5000",
+                        f"--screenshot={large}", "file://" + page], check=True, capture_output=True, timeout=120)
+        subprocess.run(["sips", "-z", "630", "1200", large, "--out", card], check=True, capture_output=True, timeout=60)
+        with open(card, "rb") as file:
+            name = f"social-{hashlib.sha256(file.read()).hexdigest()[:8]}.png"
+        folder = os.path.join(SITE, "images", language.tag)
+        os.makedirs(folder, exist_ok=True)
+        for old in os.listdir(folder):
+            if re.fullmatch(r"social-[0-9a-f]{8}\.png", old) and old != name:
+                os.remove(os.path.join(folder, old))
+        shutil.move(card, os.path.join(folder, name))
+        kept[language.tag] = card_digest(made[language.tag])
+        print(f"drew site/images/{language.tag}/{name}")
+    with open(CARDS_DRAWN, "w", encoding="utf-8", newline="\n") as out:
+        json.dump(kept, out, indent=1)
+        out.write("\n")
+    return write_all()
+
+
 def main():
     arguments = sys.argv[1:]
     if not arguments:
@@ -827,7 +956,9 @@ def main():
         sys.exit(put(arguments[1], arguments[2]))
     if arguments == ["fonts"]:
         sys.exit(fonts())
-    sys.exit("just site-words [--check | todo LANGUAGE [PAGE] | put LANGUAGE FILE | fonts]")
+    if arguments == ["cards"]:
+        sys.exit(cards())
+    sys.exit("just site-words [--check | todo LANGUAGE [PAGE] | put LANGUAGE FILE | fonts | cards]")
 
 
 if __name__ == "__main__":

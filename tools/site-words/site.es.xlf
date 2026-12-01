@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Step back debugging. The free IDE for C# and .NET.»</target>
+        <target state="translated" state-qualifier="leveraged-mt">Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»</target>
         <note>index: meta og:image:alt 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
@@ -4066,6 +4066,21 @@
         <source>That page does not exist. &lt;a href="/"&gt;Back to Passenger&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Esa página no existe. &lt;a href="/"&gt;Volver a Passenger&lt;/a&gt;.</target>
         <note>404: p 1</note>
+      </trans-unit>
+      <trans-unit id="a5fb398f9d7d">
+        <source>&lt;span&gt;Step back debugging.&lt;/span&gt;The free IDE for&lt;br&gt;C# and .NET.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Depuración con paso atrás.&lt;/span&gt;El IDE gratuito para&lt;br&gt;C# y .NET.</target>
+        <note>social-card: h1 1</note>
+      </trans-unit>
+      <trans-unit id="e19ed21ff815">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and nine languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cubierta BD para sus bases de datos, un diseñador de Windows Forms, pruebas que se vuelven a ejecutar mientras edita y nueve idiomas, todo al alcance de su agente de programación.</target>
+        <note>social-card: p 1</note>
+      </trans-unit>
+      <trans-unit id="078be6f76791">
+        <source>passenger-ide.net · free and open source, MIT</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger-ide.net · gratuito y de código abierto, MIT</target>
+        <note>social-card: span 1</note>
       </trans-unit>
       <trans-unit id="script.language">
         <source>Language</source>
