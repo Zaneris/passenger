@@ -2937,9 +2937,9 @@
         <target state="translated" state-qualifier="leveraged-mt">默认关闭，按需开启</target>
         <note>debugging: h3 4</note>
       </trans-unit>
-      <trans-unit id="e5e394a4d785">
-        <source>Recording costs each recorded call a few milliseconds, so it stays off until you turn it on, from the Run menu or the Debug window's toolbar.</source>
-        <target state="translated" state-qualifier="leveraged-mt">录制会让每次被录制的调用多花几毫秒，因此在你打开之前它一直处于关闭状态，可从“运行”菜单或“调试”窗口的工具栏打开。</target>
+      <trans-unit id="7e321723d9d2">
+        <source>Recording holds your program about a millisecond for each call of your code it keeps, so a tight loop or a game's frame slows to a crawl while it is on. It stays off until you turn it on, from the Run menu or the Debug window's toolbar, and turning it off gives the program its speed back at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">录制会让你的程序在它保留的每次代码调用上停顿约一毫秒，因此开启期间，紧凑的循环或游戏的一帧都会慢如蜗牛。在你打开之前它一直处于关闭状态，可从“运行”菜单或“调试”窗口的工具栏打开；关闭后程序会立即恢复原有速度。</target>
         <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="25a579abe300">

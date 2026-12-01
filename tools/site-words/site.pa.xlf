@@ -2937,9 +2937,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਨਾ ਕਹੋ, ਬੰਦ</target>
         <note>debugging: h3 4</note>
       </trans-unit>
-      <trans-unit id="e5e394a4d785">
-        <source>Recording costs each recorded call a few milliseconds, so it stays off until you turn it on, from the Run menu or the Debug window's toolbar.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਹਰ ਰਿਕਾਰਡ ਕੀਤੀ ਕਾਲ 'ਤੇ ਕੁਝ ਮਿਲੀਸਕਿੰਟ ਲੈਂਦੀ ਹੈ, ਇਸ ਲਈ ਇਹ ਤਦ ਤੱਕ ਬੰਦ ਰਹਿੰਦੀ ਹੈ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸਨੂੰ ਰਨ ਮੀਨੂ ਜਾਂ ਡੀਬੱਗ ਵਿੰਡੋ ਦੀ ਟੂਲਬਾਰ ਤੋਂ ਚਾਲੂ ਨਾ ਕਰੋ।</target>
+      <trans-unit id="7e321723d9d2">
+        <source>Recording holds your program about a millisecond for each call of your code it keeps, so a tight loop or a game's frame slows to a crawl while it is on. It stays off until you turn it on, from the Run menu or the Debug window's toolbar, and turning it off gives the program its speed back at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਰੱਖੀ ਕਾਲ 'ਤੇ ਤੁਹਾਡੇ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਲਗਭਗ ਇੱਕ ਮਿਲੀਸਕਿੰਟ ਰੋਕਦੀ ਹੈ, ਇਸ ਲਈ ਇਸਦੇ ਚਾਲੂ ਰਹਿੰਦੇ ਟਾਈਟ ਲੂਪ ਜਾਂ ਗੇਮ ਦਾ ਫਰੇਮ ਰੀਂਗਣ ਲੱਗਦਾ ਹੈ। ਇਹ ਤਦ ਤੱਕ ਬੰਦ ਰਹਿੰਦੀ ਹੈ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸਨੂੰ ਰਨ ਮੀਨੂ ਜਾਂ ਡੀਬੱਗ ਵਿੰਡੋ ਦੀ ਟੂਲਬਾਰ ਤੋਂ ਚਾਲੂ ਨਾ ਕਰੋ, ਅਤੇ ਇਸਨੂੰ ਬੰਦ ਕਰਦੇ ਹੀ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਉਸਦੀ ਰਫ਼ਤਾਰ ਤੁਰੰਤ ਵਾਪਸ ਮਿਲ ਜਾਂਦੀ ਹੈ।</target>
         <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="25a579abe300">

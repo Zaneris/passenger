@@ -2937,9 +2937,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Aus, bis Sie es wollen</target>
         <note>debugging: h3 4</note>
       </trans-unit>
-      <trans-unit id="e5e394a4d785">
-        <source>Recording costs each recorded call a few milliseconds, so it stays off until you turn it on, from the Run menu or the Debug window's toolbar.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Aufzeichnung kostet jeden aufgezeichneten Aufruf einige Millisekunden, darum bleibt sie aus, bis Sie sie einschalten, über das Menü „Ausführen“ oder die Symbolleiste des Fensters „Debuggen“.</target>
+      <trans-unit id="7e321723d9d2">
+        <source>Recording holds your program about a millisecond for each call of your code it keeps, so a tight loop or a game's frame slows to a crawl while it is on. It stays off until you turn it on, from the Run menu or the Debug window's toolbar, and turning it off gives the program its speed back at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aufzeichnung hält Ihr Programm für jeden Aufruf Ihres Codes, den sie festhält, etwa eine Millisekunde an, sodass eine enge Schleife oder der Frame eines Spiels zur Zeitlupe wird, solange sie an ist. Sie bleibt aus, bis Sie sie einschalten, über das Menü „Ausführen“ oder die Symbolleiste des Fensters „Debuggen“, und ausgeschaltet läuft das Programm sofort wieder in seinem Tempo.</target>
         <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="25a579abe300">

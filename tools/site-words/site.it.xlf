@@ -2937,9 +2937,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Spento finché non lo chiedi</target>
         <note>debugging: h3 4</note>
       </trans-unit>
-      <trans-unit id="e5e394a4d785">
-        <source>Recording costs each recorded call a few milliseconds, so it stays off until you turn it on, from the Run menu or the Debug window's toolbar.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La registrazione costa a ogni chiamata registrata qualche millisecondo, quindi resta spenta finché non la si attiva, dal menu Esecuzione o dalla barra degli strumenti della finestra Debug.</target>
+      <trans-unit id="7e321723d9d2">
+        <source>Recording holds your program about a millisecond for each call of your code it keeps, so a tight loop or a game's frame slows to a crawl while it is on. It stays off until you turn it on, from the Run menu or the Debug window's toolbar, and turning it off gives the program its speed back at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La registrazione trattiene il programma circa un millisecondo per ogni chiamata del codice che conserva, quindi un ciclo stretto o il frame di un gioco rallentano fino quasi a fermarsi finché è attiva. Resta spenta finché non la si attiva, dal menu Esecuzione o dalla barra degli strumenti della finestra Debug, e spegnerla restituisce subito al programma la sua velocità.</target>
         <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="25a579abe300">

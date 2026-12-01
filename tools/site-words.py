@@ -889,9 +889,10 @@ def card_of(language):
 
 
 def card_digest(text):
-    """What a card is drawn from: its page, the pictures and fonts it names."""
+    """What a card is drawn from: its page and the pictures it names (a font's subset grows with the pages' words, and
+    whether it draws the card's is the fonts' check)."""
     digest = hashlib.sha256(text.encode("utf-8"))
-    for named_file in re.findall(r'(?:src="|url\(")\.\./\.\./([^"]+)"', text):
+    for named_file in re.findall(r'src="\.\./\.\./([^"]+)"', text):
         with open(os.path.join(ROOT, named_file), "rb") as file:
             digest.update(file.read())
     return digest.hexdigest()[:16]

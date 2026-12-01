@@ -2937,9 +2937,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Désactivé jusqu’à ce que vous le demandiez</target>
         <note>debugging: h3 4</note>
       </trans-unit>
-      <trans-unit id="e5e394a4d785">
-        <source>Recording costs each recorded call a few milliseconds, so it stays off until you turn it on, from the Run menu or the Debug window's toolbar.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement coûte quelques millisecondes à chaque appel enregistré ; il reste donc désactivé jusqu’à ce que vous l’activiez, depuis le menu Exécution ou la barre d’outils de la fenêtre Débogage.</target>
+      <trans-unit id="7e321723d9d2">
+        <source>Recording holds your program about a millisecond for each call of your code it keeps, so a tight loop or a game's frame slows to a crawl while it is on. It stays off until you turn it on, from the Run menu or the Debug window's toolbar, and turning it off gives the program its speed back at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement retient votre programme environ une milliseconde pour chaque appel de votre code qu’il conserve : une boucle serrée ou l’image d’un jeu se traîne donc tant qu’il est actif. Il reste désactivé jusqu’à ce que vous l’activiez, depuis le menu Exécution ou la barre d’outils de la fenêtre Débogage, et le désactiver rend aussitôt au programme toute sa vitesse.</target>
         <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="25a579abe300">

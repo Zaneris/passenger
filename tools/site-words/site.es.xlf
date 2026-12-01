@@ -2937,9 +2937,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Desactivado hasta que lo pida</target>
         <note>debugging: h3 4</note>
       </trans-unit>
-      <trans-unit id="e5e394a4d785">
-        <source>Recording costs each recorded call a few milliseconds, so it stays off until you turn it on, from the Run menu or the Debug window's toolbar.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Grabar cuesta unos milisegundos por llamada grabada, así que permanece desactivado hasta que lo active, desde el menú Ejecución o la barra de herramientas de la ventana Depuración.</target>
+      <trans-unit id="7e321723d9d2">
+        <source>Recording holds your program about a millisecond for each call of your code it keeps, so a tight loop or a game's frame slows to a crawl while it is on. It stays off until you turn it on, from the Run menu or the Debug window's toolbar, and turning it off gives the program its speed back at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grabar detiene su programa alrededor de un milisegundo por cada llamada de su código que guarda, así que un bucle ajustado o el fotograma de un juego avanzan a paso de tortuga mientras está activado. Permanece desactivado hasta que lo active, desde el menú Ejecución o la barra de herramientas de la ventana Depuración, y al desactivarlo el programa recupera su velocidad al instante.</target>
         <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
