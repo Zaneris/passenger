@@ -9,7 +9,6 @@ src/**/xlf/*.<tag>.xlf's) joins a list by and and by or, and writes the units of
 (main/<language>.xml, resolved through CLDR's inheritance to root). The files are fetched once into
 artifacts/cldr/<version>/. THIRD_PARTY_NOTICES.md carries the Unicode licence.
 """
-import glob
 import importlib.util
 import os
 import re
@@ -18,6 +17,9 @@ import xml.etree.ElementTree as ElementTree
 _spec = importlib.util.spec_from_file_location("fetched", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetched.py"))
 fetched = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(fetched)
+_spec = importlib.util.spec_from_file_location("words", os.path.join(os.path.dirname(os.path.abspath(__file__)), "words.py"))
+words = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(words)
 
 VERSION = "49"
 BASE = f"https://raw.githubusercontent.com/unicode-org/cldr/release-{VERSION}/common/supplemental/"
@@ -158,9 +160,8 @@ def likely_scripts():
 
 
 def carried():
-    """LANGUAGES and each language a translation file under src/ carries, as CLDR's locale ids (zh_Hans, not zh-Hans)."""
-    tags = {os.path.basename(path).split(".")[-2] for path in glob.glob(os.path.join(fetched.ROOT, "src", "**", "xlf", "*.xlf"), recursive=True)}
-    return sorted(set(LANGUAGES) | {t.replace("-", "_") for t in tags})
+    """LANGUAGES and each language Passenger carries (words.carried), as CLDR's locale ids (zh_Hans, not zh-Hans)."""
+    return sorted(set(LANGUAGES) | {t.replace("-", "_") for t in words.carried()})
 
 
 def patterns(locale):
