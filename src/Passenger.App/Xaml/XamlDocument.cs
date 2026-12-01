@@ -345,7 +345,7 @@ public sealed class XamlDocument : IDisposable
             LineSpan line = text.GetLine(problem.Position.Line);
             int start = line.Start + Math.Min(problem.Position.Column, line.Length);
             TextRange range = WordAt(text, start, line);
-            found.Add(new BuiltMarker(Marker.Coded(range, problem.Severity == ProblemSeverity.Error ? MarkerKind.Error : MarkerKind.Warning, problem.Code, Plain(problem.Message)) with
+            found.Add(new BuiltMarker(Marker.Coded(range, problem.Severity == ProblemSeverity.Error ? MarkerKind.Error : MarkerKind.Warning, problem.Code, BuildOutput.Unplaced(problem.Message)) with
             {
                 StartGravity = AnchorGravity.After,
             }, problem.Framework));
@@ -368,14 +368,6 @@ public sealed class XamlDocument : IDisposable
             end++;
         }
         return end > at ? TextRange.FromBounds(at, end) : TextRange.FromBounds(start, Math.Max(start, line.End));
-    }
-
-    /// <summary>A XAML compiler's message without the place it repeats at its end (Avalonia's "Line 8, position 6.", WPF's
-    /// MarkupCompile's "Line 8 Position 6.").</summary>
-    internal static string Plain(string message)
-    {
-        int at = message.LastIndexOf(" Line ", StringComparison.Ordinal);
-        return at > 0 && message.IndexOf(" position ", at, StringComparison.OrdinalIgnoreCase) > at ? message[..at].TrimEnd() : message;
     }
 
     private void OnChanged(object? sender, DocumentChangedEventArgs e)

@@ -1,3 +1,4 @@
+using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -471,7 +472,7 @@ public sealed class MSBuildDocument : IDisposable
             return;
         }
         shownAdvisories = advisories;
-        IEnumerable<Marker> found = diagnostics.Select(d => Marker.Coded(RangeOf(text, tree, d), d.Error ? MarkerKind.Error : MarkerKind.Warning, d.Code, Plain(d.Message)));
+        IEnumerable<Marker> found = diagnostics.Select(d => Marker.Coded(RangeOf(text, tree, d), d.Error ? MarkerKind.Error : MarkerKind.Warning, d.Code, BuildOutput.Unplaced(d.Message)));
         LayersBroken = LayerMarks(tree);
         // Text typed at a problem's start goes before it.
         Document.Markers = [.. found.Concat(advisories).Concat(LayersBroken.Select(b => b.Mark))
@@ -555,13 +556,6 @@ public sealed class MSBuildDocument : IDisposable
             end++;
         }
         return end > at ? TextRange.FromBounds(at, end) : TextRange.FromBounds(line.Start + (line.Length - text.GetText(line.Start, line.Length).TrimStart().Length), line.End);
-    }
-
-    /// <summary>A message without the place it repeats at its end, as the XML reader's "Line 5, position 5." is.</summary>
-    private static string Plain(string message)
-    {
-        int at = message.LastIndexOf(" Line ", StringComparison.Ordinal);
-        return at > 0 && message.IndexOf(", position ", at, StringComparison.Ordinal) > at ? message[..at].TrimEnd() : message;
     }
 
     private void OnChanged(object? sender, DocumentChangedEventArgs e) => inspecting.Restart();
