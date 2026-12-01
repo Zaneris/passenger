@@ -15,6 +15,7 @@ namespace Passenger.Unity
     /// its components' types and whether it is active in the hierarchy; one GameObject looked at closely, its components'
     /// serialized properties as the Inspector shows them and its project script's file (object). A change of the hierarchy
     /// in Play mode is told (hierarchy), at most twice a second.</summary>
+    [NoAutoStaticsCleanup]
     public static partial class PassengerScenes
     {
         /// <summary>How deep the hierarchy is read, as deep as Passenger reads any app's tree.</summary>

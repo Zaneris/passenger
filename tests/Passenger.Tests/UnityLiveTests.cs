@@ -1,0 +1,156 @@
+using System.Diagnostics;
+using System.Globalization;
+using Avalonia.Headless.XUnit;
+using Passenger.App;
+using Passenger.App.Unity;
+using Passenger.Core;
+using Passenger.Workspace;
+
+namespace Passenger.Tests;
+
+/// <summary>The Unity 7 editor installed here, in batch mode on a project of the test's own, linked to a window through
+/// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals, the
+/// Live Visual Tree showing the scene it plays with a GameObject's properties, and Apply Hot Reload Changes taking a line
+/// added as it plays, a breakpoint on that line bound and hit. Skips where no Unity 7 is installed. Unity imports the
+/// project first, a minute or more, reading its licence and caches as the person's editor does.</summary>
+[Collection(Alone.Name)]
+public sealed class UnityLiveTests
+{
+    private const string Mover = """
+        using UnityEngine;
+
+        public class Mover : MonoBehaviour
+        {
+            public int Frames;
+
+            private void Update()
+            {
+                Frames++;
+                int doubled = Frames * 2;
+            }
+        }
+        """;
+
+    /// <summary>Keeps the editor up until the stop file is there or the time passes, and opens a scene holding a Mover.</summary>
+    private const string Keep = """
+        using System;
+        using System.IO;
+        using Unity.Scripting.LifecycleManagement;
+        using UnityEditor;
+        using UnityEditor.SceneManagement;
+        using UnityEngine;
+
+        public static partial class LiveKeep
+        {
+            [OnCodeInitializing]
+            private static void Keep()
+            {
+                string stop = Environment.GetEnvironmentVariable("LIVE_KEEP_STOP") ?? "";
+                long until = long.TryParse(Environment.GetEnvironmentVariable("LIVE_KEEP_UNTIL"), out long given) ? given : 0;
+                if (stop.Length > 0)
+                {
+                    EditorApplication.update += () =>
+                    {
+                        if (File.Exists(stop) || DateTimeOffset.UtcNow.ToUnixTimeSeconds() > until)
+                        {
+                            EditorApplication.Exit(0);
+                        }
+                    };
+                }
+            }
+
+            public static void Open()
+            {
+                const string path = "Assets/Scenes/Main.unity";
+                if (File.Exists(path))
+                {
+                    EditorSceneManager.OpenScene(path);
+                    return;
+                }
+                Directory.CreateDirectory("Assets/Scenes");
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                new GameObject("Mover").AddComponent<Mover>();
+                EditorSceneManager.SaveScene(scene, path);
+            }
+        }
+        """;
+
+    [AvaloniaFact]
+    public void The_Unity_Editor_debugged_from_here_shows_its_scene_and_reloads_an_edit_with_its_breakpoint_bound()
+    {
+        UnityEditor? unity = UnityEditors.Installed().FirstOrDefault(e => e.Version.StartsWith("7000.", StringComparison.Ordinal));
+        if (unity is null)
+        {
+            Assert.Skip($"No Unity 7 editor is installed in {string.Join(" or ", UnityEditors.Folders)}");
+        }
+        string project = PathNames.Canonical(TestFolders.Create("unity-live-"));
+        TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {unity.Version}\n");
+        TestFolders.Write(project, "Packages/manifest.json", """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.29" } }""");
+        foreach ((string file, string text) in UnityPackageFiles.Carried)
+        {
+            TestFolders.Write(UnityPackage.FolderIn(project), file, text);
+        }
+        string mover = TestFolders.Write(project, "Assets/Scripts/Mover.cs", Mover + "\n");
+        TestFolders.Write(project, "Assets/Editor/LiveKeep.cs", Keep + "\n");
+        string stopping = TestFolders.Create("unity-live-stop-");
+        string stop = Path.Combine(stopping, "stop");
+        string name = Path.GetFileName(project);
+
+        MainWindow window = new() { Width = 1400, Height = 900, StateFolder = TestFolders.Create("unity-live-state-"), Autosaves = false };
+        window.Show();
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        window.KeepLayout();
+        window.OpenFolder(project);
+        Ui.Settle();
+        ProcessStartInfo start = ChildProcesses.Command(unity.Executable,
+            ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", "LiveKeep.Open", "-logFile", Path.Combine(project, "Logs", "live.log")], project);
+        start.Environment["LIVE_KEEP_STOP"] = stop;
+        start.Environment["LIVE_KEEP_UNTIL"] = DateTimeOffset.UtcNow.AddMinutes(40).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        using Process editor = Ui.Await(ChildProcesses.StartAsync(start), "the Unity Editor to start");
+        try
+        {
+            Ui.WaitFor(() => window.UnityEditorsLinked == 1, () => $"the Unity Editor to import the project and link: {Ui.Said(window)}", TimeSpan.FromMinutes(10));
+
+            // Debug in Unity Editor: the code compiled for debugging, the debugger attached, the editor played, the breakpoint hit.
+            window.Debugger.Breakpoints.Toggle(mover, 9);
+            Assert.True(window.SelectConfiguration($"{name}: {App.Run.RunConfiguration.UnityEditorName}"));
+            Ui.Launched(window, window.DebugAsync(), "Debug in Unity Editor", TimeSpan.FromMinutes(8));
+            Ui.WaitFor(() => window.Debugger.Stop is { Top.Line: 10 }, () => $"the editor to stop at Mover.cs:10: {window.Debugger.Stop?.Top?.Line} {Ui.Said(window)}", TimeSpan.FromMinutes(3));
+            Assert.Equal("1", Evaluate(window, "Frames"));
+            window.Debugger.Breakpoints.Toggle(mover, 9);
+            Assert.Null(window.Actions.Run(App.AppActions.Resume)?.Shown);
+
+            // The scene it plays in the Live Visual Tree, the Mover's properties read from it.
+            Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Mover"),
+                () => $"the Live Visual Tree to show the scene the editor plays: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}; {window.LiveTree.StatusLine}", TimeSpan.FromMinutes(1));
+            window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Mover");
+            Ui.WaitFor(() => window.LiveTree.PropertyRows.Any(p => p.Name == "Frames"),
+                () => $"the Mover's Frames to show: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => p.Name))}", TimeSpan.FromMinutes(1));
+
+            // A line added as it plays, taken by Unity's own reload, its breakpoint bound in the code loaded and hit.
+            TestFolders.Write(project, "Assets/Scripts/Mover.cs", Mover.Replace("        Frames++;\n", "        Frames++;\n        int tripled = Frames * 3;\n", StringComparison.Ordinal) + "\n");
+            Assert.Null(window.Actions.Run(App.AppActions.ApplyHotReloadChanges)?.Shown);
+            Ui.WaitFor(() => Ui.Said(window).Contains(UnityWording.Reloaded(name).Shown, StringComparison.Ordinal),
+                () => $"Unity to compile the edit and load it again: {Ui.Said(window)}", TimeSpan.FromMinutes(5));
+            window.Debugger.Breakpoints.Toggle(mover, 9);
+            Ui.WaitFor(() => window.Debugger.Stop is { Top.Line: 10 }, () => $"the editor to stop at the added line: {window.Debugger.Stop?.Top?.Line} {Ui.Said(window)}", TimeSpan.FromMinutes(3));
+            Assert.Equal("0", Evaluate(window, "tripled"));
+            window.Debugger.Breakpoints.Toggle(mover, 9);
+            Ui.Run(window, App.AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the editor's debugging to end", TimeSpan.FromMinutes(1));
+            Assert.True(DotnetProcesses.Runs(editor), "Stop ended the Unity Editor, where it lets the editor go on");
+        }
+        finally
+        {
+            TestFolders.Write(stopping, "stop", "stop");
+            if (!Ui.Await(Waiting.Within(editor.WaitForExitAsync(), TimeSpan.FromMinutes(2)), "the Unity Editor to quit"))
+            {
+                ChildProcesses.Kill(editor);
+            }
+            window.Close();
+        }
+    }
+
+    private static string Evaluate(MainWindow window, string expression) =>
+        Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch), expression).Result;
+}
