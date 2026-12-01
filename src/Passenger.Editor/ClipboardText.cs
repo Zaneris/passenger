@@ -2,12 +2,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 
-namespace Passenger.App;
+namespace Passenger.Editor;
 
-/// <summary>The system's clipboard, written and read one way wherever the window puts words there for the person to paste
-/// elsewhere (a menu's Copy, a table's cells, Copy and Close, a command to run) or takes what they copied: through the
-/// clipboard of the window a control is shown in, doing nothing where it is shown in none. UiRulesTests fails a clipboard
-/// reached any other way.</summary>
+/// <summary>The system's clipboard, written and read one way wherever Passenger puts words there for the person to paste
+/// elsewhere (an editor's or a terminal's Copy, a menu's, a table's cells, a command to run) or takes what they copied:
+/// through the clipboard of the window a control is shown in, doing nothing where it is shown in none. UiRulesTests fails a
+/// clipboard reached any other way.</summary>
 public static class ClipboardText
 {
     /// <summary>Puts <paramref name="text"/> on the clipboard of the window <paramref name="from"/> is shown in; whether it

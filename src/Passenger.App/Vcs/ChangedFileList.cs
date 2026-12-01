@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Passenger.App.ToolWindows;
+using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;

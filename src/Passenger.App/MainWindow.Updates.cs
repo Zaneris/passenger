@@ -3,6 +3,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Passenger.App.Updates;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Packages;
 
 namespace Passenger.App;

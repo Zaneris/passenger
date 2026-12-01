@@ -5262,8 +5262,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>The window's clipboard is written and read through ClipboardText, so every copy lands one way and a control
-    /// shown in no window copies nothing: a clipboard reached anywhere else in the App fails here, naming its line. The
-    /// editor's and the terminal's own, below the App, are theirs.</summary>
+    /// shown in no window copies nothing: a clipboard reached anywhere else in the App fails here, naming its line.</summary>
     [Fact]
     public void Every_copy_and_read_of_the_clipboard_goes_through_ClipboardText()
     {
