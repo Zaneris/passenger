@@ -201,6 +201,7 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
                 peer.Dispose();
                 if (welcomed)
                 {
+                    IdeErrors.Write($"The editor {peer.Editor} on {peer.Project} let go of its link");
                     UiThread.Post(() =>
                     {
                         EditorGone?.Invoke(this, peer);
@@ -251,6 +252,12 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
             {
                 throw new EditorBroke(Words.NamedAnotherProject);
             }
+            // Told only once the answer is on the wire: the plugin takes the link by it, before any request of the window's.
+            await UiThread.InvokeAsync(() =>
+            {
+                EditorsChanged?.Invoke(this, EventArgs.Empty);
+                return true;
+            });
             return;
         }
         IdeErrors.Observe(AnswerAsync(peer, asked, () => requests.TryGetValue(method, out Func<TPeer, JsonElement, Task<JsonObject>>? handle)
@@ -288,7 +295,7 @@ internal abstract class EditorLink<TPeer> : IAsyncDisposable where TPeer : Edito
         peer.Editor = JsonMembers.Number(hello, "editor") ?? 0;
         JsonObject welcome = Welcome(peer, hello);
         peer.Welcomed = true;
-        EditorsChanged?.Invoke(this, EventArgs.Empty);
+        IdeErrors.Write($"The editor {peer.Editor} on {project} linked");
         return welcome;
     }
 

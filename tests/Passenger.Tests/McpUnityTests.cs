@@ -12,8 +12,8 @@ namespace Passenger.Tests;
 /// <summary>An agent's own Passenger (--mcp) on a Unity project with a Godot game beside it, its state folder named: it lists
 /// itself there for both engines' editors, so an editor started on that state links to it, and Passenger's package in a
 /// Unity Editor, stood in for here (no Unity needed), is then the agent's to play, and its Play mode the agent's app_ tools
-/// read as a Godot game's: the scenes' GameObjects, and one GameObject's components' properties with its script. Its
-/// Passenger is a process of its own, so it runs beside the window tests.</summary>
+/// read as a Godot game's: the scenes' GameObjects, and one GameObject's components' properties with its script, read on
+/// as the editor links again while it plays. Its Passenger is a process of its own, so it runs beside the window tests.</summary>
 [Collection(Beside.Name)]
 public sealed class McpUnityTests : McpRig
 {
@@ -33,11 +33,11 @@ public sealed class McpUnityTests : McpRig
             await Until(() => UnityEditorStandIn.ListingOf(project, OwnState) is not null, "the agent's Passenger to list itself in its state for the Unity project's editors");
             await Until(() => Listed(Path.Combine(OwnState, "godot-editors"), game), "the agent's Passenger to list itself in its state for the Godot project's editors");
 
-            await using UnityEditorStandIn editor = await UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project, OwnState)!.Value, project);
+            UnityEditorStandIn editor = await UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project, OwnState)!.Value, project);
             Assert.DoesNotContain("person's own", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.UnityPlay })), StringComparison.Ordinal);
             await Until(() => editor.Asked.Contains("play"), $"Play in Unity Editor to reach the editor linked to the agent's own Passenger; it heard {string.Join(", ", editor.Asked)}");
 
-            editor.Results["scene"] = () => new JsonObject
+            Func<JsonObject> scene = () => new JsonObject
             {
                 ["nodes"] = new JsonArray(
                     new JsonObject { ["scene"] = "Assets/Scenes/Main.unity", ["name"] = "Main", ["children"] = 2 },
@@ -45,6 +45,7 @@ public sealed class McpUnityTests : McpRig
                     new JsonObject { ["id"] = "77", ["name"] = "Wheel", ["type"] = "MeshRenderer", ["components"] = new JsonArray("Transform", "MeshRenderer"), ["active"] = false, ["children"] = 0 },
                     new JsonObject { ["id"] = "78", ["name"] = "Main Camera", ["type"] = "Camera", ["components"] = new JsonArray("Transform", "Camera"), ["active"] = true, ["children"] = 0 }),
             };
+            editor.Results["scene"] = scene;
             editor.Results["object"] = () => new JsonObject
             {
                 ["name"] = "Mover",
@@ -68,8 +69,16 @@ public sealed class McpUnityTests : McpRig
             Assert.True(editor.Params.TryGetValue("object", out JsonElement asked) && JsonMembers.Text(asked, "id") == "18446744073709551000",
                 $"The editor was asked {asked} for the GameObject, not its entity id whole");
 
+            // Unity's reload as it plays links the editor again, which reads on through its new link.
+            await editor.DisposeAsync();
+            editor = await UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project, OwnState)!.Value, project, playing: true);
+            editor.Results["scene"] = scene;
+            await Until(async () => (tree = Text(await Result(client, McpTools.AppTree))).Contains("Wheel", StringComparison.Ordinal) && editor.Asked.Contains("scene"),
+                $"app_tree to read the scenes through the editor's new link: {tree}");
+
             await editor.TellAsync("state", new JsonObject { ["playing"] = false, ["paused"] = false });
             await Until(async () => Text(await Result(client, McpTools.AppTree)).Contains("stopped playing", StringComparison.Ordinal), "app_tree to say the editor stopped playing");
+            await editor.DisposeAsync();
         }
         finally
         {

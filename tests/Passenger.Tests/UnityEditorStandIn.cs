@@ -19,6 +19,9 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
     private readonly Task reading;
     private int asked = 100;
 
+    /// <summary>What the first line the window sent was: a request's method, or "answer".</summary>
+    private string? firstHeard;
+
     private UnityEditorStandIn(TcpClient client)
     {
         this.client = client;
@@ -84,6 +87,7 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
             ["paused"] = false,
         });
         Assert.True(hello is not null, $"The window refused the Unity Editor's hello for {project}");
+        Assert.True(standIn.firstHeard == "answer", $"The window asked the editor's package {standIn.firstHeard} before answering its hello, which the package takes its link by");
         return standIn;
     }
 
@@ -109,6 +113,7 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
                 using JsonDocument read = JsonDocument.Parse(line);
                 JsonElement message = read.RootElement;
                 int? id = JsonMembers.Number(message, "id");
+                firstHeard ??= JsonMembers.Text(message, "method") ?? "answer";
                 if (JsonMembers.Text(message, "method") is { } method)
                 {
                     Params[method] = JsonMembers.Object(message, "params")?.Clone() ?? default;
