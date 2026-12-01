@@ -77,7 +77,7 @@ public partial class ManagedDebugger
         ICorDebugFrame? up = frame;
         for (int hop = 0; hop < 32 && up is not null; hop++)
         {
-            up = up.TryGetCaller(out ICorDebugFrame? next) is Cor.S_OK ? next : null;
+            up = CallerOf(up);
             if (up is not ICorDebugILFrame code)
             {
                 continue;
@@ -161,7 +161,7 @@ public partial class ManagedDebugger
         ICorDebugFrame? up = frame;
         for (int hop = 0; hop < 8 && up is not null; hop++)
         {
-            up = up.TryGetCaller(out ICorDebugFrame? next) is Cor.S_OK ? next : null;
+            up = CallerOf(up);
             // A method of no line of its own (a top-level program's entry stub) is the compiler's.
             if (up is ICorDebugILFrame caller && FindModule(caller.Function.Module) is { IsUserCode: true } module && caller.Function.Token != method.Kickoff
                 && module.MetadataReader.VisibleSequencePoints(caller.Function.Token).Count > 0)
@@ -176,7 +176,7 @@ public partial class ManagedDebugger
     /// runs, and it kept as the thread's newest open call until its first await.</summary>
     private async Task RecordAsyncCallAsync(ICorDebugThread thread, AsyncPoint point, long came)
     {
-        if (TopFrame(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
+        if (HitTop(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
         {
             return;
         }
@@ -222,7 +222,7 @@ public partial class ManagedDebugger
     /// its parameters as they were at its call, in the call's run.</summary>
     private async Task RecordAsyncReturnAsync(ICorDebugThread thread, AsyncPoint point, long came)
     {
-        if (TopFrame(thread) is not ICorDebugILFrame frame)
+        if (HitTop(thread) is not ICorDebugILFrame frame)
         {
             return;
         }
@@ -241,7 +241,7 @@ public partial class ManagedDebugger
     /// field, kept as a moment of the call its state machine began, which goes on until it completes.</summary>
     private async Task RecordAsyncYieldAsync(ICorDebugThread thread, AsyncPoint point, long came)
     {
-        if (TopFrame(thread) is ICorDebugILFrame frame && AsyncCallRunIn(frame) is { } call)
+        if (HitTop(thread) is ICorDebugILFrame frame && AsyncCallRunIn(frame) is { } call)
         {
             await KeepAsyncMomentAsync(thread, call, MachineField(frame, ModuleMetadataReader.YieldedField), $"{call.Label.English} yielded",
                 read => read is null ? DebuggerWords.MomentYielded(call.Label) : DebuggerWords.MomentYieldedValue(call.Label, read), YieldPlace(frame, point), came);

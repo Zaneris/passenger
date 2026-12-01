@@ -151,20 +151,42 @@ public partial class ManagedDebugger
         _logger?.Invoke($"Recording the calls of {Core.Numbers.Said(bound)} methods of {module.ModuleName}");
     }
 
-    /// <summary>Takes a hit of a recording's own breakpoint, held since <paramref name="came"/>; false for any other.</summary>
+    /// <summary>Takes a hit of a recording's own breakpoint, held since <paramref name="came"/>, its frames read only as far
+    /// as it asks; false for any other.</summary>
     private async Task<bool> TakeRecordedAsync(ICorDebugThread thread, ICorDebugFunctionBreakpoint breakpoint, long came)
+    {
+        if (!_callBreakpoints.ContainsKey(breakpoint) && !_returnBreakpoints.ContainsKey(breakpoint) && !_asyncBreakpoints.ContainsKey(breakpoint)
+            && !_endBreakpoints.ContainsKey(breakpoint))
+        {
+            return false;
+        }
+        _hitFrames = WalkedFrom(thread);
+        try
+        {
+            await TakeRecordedHitAsync(thread, breakpoint, came);
+        }
+        finally
+        {
+            if (_hitFrames is { } walked)
+            {
+                _walked = (_walked.Hits + 1, _walked.Frames + walked.Count);
+            }
+            _hitFrames = null;
+        }
+        return true;
+    }
+
+    private async Task TakeRecordedHitAsync(ICorDebugThread thread, ICorDebugFunctionBreakpoint breakpoint, long came)
     {
         if (_callBreakpoints.TryGetValue(breakpoint, out ModuleInfo? module))
         {
             await RecordCallAsync(thread, module, came);
-            return true;
         }
-        if (_returnBreakpoints.TryGetValue(breakpoint, out ReturnSite? site))
+        else if (_returnBreakpoints.TryGetValue(breakpoint, out ReturnSite? site))
         {
             await RecordReturnAsync(thread, site, came);
-            return true;
         }
-        if (_asyncBreakpoints.TryGetValue(breakpoint, out AsyncPoint? point))
+        else if (_asyncBreakpoints.TryGetValue(breakpoint, out AsyncPoint? point))
         {
             await (point.Kind switch
             {
@@ -172,14 +194,11 @@ public partial class ManagedDebugger
                 AsyncPointKind.Yields => RecordAsyncYieldAsync(thread, point, came),
                 _ => RecordAsyncReturnAsync(thread, point, came),
             });
-            return true;
         }
-        if (_endBreakpoints.TryGetValue(breakpoint, out (ModuleInfo Module, int Token, int Local) end))
+        else if (_endBreakpoints.TryGetValue(breakpoint, out (ModuleInfo Module, int Token, int Local) end))
         {
             await RecordEndAsync(thread, end.Local, came);
-            return true;
         }
-        return false;
     }
 
     /// <summary>The program goes on from a recording's hit, a step under way with it: what the read left in the variable
@@ -195,13 +214,13 @@ public partial class ManagedDebugger
     /// it kept as the thread's newest open call.</summary>
     private async Task RecordCallAsync(ICorDebugThread thread, ModuleInfo module, long came)
     {
-        if (TopFrame(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
+        if (HitTop(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
         {
             return;
         }
         List<OpenCall> open = OpenOn(thread.Id);
         LetGoBelow(open, range);
-        ICorDebugILFrame? caller = frame.TryGetCaller(out ICorDebugFrame? up) is Cor.S_OK ? up as ICorDebugILFrame : null;
+        ICorDebugILFrame? caller = CallerOf(frame) as ICorDebugILFrame;
         StackRange? callerRange = caller is null ? null : RangeOf(caller);
         (int? parent, int flow, ICorDebugILFrame? parentFrame) = ParentOf(thread.Id, open, frame);
         int token = frame.Function.Token;
@@ -263,7 +282,7 @@ public partial class ManagedDebugger
     /// call returned read where the runtime keeps one, and the moment kept beside its arguments as they were at the call.</summary>
     private async Task RecordReturnAsync(ICorDebugThread thread, ReturnSite site, long came)
     {
-        if (TopFrame(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
+        if (HitTop(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
         {
             return;
         }
@@ -354,7 +373,7 @@ public partial class ManagedDebugger
     /// one whose return is read there; any other call of the method passes on.</summary>
     private async Task RecordEndAsync(ICorDebugThread thread, int local, long came)
     {
-        if (TopFrame(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
+        if (HitTop(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
         {
             return;
         }
@@ -543,6 +562,7 @@ public partial class ManagedDebugger
     /// named), oldest first.</summary>
     public RecordedTimeline Timeline(int? threadId)
     {
+        _logger?.Invoke($"Recording: {_walked.Hits} hits read {_walked.Frames} frames from their walks");
         int? flow = threadId is int stopped ? FlowOf(stopped) : null;
         return new(_records, [.. _moments.Where(kept => flow is not int only || kept.Flow == only).Select(kept => kept.Moment)], _momentsDropped, _momentsRecorded,
             _recordingHeld, MostMoments, MostRecordedBytes);

@@ -82,7 +82,7 @@ public partial class ManagedDebugger
         }
         (OpenCall taken, List<OpenCall> from) = chosen;
         from.Remove(taken);
-        StackRange? callerRange = frame.TryGetCaller(out ICorDebugFrame? up) is Cor.S_OK && up is not null ? RangeOf(up) : null;
+        StackRange? callerRange = CallerOf(frame) is { } up ? RangeOf(up) : null;
         OpenCall resumed = taken with { Frame = range, CallerFrame = callerRange };
         open.Add(resumed);
         _logger?.Invoke($"Recording: {taken.Label.English} of moment {taken.Moment} goes on on thread {threadId}{(taken.Arguments == key ? "" : ", its arguments since changed")}");

@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -155,6 +157,12 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
             + $"where it completed at line {MyMethodAsyncEnds} with 5, called with 4");
         Assert.True(timeline.HeldMilliseconds > 0, $"The timeline said recording held the program {timeline.HeldMilliseconds} ms");
         testOutputHelper.WriteLine($"Recording held the program {timeline.HeldMilliseconds / timeline.Recorded:F3} ms a moment over {timeline.Recorded} moments");
+        // Each hit reads its thread's frames from the leaf as far as it needs: a walk of the whole stack held the program most of a call's time.
+        Match? walked = Regex.Matches(host.EngineLog(), @"Recording: (\d+) hits read (\d+) frames from their walks").LastOrDefault();
+        (int hits, int frames) = walked is null ? (0, 0) : (int.Parse(walked.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(walked.Groups[2].Value, CultureInfo.InvariantCulture));
+        Assert.True(hits > timeline.Recorded / 2 && frames <= 3 * hits,
+            $"The recording's {hits} hits read {frames} frames from their walks, where most of its {timeline.Recorded} moments read their frames from a walk, about two frames each: "
+            + "a hit reading the whole stack holds the program for most of each recorded call's time");
 
         static string? Value(IReadOnlyList<DapVariable> rows, string name) => rows.FirstOrDefault(v => v.Name == name)?.Value;
     }

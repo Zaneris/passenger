@@ -94,7 +94,9 @@ where it completes with the value it completes with, wherever it went on after a
 await left it. An exception is kept where it is thrown in the user's code (or reaches it) and where the
 user's code catches it, and a hit of one of the person's breakpoints that went on (its condition false, its hit count
 not reached, a tracepoint's message logged, a snapshot taken) with its frame's values. A recording keeps its newest
-10,000 moments and 32 MB of their values, letting the oldest go past them, which its timeline says.
+10,000 moments and 32 MB of their values, letting the oldest go past them, which its timeline says. Each moment holds
+the program while it is read, a call and its return together about a millisecond (a call returning nothing about half
+that), however deep the stack; recording turned off costs the program nothing.
 
 At a stop, Run › Step Back and Step Forward (or `debug_step`'s `back` and `forward`) go through the moments of the run
 the stop is in: its thread's, and an async call's on whichever thread it went on on. Each is shown in Frames and
