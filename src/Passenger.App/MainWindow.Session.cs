@@ -548,6 +548,12 @@ public partial class MainWindow
             };
         }
         ShowChosenConfiguration(next.Configurations);
+        // A workspace read ahead of the window (an agent's head start) has its engines' editors taken from now on too.
+        if (next.Workspace is not null)
+        {
+            ListenForGodotEditors();
+            ListenForUnityEditors();
+        }
         agentSocket?.Describe(next.Folder);
         OnCSharpChanged(next.CSharp);
         BindPreviews(next);

@@ -7,18 +7,23 @@ using Passenger.Workspace;
 namespace Passenger.App;
 
 /// <summary>The person's Godot editor as an agent's acts reach it (<see cref="Mcp.PassengerTools.GodotEditor"/>): the
-/// editor on the folder's Godot project connected through Passenger's addon, or why none is (an agent's own Passenger, the
-/// addon not in the project, older than one that takes them, or no editor open); and a scene played there, debugged here.</summary>
+/// editor on the folder's Godot project connected through Passenger's addon, or why none is (an agent's own Passenger no
+/// editor of its own links to, the addon not in the project, older than one that takes them, or no editor open); and a
+/// scene played there, debugged here.</summary>
 public partial class MainWindow
 {
     /// <summary>The first version of Passenger's addon that takes an agent's acts on the scenes its editor edits.</summary>
     internal const int AddonActs = 6;
 
+    /// <summary>Whether an agent's acts reach the editor on a Godot project from this window: a person's always, an agent's
+    /// own only where an editor linked to it, which read its state (<see cref="ListsForEditors"/>), so is the agent's own.</summary>
+    private bool DrivesGodotEditorOn(string folder) => !AgentsOwn || session.GodotEditors.Editors.Any(e => PathNames.Same(e.Project, folder));
+
     /// <summary>The editor on a Godot project (<see cref="GodotSceneOf"/>'s) an agent's act goes to; throws saying why there is none.</summary>
     internal async Task<GodotEditorPeer> GodotEditorForAgentAsync(string folder)
     {
         UiThread.Check();
-        if (AgentsOwn)
+        if (!DrivesGodotEditorOn(folder))
         {
             throw new RefusedException(Refusals.GodotEditorOfPerson);
         }
@@ -60,7 +65,7 @@ public partial class MainWindow
     internal Task<Words?> PlayInGodotEditorForAgentAsync(string folder, string? scene, CancellationToken cancel)
     {
         UiThread.Check();
-        if (AgentsOwn)
+        if (!DrivesGodotEditorOn(folder))
         {
             return Task.FromResult<Words?>(Refusals.GodotEditorOfPerson);
         }

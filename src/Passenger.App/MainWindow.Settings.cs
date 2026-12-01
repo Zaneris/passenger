@@ -79,12 +79,21 @@ public partial class MainWindow
     /// person's own reach no Passenger they don't see. The command line's theme stands.</summary>
     public void OpenOnNamedSettings(LaunchOptions launch, AppSettings? named)
     {
+        listsOnNamedState = State.StateStore.Named is not null;
         if (named is not null)
         {
             OpenOnSettings(named);
             Program.ApplyTheme(Avalonia.Application.Current!, launch);
         }
     }
+
+    /// <summary>Whether the window lists itself for the engines' editors as it holds a folder, which Passenger's plugin in
+    /// Godot's editor and in Unity's reads (<see cref="EditorLinks.EditorLink{TPeer}.Listings"/>): a person's window, and one
+    /// nobody sees whose state folder PASSENGER_SETTINGS names (<see cref="OpenOnNamedSettings"/>), so an editor started on
+    /// that state links to it, an agent's own editor its own, and no person's editor ever finds it.</summary>
+    private bool ListsForEditors => keepsWorkspace || listsOnNamedState;
+
+    private bool listsOnNamedState;
 
     /// <summary>The settings the window follows from now on, the process's share of them put in force; a store of the
     /// window's own it followed before is let go.</summary>

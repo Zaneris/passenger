@@ -132,11 +132,11 @@ public partial class MainWindow
     /// <summary>What the addon gives, said before it is written.</summary>
     private static Words AddonDoes(string folder) => GodotWording.AddonDoes(Path.GetFileName(folder));
 
-    /// <summary>Listens for Godot's editors on each of the open folder's Godot projects where a person's window keeps it.</summary>
+    /// <summary>Listens for Godot's editors on each of the open folder's Godot projects where the window lists itself for them.</summary>
     private void ListenForGodotEditors()
     {
         UiThread.Check();
-        if (!keepsWorkspace || GodotProjectFolders() is not [_, ..] godot)
+        if (!ListsForEditors || GodotProjectFolders() is not [_, ..] godot)
         {
             return;
         }

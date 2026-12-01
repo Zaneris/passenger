@@ -74,11 +74,11 @@ public partial class MainWindow
         return refused is null ? (true, UnityWording.PackageWritten(updated, shown)) : (false, UnityWording.PackageUnwritten(refused));
     }
 
-    /// <summary>Listens for the Unity editors on the open folder's Unity project where a person's window keeps it.</summary>
+    /// <summary>Listens for the Unity editors on the open folder's Unity project where the window lists itself for them.</summary>
     private void ListenForUnityEditors()
     {
         UiThread.Check();
-        if (!keepsWorkspace || session.Workspace?.Unity is not { } project)
+        if (!ListsForEditors || session.Workspace?.Unity is not { } project)
         {
             return;
         }

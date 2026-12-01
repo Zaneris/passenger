@@ -37,8 +37,9 @@ public partial class MainWindow
         Add(A.UnityConsole, ActionTitles.UnityConsole, ActionGroups.Unity, _ => IdeErrors.Observe(ShowUnityConsoleAsync()),
             _ => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is null ? Refusals.NoUnityProject : null, ("Tools", 2, 8));
 
-        Words? NoUnityEditor(ActionContext _) => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is null ? Refusals.NoUnityProject
-            : AgentsOwn ? Refusals.UnityEditorIsPersons : null;
+        // An editor linked to an agent's own Passenger read its state, so it is the agent's: any other is the person's.
+        Words? NoUnityEditor(ActionContext _) => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is not { } project ? Refusals.NoUnityProject
+            : AgentsOwn && !session.UnityEditors.Editors.Any(e => PathNames.Same(e.Project, project)) ? Refusals.UnityEditorIsPersons : null;
     }
 
     /// <summary>Tells the Unity Editor open on the folder's project to do what <paramref name="message"/> asks, with the
