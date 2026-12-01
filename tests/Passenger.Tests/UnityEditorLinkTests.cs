@@ -117,7 +117,19 @@ public sealed class UnityEditorLinkTests
                 ["script"] = mover,
                 ["properties"] = new JsonArray(new JsonObject
                 {
+                    ["name"] = "Active", ["owner"] = "GameObject", ["type"] = "bool", ["value"] = "True", ["component"] = -1, ["path"] = "m_IsActive", ["kind"] = "Boolean", ["held"] = true,
+                }, new JsonObject
+                {
                     ["name"] = "Frames", ["owner"] = "Mover", ["type"] = "int", ["value"] = frames, ["component"] = 1, ["path"] = "Frames", ["kind"] = "Integer",
+                    ["held"] = long.Parse(frames, System.Globalization.CultureInfo.InvariantCulture),
+                }, new JsonObject
+                {
+                    ["name"] = "Tint", ["owner"] = "Mover", ["type"] = "Color", ["value"] = "RGBA(1.000, 0.000, 0.000, 1.000)", ["component"] = 1, ["path"] = "Tint", ["kind"] = "Color",
+                    ["held"] = new JsonArray(1.0, 0.0, 0.0, 1.0),
+                }, new JsonObject
+                {
+                    ["name"] = "Where", ["owner"] = "Mover", ["type"] = "Enum", ["value"] = "World", ["component"] = 1, ["path"] = "Where", ["kind"] = "Enum",
+                    ["choices"] = new JsonArray("World", "Self"), ["held"] = 0,
                 }),
             };
             editor.Told["set"] = asked =>
@@ -142,6 +154,14 @@ public sealed class UnityEditorLinkTests
                 () => $"Frames typed as 40 to be set in the editor and shown; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
             Assert.True(editor.Params.TryGetValue("set", out JsonElement set) && JsonMembers.Text(set, "id") == "4242" && JsonMembers.Number(set, "component") == 1
                 && JsonMembers.Text(set, "path") == "Frames", $"The editor was asked to set {set}, not the Mover's Frames by its component and path");
+            // A color and an enum take the typed editors Godot's values take, as the package says their kinds; a choice made is set as it is made.
+            Ui.WaitFor(() => Shown<Avalonia.Controls.TextBlock>(window).Any(t => t.Text == "#FF0000") && Shown<ToolDropDown>(window).Count == 1
+                    && Shown<Avalonia.Controls.CheckBox>(window) is [{ IsChecked: true }],
+                () => $"the Tint to show its colour's swatch and the Where its choices: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}");
+            Shown<ToolDropDown>(window)[0].SelectedIndex = 1;
+            Ui.WaitFor(() => editor.Params.TryGetValue("set", out JsonElement chosen) && JsonMembers.Text(chosen, "path") == "Where" && JsonMembers.Number(chosen, "value") == 1
+                    && JsonMembers.Bool(chosen, "settles") == true,
+                () => $"Self chosen for the Mover's Where to be set in the editor as the enum's second name; it was asked {(editor.Params.TryGetValue("set", out JsonElement last) ? last : default)}");
             editor.Results["scene"] = () => Scene("Spawned");
             Ui.Await(Waiting.Apart(() => editor.TellAsync("hierarchy", [])), "the editor to tell its hierarchy changed");
             Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Spawned"), () => $"the Live Visual Tree to follow the hierarchy: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}");
@@ -254,6 +274,10 @@ public sealed class UnityEditorLinkTests
     }
 
     private static string Output(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
+
+    /// <summary>The controls of a kind the Live Visual Tree's properties show now.</summary>
+    private static List<T> Shown<T>(MainWindow window) where T : Avalonia.Controls.Control =>
+        [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.LiveTree.PropertyList).OfType<T>().Where(c => c.IsEffectivelyVisible)];
 
     /// <summary>The Mover's Frames typed in the Live Visual Tree, as a person sets it: its value made a box, the text typed, Enter.</summary>
     private static void SetFrames(MainWindow window, string text)

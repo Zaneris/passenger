@@ -219,17 +219,19 @@ public sealed class UnityLiveTests
             window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Mover");
             Ui.WaitFor(() => window.LiveTree.PropertyRows.Any(p => p.Name == "Frames"),
                 () => $"the Mover's Frames to show: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => p.Name))}", TimeSpan.FromMinutes(1));
-            // Frames typed there, set in the playing editor through its SerializedObject, which counts on from it.
+            // Frames typed in its number's field, as Unity's SerializedObject says its type, set in the playing editor, which counts on from it.
             App.LiveTree.LiveTreeView tree = window.LiveTree;
             tree.PropertyList.SelectedItem = tree.PropertyRows.First(p => p.Name == "Frames");
-            tree.Edit(tree.PropertyRows.First(p => p.Name == "Frames"));
-            Ui.WaitFor(() => tree.Editing is { IsVisible: true }, "the Frames' value to become a box to type in");
-            tree.Editing!.Focus();
-            tree.Editing.SelectAll();
+            Ui.WaitFor(() => RowEditor<App.LiveTree.ScrubField>(window, "Frames") is not null,
+                () => $"the Mover's Frames to show a number's field ({window.LiveTree.Cells?.GetType().Name ?? "no typed editors"}): {string.Join(" ", RowEditors(window, "Frames"))}", TimeSpan.FromMinutes(1));
+            Avalonia.Controls.TextBox frames = RowEditor<App.LiveTree.ScrubField>(window, "Frames")!.Box;
+            frames.Focus();
+            frames.SelectAll();
             window.KeyTextInput("100000");
             Ui.Press(window, "ENTER");
             Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "Frames" && int.TryParse(p.Value, CultureInfo.InvariantCulture, out int now) && now >= 100000),
-                () => $"the editor to take Frames as typed: {string.Join(", ", tree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+                () => $"the editor to take Frames as typed ({window.LiveTree.Cells?.GetType().Name ?? "no typed editors"}, its row holding {string.Join(" ", RowEditors(window, "Frames"))}): "
+                    + $"{string.Join(", ", tree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
 
             // Its loop paused, run a frame and let go from the Live Visual Tree, its audio muted and let play from the Debug window.
             string game = window.Session.LiveSource!.Name;
@@ -256,19 +258,17 @@ public sealed class UnityLiveTests
             Assert.True(player.Properties.Any(p => p.Name == "Presses" && p.Value == "1") && player.Properties.Any(p => p.Name == "Clicks" && p.Value == "1"),
                 $"The game did not read the key and the click given it once each ({pressed}; {clicked}): {string.Join(", ", player.Properties.Select(p => $"{p.Name}={p.Value}"))}");
             CallToolResult picture = Ui.Await(tools.AppScreenshot(), "app_screenshot of the Game view", TimeSpan.FromMinutes(1));
-            (int across, int down) = (0, 0);
             using (SKBitmap drawn = SKBitmap.Decode(Assert.Single(picture.Content.OfType<ImageContentBlock>()).DecodedData.ToArray()))
             {
                 Assert.True(drawn.Width > 0 && drawn.Pixels.Distinct().Skip(1).Any(), $"The Game view's picture is {drawn.Width}x{drawn.Height} of one colour, which its camera drew nothing of");
-                (across, down) = (drawn.Width, drawn.Height);
             }
 
-            // Select Element: an agent's click picks the cube the camera draws at the Game view's middle, which the tree chooses and the picture outlines.
+            // Select Element: an agent's click at the cube as the camera draws it picks it, which the tree chooses and the picture outlines.
             Assert.Null(window.Actions.Run(App.AppActions.SelectElement)?.Shown);
             Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveGame { Picking: true }, () => $"Select Element to have the editor pick: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
-            string picked = Ui.Await(tools.AppClick(x: across / 2.0, y: down / 2.0), "app_click to pick the cube", TimeSpan.FromMinutes(1));
+            string picked = Ui.Await(tools.AppClick(control: "#Cube"), "app_click to pick the cube", TimeSpan.FromMinutes(1));
             Ui.WaitFor(() => picked.Contains("Select Element picked", StringComparison.Ordinal) && window.LiveTree.Tree.SelectedItem is App.LiveTree.LiveTreeRow { Element.Name: "Cube" },
-                () => $"the click to pick the Cube and the tree to choose it ({picked}): {(window.LiveTree.Tree.SelectedItem as App.LiveTree.LiveTreeRow)?.Element.Name}", TimeSpan.FromMinutes(1));
+                () => $"the click to pick the Cube and the tree to choose it ({picked}; {string.Concat(picture.Content.OfType<TextContentBlock>().Select(t => t.Text))}): {(window.LiveTree.Tree.SelectedItem as App.LiveTree.LiveTreeRow)?.Element.Name}", TimeSpan.FromMinutes(1));
             Avalonia.Media.Color accent = Avalonia.Controls.ResourceNodeExtensions.TryFindResource(window, TokenKeys.Accent, window.ActualThemeVariant, out object? found)
                 && found is Avalonia.Media.ISolidColorBrush brush ? brush.Color : throw new InvalidOperationException("The theme gives no accent");
             CallToolResult outlined = Ui.Await(tools.AppScreenshot(), "app_screenshot of the cube outlined", TimeSpan.FromMinutes(1));
@@ -277,6 +277,14 @@ public sealed class UnityLiveTests
                 int marked = drawn.Pixels.Count(p => Math.Abs(p.Red - accent.R) <= 3 && Math.Abs(p.Green - accent.G) <= 3 && Math.Abs(p.Blue - accent.B) <= 3);
                 Assert.True(marked > 100, $"The picture of the Game view shows {marked} pixels of the accent, so no outline marks the Cube picked");
             }
+            // Its Active a check box as Unity's SerializedObject says its type, unchecked there and set in the playing editor.
+            window.LiveTree.PropertyList.SelectedItem = window.LiveTree.PropertyRows.First(p => p.Name == "Active");
+            Ui.WaitFor(() => RowEditor<Avalonia.Controls.CheckBox>(window, "Active") is { IsChecked: true },
+                () => $"the Cube's Active to show as a check box ({window.LiveTree.Cells?.GetType().Name ?? "no typed editors"}, its row holding "
+                    + $"{string.Join(" ", RowEditors(window, "Active"))}): {string.Join(", ", window.LiveTree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}", TimeSpan.FromMinutes(1));
+            RowEditor<Avalonia.Controls.CheckBox>(window, "Active")!.IsChecked = false;
+            Ui.WaitFor(() => window.LiveTree.Details?.Name == "Cube" && window.LiveTree.PropertyRows.Any(p => p.Name == "Active" && p.Value == "False"),
+                () => $"the Cube unchecked to go inactive in the editor, read back: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}", TimeSpan.FromMinutes(1));
 
             // A line added as it plays, taken by Unity's own reload, its breakpoint bound in the code loaded and hit.
             TestFolders.Write(project, "Assets/Scripts/Mover.cs", Mover.Replace("        Frames++;\n", "        Frames++;\n        int tripled = Frames * 3;\n", StringComparison.Ordinal) + "\n");
@@ -409,6 +417,18 @@ public sealed class UnityLiveTests
         }
         window.Close();
     }
+
+    /// <summary>The typed editor of a kind a property's row shows in the Live Visual Tree, or null.</summary>
+    private static T? RowEditor<T>(MainWindow window, string property) where T : Avalonia.Controls.Control =>
+        Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.LiveTree.PropertyList).OfType<Avalonia.Controls.Control>()
+            .Where(row => row.DataContext is Passenger.Inspector.PropertyValue { Name: var name } && name == property)
+            .SelectMany(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants).OfType<T>().FirstOrDefault(c => c.IsEffectivelyVisible);
+
+    /// <summary>What a property's row in the Live Visual Tree shows, each control's kind and whether it is seen.</summary>
+    private static IEnumerable<string> RowEditors(MainWindow window, string property) =>
+        Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.LiveTree.PropertyList).OfType<Avalonia.Controls.Control>()
+            .Where(row => row.DataContext is Passenger.Inspector.PropertyValue { Name: var name } && name == property)
+            .Select(c => $"{c.GetType().Name}{(c.IsEffectivelyVisible ? "" : "(hidden)")}").Distinct();
 
     private static string Evaluate(MainWindow window, string expression) =>
         Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, window.BottomPanel.Debug.Frames[0].Id, Dap.EvaluateContexts.Watch), expression).Result;

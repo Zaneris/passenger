@@ -33,6 +33,8 @@ public sealed class UnityTests : IDisposable
         ("A test assembly is told by its definition naming NUnit and nothing else is", test => test.A_test_assembly_is_told_by_its_definition_naming_NUnit_and_nothing_else_is()),
         ("A value typed for a GameObjects property is read as its kind takes it or said what it takes",
             test => test.A_value_typed_for_a_GameObjects_property_is_read_as_its_kind_takes_it_or_said_what_it_takes()),
+        ("A GameObjects property takes the typed editor its kind does and what it gives is set as the package sets it",
+            test => test.A_GameObjects_property_takes_the_typed_editor_its_kind_does_and_what_it_gives_is_set_as_the_package_sets_it()),
         ("An assets main object or a prefabs root takes its files name written as Unity writes it",
             test => test.An_assets_main_object_or_a_prefabs_root_takes_its_files_name_written_as_Unity_writes_it()));
 
@@ -70,6 +72,42 @@ public sealed class UnityTests : IDisposable
             string? after = UnityAssetNames.Named(row.Meta, row.Asset, row.Name) is { } edit ? row.Asset[..edit.Start] + edit.Text + row.Asset[(edit.Start + edit.Length)..] : null;
             Assert.True(after == row.After, $"Renamed {row.Name}, the asset became\n{after ?? "(unchanged)"}\nnot\n{row.After ?? "(unchanged)"}\nso Unity warns its object's name does not match its file, or reads another");
         }, row => $"{row.Name} {row.Meta.Split('\n')[2]}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A GameObject's property as the Live Visual Tree's typed editors take it, from the kind and value the package
+    /// read: a bool's check box, a number's field, an enum's, layer's or tag's names, a color's swatch, a vector's axes; and
+    /// what an editor gives sent as the package sets that kind. A name with a comma, which a choice can't list, is text.</summary>
+    private Task A_GameObjects_property_takes_the_typed_editor_its_kind_does_and_what_it_gives_is_set_as_the_package_sets_it()
+    {
+        string[] layers = ["Default", "TransparentFX", "", "", "", "UI"];
+        Cases.Each<(string Kind, IReadOnlyList<string> Choices, string Held, App.Godot.GodotEditing Editing, string Shown, object? Given, string? Sent)>(
+        [
+            ("Boolean", [], "true", App.Godot.GodotEditing.Check, "", false, "false"),
+            ("Integer", [], "12", App.Godot.GodotEditing.Axes, "", 40L, "40"),
+            ("Integer", [], "12", App.Godot.GodotEditing.Axes, "", 100000.0, "100000"),
+            ("Integer", [], "12", App.Godot.GodotEditing.Axes, "", 2.5, null),
+            ("Float", [], "1", App.Godot.GodotEditing.Axes, "", 2.5, "2.5"),
+            ("Enum", ["World", "Self"], "1", App.Godot.GodotEditing.Choice, "World=0 Self=1", 0L, "0"),
+            ("Layer", layers, "5", App.Godot.GodotEditing.Choice, "Default=0 TransparentFX=1 UI=5", 1L, "1"),
+            ("Tag", ["Untagged", "Player"], "\"Player\"", App.Godot.GodotEditing.Choice, "Untagged=Untagged Player=Player", "Untagged", "\"Untagged\""),
+            ("Enum", ["Near, Far", "Off"], "0", App.Godot.GodotEditing.Text, "", 1L, "1"),
+            ("Color", [], "[1, 0.5, 0, 1]", App.Godot.GodotEditing.Colour, "", new App.Godot.GodotMath(GodotType.Color, [0, 1, 0, 1]), "[0,1,0,1]"),
+            ("Vector3Int", [], "[1, 2, 3]", App.Godot.GodotEditing.Axes, "x y z", new App.Godot.GodotMath(GodotType.Vector3I, [4, 5, 6]), "[4,5,6]"),
+            ("Vector2", [], "[0.5, 1]", App.Godot.GodotEditing.Axes, "x y", "(1, 2)", null),
+        ], row =>
+        {
+            using System.Text.Json.JsonDocument held = System.Text.Json.JsonDocument.Parse(row.Held);
+            UnitySetting setting = new(1, "m_Value", row.Kind, row.Choices, UnityValues.Held(held.RootElement));
+            App.Godot.GodotProperty typed = UnityValues.Typed(setting) ?? throw new Xunit.Sdk.XunitException($"A {row.Kind} holding {row.Held} takes no editor");
+            App.Godot.GodotHint hint = App.Godot.GodotHints.Of(typed);
+            string shown = hint.Editing == App.Godot.GodotEditing.Choice ? string.Join(' ', hint.Choices.Select(c => $"{c.Name}={c.Value}")) : string.Join(' ', hint.Axes.Where(a => a.Length > 0));
+            Assert.True(hint.Editing == row.Editing && shown == row.Shown && typed.Name == "1:m_Value",
+                $"A {row.Kind} holding {row.Held} takes {hint.Editing} ({shown}) as {typed.Name}, not {row.Editing} ({row.Shown}), so the person edits it as another kind");
+            Assert.True(UnityValues.Given(setting, row.Given)?.ToJsonString() == row.Sent,
+                $"{row.Given} given a {row.Kind} is sent as {UnityValues.Given(setting, row.Given)?.ToJsonString() ?? "nothing"}, not {row.Sent ?? "nothing"}, so the editor sets another value");
+        }, row => $"{row.Kind} {row.Held} given {row.Given}");
+        Assert.Null(UnityValues.Typed(new UnitySetting(0, "m_Value", "Integer", [])));
         return Task.CompletedTask;
     }
 

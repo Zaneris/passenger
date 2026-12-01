@@ -151,7 +151,7 @@ public sealed partial class LiveTreeController
         made.ValueSet += (_, set) => IdeErrors.Observe(SetAsync(set.Value, set.Text));
         made.NotEdited += (_, why) => parts.Say(why);
         made.PropertiesAlone = app is ILiveScene;
-        made.Cells = app is Godot.GodotGame tuned ? new Godot.GodotValueCells(tuned, this) : null;
+        made.Cells = app is Godot.IGodotValues tuned ? new Godot.GodotValueCells(tuned, this) : null;
         made.DraggedSplit = splits.SplitOf(app);
         made.SplitDragged += (_, share) => KeepSplit(share);
         made.ShowAside(unkept);
@@ -563,7 +563,7 @@ public sealed partial class LiveTreeController
         {
             view.PropertiesAlone = next is ILiveScene;
             view.ShowGame(next is ILiveGame, next is ILiveGame { LoopHeld: true }, next is Godot.GodotGame);
-            view.Cells = next is Godot.GodotGame tuned ? new Godot.GodotValueCells(tuned, this) : null;
+            view.Cells = next is Godot.IGodotValues tuned ? new Godot.GodotValueCells(tuned, this) : null;
             view.DraggedSplit = splits.SplitOf(next);
         }
         ShowMonitors(MonitorsOf(next as Godot.GodotGame));

@@ -1595,7 +1595,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
     /// <summary>A node's properties as last read, or null before.</summary>
     public GodotObjectState? InspectedOf(long element) => inspected.GetValueOrDefault((ulong)element);
 
-    GodotProperty? IGodotValues.PropertyOf(long element, string name) => InspectedOf(element)?.Properties.FirstOrDefault(p => p.Name == name);
+    GodotProperty? IGodotValues.PropertyOf(long element, PropertyValue shown) => InspectedOf(element)?.Properties.FirstOrDefault(p => p.Name == shown.Name);
 
     /// <summary>A running game takes each value as it moves, settled or not.</summary>
     Task IGodotValues.SetValueAsync(long element, string name, object? value, bool settles) => SetValueAsync(element, name, value);

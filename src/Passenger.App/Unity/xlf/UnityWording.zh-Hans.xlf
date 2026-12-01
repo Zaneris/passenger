@@ -257,6 +257,11 @@
         <target state="new">Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (app_click) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</target>
         <note>The Live Visual Tree window: Select Element turned on in a Unity Editor in batch mode, which shows no window; {game} its run configuration's name; app_click is an agent's tool.</note>
       </trans-unit>
+      <trans-unit id="NoCameraThere">
+        <source>no camera of the game draws to the Game view at that point</source>
+        <target state="new">no camera of the game draws to the Game view at that point</target>
+        <note>Why Select Element's click in a Unity Editor's Game view picked nothing: no camera draws there.</note>
+      </trans-unit>
       <trans-unit id="NoGameObjectPicked">
         <source>Select Element: {game} draws no GameObject there</source>
         <target state="new">Select Element: {game} draws no GameObject there</target>

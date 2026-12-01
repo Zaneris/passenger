@@ -22,7 +22,7 @@ public sealed partial class LiveTreeController : IGodotTuner
 
     public void Settled(long element)
     {
-        if (app is GodotGame { State: LiveAppState.Connected } && details.Details?.Id == element)
+        if (app is ILiveGame { State: LiveAppState.Connected } && details.Details?.Id == element)
         {
             IdeErrors.Observe(ShowDetailsAsync(element));
         }

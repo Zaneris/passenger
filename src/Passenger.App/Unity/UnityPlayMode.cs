@@ -12,16 +12,15 @@ using Passenger.Inspector;
 namespace Passenger.App.Unity;
 
 /// <summary>A Unity Editor's Play mode as the Live Visual Tree and agents' app_ tools read it, through Passenger's package
-/// linked to the window (scene, object): each loaded scene with its GameObjects under it as their transforms nest them, each
-/// by the component that says most of it, every component among its classes, shown while active in the hierarchy; one
-/// looked at closely, its components' serialized properties as Unity's Inspector shows them and its project script, each
-/// set from typed text as the package sets it (<see cref="UnitySetting"/>); a picture of its Game view, and clicks, keys and
-/// text given the game, through the package (picture, click, key, type, scroll); its loop paused, run a frame at a time and
-/// let go on, and its audio muted, as the editor's Pause, Step and the Game view's Mute Audio do; Select Element's click
-/// picking the GameObject drawn there, which the package outlines as it does the one chosen (pick, pickAt, outline). Up
-/// while the editor plays, ended as it stops or goes; its tree asked again as the package tells the hierarchy changed. On
-/// the UI thread.</summary>
-internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
+/// linked to the window (scene, object): each loaded scene with its GameObjects as their transforms nest them, by the
+/// component that says most of each, every component among its classes; one looked at closely, its components' serialized
+/// properties as Unity's Inspector shows them and its project script, each set (<see cref="UnitySetting"/>) from typed text
+/// or by the typed editors a Godot game's values take (<see cref="Godot.IGodotValues"/>); a picture of its Game view, and
+/// input given the game (picture, click, key, type, scroll); its loop paused, stepped and let go on, and its audio muted, as
+/// the editor's Pause, Step and Mute Audio do; Select Element's click picking the GameObject drawn there, which the package
+/// outlines as it does the one chosen (pick, pickAt, outline). Up while the editor plays, ended as it stops or goes; its tree
+/// asked again as the package tells the hierarchy changed. On the UI thread.</summary>
+internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotValues
 {
     internal UnityPlayMode(string name, UnityEditorPeer editor)
     {
@@ -126,7 +125,11 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
 
     public Words NothingPicked => UnityWording.NoGameObjectPicked(Name);
 
-    public Task<Words?> MissedAsync() => Task.FromResult<Words?>(null);
+    /// <summary>Why the last click picked nothing, where no camera draws to the Game view at its point.</summary>
+    public Task<Words?> MissedAsync() => Task.FromResult(noCamera ? UnityWording.NoCameraThere : null);
+
+    /// <summary>Whether the last click that picked nothing came where no camera draws to the Game view.</summary>
+    private bool noCamera;
 
     /// <summary>A click in the Game view picked a GameObject, or none there, as the package told or answered it: picking
     /// ends with the one picked, as the package ends it.</summary>
@@ -140,6 +143,7 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
         LivePick? picked = JsonMembers.Text(told, "id") is { Length: > 0 } ? new LivePick(IdOf(told), JsonMembers.Text(told, "type") ?? "GameObject") : null;
         Picks++;
         LastPicked = picked;
+        noCamera = picked is null && JsonMembers.Number(told, "cameras") == 0;
         Picking = picked is null;
         ElementPicked?.Invoke(this, picked);
     }
@@ -239,7 +243,7 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
             JsonMembers.Text(p, "name") ?? string.Empty, JsonMembers.Text(p, "owner") ?? string.Empty, false, JsonMembers.Text(p, "type") ?? string.Empty,
             JsonMembers.Text(p, "value") ?? string.Empty, JsonMembers.Text(p, "owner") ?? string.Empty, null, null),
             JsonMembers.Text(p, "path") is { Length: > 0 } path && JsonMembers.Text(p, "kind") is { Length: > 0 } kind
-                ? new UnitySetting(JsonMembers.Number(p, "component") ?? -1, path, kind, [.. JsonMembers.Texts(p, "choices")]) : null))];
+                ? new UnitySetting(JsonMembers.Number(p, "component") ?? -1, path, kind, [.. JsonMembers.Texts(p, "choices")], UnityValues.Held(JsonMembers.Value(p, "held"))) : null))];
         read[element] = settings;
         List<PropertyValue> properties = [.. settings.Select(s => s.Value)];
         Box none = new(0, 0, 0, 0);
@@ -269,6 +273,37 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
         }
         await AskAsync("set", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path, ["value"] = typed });
     }
+
+    /// <summary>A property shown as the typed editors take it (a check box, a choice, a colour, a vector's axes), named by its
+    /// component and path, as names repeat across components.</summary>
+    public Godot.GodotProperty? PropertyOf(long element, PropertyValue shown) =>
+        SettingOf(element, shown) is { Setting: { } setting } && UnityValues.Reads(setting.Kind) ? UnityValues.Typed(setting) : null;
+
+    public Words? WhyNotSet(long element, string name) =>
+        State != LiveAppState.Connected ? Refusals.NotRunning(Name) : Keyed(element, name) is null ? LiveTreeWords.NotAPropertyRead(name) : null;
+
+    /// <summary>A value a typed editor gave, set through the package; one the person still drags is one step of Unity's Undo
+    /// with the value it settles at.</summary>
+    public async Task SetValueAsync(long element, string name, object? value, bool settles)
+    {
+        if (WhyNotSet(element, name) is { } why)
+        {
+            throw new LiveAppException(why);
+        }
+        UnitySetting setting = Keyed(element, name)!;
+        if (UnityValues.Given(setting, value) is not { } given)
+        {
+            throw new LiveAppException(UnityWording.NotSetFromHere(setting.Path, setting.Kind));
+        }
+        await AskAsync("set", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path, ["value"] = given, ["settles"] = settles });
+    }
+
+    /// <summary>Unity's Play mode keeps nothing set in it, so no value waits to be kept.</summary>
+    public Godot.GodotTuned? TunedOf(long element, string name) => null;
+
+    /// <summary>A property of the GameObject last looked at closely by its component and path.</summary>
+    private UnitySetting? Keyed(long element, string key) =>
+        read.TryGetValue(element, out List<(PropertyValue Value, UnitySetting? Setting)>? shown) ? shown.Select(p => p.Setting).FirstOrDefault(s => s?.Key == key) : null;
 
     /// <summary>Each property of the GameObjects last looked at closely, with how it is set where it is.</summary>
     private readonly Dictionary<long, List<(PropertyValue Value, UnitySetting? Setting)>> read = [];

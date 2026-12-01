@@ -88,13 +88,14 @@ namespace Passenger.Unity
         /// view's bottom left: the GameObject drawn there picked and told.</summary>
         public static void Clicked(Vector2 point) => PassengerLink.Tell("picked", Pick(point));
 
-        /// <summary>The GameObject drawn at a point picked, outlined, and picking ended; or none there, picking left on.</summary>
+        /// <summary>The GameObject drawn at a point picked, outlined, and picking ended; or none there, picking left on, with how
+        /// many cameras draw to the Game view there.</summary>
         private static JsonObject Pick(Vector2 point)
         {
             GameObject found = At(point);
             if (found == null)
             {
-                return new JsonObject();
+                return new JsonObject { ["cameras"] = Camera.allCameras.Count(c => c.targetTexture == null && c.pixelRect.Contains(point)) };
             }
             picking = false;
             outlined = found;

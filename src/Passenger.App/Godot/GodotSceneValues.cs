@@ -1,5 +1,6 @@
 using Passenger.App.LiveTree;
 using Passenger.Core;
+using Passenger.Inspector;
 using Passenger.Text;
 using Passenger.Workspace;
 using Passenger.Workspace.GDScript;
@@ -54,9 +55,11 @@ public sealed class GodotSceneValues(string path, string node, string name, stri
     /// <summary>A value was written into the scene, or moved as an editor drags: the rows show what the node holds now.</summary>
     public event EventHandler? Changed;
 
-    public GodotProperty? PropertyOf(long element, string property) => properties.FirstOrDefault(p => p.Property.Name == property)?.Property;
+    public GodotProperty? PropertyOf(long element, PropertyValue shown) => Named(shown.Name);
 
-    public Words? WhyNotSet(long element, string property) => PropertyOf(element, property) is not { } known ? GodotWording.HasNoProperty(name, property)
+    private GodotProperty? Named(string property) => properties.FirstOrDefault(p => p.Property.Name == property)?.Property;
+
+    public Words? WhyNotSet(long element, string property) => Named(property) is not { } known ? GodotWording.HasNoProperty(name, property)
         : Unwritten.Contains(known.Type) ? GodotWording.SetInSceneText(property) : null;
 
     public GodotTuned? TunedOf(long element, string property) => null;

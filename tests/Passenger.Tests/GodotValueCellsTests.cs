@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using Passenger.App.Godot;
 using Passenger.App.LiveTree;
 using Passenger.Core;
+using Passenger.Inspector;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -172,7 +173,7 @@ public sealed class GodotValueCellsTests
 
         public List<(string Name, object? Value)> Set { get; } = [];
 
-        public GodotProperty? PropertyOf(long element, string name) => properties.FirstOrDefault(p => p.Name == name);
+        public GodotProperty? PropertyOf(long element, PropertyValue shown) => properties.FirstOrDefault(p => p.Name == shown.Name);
 
         public Words? WhyNotSet(long element, string name) => null;
 

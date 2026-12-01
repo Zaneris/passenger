@@ -30,12 +30,14 @@ public interface IGodotTuner
     void Say(Words words);
 }
 
-/// <summary>Where a value editor's values come from and go: a running game's nodes (<see cref="GodotGame"/>), or a scene's
-/// nodes as its file writes them (<see cref="GodotSceneValues"/>).</summary>
+/// <summary>Where a value editor's values come from and go: a running game's nodes (<see cref="GodotGame"/>), a scene's
+/// nodes as its file writes them (<see cref="GodotSceneValues"/>), or a Unity Editor's Play mode's GameObjects
+/// (<see cref="Unity.UnityPlayMode"/>), whose values are typed as Godot's of their kind. A property is named by what its
+/// <see cref="GodotProperty"/> is named, which a row's words need not be.</summary>
 public interface IGodotValues
 {
-    /// <summary>An element's property as last read, or null.</summary>
-    GodotProperty? PropertyOf(long element, string name);
+    /// <summary>The property a row of an element's shows, as last read, or null.</summary>
+    GodotProperty? PropertyOf(long element, PropertyValue shown);
 
     /// <summary>Why a property shown cannot be set, or null where it can.</summary>
     Words? WhyNotSet(long element, string name);
@@ -101,7 +103,7 @@ internal sealed class GodotValueCell : LiveValueCell
         keep[ShownWords.TipProperty] = GodotWording.KeepTip;
         keep.Click += (_, _) =>
         {
-            if (property is { } shown && values.TunedOf(element, shown.Name) is { Changed: true } tuned)
+            if (property is { } named && values.TunedOf(element, named.Name) is { Changed: true } tuned)
             {
                 tuner.Keep(tuned, keep);
             }
@@ -115,14 +117,14 @@ internal sealed class GodotValueCell : LiveValueCell
     public override (bool Edits, bool Notes) Show(long element, PropertyValue value)
     {
         this.element = element;
-        property = values.PropertyOf(element, value.Name);
-        bool notes = property is not null && values.TunedOf(element, value.Name) is { Changed: true } tuned && Noted(tuned);
+        property = values.PropertyOf(element, value);
+        bool notes = property is not null && values.TunedOf(element, property.Name) is { Changed: true } tuned && Noted(tuned);
         if (property is null)
         {
             return (false, notes);
         }
         hint = GodotHints.Of(property);
-        Words? whyNot = values.WhyNotSet(element, value.Name);
+        Words? whyNot = values.WhyNotSet(element, property.Name);
         // A resource's own properties are read and set by its id, however the node holds it.
         bool ownProperties = values is GodotGame && hint is { Editing: GodotEditing.Resource, PathString: false } && property.Value is string { Length: > 0 } or GodotObjectId;
         if (hint.Editing == GodotEditing.Text || whyNot is not null && !ownProperties || values is not GodotGame && hint.Editing is GodotEditing.Resource or GodotEditing.Items or GodotEditing.Entries)
@@ -307,7 +309,7 @@ internal sealed class GodotValueCell : LiveValueCell
                 Padding = new Thickness(Gaps.Tight, Gaps.Hair, Gaps.Normal, Gaps.Hair),
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { swatch, hex } },
             });
-            button[ShownWords.TipProperty] = values is GodotGame ? GodotWording.PickColourGame : GodotWording.PickColourScene;
+            button[ShownWords.TipProperty] = values is ILiveGame ? GodotWording.PickColourGame : GodotWording.PickColourScene;
             button.Click += (_, _) => PickColour(button);
             colour = (button, swatch, hex);
         }
