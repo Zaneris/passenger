@@ -13,10 +13,11 @@ namespace Passenger.App.LiveTree;
 
 /// <summary>What a window lends its Live Visual Tree: the tool windows' frame, the window's actions, the status bar, going to
 /// a place in a file, the editors, whose text the app's XAML places are read in, a change of files as one command of Undo
-/// (a Godot value kept; null once made, else why not), and a popup beside a control of the window's.</summary>
+/// (a Godot value kept; null once made, else why not), a popup beside a control of the window's, and the loop Pause Game
+/// Loop holds where no game is followed (<see cref="IUntoldLoop"/>).</summary>
 public sealed record LiveTreeParts(DockHost Dock, ActionRegistry Actions, Action<Words> Say, Action<string, TextPosition> Navigate, EditorArea Editors,
     Func<Words, IReadOnlyList<Passenger.Xaml.Features.XamlFileChange>, Task<Words?>> Change, Action<Avalonia.Controls.Control, Avalonia.Controls.Control> ShowPopup,
-    Action ClosePopup);
+    Action ClosePopup, Func<IUntoldLoop?>? UntoldLoop = null);
 
 /// <summary>The window's Live Visual Tree, over the session it has: it follows the Avalonia or WPF app of the Debug tab chosen,
 /// else the Godot game launched last (<see cref="ProjectSession.LiveSource"/>), shows its window as the app's UI comes up,
@@ -89,14 +90,14 @@ public sealed partial class LiveTreeController
         });
         parts.Actions.Add(new IdeAction(AppActions.PauseGameLoop, ActionTitles.PauseGameLoop, ActionGroups.Debug, context => IdeErrors.Observe(HoldLoopAsync()))
         {
-            TitleIn = _ => app is ILiveGame { LoopHeld: true } ? ActionTitles.ResumeGameLoop : ActionTitles.PauseGameLoop,
-            IsChecked = _ => app is ILiveGame { LoopHeld: true },
+            TitleIn = _ => LoopHeld ? ActionTitles.ResumeGameLoop : ActionTitles.PauseGameLoop,
+            IsChecked = _ => LoopHeld,
             WhyNot = _ => WhyNotLoop(),
-            Words = ["Suspend Game", "Resume Game"],
+            Words = ["Suspend Game", "Resume Game", "Pause Play Mode"],
         });
         parts.Actions.Add(new IdeAction(AppActions.NextFrame, ActionTitles.NextFrame, ActionGroups.Debug, context => IdeErrors.Observe(StepAsync()))
         {
-            WhyNot = _ => WhyNotLoop() ?? (app is ILiveGame { LoopHeld: false } game ? LiveTreeWords.LoopRuns(game.Name) : null),
+            WhyNot = _ => WhyNotLoop() ?? (app is ILiveGame { LoopHeld: false } game ? LiveTreeWords.LoopRuns(game.Name) : Untold?.WhyNoStep),
             Words = ["Step Frame"],
         });
         ShowState();
@@ -739,8 +740,8 @@ public sealed partial class LiveTreeController
         }
     }
 
-    /// <summary>Why the game's loop cannot be paused or stepped now: no game followed, not up, gone, paused in the debugger, or
-    /// held by the Godot editor that plays it.</summary>
+    /// <summary>Why the game's loop cannot be paused or stepped now: no game followed and no other loop to hold, not up, gone,
+    /// paused in the debugger, or held by the Godot editor that plays it.</summary>
     private Words? WhyNotLoop() => app switch
     {
         ILiveGame { EditorHolds: { } held } => held,
@@ -748,23 +749,39 @@ public sealed partial class LiveTreeController
         ILiveGame { State: LiveAppState.Ended } game => LiveTreeWords.HasEnded(game.Name),
         ILiveGame game when Paused => LiveTreeWords.PausedInDebugger(game.Name),
         ILiveGame => null,
-        _ => LiveTreeWords.NoGameRunning,
+        _ => Untold is null ? LiveTreeWords.NoGameRunning : null,
     };
 
-    /// <summary>Pause Game Loop: the game's loop held at its frame, or let go on where it is held; the status bar (and an agent's
-    /// ide_action) says the frame it is at.</summary>
+    /// <summary>The loop Pause Game Loop holds where no game is followed, or null.</summary>
+    private IUntoldLoop? Untold => app is ILiveGame ? null : parts.UntoldLoop?.Invoke();
+
+    /// <summary>Whether the loop Pause Game Loop holds is held: the game's, else the one with no game followed.</summary>
+    private bool LoopHeld => app is ILiveGame game ? game.LoopHeld : Untold is { Held: true };
+
+    /// <summary>Pause Game Loop: the game's loop held at its frame, or let go on where it is held, else the loop held where no
+    /// game is followed; the status bar (and an agent's ide_action) says the frame it is at where the game says it.</summary>
     private async Task HoldLoopAsync()
     {
-        if (app is not ILiveGame game || WhyNotLoop() is not null)
+        ILiveGame? game = app as ILiveGame;
+        IUntoldLoop? untold = game is null ? Untold : null;
+        if (WhyNotLoop() is not null || game is null && untold is null)
         {
             return;
         }
-        bool hold = !game.LoopHeld;
-        using Working? work = parts.Actions.Work.Begin(AppActions.PauseGameLoop, hold ? LiveTreeWords.PausingLoop(game.Name) : LiveTreeWords.ResumingLoop(game.Name), stoppable: false);
-        long? frame;
+        string name = game?.Name ?? untold!.Name;
+        bool hold = !LoopHeld;
+        using Working? work = parts.Actions.Work.Begin(AppActions.PauseGameLoop, hold ? LiveTreeWords.PausingLoop(name) : LiveTreeWords.ResumingLoop(name), stoppable: false);
+        long? frame = null;
         try
         {
-            frame = await game.HoldLoopAsync(hold);
+            if (game is not null)
+            {
+                frame = await game.HoldLoopAsync(hold);
+            }
+            else
+            {
+                await untold!.HoldAsync(hold);
+            }
         }
         catch (LiveAppException failed)
         {
@@ -772,8 +789,8 @@ public sealed partial class LiveTreeController
             parts.Say(LiveTreeWords.Titled(ActionTitles.PauseGameLoop, failed.Why));
             return;
         }
-        Words said = hold ? frame is long count ? LiveTreeWords.LoopPausedAt(game.Name, count) : LiveTreeWords.LoopPaused(game.Name)
-            : frame is long from ? LiveTreeWords.LoopRunsFrom(game.Name, from) : LiveTreeWords.LoopRunsOn(game.Name);
+        Words said = hold ? frame is long count ? LiveTreeWords.LoopPausedAt(name, count) : LiveTreeWords.LoopPaused(name)
+            : frame is long from ? LiveTreeWords.LoopRunsFrom(name, from) : LiveTreeWords.LoopRunsOn(name);
         work?.Tell(true, said);
         parts.Say(said);
     }

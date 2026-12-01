@@ -582,6 +582,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਉਸ ਦਾ External Script Editor Visual Studio Code ਜਾਂ Visual Studio ਰੱਖੋ, ਜਿਨ੍ਹਾਂ ਦੇ ਪੈਕੇਜ ਦੇ ਸੁਨੇਹੇ Passenger ਵੀ ਭੇਜਦਾ ਹੈ</target>
         <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
+      <trans-unit id="UnityStepNeedsPackage">
+        <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
+        <target state="new">The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</target>
+        <note>Why Next Frame is greyed while the Unity Editor Passenger played is reached only through the Visual Studio Editor package, which pauses and resumes but cannot step a frame; Tools is Passenger's menu.</note>
+      </trans-unit>
       <trans-unit id="UnityEditorIsPersons">
         <source>The Unity Editor is the person's own, which an agent's own Passenger does not drive</source>
         <target state="translated" state-qualifier="leveraged-mt">Unity ਐਡੀਟਰ ਵਿਅਕਤੀ ਦਾ ਆਪਣਾ ਹੈ, ਜਿਸ ਨੂੰ ਕਿਸੇ ਏਜੰਟ ਦਾ ਆਪਣਾ Passenger ਨਹੀਂ ਚਲਾਉਂਦਾ</target>

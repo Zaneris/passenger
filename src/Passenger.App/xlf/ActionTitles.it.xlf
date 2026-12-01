@@ -327,16 +327,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Esegui il debug nell’editor di Unity</target>
         <note>The title of the action app.unity.debug, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="UnityPause">
-        <source>Pause in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sospendi nell’editor di Unity</target>
-        <note>The title of the action app.unity.pause, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
-      <trans-unit id="UnityResume">
-        <source>Resume in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Riprendi nell’editor di Unity</target>
-        <note>The title of the action app.unity.resume, as the menus, Find Action and its tips show it.</note>
-      </trans-unit>
       <trans-unit id="UnityStop">
         <source>Stop in Unity Editor</source>
         <target state="translated" state-qualifier="leveraged-mt">Arresta nell’editor di Unity</target>

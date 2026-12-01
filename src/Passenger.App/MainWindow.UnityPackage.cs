@@ -23,7 +23,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(A.UnityPackage, ActionTitles.UnityPackage, ActionGroups.Unity, _ => IdeErrors.Observe(InstallUnityPackageAsync()))
         {
             WhyNot = _ => Folder is null ? Refusals.NoFolder : session.Workspace?.Unity is null ? Refusals.NoUnityProject : null,
-            Menus = [new MenuPlace("Tools", 2, 7)],
+            Menus = [new MenuPlace("Tools", 2, 5)],
             Words = ["Unity", "Package", "External Script Editor", "Play", "Editor"],
             Works = A.UnityPackage,
         });

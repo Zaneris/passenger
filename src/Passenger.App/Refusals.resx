@@ -475,6 +475,10 @@
     <value>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</value>
     <comment>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</comment>
   </data>
+  <data name="UnityStepNeedsPackage" xml:space="preserve">
+    <value>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</value>
+    <comment>Why Next Frame is greyed while the Unity Editor Passenger played is reached only through the Visual Studio Editor package, which pauses and resumes but cannot step a frame; Tools is Passenger's menu.</comment>
+  </data>
   <data name="UnityEditorIsPersons" xml:space="preserve">
     <value>The Unity Editor is the person's own, which an agent's own Passenger does not drive</value>
     <comment>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</comment>

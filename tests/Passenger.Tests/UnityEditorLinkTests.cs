@@ -109,8 +109,8 @@ public sealed class UnityEditorLinkTests
             using UnityEditorStandIn editor = Ui.Await(Waiting.Apart(() => UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project)!.Value, project)), "the Unity Editor's package to link");
             Ui.WaitFor(() => window.UnityEditorsLinked == 1, () => $"the Unity Editor to be taken: {Ui.Said(window)}");
 
-            Assert.Null(window.Actions.Run(AppActions.UnityPause)?.Shown);
-            Ui.WaitFor(() => editor.Asked.Contains("pause"), () => $"Pause in Unity Editor to reach the editor; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
+            // Its Play mode is the one thing Pause Game Loop pauses, so before it plays there is nothing to pause.
+            Assert.Equal(App.LiveTree.LiveTreeWords.NoGameRunning.Shown, window.Actions.WhyNot(AppActions.PauseGameLoop, window.Actions.Context())?.Shown);
 
             string configuration = $"{Path.GetFileName(project)}: {App.Run.RunConfiguration.UnityEditorName}";
             Ui.WaitFor(() => window.Configurations.Any(c => c.Name == configuration),

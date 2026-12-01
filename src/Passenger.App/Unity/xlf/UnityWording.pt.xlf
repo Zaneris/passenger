@@ -37,16 +37,6 @@
         <target state="translated" state-qualifier="leveraged-mt">O editor do Unity em {project} entra no modo Play</target>
         <note>What Play in Unity Editor came to: {project} the Unity project's name.</note>
       </trans-unit>
-      <trans-unit id="Pauses">
-        <source>The Unity Editor on {project} pauses</source>
-        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity em {project} pausa</target>
-        <note>What Pause in Unity Editor came to: {project} the Unity project's name.</note>
-      </trans-unit>
-      <trans-unit id="Resumes">
-        <source>The Unity Editor on {project} resumes</source>
-        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity em {project} retoma</target>
-        <note>What Resume in Unity Editor came to: {project} the Unity project's name.</note>
-      </trans-unit>
       <trans-unit id="Stops">
         <source>The Unity Editor on {project} leaves Play mode</source>
         <target state="translated" state-qualifier="leveraged-mt">O editor do Unity em {project} sai do modo Play</target>

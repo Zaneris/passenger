@@ -36,6 +36,24 @@ public interface ILiveTreeSource
 /// chosen in the tree alone, with its properties alone shown, never styles or layout.</summary>
 public interface ILiveScene : ILiveTreeSource;
 
+/// <summary>A game's loop Pause Game Loop holds and lets go where the window follows no game (<see cref="ILiveGame"/>): a Unity
+/// Editor played from here through the Visual Studio Editor package alone, whose messages tell nothing back, so it stands as
+/// last asked and runs no single frame.</summary>
+public interface IUntoldLoop
+{
+    /// <summary>The name its words say it by.</summary>
+    string Name { get; }
+
+    /// <summary>Whether it was last asked to hold.</summary>
+    bool Held { get; }
+
+    /// <summary>Why Next Frame cannot run one frame of it.</summary>
+    Words WhyNoStep { get; }
+
+    /// <summary>Asks it to hold, or to go on; a <see cref="LiveAppException"/> where it cannot be asked.</summary>
+    Task HoldAsync(bool held);
+}
+
 /// <summary>A game whose loop the Live Visual Tree holds at its frame and runs a frame at a time, the debugger not breaking
 /// in, whose audio Mute Game Audio mutes while it plays on, and in which Select Element picks an element by a click and
 /// outlines the one chosen: a Godot game, a Unity Editor's Play mode. Events on the UI thread.</summary>
