@@ -44,6 +44,14 @@ public sealed partial class DebugController
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Why Restart to Record goes nowhere: nothing debugged, a program that cannot record (another debugger's, one
+    /// attached to or elsewhere), or one recording already; null where restarting it records its calls.</summary>
+    public Words? WhyNotRestartToRecord() => NotLive() ?? Session!.Recordable ?? (Session.RecordsFromStart ? Refusals.RecordsAlready : null);
+
+    /// <summary>Why Record Calls greys: the program chosen is one whose calls no run of it records (attached to, elsewhere, or
+    /// another debugger's); null with none chosen, the choice then the next run's.</summary>
+    public Words? WhyNotRecord() => Session is { State: not DebugState.Ended, Recordable: { } why } ? why : null;
+
     /// <summary>Says why a step back or forward went nowhere.</summary>
     private async Task SaidAsync(Task<Words?> stepping)
     {
@@ -156,7 +164,8 @@ public sealed partial class DebugController
 
     /// <summary>Why a step back goes nowhere now (a program never told to record has recorded nothing; once the timeline is
     /// read, nothing it keeps is one the step goes to); null where it goes.</summary>
-    private Words? WhyNotStepBack(MomentStep step) => NotPaused() ?? (Session!.Engine != DebugEngine.Managed ? Refusals.RecordsDotnet
+    private Words? WhyNotStepBack(MomentStep step) => NotPaused() ?? (Session!.Recordable is { } unrecordable ? unrecordable
+        : RecordsCalls && !Session.RecordsFromStart ? Refusals.StartedUnrecorded
         : !Session.HasRecorded ? Refusals.NothingRecorded
         : ReadAtStop is { Moments.Count: 0 } && RecordsCalls ? null
         : ReadAtStop is { } read ? NowhereBack(read, step)

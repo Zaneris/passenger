@@ -1797,6 +1797,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Solo il debugger .NET di Passenger registra le chiamate</target>
         <note>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</note>
       </trans-unit>
+      <trans-unit id="RecordsStartedHere">
+        <source>Calls are recorded only in a program Passenger starts on this machine, not one it attached to or one on another machine</source>
+        <target state="translated">Le chiamate sono registrate solo in un programma che Passenger avvia su questa macchina, non in uno a cui si è collegato né su un’altra macchina</target>
+        <note>Record Calls and Restart to Record where the program debugged was attached to (its runtime started without Passenger's recorder) or runs on another machine (a container, a device).</note>
+      </trans-unit>
+      <trans-unit id="StartedUnrecorded">
+        <source>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated">Questa esecuzione è iniziata prima che Registra chiamate fosse attivo, quindi non registra nulla: Riavvia per registrare la riavvia registrando</target>
+        <note>Why a run records nothing where Record Calls came on after it started (the recorder loads only as a program starts); Record Calls and Restart to Record are the actions' titles.</note>
+      </trans-unit>
+      <trans-unit id="RecordsAlready">
+        <source>This run records its calls already</source>
+        <target state="translated">Questa esecuzione registra già le sue chiamate</target>
+        <note>Restart to Record where the program debugged records its calls already.</note>
+      </trans-unit>
       <trans-unit id="NoSnapshots">
         <source>No snapshot point has taken a snapshot yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun punto di snapshot ha ancora acquisito uno snapshot</target>

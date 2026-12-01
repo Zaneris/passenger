@@ -664,6 +664,8 @@ public sealed class DebugSession
             // Never asked of an adapter already told to go: it would start the program as it went.
             session.GoingOn();
             session.setGoing = Stopwatch.GetTimestamp();
+            // The recorder loads as the program starts, where it was told to record before it did.
+            session.RecordsFromStart = session.recordsSent == true && session.Recordable is null;
             await session.connection.RequestAsync(DapCommands.ConfigurationDone, new DapEmpty());
             // A stop told before this answer stands, as one before a resume's does.
             if (session.State == DebugState.Starting)
@@ -1184,6 +1186,15 @@ public sealed class DebugSession
 
     /// <summary>Whether the debugger was ever told to record, so the program may have recorded moments to step back to.</summary>
     public bool HasRecorded { get; private set; }
+
+    /// <summary>Whether the program loaded Passenger's recorder as it started, told to record before it did: only such a run
+    /// records its calls.</summary>
+    public bool RecordsFromStart { get; private set; }
+
+    /// <summary>Why this session's program can record none of its calls whenever Record Calls comes on: another debugger's,
+    /// one attached to (whose runtime started without the recorder), or one on another machine; null for a program Passenger
+    /// starts here under its .NET debugger.</summary>
+    public Words? Recordable => Engine != DebugEngine.Managed ? Refusals.RecordsDotnet : Attached || Elsewhere || Place is not null ? Refusals.RecordsStartedHere : null;
 
     /// <summary>Records the program's calls from now on, or no longer; told at once once the program runs.</summary>
     public Task RecordAsync(bool on)

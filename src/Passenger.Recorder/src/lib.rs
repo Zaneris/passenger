@@ -78,7 +78,7 @@ const HIGH_BASIC_GC: u32 = 0x0000_0010;
 
 static INFO: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
 static CALLS: OnceLock<Calls> = OnceLock::new();
-/// 1 where each call's frame and return address are read from what the runtime hands its hooks.
+/// 1 where each call's frame (and on Arm its return address) is read from what the runtime hands its hooks.
 static FRAMES: AtomicU32 = AtomicU32::new(0);
 
 thread_local! {
@@ -163,6 +163,14 @@ fn object_size(address: u64) -> u64 {
         }
     }
     size as u64
+}
+
+/// A field's place in an object as the runtime lays it, from the object's start.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct FieldOffset {
+    field: u32,
+    offset: u32,
 }
 
 #[repr(C)]
@@ -260,11 +268,18 @@ unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut
     let region = calls.region;
     let Some(planned) = plans::plan_of(region, base as u64, token) else { return function_id };
     let mut value_size = 0u32;
+    let laid: unsafe extern "system" fn(*mut c_void, usize, *mut FieldOffset, u32, *mut u32, *mut u32) -> Hresult = unsafe { method(info, info::GET_CLASS_LAYOUT) };
     if plans::takes_this_value(region, planned) && class_id != 0 {
         let mut fields = 0u32;
-        unsafe {
-            let laid: unsafe extern "system" fn(*mut c_void, usize, *mut c_void, u32, *mut u32, *mut u32) -> Hresult = method(info, info::GET_CLASS_LAYOUT);
-            laid(info, class_id, core::ptr::null_mut(), 0, &mut fields, &mut value_size);
+        unsafe { laid(info, class_id, core::ptr::null_mut(), 0, &mut fields, &mut value_size) };
+    }
+    // A state machine's: where its builder lies in it, which its plan names by its field.
+    let builder = plans::builder_token(region, planned);
+    if builder != 0 && class_id != 0 {
+        let mut offsets = [FieldOffset { field: 0, offset: 0 }; 64];
+        let (mut count, mut size) = (0u32, 0u32);
+        if unsafe { laid(info, class_id, offsets.as_mut_ptr(), offsets.len() as u32, &mut count, &mut size) } == S_OK {
+            value_size = offsets.iter().take(count as usize).find(|at| at.field == builder).map_or(0, |at| at.offset);
         }
     }
     let Some(index) = plans::take_function(region, function_id as u64, base as u64, token, planned, class_id as u64, value_size) else {
@@ -326,15 +341,15 @@ fn start(unknown: *mut c_void) -> Option<()> {
         runtime(info, core::ptr::null_mut(), core::ptr::null_mut(), &mut major, core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut(), 0,
             core::ptr::null_mut(), core::ptr::null_mut());
     }
-    // The frames the runtime hands its hooks are laid out as these versions lay them, read on Arm alone so far.
-    let frames = cfg!(target_arch = "aarch64") && (8..=11).contains(&major);
+    // The frames the runtime hands its hooks are laid out as these versions lay them; a caller's return address is read on Arm alone so far.
+    let frames = (8..=11).contains(&major);
     FRAMES.store(frames as u32, Ordering::Relaxed);
     let frequency = platform::tick_frequency();
     region.set_u64(header::CLOCK_FREQUENCY, frequency);
     region.set_u64(header::CLOCK_AT_LOAD, platform::ticks());
     region.set_u64(header::WALL_AT_LOAD, platform::wall_microseconds() as u64);
     region.set_u32(header::RUNTIME_MAJOR, major as u32);
-    region.set_u32(header::FRAMES_READ, frames as u32);
+    region.set_u32(header::FRAMES_READ, (frames && cfg!(target_arch = "aarch64")) as u32);
     CALLS.set(Calls::new(region, frequency)).ok()?;
     unsafe {
         let mask: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult = method(info, info::SET_EVENT_MASK2);

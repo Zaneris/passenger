@@ -5,8 +5,9 @@ using System.Reflection.Metadata.Ecma335;
 namespace Passenger.Debugger.Recorder;
 
 /// <summary>Each module's plan, written into the region as the module loads, before any of its code runs: the methods the
-/// recorder hooks, those of the person's own code a recording takes (<see cref="ModuleMetadataReader.RecordedMethodTokens"/>
-/// and the async methods' starts), and how each of a call's values is copied, read from the method's signature.</summary>
+/// recorder hooks, those of the person's own code a recording takes (<see cref="ModuleMetadataReader.RecordedMethodTokens"/>,
+/// the async methods' starts and their state machines' runs), and how each of a call's values is copied, read from the
+/// method's signature.</summary>
 internal static class RecorderPlans
 {
     /// <summary>A value's kind and the size it reads, as the plan writes it.</summary>
@@ -14,7 +15,7 @@ internal static class RecorderPlans
 
     /// <summary>Writes the plan of a module whose image is at <paramref name="imageBase"/>: its methods' rows indexed, each
     /// recorded one's shape; false where the region has no room left, the module then unrecorded.</summary>
-    public static bool Write(RecorderRegion region, ulong imageBase, ModuleMetadataReader module, IEnumerable<int> tokens)
+    public static bool Write(RecorderRegion region, ulong imageBase, ModuleMetadataReader module, IEnumerable<int> tokens, IEnumerable<ModuleMetadataReader.AsyncMethod> asyncMethods)
     {
         MetadataReader reader = module.PeMetadataReader;
         int methods = reader.GetTableRowCount(TableIndex.MethodDef);
@@ -41,7 +42,8 @@ internal static class RecorderPlans
                 return false;
             }
             long blob = plans + next;
-            region.Write8(blob + RecorderLayout.Plan.Flags, (byte)(RecorderLayout.PlanFlags.Recorded | (shaped.HasThis ? RecorderLayout.PlanFlags.HasThis : 0)));
+            region.Write8(blob + RecorderLayout.Plan.Flags, (byte)(RecorderLayout.PlanFlags.Recorded | (shaped.HasThis ? RecorderLayout.PlanFlags.HasThis : 0)
+                | (module.IsRuntimeAsync(token) ? RecorderLayout.PlanFlags.RuntimeAsync : 0)));
             region.Write8(blob + RecorderLayout.Plan.Count, (byte)shaped.Values.Length);
             region.Write8(blob + RecorderLayout.Plan.Return, (byte)shaped.Returned.Kind);
             region.Write8(blob + RecorderLayout.Plan.ReturnSize, shaped.Returned.Size);
@@ -50,6 +52,30 @@ internal static class RecorderPlans
                 region.Write8(blob + RecorderLayout.Plan.Values + 2 * i, (byte)shaped.Values[i].Kind);
                 region.Write8(blob + RecorderLayout.Plan.Values + 2 * i + 1, shaped.Values[i].Size);
             }
+            region.Write32(plans + index + (row - 1) * 4L, (uint)next);
+            next = (next + length + 3) & ~3L;
+        }
+        // Each async method's state machine's MoveNext, a class's: its runs, and its builder, whose task holds what it completes with.
+        foreach (ModuleMetadataReader.AsyncMethod async in asyncMethods)
+        {
+            int row = async.MoveNext & 0x00FF_FFFF;
+            if (row < 1 || row > methods || StateMachineOf(reader, async) is not int builder)
+            {
+                continue;
+            }
+            int length = RecorderLayout.Plan.Values + 2 + 4;
+            if (next + length > capacity)
+            {
+                return false;
+            }
+            long blob = plans + next;
+            region.Write8(blob + RecorderLayout.Plan.Flags, (byte)(RecorderLayout.PlanFlags.Recorded | RecorderLayout.PlanFlags.HasThis | RecorderLayout.PlanFlags.StateMachine));
+            region.Write8(blob + RecorderLayout.Plan.Count, 1);
+            region.Write8(blob + RecorderLayout.Plan.Return, (byte)RecorderLayout.ValueKind.Skip);
+            region.Write8(blob + RecorderLayout.Plan.ReturnSize, 0);
+            region.Write8(blob + RecorderLayout.Plan.Values, (byte)RecorderLayout.ValueKind.Object);
+            region.Write8(blob + RecorderLayout.Plan.Values + 1, 0);
+            region.Write32(blob + RecorderLayout.Plan.Values + 2, (uint)builder);
             region.Write32(plans + index + (row - 1) * 4L, (uint)next);
             next = (next + length + 3) & ~3L;
         }
@@ -85,6 +111,27 @@ internal static class RecorderPlans
             return null;
         }
     }
+
+    /// <summary>The token of an async method's state machine's builder field, 0 for an async iterator's (whose items its
+    /// state machine holds itself); null where the state machine is a struct, whose MoveNext runs on a copy wherever it is.</summary>
+    private static int? StateMachineOf(MetadataReader reader, ModuleMetadataReader.AsyncMethod async)
+    {
+        TypeDefinitionHandle machine = reader.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(async.MoveNext & 0x00FF_FFFF)).GetDeclaringType();
+        if (IsValueType(reader, machine))
+        {
+            return null;
+        }
+        if (async.Yields is not null)
+        {
+            return 0;
+        }
+        return reader.GetTypeDefinition(machine).GetFields().FirstOrDefault(field => reader.GetString(reader.GetFieldDefinition(field).Name) == BuilderField) is { IsNil: false } builder
+            ? MetadataTokens.GetToken(builder)
+            : 0;
+    }
+
+    /// <summary>The field the compiler keeps an async method's builder in.</summary>
+    private const string BuilderField = "<>t__builder";
 
     /// <summary>Whether a type is a struct or an enum: one deriving from System.ValueType or System.Enum.</summary>
     private static bool IsValueType(MetadataReader reader, TypeDefinitionHandle type)

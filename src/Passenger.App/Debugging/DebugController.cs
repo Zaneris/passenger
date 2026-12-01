@@ -2227,6 +2227,7 @@ public sealed partial class DebugController : IDisposable
         // Recorded from the program's start where it is on before Debug, else from then on; before Step Back, as on the toolbar.
         actions.Add(new IdeAction(AppActions.RecordCalls, ActionTitles.RecordCalls, ActionGroups.Debug, _ => current().SetRecording(!current().RecordsCalls))
         {
+            WhyNot = _ => current().WhyNotRecord(),
             Menus = [new("Run", 1, 6)],
             IsChecked = _ => current().RecordsCalls,
         });

@@ -117,6 +117,13 @@ internal static class RecorderLayout
         /// <summary>Chosen for recording where only the chosen code records (<see cref="States.OnlyChosen"/>).</summary>
         Chosen = 2,
         HasThis = 4,
+        /// <summary>A runtime-async method's, whose values the recorder copies as bytes alone: a resumption enters it with
+        /// its arguments' places holding what they last held, and it returns its task or its value.</summary>
+        RuntimeAsync = 8,
+        /// <summary>An async method's state machine's MoveNext (a class's): each run of it a <see cref="RecordKind.Resumed"/>
+        /// and a <see cref="RecordKind.Suspended"/> record, no call; its plan's values followed by its builder field's token
+        /// (u32, 0 for none), whose task the recorder copies as a run leaves.</summary>
+        StateMachine = 16,
     }
 
     /// <summary>How the recorder copies one of a call's values.</summary>
@@ -168,15 +175,16 @@ internal static class RecorderLayout
 
     /// <summary>An open call in a thread's slot: its call record's position (u64; <see cref="NoPosition"/> for one not
     /// recorded), its frame's address (u64), its function (u32), the recorded calls it runs inside (u16), whether it was
-    /// recorded (u8).</summary>
+    /// recorded (u8), and for a state machine's MoveNext its object (u64).</summary>
     public static class Frame
     {
-        public const int Size = 24;
+        public const int Size = 32;
         public const int Position = 0;
         public const int Address = 8;
         public const int Function = 16;
         public const int Depth = 20;
         public const int Recorded = 22;
+        public const int This = 24;
     }
 
     /// <summary>A position no record has.</summary>
@@ -209,6 +217,10 @@ internal static class RecorderLayout
         Return = 2,
         /// <summary>A call an exception left, unwinding its frame.</summary>
         Unwound = 3,
+        /// <summary>A state machine's run begun: its object (the link) and a copy of it.</summary>
+        Resumed = 4,
+        /// <summary>A state machine's run ended, at an await or done: its object, a copy of it, and of its builder's task.</summary>
+        Suspended = 5,
     }
 
     /// <summary>A record's value, 8-byte aligned: its <see cref="ValueKind"/> (u8), whether it was cut (u8: the object or

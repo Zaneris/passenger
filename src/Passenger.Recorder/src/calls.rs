@@ -95,21 +95,37 @@ impl Calls {
         self.region.u64(header::COLLECTIONS) as u32
     }
 
+    /// The plan of the function at `entry`.
+    fn plan_of(&self, entry: usize) -> usize {
+        self.region.u64(header::PLANS_OFFSET) as usize + self.region.u32(entry + function::PLAN) as usize
+    }
+
+    /// Whether the function at `entry` is a state machine's MoveNext.
+    fn is_state_machine(&self, entry: usize) -> bool {
+        self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::STATE_MACHINE != 0
+    }
+
     /// A call of function `index` entered on `slot`, its values where `ranges` says; `size_of` gives an object's size.
     pub fn enter(&self, slot: Slot, index: u32, moment: Moment, ranges: &[Range], size_of: &dyn Fn(u64) -> u64) {
         let r = self.region;
         let entry = plans::entry(r, index);
         let depth = self.threads.depth_now(slot);
+        if self.is_state_machine(entry) {
+            self.resumed(slot, index, moment, depth, ranges, size_of);
+            return;
+        }
         let mut position = NO_POSITION;
         if self.records(entry, moment.time) {
             let planned = r.u64(header::PLANS_OFFSET) as usize + r.u32(entry + function::PLAN) as usize;
             let count = r.u8(planned + plan::COUNT) as usize;
+            // A runtime-async method's resumption is entered with its arguments' places holding what they last held.
+            let raw = r.u8(planned + plan::FLAGS) & plan_flags::RUNTIME_ASYNC != 0;
             let object_bytes = r.u32(header::OBJECT_BYTES);
             let value_size = r.u32(entry + function::VALUE_SIZE);
             let mut copied = [Copied::NONE; MOST_VALUES];
             let taken = ranges.len().min(MOST_VALUES);
             for (i, range) in ranges.iter().take(taken).enumerate() {
-                let (kind, size) = if i < count {
+                let (kind, size) = if i < count && !raw {
                     (r.u8(planned + plan::VALUES + 2 * i), r.u8(planned + plan::VALUES + 2 * i + 1) as u32)
                 } else {
                     (value_kind::BYTES, 0)
@@ -128,7 +144,7 @@ impl Calls {
             };
             position = self.ring.write(&head, &copied[..taken]).unwrap_or(NO_POSITION);
         }
-        let open = Open { position, address: moment.frame, function: index, depth, recorded: position != NO_POSITION };
+        let open = Open { position, address: moment.frame, function: index, depth, recorded: position != NO_POSITION, this: 0 };
         if !self.threads.push(slot, open) {
             if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
                 deep.fetch_add(1, Ordering::Relaxed);
@@ -136,18 +152,90 @@ impl Calls {
         }
     }
 
+    /// A state machine's run begun: its object, copied whole as far as twice an object's bytes, and the run opened as no
+    /// call, so what it calls stands as deep as the call that started it.
+    fn resumed(&self, slot: Slot, index: u32, moment: Moment, depth: u16, ranges: &[Range], size_of: &dyn Fn(u64) -> u64) {
+        let r = self.region;
+        let machine = match ranges.first() {
+            Some(range) if range.length >= 8 && !range.start.is_null() => unsafe { (range.start as *const u64).read_unaligned() },
+            _ => 0,
+        };
+        let mut position = NO_POSITION;
+        if r.state() & state::RECORDING != 0 && machine != 0 {
+            let copied = [copy(value_kind::OBJECT, 0, 0, ranges[0], 2 * r.u32(header::OBJECT_BYTES), size_of)];
+            let head = Head {
+                kind: record_kind::RESUMED,
+                depth,
+                function: index,
+                thread: moment.thread,
+                time: moment.time,
+                link: machine,
+                frame: moment.frame,
+                collections: self.collections(),
+            };
+            position = self.ring.write(&head, &copied).unwrap_or(NO_POSITION);
+        }
+        let open = Open { position, address: moment.frame, function: index, depth, recorded: false, this: machine };
+        if !self.threads.push(slot, open) {
+            if let Some(deep) = r.atomic64(header::LEFT_OUT_DEEP) {
+                deep.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// A state machine's run ended, at an await or done: its object copied again, and its builder's task where its plan
+    /// names the builder, whose value a completed run's task holds.
+    fn suspended(&self, call: Open, moment: Moment, size_of: &dyn Fn(u64) -> u64) {
+        let r = self.region;
+        if call.position == NO_POSITION || call.this == 0 {
+            return;
+        }
+        let entry = plans::entry(r, call.function);
+        let object_bytes = r.u32(header::OBJECT_BYTES);
+        let machine = call.this.to_le_bytes();
+        let mut copied = [Copied::NONE; 2];
+        copied[0] = copy(value_kind::OBJECT, 0, 0, Range { start: machine.as_ptr(), length: 8 }, 2 * object_bytes, size_of);
+        let builder = r.u32(entry + function::VALUE_SIZE) as u64;
+        let mut count = 1;
+        if builder != 0 && builder + 8 <= size_of(call.this) {
+            let task = unsafe { ((call.this + builder) as *const u64).read_unaligned() }.to_le_bytes();
+            copied[1] = copy(value_kind::OBJECT, 0, 0, Range { start: task.as_ptr(), length: 8 }, object_bytes, size_of);
+            count = 2;
+        }
+        let head = Head {
+            kind: record_kind::SUSPENDED,
+            depth: call.depth,
+            function: call.function,
+            thread: moment.thread,
+            time: moment.time,
+            link: call.this,
+            frame: call.address,
+            collections: self.collections(),
+        };
+        self.ring.write(&head, &copied[..count]);
+    }
+
     /// A call of function `index` returning on `slot`, its value where `range` says, recorded where its call was.
     pub fn leave(&self, slot: Slot, index: u32, moment: Moment, range: Option<Range>, size_of: &dyn Fn(u64) -> u64) {
         let Closed::Call(call) = self.threads.pop(slot, index) else {
             return;
         };
+        let r = self.region;
+        let entry = plans::entry(r, index);
+        if self.is_state_machine(entry) {
+            self.suspended(call, moment, size_of);
+            return;
+        }
         if !call.recorded {
             return;
         }
-        let r = self.region;
-        let entry = plans::entry(r, index);
         let planned = r.u64(header::PLANS_OFFSET) as usize + r.u32(entry + function::PLAN) as usize;
-        let kind = r.u8(planned + plan::RETURN);
+        // A runtime-async method returns its task or, where its awaits suspended it, its value: its bytes alone are kept.
+        let kind = if r.u8(planned + plan::FLAGS) & plan_flags::RUNTIME_ASYNC != 0 && r.u8(planned + plan::RETURN) != value_kind::SKIP {
+            value_kind::BYTES
+        } else {
+            r.u8(planned + plan::RETURN)
+        };
         let mut copied = [Copied::NONE; 1];
         let values = match range {
             Some(range) if kind != value_kind::SKIP => {
@@ -213,7 +301,7 @@ pub fn copy(kind: u8, size: u32, value_size: u32, range: Range, object_bytes: u3
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::{module, plan_flags, record, value};
+    use crate::layout::{aligned, module, plan_flags, record, value};
     use crate::ring::tests::{TestRegion, records, region};
 
     /// A region whose module 0x7000 plans method 1 (static, an int and a string, returning an int) and method 2 (an
@@ -283,6 +371,44 @@ mod tests {
         assert_eq!(test.region.u16(second + value::LENGTH), 24);
         assert_eq!(test.region.u64(second + value::HEADER_SIZE + 8), 0xC1A55, "the object's type");
         assert_eq!(test.region.u32(back + record::HEADER_SIZE + value::HEADER_SIZE), 12);
+    }
+
+    #[test]
+    fn a_state_machines_run_is_no_call_and_leaves_with_its_object_and_its_task() {
+        let test = planned();
+        let r = test.region;
+        // A third method, MoveNext, planned as a state machine whose builder is field 0x04000002, at offset 16 of its object.
+        let plans = r.u64(header::PLANS_OFFSET) as usize;
+        let third = 64usize;
+        r.set_u8(plans + third + plan::FLAGS, plan_flags::RECORDED | plan_flags::HAS_THIS | plan_flags::STATE_MACHINE);
+        r.set_u8(plans + third + plan::COUNT, 1);
+        r.set_u8(plans + third + plan::VALUES, value_kind::OBJECT);
+        r.set_u32(plans + third + plan::VALUES + 2, 0x0400_0002);
+        let modules = r.u64(header::MODULES_OFFSET) as usize;
+        r.set_u32(modules + module::METHODS, 3);
+        r.set_u32(plans + 8 + 8, third as u32);
+        let planned = plans::plan_of(r, 0x7000, 0x0600_0003).expect("planned");
+        assert_eq!(plans::builder_token(r, planned), 0x0400_0002);
+        let index = plans::take_function(r, 3, 0x7000, 0x0600_0003, planned, 0, 16).expect("hooked");
+        let calls = Calls::new(r, 1_000_000_000);
+        let slot = calls.threads.take(42, 1).expect("a slot");
+        let task: [u64; 3] = [0x7A5C, 1, 5];
+        let machine: [u64; 4] = [0x5EA7, 0xFFFF_FFFE, task.as_ptr() as u64, 4];
+        let this = (machine.as_ptr() as u64).to_le_bytes();
+        let sizes = |address: u64| if address == machine.as_ptr() as u64 { 32 } else { 24 };
+        calls.enter(slot, 0, at(1), &[Range { start: 1i32.to_le_bytes().as_ptr(), length: 4 }, Range { start: 0u64.to_le_bytes().as_ptr(), length: 8 }], &sizes);
+        calls.enter(slot, index, at(2), &[Range { start: this.as_ptr(), length: 8 }], &sizes);
+        assert_eq!(calls.threads.depth_now(slot), 1, "a run adds no depth");
+        calls.leave(slot, index, at(3), None, &sizes);
+        let read = records(r, 0);
+        assert_eq!(read.iter().map(|record| record.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::RESUMED, record_kind::SUSPENDED]);
+        let ring_at = r.u64(header::RING_OFFSET) as usize;
+        let left = ring_at + read[2].0 as usize;
+        assert_eq!(r.u64(left + record::LINK), machine.as_ptr() as u64);
+        assert_eq!(r.u8(left + record::VALUES), 2);
+        let second = left + record::HEADER_SIZE + aligned(value::HEADER_SIZE + 8 + 32);
+        assert_eq!(r.u64(second + value::HEADER_SIZE), task.as_ptr() as u64, "the builder's task");
+        assert_eq!(r.u64(second + value::HEADER_SIZE + 8 + 16), 5, "its value");
     }
 
     #[test]

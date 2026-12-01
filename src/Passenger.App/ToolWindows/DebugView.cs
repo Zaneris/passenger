@@ -588,8 +588,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         ChooseShown();
     }
 
-    /// <summary>Why the Timeline lists no moment, where it lists none: Record Calls offered where it would record, Debug where
-    /// nothing is debugged.</summary>
+    /// <summary>Why the Timeline lists no moment, where it lists none: Record Calls offered where it would record, Restart to
+    /// Record where the run started before it, Debug where nothing is debugged.</summary>
     private void ShowWhyNoMoments()
     {
         noMoments.IsVisible = momentsFitting == 0;
@@ -597,8 +597,15 @@ public sealed class DebugView : DockPanel, IOwnKeys
         {
             Words why = model.Moments.Count > 0 ? ToolWindowWords.NoMomentFits : model.TimelineEmpty();
             noMoments.Say(why);
-            noMoments.Offer(why == Refusals.NothingRecorded ? model.ShowsRecording ? null : AppActions.RecordCalls : model.NotLive() is null ? null : AppActions.Debug,
-                why == Refusals.NothingRecorded ? ActionTitles.RecordCalls : ActionTitles.Debug);
+            if (why == Refusals.StartedUnrecorded)
+            {
+                noMoments.Offer(AppActions.RestartToRecord, ActionTitles.RestartToRecord);
+            }
+            else
+            {
+                noMoments.Offer(why == Refusals.NothingRecorded ? model.ShowsRecording ? null : AppActions.RecordCalls : model.NotLive() is null ? null : AppActions.Debug,
+                    why == Refusals.NothingRecorded ? ActionTitles.RecordCalls : ActionTitles.Debug);
+            }
         }
     }
 

@@ -1447,6 +1447,18 @@
     <value>Calls are recorded by Passenger's .NET debugger alone</value>
     <comment>Record Calls where the debugger is not Passenger's .NET one (a page's WebAssembly, GDScript).</comment>
   </data>
+  <data name="RecordsStartedHere" xml:space="preserve">
+    <value>Calls are recorded only in a program Passenger starts on this machine, not one it attached to or one on another machine</value>
+    <comment>Record Calls and Restart to Record where the program debugged was attached to (its runtime started without Passenger's recorder) or runs on another machine (a container, a device).</comment>
+  </data>
+  <data name="StartedUnrecorded" xml:space="preserve">
+    <value>This run started before Record Calls was on, so it records nothing: Restart to Record starts it again, recording</value>
+    <comment>Why a run records nothing where Record Calls came on after it started (the recorder loads only as a program starts); Record Calls and Restart to Record are the actions' titles.</comment>
+  </data>
+  <data name="RecordsAlready" xml:space="preserve">
+    <value>This run records its calls already</value>
+    <comment>Restart to Record where the program debugged records its calls already.</comment>
+  </data>
   <data name="NoSnapshots" xml:space="preserve">
     <value>No snapshot point has taken a snapshot yet</value>
     <comment>No snapshot point has taken a capture in the folder.</comment>

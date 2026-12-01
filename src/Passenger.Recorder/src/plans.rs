@@ -37,6 +37,14 @@ pub fn plan_of(region: Region, base: u64, token: u32) -> Option<usize> {
     None
 }
 
+/// The token of a state machine's builder field, which its plan gives after its values; 0 for another plan.
+pub fn builder_token(region: Region, planned: usize) -> u32 {
+    if region.u8(planned + plan::FLAGS) & plan_flags::STATE_MACHINE == 0 {
+        return 0;
+    }
+    region.u32(planned + plan::VALUES + 2 * region.u8(planned + plan::COUNT) as usize)
+}
+
 /// Whether a plan copies a struct's this, whose size the recorder reads from the runtime.
 pub fn takes_this_value(region: Region, planned: usize) -> bool {
     region.u8(planned + plan::FLAGS) & plan_flags::HAS_THIS != 0 && region.u8(planned + plan::VALUES) == value_kind::THIS_VALUE

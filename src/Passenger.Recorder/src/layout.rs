@@ -62,6 +62,8 @@ pub mod plan_flags {
     pub const RECORDED: u8 = 1;
     pub const CHOSEN: u8 = 2;
     pub const HAS_THIS: u8 = 4;
+    pub const RUNTIME_ASYNC: u8 = 8;
+    pub const STATE_MACHINE: u8 = 16;
 }
 
 pub mod value_kind {
@@ -97,12 +99,13 @@ pub mod thread {
 }
 
 pub mod frame {
-    pub const SIZE: usize = 24;
+    pub const SIZE: usize = 32;
     pub const POSITION: usize = 0;
     pub const ADDRESS: usize = 8;
     pub const FUNCTION: usize = 16;
     pub const DEPTH: usize = 20;
     pub const RECORDED: usize = 22;
+    pub const THIS: usize = 24;
 }
 
 pub const NO_POSITION: u64 = u64::MAX;
@@ -126,6 +129,8 @@ pub mod record_kind {
     pub const CALL: u8 = 1;
     pub const RETURN: u8 = 2;
     pub const UNWOUND: u8 = 3;
+    pub const RESUMED: u8 = 4;
+    pub const SUSPENDED: u8 = 5;
 }
 
 pub mod value {

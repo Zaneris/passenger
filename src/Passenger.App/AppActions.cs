@@ -649,6 +649,7 @@ public static class AppActions
     // every other bracket a keymap's own, so the keys below them, Ctrl+Alt+; and ' for Out, with Shift for Into. Record
     // Calls: Ctrl+Cmd+Shift+R on the Mac, else Alt+Shift+R, or Ctrl+Alt+Shift+R in VS Code's, whose Alt+Shift+R reveals.
     public const string RecordCalls = "app.debug.recordCalls";
+    public const string RestartToRecord = "app.debug.restartToRecord";
     public const string StepBackOver = "app.debug.stepBackOver";
     public const string StepBackInto = "app.debug.stepBackInto";
     public const string StepBackOut = "app.debug.stepBackOut";

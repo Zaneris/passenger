@@ -18,6 +18,8 @@ pub struct Open {
     pub function: u32,
     pub depth: u16,
     pub recorded: bool,
+    /// A state machine's MoveNext's object, which its record names; 0 for any other call.
+    pub this: u64,
 }
 
 /// What a return or an unwind found: the call it closes, if its slot held it.
@@ -97,6 +99,7 @@ impl Threads {
             function: r.u32(at + frame::FUNCTION),
             depth: r.u16(at + frame::DEPTH),
             recorded: r.u8(at + frame::RECORDED) != 0,
+            this: r.u64(at + frame::THIS),
         }
     }
 
@@ -110,9 +113,21 @@ impl Threads {
         top.depth.saturating_add(top.recorded as u16)
     }
 
-    /// Opens a call; false where it is deeper than the slot holds, which the thread then counts until it returns.
+    /// Opens a call; false where it is deeper than the slot holds, which the thread then counts until it returns. Calls
+    /// whose frames lie no higher on the stack than the new one's have left it unheard (a runtime-async method suspending
+    /// leaves with no return) and are let go first.
     pub fn push(&self, slot: Slot, open: Open) -> bool {
-        let depth = self.region.u32(slot.0 + thread::DEPTH);
+        let mut depth = self.region.u32(slot.0 + thread::DEPTH);
+        if open.address != 0 {
+            while depth > 0 && self.region.u32(slot.0 + thread::DEEPER) == 0 {
+                let below = self.read(self.frame_at(slot, depth - 1));
+                if below.address == 0 || below.address > open.address {
+                    break;
+                }
+                depth -= 1;
+            }
+            self.region.set_u32(slot.0 + thread::DEPTH, depth);
+        }
         if depth >= self.frames {
             self.region.set_u32(slot.0 + thread::DEEPER, self.region.u32(slot.0 + thread::DEEPER).saturating_add(1));
             return false;
@@ -124,6 +139,7 @@ impl Threads {
         r.set_u32(at + frame::FUNCTION, open.function);
         r.set_u16(at + frame::DEPTH, open.depth);
         r.set_u8(at + frame::RECORDED, open.recorded as u8);
+        r.set_u64(at + frame::THIS, open.this);
         r.set_u32(slot.0 + thread::DEPTH, depth + 1);
         true
     }
@@ -174,7 +190,7 @@ mod tests {
     use crate::ring::tests::region;
 
     fn open(function: u32, depth: u16, recorded: bool) -> Open {
-        Open { position: function as u64 * 100, address: 0, function, depth, recorded }
+        Open { position: function as u64 * 100, address: 0, function, depth, recorded, this: 0 }
     }
 
     #[test]
@@ -206,6 +222,22 @@ mod tests {
         assert!(!threads.push(slot, open(5, 4, true)));
         assert!(matches!(threads.pop(slot, 5), Closed::Deep));
         assert!(matches!(threads.pop(slot, 5), Closed::Call(call) if call.depth == 3));
+    }
+
+    #[test]
+    fn a_call_whose_frame_lies_no_higher_than_a_new_ones_was_left_unheard() {
+        let test = region(1 << 14, 4096);
+        let threads = Threads::of(test.region);
+        let slot = threads.take(11, 1).expect("a slot");
+        let at = |function: u32, address: u64| Open { position: 0, address, function, depth: 0, recorded: true, this: 0 };
+        assert!(threads.push(slot, at(1, 0x9000)));
+        assert!(threads.push(slot, at(2, 0x8000)));
+        assert!(threads.push(slot, at(3, 0x7000)));
+        // 2 and 3 suspended, leaving no return; 4 is called from 1 where 2 stood.
+        assert!(threads.push(slot, at(4, 0x8000)));
+        assert!(matches!(threads.pop(slot, 4), Closed::Call(call) if call.function == 4));
+        assert!(matches!(threads.pop(slot, 1), Closed::Call(call) if call.function == 1));
+        assert!(matches!(threads.pop(slot, 1), Closed::None));
     }
 
     #[test]

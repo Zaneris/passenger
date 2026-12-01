@@ -20,7 +20,12 @@ public partial class ManagedDebugger
     /// and for an array its elements' kind and size.</summary>
     private sealed record ObjectLayout(string Name, CorElementType Element, IReadOnlyList<RecordedField> Fields, CorElementType ElementOf = CorElementType.END, int ElementSize = 0);
 
-    private sealed record RecordedField(string Name, uint Offset, CorElementType Kind, COR_TYPEID Type);
+    /// <summary>A field: the name a row shows (an auto-property's by the property's), its offset, kind and type, whether a
+    /// row shows it (none of the compiler's own), and its name as declared.</summary>
+    private sealed record RecordedField(string Name, uint Offset, CorElementType Kind, COR_TYPEID Type, bool Shown = true, string? Declared = null);
+
+    /// <summary>A type's field by the name it is declared by; null for none.</summary>
+    private static RecordedField? FieldNamed(ObjectLayout layout, string declared) => layout.Fields.LastOrDefault(field => (field.Declared ?? field.Name) == declared);
 
     /// <summary>Each type read, by its method table's address.</summary>
     private readonly Dictionary<ulong, ObjectLayout?> _layouts = [];
@@ -76,6 +81,18 @@ public partial class ManagedDebugger
         {
             return StructRow(capture, name, declared, bytes, fresh);
         }
+        // A reference copied as its bytes alone (a runtime-async method's), or a type parameter's that may be one.
+        if (bytes.Length == 8 && BinaryPrimitives.ReadUInt64LittleEndian(bytes) is var address)
+        {
+            if (declared.Element is CorElementType.CLASS or CorElementType.STRING or CorElementType.OBJECT or CorElementType.SZARRAY or CorElementType.ARRAY or CorElementType.GENERICINST)
+            {
+                return ReferenceAtStop(name, declared.Name, address, fresh);
+            }
+            if (declared.Element is CorElementType.VAR or CorElementType.MVAR && fresh && ObjectAtStop(name, address) is { } held)
+            {
+                return held;
+            }
+        }
         // A type parameter's: a reference in shared code, else a value of its size; read as the number its bytes make.
         return bytes.Length switch
         {
@@ -101,7 +118,7 @@ public partial class ManagedDebugger
         {
             return Row(name, PrimitiveText(underlying.Kind, bytes.AsSpan((int)underlying.Offset, size)), layout.Name);
         }
-        return Row(name, $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, bytes, 0, fresh));
+        return Row(name, $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, bytes, fresh));
     }
 
     private static decimal DecimalOf(byte[] bytes)
@@ -135,7 +152,7 @@ public partial class ManagedDebugger
             string shown = layout.Name.EndsWith("[]", StringComparison.Ordinal) ? $"{layout.Name[..^2]}[{length}]" : $"{{{layout.Name}}}";
             return Row(name, shown, layout.Name, length > 0 ? ElementsOf(capture, layout, value.Bytes, length) : 0);
         }
-        return Row(name, $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, 0, fresh));
+        return Row(name, $"{{{layout.Name}}}", layout.Name, MembersOf(capture, layout, value.Bytes, fresh));
     }
 
     /// <summary>A string's text from its bytes: its length, then its characters, as many as were copied.</summary>
@@ -152,30 +169,29 @@ public partial class ManagedDebugger
     }
 
     /// <summary>The rows of an object's or struct's fields from its bytes, as many as were copied, under a reference of the capture's.</summary>
-    private int MembersOf(Capture capture, ObjectLayout layout, byte[] bytes, uint at, bool fresh)
+    private int MembersOf(Capture capture, ObjectLayout layout, byte[] bytes, bool fresh)
     {
-        List<VariableInfo> rows = [];
-        foreach (RecordedField field in layout.Fields)
-        {
-            uint offset = at + field.Offset;
-            if (PrimitiveSize(field.Kind) is int size)
-            {
-                rows.Add(offset + size <= bytes.Length
-                    ? Row(field.Name, field.Kind == CorElementType.BOOLEAN ? (bytes[offset] != 0 ? "true" : "false") : PrimitiveText(field.Kind, bytes.AsSpan((int)offset, size)), FieldTypeName(field))
-                    : NotRead(field.Name, FieldTypeName(field), DebuggerWords.RecordedNotCopied));
-            }
-            else if (field.Kind is CorElementType.CLASS or CorElementType.STRING or CorElementType.OBJECT or CorElementType.SZARRAY or CorElementType.ARRAY or CorElementType.GENERICINST)
-            {
-                rows.Add(offset + 8 <= bytes.Length ? ReferenceAtStop(field.Name, FieldTypeName(field), BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan((int)offset)), fresh)
-                    : NotRead(field.Name, FieldTypeName(field), DebuggerWords.RecordedNotCopied));
-            }
-            else
-            {
-                rows.Add(Row(field.Name, $"{{{FieldTypeName(field)}}}", FieldTypeName(field)));
-            }
-        }
+        List<VariableInfo> rows = [.. layout.Fields.Where(field => field.Shown).Select(field => FieldRow(field.Name, field, bytes, fresh))];
         capture.Count += rows.Count;
         return rows.Count == 0 ? 0 : capture.Add(rows);
+    }
+
+    /// <summary>One field's row, named <paramref name="name"/>, from an object's bytes: a primitive's text, a reference read at
+    /// the stop where <paramref name="fresh"/>, a struct by its type's name.</summary>
+    private VariableInfo FieldRow(string name, RecordedField field, byte[] bytes, bool fresh)
+    {
+        if (PrimitiveSize(field.Kind) is int size)
+        {
+            return field.Offset + size <= bytes.Length
+                ? Row(name, field.Kind == CorElementType.BOOLEAN ? (bytes[field.Offset] != 0 ? "true" : "false") : PrimitiveText(field.Kind, bytes.AsSpan((int)field.Offset, size)), FieldTypeName(field))
+                : NotRead(name, FieldTypeName(field), DebuggerWords.RecordedNotCopied);
+        }
+        if (field.Kind is CorElementType.CLASS or CorElementType.STRING or CorElementType.OBJECT or CorElementType.SZARRAY or CorElementType.ARRAY or CorElementType.GENERICINST)
+        {
+            return field.Offset + 8 <= bytes.Length ? ReferenceAtStop(name, FieldTypeName(field), BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan((int)field.Offset)), fresh)
+                : NotRead(name, FieldTypeName(field), DebuggerWords.RecordedNotCopied);
+        }
+        return Row(name, $"{{{FieldTypeName(field)}}}", FieldTypeName(field));
     }
 
     /// <summary>An array's first elements from its bytes, each a primitive's text; other elements' kinds only by their type.</summary>
@@ -197,25 +213,37 @@ public partial class ManagedDebugger
 
     /// <summary>A member's object, read at the stop where no garbage collection ran since it was recorded: a string's text,
     /// another object's type; said not read otherwise.</summary>
-    private VariableInfo ReferenceAtStop(string name, string type, ulong address, bool fresh)
+    private VariableInfo ReferenceAtStop(string name, string type, ulong address, bool fresh) =>
+        address == 0 ? Row(name, "null", type) : (fresh ? ObjectAtStop(name, address) : null) ?? NotRead(name, type, DebuggerWords.RecordedMovedSince);
+
+    /// <summary>The object at an address as it is at the stop: a string's text, another object's type; null where no object
+    /// lies there.</summary>
+    private VariableInfo? ObjectAtStop(string name, ulong address)
     {
-        if (address == 0)
+        if (address == 0 || _process is not ICorDebugProcess5 heap || heap.TryGetTypeID(new CORDB_ADDRESS(address), out COR_TYPEID id) is not Cor.S_OK || LayoutOf(id.token1) is not { } layout)
         {
-            return Row(name, "null", type);
-        }
-        if (!fresh || _process is not ICorDebugProcess5 heap || heap.TryGetTypeID(new CORDB_ADDRESS(address), out COR_TYPEID id) is not Cor.S_OK || LayoutOf(id.token1) is not { } layout)
-        {
-            return NotRead(name, type, DebuggerWords.RecordedMovedSince);
+            return null;
         }
         if (layout.Element == CorElementType.STRING)
         {
-            byte[] length = ReadMemory(address + 8, 4);
-            int count = length.Length == 4 ? Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(length), 0, 4096) : 0;
-            byte[] chars = ReadMemory(address + 12, count * 2);
+            byte[] length = Read(heap, address + 8, 4);
+            int count = length.Length == 4 ? Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(length), 0, 2048) : 0;
+            byte[] chars = Read(heap, address + 12, count * 2);
             string text = new(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(chars.AsSpan(0, chars.Length / 2 * 2)));
             return Row(name, SymbolDisplay.FormatLiteral(text, quote: true), "string");
         }
         return Row(name, $"{{{layout.Name}}}", layout.Name);
+    }
+
+    /// <summary>Up to <paramref name="count"/> bytes of the program's memory as it is now, those the runtime could read.</summary>
+    private static byte[] Read(ICorDebugProcess5 heap, ulong address, int count)
+    {
+        if (count <= 0 || heap is not ICorDebugProcess process)
+        {
+            return [];
+        }
+        byte[] bytes = new byte[count];
+        return process.TryReadMemory(new CORDB_ADDRESS(address), (uint)count, bytes, out nuint read) is Cor.S_OK ? bytes[..(int)Math.Min(read, (nuint)count)] : [];
     }
 
     private string FieldTypeName(RecordedField field) =>
@@ -263,6 +291,11 @@ public partial class ManagedDebugger
         if (_process is ICorDebugProcess5 heap && heap.TryGetTypeForTypeID(new COR_TYPEID { token1 = table }, out ICorDebugType? type) is Cor.S_OK && type is not null
             && type.TryGetType(out CorElementType element) is Cor.S_OK)
         {
+            // The runtime's own layout tells a string, which a type read by its table names a class.
+            if (heap.TryGetTypeLayout(new COR_TYPEID { token1 = table }, out COR_TYPE_LAYOUT laidOut) is Cor.S_OK && laidOut.type is CorElementType.STRING)
+            {
+                element = CorElementType.STRING;
+            }
             string name = GetCorDebugTypeFriendlyName(type);
             if (element is CorElementType.SZARRAY or CorElementType.ARRAY)
             {
@@ -290,7 +323,7 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A type's own instance fields, by the names the person wrote: an auto-property's by the property's name, the
-    /// compiler's others left out.</summary>
+    /// compiler's others kept by their declared names but shown in no row.</summary>
     private IEnumerable<RecordedField> OwnFields(ICorDebugProcess5 heap, COR_TYPEID id)
     {
         if (heap.TryGetTypeFields(id, 0, null, out uint count) < 0 || count == 0 || heap.TryGetTypeForTypeID(id, out ICorDebugType? type) is not Cor.S_OK || type is null
@@ -311,17 +344,10 @@ public partial class ManagedDebugger
             {
                 continue;
             }
-            string name = reader.GetString(reader.GetFieldDefinition(MetadataTokens.FieldDefinitionHandle(field.token & 0x00FF_FFFF)).Name);
-            if (name.StartsWith('<'))
-            {
-                int end = name.IndexOf(">k__BackingField", StringComparison.Ordinal);
-                if (end < 0)
-                {
-                    continue;
-                }
-                name = name[1..end];
-            }
-            named.Add(new RecordedField(name, field.offset, field.fieldType, field.id));
+            string declared = reader.GetString(reader.GetFieldDefinition(MetadataTokens.FieldDefinitionHandle(field.token & 0x00FF_FFFF)).Name);
+            int backing = declared.StartsWith('<') ? declared.IndexOf(">k__BackingField", StringComparison.Ordinal) : -1;
+            string name = backing > 0 ? declared[1..backing] : declared;
+            named.Add(new RecordedField(name, field.offset, field.fieldType, field.id, !declared.StartsWith('<') || backing > 0, declared));
         }
         return named;
     }
