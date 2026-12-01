@@ -15,18 +15,18 @@
     <meta property="og:url" content="https://passenger-ide.net/godot">
     <meta property="og:title" content="Passenger for Godot 4: a free C# and GDScript IDE">
     <meta property="og:description" content="A free, open-source IDE for Godot 4 games in C# and GDScript: C# checked against your scenes, GDScript read as Godot reads it, and the running game in your code.">
-    <meta property="og:image" content="https://passenger-ide.net/images/social-77a92101.png">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with each line's values beside it, beside the words: Built on .NET 11. The free IDE for C# and .NET.">
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@Zaneris">
     <meta name="twitter:creator" content="@Zaneris">
     <meta name="twitter:title" content="Passenger for Godot 4: a free C# and GDScript IDE">
     <meta name="twitter:description" content="A free, open-source IDE for Godot 4 games in C# and GDScript: C# checked against your scenes, GDScript read as Godot reads it, and the running game in your code.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-77a92101.png">
-    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with each line's values beside it, beside the words: Built on .NET 11. The free IDE for C# and .NET.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#2F6BF2">
@@ -99,7 +99,8 @@
                 <div class="card">
                     <h3>A scene, or several copies</h3>
                     <p>Run Current Scene plays the scene open in the editor. Run Another Copy plays up to 16 copies for a
-                        multiplayer game, debugged as one group that one Stop ends.</p>
+                        multiplayer game, each in a Run tab of its own that restarts or stops it alone, debugged as one group
+                        that one Stop ends.</p>
                 </div>
                 <div class="card">
                     <h3>From a new game to an export</h3>
@@ -120,7 +121,7 @@
                     <img src="/images/godot-game-dark.webp" width="2400" height="1543" loading="lazy" decoding="async"
                          alt="A Godot game playing in Passenger's Game window beside its C# script, whose members show their running values at their lines, with the Live Visual Tree below the game.">
                 </picture>
-                <figcaption>Squash the Creeps (3D) with C#, from the Godot demo projects, © Godot Engine contributors, MIT licence.</figcaption>
+                <figcaption>Squash the Creeps (3D) with C#, from the Godot demo projects, © Godot Engine contributors, MIT license.</figcaption>
             </figure>
         </section>
 
@@ -281,10 +282,10 @@
             <ul class="limits">
                 <li><strong>Godot 4.</strong> GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds
                     it from <code>GODOT</code>, the PATH or your applications, or where Settings &rsaquo; Languages and Frameworks &rsaquo; Godot names it,
-                    and is tested on Godot 4.7 and 4.8's betas.</li>
+                    and is tested on Godot 4.7 and 4.8's release candidate.</li>
                 <li><strong>The Game window</strong> takes Godot 4.4 or newer (4.5 or newer on macOS), and under Wayland it
                     needs XWayland; otherwise the game draws in a window of its own.</li>
-                <li><strong>GdUnit4 on Godot 4.8's betas:</strong> its tests that need the engine don't run yet, since
+                <li><strong>GdUnit4 on Godot 4.8:</strong> its tests that need the engine don't run yet, since
                     GdUnit4's runner doesn't build there; each such test's details say why. They run on Godot 4.7.</li>
                 <li><strong>A <code>.gdshaderinc</code></strong> is checked on its own, as Godot's shader editor checks
                     one.</li>
@@ -295,16 +296,21 @@
 
 <footer>
     <div class="wrap">
-        <p>Passenger is free and open source under the MIT licence. It is not affiliated with the Godot Foundation.</p>
+        <p>Passenger is free and open source under the MIT license. It is not affiliated with the Godot Foundation.</p>
         <nav aria-label="More">
             <a href="/">Home</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
             <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/debugging">Debugging</a>
+            <a href="/databases">DB Deck</a>
+            <a href="/designers">Designers</a>
+            <a href="/languages">Languages</a>
+            <a href="/godot">Godot</a>
             <a href="/containers">Containers and Aspire</a>
             <a href="/agents">Agents</a>
             <a href="/linux">Linux</a>
             <a href="/accessibility">Accessibility</a>
-            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licence</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">License</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
         </nav>
     </div>

@@ -13,5 +13,11 @@ for (int day = 1; day <= 7; day++)
     Console.WriteLine($"Day {day}: {litres:F1} L for {names}");
 }
 
+foreach (Plant plant in plan.Plants)
+{
+    int minutes = Sprinkler.MinutesFor(plant, held: plant.CapacityLitres / 2, raining: false);
+    Console.WriteLine($"{plant.Name}: {minutes} min of sprinkler");
+}
+
 double days = Forecast.DaysOfWater(400, plan, runs: 200_000);
 Console.WriteLine($"A 400 L rain tank lasts about {days:F0} days");

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: step back debugging for .NET, free</title>
+    <meta name="description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.">
+    <link rel="canonical" href="https://passenger-ide.net/debugging">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://passenger-ide.net/debugging">
+    <meta property="og:title" content="Passenger: step back debugging for .NET, free">
+    <meta property="og:description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: step back debugging for .NET, free">
+    <meta name="twitter:description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Pages">
+            <a class="wide" href="/">Home</a>
+            <a class="wide" href="#step-back">Step back</a>
+            <a class="wide" href="#ahead">The code ahead</a>
+            <a class="wide" href="#snapshots">Snapshots</a>
+            <a class="wide" href="#breakpoints">Breakpoints</a>
+            <a href="/#download">Download</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Debugger</p>
+            <h1>Step back through your .NET program, and see where it goes next</h1>
+            <p class="lede">Passenger's own debugger records what led to a stop so you can step back through it, grays the code
+                a stop won't run, and captures a running program's values without stopping it. It debugs your code on your
+                machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on
+                Windows, macOS and Linux.</p>
+            <div class="actions">
+                <a class="button primary" href="/#download">Download Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">What's new in 0.5.0</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
+                <img src="/images/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="Passenger stepped back through a recorded debug session to an earlier call's return: the editor at that call's closing brace with its arguments beside the code, and the Debug window's Timeline listing the recorded calls with their arguments and return values, MinutesFor() returned 2 chosen">
+            </picture>
+        </figure>
+
+        <section id="step-back">
+            <h2>Step back debugging</h2>
+            <p class="intro">A bug's cause is often a few calls before the line where you stopped. Turn on Run &rsaquo; Record
+                Calls, and the debugger keeps the moments that led to each stop, so you can walk back to them instead of
+                starting the program again.</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>Back and forward through what ran</h3>
+                    <p>At a stop, Step Back and Step Forward walk the recorded moments as past stops: each call your code made
+                        with its arguments and the value it returned, with the frames below it and the values beside the code
+                        as they were. The Timeline tab lists every moment.</p>
+                    <h3>The moments that matter</h3>
+                    <p>Async methods are followed across the threads they run on, so stepping back from a stop after an
+                        <code>await</code> goes through everything that led to it. Exceptions thrown and caught, and the
+                        breakpoints passed by without stopping, are moments too, as are an async iterator's items and
+                        what a lambda returned to LINQ.</p>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="card">
+                    <h3>Nothing of yours runs to record it</h3>
+                    <p>Values are read as the debugger reads a stop's, running none of your program's code, so recording
+                        never changes what the program does.</p>
+                </div>
+                <div class="card">
+                    <h3>Off until you ask</h3>
+                    <p>Recording costs each recorded call a few milliseconds, so it stays off until you turn it on, from
+                        the Run menu or the Debug window's toolbar.</p>
+                </div>
+                <div class="card">
+                    <h3>Within bounds</h3>
+                    <p>A recording keeps the newest 10,000 moments and 32&nbsp;MB of values, so a long session never fills
+                        the machine.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="ahead">
+            <h2>The code ahead, before it runs</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>At every stop, the editor grays the code ahead in the stopped method that the current values say won't
+                        run: an <code>if</code>'s other branch, a <code>switch</code>'s other cases, a loop that won't turn,
+                        and what an early <code>return</code> skips. The lines ahead show the values their locals will take,
+                        as the lines behind show the values they took.</p>
+                    <p>The debugger works this out from the method's compiled code and the frame's values, running none of
+                        yours. Where a condition calls a method it can't read, it stops there and leaves the rest as it is,
+                        rather than guess. It's on by default, and Settings turns it off.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/debug-ahead-light.webp" width="2400" height="1500">
+                        <img src="/images/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, minutes 1 and then 2">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="snapshots">
+            <h2>Snapshot points: a stop that doesn't stop</h2>
+            <p class="intro">For a program that mustn't pause, such as a web app answering requests: at a snapshot point the
+                debugger captures the stack and the values of your code's top frames, then lets the program go on.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Read later, as a stop</h3>
+                    <p>The Snapshots tab lists each capture, newest first, kept through and after the session. Open one and
+                        it reads as a past stop in Frames and Variables, lists, dictionaries and records included.</p>
+                </div>
+                <div class="card">
+                    <h3>Held only while copied</h3>
+                    <p>The program is held only while the values are copied, and each capture says for how long: a web
+                        app's first capture held it 168&nbsp;ms.</p>
+                </div>
+                <div class="card">
+                    <h3>Kept from flooding</h3>
+                    <p>A condition and a hit count work as on a breakpoint, and a limit, 100 a session by default, keeps a
+                        busy line in check. It works in a local program, a container or one you attached to.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="breakpoints">
+            <h2>Breakpoints for the bug in front of you</h2>
+            <div class="grid two">
+                <div class="card">
+                    <h3>Every kind, in every debugger</h3>
+                    <p>Conditions, hit counts and log messages, breakpoints that wait for another to be hit first,
+                        temporary ones that go once hit, and method breakpoints on any overload or constructor, set at its
+                        declaration or by name. Export them to a file and import them on another machine.</p>
+                </div>
+                <div class="card">
+                    <h3>In your XAML</h3>
+                    <p>A breakpoint on a line or an attribute of a .NET MAUI or WPF page's XAML stops where that element is
+                        made or that property set, the new element in Variables. In Avalonia, a breakpoint goes on an
+                        element too.</p>
+                </div>
+                <div class="card">
+                    <h3>Steps that do what you mean</h3>
+                    <p>Smart Step Into, Run to Cursor and Set Next Statement, and Force Step Into, Force Step Over and Force
+                        Run to Cursor to pass breakpoints and Just My Code by. A step leaves the view still while its line is
+                        on screen.</p>
+                </div>
+                <div class="card">
+                    <h3>Into library code</h3>
+                    <p>Turn Just My Code off and steps go into libraries, shown from their embedded source, Source Link or
+                        decompiled, and breakpoints bind there. Symbols download from the symbol servers you allow, off by
+                        default.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="values">
+            <h2>Values you can follow</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>Where you read them</h3>
+                    <p>The values each line used, drawn after it, the values methods returned, and each stop's time since
+                        the last, without a watch to set up.</p>
+                </div>
+                <div class="card">
+                    <h3>Marked and pinned</h3>
+                    <p>Mark Object gives a value an id that follows it across stops and frames, and a value pinned in the
+                        editor updates at each stop.</p>
+                </div>
+                <div class="card">
+                    <h3>Down to the bytes</h3>
+                    <p>The Memory tab shows the bytes at an address or where a variable points, changes marked, beside a
+                        data inspector. The Modules window lists what's loaded, with its symbols and version.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="everywhere">
+            <h2>One debugger, wherever .NET runs</h2>
+            <p class="intro">Passenger's debugger is its own, over the runtime's ICorDebug and .NET's browser debug proxy,
+                and works the same in each of these.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Hot Reload while debugging</h3>
+                    <p>Edit the code, paused or running, and Hot Reload puts it in the program, stops and locals correct in
+                        the changed code. An edit it can't apply is listed with why.</p>
+                </div>
+                <div class="card">
+                    <h3>Containers and Aspire</h3>
+                    <p>Every .NET service of a compose file, a Dockerfile or an Aspire AppHost, debugged inside its
+                        container, a tab each. <a href="/containers">Containers and Aspire</a>.</p>
+                </div>
+                <div class="card">
+                    <h3>Phones and the Mac</h3>
+                    <p>.NET MAUI, Android and iOS apps from .NET 11 on a device, an emulator, an iOS simulator or the Mac
+                        itself, with Hot Reload there too.</p>
+                </div>
+                <div class="card">
+                    <h3>The browser</h3>
+                    <p>Blazor WebAssembly components stop in the browser, in a tab beside the server's code.</p>
+                </div>
+                <div class="card">
+                    <h3>32-bit programs</h3>
+                    <p>On Windows x64 and Arm64, x86 programs debug as any other, breakpoints, steps, locals and Hot
+                        Reload included.</p>
+                </div>
+                <div class="card">
+                    <h3>Your coding agent</h3>
+                    <p>An agent sets breakpoints, steps back and forward, reads the code a stop won't run and the
+                        snapshots taken, through Passenger's <a href="/agents">MCP server</a>.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Good to know</h2>
+            <ul class="limits">
+                <li><strong>Modern .NET.</strong> Passenger debugs programs on .NET's CoreCLR runtime, .NET 8 or later, and
+                    Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</li>
+                <li><strong>Recording</strong> keeps the calls of your own code, as Just My Code counts it, not every call
+                    the framework makes inside itself.</li>
+                <li><strong>The code ahead</strong> is read from a statement's start in the stopped method, and goes no
+                    further than the first call whose result it can't read.</li>
+                <li><strong>The 32-bit debugger</strong> downloads once, about 33&nbsp;MB, the first time you debug a 32-bit
+                    program, checked against the release's checksums.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger is free and open source under the MIT license.</p>
+        <nav aria-label="More">
+            <a href="/">Home</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/debugging">Debugging</a>
+            <a href="/databases">DB Deck</a>
+            <a href="/designers">Designers</a>
+            <a href="/languages">Languages</a>
+            <a href="/godot">Godot</a>
+            <a href="/containers">Containers and Aspire</a>
+            <a href="/agents">Agents</a>
+            <a href="/linux">Linux</a>
+            <a href="/accessibility">Accessibility</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">License</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

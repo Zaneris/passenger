@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: Windows Forms designer and XAML previews, free</title>
+    <meta name="description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.">
+    <link rel="canonical" href="https://passenger-ide.net/designers">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://passenger-ide.net/designers">
+    <meta property="og:title" content="Passenger: Windows Forms designer and XAML previews, free">
+    <meta property="og:description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: Windows Forms designer and XAML previews, free">
+    <meta name="twitter:description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Pages">
+            <a class="wide" href="/">Home</a>
+            <a class="wide" href="#winforms">Windows Forms</a>
+            <a class="wide" href="#xaml">XAML</a>
+            <a class="wide" href="#winui">WinUI</a>
+            <a class="wide" href="#running">The running app</a>
+            <a href="/#download">Download</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Designers</p>
+            <h1>Design your app's windows and pages, and see them run</h1>
+            <p class="lede">A Windows Forms designer drawn by Windows Forms itself, XAML previewed as you type for Avalonia,
+                WPF and .NET MAUI, WinUI's XAML checked against its code, and the running app's controls in a live tree, with
+                Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</p>
+            <div class="actions">
+                <a class="button primary" href="/#download">Download Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">What's new in 0.5.0</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/xaml-light.webp" width="2400" height="1500">
+                <img src="/images/xaml-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="An Avalonia .axaml file with XAML completion of a binding path, and XAML Preview drawing it beside the editor">
+            </picture>
+        </figure>
+
+        <section id="winforms">
+            <h2>Windows Forms, designed as it draws</h2>
+            <p class="intro">On Windows, a form's or user control's design shows beside its code, in place of it, or not at
+                all, drawn by Windows Forms from the designer code as you type, so what you see is what runs.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Drag, place and dock</h3>
+                    <p>Controls come in from the Toolbox, Windows Forms' own, your project's and its packages'. Place, size,
+                        anchor and dock them, moves snapping to Windows Forms' lines, and drop them into panels, split
+                        containers and tab pages.</p>
+                </div>
+                <div class="card">
+                    <h3>Written as the SDK's designer writes it</h3>
+                    <p>Every change goes into the form's <code>.Designer.cs</code> as Windows Forms' own serializers write
+                        it, touching nothing else, one step of Undo. A hand edit of the code draws back at once.</p>
+                </div>
+                <div class="card">
+                    <h3>Properties and events</h3>
+                    <p>A Properties grid with an editor fitting each value, from colors and flags to a menu's items and a
+                        list's columns, what the code sets in bold. A double-click writes an event's handler and goes
+                        there, and <code>(Name)</code> renames through C#.</p>
+                </div>
+                <div class="card">
+                    <h3>Resources and languages</h3>
+                    <p>Pictures and a form's localizable values are kept in its <code>.resx</code>, made where it had none,
+                        and designing in another language writes that language's file alone.</p>
+                </div>
+                <div class="card">
+                    <h3>Into the running app</h3>
+                    <p>Run or debug the app and its forms show in the Live Visual Tree, each value's line in the designer
+                        code beside it. Hot Reload takes a design's edits without remaking the form.</p>
+                </div>
+                <div class="card">
+                    <h3>From the keyboard</h3>
+                    <p>Everything the designer does can be done from the keyboard, Tab through the components, the arrows to
+                        move and size, and is told to a screen reader.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="xaml">
+            <h2>XAML, as you write it</h2>
+            <p class="intro">Passenger is built with Avalonia, and gives XAML the help C# gets, from your project's own
+                assemblies and each framework's own compiler and previewer.</p>
+            <div class="grid two">
+                <div class="card">
+                    <h3>Previewed as you type</h3>
+                    <p>XAML Preview draws an Avalonia or .NET MAUI file beside it on Windows, macOS and Linux, and a WPF
+                        file on Windows. A MAUI page shows as a phone, tablet or desktop, light or dark, and an Avalonia view
+                        in a shared library previews in the app that runs it.</p>
+                </div>
+                <div class="card">
+                    <h3>Completed and checked</h3>
+                    <p>Controls, properties, resources, selectors and binding paths complete and are checked against
+                        <code>x:DataType</code>, and types a source generator makes resolve as they change. A rename reaches
+                        across XAML and C#, either way.</p>
+                </div>
+                <div class="card">
+                    <h3>C# in your XAML</h3>
+                    <p>.NET MAUI's C# expressions and the C# in an <code>x:Code</code> block get C#'s completion, checks and
+                        Go to Declaration, mapped to their places in the XAML, and a rename from the code-behind reaches the
+                        block.</p>
+                </div>
+                <div class="card">
+                    <h3>Moving around a file</h3>
+                    <p>File Structure outlines a XAML file as its element tree, Extend Selection grows by XAML's own steps,
+                        and Enter between an attribute's empty quotes makes it a property element.</p>
+                </div>
+            </div>
+            <div class="feature">
+                <div class="text">
+                    <h3>.NET MAUI on a phone's screen</h3>
+                    <p>A MAUI page previews as a phone, tablet or desktop. Run it on an Android device or emulator, an iOS
+                        simulator or the Mac, and XAML Hot Reload puts each saved or typed edit in the running app, C#
+                        expressions included, the page keeping its state where MAUI can patch it in place.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
+                        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="A .NET MAUI page's XAML in Passenger, and XAML Preview beside it drawing the page on an iOS phone's screen: the greenhouse's plants as cards, each with how wet its pot is, the thirsty ones marked, the card at the caret outlined">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="winui">
+            <h2>WinUI apps</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>WinUI's XAML</h3>
+                    <p>Completion and checks for WinUI's controls, properties, events and theme resources, and
+                        <code>{x:Bind}</code> completed and checked against the page's code, as its compiler checks it.</p>
+                </div>
+                <div class="card">
+                    <h3>Packaged or not</h3>
+                    <p>Unpackaged and packaged apps run and debug with Hot Reload, a packaged app registered and started as
+                        Windows starts it. New Project offers a WinUI App either way.</p>
+                </div>
+                <div class="card">
+                    <h3>The running app</h3>
+                    <p>Its elements in the Live Visual Tree with the XAML line each came from, and its failed bindings in
+                        Problems, through WinUI's own XAML diagnostics.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="running">
+            <h2>The running app, from its XAML</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>Run or debug an Avalonia, WPF, WinUI, Windows Forms or .NET MAUI app and the Live Visual Tree shows
+                        its controls as they are, with their properties.</p>
+                    <p>A breakpoint on a line or an attribute of a MAUI or WPF page's XAML stops where that element is made or
+                        that property set, and an Avalonia, WPF or WinUI binding that fails is a row in Problems. Your coding agent sees
+                        and uses the app as a person testing it would, through Passenger's <a href="/agents">MCP
+                        server</a>.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
+                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Debugging an Avalonia app: the Live Visual Tree with an element's details, and binding values after the XAML's lines">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Good to know</h2>
+            <ul class="limits">
+                <li><strong>Windows only, where the framework is.</strong> The Windows Forms designer, WPF's preview and WinUI
+                    run on Windows, where those frameworks draw; Avalonia's and MAUI's previews run on all three systems.</li>
+                <li><strong>Trusted folders.</strong> A designer or a preview runs your project's code, so it waits until you
+                    trust the folder, as a build does.</li>
+                <li><strong>MAUI's <code>x:Code</code>.</strong> MAUI 11.0's own XAML source generator still refuses
+                    <code>x:Code</code>, which Passenger shows, so on MAUI the block builds only once a later MAUI compiles
+                    it.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger is free and open source under the MIT license. It is not affiliated with Microsoft.</p>
+        <nav aria-label="More">
+            <a href="/">Home</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/debugging">Debugging</a>
+            <a href="/databases">DB Deck</a>
+            <a href="/designers">Designers</a>
+            <a href="/languages">Languages</a>
+            <a href="/godot">Godot</a>
+            <a href="/containers">Containers and Aspire</a>
+            <a href="/agents">Agents</a>
+            <a href="/linux">Linux</a>
+            <a href="/accessibility">Accessibility</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">License</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

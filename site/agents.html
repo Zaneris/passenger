@@ -15,18 +15,18 @@
     <meta property="og:url" content="https://passenger-ide.net/agents">
     <meta property="og:title" content="Passenger: a C# and .NET MCP server for coding agents">
     <meta property="og:description" content="Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.">
-    <meta property="og:image" content="https://passenger-ide.net/images/social-77a92101.png">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with each line's values beside it, beside the words: Built on .NET 11. The free IDE for C# and .NET.">
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@Zaneris">
     <meta name="twitter:creator" content="@Zaneris">
     <meta name="twitter:title" content="Passenger: a C# and .NET MCP server for coding agents">
     <meta name="twitter:description" content="Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-77a92101.png">
-    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with each line's values beside it, beside the words: Built on .NET 11. The free IDE for C# and .NET.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#2F6BF2">
@@ -77,8 +77,8 @@
             <div class="feature">
                 <div class="text">
                     <h3>It tries the app it builds</h3>
-                    <p>When the program is an Avalonia app, or a WPF app on Windows, the agent sees it as a person testing it
-                        would: a picture of each window, the tree of its controls with their text and state, and clicks,
+                    <p>When the program is an Avalonia app, or a WPF, WinUI or Windows Forms app on Windows, the agent sees it
+                        as a person testing it would: a picture of each window, the tree of its controls with their text and state, and clicks,
                         typing, keys and scrolling sent to the window, which never takes your focus or moves your pointer. It
                         reads the app's binding errors and can break on a property's change.</p>
                     <p>A .NET MAUI app it sees and taps where it runs, on an Android device or emulator, an iOS simulator or
@@ -103,17 +103,19 @@
                 <div>
                     <dt>Code</dt>
                     <dd>Diagnostics, hovers, declarations, usages, hierarchies, rename, code actions, refactorings and
-                        formatting, each file through its own language.</dd>
+                        formatting, each file through its own language, the dependency map and the code a solution
+                        repeats.</dd>
                 </div>
                 <div>
                     <dt>Build, run and test</dt>
                     <dd>Builds and publishes with their errors, what Problems lists, runs and their output, Hot Reload, and
-                        the unit tests listed and run.</dd>
+                        the unit tests listed and run, with their coverage.</dd>
                 </div>
                 <div>
                     <dt>Debug and profile</dt>
-                    <dd>Breakpoints, launch or attach, several sessions, steps, evaluation, values set, the program's console,
-                        and a profile's hot spots and memory.</dd>
+                    <dd>Breakpoints and snapshot points, launch or attach, several sessions, steps back and forward through
+                        a recording, the code a stop won't run, evaluation, values set, the program's console, and a profile's
+                        hot spots and memory.</dd>
                 </div>
                 <div>
                     <dt>Services</dt>
@@ -122,8 +124,8 @@
                 </div>
                 <div>
                     <dt>Web apps and data</dt>
-                    <dd>A web app's routes, its live requests and their SQL, and the EF Core migrations' actions and
-                        fixes.</dd>
+                    <dd>A web app's routes, its live requests and their SQL, the EF Core migrations' actions and fixes, and
+                        DB Deck's connections, schemas and queries, read-only.</dd>
                 </div>
                 <div>
                     <dt>The app</dt>
@@ -281,16 +283,21 @@ args = ["--mcp-attach"]</pre>
 
 <footer>
     <div class="wrap">
-        <p>Passenger is free and open source under the MIT licence.</p>
+        <p>Passenger is free and open source under the MIT license.</p>
         <nav aria-label="More">
             <a href="/">Home</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
             <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/debugging">Debugging</a>
+            <a href="/databases">DB Deck</a>
+            <a href="/designers">Designers</a>
+            <a href="/languages">Languages</a>
             <a href="/godot">Godot</a>
             <a href="/containers">Containers and Aspire</a>
+            <a href="/agents">Agents</a>
             <a href="/linux">Linux</a>
             <a href="/accessibility">Accessibility</a>
-            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licence</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">License</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
         </nav>
     </div>
