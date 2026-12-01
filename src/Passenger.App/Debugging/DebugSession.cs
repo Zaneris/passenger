@@ -507,24 +507,16 @@ public sealed class DebugSession
         Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true,
         IReadOnlyList<string>? symbolServers = null)
     {
-        return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host), plan.Built ?? plan.Program, DapCommands.Launch, new LaunchArguments
+        return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host), plan.Built ?? plan.Program, DapCommands.Launch, Told(new LaunchArguments
         {
             Program = place?.ToProgram(plan.Program) ?? plan.Program,
             Args = plan.Arguments,
             Cwd = place?.ToProgram(plan.WorkingDirectory) ?? plan.WorkingDirectory,
             Env = runInTerminal is null ? ToolWindows.ConsoleSink.TellColours(plan.Environment) : plan.Environment,
             Console = runInTerminal is null ? ConsoleKinds.InternalConsole : ConsoleKinds.IntegratedTerminal,
-            JustMyCode = justMyCode,
-            SymbolServers = symbolServers,
             StopAtEntry = false,
-            HotReload = hotReload,
-            Presentations = Godot.GodotValues.Presentations,
-            Carried = Carried,
-            Own = own.Folders,
-            OwnAlone = own.Alone ? true : null,
-            OptimizedAdvice = own.OptimizedAdvice?.Shown,
             Unseen = plan.OnOwnDesktop ? true : null,
-        }, breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place);
+        }, justMyCode, symbolServers, hotReload, own), breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place);
     }
 
     /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and attaches it to a
@@ -538,12 +530,7 @@ public sealed class DebugSession
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
             place is null ? DebuggingWords.ProcessNamed(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)))
                 : DebuggingWords.ProcessIn(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), place.Where), DapCommands.Attach,
-            new AttachArguments
-            {
-                ProcessId = processId, JustMyCode = justMyCode, SymbolServers = symbolServers, HotReload = hotReload ? true : null,
-                Presentations = Godot.GodotValues.Presentations, Carried = Carried, Own = own.Folders, OwnAlone = own.Alone ? true : null,
-                OptimizedAdvice = own.OptimizedAdvice?.Shown,
-            },
+            Told(new AttachArguments { ProcessId = processId }, justMyCode, symbolServers, hotReload ? true : null, own),
             breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet);
 
     /// <summary>Starts the adapter and attaches it to an app on a device through Passenger's relay in it, the app's start
@@ -555,12 +542,8 @@ public sealed class DebugSession
         Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool quiet = false,
         bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
         StartAsync(OwnAdapter(null, elsewhere: true, x86: false, x86Host: null), program, DapCommands.Attach,
-            new AttachArguments
-            {
-                Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token, JustMyCode = justMyCode, SymbolServers = symbolServers,
-                HotReload = hotReload ? true : null,
-                Presentations = Godot.GodotValues.Presentations, Carried = Carried, Own = own,
-            },
+            Told(new AttachArguments { Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token }, justMyCode, symbolServers,
+                hotReload ? true : null, new OwnCode(own)),
             breakpoints, lines, log, output, null, columns, starting, elsewhere: true, place: null, quiet);
 
     /// <summary>Attaches an adapter inside the IDE to a program another session runs (a Godot game's GDScript, over the game's
@@ -587,6 +570,21 @@ public sealed class DebugSession
             Console = runInTerminal is null ? ConsoleKinds.InternalConsole : ConsoleKinds.IntegratedTerminal,
             Unseen = plan.OnOwnDesktop ? true : null,
         }, breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere: false, place: null, engine: engine);
+
+    /// <summary>A session's arguments with what Passenger's own adapter is told alike however it starts: Just My Code, the
+    /// symbol servers, Hot Reload, how the App shows a library's types, the assemblies it carries, and the user's own code.</summary>
+    private static SessionArguments Told(SessionArguments arguments, bool justMyCode, IReadOnlyList<string>? symbolServers, bool? hotReload, OwnCode own) =>
+        arguments with
+        {
+            JustMyCode = justMyCode,
+            SymbolServers = symbolServers,
+            HotReload = hotReload,
+            Presentations = Godot.GodotValues.Presentations,
+            Carried = Carried,
+            Own = own.Folders,
+            OwnAlone = own.Alone ? true : null,
+            OptimizedAdvice = own.OptimizedAdvice?.Shown,
+        };
 
     /// <summary>Passenger's own adapter, started beside the app or where the program is (<see cref="AdapterStart"/>), forked
     /// off the window's thread; for a 32-bit program (<paramref name="x86"/>) in the 32-bit host its caller had ready.</summary>
