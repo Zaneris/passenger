@@ -503,12 +503,12 @@
         <note>Over a test's results kept from an earlier session's run, {at} when that run began, its code changed since.</note>
       </trans-unit>
       <trans-unit id="ResultState">
-        <source>{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</source>
+        <source>{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {Not run}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{state, select, Passed {Aprovado} Failed {Com Falha} Skipped {Ignorado} Running {Em Execução} other {Não Executado}}</target>
         <note>A test result's first line in the Unit Tests window's details: how it ended.</note>
       </trans-unit>
       <trans-unit id="ResultNamedState">
-        <source>{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</source>
+        <source>{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {Not run}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}: {state, select, Passed {Aprovado} Failed {Com Falha} Skipped {Ignorado} Running {Em Execução} other {Não Executado}}</target>
         <note>A test case's result's first line in the Unit Tests window's details: its name, then how it ended.</note>
       </trans-unit>

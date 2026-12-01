@@ -158,8 +158,8 @@ public sealed class MSBuildDocument : IDisposable
                     // Both marks shortened to fit the width a list gives a detail; the card says them whole.
                     string? detail = (known.Of(ask.Id, v), deprecation) switch
                     {
-                        ([{ } gravest, ..], not null) => MSBuildWords.VulnerableDeprecated(Words.Verbatim(gravest.Severity.ToString())).Shown,
-                        ([{ } gravest, ..], null) => MSBuildWords.SeverityVulnerability(Words.Verbatim(gravest.Severity.ToString())).Shown,
+                        ([{ } gravest, ..], not null) => MSBuildWords.VulnerableDeprecated(gravest.Severity.ToString()).Shown,
+                        ([{ } gravest, ..], null) => MSBuildWords.SeverityVulnerability(gravest.Severity.ToString()).Shown,
                         (_, not null) => MSBuildWords.Deprecated.Shown,
                         _ => VersionOrder.IsPrerelease(v) ? MSBuildWords.Prerelease.Shown : null,
                     };

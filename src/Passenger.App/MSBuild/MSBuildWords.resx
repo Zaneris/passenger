@@ -25,16 +25,20 @@
     <comment>The status bar where an MSBuild file's project could not be evaluated.</comment>
   </data>
   <data name="VulnerableDeprecated" xml:space="preserve">
-    <value>{severity} vulnerability, deprecated</value>
-    <comment>A package version's note in completion: its gravest known vulnerability's severity (as NuGet names it), and deprecated.</comment>
+    <value>{severity, select, Low {Low} Moderate {Moderate} High {High} other {Critical}} vulnerability, deprecated</value>
+    <comment>A package version's note in completion: its gravest known vulnerability's severity, as NuGet grades it (the select's keys are its grades), and deprecated.</comment>
   </data>
   <data name="SeverityVulnerability" xml:space="preserve">
-    <value>{severity} severity vulnerability</value>
-    <comment>A package version's note in completion: its gravest known vulnerability's severity, as NuGet names it.</comment>
+    <value>{severity, select, Low {Low} Moderate {Moderate} High {High} other {Critical}} severity vulnerability</value>
+    <comment>A package version's note in completion: its gravest known vulnerability's severity, as NuGet grades it (the select's keys are its grades).</comment>
   </data>
   <data name="Deprecated" xml:space="preserve">
     <value>Deprecated</value>
     <comment>A package version's note in completion: deprecated.</comment>
+  </data>
+  <data name="ItemCount" xml:space="preserve">
+    <value>{count, plural, one {# item} other {# items}}</value>
+    <comment>An item type's note in an MSBuild file's completion: how many items of that type the project's evaluation holds.</comment>
   </data>
   <data name="Prerelease" xml:space="preserve">
     <value>prerelease</value>

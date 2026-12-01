@@ -413,11 +413,11 @@
     <comment>Over a test's results kept from an earlier session's run, {at} when that run began, its code changed since.</comment>
   </data>
   <data name="ResultState" xml:space="preserve">
-    <value>{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</value>
+    <value>{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {Not run}}</value>
     <comment>A test result's first line in the Unit Tests window's details: how it ended.</comment>
   </data>
   <data name="ResultNamedState" xml:space="preserve">
-    <value>{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {NotRun}}</value>
+    <value>{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {Not run}}</value>
     <comment>A test case's result's first line in the Unit Tests window's details: its name, then how it ended.</comment>
   </data>
   <data name="ResultOutput" xml:space="preserve">

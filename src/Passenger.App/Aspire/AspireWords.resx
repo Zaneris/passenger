@@ -240,6 +240,10 @@
     <value>{name}: unknown state. Choose its row</value>
     <comment>The tip of a resource's box in the Aspire window's graph whose state the AppHost has not said.</comment>
   </data>
+  <data name="InteractionIntent" xml:space="preserve">
+    <value>{intent, select, Success {Success} Warning {Warning} Error {Error} Information {Information} other {Confirmation}}</value>
+    <comment>Above the message of a question an Aspire AppHost asks in its dialog: what kind of message it is, as the AppHost marks it (the select's keys are its kinds).</comment>
+  </data>
   <data name="TerminalUnsupported" xml:space="preserve">
     <value>Terminal interactions are not supported in Passenger. Use the Aspire dashboard to open this terminal.</value>
     <comment>An AppHost's interaction that asks for a terminal, which Passenger does not open.</comment>

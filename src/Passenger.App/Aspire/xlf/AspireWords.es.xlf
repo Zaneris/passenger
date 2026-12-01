@@ -287,6 +287,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name}: estado desconocido. Elija su fila</target>
         <note>The tip of a resource's box in the Aspire window's graph whose state the AppHost has not said.</note>
       </trans-unit>
+      <trans-unit id="InteractionIntent">
+        <source>{intent, select, Success {Success} Warning {Warning} Error {Error} Information {Information} other {Confirmation}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{intent, select, Success {Éxito} Warning {Advertencia} Error {Error} Information {Información} other {Confirmación}}</target>
+        <note>Above the message of a question an Aspire AppHost asks in its dialog: what kind of message it is, as the AppHost marks it (the select's keys are its kinds).</note>
+      </trans-unit>
       <trans-unit id="TerminalUnsupported">
         <source>Terminal interactions are not supported in Passenger. Use the Aspire dashboard to open this terminal.</source>
         <target state="translated" state-qualifier="leveraged-mt">Las interacciones de terminal no se admiten en Passenger. Use el panel de Aspire para abrir este terminal.</target>

@@ -126,7 +126,7 @@ public sealed class AspireInteractionDialog : IdeWindow
             ShownWords.Set(message, TextBlock.TextProperty, update.PromptTerminal is not null ? AspireWords.TerminalUnsupported : Words.Verbatim(update.Message));
             AutomationProperties.SetName(message, message.Text);
             MessageIntent severity = update.MessageBox?.Intent ?? update.Notification?.Intent ?? MessageIntent.None;
-            intent.Text = severity.ToString();
+            ShownWords.Set(intent, TextBlock.TextProperty, AspireWords.InteractionIntent(severity.ToString()));
             intent.IsVisible = severity != MessageIntent.None;
             bool notificationConfirmation = update.Notification?.Intent == MessageIntent.Confirmation;
             Primary.IsCancel = update.PromptTerminal is not null;
