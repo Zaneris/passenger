@@ -286,14 +286,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         });
     }
 
-    /// <summary>Record Calls on before Debug, past a caught exception and Add(2, 3) to a breakpoint: Step Back shows Add's return
-    /// (5 from 2 and 3, its line marked apart from the live stop's, Set Value and Memory refusing it), its call (a: 2 read as
-    /// text), the Timeline listing and filtering each moment under its call, the exception caught and thrown; Step Forward
-    /// comes back to the live stop, greying there. The Timeline reads the next stop anew; at a later throw's stop, a moment
-    /// before it shows no word of it; and once the program has ended it lists none.</summary>
+    /// <summary>Record Calls on, an async Main past a caught exception and Add(2, 3) to a breakpoint: Step Back shows Add's return
+    /// (5, its line marked apart from the live stop's, Set Value and Memory refusing it), its call, the Timeline listing and
+    /// filtering each moment under its call, the exception caught and thrown; Step Forward comes back to the live stop. The
+    /// Timeline reads the next stop anew; at an unhandled throw's stop, Main's catch, the compiler's, is no moment, and a moment
+    /// before the throw shows no word of it; the program ended, it lists none.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
-        Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\nConsole.WriteLine($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1)); Fail();\nint Add(int a, int b)\n{\n"
+        Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\n"
+            + "await Console.Out.WriteLineAsync($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1)); Fail();\nint Add(int a, int b)\n{\n"
             + "    return a + b;\n}\nvoid Fail() => throw new InvalidOperationException(\"no\");\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 1);
@@ -405,14 +406,22 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 6, "the stop in Add's second call");
         Ui.WaitFor(() => debug.Moments.Count > 0 && debug.Moments[^1].Said.Format == "Add(5, 1)",
             () => $"the second stop's timeline to end with Add's second call, where it ends {string.Join(", ", debug.Moments.TakeLast(2).Select(m => m.Said.Format))}");
-        // At the stop on the exception Fail throws at the end, the moment of Add's second return shows no word of it.
+        // At the unhandled throw's stop, the moment before is the throw, Add's second return no word of it.
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, StopReason: StopReasons.Exception }, "the stop on the exception Fail throws at the end");
-        while (window.Debugger.MomentShown?.Kind != DapMomentKinds.Return)
+        void StepBackOnce()
         {
             DapMoment? before = window.Debugger.MomentShown;
             Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
             Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, "the moment before shown");
+        }
+        StepBackOnce();
+        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("System.InvalidOperationException thrown: no", 8),
+            $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line}, where Fail threw it at line 8 "
+            + "and Main's catch, the compiler's, caught nothing of the person's");
+        while (window.Debugger.MomentShown?.Kind != DapMomentKinds.Return)
+        {
+            StepBackOnce();
         }
         string returned = window.Debugger.MomentShown!.Said.Format;
         Assert.True(returned == "Add() returned 6" && !window.EditorArea.CodeEditor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround),

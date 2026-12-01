@@ -795,6 +795,15 @@ public partial class ModuleMetadataReader : IDisposable
             : null;
     }
 
+    /// <summary>Whether the catch whose handler starts at an IL offset is one the compiler wrote rather than the person: a
+    /// catch of no filter whose handler begins at a hidden sequence point (an async method's or async iterator's, faulting
+    /// its task, or one keeping what a try throws until its finally's awaits have run), where the person's begins at its
+    /// clause's line. False where the body is not read (an update's, or a module's with no image).</summary>
+    internal bool IsCompilersCatch(int methodToken, int handlerOffset, int? version = null) =>
+        Body(methodToken, version) is { } body
+        && body.ExceptionRegions.Any(region => region.Kind == ExceptionRegionKind.Catch && region.HandlerOffset == handlerOffset)
+        && Points(methodToken, version).Any(point => point.Offset == handlerOffset && point.IsHidden);
+
     /// <summary>A method's body as built, null where it is not read (an update's, or a module's with no image).</summary>
     private MethodBodyBlock? Body(int methodToken, int? version)
     {

@@ -6,16 +6,18 @@ using Passenger.Debugger.Models.Response;
 namespace Passenger.Debugger;
 
 /// <summary>A recording's moments that are no call: an exception thrown in the user's code (or reaching it from code that
-/// is not) and one caught there, the exception read as a stop's $exception is; and a hit of one of the person's
-/// breakpoints that went on (its condition false, its hit count not reached, a tracepoint's message logged, a snapshot
-/// taken), its frame's values read as a snapshot reads them. Each is placed in the recorded call its frame is.</summary>
+/// is not) and one caught there by a catch the person wrote, the exception read as a stop's $exception is; and a hit of one
+/// of the person's breakpoints that went on (its condition false, its hit count not reached, a tracepoint's message logged,
+/// a snapshot taken), its frame's values read as a snapshot reads them. Each is placed in the recorded call its frame is.</summary>
 public partial class ManagedDebugger
 {
     /// <summary>The threads whose exception now passing through has been kept as thrown, until it is caught or ends them.</summary>
     private readonly HashSet<int> _throwsRecorded = [];
 
-    /// <summary>Keeps an exception's moment: thrown where it is first seen in the user's code, caught where the user's code
-    /// catches it, calls it unwound let go; none for one that ends its thread, which stops.</summary>
+    /// <summary>Keeps an exception's moment: thrown where it is first seen in the user's code, caught where a catch the
+    /// person wrote takes it, calls it unwound let go; none for one that ends its thread, which stops, nor where the catch is
+    /// the compiler's (<see cref="ModuleMetadataReader.IsCompilersCatch"/>): an async method's own only faults its task, its
+    /// exception thrown again, and kept so, where an await takes it.</summary>
     private async Task RecordExceptionAsync(ICorDebugThread thread, Exception2CorDebugManagedCallbackEventArgs seen, long came)
     {
         MomentKind kind;
@@ -50,6 +52,11 @@ public partial class ManagedDebugger
         {
             // What lay below the frame that catches it was unwound.
             open.RemoveAll(call => call.Frame.Start.Value < range.Start.Value);
+            if (FindModule(frame.Function.Module) is { } module && module.MetadataReader.IsCompilersCatch(frame.Function.Token, (int)seen.NOffset, module.MetadataReader.VersionOf(frame)))
+            {
+                _logger?.Invoke($"Recording: an exception the compiler's catch takes on thread {thread.Id} is kept as no moment, the person's code catching nothing there");
+                return;
+            }
         }
         string type = GetCurrentExceptionType(thread);
         string? message = thread.TryGetCurrentException(out ICorDebugValue? exception) is Cor.S_OK && exception is not null ? ExceptionMessage(exception) : null;
