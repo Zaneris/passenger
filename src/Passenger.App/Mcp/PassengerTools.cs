@@ -3779,6 +3779,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             WontRun = ahead is { WontRun.Count: > 0 } && aheadIn is not null ? LinesOf(aheadIn, ahead.WontRun) : null,
             ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => $"{aheadIn}:{v.Line}: {v.Name} = {v.Value}")] : null,
             Elapsed = session.Ran is { } ran ? DebugController.Elapsed(ran).English : null,
+            Recording = session is { HasRecorded: true, Engine: DebugEngine.Managed } ? await RecordingSaidAsync(session) : null,
             Past = shown && debugger.ShownPast is { } past
                 ? $"The window shows {(debugger.MomentShown is null ? "a snapshot" : $"recorded moment {debugger.MomentShown.Index}")} in place of this stop ({past.Said.English}): "
                     + (debugger.MomentShown is null ? "this stop's own frames and locals are those here" : $"{McpTools.DebugStep} forward goes on through the moments to this stop")
@@ -3786,6 +3787,21 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             BindingValues = shown ? await BindingValuesShownAsync() : null,
             Unbound = Unbound(),
         };
+    }
+
+    /// <summary>At a stop of a program told to record its calls, what its recording holds, as the Timeline tab says it, and how
+    /// an agent goes through it; why not where the debugger did not answer (the program went on meanwhile).</summary>
+    private async Task<string> RecordingSaidAsync(DebugSession session)
+    {
+        try
+        {
+            TimelineResponse read = await Session.Debug.TimelineAsync(session);
+            return $"{Session.Debug.TimelineWords(read)} {McpTools.DebugStep} back steps through them, {McpTools.DebugState} of timeline lists them.";
+        }
+        catch (DapException error)
+        {
+            return $"The recording was not read: {error.Message}";
+        }
     }
 
     /// <summary>The lines of code a stop won't run, path:line, a run of lines path:first-last.</summary>
@@ -5101,6 +5117,10 @@ public sealed record DebugSnapshot(
 
     /// <summary>At a stop, how long the program ran to it, as its line in the editor says.</summary>
     public string? Elapsed { get; init; }
+
+    /// <summary>At a stop of a program told to record its calls (debug_start's record), whether it records now and how many
+    /// moments it holds, as the Timeline tab says it.</summary>
+    public string? Recording { get; init; }
 
     /// <summary>At a stop whose window shows a past one (a recorded moment, a snapshot) in its place, which it is: the frames
     /// and locals here are the live stop's.</summary>
