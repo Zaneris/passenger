@@ -37,8 +37,8 @@ env:
   AVALONIA_TELEMETRY_OPTOUT: 1
 
 jobs:
-  # What is released, before the tests: the tag's version in numbers, as every package's version must be; a dry run
-  # from a branch takes a vX.Y.Z tag on the commit, else Directory.Build.props' Version.
+  # What is released, before the tests: the tag's version in numbers, as every package's version must be, and its words
+  # translated; a dry run from a branch takes a vX.Y.Z tag on the commit, else Directory.Build.props' Version.
   version:
     name: Version
     runs-on: ubuntu-26.04
@@ -83,6 +83,19 @@ jobs:
             echo "tag=$tag"
             echo "publish=$publish"
           } >> "$GITHUB_OUTPUT"
+
+      # Every word Passenger carries translated in each language it carries (tools/words.py --check), before any build: a
+      # release published with one unfinished, or a language's file missing, fails here naming each; a dry run warns.
+      - name: Every word translated
+        env:
+          PUBLISH: ${{ steps.version.outputs.publish }}
+        run: |
+          python3 -I tools/words.py --check && exit 0
+          if [ "$PUBLISH" = true ]; then
+            echo "::error title=Untranslated words::Words Passenger carries are unfinished in a language it carries, each named above: translate them before publishing"
+            exit 1
+          fi
+          echo "::warning title=Untranslated words::Words Passenger carries are unfinished in a language it carries, each named above, which a published release refuses"
 
   # The gate's tests alone: the report lane's failures hold no release back, so a release runs none of them.
   test:
