@@ -448,12 +448,7 @@ public sealed class Keymap
             if (MouseShortcut.IsMouse(text))
             {
                 MouseShortcut gesture = MouseShortcut.Parse(text);
-                Dictionary<MouseShortcut, string> presses = PressesOf(action);
-                if (presses.TryGetValue(gesture, out string? had) && had != action)
-                {
-                    throw new InvalidOperationException($"{Name}: {text} is bound to both {had} and {action}");
-                }
-                presses[gesture] = action;
+                Claim(PressesOf(action), gesture, text, action);
                 List<MouseShortcut> own = MouseListOf(action);
                 if (!own.Contains(gesture))
                 {
@@ -462,11 +457,7 @@ public sealed class Keymap
                 continue;
             }
             Shortcut shortcut = Shortcut.Parse(text);
-            if (byShortcut.TryGetValue(shortcut, out string? taken) && taken != action)
-            {
-                throw new InvalidOperationException($"{Name}: {text} is bound to both {taken} and {action}");
-            }
-            byShortcut[shortcut] = action;
+            Claim(byShortcut, shortcut, text, action);
             if (!byAction.TryGetValue(action, out List<Shortcut>? list))
             {
                 byAction[action] = list = [];
@@ -474,6 +465,17 @@ public sealed class Keymap
             list.Add(shortcut);
         }
         return this;
+    }
+
+    /// <summary>Binds a key or gesture to an action, refused where the keymap binds it to another, as a keymap gives each one
+    /// action.</summary>
+    private void Claim<T>(Dictionary<T, string> bound, T key, string text, string action) where T : notnull
+    {
+        if (bound.TryGetValue(key, out string? taken) && taken != action)
+        {
+            throw new InvalidOperationException($"{Name}: {text} is bound to both {taken} and {action}");
+        }
+        bound[key] = action;
     }
 
     /// <summary>Gives an action exactly these shortcuts and mouse shortcuts, as a person's keymap does: its own go, and one
