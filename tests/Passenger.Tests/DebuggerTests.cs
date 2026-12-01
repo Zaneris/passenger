@@ -418,7 +418,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 6, "the stop in Add's second call");
         Ui.WaitFor(() => debug.Moments.Count > 0 && debug.Moments[^1].Said.Format == "Add(5, 1)",
             () => $"the second stop's timeline to end with Add's second call, where it ends {string.Join(", ", debug.Moments.TakeLast(2).Select(m => m.Said.Format))}");
-        // After the loop, its third pass is three of Step Back Over away, each passing over a call's inside.
+        // After the loop, its third pass is three of Step Back Over's keys away, each passing over a call's inside.
         window.Debugger.Breakpoints.Toggle(Program, 11);
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 12, "the stop after the loop");
@@ -427,8 +427,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         foreach (string said in new[] { "Price() returned 36", "Price(4)", "Price() returned 27" })
         {
             DapMoment? before = window.Debugger.MomentShown;
-            Assert.True(window.Perform(AppActions.StepBackOver), $"Step Back Over did not run: {Ui.Said(window)}");
-            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, () => $"Step Back Over to show the moment before, where it {Ui.Said(window)}");
+            Ui.Press(window, OperatingSystem.IsMacOS() ? "control meta OPEN_BRACKET" : "alt OPEN_BRACKET");
+            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, () => $"Step Back Over's key to show the moment before, where it {Ui.Said(window)}");
             Assert.True(window.Debugger.MomentShown!.Said.Format == said, $"Step Back Over showed {window.Debugger.MomentShown.Said.Format}, where it passes over a call's inside to {said}");
         }
         Ui.WaitFor(() => Value(window, "quantity") == "3", () => $"the third pass's return to show its quantity 3, where it shows {Value(window, "quantity")}");

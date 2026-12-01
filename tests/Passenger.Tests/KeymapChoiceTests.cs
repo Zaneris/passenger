@@ -48,8 +48,9 @@ public sealed class KeymapChoiceTests : IDisposable
 
     /// <summary>A keymap chosen in Settings (VS Code's, IntelliJ IDEA's, Emacs's) runs its keys in the editor and the IDE and is
     /// kept after a restart, shortcuts set over it stay with it until Reset, each keymap's keys are those its source
-    /// resolves them to, the menus name them, and the mouse's gestures are the keymap's, one added in Settings saying
-    /// its conflict and kept, as a double Shift recorded runs its action.</summary>
+    /// resolves them to (Passenger's own, for actions Rider has none of, no other action's), the menus name them, and the
+    /// mouse's gestures are the keymap's, one added in Settings saying its conflict and kept, as a double Shift recorded runs
+    /// its action.</summary>
     [AvaloniaFact]
     public void A_keymap_chosen_runs_its_keys_everywhere_names_them_and_is_kept()
     {
@@ -586,6 +587,23 @@ public sealed class KeymapChoiceTests : IDisposable
                 if (keymap.ShortcutsFor(shared).Count > 0)
                 {
                     wrong.Add($"In {name}'s keymap {shared} has keys of its own, [{string.Join("; ", keymap.ShortcutsFor(shared).Select(s => s.Notation()))}], where it takes another's where it is pressed");
+                }
+            }
+            foreach ((string action, string[] others, string[] macOS) in RiderKeymaps.Own(preset))
+            {
+                string[] have = [.. keymap.ShortcutsFor(action).Select(s => s.Notation()).Order(StringComparer.Ordinal)];
+                string[] own = [.. (OperatingSystem.IsMacOS() ? macOS : others).Select(k => Shortcut.Parse(k).Notation()).Order(StringComparer.Ordinal)];
+                if (!have.SequenceEqual(own))
+                {
+                    wrong.Add($"In {name}'s keymap {action} runs from [{string.Join("; ", have)}], where Passenger's own keys for it are [{string.Join("; ", own)}]");
+                }
+                foreach (Shortcut key in own.Select(Shortcut.Parse))
+                {
+                    string[] sharing = [.. keymap.Actions.Where(a => a != action && keymap.ShortcutsFor(a).Any(s => s.First == key.First))];
+                    if (sharing.Length > 0)
+                    {
+                        wrong.Add($"In {name}'s keymap {action}'s {key.Notation()} is {string.Join(" and ", sharing)}'s too, where no other action has it");
+                    }
                 }
             }
         }

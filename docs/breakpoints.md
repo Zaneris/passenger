@@ -109,7 +109,17 @@ stood (its first line at a call, its last at a return) above the recorded calls 
 call with its arguments as they were at its own call, its values as they were then, which the editor's lines show as a
 stop's show its own. A step forward past the newest moment comes back to the live stop. While a moment is shown, Step
 Over, Step Into and Step Out (and Smart Step Into and the forced steps) go forward through the moments as their twins do,
-running nothing, and Resume Program and Run to Cursor go on from the live stop, saying so. The Debug window's Timeline tab (Run › Timeline) lists the stop's moments, read again
+running nothing, and Resume Program and Run to Cursor go on from the live stop, saying so. The keys are Passenger's own,
+in every keymap:
+
+| Action | Windows and Linux | macOS |
+|---|---|---|
+| Step Back Over, Step Forward Over | Alt+[, Alt+] | Ctrl+Cmd+[, Ctrl+Cmd+] |
+| Step Back Into, Step Forward Into | Ctrl+Alt+Shift+;, Ctrl+Alt+Shift+' | Ctrl+Shift+Cmd+[, Ctrl+Shift+Cmd+] |
+| Step Back Out, Step Forward Out | Ctrl+Alt+;, Ctrl+Alt+' | Ctrl+Option+Cmd+[, Ctrl+Option+Cmd+] |
+| Record Calls | Alt+Shift+R (Ctrl+Alt+Shift+R in VS Code's keymap) | Ctrl+Shift+Cmd+R |
+
+The Debug window's Timeline tab (Run › Timeline) lists the stop's moments, read again
 at each stop while it shows, each under the call it ran in, which Left closes over them and Right opens; its filter leaves
 the moments whose words or place fit, with the calls they ran in, and Enter shows one. An agent lists them with
 `debug_state` of `timeline`.

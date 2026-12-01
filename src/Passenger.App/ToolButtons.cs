@@ -103,14 +103,14 @@ public static class ToolButtons
     }
 
     /// <summary>Greys a button (or a choice that greys as one does) while it can't act, its tip saying why: after an icon's
-    /// name, as a refusal follows what it stopped ("Delete: main is checked out"), or alone on one of words, which names
-    /// itself; null gives it back its <paramref name="tip"/> while it can act, else its name alone. A screen reader names it
-    /// as before. UiRulesTests fails a control greyed with why by hand.</summary>
+    /// <paramref name="tip"/> (its keys kept) or name, as a refusal follows what it stopped ("Delete: main is checked out"),
+    /// or alone on one of words, which names itself; null gives it back its tip while it can act, else its name alone. A
+    /// screen reader names it as before. UiRulesTests fails a control greyed with why by hand.</summary>
     public static void Grey(Control button, Words? why, Words? tip = null)
     {
         Words? name = ShownWords.Of(button, AutomationProperties.NameProperty) ?? AutomationProperties.GetName(button);
         button.IsEnabled = why is null;
-        ShownWords.Set(button, ToolTip.TipProperty, why is null ? tip ?? name : name is null ? why : SharedWords.Refused(name, why));
+        ShownWords.Set(button, ToolTip.TipProperty, why is null ? tip ?? name : name is null ? why : SharedWords.Refused(tip ?? name, why));
     }
 
     private static T Made<T>(T button, Control mark, Words tip)

@@ -338,6 +338,21 @@ internal static class RiderKeymaps
         .. (OperatingSystem.IsMacOS() ? MacEmacs : []),
     ];
 
+    /// <summary>Passenger's own keys for actions none of Rider's keymaps has, each a key no other action of the keymap has:
+    /// step back debugging's, brackets for time (the Mac's Option with a bracket types a character, and off the Mac every
+    /// other bracket is a keymap's own, so Out and Into take the keys below them), each with its keys off the Mac and on it.</summary>
+    public static (string Action, string[] Others, string[] MacOS)[] Own(KeymapPreset preset) =>
+    [
+        (AppActions.StepBackOver, ["alt OPEN_BRACKET"], ["control meta OPEN_BRACKET"]),
+        (AppActions.StepForwardOver, ["alt CLOSE_BRACKET"], ["control meta CLOSE_BRACKET"]),
+        (AppActions.StepBackInto, ["control alt shift SEMICOLON"], ["control meta shift OPEN_BRACKET"]),
+        (AppActions.StepForwardInto, ["control alt shift QUOTE"], ["control meta shift CLOSE_BRACKET"]),
+        (AppActions.StepBackOut, ["control alt SEMICOLON"], ["control meta alt OPEN_BRACKET"]),
+        (AppActions.StepForwardOut, ["control alt QUOTE"], ["control meta alt CLOSE_BRACKET"]),
+        // VS Code's Alt+Shift+R reveals a file in the file manager.
+        (AppActions.RecordCalls, [preset == KeymapPreset.VSCode ? "control alt shift R" : "alt shift R"], ["control meta shift R"]),
+    ];
+
     /// <summary>The Mac's own keys Emacs's keymap keeps there, which Rider's Emacs keymap leaves out, as Visual Studio OSX's.</summary>
     private static (string Keymap, string Action, string Shortcut, bool Kept, string Why)[] MacEmacs =>
     [
