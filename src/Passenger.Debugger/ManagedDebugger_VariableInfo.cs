@@ -683,6 +683,11 @@ public partial class ManagedDebugger
         };
     }
 
+    /// <summary>Whether a property is a record's EqualityContract as the compiler writes it, which says only the record's own
+    /// type, as its row's type does: a value's members and its printing leave it out.</summary>
+    private static bool IsEqualityContract(IMetaDataImport metadata, string name, mdMethodDef getter) =>
+        name is "EqualityContract" && !getter.IsNil && IsCompilerGenerated(metadata, getter);
+
     /// <summary>The properties <paramref name="declaringType"/> declares, each read by its getter called with the type
     /// arguments the value's type gives that type (a closed generic base's own), never the value's type's.</summary>
     private async Task AddProperties(mdProperty[] mdProperties, IMetaDataImport metadataImport, ICorDebugType declaringType, ThreadId threadId, FrameStackDepth stackDepth, ICorDebugValue corDebugValue, List<VariableInfo> result,
@@ -693,7 +698,7 @@ public partial class ManagedDebugger
         {
             (string szProperty, mdTypeDef pClass, CorPropertyAttr pdwPropFlags, nint ppvSig, int pbSig, CorElementType pdwCPlusTypeFlag, nint ppDefaultValue, int pcchDefaultValue, mdMethodDef pmdSetter, mdMethodDef pmdGetter, mdMethodDef rmdOtherMethod, int pcOtherMethod) propertyProps = metadataImport.GetPropertyProps(mdProperty);
             string? propertyName = propertyProps.szProperty;
-            if (propertyName is null || TakesParameters(propertyProps.ppvSig, propertyProps.pbSig))
+            if (propertyName is null || TakesParameters(propertyProps.ppvSig, propertyProps.pbSig) || IsEqualityContract(metadataImport, propertyName, propertyProps.pmdGetter))
             {
                 continue;
             }

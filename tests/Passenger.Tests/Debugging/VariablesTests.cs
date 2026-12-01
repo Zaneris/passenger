@@ -252,15 +252,13 @@ file static class TestExtensions
 
     private static async Task AssertRecord_Variables(this DebugSession debugProtocolHost, int variablesReference)
     {
+        // A record's EqualityContract, the compiler's, says only its type, as the row's own type does.
         List<DapVariable> expectedVariables =
         [
-            new() { Name = "EqualityContract", EvaluateName = "this._recordField.EqualityContract", Value = "DebuggableConsoleApp.MyRecord1", Type = "System.RuntimeType", VariablesReference = 36 },
             new() { Name = "X", EvaluateName = "this._recordField.X", Value = "1", Type = "int" },
             new() { Name = "Y", EvaluateName = "this._recordField.Y", Value = "2", Type = "int" },
         ];
         List<DapVariable>? recordVariables = await debugProtocolHost.VariablesAsync(variablesReference);
         recordVariables.ShouldBeEquivalentToDebuggerVariables(expectedVariables);
-
-        List<DapVariable>? recordEqualityContractVariables = await debugProtocolHost.VariablesAsync(recordVariables.Single(s => s.Name == "EqualityContract").VariablesReference);
     }
 }

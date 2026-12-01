@@ -200,7 +200,7 @@ public partial class ManagedDebugger
             foreach (mdProperty property in metadata.EnumProperties(declaring.Token))
             {
                 (string name, _, _, nint signature, int length, _, _, _, _, mdMethodDef getter, _, _) = metadata.GetPropertyProps(property);
-                if (getter.IsNil || !property.IsPublic(metadata) || property.IsStatic(metadata) || name is "EqualityContract" || TakesParameters(signature, length))
+                if (getter.IsNil || !property.IsPublic(metadata) || property.IsStatic(metadata) || IsEqualityContract(metadata, name, getter) || TakesParameters(signature, length))
                 {
                     continue;
                 }
