@@ -29,6 +29,8 @@ internal static class DesignTimeBuilds
         ["ShouldUnsetParentConfigurationAndPlatform"] = "false",
         // Else Compile's dependencies make (and on macOS sign) obj/…/apphost, which a build beside this one makes too.
         ["UseAppHost"] = "false",
+        // Unity.Sdk's IL post-processing (Unity's MSBuild mode) runs after Compile on the assembly no design-time build makes.
+        ["SkipILPostProcessing"] = "true",
     };
 
     /// <summary>ProjectFileInfo as the server's loader reads it: camelCase, nulls left out.</summary>
@@ -224,7 +226,7 @@ internal static class DesignTimeBuilds
             {
                 (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged) = await BuildAsync(path, project, diagnostics, cancel).ConfigureAwait(false);
                 said.AddRange(logged.Where(d => !said.Contains(d)));
-                RoslynProjectFileInfo info = AsUnityCompiles(Read(language, path, instance, globs), instance, looked);
+                RoslynProjectFileInfo info = AsUnityCompiles(AsPostProcessed(Read(language, path, instance, globs), instance), instance, looked);
                 if (info.CommandLineArgs.Length == 0 && !logged.Any(d => d.Error))
                 {
                     return new BuiltProject(path, RawJson.EmptyArray, [file], $"{Path.GetFileName(path)}{(info.TargetFramework is { } framework ? $" ({framework})" : string.Empty)}: its design-time build gave no compiler command line");
@@ -316,6 +318,31 @@ internal static class DesignTimeBuilds
             // Unity writing it again: its stamp has the build read again once it has.
             return info;
         }
+    }
+
+    /// <summary>A project of Unity's MSBuild mode (Unity.Sdk) built without its IL post-processing (<see cref="Defaults"/>)
+    /// has its outputs in its unprocessed copy's folders (named -NoILPP after its configuration), where the projects that
+    /// reference it, built as Unity.Sdk builds a reference, read them in the configuration's own: its outputs as theirs, so
+    /// the server takes each such reference as the project.</summary>
+    private static RoslynProjectFileInfo AsPostProcessed(RoslynProjectFileInfo info, ProjectInstance instance)
+    {
+        // Its folder is named for the configuration as Unity.Sdk's props read it, before the SDK gives an empty one Debug.
+        if (instance.GetPropertyValue("_UnprocessedCopyIntermediateOutputPath") is not { Length: > 0 } copy
+            || Path.GetFileName(copy.TrimEnd('/', '\\').Replace('\\', '/')) is not { Length: > 0 } unprocessed
+            || instance.GetPropertyValue("Configuration") is not { Length: > 0 } configuration)
+        {
+            return info;
+        }
+        // Unity.Sdk writes its folders with backslashes, which MSBuild turns to the system's off Windows: either may stand.
+        string? Own(string? output) => output?.Replace($"/{unprocessed}/", $"/{configuration}/", StringComparison.Ordinal)
+            .Replace($"\\{unprocessed}\\", $"\\{configuration}\\", StringComparison.Ordinal);
+        return info with
+        {
+            OutputFilePath = Own(info.OutputFilePath),
+            OutputRefFilePath = Own(info.OutputRefFilePath),
+            IntermediateOutputFilePath = Own(info.IntermediateOutputFilePath),
+            GeneratedFilesOutputDirectory = Own(info.GeneratedFilesOutputDirectory),
+        };
     }
 
     /// <summary>A built project read into the ProjectFileInfo the server takes.</summary>
