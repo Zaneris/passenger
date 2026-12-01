@@ -925,6 +925,18 @@ fonts are unmodified; their SHA-256:
 | `NotoSansGurmukhi-SemiBold.ttf` | `f8a54df867ccdf5e329877be789e6fc94558e9adb7754e89900368af7b983870` |
 | `NotoSansGurmukhi-Bold.ttf` | `4f1bb4b1a05a0ebe1520678132a9448fce8f1741552c5292d7df7a7786d2c956` |
 
+## The website's fonts
+
+`site/fonts/` holds subsets, as WOFF2, of the Regular and Bold faces of Noto Sans Devanagari 2.007 and Noto Sans
+Gurmukhi 2.004 (the faces above), Copyright 2022 The Noto Project Authors, and of Noto Sans SC 2.004
+(`NotoSansSC-Regular.otf` and `NotoSansSC-Bold.otf` of `18_NotoSansSC.zip`,
+https://github.com/notofonts/noto-cjk/releases/tag/Sans2.004, SHA-256
+`4d107c09ada479d3e48b6e78c83835773cbd9214bf6e12cdb7b60f8e068292ec`), © 2014-2021 Adobe (http://www.adobe.com/), each
+under the SIL Open Font License 1.1, whose full text is beside them (`noto-sans-devanagari-OFL.txt`,
+`noto-sans-gurmukhi-OFL.txt`, and `noto-sans-sc-OFL.txt`, the archive's `LICENSE` under the copyright line the
+faces' name table gives). `just site-words fonts` cuts each to the characters the site's pages draw in its script,
+keeping its names, outlines and layout features and leaving out its hinting.
+
 ## Fluent UI System Icons
 
 `src/Passenger.App/Theme/Icons.axaml` holds path data from Microsoft's Fluent UI System Icons
