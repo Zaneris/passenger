@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using Microsoft.CSharp;
+using Passenger.Workspace;
 
 namespace Passenger.WinFormsDesigner;
 
@@ -142,8 +143,8 @@ internal sealed class CodeText(bool qualified, Types types)
     private static string Literal(object? value) => value switch
     {
         null => "null",
-        string text => Quoted(text, '"'),
-        char single => Quoted(single.ToString(), '\''),
+        string text => CSharpLiterals.Quoted(text, '"'),
+        char single => CSharpLiterals.Quoted(single.ToString(), '\''),
         bool truth => truth ? "true" : "false",
         float number => number.ToString("R", CultureInfo.InvariantCulture) + "F",
         double number => number.ToString("R", CultureInfo.InvariantCulture) + "D",
@@ -154,27 +155,6 @@ internal sealed class CodeText(bool qualified, Types types)
         IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? "null",
     };
-
-    private static string Quoted(string text, char quote)
-    {
-        StringBuilder written = new();
-        written.Append(quote);
-        foreach (char c in text)
-        {
-            written.Append(c switch
-            {
-                '\\' => "\\\\",
-                '\r' => "\\r",
-                '\n' => "\\n",
-                '\t' => "\\t",
-                '\0' => "\\0",
-                _ when c == quote => $"\\{quote}",
-                _ when char.IsControl(c) || c is '\u2028' or '\u2029' or '\u0085' => $"\\u{(int)c:X4}",
-                _ => c.ToString(),
-            });
-        }
-        return written.Append(quote).ToString();
-    }
 
     private string Type(CodeTypeReference type)
     {

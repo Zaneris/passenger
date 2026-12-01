@@ -35,5 +35,7 @@
     <Compile Include="../Passenger.Core/FormDesign.cs" Link="FormDesign.cs" />
     <!-- A window drawn as Windows Forms draws it, as the inspector draws a running app's. -->
     <Compile Include="../Passenger.Inspector.WinForms/ControlDrawing.cs" Link="ControlDrawing.cs" />
+    <!-- A string or character in the code written as Passenger writes a C# literal. -->
+    <Compile Include="../Passenger.Workspace/CSharpLiterals.cs" Link="CSharpLiterals.cs" />
   </ItemGroup>
 </Project>

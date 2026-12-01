@@ -27,9 +27,10 @@ public static class CSharpLiterals
     public static bool Says(string literal, string value) =>
         literal.Length >= 2 && literal[^1] == '"' && literal[0] is '"' or '@' && ValueOffset(literal, literal.Length - 1) == value.Length;
 
-    /// <summary>A value as a plain literal writes it among its characters: a backslash, a quote, a tab and each character
-    /// that ends a line escaped, the rest as they are.</summary>
-    public static string Escaped(string value)
+    /// <summary>A value as a plain literal between <paramref name="quote"/>s writes it among its characters: a backslash, the
+    /// quote, a tab, a null and each character that ends a line escaped, any other control character by its code, the rest as
+    /// they are.</summary>
+    public static string Escaped(string value, char quote = '"')
     {
         if (value.AsSpan().IndexOfAny(Escapes) < 0)
         {
@@ -41,13 +42,12 @@ public static class CSharpLiterals
             string? escape = c switch
             {
                 '\\' => "\\\\",
-                '"' => "\\\"",
                 '\n' => "\\n",
                 '\r' => "\\r",
                 '\t' => "\\t",
-                '\u0085' => "\\u0085",
-                '\u2028' => "\\u2028",
-                '\u2029' => "\\u2029",
+                '\0' => "\\0",
+                _ when c == quote => $"\\{quote}",
+                _ when char.IsControl(c) || c is '\u2028' or '\u2029' => $"\\u{(int)c:X4}",
                 _ => null,
             };
             if (escape is null)
@@ -62,14 +62,21 @@ public static class CSharpLiterals
         return written.ToString();
     }
 
-    /// <summary>A value as a plain literal writes it, quotes and all.</summary>
-    public static string Quoted(string value) => $"\"{Escaped(value)}\"";
+    /// <summary>A value as a plain string literal writes it, quotes and all.</summary>
+    public static string Quoted(string value) => Quoted(value, '"');
+
+    /// <summary>A value as a plain literal between <paramref name="quote"/>s writes it, quotes and all: a string's between
+    /// double quotes, a character's between single ones.</summary>
+    public static string Quoted(string value, char quote) => $"{quote}{Escaped(value, quote)}{quote}";
 
     /// <summary>A value as a literal of <paramref name="like"/>'s kind writes it, quotes and all.</summary>
     public static string Written(string value, string like) =>
         like.StartsWith('@') ? $"@\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : Quoted(value);
 
-    private static readonly SearchValues<char> Escapes = SearchValues.Create("\\\"\n\r\t\u0085\u2028\u2029");
+    /// <summary>The characters a literal may escape: a backslash, either quote, the control characters and those that end
+    /// a line.</summary>
+    private static readonly SearchValues<char> Escapes = SearchValues.Create(
+        "\\\"'\u2028\u2029" + string.Concat(Enumerable.Range(0, 0xA0).Select(c => (char)c).Where(char.IsControl)));
 
     /// <summary>How many characters of a literal an escape takes up, and how many of its value it says.</summary>
     private static (int Written, int Said) Escape(string literal, int at, int last)

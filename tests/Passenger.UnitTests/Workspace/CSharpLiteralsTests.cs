@@ -29,5 +29,7 @@ public class CSharpLiteralsTests
         {
             Assert.Equal(row.Item3, CSharpLiterals.Written(row.Item1, row.Item2));
             Assert.Equal(row.Item1.Length, CSharpLiterals.ValueOffset(row.Item3, row.Item3.Length - 1));
-        })));
+        })),
+        ("a character's literal escapes its own quote, a null and any other control character by its code", () =>
+            Assert.Equal("'\\'\\0\\u0007\"'", CSharpLiterals.Quoted("'\0\a\"", '\''))));
 }

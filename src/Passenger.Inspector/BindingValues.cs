@@ -12,6 +12,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.Inspector;
 
@@ -436,8 +437,8 @@ internal static class BindingReader
         string text = value switch
         {
             null => "null",
-            string s => Quoted(s, '"'),
-            char c => Quoted(c.ToString(), '\''),
+            string s => CSharpLiterals.Quoted(s, '"'),
+            char c => CSharpLiterals.Quoted(c.ToString(), '\''),
             bool b => b ? "true" : "false",
             Enum e => e.ToString(),
             IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
@@ -445,25 +446,6 @@ internal static class BindingReader
             _ => value.ToString() is { } said && said != value.GetType().ToString() ? said : $"{{{TypeName(value.GetType())}}}",
         };
         return Words.CutValue(text);
-    }
-
-    private static string Quoted(string text, char quote)
-    {
-        StringBuilder quoted = new();
-        quoted.Append(quote);
-        foreach (char c in text)
-        {
-            quoted.Append(c switch
-            {
-                '\n' => "\\n",
-                '\r' => "\\r",
-                '\t' => "\\t",
-                '\\' => "\\\\",
-                _ when c == quote => $"\\{quote}",
-                _ => c.ToString(),
-            });
-        }
-        return quoted.Append(quote).ToString();
     }
 
     /// <summary>A type as C# writes it: a keyword for the built-in ones, else its namespace, name and type arguments.</summary>
