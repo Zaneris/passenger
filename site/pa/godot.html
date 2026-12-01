@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pa">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Godot 4 ਲਈ Passenger: ਇੱਕ ਮੁਫ਼ਤ C# ਅਤੇ GDScript IDE</title>
+    <meta name="description" content="C# ਅਤੇ GDScript ਵਿੱਚ Godot 4 ਗੇਮਾਂ ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE: ਤੁਹਾਡੇ ਸੀਨਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਿਆ C#, Godot ਵਾਂਗ ਪੜ੍ਹਿਆ GDScript, ਅਤੇ ਤੁਹਾਡੇ ਕੋਡ ਵਿੱਚ ਚੱਲਦੀ ਗੇਮ।">
+    <link rel="canonical" href="https://passenger-ide.net/pa/godot">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/godot">
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/godot">
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/godot">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="pa_IN">
+    <meta property="og:url" content="https://passenger-ide.net/pa/godot">
+    <meta property="og:title" content="Godot 4 ਲਈ Passenger: ਇੱਕ ਮੁਫ਼ਤ C# ਅਤੇ GDScript IDE">
+    <meta property="og:description" content="C# ਅਤੇ GDScript ਵਿੱਚ Godot 4 ਗੇਮਾਂ ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE: ਤੁਹਾਡੇ ਸੀਨਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਿਆ C#, Godot ਵਾਂਗ ਪੜ੍ਹਿਆ GDScript, ਅਤੇ ਤੁਹਾਡੇ ਕੋਡ ਵਿੱਚ ਚੱਲਦੀ ਗੇਮ।">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Godot 4 ਲਈ Passenger: ਇੱਕ ਮੁਫ਼ਤ C# ਅਤੇ GDScript IDE">
+    <meta name="twitter:description" content="C# ਅਤੇ GDScript ਵਿੱਚ Godot 4 ਗੇਮਾਂ ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE: ਤੁਹਾਡੇ ਸੀਨਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਿਆ C#, Godot ਵਾਂਗ ਪੜ੍ਹਿਆ GDScript, ਅਤੇ ਤੁਹਾਡੇ ਕੋਡ ਵਿੱਚ ਚੱਲਦੀ ਗੇਮ।">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "howToBuild": "ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ", "linuxNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।", "notReleased": "ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ", "primaryNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "released": "Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।", "releaseNotes": "ਰਿਲੀਜ਼ ਨੋਟਸ", "notIn": "{tag} ਵਿੱਚ ਨਹੀਂ", "linuxNotIn": "{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।", "downloadFor": "ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ<\/small>", "linuxNext": "ਫਿਰ ਦੇਖੋ <a href=\"/pa/linux\">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ<\/a>। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>।", "otherSystems": "<a href=\"#download\">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ<\/a>", "armOrX64": "Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>", "copy": "ਕਾਪੀ ਕਰੋ", "copied": "ਕਾਪੀ ਹੋ ਗਿਆ", "selectAndCopy": "ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ", "copyCommand": "ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ", "copyPath": "{label} ਪਾਥ ਕਾਪੀ ਕਰੋ"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="ਪੇਜ">
+            <a class="wide" href="/pa/">ਹੋਮ</a>
+            <a class="wide" href="#run">ਚਲਾਓ ਅਤੇ ਡੀਬੱਗ</a>
+            <a class="wide" href="#scenes">ਸੀਨ</a>
+            <a class="wide" href="#gdscript">GDScript</a>
+            <a class="wide" href="#running">ਚੱਲਦੀ ਗੇਮ</a>
+            <a href="/pa/#download">ਡਾਊਨਲੋਡ</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
+            <ul>
+                <li><a href="/godot" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/godot" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/godot" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/godot" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/godot" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/godot" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/godot" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/hi/godot" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/godot" hreflang="pa" lang="pa" aria-current="true">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Godot</p>
+            <h1>C# ਅਤੇ GDScript ਵਿੱਚ Godot 4 ਗੇਮਾਂ ਲਈ ਇੱਕ ਮੁਫ਼ਤ IDE</h1>
+            <p class="lede">Passenger ਤੁਹਾਡੀ ਗੇਮ ਨੂੰ ਚਲਾਉਂਦਾ, ਡੀਬੱਗ, ਪ੍ਰੋਫਾਈਲ ਅਤੇ Hot Reload ਕਰਦਾ ਹੈ, ਉਸਦੇ C# ਨੂੰ ਉਸਦੇ ਸੀਨਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਦਾ ਹੈ, ਉਸਦਾ GDScript ਅਤੇ ਸ਼ੇਡਰ ਉਵੇਂ ਪੜ੍ਹਦਾ ਹੈ ਜਿਵੇਂ Godot ਪੜ੍ਹਦਾ ਹੈ, ਅਤੇ ਚੱਲਦੀ ਗੇਮ ਦਾ ਟ੍ਰੀ ਅਤੇ ਵੈਲਿਊ ਤੁਹਾਡੇ ਕੋਡ ਦੇ ਨਾਲ ਦਿਖਾਉਂਦਾ ਹੈ। ਇਹ Godot ਐਡੀਟਰ ਦੇ ਨਾਲ, ਜਾਂ ਉਸਦੇ ਸਕ੍ਰਿਪਟ ਐਡੀਟਰ ਵਜੋਂ ਕੰਮ ਕਰਦਾ ਹੈ। ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</p>
+            <div class="actions">
+                <a class="button primary" href="/pa/#download">Passenger ਡਾਊਨਲੋਡ ਕਰੋ</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.3.0">0.3.0 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/godot-values-light.webp" width="2400" height="1500">
+                <img src="/images/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="Passenger ਤੋਂ ਚੱਲਦੀ ਇੱਕ Godot 4 ਗੇਮ: ਉਸਦੀ C# ਸਕ੍ਰਿਪਟ ਦੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ ਅਤੇ ਫ਼ੀਲਡ, ਹਰ ਇੱਕ ਦੀ ਮੌਜੂਦਾ ਵੈਲਿਊ ਉਸਦੀ ਲਾਈਨ ਤੋਂ ਬਾਅਦ, ਖੇਡ ਚੱਲਣ ਨਾਲ ਟੈਂਕੀ ਦੇ ਲੀਟਰ ਅਤੇ ਦਿਨ ਬਦਲਦੇ ਹੋਏ">
+            </picture>
+        </figure>
+
+        <section id="run">
+            <h2>ਗੇਮ ਚਲਾਓ, ਡੀਬੱਗ ਅਤੇ Hot Reload ਕਰੋ</h2>
+            <p class="intro">ਚਲਾਓ ਅਤੇ ਡੀਬੱਗ ਗੇਮ ਨੂੰ ਉਸ Godot 'ਤੇ ਸ਼ੁਰੂ ਕਰਦੇ ਹਨ ਜਿਸਨੂੰ ਸੈਟਿੰਗਾਂ ਦੱਸਦੀਆਂ ਹਨ ਜਾਂ ਜੋ ਲੱਭ ਜਾਵੇ, ਸਿਰਫ਼ GDScript ਵਾਲੀ ਗੇਮ ਵੀ। Passenger ਉਸਦਾ ਰਿਮੋਟ ਡੀਬੱਗਰ ਹੈ, ਜਿਵੇਂ Godot ਐਡੀਟਰ ਹੈ: ਉਸਦਾ C# Passenger ਦੇ ਡੀਬੱਗਰ ਅਧੀਨ ਅਤੇ ਉਸਦਾ GDScript Passenger ਦੇ GDScript ਡੀਬੱਗਰ ਅਧੀਨ, ਦੋਵੇਂ ਇੱਕੋ ਸਮੇਂ।</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>ਦੋਵੇਂ ਭਾਸ਼ਾਵਾਂ, ਇੱਕ ਸਟਾਪ</h3>
+                    <p>C# ਜਾਂ GDScript ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ ਗੇਮ ਨੂੰ ਰੋਕਦਾ ਹੈ। Godot ਦੀਆਂ ਟਾਈਪਾਂ ਵੇਰੀਏਬਲ ਅਤੇ ਹੋਵਰ ਵਿੱਚ ਉਵੇਂ ਪੜ੍ਹੀਆਂ ਜਾਂਦੀਆਂ ਹਨ ਜਿਵੇਂ ਤੁਸੀਂ ਉਹਨਾਂ ਬਾਰੇ ਸੋਚਦੇ ਹੋ, Vector3, Transform2D ਅਤੇ Color ਸਮੇਤ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਚੱਲਦੇ-ਚੱਲਦੇ ਬਦਲੀ</h3>
+                    <p>Hot Reload ਤੁਹਾਡੀਆਂ C# ਸੋਧਾਂ ਚੱਲਦੀ ਗੇਮ ਵਿੱਚ ਪਾਉਂਦਾ ਹੈ, ਚਲਾਓ ਅਧੀਨ ਵੀ, ਅਤੇ ਸੰਭਾਲੀ GDScript ਉਸ ਵਿੱਚ ਮੁੜ ਲੋਡ ਹੁੰਦੀ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਪੈਨ ਵਿੱਚ ਗੇਮ</h3>
+                    <p>Windows, macOS ਅਤੇ X11 ਵਾਲੇ Linux 'ਤੇ ਗੇਮ Passenger ਦੀ ਗੇਮ ਵਿੰਡੋ ਵਿੱਚ ਆਪਣੇ ਕੋਡ ਦੇ ਨਾਲ ਬਣ ਸਕਦੀ ਹੈ। ਕਲਿੱਕ ਕਰਨ 'ਤੇ ਉਹ ਕੁੰਜੀਆਂ ਲੈ ਲੈਂਦੀ ਹੈ, ਅਤੇ Ctrl+F11 ਉਹਨਾਂ ਨੂੰ ਵਾਪਸ ਲਿਆਉਂਦਾ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਇੱਕ ਸੀਨ, ਜਾਂ ਕਈ ਕਾਪੀਆਂ</h3>
+                    <p>ਮੌਜੂਦਾ ਸੀਨ ਚਲਾਓ ਐਡੀਟਰ ਵਿੱਚ ਖੁੱਲ੍ਹਿਆ ਸੀਨ ਚਲਾਉਂਦਾ ਹੈ। ਇੱਕ ਹੋਰ ਕਾਪੀ ਚਲਾਓ ਮਲਟੀਪਲੇਅਰ ਗੇਮ ਲਈ 16 ਕਾਪੀਆਂ ਤੱਕ ਚਲਾਉਂਦਾ ਹੈ, ਹਰ ਇੱਕ ਆਪਣੀ ਰਨ ਟੈਬ ਵਿੱਚ ਜੋ ਉਸਨੂੰ ਇਕੱਲੇ ਮੁੜ ਸ਼ੁਰੂ ਜਾਂ ਬੰਦ ਕਰਦੀ ਹੈ, ਇੱਕ ਸਮੂਹ ਵਜੋਂ ਡੀਬੱਗ, ਜਿਸਨੂੰ ਇੱਕੋ ਰੋਕੋ ਖ਼ਤਮ ਕਰ ਦਿੰਦਾ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਨਵੀਂ ਗੇਮ ਤੋਂ ਐਕਸਪੋਰਟ ਤੱਕ</h3>
+                    <p>ਨਵਾਂ ਸੋਲਿਊਸ਼ਨ ਅਤੇ ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ ਚੱਲਣ ਲਈ ਤਿਆਰ Godot 4 ਗੇਮ ਬਣਾਉਂਦੇ ਹਨ, C# ਜਾਂ GDScript, C# ਗੇਮ ਉਸ .NET 'ਤੇ ਜਿਸ ਨਾਲ ਤੁਹਾਡਾ Godot ਬਿਲਡ ਕਰਦਾ ਅਤੇ ਚੱਲਦਾ ਹੈ। ਪਬਲਿਸ਼ ਉਸਨੂੰ ਤੁਹਾਡੀ <code>export_presets.cfg</code> ਦੇ ਪ੍ਰੀਸੈੱਟਾਂ ਰਾਹੀਂ ਐਕਸਪੋਰਟ ਕਰਦਾ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਪ੍ਰੋਜੈਕਟ ਇੱਕ ਨਜ਼ਰ ਵਿੱਚ</h3>
+                    <p><code>project.godot</code> ਉਸਦੇ ਮੁੱਖ ਸੀਨ, ਆਟੋਲੋਡਾਂ, ਇਨਪੁੱਟ ਮੈਪ, ਐਕਸਪੋਰਟ ਪ੍ਰੀਸੈੱਟਾਂ ਅਤੇ ਪਲੱਗਇਨਾਂ ਵਾਲੇ ਪੇਜ ਵਜੋਂ ਖੁੱਲ੍ਹਦਾ ਹੈ। ਪ੍ਰੋਜੈਕਟ ਦੀਆਂ ਲਾਂਚ ਪ੍ਰੋਫਾਈਲਾਂ ਕੌਨਫਿਗਰੇਸ਼ਨਾਂ ਵਜੋਂ ਚੱਲਦੀਆਂ ਹਨ, Chickensoft ਦੀਆਂ <code>%GODOT%</code> ਵਾਲੀਆਂ ਵੀ, ਅਤੇ F1 ਕਲਾਸ ਜਾਂ ਮੈਂਬਰ 'ਤੇ Godot ਦਾ ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹਦਾ ਹੈ।</p>
+                </div>
+            </div>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/godot-game-light.webp" width="2400" height="1543">
+                    <img src="/images/godot-game-dark.webp" width="2400" height="1543" loading="lazy" decoding="async"
+                         alt="Passenger ਦੀ ਗੇਮ ਵਿੰਡੋ ਵਿੱਚ ਆਪਣੀ C# ਸਕ੍ਰਿਪਟ ਦੇ ਨਾਲ ਚੱਲਦੀ ਇੱਕ Godot ਗੇਮ, ਜਿਸਦੇ ਮੈਂਬਰ ਆਪਣੀਆਂ ਲਾਈਨਾਂ 'ਤੇ ਚੱਲਦੀਆਂ ਵੈਲਿਊ ਦਿਖਾਉਂਦੇ ਹਨ, ਗੇਮ ਦੇ ਹੇਠਾਂ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਨਾਲ।">
+                </picture>
+                <figcaption>C# ਨਾਲ Squash the Creeps (3D), Godot ਦੇ ਡੈਮੋ ਪ੍ਰੋਜੈਕਟਾਂ ਤੋਂ, © Godot Engine contributors, MIT ਲਾਇਸੈਂਸ।</figcaption>
+            </figure>
+        </section>
+
+        <section id="scenes">
+            <h2>ਤੁਹਾਡੇ ਸੀਨ, ਤੁਹਾਡੇ ਕੋਡ ਨਾਲ ਪੜ੍ਹੇ</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>ਸੀਨ ਦਾ ਟ੍ਰੀ ਉਸਦੇ C# ਦੇ ਨਾਲ</h3>
+                    <p><code>.tscn</code> ਢਾਂਚਾ ਵਿੱਚ ਆਪਣੇ ਨੋਡਾਂ ਦੇ ਟ੍ਰੀ ਵਜੋਂ ਖੁੱਲ੍ਹਦਾ ਹੈ, ਹਰ ਇੱਕ ਆਪਣੀ ਟਾਈਪ ਅਤੇ ਸਕ੍ਰਿਪਟ ਨਾਲ, ਉਸਦੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ ਉੱਥੇ ਹੀ ਸੋਧੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਸੀਨ ਵਿੱਚ ਜਿੱਥੇ Godot ਉਸਦੀ ਦੱਸੀ ਚੀਜ਼ ਲੋਡ ਨਹੀਂ ਕਰੇਗਾ, ਉੱਥੇ ਸੁਧਾਰਾਂ ਸਮੇਤ ਨਿਸ਼ਾਨ ਲੱਗਦਾ ਹੈ, ਅਤੇ ਸਕ੍ਰਿਪਟ ਉਹ ਸੀਨ ਦਿਖਾਉਂਦੀ ਹੈ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਉਹ ਚੱਲਦੀ ਹੈ।</p>
+                    <h3>ਅਜਿਹਾ C# ਜੋ ਆਪਣੇ ਸੀਨ ਜਾਣਦਾ ਹੈ</h3>
+                    <p>ਕਿਸੇ ਸਕ੍ਰਿਪਟ ਦਾ C# ਉਸਨੂੰ ਚਲਾਉਣ ਵਾਲੇ ਹਰ ਸੀਨ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ। <code>GetNode&lt;T&gt;</code> ਦੇ ਪਾਥ ਅਤੇ ਟਾਈਪਾਂ, <code>res://</code> ਅਤੇ <code>uid://</code> ਪਾਥ ਅਤੇ <code>[Export]</code> ਵੈਲਿਊ ਪੂਰੀਆਂ ਹੁੰਦੀਆਂ ਅਤੇ ਜਾਂਚੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਅਤੇ Godot ਦੀ ਲਈ ਹਰ ਸਟ੍ਰਿੰਗ (ਇਨਪੁੱਟ ਐਕਸ਼ਨ, ਗਰੁੱਪ, ਐਨੀਮੇਸ਼ਨ, ਆਟੋਲੋਡ, ਸ਼ੇਡਰ ਪੈਰਾਮੀਟਰ, ਅਨੁਵਾਦ, ਲੇਅਰ ਅਤੇ ਥੀਮ ਆਈਟਮਾਂ) ਪੂਰੀ ਹੁੰਦੀ ਹੈ, ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ ਅਤੇ ਉਸਦਾ ਨਾਂ ਬਦਲਦਾ ਹੈ। ਸਿਗਨਲ ਅਤੇ ਉਹਨਾਂ ਦੇ ਹੈਂਡਲਰ ਇੱਕ ਦੂਜੇ ਤੱਕ ਲੈ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਨਾਂ ਬਦਲਣਾ ਸੀਨਾਂ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-scene-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-scene-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Godot ਗੇਮ ਦੀ C# ਸਕ੍ਰਿਪਟ ਉਸਦੇ ਸੀਨ ਦੇ ਨਾਲ, ਜਿਸਦਾ ਟ੍ਰੀ ਢਾਂਚਾ ਦਿਖਾਉਂਦਾ ਹੈ: ਗ੍ਰੀਨਹਾਊਸ ਦੇ ਬੈਂਚ, ਪੌਦੇ, ਸਪ੍ਰਿੰਕਲਰ ਅਤੇ ਟੈਂਕੀ, ਹਰ ਇੱਕ ਆਪਣੀ ਟਾਈਪ ਅਤੇ ਸਕ੍ਰਿਪਟ ਨਾਲ">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>C# ਅਤੇ GDScript, ਇਕੱਠੇ</h3>
+                    <p>ਕਾਲਾਂ, ਕਨੈਕਸ਼ਨ, ਵਰਤੋਂ ਅਤੇ ਨਾਂ ਬਦਲਣਾ ਦੋਵਾਂ ਭਾਸ਼ਾਵਾਂ ਦੇ ਪਾਰ ਜਾਂਦੇ ਹਨ, ਇਸ ਲਈ C# ਮੈਂਬਰ ਦੇ GDScript ਕਾਲਰ ਲੱਭੇ ਜਾਂਦੇ ਹਨ ਅਤੇ ਉਸਦੇ ਨਾਲ ਉਹਨਾਂ ਦਾ ਨਾਂ ਬਦਲਦਾ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਤੁਹਾਡੇ Godot ਐਡੀਟਰ ਦਾ ਕੰਮ ਸੁਰੱਖਿਅਤ</h3>
+                    <p>ਤੁਹਾਡਾ Godot ਐਡੀਟਰ ਜੋ ਬਿਨਾਂ ਸੰਭਾਲੇ ਰੱਖਦਾ ਹੈ ਉਹ ਸੁਰੱਖਿਅਤ ਹੈ: Passenger ਉਸ 'ਤੇ ਲਿਖਣ ਤੋਂ ਪਹਿਲਾਂ ਪੁੱਛਦਾ ਹੈ, ਅਤੇ GDScript ਦੇ ਲੈਂਗੂਏਜ ਸਰਵਰ ਪਿੱਛੇ ਚੱਲਦਾ ਹੈੱਡਲੈੱਸ Godot ਤੁਹਾਡਾ ਪ੍ਰੋਜੈਕਟ ਕਦੇ ਨਹੀਂ ਬਦਲਦਾ।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="gdscript">
+            <h2>GDScript ਅਤੇ ਸ਼ੇਡਰ, ਜਿਵੇਂ Godot ਉਹਨਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>ਆਪਣਾ GDScript</h3>
+                    <p>Godot ਦੇ ਪਾਰਸਰ ਅਤੇ ਐਨਾਲਾਈਜ਼ਰ ਦਾ Passenger ਦਾ ਪੋਰਟ Godot ਦੀਆਂ ਚਿਤਾਵਨੀਆਂ ਅਤੇ ਗਲਤੀਆਂ ਉਹਨਾਂ ਦੇ ਸੁਧਾਰਾਂ ਨਾਲ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਕੰਪਲੀਸ਼ਨ, ਹੋਵਰ, ਵਰਤੋਂ ਲੱਭੋ, ਨਾਂ ਬਦਲੋ ਅਤੇ ਆਉਟਲਾਈਨ ਦੇ ਜਵਾਬ ਦਿੰਦਾ ਹੈ, ਜ਼ਿਆਦਾਤਰ Godot ਸ਼ੁਰੂ ਕੀਤੇ ਬਿਨਾਂ। ਇਹ ਸਿਰਫ਼ ਉਹੀ ਚਿੰਨ੍ਹਿਤ ਕਰਦਾ ਹੈ ਜੋ Godot ਕਰੇਗਾ, Godot ਦੇ ਕ੍ਰਮ ਵਿੱਚ।</p>
+                    <p>ਨਾਂ ਬਦਲੋ, ਸਿਗਨੇਚਰ ਬਦਲੋ ਅਤੇ ਭੇਜੋ ਹਰ ਕਾਲਰ ਤੱਕ ਪਹੁੰਚਦੇ ਹਨ, ਸੀਨਾਂ ਦੇ ਕਨੈਕਸ਼ਨਾਂ ਅਤੇ C# ਸਟ੍ਰਿੰਗਾਂ ਰਾਹੀਂ। ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ Godot ਦੀ ਸਟਾਈਲ ਗਾਈਡ ਦੀ ਪਾਲਣਾ ਕਰਦਾ ਹੈ, ਅਤੇ ਸਕ੍ਰਿਪਟ ਦੇ ਹਿੱਸੇ ਤਰਤੀਬ ਵਿੱਚ ਲਗਾਓ ਸਕ੍ਰਿਪਟ ਨੂੰ ਉਸਦੇ ਕ੍ਰਮ ਵਿੱਚ ਰੱਖਦਾ ਹੈ।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/gdscript-light.webp" width="2400" height="1500">
+                        <img src="/images/gdscript-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger ਵਿੱਚ ਇੱਕ GDScript, ਉਸਦੀ ਕੋਡ ਮਦਦ ਖੁੱਲ੍ਹੀ ਅਤੇ Godot ਦੀ ਇੱਕ ਚਿਤਾਵਨੀ Godot ਦੇ ਆਪਣੇ ਸ਼ਬਦਾਂ ਵਿੱਚ ਚਿੰਨ੍ਹਿਤ, ਕੋਈ Godot ਐਡੀਟਰ ਚੱਲ ਨਹੀਂ ਰਿਹਾ">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>ਸ਼ੇਡਰ, ਜਿਵੇਂ Godot ਦਾ ਕੰਪਾਈਲਰ ਉਹਨਾਂ ਨੂੰ ਜਾਂਚਦਾ ਹੈ</h3>
+                    <p><code>.gdshader</code> ਹਰ ਗਲਤੀ ਅਤੇ ਚਿਤਾਵਨੀ ਇੱਕੋ ਵਾਰ ਦਿਖਾਉਂਦਾ ਹੈ, ਬਿਨਾਂ Godot ਚਲਾਏ, ਉਸਦੇ ਬਿਲਟ-ਇਨ ਪੂਰੇ ਹੁੰਦੇ ਹਨ ਅਤੇ ਹੋਵਰ 'ਤੇ ਸਮਝਾਏ ਜਾਂਦੇ ਹਨ। ਸੀਨ ਦਾ ਸ਼ੇਡਰ ਵੀ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ <code>.tres</code>, uid ਅਤੇ <code>res://</code> ਪਾਥ ਪੜ੍ਹੇ ਅਤੇ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-shader-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-shader-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger ਵਿੱਚ ਇੱਕ Godot .gdshader: ਉਸਦੇ ਨਿਸ਼ਾਨ Godot ਦੇ ਸ਼ਬਦਾਂ ਵਿੱਚ, ਅਤੇ ਇੱਕ ਬਿਲਟ-ਇਨ ਪੂਰਾ ਹੁੰਦਾ ਹੋਇਆ">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="running">
+            <h2>ਚੱਲਦੀ ਗੇਮ, ਤੁਹਾਡੇ ਕੋਡ ਵਿੱਚ</h2>
+            <p class="intro">ਗੇਮ ਚੱਲਦੇ ਸਮੇਂ Passenger ਉਸਨੂੰ Godot ਦੇ ਆਪਣੇ ਰਿਮੋਟ ਡੀਬੱਗ ਪ੍ਰੋਟੋਕੋਲ ਰਾਹੀਂ ਫੋਲੋ ਕਰਦਾ ਹੈ: ਉਸਦਾ ਟ੍ਰੀ, ਉਸਦੀਆਂ ਵੈਲਿਊ ਅਤੇ ਉਸਦੀਆਂ ਗਲਤੀਆਂ, ਉਹਨਾਂ ਨੂੰ ਬਣਾਉਣ ਵਾਲੇ ਕੋਡ ਦੇ ਨਾਲ।</p>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>ਲਾਈਵ ਟ੍ਰੀ</h3>
+                    <p>ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਗੇਮ ਦੇ ਨੋਡ ਉਵੇਂ ਦਿਖਾਉਂਦਾ ਹੈ ਜਿਵੇਂ ਉਹ ਹਨ, ਹਰ ਪ੍ਰਾਪਰਟੀ ਆਪਣੀ ਮੌਜੂਦਾ ਵੈਲਿਊ ਨਾਲ। ਕਿਸੇ ਨੂੰ ਰੰਗ ਦੇ ਨਮੂਨੇ, ਸਲਾਈਡਰ ਜਾਂ ਵੈਕਟਰ ਦੇ ਹਿੱਸਿਆਂ ਨਾਲ ਬਦਲੋ ਅਤੇ ਗੇਮ ਉਸਨੂੰ ਤੁਰੰਤ ਲੈ ਲੈਂਦੀ ਹੈ; ਰੱਖੋ ਉਸਨੂੰ ਸੀਨ ਵਿੱਚ ਵਾਪਸ ਲਿਖ ਦਿੰਦਾ ਹੈ। ਨੋਡ ਚੁਣਨ ਲਈ ਗੇਮ ਵਿੱਚ ਕਲਿੱਕ ਕਰੋ, ਅਤੇ ਗੇਮ ਨੂੰ ਰੋਕੋ ਜਾਂ ਇੱਕ ਫਰੇਮ ਅੱਗੇ ਵਧਾਓ।</p>
+                    <h3>ਵੈਲਿਊ ਅਤੇ ਗਲਤੀਆਂ ਉਹਨਾਂ ਦੀਆਂ ਲਾਈਨਾਂ 'ਤੇ</h3>
+                    <p>ਗੇਮ ਚੱਲਦੇ ਸਮੇਂ ਸਕ੍ਰਿਪਟ ਦੇ ਮੈਂਬਰਾਂ ਦੀਆਂ ਵੈਲਿਊ ਉਹਨਾਂ ਦੀਆਂ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ ਦਿਸਦੀਆਂ ਹਨ, ਬਿਨਾਂ ਬ੍ਰੇਕਪੁਆਇੰਟ ਦੇ। ਗੇਮ ਨੂੰ ਆਈ ਗਲਤੀ ਰਨ ਤੋਂ ਬਾਅਦ ਵੀ ਆਪਣੀ ਲਾਈਨ 'ਤੇ ਪਿੰਨ ਰਹਿੰਦੀ ਹੈ, ਅਤੇ ਫਰੇਮ ਸਮਾਂ ਅਤੇ ਤੁਹਾਡੇ ਆਪਣੇ ਮੌਨੀਟਰ ਲਾਈਵ ਚਾਰਟ ਵਿੱਚ ਦਿਸਦੇ ਹਨ।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-live-tree-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger ਵਿੱਚ ਚੱਲਦੀ Godot ਗੇਮ ਦਾ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ: ਉਸਦੇ ਸੀਨ ਦੇ ਨੋਡ ਜਿਵੇਂ ਉਹ ਹਨ, ਇੱਕ ਚੁਣਿਆ ਪੌਦਾ ਆਪਣੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ ਅਤੇ ਵੈਲਿਊ ਨਾਲ, ਪੌਦੇ ਦੀ GDScript ਦੇ ਨਾਲ ਜਿਸ ਵਿੱਚ ਹਰ ਮੈਂਬਰ ਦੀ ਵੈਲਿਊ ਉਸਦੀ ਲਾਈਨ ਤੋਂ ਬਾਅਦ ਹੈ">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>Godot ਦੇ ਐਡੀਟਰ ਨਾਲ</h3>
+                    <p>ਟੂਲ &rsaquo; Passenger ਨੂੰ Godot ਦਾ ਸਕ੍ਰਿਪਟ ਐਡੀਟਰ ਬਣਾਓ&hellip; ਨਾਲ Godot ਹਰ ਸਕ੍ਰਿਪਟ ਨੂੰ Passenger ਵਿੱਚ ਉਸਦੀ ਲਾਈਨ 'ਤੇ ਖੋਲ੍ਹਦਾ ਹੈ, ਅਤੇ Godot ਐਡੀਟਰ ਵਿੱਚ ਖੋਲ੍ਹੋ ਉਲਟੇ ਪਾਸੇ ਜਾਂਦਾ ਹੈ। Passenger ਦੇ ਐਡ-ਆਨ ਨਾਲ Godot ਦੇ ਪਲੇ ਦੀ ਸ਼ੁਰੂ ਕੀਤੀ ਗੇਮ Passenger ਵਿੱਚ ਡੀਬੱਗ ਹੁੰਦੀ ਹੈ, ਅਤੇ Passenger ਤੁਹਾਡੇ ਐਡੀਟਰ ਵਿੱਚ ਗੇਮ ਚਲਾ ਅਤੇ ਰੋਕ ਸਕਦਾ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਤੁਹਾਡੇ ਕੋਡਿੰਗ ਏਜੰਟ ਲਈ</h3>
+                    <p>ਏਜੰਟ Passenger ਦੇ MCP ਸਰਵਰ ਰਾਹੀਂ ਗੇਮ ਖੇਡਦਾ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ: ਉਸਦਾ ਟ੍ਰੀ, ਵੈਲਿਊ, ਕਲਿੱਕ ਅਤੇ ਕੁੰਜੀਆਂ, ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ 'ਤੇ ਕੋਈ ਵਿੰਡੋ ਖੋਲ੍ਹੇ ਬਿਨਾਂ ਉਸਦੇ ਫਰੇਮ ਦੀ ਤਸਵੀਰ, ਅਤੇ ਤੁਹਾਡੇ ਖੁੱਲ੍ਹੇ Godot ਐਡੀਟਰ ਦੇ ਬਦਲੇ ਸੀਨ, ਹਰ ਬਦਲਾਅ Godot ਦੇ ਅਣਕੀਤਾ ਕਰੋ ਦਾ ਇੱਕ ਕਦਮ।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tests">
+            <h2>ਤੁਹਾਡੀ ਗੇਮ ਦੇ ਟੈਸਟ, ਚਲਾਏ ਅਤੇ ਡੀਬੱਗ ਕੀਤੇ</h2>
+            <div class="feature">
+                <div class="text">
+                    <p>GdUnit4, GUT ਅਤੇ GoDotTest ਟੈਸਟ ਯੂਨਿਟ ਟੈਸਟ ਵਿੰਡੋ ਵਿੱਚ ਲੱਭੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਉੱਥੇ ਕਿਸੇ ਵੀ ਹੋਰ ਟੈਸਟ ਵਾਂਗ ਚਲਾਏ ਅਤੇ ਡੀਬੱਗ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-tests-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-tests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger ਵਿੱਚ Godot ਗੇਮ ਦੇ ਟੈਸਟਾਂ 'ਤੇ ਯੂਨਿਟ ਟੈਸਟ ਵਿੰਡੋ, ਇੱਕ ਟੈਸਟ ਆਪਣੀ ਲਾਈਨ ਨਾਲ ਫੇਲ੍ਹ, ਟੈਸਟ ਦੇ ਕੋਡ ਦੇ ਨਾਲ">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="profile">
+            <h2>ਇੱਕ ਪ੍ਰੋਫਾਈਲ, GDScript ਅਤੇ C#</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>ਗੇਮ ਨੂੰ ਪ੍ਰੋਫਾਈਲ ਕਰੋ ਅਤੇ ਉਸਦੇ ਕਾਲ ਟ੍ਰੀ ਵਿੱਚ ਦੋਵੇਂ ਭਾਸ਼ਾਵਾਂ ਹੁੰਦੀਆਂ ਹਨ: ਉਸਦੇ GDScript ਦੇ ਫੰਕਸ਼ਨ ਜਿਵੇਂ Godot ਦੇ ਆਪਣੇ ਪ੍ਰੋਫਾਈਲਰ ਨੇ ਮਾਪੇ, ਹਰ ਇੱਕ ਆਪਣੀ ਲਾਈਨ 'ਤੇ ਖੁੱਲ੍ਹਦਾ, ਉਸ C# ਦੇ ਨਾਲ ਜਿਸਦਾ ਸੈਂਪਲ ਲਿਆ ਗਿਆ, ਇੱਕੋ ਪੈਮਾਨੇ 'ਤੇ। ਫਰੇਮ ਪੇਜ ਹਰ ਫਰੇਮ ਦੇ ਸਮੇਂ ਦਾ ਚਾਰਟ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ ਸਭ ਤੋਂ ਹੌਲੀ ਨੂੰ ਉਸ 'ਤੇ ਖੋਲ੍ਹਦਾ ਹੈ ਜਿਸ 'ਤੇ ਉਸਨੇ ਸਮਾਂ ਲਾਇਆ, ਉਸਦਾ ਸਭ ਤੋਂ ਮਹਿੰਗਾ ਫੰਕਸ਼ਨ ਚੁਣਿਆ, GDScript ਦਾ ਹੋਵੇ ਜਾਂ C# ਦਾ। ਗੇਮ ਦੇ ਮੈਮਰੀ ਸਨੈਪਸ਼ਾਟ ਵੀ ਲਏ ਜਾਂਦੇ ਹਨ।</p>
+                    <a class="more" href="/pa/#profiling">ਪ੍ਰੋਫਾਈਲਰ</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-profile-light.webp" width="2400" height="1500">
+                        <img src="/images/godot-profile-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger ਵਿੱਚ ਪ੍ਰੋਫਾਈਲ ਕੀਤੀ Godot ਗੇਮ: ਇੱਕ ਕਾਲ ਟ੍ਰੀ ਜਿਸ ਵਿੱਚ C# ਗ੍ਰੀਨਹਾਊਸ ਦਾ Forecast ਮੈਥਡ ਅਤੇ ਉਸਦੀਆਂ ਕਾਲਾਂ GDScript ਪੌਦਿਆਂ ਦੇ _process ਅਤੇ grow ਫੰਕਸ਼ਨਾਂ ਤੋਂ ਉੱਪਰ ਹਨ, ਹਰ ਇੱਕ ਆਪਣੇ ਸਮੇਂ ਨਾਲ, GDScript ਆਪਣੀ ਲਾਈਨ 'ਤੇ ਖੁੱਲ੍ਹੀ">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>ਜਾਣਨਯੋਗ</h2>
+            <ul class="limits">
+                <li><strong>Godot 4।</strong> GDScript ਕਿਸੇ ਵੀ Godot 4 ਨਾਲ ਕੰਮ ਕਰਦਾ ਹੈ; C# ਨੂੰ Godot ਦਾ .NET ਬਿਲਡ ਚਾਹੀਦਾ ਹੈ। Passenger ਉਸਨੂੰ <code>GODOT</code>, PATH ਜਾਂ ਤੁਹਾਡੀਆਂ ਐਪਲੀਕੇਸ਼ਨਾਂ ਤੋਂ ਲੱਭਦਾ ਹੈ, ਜਾਂ ਜਿੱਥੇ ਸੈਟਿੰਗਾਂ &rsaquo; ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਫ੍ਰੇਮਵਰਕ &rsaquo; Godot ਉਸਨੂੰ ਦੱਸਦੀਆਂ ਹਨ, ਅਤੇ Godot 4.7 ਅਤੇ 4.8 ਦੇ ਰਿਲੀਜ਼ ਕੈਂਡੀਡੇਟ 'ਤੇ ਟੈਸਟ ਕੀਤਾ ਗਿਆ ਹੈ।</li>
+                <li><strong>ਗੇਮ ਵਿੰਡੋ</strong> ਨੂੰ Godot 4.4 ਜਾਂ ਨਵਾਂ ਚਾਹੀਦਾ ਹੈ (macOS 'ਤੇ 4.5 ਜਾਂ ਨਵਾਂ), ਅਤੇ Wayland ਅਧੀਨ XWayland; ਨਹੀਂ ਤਾਂ ਗੇਮ ਆਪਣੀ ਵੱਖਰੀ ਵਿੰਡੋ ਵਿੱਚ ਬਣਦੀ ਹੈ।</li>
+                <li><strong>Godot 4.8 'ਤੇ GdUnit4:</strong> ਉਸਦੇ ਉਹ ਟੈਸਟ ਜਿਨ੍ਹਾਂ ਨੂੰ ਇੰਜਣ ਚਾਹੀਦਾ ਹੈ ਅਜੇ ਨਹੀਂ ਚੱਲਦੇ, ਕਿਉਂਕਿ GdUnit4 ਦਾ ਰਨਰ ਉੱਥੇ ਬਿਲਡ ਨਹੀਂ ਹੁੰਦਾ; ਹਰ ਅਜਿਹੇ ਟੈਸਟ ਦੇ ਵੇਰਵੇ ਕਾਰਨ ਦੱਸਦੇ ਹਨ। ਉਹ Godot 4.7 'ਤੇ ਚੱਲਦੇ ਹਨ।</li>
+                <li><strong><code>.gdshaderinc</code></strong> ਆਪਣੇ-ਆਪ ਵਿੱਚ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ, ਜਿਵੇਂ Godot ਦਾ ਸ਼ੇਡਰ ਐਡੀਟਰ ਉਸਨੂੰ ਜਾਂਚਦਾ ਹੈ।</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT ਲਾਇਸੈਂਸ ਅਧੀਨ ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ ਹੈ। ਇਹ Godot Foundation ਨਾਲ ਸੰਬੰਧਿਤ ਨਹੀਂ ਹੈ।</p>
+        <p class="machine-made">ਇਸ ਪੇਜ ਦਾ ਅਨੁਵਾਦ ਮਸ਼ੀਨ ਨੇ ਕੀਤਾ ਹੈ। <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">ਇਸਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰੋ</a>।</p>
+        <nav aria-label="ਹੋਰ">
+            <a href="/pa/">ਹੋਮ</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/pa/debugging">ਡੀਬੱਗਿੰਗ</a>
+            <a href="/pa/databases">DB ਡੈੱਕ</a>
+            <a href="/pa/designers">ਡਿਜ਼ਾਈਨਰ</a>
+            <a href="/pa/languages">ਭਾਸ਼ਾਵਾਂ</a>
+            <a href="/pa/godot">Godot</a>
+            <a href="/pa/containers">ਕੰਟੇਨਰ ਅਤੇ Aspire</a>
+            <a href="/pa/agents">ਏਜੰਟ</a>
+            <a href="/pa/linux">Linux</a>
+            <a href="/pa/accessibility">ਪਹੁੰਚਯੋਗਤਾ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ਲਾਇਸੈਂਸ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">ਤੀਜੀ-ਧਿਰ ਨੋਟਿਸ</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

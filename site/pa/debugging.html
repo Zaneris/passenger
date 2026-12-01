@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pa">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: .NET ਲਈ ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, ਮੁਫ਼ਤ</title>
+    <meta name="description" content=".NET ਡੀਬੱਗ ਸੈਸ਼ਨ ਵਿੱਚ ਪਿੱਛੇ ਜਾਓ, ਦੇਖੋ ਕਿ ਰੁਕਣ 'ਤੇ ਕਿਹੜਾ ਕੋਡ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਬਿਨਾਂ ਰੋਕੇ ਸਨੈਪਸ਼ਾਟ ਲਓ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।">
+    <link rel="canonical" href="https://passenger-ide.net/pa/debugging">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging">
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging">
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="pa_IN">
+    <meta property="og:url" content="https://passenger-ide.net/pa/debugging">
+    <meta property="og:title" content="Passenger: .NET ਲਈ ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, ਮੁਫ਼ਤ">
+    <meta property="og:description" content=".NET ਡੀਬੱਗ ਸੈਸ਼ਨ ਵਿੱਚ ਪਿੱਛੇ ਜਾਓ, ਦੇਖੋ ਕਿ ਰੁਕਣ 'ਤੇ ਕਿਹੜਾ ਕੋਡ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਬਿਨਾਂ ਰੋਕੇ ਸਨੈਪਸ਼ਾਟ ਲਓ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: .NET ਲਈ ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, ਮੁਫ਼ਤ">
+    <meta name="twitter:description" content=".NET ਡੀਬੱਗ ਸੈਸ਼ਨ ਵਿੱਚ ਪਿੱਛੇ ਜਾਓ, ਦੇਖੋ ਕਿ ਰੁਕਣ 'ਤੇ ਕਿਹੜਾ ਕੋਡ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਬਿਨਾਂ ਰੋਕੇ ਸਨੈਪਸ਼ਾਟ ਲਓ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "howToBuild": "ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ", "linuxNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।", "notReleased": "ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ", "primaryNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "released": "Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।", "releaseNotes": "ਰਿਲੀਜ਼ ਨੋਟਸ", "notIn": "{tag} ਵਿੱਚ ਨਹੀਂ", "linuxNotIn": "{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।", "downloadFor": "ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ<\/small>", "linuxNext": "ਫਿਰ ਦੇਖੋ <a href=\"/pa/linux\">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ<\/a>। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>।", "otherSystems": "<a href=\"#download\">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ<\/a>", "armOrX64": "Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>", "copy": "ਕਾਪੀ ਕਰੋ", "copied": "ਕਾਪੀ ਹੋ ਗਿਆ", "selectAndCopy": "ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ", "copyCommand": "ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ", "copyPath": "{label} ਪਾਥ ਕਾਪੀ ਕਰੋ"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="ਪੇਜ">
+            <a class="wide" href="/pa/">ਹੋਮ</a>
+            <a class="wide" href="#step-back">ਸਟੈੱਪ ਬੈਕ</a>
+            <a class="wide" href="#ahead">ਅੱਗੇ ਦਾ ਕੋਡ</a>
+            <a class="wide" href="#snapshots">ਸਨੈਪਸ਼ਾਟ</a>
+            <a class="wide" href="#breakpoints">ਬ੍ਰੇਕਪੁਆਇੰਟ</a>
+            <a href="/pa/#download">ਡਾਊਨਲੋਡ</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
+            <ul>
+                <li><a href="/debugging" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/debugging" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/debugging" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/debugging" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/debugging" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/debugging" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/debugging" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/hi/debugging" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/debugging" hreflang="pa" lang="pa" aria-current="true">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">ਡੀਬੱਗਰ</p>
+            <h1>ਆਪਣੇ .NET ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਪਿੱਛੇ ਜਾਓ, ਅਤੇ ਦੇਖੋ ਕਿ ਉਹ ਅੱਗੇ ਕਿੱਥੇ ਜਾਂਦਾ ਹੈ</h1>
+            <p class="lede">Passenger ਦਾ ਆਪਣਾ ਡੀਬੱਗਰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ ਕਿ ਕਿਸੇ ਸਟਾਪ ਤੱਕ ਕੀ ਲੈ ਗਿਆ ਤਾਂ ਜੋ ਤੁਸੀਂ ਉਸ ਵਿੱਚ ਪਿੱਛੇ ਜਾ ਸਕੋ, ਉਸ ਕੋਡ ਨੂੰ ਧੁੰਦਲਾ ਕਰਦਾ ਹੈ ਜੋ ਸਟਾਪ 'ਤੇ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਚੱਲਦੇ ਪ੍ਰੋਗਰਾਮ ਦੀਆਂ ਵੈਲਿਊ ਉਸਨੂੰ ਰੋਕੇ ਬਿਨਾਂ ਕੈਪਚਰ ਕਰਦਾ ਹੈ। ਇਹ ਤੁਹਾਡੇ ਕੋਡ ਨੂੰ ਤੁਹਾਡੀ ਮਸ਼ੀਨ 'ਤੇ, ਕੰਟੇਨਰ ਵਿੱਚ, ਫ਼ੋਨ 'ਤੇ ਅਤੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ, ਹਰ ਵਾਰ ਇੱਕੋ ਤਰ੍ਹਾਂ ਡੀਬੱਗ ਕਰਦਾ ਹੈ। ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</p>
+            <div class="actions">
+                <a class="button primary" href="/pa/#download">Passenger ਡਾਊਨਲੋਡ ਕਰੋ</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
+                <img src="/images/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="ਰਿਕਾਰਡ ਕੀਤੇ ਡੀਬੱਗ ਸੈਸ਼ਨ ਵਿੱਚ ਪਿੱਛੇ ਜਾ ਕੇ ਪਿਛਲੀ ਕਾਲ ਦੇ ਰਿਟਰਨ ਤੱਕ ਪਹੁੰਚਿਆ Passenger: ਐਡੀਟਰ ਉਸ ਕਾਲ ਦੇ ਬੰਦ ਹੋਣ ਵਾਲੇ ਬ੍ਰੇਸ 'ਤੇ, ਉਸਦੇ ਆਰਗੂਮੈਂਟ ਕੋਡ ਦੇ ਨਾਲ, ਅਤੇ ਡੀਬੱਗ ਵਿੰਡੋ ਦੀ ਟਾਈਮਲਾਈਨ ਰਿਕਾਰਡ ਕੀਤੀਆਂ ਕਾਲਾਂ ਨੂੰ ਉਹਨਾਂ ਦੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਰਿਟਰਨ ਵੈਲਿਊ ਨਾਲ ਦਿਖਾ ਰਹੀ ਹੈ, ਜਿਸ ਵਿੱਚ 2 ਵਾਪਸ ਕਰਨ ਵਾਲੀ MinutesFor() ਚੁਣੀ ਹੋਈ ਹੈ">
+            </picture>
+        </figure>
+
+        <section id="step-back">
+            <h2>ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ</h2>
+            <p class="intro">ਬੱਗ ਦੀ ਵਜ੍ਹਾ ਅਕਸਰ ਉਸ ਲਾਈਨ ਤੋਂ ਕੁਝ ਕਾਲਾਂ ਪਹਿਲਾਂ ਹੁੰਦੀ ਹੈ ਜਿੱਥੇ ਤੁਸੀਂ ਰੁਕੇ। ਰਨ &rsaquo; ਕਾਲਾਂ ਰਿਕਾਰਡ ਕਰੋ ਚਾਲੂ ਕਰੋ, ਅਤੇ ਡੀਬੱਗਰ ਹਰ ਸਟਾਪ ਤੱਕ ਲੈ ਜਾਣ ਵਾਲੇ ਪਲ ਸੰਭਾਲ ਕੇ ਰੱਖਦਾ ਹੈ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਪ੍ਰੋਗਰਾਮ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨ ਦੀ ਥਾਂ ਉਹਨਾਂ ਤੱਕ ਵਾਪਸ ਜਾ ਸਕੋ।</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>ਜੋ ਚੱਲਿਆ, ਉਸ ਵਿੱਚ ਅੱਗੇ-ਪਿੱਛੇ</h3>
+                    <p>ਕਿਸੇ ਸਟਾਪ 'ਤੇ ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈੱਪ ਫਾਰਵਰਡ ਰਿਕਾਰਡ ਕੀਤੇ ਪਲਾਂ ਵਿੱਚੋਂ ਪਿਛਲੇ ਸਟਾਪਾਂ ਵਾਂਗ ਲੰਘਦੇ ਹਨ: ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਕਾਲ ਆਪਣੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਵਾਪਸ ਕੀਤੀ ਵੈਲਿਊ ਨਾਲ, ਹੇਠਲੇ ਫਰੇਮ ਅਤੇ ਕੋਡ ਦੇ ਨਾਲ ਵੈਲਿਊ ਜਿਵੇਂ ਉਹ ਸਨ। ਟਾਈਮਲਾਈਨ ਟੈਬ ਹਰ ਪਲ ਦੀ ਸੂਚੀ ਦਿੰਦੀ ਹੈ।</p>
+                    <h3>ਜੋ ਪਲ ਮਾਇਨੇ ਰੱਖਦੇ ਹਨ</h3>
+                    <p>async ਮੈਥਡਾਂ ਨੂੰ ਉਹਨਾਂ ਥ੍ਰੈੱਡਾਂ ਦੇ ਪਾਰ ਫੋਲੋ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਜਿਨ੍ਹਾਂ 'ਤੇ ਉਹ ਚੱਲਦੇ ਹਨ, ਇਸ ਲਈ <code>await</code> ਤੋਂ ਬਾਅਦ ਦੇ ਸਟਾਪ ਤੋਂ ਪਿੱਛੇ ਜਾਣਾ ਉਸ ਤੱਕ ਲੈ ਜਾਣ ਵਾਲੀ ਹਰ ਚੀਜ਼ ਵਿੱਚੋਂ ਲੰਘਦਾ ਹੈ। ਥ੍ਰੋ ਅਤੇ ਕੈਚ ਕੀਤੇ ਐਕਸੈਪਸ਼ਨ, ਅਤੇ ਉਹ ਬ੍ਰੇਕਪੁਆਇੰਟ ਜਿਨ੍ਹਾਂ ਤੋਂ ਪ੍ਰੋਗਰਾਮ ਬਿਨਾਂ ਰੁਕੇ ਲੰਘ ਗਿਆ, ਵੀ ਪਲ ਹਨ, ਜਿਵੇਂ async ਇਟਰੇਟਰ ਦੀਆਂ ਆਈਟਮਾਂ ਅਤੇ lambda ਨੇ LINQ ਨੂੰ ਜੋ ਵਾਪਸ ਕੀਤਾ।</p>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="card">
+                    <h3>ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਤੁਹਾਡਾ ਕੁਝ ਨਹੀਂ ਚੱਲਦਾ</h3>
+                    <p>ਵੈਲਿਊ ਉਵੇਂ ਹੀ ਪੜ੍ਹੀਆਂ ਜਾਂਦੀਆਂ ਹਨ ਜਿਵੇਂ ਡੀਬੱਗਰ ਕਿਸੇ ਸਟਾਪ ਦੀਆਂ ਵੈਲਿਊ ਪੜ੍ਹਦਾ ਹੈ, ਤੁਹਾਡੇ ਪ੍ਰੋਗਰਾਮ ਦਾ ਕੋਈ ਕੋਡ ਚਲਾਏ ਬਿਨਾਂ, ਇਸ ਲਈ ਰਿਕਾਰਡਿੰਗ ਕਦੇ ਨਹੀਂ ਬਦਲਦੀ ਕਿ ਪ੍ਰੋਗਰਾਮ ਕੀ ਕਰਦਾ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਨਾ ਕਹੋ, ਬੰਦ</h3>
+                    <p>ਰਿਕਾਰਡਿੰਗ ਹਰ ਰਿਕਾਰਡ ਕੀਤੀ ਕਾਲ 'ਤੇ ਕੁਝ ਮਿਲੀਸਕਿੰਟ ਲੈਂਦੀ ਹੈ, ਇਸ ਲਈ ਇਹ ਤਦ ਤੱਕ ਬੰਦ ਰਹਿੰਦੀ ਹੈ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸਨੂੰ ਰਨ ਮੀਨੂ ਜਾਂ ਡੀਬੱਗ ਵਿੰਡੋ ਦੀ ਟੂਲਬਾਰ ਤੋਂ ਚਾਲੂ ਨਾ ਕਰੋ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਹੱਦ ਦੇ ਅੰਦਰ</h3>
+                    <p>ਇੱਕ ਰਿਕਾਰਡਿੰਗ ਸਭ ਤੋਂ ਨਵੇਂ 10,000 ਪਲ ਅਤੇ 32&nbsp;MB ਵੈਲਿਊ ਰੱਖਦੀ ਹੈ, ਤਾਂ ਜੋ ਲੰਮਾ ਸੈਸ਼ਨ ਵੀ ਮਸ਼ੀਨ ਨੂੰ ਕਦੇ ਨਾ ਭਰੇ।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="ahead">
+            <h2>ਅੱਗੇ ਦਾ ਕੋਡ, ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>ਹਰ ਸਟਾਪ 'ਤੇ ਐਡੀਟਰ ਰੁਕੇ ਮੈਥਡ ਦੇ ਅੱਗੇ ਦੇ ਉਸ ਕੋਡ ਨੂੰ ਧੁੰਦਲਾ ਕਰਦਾ ਹੈ ਜੋ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ: <code>if</code> ਦੀ ਦੂਜੀ ਬ੍ਰਾਂਚ, <code>switch</code> ਦੇ ਦੂਜੇ ਕੇਸ, ਉਹ ਲੂਪ ਜੋ ਨਹੀਂ ਘੁੰਮੇਗਾ, ਅਤੇ ਜਲਦੀ <code>return</code> ਜੋ ਛੱਡ ਦਿੰਦਾ ਹੈ। ਅੱਗੇ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹ ਵੈਲਿਊ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਜੋ ਉਹਨਾਂ ਦੇ ਲੋਕਲ ਵੇਰੀਏਬਲ ਲੈਣਗੇ, ਜਿਵੇਂ ਪਿੱਛੇ ਦੀਆਂ ਲਾਈਨਾਂ ਉਹ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਜੋ ਉਹਨਾਂ ਨੇ ਲਈਆਂ।</p>
+                    <p>ਡੀਬੱਗਰ ਇਹ ਮੈਥਡ ਦੇ ਕੰਪਾਈਲ ਕੀਤੇ ਕੋਡ ਅਤੇ ਫਰੇਮ ਦੀਆਂ ਵੈਲਿਊ ਤੋਂ ਕੱਢਦਾ ਹੈ, ਤੁਹਾਡਾ ਕੋਈ ਕੋਡ ਚਲਾਏ ਬਿਨਾਂ। ਜਿੱਥੇ ਕੋਈ ਸ਼ਰਤ ਅਜਿਹਾ ਮੈਥਡ ਕਾਲ ਕਰਦੀ ਹੈ ਜਿਸਨੂੰ ਉਹ ਪੜ੍ਹ ਨਹੀਂ ਸਕਦਾ, ਉਹ ਉੱਥੇ ਹੀ ਰੁਕ ਜਾਂਦਾ ਹੈ ਅਤੇ ਅੰਦਾਜ਼ਾ ਲਾਉਣ ਦੀ ਥਾਂ ਬਾਕੀ ਨੂੰ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਛੱਡ ਦਿੰਦਾ ਹੈ। ਇਹ ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਚਾਲੂ ਹੈ, ਅਤੇ ਸੈਟਿੰਗਾਂ ਇਸਨੂੰ ਬੰਦ ਕਰਦੀਆਂ ਹਨ।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/debug-ahead-light.webp" width="2400" height="1500">
+                        <img src="/images/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger ਇੱਕ C# ਮੈਥਡ ਦੀ ਸ਼ੁਰੂਆਤ ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਲਦੀ ਰਿਟਰਨ ਅਤੇ 30 ਮਿੰਟ ਦੀ ਹੱਦ, ਜੋ ਰੁਕਣ ਦੀਆਂ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲਣਗੀਆਂ, ਧੁੰਦਲੀਆਂ ਹਨ, ਅਤੇ ਲੋਕਲ ਵੇਰੀਏਬਲ ਜੋ ਵੈਲਿਊ ਲੈਣਗੇ ਉਹ ਅਗਲੀਆਂ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ ਦਿਸਦੀਆਂ ਹਨ, minutes ਪਹਿਲਾਂ 1 ਅਤੇ ਫਿਰ 2">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="snapshots">
+            <h2>ਸਨੈਪਸ਼ਾਟ ਪੁਆਇੰਟ: ਅਜਿਹਾ ਸਟਾਪ ਜੋ ਰੋਕਦਾ ਨਹੀਂ</h2>
+            <p class="intro">ਅਜਿਹੇ ਪ੍ਰੋਗਰਾਮ ਲਈ ਜਿਸਨੂੰ ਰੁਕਣਾ ਨਹੀਂ ਚਾਹੀਦਾ, ਜਿਵੇਂ ਬੇਨਤੀਆਂ ਦੇ ਜਵਾਬ ਦਿੰਦੀ ਵੈੱਬ ਐਪ: ਸਨੈਪਸ਼ਾਟ ਪੁਆਇੰਟ 'ਤੇ ਡੀਬੱਗਰ ਸਟੈਕ ਅਤੇ ਤੁਹਾਡੇ ਕੋਡ ਦੇ ਉੱਪਰਲੇ ਫਰੇਮਾਂ ਦੀਆਂ ਵੈਲਿਊ ਕੈਪਚਰ ਕਰਦਾ ਹੈ, ਫਿਰ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਅੱਗੇ ਵਧਣ ਦਿੰਦਾ ਹੈ।</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>ਬਾਅਦ ਵਿੱਚ ਪੜ੍ਹੋ, ਸਟਾਪ ਵਾਂਗ</h3>
+                    <p>ਸਨੈਪਸ਼ਾਟ ਟੈਬ ਹਰ ਕੈਪਚਰ ਦੀ ਸੂਚੀ ਦਿੰਦੀ ਹੈ, ਸਭ ਤੋਂ ਨਵਾਂ ਪਹਿਲਾਂ, ਸੈਸ਼ਨ ਦੌਰਾਨ ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਵੀ ਰੱਖਿਆ। ਇੱਕ ਖੋਲ੍ਹੋ ਅਤੇ ਉਹ ਫਰੇਮ ਅਤੇ ਵੇਰੀਏਬਲ ਵਿੱਚ ਪਿਛਲੇ ਸਟਾਪ ਵਾਂਗ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, ਸੂਚੀਆਂ, ਡਿਕਸ਼ਨਰੀਆਂ ਅਤੇ ਰਿਕਾਰਡਾਂ ਸਮੇਤ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਸਿਰਫ਼ ਕਾਪੀ ਹੁੰਦੇ ਸਮੇਂ ਰੁਕਿਆ</h3>
+                    <p>ਪ੍ਰੋਗਰਾਮ ਸਿਰਫ਼ ਤਦ ਤੱਕ ਰੁਕਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਵੈਲਿਊ ਕਾਪੀ ਹੁੰਦੀਆਂ ਹਨ, ਅਤੇ ਹਰ ਕੈਪਚਰ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿੰਨੀ ਦੇਰ: ਇੱਕ ਵੈੱਬ ਐਪ ਦੇ ਪਹਿਲੇ ਕੈਪਚਰ ਨੇ ਉਸਨੂੰ 168&nbsp;ms ਰੋਕਿਆ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਹੜ੍ਹ ਤੋਂ ਬਚਾਅ</h3>
+                    <p>ਸ਼ਰਤ ਅਤੇ ਹਿੱਟ ਗਿਣਤੀ ਬ੍ਰੇਕਪੁਆਇੰਟ ਵਾਂਗ ਕੰਮ ਕਰਦੇ ਹਨ, ਅਤੇ ਇੱਕ ਹੱਦ, ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਹਰ ਸੈਸ਼ਨ ਵਿੱਚ 100, ਰੁੱਝੀ ਲਾਈਨ ਨੂੰ ਕਾਬੂ ਵਿੱਚ ਰੱਖਦੀ ਹੈ। ਇਹ ਲੋਕਲ ਪ੍ਰੋਗਰਾਮ, ਕੰਟੇਨਰ ਜਾਂ ਉਸ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਕੰਮ ਕਰਦਾ ਹੈ ਜਿਸ ਨਾਲ ਤੁਸੀਂ ਅਟੈਚ ਹੋਏ।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="breakpoints">
+            <h2>ਸਾਹਮਣੇ ਵਾਲੇ ਬੱਗ ਲਈ ਬ੍ਰੇਕਪੁਆਇੰਟ</h2>
+            <div class="grid two">
+                <div class="card">
+                    <h3>ਹਰ ਕਿਸਮ ਦੇ, ਹਰ ਡੀਬੱਗਰ ਵਿੱਚ</h3>
+                    <p>ਸ਼ਰਤਾਂ, ਹਿੱਟ ਗਿਣਤੀ ਅਤੇ ਲੌਗ ਸੁਨੇਹੇ, ਅਜਿਹੇ ਬ੍ਰੇਕਪੁਆਇੰਟ ਜੋ ਪਹਿਲਾਂ ਕਿਸੇ ਹੋਰ ਦੇ ਹਿੱਟ ਹੋਣ ਦੀ ਉਡੀਕ ਕਰਦੇ ਹਨ, ਹਿੱਟ ਹੁੰਦੇ ਹੀ ਚਲੇ ਜਾਣ ਵਾਲੇ ਆਰਜ਼ੀ ਬ੍ਰੇਕਪੁਆਇੰਟ, ਅਤੇ ਕਿਸੇ ਵੀ ਓਵਰਲੋਡ ਜਾਂ ਕੰਸਟ੍ਰਕਟਰ 'ਤੇ ਮੈਥਡ ਬ੍ਰੇਕਪੁਆਇੰਟ, ਉਸਦੇ ਡਿਕਲੇਰੇਸ਼ਨ 'ਤੇ ਜਾਂ ਨਾਮ ਨਾਲ ਲਗਾਏ। ਉਹਨਾਂ ਨੂੰ ਫ਼ਾਈਲ ਵਿੱਚ ਐਕਸਪੋਰਟ ਕਰੋ ਅਤੇ ਦੂਜੀ ਮਸ਼ੀਨ 'ਤੇ ਇੰਪੋਰਟ ਕਰੋ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਤੁਹਾਡੇ XAML ਵਿੱਚ</h3>
+                    <p>.NET MAUI ਜਾਂ WPF ਪੇਜ ਦੇ XAML ਦੀ ਕਿਸੇ ਲਾਈਨ ਜਾਂ ਐਟਰੀਬਿਊਟ 'ਤੇ ਲੱਗਾ ਬ੍ਰੇਕਪੁਆਇੰਟ ਉੱਥੇ ਰੁਕਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਐਲੀਮੈਂਟ ਬਣਦਾ ਹੈ ਜਾਂ ਉਹ ਪ੍ਰਾਪਰਟੀ ਸੈੱਟ ਹੁੰਦੀ ਹੈ, ਨਵਾਂ ਐਲੀਮੈਂਟ ਵੇਰੀਏਬਲ ਵਿੱਚ। Avalonia ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ ਕਿਸੇ ਐਲੀਮੈਂਟ 'ਤੇ ਵੀ ਲੱਗਦਾ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਅਜਿਹੇ ਸਟੈੱਪ ਜੋ ਉਹੀ ਕਰਨ ਜੋ ਤੁਸੀਂ ਚਾਹੁੰਦੇ ਹੋ</h3>
+                    <p>ਸਮਾਰਟ ਸਟੈੱਪ ਇਨਟੂ, ਕਰਸਰ ਤੱਕ ਚਲਾਓ ਅਤੇ ਅਗਲੀ ਸਟੇਟਮੈਂਟ ਸੈੱਟ ਕਰੋ, ਅਤੇ ਬ੍ਰੇਕਪੁਆਇੰਟਾਂ ਅਤੇ Just My Code ਨੂੰ ਪਾਰ ਕਰਨ ਲਈ ਫੋਰਸ ਸਟੈੱਪ ਇਨਟੂ, ਫੋਰਸ ਸਟੈੱਪ ਓਵਰ ਅਤੇ ਫੋਰਸ ਰਨ ਟੂ ਕਰਸਰ। ਜਦੋਂ ਤੱਕ ਸਟੈੱਪ ਦੀ ਲਾਈਨ ਸਕ੍ਰੀਨ 'ਤੇ ਹੈ, ਵਿਊ ਸਥਿਰ ਰਹਿੰਦਾ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਲਾਇਬ੍ਰੇਰੀ ਕੋਡ ਦੇ ਅੰਦਰ</h3>
+                    <p>Just My Code ਬੰਦ ਕਰੋ ਅਤੇ ਸਟੈੱਪ ਲਾਇਬ੍ਰੇਰੀਆਂ ਵਿੱਚ ਜਾਂਦੇ ਹਨ, ਜੋ ਉਹਨਾਂ ਦੇ ਐਂਬੈੱਡ ਕੀਤੇ ਸੋਰਸ, Source Link ਜਾਂ ਡੀਕੰਪਾਈਲ ਤੋਂ ਦਿਸਦੀਆਂ ਹਨ, ਅਤੇ ਬ੍ਰੇਕਪੁਆਇੰਟ ਉੱਥੇ ਬੰਨ੍ਹੇ ਜਾਂਦੇ ਹਨ। ਸਿੰਬਲ ਉਹਨਾਂ ਸਿੰਬਲ ਸਰਵਰਾਂ ਤੋਂ ਡਾਊਨਲੋਡ ਹੁੰਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਦੀ ਤੁਸੀਂ ਇਜਾਜ਼ਤ ਦਿਓ, ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਬੰਦ।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="values">
+            <h2>ਅਜਿਹੀਆਂ ਵੈਲਿਊ ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਫੋਲੋ ਕਰ ਸਕੋ</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>ਜਿੱਥੇ ਤੁਸੀਂ ਪੜ੍ਹਦੇ ਹੋ</h3>
+                    <p>ਹਰ ਲਾਈਨ ਨੇ ਜੋ ਵੈਲਿਊ ਵਰਤੀਆਂ ਉਹ ਉਸਦੇ ਬਾਅਦ, ਮੈਥਡਾਂ ਦੀਆਂ ਵਾਪਸ ਕੀਤੀਆਂ ਵੈਲਿਊ, ਅਤੇ ਹਰ ਸਟਾਪ 'ਤੇ ਪਿਛਲੇ ਸਟਾਪ ਤੋਂ ਲੰਘਿਆ ਸਮਾਂ, ਬਿਨਾਂ ਕੋਈ ਵਾਚ ਸੈੱਟ ਕੀਤੇ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਚਿੰਨ੍ਹਿਤ ਅਤੇ ਪਿੰਨ ਕੀਤੀਆਂ</h3>
+                    <p>ਆਬਜੈਕਟ ਮਾਰਕ ਕਰੋ ਕਿਸੇ ਵੈਲਿਊ ਨੂੰ ਇੱਕ ID ਦਿੰਦਾ ਹੈ ਜੋ ਸਟਾਪਾਂ ਅਤੇ ਫਰੇਮਾਂ ਦੇ ਪਾਰ ਉਸਦੇ ਨਾਲ ਚੱਲਦੀ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਵਿੱਚ ਪਿੰਨ ਕੀਤੀ ਵੈਲਿਊ ਹਰ ਸਟਾਪ 'ਤੇ ਅੱਪਡੇਟ ਹੁੰਦੀ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਬਾਈਟਾਂ ਤੱਕ</h3>
+                    <p>ਮੈਮਰੀ ਟੈਬ ਕਿਸੇ ਪਤੇ 'ਤੇ ਜਾਂ ਜਿੱਥੇ ਵੇਰੀਏਬਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ ਉੱਥੇ ਦੀਆਂ ਬਾਈਟਾਂ ਦਿਖਾਉਂਦੀ ਹੈ, ਬਦਲਾਅ ਚਿੰਨ੍ਹਿਤ, ਡਾਟਾ ਇੰਸਪੈਕਟਰ ਦੇ ਨਾਲ। ਮੋਡੀਊਲ ਵਿੰਡੋ ਦੱਸਦੀ ਹੈ ਕਿ ਕੀ ਲੋਡ ਹੈ, ਉਸਦੇ ਸਿੰਬਲਾਂ ਅਤੇ ਵਰਜ਼ਨ ਨਾਲ।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="everywhere">
+            <h2>ਇੱਕ ਡੀਬੱਗਰ, ਜਿੱਥੇ ਵੀ .NET ਚੱਲੇ</h2>
+            <p class="intro">Passenger ਦਾ ਡੀਬੱਗਰ ਉਸਦਾ ਆਪਣਾ ਹੈ, ਰਨਟਾਈਮ ਦੇ ICorDebug ਅਤੇ .NET ਦੇ ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗ ਪ੍ਰੌਕਸੀ 'ਤੇ ਬਣਿਆ, ਅਤੇ ਇਹਨਾਂ ਵਿੱਚੋਂ ਹਰ ਥਾਂ ਇੱਕੋ ਜਿਹਾ ਕੰਮ ਕਰਦਾ ਹੈ।</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>ਡੀਬੱਗ ਕਰਦੇ ਸਮੇਂ Hot Reload</h3>
+                    <p>ਰੁਕਿਆ ਹੋਵੇ ਜਾਂ ਚੱਲ ਰਿਹਾ ਹੋਵੇ, ਕੋਡ ਸੋਧੋ ਅਤੇ Hot Reload ਉਸਨੂੰ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਪਾ ਦਿੰਦਾ ਹੈ, ਬਦਲੇ ਕੋਡ ਵਿੱਚ ਸਟਾਪ ਅਤੇ ਲੋਕਲ ਸਹੀ ਰਹਿੰਦੇ ਹਨ। ਜੋ ਸੋਧ ਲਾਗੂ ਨਹੀਂ ਹੋ ਸਕਦੀ, ਉਹ ਕਾਰਨ ਸਮੇਤ ਸੂਚੀ ਵਿੱਚ ਆਉਂਦੀ ਹੈ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਕੰਟੇਨਰ ਅਤੇ Aspire</h3>
+                    <p>Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire AppHost ਦੀ ਹਰ .NET ਸੇਵਾ, ਉਸਦੇ ਕੰਟੇਨਰ ਦੇ ਅੰਦਰ ਡੀਬੱਗ, ਹਰ ਇੱਕ ਦੀ ਆਪਣੀ ਟੈਬ। <a href="/pa/containers">ਕੰਟੇਨਰ ਅਤੇ Aspire</a>।</p>
+                </div>
+                <div class="card">
+                    <h3>ਫ਼ੋਨ ਅਤੇ Mac</h3>
+                    <p>.NET 11 ਤੋਂ .NET MAUI, Android ਅਤੇ iOS ਐਪਾਂ ਡਿਵਾਈਸ, ਇਮੂਲੇਟਰ, iOS ਸਿਮੂਲੇਟਰ ਜਾਂ ਖ਼ੁਦ Mac 'ਤੇ, ਉੱਥੇ ਵੀ Hot Reload ਨਾਲ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਬ੍ਰਾਊਜ਼ਰ</h3>
+                    <p>Blazor WebAssembly ਕੰਪੋਨੈਂਟ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਰੁਕਦੇ ਹਨ, ਸਰਵਰ ਦੇ ਕੋਡ ਦੇ ਨਾਲ ਵਾਲੀ ਟੈਬ ਵਿੱਚ।</p>
+                </div>
+                <div class="card">
+                    <h3>32-ਬਿੱਟ ਪ੍ਰੋਗਰਾਮ</h3>
+                    <p>Windows x64 ਅਤੇ Arm64 'ਤੇ x86 ਪ੍ਰੋਗਰਾਮ ਕਿਸੇ ਵੀ ਹੋਰ ਵਾਂਗ ਡੀਬੱਗ ਹੁੰਦੇ ਹਨ, ਬ੍ਰੇਕਪੁਆਇੰਟ, ਸਟੈੱਪ, ਲੋਕਲ ਅਤੇ Hot Reload ਸਮੇਤ।</p>
+                </div>
+                <div class="card">
+                    <h3>ਤੁਹਾਡਾ ਕੋਡਿੰਗ ਏਜੰਟ</h3>
+                    <p>ਏਜੰਟ Passenger ਦੇ <a href="/pa/agents">MCP ਸਰਵਰ</a> ਰਾਹੀਂ ਬ੍ਰੇਕਪੁਆਇੰਟ ਲਗਾਉਂਦਾ ਹੈ, ਅੱਗੇ-ਪਿੱਛੇ ਸਟੈੱਪ ਕਰਦਾ ਹੈ, ਉਹ ਕੋਡ ਪੜ੍ਹਦਾ ਹੈ ਜੋ ਸਟਾਪ 'ਤੇ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਲਏ ਗਏ ਸਨੈਪਸ਼ਾਟ ਪੜ੍ਹਦਾ ਹੈ।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>ਜਾਣਨਯੋਗ</h2>
+            <ul class="limits">
+                <li><strong>ਮਾਡਰਨ .NET।</strong> Passenger .NET ਦੇ CoreCLR ਰਨਟਾਈਮ, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲੇ, 'ਤੇ ਚੱਲਣ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮ ਅਤੇ Blazor ਦਾ WebAssembly ਡੀਬੱਗ ਕਰਦਾ ਹੈ। .NET Framework ਅਤੇ Mono, Passenger ਦੇ ਦਾਇਰੇ ਵਿੱਚ ਨਹੀਂ ਹਨ।</li>
+                <li><strong>ਰਿਕਾਰਡਿੰਗ</strong> ਤੁਹਾਡੇ ਆਪਣੇ ਕੋਡ ਦੀਆਂ ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਜਿਵੇਂ Just My Code ਉਸਨੂੰ ਗਿਣਦਾ ਹੈ, ਫ੍ਰੇਮਵਰਕ ਦੇ ਅੰਦਰ ਦੀ ਹਰ ਕਾਲ ਨਹੀਂ।</li>
+                <li><strong>ਅੱਗੇ ਦਾ ਕੋਡ</strong> ਰੁਕੇ ਮੈਥਡ ਵਿੱਚ ਕਿਸੇ ਸਟੇਟਮੈਂਟ ਦੀ ਸ਼ੁਰੂਆਤ ਤੋਂ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਉਸ ਪਹਿਲੀ ਕਾਲ ਤੋਂ ਅੱਗੇ ਨਹੀਂ ਜਾਂਦਾ ਜਿਸਦਾ ਨਤੀਜਾ ਉਹ ਪੜ੍ਹ ਨਹੀਂ ਸਕਦਾ।</li>
+                <li><strong>32-ਬਿੱਟ ਡੀਬੱਗਰ</strong> ਪਹਿਲੀ ਵਾਰ 32-ਬਿੱਟ ਪ੍ਰੋਗਰਾਮ ਡੀਬੱਗ ਕਰਨ 'ਤੇ ਇੱਕ ਵਾਰ ਡਾਊਨਲੋਡ ਹੁੰਦਾ ਹੈ, ਲਗਭਗ 33&nbsp;MB, ਰਿਲੀਜ਼ ਦੇ ਚੈੱਕਸਮਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਿਆ।</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT ਲਾਇਸੈਂਸ ਅਧੀਨ ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ ਹੈ।</p>
+        <p class="machine-made">ਇਸ ਪੇਜ ਦਾ ਅਨੁਵਾਦ ਮਸ਼ੀਨ ਨੇ ਕੀਤਾ ਹੈ। <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">ਇਸਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰੋ</a>।</p>
+        <nav aria-label="ਹੋਰ">
+            <a href="/pa/">ਹੋਮ</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/pa/debugging">ਡੀਬੱਗਿੰਗ</a>
+            <a href="/pa/databases">DB ਡੈੱਕ</a>
+            <a href="/pa/designers">ਡਿਜ਼ਾਈਨਰ</a>
+            <a href="/pa/languages">ਭਾਸ਼ਾਵਾਂ</a>
+            <a href="/pa/godot">Godot</a>
+            <a href="/pa/containers">ਕੰਟੇਨਰ ਅਤੇ Aspire</a>
+            <a href="/pa/agents">ਏਜੰਟ</a>
+            <a href="/pa/linux">Linux</a>
+            <a href="/pa/accessibility">ਪਹੁੰਚਯੋਗਤਾ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ਲਾਇਸੈਂਸ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">ਤੀਜੀ-ਧਿਰ ਨੋਟਿਸ</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>
