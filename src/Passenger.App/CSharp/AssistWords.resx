@@ -924,6 +924,10 @@
     <value>The C# language server started again: {state}</value>
     <comment>What Restart C# Language Server came to once the server started: {state} is what it is doing (Loading Shop.sln…).</comment>
   </data>
+  <data name="UnityNameLeft" xml:space="preserve">
+    <value>{file} keeps the name of the object inside it as it was: Unity stores it in binary, which Passenger leaves to Unity, so name it {name} in Unity</value>
+    <comment>Why a Unity asset renamed or copied in Passenger, which Unity stores in binary, keeps the name of its main object (a prefab's root): {file} the asset's file name, {name} the name its file now gives.</comment>
+  </data>
   <data name="CouldNotGoWith" xml:space="preserve">
     <value>{file} could not go with {name}: {why}</value>
     <comment>Why a file a game engine keeps beside another (a Godot .uid, a Unity .meta) stayed where it was as the other moved or was deleted: {file} is its name, {name} what it goes with, {why} why.</comment>

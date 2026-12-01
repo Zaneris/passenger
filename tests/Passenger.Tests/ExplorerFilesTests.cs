@@ -892,13 +892,14 @@ public sealed class ExplorerFilesTests : IDisposable
 
     /// <summary>The files a game engine keeps beside one of its project's follow it in the Explorer as the engine's own editor
     /// takes them, each change one command of Undo: a Unity script's and a folder's .meta renamed and moved with them, its id
-    /// kept; a copy's made with the original's import settings under an id of its own, a folder's copy's each with one; and
-    /// each deleted with its asset under the one question naming the asset, Undo bringing both back. A Godot script's .uid
-    /// goes to the Trash with it.</summary>
+    /// kept; a copy's made with the original's settings under an id of its own; each deleted with its asset under one question
+    /// naming the asset, Undo bringing both back; a native asset renamed naming its main object so, one Unity keeps in binary
+    /// said and left. A Godot script's .uid goes to the Trash with it.</summary>
     private void A_game_engines_companion_files_follow_their_file_renamed_moved_copied_and_deleted_each_one_command_of_Undo()
     {
         const string Meta = "fileFormatVersion: 2\nguid: 0123456789abcdef0123456789abcdef\nMonoImporter:\n  executionOrder: 7\n";
         const string FolderMeta = "fileFormatVersion: 2\nguid: 11112222333344445555666677778888\nfolderAsset: yes\n";
+        const string NativeMeta = "fileFormatVersion: 2\nguid: 99990000aaaabbbbccccddddeeeeffff\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 7400000\n";
         string unity = PathNames.Canonical(TestFolders.Create("unity-companions-"));
         string godot = PathNames.Canonical(TestFolders.Create("godot-companions-"));
         try
@@ -909,8 +910,24 @@ public sealed class ExplorerFilesTests : IDisposable
             TestFolders.Write(unity, "Assets/Scripts/Mover.cs.meta", Meta);
             TestFolders.Write(unity, "Assets/Scripts.meta", FolderMeta);
             string code = Directory.CreateDirectory(Path.Combine(unity, "Assets", "Code")).FullName;
+            string clip = TestFolders.Write(unity, "Assets/Clip.anim", Clip("Clip"));
+            TestFolders.Write(unity, "Assets/Clip.anim.meta", NativeMeta);
+            string baked = TestFolders.Write(unity, "Assets/Baked.asset", "\0\0\0\0binary");
+            TestFolders.Write(unity, "Assets/Baked.asset.meta", NativeMeta);
             MainWindow window = Ui.OpenFolder(unity, languageServer: false);
             List<string> asked = Questions(window);
+
+            // A native asset renamed names its main object after it, as Unity's own rename does; one Unity keeps in binary is left, said.
+            Assert.Null(Ui.Await(EnglishOf(window.RenameAsync(clip, "Walk Cycle.anim")), "the clip's rename"));
+            string walking = Path.Combine(unity, "Assets", "Walk Cycle.anim");
+            Assert.True(File.ReadAllText(walking) == Clip("Walk Cycle") && File.Exists(walking + ".meta"),
+                $"Clip.anim renamed kept its main object's name, which Unity then warns of: {File.ReadAllText(walking)}");
+            Undone("Rename");
+            Assert.True(File.ReadAllText(clip) == Clip("Clip"), $"Undo of the rename left the clip named {File.ReadAllText(clip)}");
+            Ui.Await(EnglishOf(window.RenameAsync(baked, "Cooked.asset")), "the binary asset's rename");
+            Assert.True(File.ReadAllText(Path.Combine(unity, "Assets", "Cooked.asset")) == "\0\0\0\0binary"
+                && window.Status?.Contains(App.CSharp.AssistWords.UnityNameLeft("Cooked.asset", "Cooked").English, StringComparison.Ordinal) == true,
+                $"A binary asset renamed was written, or its name left unsaid: {window.Status}");
 
             Assert.Null(Ui.Await(EnglishOf(window.RenameAsync(mover, "Walker.cs")), "the rename"));
             string walker = Path.Combine(scripts, "Walker.cs");
@@ -959,6 +976,9 @@ public sealed class ExplorerFilesTests : IDisposable
             Ui.WaitFor(() => Finished(window, "Moved"), "player.gd to go to the Trash");
             Assert.False(File.Exists(player + ".uid"), $"Delete on player.gd left its .uid, which Godot's own Delete takes: {window.Status}");
             window.Close();
+
+            // A clip as Unity writes one, its main object named.
+            static string Clip(string name) => $"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!74 &7400000\nAnimationClip:\n  m_ObjectHideFlags: 0\n  m_Name: {name}\n  serializedVersion: 7\n";
 
             // Undo from the Explorer, the Assets folder's row chosen, once the command named so.
             void Undone(string command)

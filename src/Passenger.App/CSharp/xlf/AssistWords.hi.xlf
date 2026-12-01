@@ -1142,6 +1142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर फिर से शुरू हुआ: {state}</target>
         <note>What Restart C# Language Server came to once the server started: {state} is what it is doing (Loading Shop.sln…).</note>
       </trans-unit>
+      <trans-unit id="UnityNameLeft">
+        <source>{file} keeps the name of the object inside it as it was: Unity stores it in binary, which Passenger leaves to Unity, so name it {name} in Unity</source>
+        <target state="new">{file} keeps the name of the object inside it as it was: Unity stores it in binary, which Passenger leaves to Unity, so name it {name} in Unity</target>
+        <note>Why a Unity asset renamed or copied in Passenger, which Unity stores in binary, keeps the name of its main object (a prefab's root): {file} the asset's file name, {name} the name its file now gives.</note>
+      </trans-unit>
       <trans-unit id="CouldNotGoWith">
         <source>{file} could not go with {name}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} {name} के साथ नहीं जा सकी: {why}</target>

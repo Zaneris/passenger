@@ -1,5 +1,6 @@
 using Passenger.App.Editors;
 using Passenger.Core;
+using Passenger.Lsp;
 using Passenger.Text;
 using Passenger.Workspace;
 
@@ -10,7 +11,8 @@ namespace Passenger.App.CSharp;
 internal sealed partial class CSharpAssist
 {
     /// <summary>What follows files and folders moved within their command (<paramref name="recording"/>), the moves made:
-    /// the companions beside each go with it (<see cref="CompanionFiles.Moving"/>), then the Godot projects' files follow
+    /// the companions beside each go with it (<see cref="CompanionFiles.Moving"/>), a Unity asset renamed gives the object its
+    /// file names its new name (<see cref="UnityNamesFollowAsync"/>), then the Godot projects' files follow
     /// (<see cref="GodotFollowAsync"/>). Null once they follow, else why one could not; what Passenger cannot rewrite said
     /// into <paramref name="left"/>.</summary>
     internal async Task<Words?> MovesFollowAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left)
@@ -23,7 +25,89 @@ internal sealed partial class CSharpAssist
                 return AssistWords.CouldNotGoWith(Words.Verbatim(Path.GetFileName(from)), Words.Verbatim(Path.GetFileNameWithoutExtension(to)), refused);
             }
         }
-        return await GodotFollowAsync(moved, companions, recording, left);
+        return await UnityNamesFollowAsync(moved, recording, left) ?? await GodotFollowAsync(moved, companions, recording, left);
+    }
+
+    /// <summary>Each Unity asset renamed within its project (its .meta with it) giving the object its file names (a native
+    /// asset's main object, a prefab's root) the name of its file, as Unity's own rename does, the text as the editor holds
+    /// it, within the command; one Unity keeps in binary said into <paramref name="left"/> and left as it was. Null once
+    /// they follow, else why one could not.</summary>
+    private async Task<Words?> UnityNamesFollowAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left)
+    {
+        List<(string Path, string Name)> renamed = [.. moved.Where(m => context.CompanionsOf(m.To) is { Engine: GameEngine.Unity } project
+                && context.CompanionsOf(m.From) is { } was && was.Is(project) && File.Exists(m.To)
+                && !string.Equals(Path.GetFileNameWithoutExtension(m.From), Path.GetFileNameWithoutExtension(m.To), StringComparison.Ordinal))
+            .Select(m => (m.To, Path.GetFileNameWithoutExtension(m.To)))];
+        if (renamed.Count == 0)
+        {
+            return null;
+        }
+        using Asked asked = WorkspaceEdits.Track(context.Editors);
+        OpenTexts open = context.Editors.Texts();
+        IReadOnlyList<(string Path, string? Text, UnityNaming Naming)> named = await BackgroundWork.Run(() =>
+            (IReadOnlyList<(string, string?, UnityNaming)>)[.. renamed.Select(r => (r.Path, open.Text(r.Path), UnityNamingOf(r.Path, r.Name, open)))]);
+        List<(string Path, IReadOnlyList<LspTextEdit> Edits)> files = [];
+        foreach ((string path, string? text, UnityNaming naming) in named)
+        {
+            if (naming.Binary is { } held)
+            {
+                left.Add(AssistWords.UnityNameLeft(Path.GetFileName(path), held).Shown);
+            }
+            else if (naming.Edit is { } edit && text is not null)
+            {
+                files.Add((path, [new LspTextEdit(ServerLines.Of(TextSnapshot.From(text)).RangeOf(new TextRange(edit.Start, edit.Length)), edit.Text)]));
+            }
+        }
+        if (files.Count == 0)
+        {
+            return null;
+        }
+        System.Text.Json.JsonElement changes = TypeRename.With(System.Text.Json.JsonSerializer.SerializeToElement(new { changes = new Dictionary<string, object>() }), files);
+        List<string> dropped = [];
+        try
+        {
+            await context.ChangeFilesAsync([.. files.Select(f => f.Path)], recording, () => WorkspaceEdits.ApplyAsCommand(context.Editors, changes, recording, asked, dropped));
+        }
+        catch (WorkspaceEditFailed failed)
+        {
+            return failed.Why;
+        }
+        return dropped.Count > 0 ? AssistWords.CouldNotFollow(Plural.Listed(Words.Names(dropped)), Refusals.EditedMeanwhile(dropped.Count)) : null;
+    }
+
+    /// <summary>What naming the object a Unity asset's file names after it takes (<see cref="UnityAssetNames"/>): the edit of
+    /// its text, none where it names none or the object has the name, or, for an asset Unity keeps in binary, the name it keeps.</summary>
+    private readonly record struct UnityNaming(TextEdit? Edit, string? Binary);
+
+    /// <summary>The naming of the asset at <paramref name="path"/> after <paramref name="name"/>, its .meta beside it; off the
+    /// window's thread.</summary>
+    private static UnityNaming UnityNamingOf(string path, string name, OpenTexts open)
+    {
+        if (open.Text(path + ".meta") is not { } meta || !UnityAssetNames.NamesAnObject(meta))
+        {
+            return default;
+        }
+        if (!UnityStoresAsText(path))
+        {
+            return new UnityNaming(null, name);
+        }
+        return open.Text(path) is { } text ? new UnityNaming(UnityAssetNames.Named(meta, text, name), null) : default;
+    }
+
+    /// <summary>Whether an asset's file begins as Unity's text serialization does; an empty or unreadable one is taken as text.</summary>
+    private static bool UnityStoresAsText(string path)
+    {
+        try
+        {
+            using FileStream file = File.OpenRead(path);
+            Span<byte> start = stackalloc byte[UnityAssetNames.TextStart.Length];
+            int read = file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+            return read == 0 || start[..read].SequenceEqual(UnityAssetNames.TextStart);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
     }
 
     /// <summary>The companions of files and folders an edit deleted (<paramref name="deleted"/>, gone) moved to the Trash after
@@ -59,8 +143,9 @@ internal sealed partial class CSharpAssist
 
     /// <summary>A copy of a Unity project's file or folder within it as Unity's own copy of an asset leaves one: each .meta of
     /// the copy, and the one beside it made from its original's where none is there (a replaced file's, whose id it keeps),
-    /// the same import settings under an id of its own (<see cref="CompanionFiles.UnityCopied"/>); what it references kept
-    /// as it was, as Unity keeps it. Off the window's thread, links passed over: the files made beside the copy, or why not.</summary>
+    /// the same import settings under an id of its own (<see cref="CompanionFiles.UnityCopied"/>), the object its file names
+    /// named after the copy's file (<see cref="UnityAssetNames"/>); what it references kept as it was, as Unity keeps it. Off
+    /// the window's thread, links passed over: the files made beside the copy, or why not, and a name Unity's binary kept.</summary>
     private static (IReadOnlyList<string> Made, string? Why, IReadOnlyList<string> Kept) UnityCopied(string source, string target)
     {
         List<string> made = [];
@@ -82,11 +167,31 @@ internal sealed partial class CSharpAssist
             {
                 made.Add(target + ".meta");
             }
-            return (made, null, []);
+            return (made, null, UnityCopyNamed(source, target));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return (made, error.Message, []);
+        }
+
+        // A file copied under a name of its own gives the object it names that name, where Unity keeps it as text.
+        static IReadOnlyList<string> UnityCopyNamed(string source, string target)
+        {
+            string name = Path.GetFileNameWithoutExtension(target);
+            if (!File.Exists(target) || string.Equals(Path.GetFileNameWithoutExtension(source), name, StringComparison.Ordinal))
+            {
+                return [];
+            }
+            UnityNaming naming = UnityNamingOf(target, name, OpenTexts.None);
+            if (naming.Binary is not null)
+            {
+                return [AssistWords.UnityNameLeft(Path.GetFileName(target), name).Shown];
+            }
+            if (naming.Edit is { } edit && FileText.Load(target) is { } had && had.Text.Length >= edit.Start + edit.Length)
+            {
+                FileText.SaveOver(target, had, string.Concat(had.Text.AsSpan(0, edit.Start), edit.Text, had.Text.AsSpan(edit.Start + edit.Length)));
+            }
+            return [];
         }
 
         // The .meta files under a copied folder, those of its links passed over.

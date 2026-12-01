@@ -32,7 +32,46 @@ public sealed class UnityTests : IDisposable
             test => test.A_player_is_built_into_the_projects_Builds_and_read_back_as_the_package_says_it_and_an_editors_log_is_where_it_writes_it()),
         ("A test assembly is told by its definition naming NUnit and nothing else is", test => test.A_test_assembly_is_told_by_its_definition_naming_NUnit_and_nothing_else_is()),
         ("A value typed for a GameObjects property is read as its kind takes it or said what it takes",
-            test => test.A_value_typed_for_a_GameObjects_property_is_read_as_its_kind_takes_it_or_said_what_it_takes()));
+            test => test.A_value_typed_for_a_GameObjects_property_is_read_as_its_kind_takes_it_or_said_what_it_takes()),
+        ("An assets main object or a prefabs root takes its files name written as Unity writes it",
+            test => test.An_assets_main_object_or_a_prefabs_root_takes_its_files_name_written_as_Unity_writes_it()));
+
+    /// <summary>The object a Unity asset's file names takes the file's name as Unity 7's rename gives it, its m_Name written as
+    /// Unity wrote each of these: a native asset's main object (its .meta's mainObjectFileID), a prefab's root GameObject (its
+    /// transform's with no parent, a child's name kept); plain, single-quoted where YAML would read a plain one otherwise, and
+    /// double-quoted with escapes past ASCII. An asset of another importer, or already so named, is left.</summary>
+    private Task An_assets_main_object_or_a_prefabs_root_takes_its_files_name_written_as_Unity_writes_it()
+    {
+        const string ClipMeta = "fileFormatVersion: 2\nguid: 54e64c9606477488c963b504424eebe3\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 7400000\n";
+        const string PrefabMeta = "fileFormatVersion: 2\nguid: 5a142eb29e2c04947956d63441a3cd92\nPrefabImporter:\n  externalObjects: {}\n";
+        const string ScriptMeta = "fileFormatVersion: 2\nguid: 439faf0918d6e48739baf1b0203da842\nMonoImporter:\n  executionOrder: 0\n";
+        static string Clip(string written) => $"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!74 &7400000\nAnimationClip:\n  m_ObjectHideFlags: 0\n  m_Name: {written}\n  serializedVersion: 10\n";
+        static string Prefab(string written) => "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"
+            + "--- !u!1 &9047687151427919559\nGameObject:\n  m_Component:\n  - component: {fileID: 8935603701448574511}\n  m_Name: Child\n"
+            + $"--- !u!1 &239040833899734388\nGameObject:\n  m_Component:\n  - component: {{fileID: 7778710508389448954}}\n  m_Name: {written}\n"
+            + "--- !u!4 &8935603701448574511\nTransform:\n  m_GameObject: {fileID: 9047687151427919559}\n  m_Father: {fileID: 7778710508389448954}\n"
+            + "--- !u!4 &7778710508389448954\nTransform:\n  m_GameObject: {fileID: 239040833899734388}\n  m_Children:\n  - {fileID: 8935603701448574511}\n  m_Father: {fileID: 0}\n";
+        Cases.Each<(string Meta, string Asset, string Name, string? After)>(
+        [
+            (ClipMeta, Clip("Clip"), "Walk", Clip("Walk")),
+            (ClipMeta, Clip("Clip"), "Walk 1", Clip("Walk 1")),
+            (ClipMeta, Clip("Clip"), "Odd 'x' [y]", Clip("'Odd ''x'' [y]'")),
+            (ClipMeta, Clip("Clip"), "#Hash", Clip("'#Hash'")),
+            (ClipMeta, Clip("Clip"), "-Lead", Clip("-Lead")),
+            (ClipMeta, Clip("Clip"), "It's", Clip("It's")),
+            (ClipMeta, Clip("Clip"), "Ünï cödé", Clip("\"\\xDCn\\xEF c\\xF6d\\xE9\"")),
+            (ClipMeta, Clip("Clip"), "e\U0001F600 \u65E5", Clip("\"e\\U0001F600 \\u65E5\"")),
+            (ClipMeta, Clip("'#Hash'"), "#Hash", null),
+            (ClipMeta, Clip("\"\\u03A9mega\""), "\u03A9mega", null),
+            (PrefabMeta, Prefab("Thing"), "Other", Prefab("Other")),
+            (ScriptMeta, Clip("Clip"), "Walk", null),
+        ], row =>
+        {
+            string? after = UnityAssetNames.Named(row.Meta, row.Asset, row.Name) is { } edit ? row.Asset[..edit.Start] + edit.Text + row.Asset[(edit.Start + edit.Length)..] : null;
+            Assert.True(after == row.After, $"Renamed {row.Name}, the asset became\n{after ?? "(unchanged)"}\nnot\n{row.After ?? "(unchanged)"}\nso Unity warns its object's name does not match its file, or reads another");
+        }, row => $"{row.Name} {row.Meta.Split('\n')[2]}");
+        return Task.CompletedTask;
+    }
 
     /// <summary>Text typed in the Live Visual Tree for a GameObject's property in Play mode is read as the package sets it: a
     /// vector or a color as Unity writes it (a color's alpha left out), a layer by name or number, an enum by its place among
