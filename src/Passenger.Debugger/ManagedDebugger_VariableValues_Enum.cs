@@ -28,41 +28,24 @@ public partial class ManagedDebugger
         return GetFlagsEnumValue(metaDataImport, enumTypeDef, valueAsString);
     }
 
-    private static string? GetEnumNameForValue(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef, string valueAsString)
-    {
-        IEnumerable<mdFieldDef> fields = metaDataImport.EnumFields(enumTypeDef);
-        foreach (mdFieldDef field in fields)
-        {
-            const CorFieldAttr requiredAttributesForEnumOption = CorFieldAttr.fdPublic | CorFieldAttr.fdStatic | CorFieldAttr.fdLiteral | CorFieldAttr.fdHasDefault;
-            (string szField, mdTypeDef pClass, CorFieldAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, CorElementType pdwCPlusTypeFlag, nint ppValue, int pcchValue) fieldProps = metaDataImport.GetFieldProps(field);
-            if ((fieldProps.pdwAttr & requiredAttributesForEnumOption) != requiredAttributesForEnumOption)
-            {
-                continue;
-            }
+    private static string? GetEnumNameForValue(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef, string valueAsString) =>
+        EnumMembers(metaDataImport, enumTypeDef).FirstOrDefault(member => member.Literal?.ToString() == valueAsString).Name;
 
-            object? fieldValue = GetLiteralValue(fieldProps.ppValue, fieldProps.pdwCPlusTypeFlag, fieldProps.pcchValue);
-            if (fieldValue?.ToString() == valueAsString)
-            {
-                return fieldProps.szField;
-            }
-        }
-        return null;
-    }
+    private static string GetFlagsEnumValue(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef, string valueAsString) =>
+        FlagsOf(EnumMembers(metaDataImport, enumTypeDef), valueAsString);
 
-    private static string GetFlagsEnumValue(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef, string valueAsString)
+    /// <summary>An enum's members in its order, each with its value: its public constant fields.</summary>
+    private static IEnumerable<(string Name, object? Literal)> EnumMembers(IMetaDataImport metaDataImport, mdTypeDef enumTypeDef)
     {
-        List<(string Name, object? Literal)> members = [];
+        const CorFieldAttr member = CorFieldAttr.fdPublic | CorFieldAttr.fdStatic | CorFieldAttr.fdLiteral | CorFieldAttr.fdHasDefault;
         foreach (mdFieldDef field in metaDataImport.EnumFields(enumTypeDef))
         {
-            const CorFieldAttr requiredAttributesForEnumOption = CorFieldAttr.fdPublic | CorFieldAttr.fdStatic | CorFieldAttr.fdLiteral | CorFieldAttr.fdHasDefault;
-
             (string szField, mdTypeDef pClass, CorFieldAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, CorElementType pdwCPlusTypeFlag, nint ppValue, int pcchValue) fieldProps = metaDataImport.GetFieldProps(field);
-            if ((fieldProps.pdwAttr & requiredAttributesForEnumOption) == requiredAttributesForEnumOption)
+            if ((fieldProps.pdwAttr & member) == member)
             {
-                members.Add((fieldProps.szField, GetLiteralValue(fieldProps.ppValue, fieldProps.pdwCPlusTypeFlag, fieldProps.pcchValue)));
+                yield return (fieldProps.szField, GetLiteralValue(fieldProps.ppValue, fieldProps.pdwCPlusTypeFlag, fieldProps.pcchValue));
             }
         }
-        return FlagsOf(members, valueAsString);
     }
 
     /// <summary>A [Flags] enum's value as the names of its non-zero members that make it up, joined by " | ", members in
