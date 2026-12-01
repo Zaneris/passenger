@@ -1080,6 +1080,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             $"Go to Declaration from XAML at a library type opened {library.Path}, not the language server's code of it, which it reads on from");
         Assert.True(library.IsReadOnly, "the library's code opened editable");
         Assert.Contains("class |Button", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+        // The gallery's own uses of it, from its code: the field Avalonia makes for the button the window names.
+        Assert.Contains(FoundUsages(window), u => u.Contains("Button Go", StringComparison.Ordinal));
+        window.EditorArea.Activate(library);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Button : Content");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "ContentControl.cs", "Go to Declaration from the decompiled Button to the type it derives from, in its own file");

@@ -1103,9 +1103,14 @@ public sealed class LspDocument : IDisposable
     public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, cancel);
 
     /// <summary>The symbol at an offset, the one a name there refers to or a declaration there declares, with its
-    /// documentation id; none where there is no symbol.</summary>
+    /// documentation id; in a library's code the server wrote, the symbol as the project it was written for knows it
+    /// (<see cref="Roslyn.Extension.Handlers.LibrarySymbolAt"/>); none where there is no symbol.</summary>
     public async Task<Roslyn.Extension.NamedSymbol?> SymbolAtAsync(int offset, CancellationToken cancel = default) =>
-        (await ExtensionAsync<Roslyn.Extension.SymbolsFound>(Roslyn.Extension.Handlers.SymbolAt, new Roslyn.Extension.Caret(PlaceOf(offset)), cancel).ConfigureAwait(false)).Symbols.FirstOrDefault();
+        (MetadataAsSource.Holds(new System.Uri(Uri).LocalPath)
+            ? await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.SymbolsFound>(Server, Roslyn.Extension.Handlers.LibrarySymbolAt,
+                new Roslyn.Extension.LibraryCaret(Uri, PlaceOf(offset)), cancel).ConfigureAwait(false)
+            : await ExtensionAsync<Roslyn.Extension.SymbolsFound>(Roslyn.Extension.Handlers.SymbolAt, new Roslyn.Extension.Caret(PlaceOf(offset)), cancel).ConfigureAwait(false))
+        .Symbols.FirstOrDefault();
 
     /// <summary>The aliases the parameter list at an offset names, each with the type it stands for written whole, as the
     /// compiler binds them: the file's own and those its project's every file takes.</summary>

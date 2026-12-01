@@ -61,7 +61,7 @@ public static class AgentReach
     };
 
     /// <summary>The folder a server writes its library code in, in its temporary folder.</summary>
-    private const string ServerStubs = "MetadataAsSource";
+    private const string ServerStubs = MetadataAsSource.Folder;
 
     /// <summary>The folder of the servers' own temporary folders, or where there is none, Passenger's own temporary folder's
     /// MetadataAsSource; null where it is not the person's own.</summary>

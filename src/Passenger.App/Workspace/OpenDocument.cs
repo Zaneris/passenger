@@ -1456,7 +1456,7 @@ public sealed class OpenDocument : Observable
     public bool IsDecompiled => Decompiled(Path);
 
     /// <summary>Whether a file (a canonical path) is one a language server made from an assembly's metadata (<see cref="IsDecompiled"/>).</summary>
-    public static bool Decompiled(string path) => path.Contains($"{System.IO.Path.DirectorySeparatorChar}MetadataAsSource{System.IO.Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+    public static bool Decompiled(string path) => MetadataAsSource.Holds(path);
 
     /// <summary>Whether the editor shows it read-only, under a bar that says why: decompiled, the licence, notices or release
     /// notes the app carries, a workbook, an asset preview, a diff's tab, a binary file shown as its bytes, an MSBuild file of the .NET

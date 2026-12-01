@@ -555,9 +555,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return "Nothing is known about this position";
         }
-        // A library's code decompiled is in no project of the solution, which alone Passenger's extension reads: its card says it all.
-        return served is ServerServed { Web: null } csharp && served.Document.Language == Languages.Language.CSharp && !served.Document.IsDecompiled
-            && await csharp.Lsp.SymbolAtAsync(offset) is { Id: { } id }
+        return served is ServerServed { Web: null } csharp && served.Document.Language == Languages.Language.CSharp && await csharp.Lsp.SymbolAtAsync(offset) is { Id: { } id }
             ? $"{said}\n\nDocumentation id: {id}" : said;
     });
 

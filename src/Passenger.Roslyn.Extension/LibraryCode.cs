@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.MetadataAsSource;
 using Microsoft.CodeAnalysis.Options;
+using Microsoft.CodeAnalysis.SymbolMapping;
 using Roslyn.LanguageServer.Protocol;
 using LspLocation = Roslyn.LanguageServer.Protocol.Location;
 
@@ -50,6 +51,25 @@ internal static class LibraryCode
     /// <summary>The server's options, from the same composition.</summary>
     public static IGlobalOptionService? Options(Solution solution) =>
         solution.Services.ExportProvider.GetExports<IGlobalOptionService>().FirstOrDefault()?.Value;
+}
+
+/// <summary>The symbol at a caret in a library's code the server wrote, as the solution's project the code was written for
+/// knows it (a package's or the framework's symbol), with its documentation id: the server holds that code apart from the
+/// solution, where <see cref="SymbolAt"/> never reaches it. None where the file is no such code, or the place no symbol.</summary>
+public sealed class LibrarySymbolAt : IExtensionWorkspaceMessageHandler<LibraryCaret, SymbolsFound>
+{
+    public async Task<SymbolsFound> ExecuteAsync(LibraryCaret message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        if (LibraryCode.Writer(context.Solution)?.TryGetWorkspace() is not { } written || !System.Uri.TryCreate(message.Uri, UriKind.Absolute, out _)
+            || (await written.CurrentSolution.GetTextDocumentsAsync(new DocumentUri(message.Uri), cancellationToken).ConfigureAwait(false)).FirstOrDefault() is not Document document
+            || await SymbolNames.AtAsync(document, message.At, cancellationToken).ConfigureAwait(false) is not { } symbol
+            || document.Project.Solution.Services.GetService<ISymbolMappingService>() is not { } mapping
+            || await mapping.MapSymbolAsync(document, symbol, cancellationToken).ConfigureAwait(false) is not { } mapped)
+        {
+            return new SymbolsFound([], 0);
+        }
+        return new SymbolsFound([SymbolNames.Named(mapped.Solution, mapped.Symbol)], 0);
+    }
 }
 
 /// <summary>Where a library's type, or a member of it, that a XAML file names is declared, as Go to Declaration finds it in C#

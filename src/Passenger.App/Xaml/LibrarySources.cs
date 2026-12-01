@@ -5,6 +5,7 @@ using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.TypeSystem;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Lsp;
 using Passenger.Text;
 using Passenger.Xaml.Metadata;
 
@@ -33,7 +34,7 @@ public static partial class LibrarySources
     private static bool pruned;
 
     /// <summary>Where the decompiled files are kept.</summary>
-    public static string Folder => Path.Combine(StateStore.DefaultRoot, "MetadataAsSource");
+    public static string Folder => Path.Combine(StateStore.DefaultRoot, MetadataAsSource.Folder);
 
     /// <summary>The cache at <see cref="Folder"/>, an entry a folder of one version's files (<c>kind/Name/stamp</c>).</summary>
     private static UsedCache Cache => new(Folder, UsedEntries.Folders(3), new UsedLimits(UnusedFor, InUse, MostBytes, Abandoned),
