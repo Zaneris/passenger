@@ -642,6 +642,11 @@
         <target state="translated" state-qualifier="leveraged-mt">depurar paso a paso por instrucciones inteligente</target>
         <note>Run › Smart Step Into, as 'Could not {action}' says it.</note>
       </trans-unit>
+      <trans-unit id="GoingOnFromLiveStop">
+        <source>Going on from the live stop at {place}, not from the past stop shown</source>
+        <target state="new">Going on from the live stop at {place}, not from the past stop shown</target>
+        <note>The status bar: Resume Program, Run to Cursor or the like pressed while a recorded moment or a snapshot is shown as a past stop, {place} the live stop's file and line (Program.cs:13).</note>
+      </trans-unit>
       <trans-unit id="CouldNotGoOn">
         <source>Could not {action}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudo {action}: {why}</target>

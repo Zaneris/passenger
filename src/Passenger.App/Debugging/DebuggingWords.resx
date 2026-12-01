@@ -524,6 +524,10 @@
     <value>smart step into</value>
     <comment>Run › Smart Step Into, as 'Could not {action}' says it.</comment>
   </data>
+  <data name="GoingOnFromLiveStop" xml:space="preserve">
+    <value>Going on from the live stop at {place}, not from the past stop shown</value>
+    <comment>The status bar: Resume Program, Run to Cursor or the like pressed while a recorded moment or a snapshot is shown as a past stop, {place} the live stop's file and line (Program.cs:13).</comment>
+  </data>
   <data name="CouldNotGoOn" xml:space="preserve">
     <value>Could not {action}: {why}</value>
     <comment>The status bar: a step or resume the debugger refused, {action} what was asked (ResumeVerb, StepOverVerb…), {why} as the debugger said it.</comment>

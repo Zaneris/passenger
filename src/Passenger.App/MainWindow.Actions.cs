@@ -196,14 +196,14 @@ public partial class MainWindow
             {
                 DebugWindow.Memory.FocusAddress();
             }
-        }) { Menus = [new("Run", 1, 16)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved });
+        }) { Menus = [new("Run", 1, 20)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved });
         actions.Add(new IdeAction(A.ShowDebugSnapshots, ActionTitles.ShowDebugSnapshots, ActionGroups.ToolWindows, context => ShowDebugTab(context, Bottom.Debug.ShowSnapshots))
         {
-            Menus = [new("Run", 1, 17)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
+            Menus = [new("Run", 1, 21)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
         });
         actions.Add(new IdeAction(A.ShowDebugTimeline, ActionTitles.ShowDebugTimeline, ActionGroups.ToolWindows, context => ShowDebugTab(context, Bottom.Debug.ShowTimelineTab))
         {
-            Menus = [new("Run", 1, 18)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
+            Menus = [new("Run", 1, 22)], FromTerminal = true, WhyNot = _ => Dock[ToolWindowIds.Debug].Unserved,
         });
         // On the Debug window's Variables row chosen, as its menu's item.
         actions.Add(new IdeAction(A.MarkObject, ActionTitles.MarkObject, ActionGroups.Debug, _ => debugView?.VariablesList.MarkChosen())

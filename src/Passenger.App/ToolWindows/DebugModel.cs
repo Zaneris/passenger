@@ -195,8 +195,20 @@ public sealed class DebugModel
     /// <summary>Why the chosen session's debugger marks no object, where it cannot.</summary>
     public Func<Words?> MarksWhyNot { get; set; } = () => null;
 
-    /// <summary>Why Step Back (true) or Step Forward (false) goes nowhere now, as the actions say it; null where it goes.</summary>
-    public Func<bool, Words?> StepsInTimeWhyNot { get; set; } = _ => null;
+    /// <summary>The steps through a recording, each an action with its icon and title: back or forward, and how far.</summary>
+    public static readonly IReadOnlyList<(string Action, string Icon, Words Title, bool Back, MomentStep Step)> StepsInTime =
+    [
+        (AppActions.StepBackOver, IconKeys.StepBackOver, ActionTitles.StepBackOver, true, MomentStep.Over),
+        (AppActions.StepBackInto, IconKeys.StepBackInto, ActionTitles.StepBackInto, true, MomentStep.Into),
+        (AppActions.StepBackOut, IconKeys.StepBackOut, ActionTitles.StepBackOut, true, MomentStep.Out),
+        (AppActions.StepForwardOver, IconKeys.StepForwardOver, ActionTitles.StepForwardOver, false, MomentStep.Over),
+        (AppActions.StepForwardInto, IconKeys.StepForwardInto, ActionTitles.StepForwardInto, false, MomentStep.Into),
+        (AppActions.StepForwardOut, IconKeys.StepForwardOut, ActionTitles.StepForwardOut, false, MomentStep.Out),
+    ];
+
+    /// <summary>Why a step through the recording (<see cref="StepsInTime"/>, by its action) goes nowhere now, as the action
+    /// says it; null where it goes.</summary>
+    public Func<string, Words?> StepsInTimeWhyNot { get; set; } = _ => null;
 
     /// <summary>Read Again, over Variables once every thread ran in an evaluation: the frame's values to be read anew.</summary>
     public event EventHandler? ReadAgainRequested;

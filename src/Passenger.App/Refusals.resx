@@ -1425,15 +1425,23 @@
   </data>
   <data name="NothingRecorded" xml:space="preserve">
     <value>Nothing is recorded before this stop: Record Calls records the calls of the program's own code as it runs</value>
-    <comment>Step Back with no moment recorded before the stop.</comment>
+    <comment>A step back with no moment recorded before the stop.</comment>
   </data>
   <data name="EarliestMoment" xml:space="preserve">
     <value>This is the earliest moment the recording keeps</value>
-    <comment>Step Back at the earliest moment a recording keeps.</comment>
+    <comment>A step back at the earliest moment a recording keeps.</comment>
+  </data>
+  <data name="EarliestAtDepth" xml:space="preserve">
+    <value>The recording keeps no earlier moment at this depth or above</value>
+    <comment>Step Back Over where every moment kept before the one shown ran deeper, inside calls whose own moments were let go.</comment>
+  </data>
+  <data name="NoCallHolding" xml:space="preserve">
+    <value>The recording keeps no call holding this: it began before the recording, or was let go</value>
+    <comment>Step Back Out where the call the moment shown (or the live stop) ran in was not recorded or is no longer kept.</comment>
   </data>
   <data name="LiveStop" xml:space="preserve">
-    <value>This is the live stop: Step Back goes to the moments recorded before it</value>
-    <comment>Step Forward at the live stop.</comment>
+    <value>This is the live stop: the steps back go to the moments recorded before it</value>
+    <comment>Step Forward Over, Into or Out at the live stop.</comment>
   </data>
   <data name="RecordsDotnet" xml:space="preserve">
     <value>Calls are recorded by Passenger's .NET debugger alone</value>

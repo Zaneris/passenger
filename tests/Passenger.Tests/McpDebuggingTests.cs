@@ -193,10 +193,10 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's debug_start with record true runs Twice(1) and stops before Twice(2), saying it records and the moments
-    /// it holds: debug_step back reads Twice's return, 2, beside its argument 1 as it was, Twice on top at its end above the
-    /// loop's line; back again its call, which debug_state names as the window's past stop beside the live one, counting the
-    /// moments of timeline; of timeline lists the moments newest first, the breakpoint's first hit going on before them;
-    /// debug_step to the return's moment by its number reads it again; and debug_step forward comes back to the live stop.</summary>
+    /// it holds: debug_step back reads Twice's return, 2, beside its argument 1, Twice at its end; back again its call, which
+    /// debug_state names as the window's past stop, counting the moments; of timeline lists them newest first; debug_step to
+    /// the return's moment by its number reads it again; forward comes back to the live stop; back out goes to Main's call,
+    /// holding the stop; and over from there goes on through the recording to the live stop, running nothing.</summary>
     private async Task An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return()
     {
         await TakeFolderAsync();
@@ -232,6 +232,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "forward" });
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:5" && Local(stop, "i") == "2" && !stop.TryGetProperty("past", out _),
             $"debug_step forward past the newest moment answered {stop}, where the live stop is, no past one shown");
+        JsonElement holding = await Call(client, McpTools.DebugStep, new() { ["kind"] = "back out" });
+        Assert.True(holding.GetProperty("kind").GetString() == DapMomentKinds.Call && holding.GetProperty("said").GetString()?.Contains("Main(", StringComparison.Ordinal) == true,
+            $"debug_step back out answered {holding}, where Main's call holds the stop");
+        // A step from a moment shown goes forward through the recording, here past every moment to the live stop, running nothing.
+        stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "over" });
+        Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:5" && (Local(stop, "i"), Local(stop, "total")) == ("2", "2") && !stop.TryGetProperty("past", out _),
+            $"debug_step over from Main's call answered {stop}, where it goes on through the recording to the live stop, i and total still 2");
         await Call(client, McpTools.Stop);
 
         static string? Recording(JsonElement stop) => stop.TryGetProperty("recording", out JsonElement said) ? said.GetString() : null;

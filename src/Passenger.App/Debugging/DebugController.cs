@@ -178,7 +178,7 @@ public sealed partial class DebugController : IDisposable
         view.PinRequested += pinned;
         view.MarkRequested += marked;
         view.MarksWhyNot = () => Session is { } debugged ? debugged.MarksWhyNot : Refusals.NothingDebugged;
-        view.StepsInTimeWhyNot = back => back ? WhyNotStepBack() : WhyNotStepForward();
+        view.StepsInTimeWhyNot = action => DebugModel.StepsInTime.Single(s => s.Action == action) is { Back: true } back ? WhyNotStepBack(back.Step) : WhyNotStepForward();
         view.Pinned = node => PinPlace() is { } place && node.Expression is { } expression && Breakpoints.Pins.At(place.Path, place.Line, expression) is not null;
         view.ReadAgainRequested += readAgain;
         view.TextOpened += textOpened;
@@ -2146,15 +2146,21 @@ public sealed partial class DebugController : IDisposable
             (_, c) => Refusals.NeedsLines(c), new("Run", 2, 2));
         Add(AppActions.ToggleMethodBreakpoint, ActionTitles.ToggleMethodBreakpoint, (d, c) => d.ToggleMethod(c), (_, c) => Refusals.NeedsLines(c) ?? (MethodAtCaret(c) is null ? Refusals.NoMethodAtCaret : null), new("Run", 2, 3));
         Add(AppActions.ToggleBreakpointEnabled, ActionTitles.ToggleBreakpointEnabled, (d, c) => d.Breakpoints.ToggleEnabled(c.File!.Path, c.Caret.Line), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 4));
-        Add(AppActions.Resume, ActionTitles.Resume, (d, c) =>
+        actions.Add(new IdeAction(AppActions.Resume, ActionTitles.Resume, ActionGroups.Debug, c =>
         {
-            if (!d.IsDebugging)
+            if (!current().IsDebugging)
             {
                 actions.Run(AppActions.Debug, c);
                 return;
             }
-            IdeErrors.Observe(d.ResumeAsync(session => session.ContinueAsync(), DebuggingWords.ResumeVerb));
-        }, (d, c) => d.IsDebugging ? d.NotPaused() : actions.WhyNot(AppActions.Debug, c), new("Run", 1, 0));
+            IdeErrors.Observe(current().ResumeAsync(session => session.ContinueAsync(), DebuggingWords.ResumeVerb));
+        })
+        {
+            WhyNot = c => current().IsDebugging ? current().NotPaused() : actions.WhyNot(AppActions.Debug, c),
+            // From a recorded moment shown, the program goes on from where it stopped.
+            TitleIn = _ => current().MomentShown is null ? ActionTitles.Resume : ActionTitles.ResumeFromLiveStop,
+            Menus = [new("Run", 1, 0)],
+        });
         Add(AppActions.Pause, ActionTitles.Pause, (d, c) => IdeErrors.Observe(d.Session!.PauseAsync()),
             (d, _) => d.NotLive() ?? d.Session!.State switch
             {
@@ -2162,24 +2168,29 @@ public sealed partial class DebugController : IDisposable
                 DebugState.Starting => StillStarting,
                 _ => null,
             }, new("Run", 1, 1));
-        Add(AppActions.StepOver, ActionTitles.StepOver, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOverAsync(), DebuggingWords.StepOverVerb)), (d, _) => d.NotSteppable(), new("Run", 1, 2));
-        Add(AppActions.StepInto, ActionTitles.StepInto, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb)), (d, _) => d.NotSteppable(), new("Run", 1, 3));
-        Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.SmartStepIntoAsync()), (d, _) => d.NotSteppable(), new("Run", 1, 4));
-        Add(AppActions.StepOut, ActionTitles.StepOut, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOutAsync(), DebuggingWords.StepOutVerb)), (d, _) => d.NotSteppable(), new("Run", 1, 5));
+        // From a recorded moment shown, each step goes forward through the recording, to the live stop past the newest.
+        Add(AppActions.StepOver, ActionTitles.StepOver, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Over, session => session.StepOverAsync(), DebuggingWords.StepOverVerb)),
+            (d, _) => d.WhyNotStep(), new("Run", 1, 2));
+        Add(AppActions.StepInto, ActionTitles.StepInto, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Into, session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb)),
+            (d, _) => d.WhyNotStep(), new("Run", 1, 3));
+        Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.MomentShown is null ? d.SmartStepIntoAsync() : d.SaidAsync(d.StepForwardAsync(MomentStep.Into))),
+            (d, _) => d.WhyNotStep(), new("Run", 1, 4));
+        Add(AppActions.StepOut, ActionTitles.StepOut, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Out, session => session.StepOutAsync(), DebuggingWords.StepOutVerb)),
+            (d, _) => d.WhyNotStep(), new("Run", 1, 5));
         Add(AppActions.RunToCursor, ActionTitles.RunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line), DebuggingWords.RunToCursorVerb)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 9));
+            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 13));
         Add(AppActions.SetNextStatement, ActionTitles.SetNextStatement, (d, c) => IdeErrors.Observe(d.SetNextStatementAsync(d.Session!, c.File!.Path, c.Caret.Line)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.Session!.MovesNextStatement ? null : Refusals.NoNextStatement), new("Run", 1, 10));
+            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.Session!.MovesNextStatement ? null : Refusals.NoNextStatement), new("Run", 1, 14));
         Add(AppActions.ShowExecutionPoint, ActionTitles.ShowExecutionPoint, (d, _) =>
         {
             (string path, int line) = d.executionPoint!.Value;
             d.Navigate?.Invoke(d, (path, new TextPosition(d.Current(path, line), 0)));
-        }, (d, _) => d.NotPaused() ?? (d.executionPoint is null ? DebuggingWords.PausedWithoutSource : null), new("Run", 1, 11));
-        Add(AppActions.Evaluate, ActionTitles.Evaluate, (d, c) => d.view.FocusEvaluate(c.Symbol ?? string.Empty), (d, _) => d.NotPaused(), new("Run", 1, 12));
+        }, (d, _) => d.NotPaused() ?? (d.executionPoint is null ? DebuggingWords.PausedWithoutSource : null), new("Run", 1, 15));
+        Add(AppActions.Evaluate, ActionTitles.Evaluate, (d, c) => d.view.FocusEvaluate(c.Symbol ?? string.Empty), (d, _) => d.NotPaused(), new("Run", 1, 16));
         Add(AppActions.AddToWatches, ActionTitles.AddToWatches, (d, c) => IdeErrors.Observe(d.Evaluate(c.Symbol!, watch: true)),
             (d, c) => d.NotPaused() ?? (c.Symbol is { Length: > 0 } ? null : Refusals.NoExpression), null);
         Add(AppActions.QuickEvaluate, ActionTitles.QuickEvaluate, (d, c) => IdeErrors.Observe(d.QuickEvaluateAsync(c)),
-            (d, c) => d.NotPaused() ?? (c.File is null ? Refusals.NoFile : c.Symbol is { Length: > 0 } ? null : Refusals.NoExpression), new("Run", 1, 13));
+            (d, c) => d.NotPaused() ?? (c.File is null ? Refusals.NoFile : c.Symbol is { Length: > 0 } ? null : Refusals.NoExpression), new("Run", 1, 17));
         Add(AppActions.Detach, ActionTitles.Detach, (d, c) => IdeErrors.Observe(d.RunDetach is { } run && run.Takes(c, d.Session) ? run.Detach(c, d.Session) : d.DetachAsync()),
             (d, c) => d.RunDetach is { } run && run.Takes(c, d.Session) ? run.WhyNot(c, d.Session) : d.WhyNotDetach(), new("Run", 0, 15));
         // On an expression pinned to the caret's line already, Unpin from Line: the pin goes.
@@ -2188,17 +2199,22 @@ public sealed partial class DebugController : IDisposable
             WhyNot = c => Refusals.NeedsLines(c) ?? (c.Symbol is { Length: > 0 } ? null : Refusals.NoExpression),
             TitleIn = c => c.File is { } file && c.Symbol is { Length: > 0 } expression && current().Breakpoints.Pins.At(file.Path, c.Caret.Line, expression) is not null
                 ? ActionTitles.UnpinFromLine : ActionTitles.PinToLine,
-            Menus = [new("Run", 1, 14)],
+            Menus = [new("Run", 1, 18)],
         });
         // Past Just My Code and every breakpoint on the way, where the session's debugger forces steps.
-        Add(AppActions.ForceStepOver, ActionTitles.ForceStepOver, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb)),
-            (d, _) => d.NotSteppable() ?? d.Session!.ForcesWhyNot, new("Run", 1, 20));
-        Add(AppActions.ForceStepInto, ActionTitles.ForceStepInto, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb)),
-            (d, _) => d.NotSteppable() ?? d.Session!.ForcesWhyNot, new("Run", 1, 21));
+        Add(AppActions.ForceStepOver, ActionTitles.ForceStepOver, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Over, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb)),
+            (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, 24));
+        Add(AppActions.ForceStepInto, ActionTitles.ForceStepInto, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb)),
+            (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, 25));
         Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line, force: true), DebuggingWords.RunToCursorVerb)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 22));
-        Add(AppActions.StepBack, ActionTitles.StepBack, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepBackAsync())), (d, _) => d.WhyNotStepBack(), new("Run", 1, 7));
-        Add(AppActions.StepForward, ActionTitles.StepForward, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepForwardAsync())), (d, _) => d.WhyNotStepForward(), new("Run", 1, 8));
+            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 26));
+        // Over, into and out back, then forward, after Record Calls, as the Debug window's toolbar has them.
+        for (int i = 0; i < DebugModel.StepsInTime.Count; i++)
+        {
+            (string action, string _, Words title, bool back, MomentStep step) = DebugModel.StepsInTime[i];
+            Add(action, title, (d, _) => IdeErrors.Observe(d.SaidAsync(back ? d.StepBackAsync(step) : d.StepForwardAsync(step))),
+                (d, _) => back ? d.WhyNotStepBack(step) : d.WhyNotStepForward(), new("Run", 1, 7 + i));
+        }
         // Recorded from the program's start where it is on before Debug, else from then on; before Step Back, as on the toolbar.
         actions.Add(new IdeAction(AppActions.RecordCalls, ActionTitles.RecordCalls, ActionGroups.Debug, _ => current().SetRecording(!current().RecordsCalls))
         {
@@ -2214,7 +2230,7 @@ public sealed partial class DebugController : IDisposable
         // The setting, which every program debugged takes as it runs.
         actions.Add(new IdeAction(AppActions.JustMyCode, ActionTitles.JustMyCode, ActionGroups.Debug, _ => current().JustMyCodeAsked?.Invoke(current(), !current().JustMyCode))
         {
-            Menus = [new("Run", 1, 23)],
+            Menus = [new("Run", 1, 27)],
             IsChecked = _ => current().JustMyCode,
         });
 
@@ -2327,12 +2343,13 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Why the chosen session takes no action now: nothing is being debugged, or the tab chosen is one that ended.</summary>
     private Words? NotLive() => view.NotLive();
 
-    /// <summary>Sets the paused program going as an action asks, shown running at once; one the debugger refuses shows the
-    /// stop again, and the reason in the status bar. Edits made while it was paused are applied first: one that needs a
-    /// restart restarts it (or asks, as Settings says); one that does not compile is left, and the program goes on in the
-    /// code it has, never stranded.</summary>
+    /// <summary>Sets the paused program going as an action asks, shown running at once, from its stop whatever past stop is
+    /// shown (which it says); one the debugger refuses shows the stop again, and the reason in the status bar. Edits made
+    /// while it was paused are applied first: one that needs a restart restarts it (or asks, as Settings says); one that
+    /// does not compile is left, and the program goes on in the code it has, never stranded.</summary>
     private async Task ResumeAsync(Func<DebugSession, Task> resume, Words action)
     {
+        SayGoingOnFromLive();
         asked = (action.English, System.Diagnostics.Stopwatch.GetTimestamp());
         if (Session is not { } session || !await ApplyBeforeResumingAsync(session))
         {

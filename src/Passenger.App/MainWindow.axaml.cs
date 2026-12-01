@@ -886,7 +886,7 @@ public partial class MainWindow : IdeWindow
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowModules,
-            Menus = [new MenuPlace("Run", 1, 15)],
+            Menus = [new MenuPlace("Run", 1, 19)],
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Aspire, ToolWindowTitles.Aspire, IconKeys.Aspire, MakeAspire, Docking.ToolAnchor.BottomLeft)
         {

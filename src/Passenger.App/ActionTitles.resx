@@ -1364,13 +1364,29 @@
     <value>Record Calls</value>
     <comment>The title of the action app.debug.recordCalls, as the menus, Find Action and its tips show it.</comment>
   </data>
-  <data name="StepBack" xml:space="preserve">
-    <value>Step Back</value>
-    <comment>The title of the action app.debug.stepBack, as the menus, Find Action and its tips show it.</comment>
+  <data name="StepBackOver" xml:space="preserve">
+    <value>Step Back Over</value>
+    <comment>The title of the action app.debug.stepBackOver, as the menus, Find Action and its tips show it.</comment>
   </data>
-  <data name="StepForward" xml:space="preserve">
-    <value>Step Forward</value>
-    <comment>The title of the action app.debug.stepForward, as the menus, Find Action and its tips show it.</comment>
+  <data name="StepBackInto" xml:space="preserve">
+    <value>Step Back Into</value>
+    <comment>The title of the action app.debug.stepBackInto, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="StepBackOut" xml:space="preserve">
+    <value>Step Back Out</value>
+    <comment>The title of the action app.debug.stepBackOut, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="StepForwardOver" xml:space="preserve">
+    <value>Step Forward Over</value>
+    <comment>The title of the action app.debug.stepForwardOver, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="StepForwardInto" xml:space="preserve">
+    <value>Step Forward Into</value>
+    <comment>The title of the action app.debug.stepForwardInto, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="StepForwardOut" xml:space="preserve">
+    <value>Step Forward Out</value>
+    <comment>The title of the action app.debug.stepForwardOut, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="MuteBreakpoints" xml:space="preserve">
     <value>Mute Breakpoints</value>
@@ -1383,6 +1399,10 @@
   <data name="Resume" xml:space="preserve">
     <value>Resume Program</value>
     <comment>The title of the action app.debug.resume, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="ResumeFromLiveStop" xml:space="preserve">
+    <value>Resume Program from the Live Stop</value>
+    <comment>Resume Program's title while a recorded moment is shown as a past stop: the program goes on from where it stopped.</comment>
   </data>
   <data name="ResumeGameLoop" xml:space="preserve">
     <value>Resume Game Loop</value>

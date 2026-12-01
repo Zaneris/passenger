@@ -644,10 +644,14 @@ public static class AppActions
     public const string ToggleBreakpointEnabled = "app.debug.toggleBreakpointEnabled";
 
     // Step back debugging, which Rider's keymaps give no keys: the programs debugged record their calls, and a stop steps
-    // back and forward through what they recorded.
+    // back and forward through them, over a call's inside, into it, or out of the call holding a moment.
     public const string RecordCalls = "app.debug.recordCalls";
-    public const string StepBack = "app.debug.stepBack";
-    public const string StepForward = "app.debug.stepForward";
+    public const string StepBackOver = "app.debug.stepBackOver";
+    public const string StepBackInto = "app.debug.stepBackInto";
+    public const string StepBackOut = "app.debug.stepBackOut";
+    public const string StepForwardOver = "app.debug.stepForwardOver";
+    public const string StepForwardInto = "app.debug.stepForwardInto";
+    public const string StepForwardOut = "app.debug.stepForwardOut";
     public const string MuteBreakpoints = "app.debug.muteBreakpoints";
 
     // Just My Code on or off, the setting's, from the Debug window or Find Action, which Rider's keymaps give no keys.

@@ -319,19 +319,23 @@ public sealed class DebugView : DockPanel, IOwnKeys
                 Tool(AppActions.StepOut, IconKeys.StepOut, ActionTitles.StepOut),
                 justMyCode,
                 record,
-                Tool(AppActions.StepBack, IconKeys.StepBack, ActionTitles.StepBack),
-                Tool(AppActions.StepForward, IconKeys.StepForward, ActionTitles.StepForward),
+            },
+        };
+        foreach ((string action, string icon, Words title, bool _, MomentStep _) in DebugModel.StepsInTime)
+        {
+            top.Children.Add(Tool(action, icon, title));
+            // Its tip says why it goes nowhere again once shown, as a tip naming keys is said again then.
+            tools[action].AttachedToVisualTree += (_, _) => ShowStepsInTime();
+        }
+        top.Children.AddRange(
+            [
                 Tool(AppActions.RunToCursor, IconKeys.RunToCursor, ActionTitles.RunToCursor),
                 Tool(AppActions.Evaluate, IconKeys.Evaluate, ActionTitles.Evaluate.TrimmedEnd('…')),
                 new Border { Width = 12 },
                 model.Overlays,
                 model.GameAudio,
-            },
-        };
+            ]);
         Border topBar = ToolBars.Top(top);
-        // Their tips say why they go nowhere again once shown, as a tip naming keys is said again then.
-        tools[AppActions.StepBack].AttachedToVisualTree += (_, _) => ShowStepsInTime();
-        tools[AppActions.StepForward].AttachedToVisualTree += (_, _) => ShowStepsInTime();
 
         // Under the program's own buttons: pressed while every breakpoint is muted.
         mute = ToolButtons.Toggle(IconKeys.MuteBreakpoints, ActionTitles.MuteBreakpoints);
@@ -630,14 +634,14 @@ public sealed class DebugView : DockPanel, IOwnKeys
         placeholder.IsVisible = state == DebugState.Ended && model.Frames.Count == 0 && model.ShownSnapshot is null;
     }
 
-    /// <summary>Step Back and Step Forward greyed where they go nowhere (nothing recorded, the live stop shown), their tips
-    /// saying why.</summary>
+    /// <summary>The steps through the recording greyed where they go nowhere (nothing recorded, the live stop shown), their
+    /// tips saying why.</summary>
     private void ShowStepsInTime()
     {
-        foreach ((string action, bool back) in new[] { (AppActions.StepBack, true), (AppActions.StepForward, false) })
+        foreach ((string action, string _, Words _, bool _, MomentStep _) in DebugModel.StepsInTime)
         {
             Button tool = tools[action];
-            ToolButtons.Grey(tool, model.NotPaused() ?? model.StepsInTimeWhyNot(back), ActionTips.Said(tool));
+            ToolButtons.Grey(tool, model.NotPaused() ?? model.StepsInTimeWhyNot(action), ActionTips.Said(tool));
         }
     }
 

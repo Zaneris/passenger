@@ -1692,15 +1692,35 @@
         <target state="translated" state-qualifier="leveraged-mt">Registra chiamate</target>
         <note>The title of the action app.debug.recordCalls, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="StepBack">
-        <source>Step Back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passo indietro</target>
-        <note>The title of the action app.debug.stepBack, as the menus, Find Action and its tips show it.</note>
+      <trans-unit id="StepBackOver">
+        <source>Step Back Over</source>
+        <target state="new">Step Back Over</target>
+        <note>The title of the action app.debug.stepBackOver, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="StepForward">
-        <source>Step Forward</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passo avanti</target>
-        <note>The title of the action app.debug.stepForward, as the menus, Find Action and its tips show it.</note>
+      <trans-unit id="StepBackInto">
+        <source>Step Back Into</source>
+        <target state="new">Step Back Into</target>
+        <note>The title of the action app.debug.stepBackInto, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepBackOut">
+        <source>Step Back Out</source>
+        <target state="new">Step Back Out</target>
+        <note>The title of the action app.debug.stepBackOut, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepForwardOver">
+        <source>Step Forward Over</source>
+        <target state="new">Step Forward Over</target>
+        <note>The title of the action app.debug.stepForwardOver, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepForwardInto">
+        <source>Step Forward Into</source>
+        <target state="new">Step Forward Into</target>
+        <note>The title of the action app.debug.stepForwardInto, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="StepForwardOut">
+        <source>Step Forward Out</source>
+        <target state="new">Step Forward Out</target>
+        <note>The title of the action app.debug.stepForwardOut, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MuteBreakpoints">
         <source>Mute Breakpoints</source>
@@ -1716,6 +1736,11 @@
         <source>Resume Program</source>
         <target state="translated" state-qualifier="leveraged-mt">Riprendi programma</target>
         <note>The title of the action app.debug.resume, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="ResumeFromLiveStop">
+        <source>Resume Program from the Live Stop</source>
+        <target state="new">Resume Program from the Live Stop</target>
+        <note>Resume Program's title while a recorded moment is shown as a past stop: the program goes on from where it stopped.</note>
       </trans-unit>
       <trans-unit id="ResumeGameLoop">
         <source>Resume Game Loop</source>

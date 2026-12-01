@@ -1770,17 +1770,27 @@
       <trans-unit id="NothingRecorded">
         <source>Nothing is recorded before this stop: Record Calls records the calls of the program's own code as it runs</source>
         <target state="translated" state-qualifier="leveraged-mt">Rien n’est enregistré avant cet arrêt : Enregistrer les appels enregistre les appels du code propre au programme pendant son exécution</target>
-        <note>Step Back with no moment recorded before the stop.</note>
+        <note>A step back with no moment recorded before the stop.</note>
       </trans-unit>
       <trans-unit id="EarliestMoment">
         <source>This is the earliest moment the recording keeps</source>
         <target state="translated" state-qualifier="leveraged-mt">Ceci est le moment le plus ancien que garde l’enregistrement</target>
-        <note>Step Back at the earliest moment a recording keeps.</note>
+        <note>A step back at the earliest moment a recording keeps.</note>
+      </trans-unit>
+      <trans-unit id="EarliestAtDepth">
+        <source>The recording keeps no earlier moment at this depth or above</source>
+        <target state="new">The recording keeps no earlier moment at this depth or above</target>
+        <note>Step Back Over where every moment kept before the one shown ran deeper, inside calls whose own moments were let go.</note>
+      </trans-unit>
+      <trans-unit id="NoCallHolding">
+        <source>The recording keeps no call holding this: it began before the recording, or was let go</source>
+        <target state="new">The recording keeps no call holding this: it began before the recording, or was let go</target>
+        <note>Step Back Out where the call the moment shown (or the live stop) ran in was not recorded or is no longer kept.</note>
       </trans-unit>
       <trans-unit id="LiveStop">
-        <source>This is the live stop: Step Back goes to the moments recorded before it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ceci est l’arrêt actuel : Pas en arrière va aux moments enregistrés avant lui</target>
-        <note>Step Forward at the live stop.</note>
+        <source>This is the live stop: the steps back go to the moments recorded before it</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Ceci est l’arrêt actuel : Pas en arrière va aux moments enregistrés avant lui</target>
+        <note>Step Forward Over, Into or Out at the live stop.</note>
       </trans-unit>
       <trans-unit id="RecordsDotnet">
         <source>Calls are recorded by Passenger's .NET debugger alone</source>

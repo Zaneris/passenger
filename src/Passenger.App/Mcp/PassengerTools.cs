@@ -3153,30 +3153,54 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         };
 
     [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
-        "Steps (kind) over, into or out of the current line, and waits for the step to stop. back and forward go through the " +
-        "moments recorded before the stop, each one's frames and values as they were, forward from the newest to the live " +
-        "stop; moment, a number from debug_state of timeline, goes to one.")]
+        "Steps (kind) over, into or out of the current line and waits for it to stop. back or forward before one (back over) " +
+        "goes through the moments recorded before the stop, their frames and values as they were, forward from the newest to " +
+        "the live stop; moment, from debug_state of timeline, goes to one.")]
     public async Task<object> DebugStep(string kind = "over", int waitSeconds = 30, string? session = null, int? moment = null,
-        CancellationToken cancel = default) => (kind, moment) switch
+        CancellationToken cancel = default)
     {
-        (_, int number) => await Recalled(number, session, cancel),
-        ("back" or "forward", null) => await Recalled(kind == "back", session, cancel),
-        _ => await Resume(kind switch
+        if (moment is int number)
         {
-            "over" => s => s.StepOverAsync(),
-            "into" => s => s.StepIntoAsync(),
-            "out" => s => s.StepOutAsync(),
-            _ => throw new ArgumentException($"A step is over, into, out, back or forward, not '{kind}'"),
-        }, waitSeconds, session, cancel),
+            return await Recalled(number, session, cancel);
+        }
+        (bool? back, MomentStep step) = StepOf(kind);
+        // From a recorded moment the window shows, a step goes forward through the recording, as the Step actions do.
+        if (back is not null || await OnUi(cancel, async () => await Paused(session, choose: true) is not null && Session.Debug.MomentShown is not null))
+        {
+            return await Recalled(back ?? false, step, session, cancel);
+        }
+        return await Resume(step switch
+        {
+            MomentStep.Over => s => s.StepOverAsync(),
+            MomentStep.Into => s => s.StepIntoAsync(),
+            _ => s => s.StepOutAsync(),
+        }, waitSeconds, session, cancel);
+    }
+
+    /// <summary>A step as debug_step's kind names it: over, into or out, and back or forward before one (alone, into).</summary>
+    private static (bool? Back, MomentStep Step) StepOf(string kind) => kind.Split(' ', StringSplitOptions.RemoveEmptyEntries) switch
+    {
+        [var how] when StepNamed(how) is { } step => (null, step),
+        [("back" or "forward") and var way] => (way == "back", MomentStep.Into),
+        [("back" or "forward") and var way, var how] when StepNamed(how) is { } step => (way == "back", step),
+        _ => throw new ArgumentException($"A step is over, into or out, or back or forward before one of them, not '{kind}'"),
     };
 
-    /// <summary>The recorded moment before or after the one shown, as Step Back and Step Forward show it; past the newest,
-    /// the live stop.</summary>
-    private Task<object> Recalled(bool back, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
+    private static MomentStep? StepNamed(string how) => how switch
+    {
+        "over" => MomentStep.Over,
+        "into" => MomentStep.Into,
+        "out" => MomentStep.Out,
+        _ => null,
+    };
+
+    /// <summary>The recorded moment a step back or forward goes to from the one shown, as the steps through the recording show
+    /// it; past the newest, the live stop.</summary>
+    private Task<object> Recalled(bool back, MomentStep step, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: true);
         DebugController debugger = Session.Debug;
-        if (await (back ? debugger.StepBackAsync() : debugger.StepForwardAsync()) is { } why)
+        if (await (back ? debugger.StepBackAsync(step) : debugger.StepForwardAsync(step)) is { } why)
         {
             throw new InvalidOperationException(why.English);
         }
@@ -3782,7 +3806,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             Recording = session is { HasRecorded: true, Engine: DebugEngine.Managed } ? await RecordingSaidAsync(session) : null,
             Past = shown && debugger.ShownPast is { } past
                 ? $"The window shows {(debugger.MomentShown is null ? "a snapshot" : $"recorded moment {debugger.MomentShown.Index}")} in place of this stop ({past.Said.English}): "
-                    + (debugger.MomentShown is null ? "this stop's own frames and locals are those here" : $"{McpTools.DebugStep} forward goes on through the moments to this stop")
+                    + (debugger.MomentShown is null ? "this stop's own frames and locals are those here" : $"{McpTools.DebugStep} goes on through the moments to this stop")
                 : null,
             BindingValues = shown ? await BindingValuesShownAsync() : null,
             Unbound = Unbound(),
