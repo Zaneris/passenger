@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Run;
@@ -83,12 +84,21 @@ public sealed class UnityEditorLinkTests
             // Its Play mode in the Live Visual Tree: the scene's GameObjects, one's properties with its script, and the tree again as it changes.
             string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
             editor.Results["scene"] = () => Scene("Mover");
+            string frames = "12";
             editor.Results["object"] = () => new JsonObject
             {
                 ["name"] = "Mover",
                 ["type"] = "Mover",
                 ["script"] = mover,
-                ["properties"] = new JsonArray(new JsonObject { ["name"] = "Frames", ["owner"] = "Mover", ["type"] = "int", ["value"] = "12" }),
+                ["properties"] = new JsonArray(new JsonObject
+                {
+                    ["name"] = "Frames", ["owner"] = "Mover", ["type"] = "int", ["value"] = frames, ["component"] = 1, ["path"] = "Frames", ["kind"] = "Integer",
+                }),
+            };
+            editor.Told["set"] = asked =>
+            {
+                frames = JsonMembers.Value(asked, "value")?.GetRawText() ?? frames;
+                return [];
             };
             Ui.Await(Waiting.Apart(() => editor.TellAsync("state", new JsonObject { ["playing"] = true, ["paused"] = false })), "the editor to tell it plays");
             Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveScene { Name: var shown } && shown == configuration && window.LiveTree.Rows.Any(r => r.Element.Name == "Mover"),
@@ -97,6 +107,16 @@ public sealed class UnityEditorLinkTests
             Ui.WaitFor(() => window.LiveTree.Details?.Name == "Mover" && window.LiveTree.PropertyRows.Any(p => p.Name == "Frames" && p.Value == "12"),
                 () => $"the Live Visual Tree to show the Mover's Frames: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}");
             Assert.True(window.LiveTree.Details?.Source is { } script && PathNames.Same(script.File, mover), "The Live Visual Tree named no script of the Mover's");
+            // A value typed for it, set through the package as it plays; one its kind does not read refused, saying what it takes.
+            SetFrames(window, "twenty");
+            string refused = App.LiveTree.LiveTreeWords.NotSet("Mover Mover", "Frames", App.LiveTree.LiveTreeWords.PropertyTakesValue("Frames", App.LiveTree.LiveTreeWords.AWholeNumber)).Shown;
+            Ui.WaitFor(() => Ui.Said(window).Contains(refused, StringComparison.Ordinal), () => $"Frames typed as twenty to be refused as no whole number: {Ui.Said(window)}");
+            Assert.DoesNotContain("set", editor.Asked);
+            SetFrames(window, "40");
+            Ui.WaitFor(() => window.LiveTree.PropertyRows.Any(p => p.Name == "Frames" && p.Value == "40"),
+                () => $"Frames typed as 40 to be set in the editor and shown; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
+            Assert.True(editor.Params.TryGetValue("set", out JsonElement set) && JsonMembers.Text(set, "id") == "4242" && JsonMembers.Number(set, "component") == 1
+                && JsonMembers.Text(set, "path") == "Frames", $"The editor was asked to set {set}, not the Mover's Frames by its component and path");
             editor.Results["scene"] = () => Scene("Spawned");
             Ui.Await(Waiting.Apart(() => editor.TellAsync("hierarchy", [])), "the editor to tell its hierarchy changed");
             Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Spawned"), () => $"the Live Visual Tree to follow the hierarchy: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}");
@@ -172,6 +192,19 @@ public sealed class UnityEditorLinkTests
     }
 
     private static string Output(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
+
+    /// <summary>The Mover's Frames typed in the Live Visual Tree, as a person sets it: its value made a box, the text typed, Enter.</summary>
+    private static void SetFrames(MainWindow window, string text)
+    {
+        App.LiveTree.LiveTreeView tree = window.LiveTree;
+        tree.PropertyList.SelectedItem = tree.PropertyRows.First(p => p.Name == "Frames");
+        tree.Edit(tree.PropertyRows.First(p => p.Name == "Frames"));
+        Ui.WaitFor(() => tree.Editing is { IsVisible: true }, "the Frames' value to become a box to type in");
+        tree.Editing!.Focus();
+        tree.Editing.SelectAll();
+        window.KeyTextInput(text);
+        Ui.Press(window, "ENTER");
+    }
 
     /// <summary>A scene as the package answers it, flat: the scene, its Mover, and another GameObject beside it.</summary>
     private static JsonObject Scene(string other) => new()

@@ -268,13 +268,19 @@ public sealed partial class PassengerTools
             throw new ArgumentException("Name the node (control) whose property to set");
         }
         (List<AppNode> nodes, AppNode chosen) = await GameTreeOf(game, window);
-        AppNode element = AppQuery.One(Within(nodes, window is null ? null : chosen), control);
+        return await NodeSetAsync(game, AppQuery.One(Within(nodes, window is null ? null : chosen), control), property, text);
+    }
+
+    /// <summary>A scene's node's property (a Godot game's, a Unity Editor's Play mode's) set to the value a text gives, as the
+    /// Live Visual Tree's are typed: what the node holds once it has taken it.</summary>
+    private static async Task<string> NodeSetAsync<T>(T scene, AppNode element, string property, string text) where T : ILiveScene, ILiveTreeValues
+    {
         string named = AppQuery.Short(element.Element);
-        IReadOnlyList<PropertyValue> shown = (await game.DetailsAsync(element.Element.Id)).Properties;
+        IReadOnlyList<PropertyValue> shown = (await scene.DetailsAsync(element.Element.Id)).Properties;
         PropertyValue value = shown.FirstOrDefault(p => p.Name == property) ?? shown.FirstOrDefault(p => p.Name.Equals(property, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"{named} has no property {property}: app_details lists its properties");
-        await game.SetAsync(element.Element.Id, value, text);
-        string now = (await game.DetailsAsync(element.Element.Id)).Properties.FirstOrDefault(p => p.Name == value.Name)?.Value ?? "nothing";
+        await scene.SetAsync(element.Element.Id, value, text);
+        string now = (await scene.DetailsAsync(element.Element.Id)).Properties.FirstOrDefault(p => p.Name == value.Name && p.Owner == value.Owner)?.Value ?? "nothing";
         return $"Set {named}'s {value.Name} to {text}: it holds {now} now";
     }
 

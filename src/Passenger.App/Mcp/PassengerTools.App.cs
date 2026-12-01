@@ -267,7 +267,8 @@ public sealed partial class PassengerTools
         if (property is { Length: > 0 } named)
         {
             return game is not null ? await GameSetAsync(game, control, window, named, text)
-                : throw new ArgumentException("property sets a Godot game's node's property as it runs: an Avalonia, WPF, WinUI or Windows Forms app's control is typed into instead");
+                : UnityPlayOf(app) is { } play ? await SceneSetAsync(play, control, window, named, text)
+                : throw new ArgumentException("property sets a property of a game's node as it runs (a Godot game's, a Unity Editor's Play mode's): an Avalonia, WPF, WinUI or Windows Forms app's control is typed into instead");
         }
         if (game is not null)
         {

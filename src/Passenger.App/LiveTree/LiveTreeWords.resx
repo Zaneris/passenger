@@ -260,8 +260,8 @@
     <value>Break When Value Changes needs the app debugged</value>
     <comment>The Live Visual Tree window: why Break When Value Changes is greyed for an app run without the debugger.</comment>
   </data>
-  <data name="OnlyGodotSets" xml:space="preserve">
-    <value>Only a Godot game's properties are set here</value>
+  <data name="OnlyGamesSet" xml:space="preserve">
+    <value>Only a game's properties are set here</value>
     <comment>The Live Visual Tree window: why a property of an app cannot be edited.</comment>
   </data>
   <data name="BreakSet" xml:space="preserve">
@@ -647,5 +647,29 @@
   <data name="OwnApp" xml:space="preserve">
     <value>Passenger</value>
     <comment>Passenger itself, as the Live Visual Tree names the IDE inspecting its own windows: the product's name.</comment>
+  </data>
+  <data name="TrueOrFalse" xml:space="preserve">
+    <value>true or false</value>
+    <comment>What a property takes, said where a value typed for it does not read (Speed takes a number): a bool's.</comment>
+  </data>
+  <data name="AWholeNumber" xml:space="preserve">
+    <value>a whole number</value>
+    <comment>What a property takes, said where a value typed for it does not read (Speed takes a number): an int's.</comment>
+  </data>
+  <data name="ANumber" xml:space="preserve">
+    <value>a number</value>
+    <comment>What a property takes, said where a value typed for it does not read (Speed takes a number): a float's.</comment>
+  </data>
+  <data name="NumbersApart" xml:space="preserve">
+    <value>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</value>
+    <comment>What a property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</comment>
+  </data>
+  <data name="PropertyTakesValue" xml:space="preserve">
+    <value>{property} takes {wanted}</value>
+    <comment>Why a value typed for a property of a game's node (a Godot node's, a Unity GameObject's) was refused; {wanted} says what it takes (a whole number).</comment>
+  </data>
+  <data name="NotAPropertyRead" xml:space="preserve">
+    <value>{property} is not one of the node's properties as last read</value>
+    <comment>Why a property of a game's node (a Godot node's, a Unity GameObject's) cannot be set.</comment>
   </data>
 </root>

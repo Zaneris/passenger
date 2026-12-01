@@ -13,8 +13,8 @@ namespace Passenger.Tests;
 /// <summary>An agent's own Passenger (--mcp) on a Unity project with a Godot game beside it, its state folder named: it lists
 /// itself there for both engines' editors, so an editor started on that state links to it, and Passenger's package in a
 /// Unity Editor, stood in for here (no Unity needed), is then the agent's to play, and its Play mode the agent's app_ tools
-/// read as a Godot game's: the scenes' GameObjects, and one GameObject's components' properties with its script, read on
-/// as the editor links again while it plays; nothing listed where a person's editors look, nor in the person's own state
+/// read as a Godot game's: the scenes' GameObjects, one GameObject's components' properties with its script, one of them
+/// set, read on as the editor links again while it plays; nothing listed where a person's editors look, nor in the person's own state
 /// folder were the agent's named it, and the editor the person's to play until one links. Its Passenger is a process of
 /// its own, so it runs beside the window tests.</summary>
 [Collection(Beside.Name)]
@@ -63,6 +63,7 @@ public sealed class McpUnityTests : McpRig
                     new JsonObject { ["id"] = "78", ["name"] = "Main Camera", ["type"] = "Camera", ["components"] = new JsonArray("Transform", "Camera"), ["active"] = true, ["children"] = 0 }),
             };
             editor.Results["scene"] = scene;
+            string frames = "12";
             editor.Results["object"] = () => new JsonObject
             {
                 ["name"] = "Mover",
@@ -70,7 +71,12 @@ public sealed class McpUnityTests : McpRig
                 ["script"] = mover,
                 ["properties"] = new JsonArray(
                     new JsonObject { ["name"] = "Position", ["owner"] = "Transform", ["type"] = "Vector3", ["value"] = "(1.00, 2.00, 0.00)" },
-                    new JsonObject { ["name"] = "Frames", ["owner"] = "Mover", ["type"] = "int", ["value"] = "12" }),
+                    new JsonObject { ["name"] = "Frames", ["owner"] = "Mover", ["type"] = "int", ["value"] = frames, ["component"] = 1, ["path"] = "Frames", ["kind"] = "Integer" }),
+            };
+            editor.Told["set"] = asked =>
+            {
+                frames = JsonMembers.Value(asked, "value")?.GetRawText() ?? frames;
+                return [];
             };
             await editor.TellAsync("state", new JsonObject { ["playing"] = true, ["paused"] = false });
             string tree = string.Empty;
@@ -81,10 +87,16 @@ public sealed class McpUnityTests : McpRig
 
             JsonElement details = await Call(client, McpTools.AppDetails, new() { ["control"] = "#Mover", ["properties"] = "Frames" });
             Assert.True(JsonMembers.Text(details, "xaml") is { } script && script.EndsWith("Mover.cs", StringComparison.Ordinal), $"app_details named no script of the GameObject's: {details}");
-            Assert.True(JsonMembers.Items(details, "properties") is [{ } frames] && JsonMembers.Text(frames, "value") == "12" && JsonMembers.Text(frames, "source") == "Mover",
+            Assert.True(JsonMembers.Items(details, "properties") is [{ } read] && JsonMembers.Text(read, "value") == "12" && JsonMembers.Text(read, "source") == "Mover",
                 $"app_details did not give the Mover's Frames by its component: {details}");
             Assert.True(editor.Params.TryGetValue("object", out JsonElement asked) && JsonMembers.Text(asked, "id") == "18446744073709551000",
                 $"The editor was asked {asked} for the GameObject, not its entity id whole");
+            string set = Text(await Call(client, McpTools.AppType, new() { ["text"] = "40", ["control"] = "#Mover", ["property"] = "Frames" }));
+            Assert.True(set.Contains("it holds 40 now", StringComparison.Ordinal) && editor.Params.TryGetValue("set", out JsonElement sent) && JsonMembers.Text(sent, "path") == "Frames",
+                $"app_type's property did not set the Mover's Frames in the editor: {set}");
+            CallToolResult unset = await Result(client, McpTools.AppType, new() { ["text"] = "(0, 0, 0)", ["control"] = "#Mover", ["property"] = "Position" });
+            Assert.True(unset.IsError == true && Text(unset).Contains(App.Unity.UnityWording.NotSetFromHere("Position", "Vector3").English, StringComparison.Ordinal),
+                $"app_type's property set a property the package gives no way to set, or did not say why: {Text(unset)}");
 
             // Unity's reload as it plays links the editor again, which reads on through its new link.
             await editor.DisposeAsync();

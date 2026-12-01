@@ -1792,11 +1792,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Godot 会运行脚本的 getter 来读取其节点：读取时运行了 {getters}，每次读取都会再次运行</target>
         <note>The Live Visual Tree's details of a Godot node whose script's getters reading it ran; {getters} lists them.</note>
       </trans-unit>
-      <trans-unit id="NotAPropertyRead">
-        <source>{property} is not one of the node's properties as last read</source>
-        <target state="translated" state-qualifier="leveraged-mt">按上次读取，{property} 不是该节点的属性</target>
-        <note>Why a Godot node's property cannot be set.</note>
-      </trans-unit>
       <trans-unit id="SetThroughScene">
         <source>{property} is set through its scene, which {class} is in none of</source>
         <target state="translated" state-qualifier="leveraged-mt">{property} 通过其场景设置，而 {class} 不在任何场景中</target>
@@ -1806,11 +1801,6 @@
         <source>{property} is a {type}{readOnly, select, true {, read-only} other {}}, which is not set from here</source>
         <target state="translated" state-qualifier="leveraged-mt">{property} 是{readOnly, select, true {只读的 } other {}}{type}，无法在此处设置</target>
         <note>Why a Godot node's property cannot be set; {type} is Godot's type.</note>
-      </trans-unit>
-      <trans-unit id="PropertyTakesValue">
-        <source>{property} takes {wanted}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{property} 接受{wanted}</target>
-        <note>Why a value typed for a Godot property was refused; {wanted} says what it takes (a whole number).</note>
       </trans-unit>
       <trans-unit id="NodeHasLeft">
         <source>{node}'s node has left {game}</source>
@@ -1837,30 +1827,10 @@
         <target state="translated" state-qualifier="leveraged-mt">{wanted}，或可读取为该值的 GDScript（{error}）</target>
         <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): its type's value, or GDScript the paused game reads; {error} is Godot's words.</note>
       </trans-unit>
-      <trans-unit id="TrueOrFalse">
-        <source>true or false</source>
-        <target state="translated" state-qualifier="leveraged-mt">true 或 false</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a bool's words, written as GDScript writes them.</note>
-      </trans-unit>
-      <trans-unit id="AWholeNumber">
-        <source>a whole number</source>
-        <target state="translated" state-qualifier="leveraged-mt">整数</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): an int's.</note>
-      </trans-unit>
-      <trans-unit id="ANumber">
-        <source>a number</source>
-        <target state="translated" state-qualifier="leveraged-mt">数字</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a float's.</note>
-      </trans-unit>
       <trans-unit id="NotSetFromText">
         <source>a {type} is not set from text</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} 无法从文本设置</target>
         <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text sets; {type} is Godot's type.</note>
-      </trans-unit>
-      <trans-unit id="NumbersApart">
-        <source>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number} 个以逗号分隔的{integers, select, true {整数} other {数字}}</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</note>
       </trans-unit>
       <trans-unit id="AQuotedString">
         <source>a quoted string</source>

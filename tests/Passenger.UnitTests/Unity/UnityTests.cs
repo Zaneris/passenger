@@ -29,7 +29,37 @@ public sealed class UnityTests : IDisposable
         ("Passengers package is written where it differs and a newer copy is left as it is", test => test.Passengers_package_is_written_where_it_differs_and_a_newer_copy_is_left_as_it_is()),
         ("A player is built into the projects Builds and read back as the package says it and an editors log is where it writes it",
             test => test.A_player_is_built_into_the_projects_Builds_and_read_back_as_the_package_says_it_and_an_editors_log_is_where_it_writes_it()),
-        ("A test assembly is told by its definition naming NUnit and nothing else is", test => test.A_test_assembly_is_told_by_its_definition_naming_NUnit_and_nothing_else_is()));
+        ("A test assembly is told by its definition naming NUnit and nothing else is", test => test.A_test_assembly_is_told_by_its_definition_naming_NUnit_and_nothing_else_is()),
+        ("A value typed for a GameObjects property is read as its kind takes it or said what it takes",
+            test => test.A_value_typed_for_a_GameObjects_property_is_read_as_its_kind_takes_it_or_said_what_it_takes()));
+
+    /// <summary>Text typed in the Live Visual Tree for a GameObject's property in Play mode is read as the package sets it: a
+    /// vector or a color as Unity writes it (a color's alpha left out), a layer by name or number, an enum by its place among
+    /// its names in any letter case, a tag by itself; text of another kind says what the property takes.</summary>
+    private Task A_value_typed_for_a_GameObjects_property_is_read_as_its_kind_takes_it_or_said_what_it_takes()
+    {
+        string[] layers = ["Default", "TransparentFX", "", "", "", "UI"];
+        Cases.Each<(string Kind, IReadOnlyList<string> Choices, string Text, string? Read, string? Wanted)>(
+        [
+            ("Integer", [], " 40 ", "40", null),
+            ("Integer", [], "4.5", null, "a whole number"),
+            ("Float", [], "2.5e1", "25", null),
+            ("Boolean", [], "False", "false", null),
+            ("Vector3", [], "(1.00, -2.50, 0.00)", "[1,-2.5,0]", null),
+            ("Vector2Int", [], "(1, 2.5)", null, "2 whole numbers separated by commas"),
+            ("Color", [], "RGBA(1.000, 0.500, 0.000)", "[1,0.5,0,1]", null),
+            ("Layer", layers, "ui", "5", null),
+            ("Layer", layers, "3", "3", null),
+            ("Enum", ["Perspective", "Orthographic"], "orthographic", "1", null),
+            ("Tag", ["Untagged", "Player"], "Enemy", null, "Untagged or Player"),
+        ], row =>
+        {
+            (System.Text.Json.Nodes.JsonNode? value, Words? wanted) = UnityValues.Read(new UnitySetting(0, "m_Value", row.Kind, row.Choices), row.Text);
+            Assert.True(value?.ToJsonString() == row.Read && wanted?.English == row.Wanted,
+                $"'{row.Text}' for a {row.Kind} was read as {value?.ToJsonString() ?? "nothing"} ({wanted?.English}), so the editor is sent the wrong value or a typo is set");
+        }, row => $"{row.Kind} {row.Text}");
+        return Task.CompletedTask;
+    }
 
     /// <summary>An assembly definition makes a test assembly where it names NUnit among its precompiled references, as the
     /// Test Framework's own asks, or TestAssemblies as older ones do; a plain one, or one Unity could not read, does not.</summary>

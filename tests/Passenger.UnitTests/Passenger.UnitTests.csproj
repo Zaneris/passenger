@@ -41,6 +41,8 @@
     <Compile Include="../../src/Passenger.Host/UnityAssemblyDefinitions.cs" Link="Host/UnityAssemblyDefinitions.cs" />
     <!-- What a Unity editor's Visual Studio Editor package takes and answers, compiled in since its project is the app's. -->
     <Compile Include="../../src/Passenger.App/Unity/UnityEditorMessages.cs" Link="App/UnityEditorMessages.cs" />
+    <!-- How a value typed for a GameObject's property in Play mode is read, as the Live Visual Tree's are, from its text alone. -->
+    <Compile Include="../../src/Passenger.App/Unity/UnityValues.cs" Link="App/UnityValues.cs" />
     <!-- The suppressors Passenger's extension gives a Unity project, held to what they suppress in code compiled in memory. -->
     <ProjectReference Include="../../src/Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" />
     <!-- Under an alias, since the tool compiles in Core's JsonMembers, which the tests take from Core. -->
@@ -616,6 +618,9 @@
     <Compile Include="../../src/Passenger.App/Godot/GodotOffer.cs" Link="App/GodotOffer.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Godot/GodotWording.resx" WordsNamespace="Passenger.App.Godot" />
     <EmbeddedResource Include="../../src/Passenger.App/Godot/GodotWording.resx" LogicalName="Passenger.App.Godot.GodotWording.resources" WordsNamespace="Passenger.App.Godot" />
+    <Compile Include="../../src/Passenger.App/LiveTree/TypedNumbers.cs" Link="App/TypedNumbers.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/LiveTree/LiveTreeWords.resx" WordsNamespace="Passenger.App.LiveTree" />
+    <EmbeddedResource Include="../../src/Passenger.App/LiveTree/LiveTreeWords.resx" LogicalName="Passenger.App.LiveTree.LiveTreeWords.resources" WordsNamespace="Passenger.App.LiveTree" />
   </ItemGroup>
 
   <!-- The user folders a Godot's environment takes where it sets none, from the variables alone, compiled in since its

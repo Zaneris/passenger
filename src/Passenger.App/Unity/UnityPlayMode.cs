@@ -10,10 +10,10 @@ namespace Passenger.App.Unity;
 /// <summary>A Unity Editor's Play mode as the Live Visual Tree and agents' app_ tools read it, through Passenger's package
 /// linked to the window (scene, object): each loaded scene with its GameObjects under it as their transforms nest them, each
 /// by the component that says most of it, every component among its classes, shown while active in the hierarchy; one
-/// looked at closely, its components' serialized properties as Unity's Inspector shows them and its project script. Up
-/// while the editor plays, ended as it stops or goes; its tree asked again as the package tells the hierarchy changed.
-/// On the UI thread.</summary>
-internal sealed class UnityPlayMode : ILiveScene
+/// looked at closely, its components' serialized properties as Unity's Inspector shows them and its project script, each
+/// set from typed text as the package sets it (<see cref="UnitySetting"/>). Up while the editor plays, ended as it stops or
+/// goes; its tree asked again as the package tells the hierarchy changed. On the UI thread.</summary>
+internal sealed class UnityPlayMode : ILiveScene, ILiveTreeValues
 {
     internal UnityPlayMode(string name, UnityEditorPeer editor)
     {
@@ -71,6 +71,7 @@ internal sealed class UnityPlayMode : ILiveScene
         UiThread.Check();
         if (State != LiveAppState.Ended)
         {
+            read.Clear();
             State = LiveAppState.Ended;
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -117,18 +118,57 @@ internal sealed class UnityPlayMode : ILiveScene
         {
             throw new LiveAppException(UnityWording.SceneHasNoProperties);
         }
-        JsonElement answer = await AskAsync("object", new() { ["id"] = ((ulong)element).ToString(CultureInfo.InvariantCulture) });
+        JsonElement answer = await AskAsync("object", new() { ["id"] = Id(element) });
         string type = JsonMembers.Text(answer, "type") ?? "GameObject";
         string? script = JsonMembers.Text(answer, "script");
         SourcePlace? source = script is { Length: > 0 } && Path.IsPathRooted(script) ? new SourcePlace(PathNames.Canonical(script), 0, 0) : null;
-        List<PropertyValue> properties = [.. JsonMembers.Items(answer, "properties").Select(p => new PropertyValue(JsonMembers.Text(p, "name") ?? string.Empty,
-            JsonMembers.Text(p, "owner") ?? string.Empty, false, JsonMembers.Text(p, "type") ?? string.Empty, JsonMembers.Text(p, "value") ?? string.Empty,
-            JsonMembers.Text(p, "owner") ?? string.Empty, null, null))];
+        List<(PropertyValue Value, UnitySetting? Setting)> settings = [.. JsonMembers.Items(answer, "properties").Select(p => (new PropertyValue(
+            JsonMembers.Text(p, "name") ?? string.Empty, JsonMembers.Text(p, "owner") ?? string.Empty, false, JsonMembers.Text(p, "type") ?? string.Empty,
+            JsonMembers.Text(p, "value") ?? string.Empty, JsonMembers.Text(p, "owner") ?? string.Empty, null, null),
+            JsonMembers.Text(p, "path") is { Length: > 0 } path && JsonMembers.Text(p, "kind") is { Length: > 0 } kind
+                ? new UnitySetting(JsonMembers.Number(p, "component") ?? -1, path, kind, [.. JsonMembers.Texts(p, "choices")]) : null))];
+        read[element] = settings;
+        List<PropertyValue> properties = [.. settings.Select(s => s.Value)];
         Box none = new(0, 0, 0, 0);
         Edges flat = new(0, 0, 0, 0);
         return new ElementDetails(element, type, type, JsonMembers.Text(answer, "name"), [], [], source, source is null ? UnityWording.NoProjectScript.Shown : null, null,
             new LayoutInfo(none, null, 0, 0, flat, null, null, string.Empty, string.Empty), properties, []);
     }
+
+    public Words? WhyNotSet(long element, PropertyValue value) =>
+        State != LiveAppState.Connected ? Refusals.NotRunning(Name)
+        : SettingOf(element, value) is not { } shown ? LiveTreeWords.NotAPropertyRead(value.Name)
+        : shown.Setting is { } setting && UnityValues.Reads(setting.Kind) ? null
+        : UnityWording.NotSetFromHere(value.Name, value.Type);
+
+    /// <summary>Sets a GameObject's property to the value a text gives, through the package, one step of Unity's Undo.</summary>
+    public async Task SetAsync(long element, PropertyValue value, string text)
+    {
+        if (WhyNotSet(element, value) is { } why)
+        {
+            throw new LiveAppException(why);
+        }
+        UnitySetting setting = SettingOf(element, value)!.Value.Setting!;
+        (System.Text.Json.Nodes.JsonNode? typed, Words? wanted) = UnityValues.Read(setting, text);
+        if (wanted is not null)
+        {
+            throw new LiveAppException(LiveTreeWords.PropertyTakesValue(value.Name, wanted));
+        }
+        await AskAsync("set", new() { ["id"] = Id(element), ["component"] = setting.Component, ["path"] = setting.Path, ["value"] = typed });
+    }
+
+    /// <summary>Each property of the GameObjects last looked at closely, with how it is set where it is.</summary>
+    private readonly Dictionary<long, List<(PropertyValue Value, UnitySetting? Setting)>> read = [];
+
+    /// <summary>A property as last read, the very value shown first, else one equal to it; null where none was read.</summary>
+    private (PropertyValue Value, UnitySetting? Setting)? SettingOf(long element, PropertyValue value) =>
+        !read.TryGetValue(element, out List<(PropertyValue Value, UnitySetting? Setting)>? shown) ? null
+        : shown.FindIndex(p => ReferenceEquals(p.Value, value)) is >= 0 and int same ? shown[same]
+        : shown.FindIndex(p => p.Value == value) is >= 0 and int equal ? shown[equal]
+        : null;
+
+    /// <summary>A GameObject's entity id as the package reads it.</summary>
+    private static string Id(long element) => ((ulong)element).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Where the window's ids of the scenes begin, far from any GameObject's entity id.</summary>
     private const long SceneIds = long.MinValue;

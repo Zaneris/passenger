@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Unity;
@@ -10,12 +11,12 @@ namespace Passenger.Tests;
 
 /// <summary>The Unity 7 editor installed here, in batch mode on a project of the test's own, linked to a window through
 /// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals, the
-/// Live Visual Tree showing the scene it plays with a GameObject's properties, and Apply Hot Reload Changes taking a line
-/// added as it plays, a breakpoint on that line bound and hit. Skips where no Unity 7 is installed. Unity imports the
-/// project first, a minute or more, reading its licence as the person's editor does. Its preferences folder, caches and
-/// application support go to a home of the test's (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps
-/// them by the user whatever the home), so the project names a company and product of its own, one domain every run reuses
-/// where each would add one named for its folder.</summary>
+/// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, and Apply Hot
+/// Reload Changes taking a line added as it plays, a breakpoint on that line bound and hit. Skips where no Unity 7 is
+/// installed. Unity imports the project first, a minute or more, reading its licence as the person's editor does. Its
+/// preferences folder, caches and application support go to a home of the test's (<see cref="FixedHome"/>); its
+/// preferences domains can't (macOS keeps them by the user whatever the home), so the project names a company and product
+/// of its own, one domain every run reuses where each would add one named for its folder.</summary>
 [Collection(Alone.Name)]
 public sealed class UnityLiveTests
 {
@@ -119,15 +120,16 @@ public sealed class UnityLiveTests
         window.KeepLayout();
         window.OpenFolder(project);
         Ui.Settle();
-        ProcessStartInfo start = ChildProcesses.Command(unity.Executable,
-            ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", "LiveKeep.Open", "-logFile", Path.Combine(project, "Logs", "live.log")], project);
+        string log = Path.Combine(project, "Logs", "live.log");
+        ProcessStartInfo start = ChildProcesses.Command(unity.Executable, ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", "LiveKeep.Open", "-logFile", log], project);
         start.Environment[FixedHome] = TestFolders.Create("unity-live-home-");
         start.Environment["LIVE_KEEP_STOP"] = stop;
         start.Environment["LIVE_KEEP_UNTIL"] = DateTimeOffset.UtcNow.AddMinutes(40).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         using Process editor = Ui.Await(ChildProcesses.StartAsync(start), "the Unity Editor to start");
         try
         {
-            Ui.WaitFor(() => window.UnityEditorsLinked == 1, () => $"the Unity Editor to import the project and link: {Ui.Said(window)}", TimeSpan.FromMinutes(10));
+            Ui.WaitFor(() => window.UnityEditorsLinked == 1 || !DotnetProcesses.Runs(editor), () => $"the Unity Editor to import the project and link: {Ui.Said(window)}", TimeSpan.FromMinutes(10));
+            Assert.True(window.UnityEditorsLinked == 1, $"The Unity Editor quit before it linked: {string.Join('\n', File.ReadLines(log).Where(l => l.Contains("error", StringComparison.Ordinal)).Distinct().Take(5))}");
 
             // Debug in Unity Editor: the code compiled for debugging, the debugger attached, the editor played, the breakpoint hit.
             window.Debugger.Breakpoints.Toggle(mover, 9);
@@ -144,6 +146,17 @@ public sealed class UnityLiveTests
             window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Mover");
             Ui.WaitFor(() => window.LiveTree.PropertyRows.Any(p => p.Name == "Frames"),
                 () => $"the Mover's Frames to show: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => p.Name))}", TimeSpan.FromMinutes(1));
+            // Frames typed there, set in the playing editor through its SerializedObject, which counts on from it.
+            App.LiveTree.LiveTreeView tree = window.LiveTree;
+            tree.PropertyList.SelectedItem = tree.PropertyRows.First(p => p.Name == "Frames");
+            tree.Edit(tree.PropertyRows.First(p => p.Name == "Frames"));
+            Ui.WaitFor(() => tree.Editing is { IsVisible: true }, "the Frames' value to become a box to type in");
+            tree.Editing!.Focus();
+            tree.Editing.SelectAll();
+            window.KeyTextInput("100000");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "Frames" && int.TryParse(p.Value, CultureInfo.InvariantCulture, out int now) && now >= 100000),
+                () => $"the editor to take Frames as typed: {string.Join(", ", tree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
 
             // A line added as it plays, taken by Unity's own reload, its breakpoint bound in the code loaded and hit.
             TestFolders.Write(project, "Assets/Scripts/Mover.cs", Mover.Replace("        Frames++;\n", "        Frames++;\n        int tripled = Frames * 3;\n", StringComparison.Ordinal) + "\n");

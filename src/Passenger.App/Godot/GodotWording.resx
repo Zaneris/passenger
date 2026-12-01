@@ -1444,10 +1444,6 @@
     <value>Godot runs a script's getters to read its node: {getters} ran as this was read, and run again on each read</value>
     <comment>The Live Visual Tree's details of a Godot node whose script's getters reading it ran; {getters} lists them.</comment>
   </data>
-  <data name="NotAPropertyRead" xml:space="preserve">
-    <value>{property} is not one of the node's properties as last read</value>
-    <comment>Why a Godot node's property cannot be set.</comment>
-  </data>
   <data name="SetThroughScene" xml:space="preserve">
     <value>{property} is set through its scene, which {class} is in none of</value>
     <comment>Why a Godot node's resource property cannot be set: the node is in no scene.</comment>
@@ -1455,10 +1451,6 @@
   <data name="NotSetFromHere" xml:space="preserve">
     <value>{property} is a {type}{readOnly, select, true {, read-only} other {}}, which is not set from here</value>
     <comment>Why a Godot node's property cannot be set; {type} is Godot's type.</comment>
-  </data>
-  <data name="PropertyTakesValue" xml:space="preserve">
-    <value>{property} takes {wanted}</value>
-    <comment>Why a value typed for a Godot property was refused; {wanted} says what it takes (a whole number).</comment>
   </data>
   <data name="NodeHasLeft" xml:space="preserve">
     <value>{node}'s node has left {game}</value>
@@ -1480,25 +1472,9 @@
     <value>{wanted}, or GDScript that reads as one ({error})</value>
     <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): its type's value, or GDScript the paused game reads; {error} is Godot's words.</comment>
   </data>
-  <data name="TrueOrFalse" xml:space="preserve">
-    <value>true or false</value>
-    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a bool's words, written as GDScript writes them.</comment>
-  </data>
-  <data name="AWholeNumber" xml:space="preserve">
-    <value>a whole number</value>
-    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): an int's.</comment>
-  </data>
-  <data name="ANumber" xml:space="preserve">
-    <value>a number</value>
-    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a float's.</comment>
-  </data>
   <data name="NotSetFromText" xml:space="preserve">
     <value>a {type} is not set from text</value>
     <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text sets; {type} is Godot's type.</comment>
-  </data>
-  <data name="NumbersApart" xml:space="preserve">
-    <value>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</value>
-    <comment>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</comment>
   </data>
   <data name="AQuotedString" xml:space="preserve">
     <value>a quoted string</value>

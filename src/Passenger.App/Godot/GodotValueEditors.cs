@@ -361,7 +361,7 @@ public sealed class GodotItemsEditor : Border
         (object? read, Words? wanted) = await ReadAsync(of, itemType != GodotType.Nil, text);
         if (wanted is not null)
         {
-            Refused(GodotWording.PropertyTakesValue($"{name}[{index}]", wanted));
+            Refused(LiveTreeWords.PropertyTakesValue($"{name}[{index}]", wanted));
             return;
         }
         List<object?> changed = [.. Listed];
@@ -380,7 +380,7 @@ public sealed class GodotItemsEditor : Border
         (object? read, Words? wanted) = await ReadAsync(given != GodotType.Nil ? given : GodotVariant.TypeOf(key ? entry.Key : entry.Value), given != GodotType.Nil, text);
         if (wanted is not null)
         {
-            Refused(key ? GodotWording.KeyTakes(name, wanted) : GodotWording.PropertyTakesValue($"{name}[{GodotVariant.Shown(entry.Key, quoted: true)}]", wanted));
+            Refused(key ? GodotWording.KeyTakes(name, wanted) : LiveTreeWords.PropertyTakesValue($"{name}[{GodotVariant.Shown(entry.Key, quoted: true)}]", wanted));
             return;
         }
         if (key && Pairs.Where((_, i) => i != index).Any(p => GodotVariant.Same(p.Key, read)))
@@ -613,7 +613,7 @@ public sealed class GodotResourceEditor : Border, IGodotTuner
         (object? read, Words? wanted) = await GodotVariant.ReadAsync(property.Type, text, script: null);
         if (wanted is not null)
         {
-            tuner.Say(GodotWording.PropertyTakesValue(name, wanted));
+            tuner.Say(LiveTreeWords.PropertyTakesValue(name, wanted));
             return;
         }
         try

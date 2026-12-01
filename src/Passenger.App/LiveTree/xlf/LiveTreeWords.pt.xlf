@@ -312,9 +312,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Interromper Quando o Valor For Alterado exige que o aplicativo esteja sendo depurado</target>
         <note>The Live Visual Tree window: why Break When Value Changes is greyed for an app run without the debugger.</note>
       </trans-unit>
-      <trans-unit id="OnlyGodotSets">
-        <source>Only a Godot game's properties are set here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Somente as propriedades de um jogo Godot são definidas aqui</target>
+      <trans-unit id="OnlyGamesSet">
+        <source>Only a game's properties are set here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Somente as propriedades de um jogo são definidas aqui</target>
         <note>The Live Visual Tree window: why a property of an app cannot be edited.</note>
       </trans-unit>
       <trans-unit id="BreakSet">
@@ -796,6 +796,36 @@
         <source>Passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger</target>
         <note>Passenger itself, as the Live Visual Tree names the IDE inspecting its own windows: the product's name.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="translated" state-qualifier="leveraged-mt">true ou false</target>
+        <note>What a property takes, said where a value typed for it does not read (Speed takes a number): a bool's.</note>
+      </trans-unit>
+      <trans-unit id="AWholeNumber">
+        <source>a whole number</source>
+        <target state="translated" state-qualifier="leveraged-mt">um número inteiro</target>
+        <note>What a property takes, said where a value typed for it does not read (Speed takes a number): an int's.</note>
+      </trans-unit>
+      <trans-unit id="ANumber">
+        <source>a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">um número</target>
+        <note>What a property takes, said where a value typed for it does not read (Speed takes a number): a float's.</note>
+      </trans-unit>
+      <trans-unit id="NumbersApart">
+        <source>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} {integers, select, true {números inteiros} other {números}} separados por vírgulas</target>
+        <note>What a property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</note>
+      </trans-unit>
+      <trans-unit id="PropertyTakesValue">
+        <source>{property} takes {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} aceita {wanted}</target>
+        <note>Why a value typed for a property of a game's node (a Godot node's, a Unity GameObject's) was refused; {wanted} says what it takes (a whole number).</note>
+      </trans-unit>
+      <trans-unit id="NotAPropertyRead">
+        <source>{property} is not one of the node's properties as last read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} não é uma das propriedades do nó conforme a última leitura</target>
+        <note>Why a property of a game's node (a Godot node's, a Unity GameObject's) cannot be set.</note>
       </trans-unit>
     </body>
   </file>

@@ -204,4 +204,8 @@
     <value>The Unity Editor on {project} did not load its code again in time: look at its console</value>
     <comment>What Apply Hot Reload Changes came to where the Unity Editor compiled but did not link again within the limit: {project} the Unity project's name.</comment>
   </data>
+  <data name="NotSetFromHere" xml:space="preserve">
+    <value>{property} is a {type}, which is not set from here</value>
+    <comment>Why a property of a GameObject in a Unity Editor's Play mode cannot be set from the Live Visual Tree or by an agent: {property} its name as Unity's Inspector shows it, {type} Unity's type of it (Quaternion, PPtr&lt;Material&gt;).</comment>
+  </data>
 </root>

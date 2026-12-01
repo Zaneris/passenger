@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.Json.Nodes;
 using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -13,8 +14,9 @@ namespace Passenger.Unity
     /// <summary>The scenes the editor has loaded as Passenger's Live Visual Tree reads them while it plays: each scene and its
     /// GameObjects in the hierarchy's order, carried flat with how many children each holds (scene), each by its entity id,
     /// its components' types and whether it is active in the hierarchy; one GameObject looked at closely, its components'
-    /// serialized properties as the Inspector shows them and its project script's file (object). A change of the hierarchy
-    /// in Play mode is told (hierarchy), at most twice a second.</summary>
+    /// serialized properties as the Inspector shows them and its project script's file (object), each Passenger sets with how
+    /// to set it; one set through its SerializedObject, one step of Unity's Undo (set). A change of the hierarchy in Play mode
+    /// is told (hierarchy), at most twice a second.</summary>
     [NoAutoStaticsCleanup]
     public static partial class PassengerScenes
     {
@@ -36,6 +38,7 @@ namespace Passenger.Unity
             }
             PassengerLink.Handle("scene", _ => Scenes());
             PassengerLink.Handle("object", asked => Details(asked["id"]?.GetValue<string>()));
+            PassengerLink.Handle("set", Set);
             EditorApplication.hierarchyChanged += HierarchyChanged;
             EditorApplication.update += TellChanged;
         }
@@ -149,20 +152,24 @@ namespace Passenger.Unity
         /// file of its first script that is the project's.</summary>
         private static JsonObject Details(string id)
         {
-            if (!ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out ulong raw)
-                || EditorUtility.EntityIdToObject(EntityId.FromULong(raw)) is not GameObject node)
+            GameObject node = Find(id);
+            string[] layers = new string[32];
+            for (int at = 0; at < layers.Length; at++)
             {
-                throw new PassengerRefused("That GameObject is gone: read the scene again");
+                layers[at] = LayerMask.LayerToName(at);
             }
             JsonArray properties = new JsonArray
             {
-                Property("Active", nameof(GameObject), "bool", node.activeSelf ? "True" : "False"),
-                Property("Tag", nameof(GameObject), "string", node.tag),
-                Property("Layer", nameof(GameObject), "int", LayerMask.LayerToName(node.layer) is { Length: > 0 } layer ? layer : node.layer.ToString(CultureInfo.InvariantCulture)),
+                Settable(Property("Active", nameof(GameObject), "bool", node.activeSelf ? "True" : "False"), -1, "m_IsActive", "Boolean"),
+                Settable(Property("Tag", nameof(GameObject), "string", node.tag), -1, "m_TagString", "Tag", InternalEditorUtility.tags),
+                Settable(Property("Layer", nameof(GameObject), "int", LayerMask.LayerToName(node.layer) is { Length: > 0 } layer ? layer : node.layer.ToString(CultureInfo.InvariantCulture)),
+                    -1, "m_Layer", "Layer", layers),
             };
             string script = null;
-            foreach (Component component in node.GetComponents<Component>())
+            Component[] components = node.GetComponents<Component>();
+            for (int at = 0; at < components.Length; at++)
             {
+                Component component = components[at];
                 if (component == null)
                 {
                     continue;
@@ -181,11 +188,106 @@ namespace Passenger.Unity
                     into = false;
                     if (property.propertyPath != "m_Script")
                     {
-                        properties.Add(Property(property.displayName, owner, property.type, Shown(property)));
+                        JsonObject shown = Property(property.displayName, owner, property.type, Shown(property));
+                        properties.Add(KindOf(property) is string kind
+                            ? Settable(shown, at, property.propertyPath, kind, property.propertyType == SerializedPropertyType.Enum ? property.enumDisplayNames : null)
+                            : shown);
                     }
                 }
             }
             return new JsonObject { ["name"] = node.name, ["type"] = TypeOf(node), ["script"] = script, ["properties"] = properties };
+        }
+
+        /// <summary>The GameObject an entity id names, refused where it is gone.</summary>
+        private static GameObject Find(string id) =>
+            ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out ulong raw) && EditorUtility.EntityIdToObject(EntityId.FromULong(raw)) is GameObject node
+                ? node
+                : throw new PassengerRefused("That GameObject is gone: read the scene again");
+
+        /// <summary>The kind of value Passenger sets a serialized property to from text, or null for one it does not set
+        /// (a reference, a list, a rotation, a struct of its own).</summary>
+        private static string KindOf(SerializedProperty property) => property.isArray && property.propertyType != SerializedPropertyType.String ? null
+            : property.propertyType switch
+            {
+                SerializedPropertyType.Integer or SerializedPropertyType.Boolean or SerializedPropertyType.Float or SerializedPropertyType.String
+                    or SerializedPropertyType.Vector2 or SerializedPropertyType.Vector3 or SerializedPropertyType.Vector4
+                    or SerializedPropertyType.Vector2Int or SerializedPropertyType.Vector3Int or SerializedPropertyType.Color => property.propertyType.ToString(),
+                SerializedPropertyType.Enum when property.enumDisplayNames.Length > 0 => property.propertyType.ToString(),
+                _ => null,
+            };
+
+        /// <summary>A property shown with how Passenger sets it: its component's place on the GameObject (-1 for the
+        /// GameObject's own), its path there, its kind, and the names it is chosen among.</summary>
+        private static JsonObject Settable(JsonObject shown, int component, string path, string kind, string[] choices = null)
+        {
+            shown["component"] = component;
+            shown["path"] = path;
+            shown["kind"] = kind;
+            if (choices != null)
+            {
+                shown["choices"] = new JsonArray(Array.ConvertAll(choices, c => (JsonNode)JsonValue.Create(c ?? string.Empty)));
+            }
+            return shown;
+        }
+
+        /// <summary>A property set to the value Passenger read from what the person typed, through its SerializedObject,
+        /// which records it as one step of Unity's Undo: what it holds now.</summary>
+        private static JsonObject Set(JsonObject asked)
+        {
+            GameObject node = Find(asked["id"]?.GetValue<string>());
+            int at = asked["component"]?.GetValue<int>() ?? -1;
+            Component[] components = node.GetComponents<Component>();
+            UnityEngine.Object target = at < 0 ? node : at < components.Length && components[at] != null ? components[at]
+                : throw new PassengerRefused("That component is gone: read the GameObject again");
+            using SerializedObject serialized = new SerializedObject(target);
+            string path = asked["path"]?.GetValue<string>() ?? string.Empty;
+            SerializedProperty property = serialized.FindProperty(path) ?? throw new PassengerRefused($"{target.GetType().Name} has no {path} now: read the GameObject again");
+            JsonNode value = asked["value"];
+            JsonArray numbers = value as JsonArray;
+            float Part(int index) => numbers != null && index < numbers.Count ? numbers[index].GetValue<float>() : 0;
+            int Whole(int index) => numbers != null && index < numbers.Count ? numbers[index].GetValue<int>() : 0;
+            switch (property.propertyType)
+            {
+                case SerializedPropertyType.Integer:
+                    property.longValue = value.GetValue<long>();
+                    break;
+                case SerializedPropertyType.Boolean:
+                    property.boolValue = value.GetValue<bool>();
+                    break;
+                case SerializedPropertyType.Float:
+                    property.doubleValue = value.GetValue<double>();
+                    break;
+                case SerializedPropertyType.String:
+                    property.stringValue = value.GetValue<string>();
+                    break;
+                case SerializedPropertyType.Enum:
+                    property.enumValueIndex = value.GetValue<int>();
+                    break;
+                case SerializedPropertyType.Vector2:
+                    property.vector2Value = new Vector2(Part(0), Part(1));
+                    break;
+                case SerializedPropertyType.Vector3:
+                    property.vector3Value = new Vector3(Part(0), Part(1), Part(2));
+                    break;
+                case SerializedPropertyType.Vector4:
+                    property.vector4Value = new Vector4(Part(0), Part(1), Part(2), Part(3));
+                    break;
+                case SerializedPropertyType.Vector2Int:
+                    property.vector2IntValue = new Vector2Int(Whole(0), Whole(1));
+                    break;
+                case SerializedPropertyType.Vector3Int:
+                    property.vector3IntValue = new Vector3Int(Whole(0), Whole(1), Whole(2));
+                    break;
+                case SerializedPropertyType.Color:
+                    property.colorValue = new Color(Part(0), Part(1), Part(2), Part(3));
+                    break;
+                default:
+                    throw new PassengerRefused($"{property.displayName} is a {property.type}, which Passenger does not set");
+            }
+            Undo.IncrementCurrentGroup();
+            serialized.ApplyModifiedProperties();
+            Undo.SetCurrentGroupName($"Set {property.displayName}");
+            return new JsonObject { ["value"] = Shown(property) };
         }
 
         private static JsonObject Property(string name, string owner, string type, string value) =>

@@ -147,7 +147,7 @@ public sealed partial class LiveTreeController
         made.Watched = value => details.Details is { } shown && Debugged() is { } debugged && session!.Debug.Breakpoints.FindProperty(debugged, shown.Id, value.Name) is not null;
         made.WhyNotBreak = () => app is not LiveApp live ? LiveTreeWords.BreakWatchesApps
             : live.WhyNotWatched ?? (Debugged() is { State: not DebugState.Ended } ? null : LiveTreeWords.BreakNeedsDebugger);
-        made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : LiveTreeWords.OnlyGodotSets;
+        made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : LiveTreeWords.OnlyGamesSet;
         made.ValueSet += (_, set) => IdeErrors.Observe(SetAsync(set.Value, set.Text));
         made.NotEdited += (_, why) => parts.Say(why);
         made.PropertiesAlone = app is ILiveScene;

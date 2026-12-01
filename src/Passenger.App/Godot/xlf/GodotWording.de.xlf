@@ -1792,11 +1792,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Godot führt die Getter eines Skripts aus, um seinen Knoten zu lesen: {getters} liefen beim Lesen und laufen bei jedem Lesen erneut</target>
         <note>The Live Visual Tree's details of a Godot node whose script's getters reading it ran; {getters} lists them.</note>
       </trans-unit>
-      <trans-unit id="NotAPropertyRead">
-        <source>{property} is not one of the node's properties as last read</source>
-        <target state="translated" state-qualifier="leveraged-mt">{property} gehört nicht zu den zuletzt gelesenen Eigenschaften des Knotens</target>
-        <note>Why a Godot node's property cannot be set.</note>
-      </trans-unit>
       <trans-unit id="SetThroughScene">
         <source>{property} is set through its scene, which {class} is in none of</source>
         <target state="translated" state-qualifier="leveraged-mt">{property} wird über seine Szene festgelegt, und {class} ist in keiner</target>
@@ -1806,11 +1801,6 @@
         <source>{property} is a {type}{readOnly, select, true {, read-only} other {}}, which is not set from here</source>
         <target state="translated" state-qualifier="leveraged-mt">{property} ist vom Typ {type}{readOnly, select, true {, schreibgeschützt} other {}}, der hier nicht festgelegt wird</target>
         <note>Why a Godot node's property cannot be set; {type} is Godot's type.</note>
-      </trans-unit>
-      <trans-unit id="PropertyTakesValue">
-        <source>{property} takes {wanted}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{property} erwartet {wanted}</target>
-        <note>Why a value typed for a Godot property was refused; {wanted} says what it takes (a whole number).</note>
       </trans-unit>
       <trans-unit id="NodeHasLeft">
         <source>{node}'s node has left {game}</source>
@@ -1837,30 +1827,10 @@
         <target state="translated" state-qualifier="leveraged-mt">{wanted} oder GDScript, das sich als solche(r) liest ({error})</target>
         <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): its type's value, or GDScript the paused game reads; {error} is Godot's words.</note>
       </trans-unit>
-      <trans-unit id="TrueOrFalse">
-        <source>true or false</source>
-        <target state="translated" state-qualifier="leveraged-mt">true oder false</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a bool's words, written as GDScript writes them.</note>
-      </trans-unit>
-      <trans-unit id="AWholeNumber">
-        <source>a whole number</source>
-        <target state="translated" state-qualifier="leveraged-mt">eine ganze Zahl</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): an int's.</note>
-      </trans-unit>
-      <trans-unit id="ANumber">
-        <source>a number</source>
-        <target state="translated" state-qualifier="leveraged-mt">eine Zahl</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a float's.</note>
-      </trans-unit>
       <trans-unit id="NotSetFromText">
         <source>a {type} is not set from text</source>
         <target state="translated" state-qualifier="leveraged-mt">ein {type} wird nicht aus Text festgelegt</target>
         <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text sets; {type} is Godot's type.</note>
-      </trans-unit>
-      <trans-unit id="NumbersApart">
-        <source>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, number} durch Kommas getrennte {integers, select, true {ganze Zahlen} other {Zahlen}}</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</note>
       </trans-unit>
       <trans-unit id="AQuotedString">
         <source>a quoted string</source>

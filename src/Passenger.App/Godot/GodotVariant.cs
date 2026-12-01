@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using System.Runtime.CompilerServices;
+using Passenger.App.LiveTree;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -882,16 +883,16 @@ public static class GodotVariant
                 return (new GodotNodePath([.. trimmed.Split(':')[0].Split('/', StringSplitOptions.RemoveEmptyEntries)], [.. trimmed.Split(':').Skip(1)],
                     trimmed.StartsWith('/')), null);
             case GodotType.Bool:
-                return bool.TryParse(trimmed, out bool flag) ? (flag, null) : (null, GodotWording.TrueOrFalse);
+                return bool.TryParse(trimmed, out bool flag) ? (flag, null) : (null, LiveTreeWords.TrueOrFalse);
             case GodotType.Int:
-                return long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long whole) ? (whole, null) : (null, GodotWording.AWholeNumber);
+                return long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long whole) ? (whole, null) : (null, LiveTreeWords.AWholeNumber);
             case GodotType.Float:
                 return trimmed switch
                 {
                     "inf" => (double.PositiveInfinity, null),
                     "-inf" or "inf_neg" => (double.NegativeInfinity, null),
                     "nan" => (double.NaN, null),
-                    _ => double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double real) ? (real, null) : (null, GodotWording.ANumber),
+                    _ => double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double real) ? (real, null) : (null, LiveTreeWords.ANumber),
                 };
         }
         int count = Count(type);
@@ -899,39 +900,17 @@ public static class GodotVariant
         {
             return (null, GodotWording.NotSetFromText(type.ToString()));
         }
-        StringBuilder numbersOnly = new();
-        for (int i = 0; i < trimmed.Length; i++)
-        {
-            char c = trimmed[i];
-            if (char.IsAsciiLetter(c) && c is not ('e' or 'E') || c == '_')
-            {
-                // A part's name ("origin:") is passed over up to its colon; an exponent's e stays with its number.
-                int colon = trimmed.IndexOf(':', i);
-                i = colon < 0 ? i : colon;
-                continue;
-            }
-            if (c is not ('(' or ')'))
-            {
-                numbersOnly.Append(c);
-            }
-        }
-        string[] parts = numbersOnly.ToString().Split(',', StringSplitOptions.TrimEntries);
         bool integers = type is GodotType.Vector2I or GodotType.Rect2I or GodotType.Vector3I or GodotType.Vector4I;
-        List<double> numbers = [];
-        foreach (string part in parts)
+        if (TypedNumbers.Of(trimmed) is not { } numbers || (integers && numbers.Any(n => n != Math.Floor(n))))
         {
-            if (!double.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) || (integers && number != Math.Floor(number)))
-            {
-                return (null, GodotWording.NumbersApart(count, integers ? "true" : "false"));
-            }
-            numbers.Add(number);
+            return (null, LiveTreeWords.NumbersApart(count, integers ? "true" : "false"));
         }
         // A colour may leave out its alpha.
         if (type == GodotType.Color && numbers.Count == 3)
         {
             numbers.Add(1);
         }
-        return numbers.Count == count ? (new GodotMath(type, numbers), null) : (null, GodotWording.NumbersApart(count, integers ? "true" : "false"));
+        return numbers.Count == count ? (new GodotMath(type, numbers), null) : (null, LiveTreeWords.NumbersApart(count, integers ? "true" : "false"));
     }
 
     /// <summary>The value of a type as a scene or Godot's variant text writes it (<c>Vector2(10, 20)</c>, <c>"text"</c>,

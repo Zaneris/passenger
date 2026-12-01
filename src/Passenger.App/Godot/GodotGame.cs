@@ -1625,7 +1625,7 @@ public sealed class GodotGame : ILiveScene, ILiveTreeValues, IGodotValues, IDisp
     public Words? WhyNotSet(long element, string name) =>
         State != LiveAppState.Connected ? Refusals.NotRunning(Name)
         : !inspected.TryGetValue((ulong)element, out GodotObjectState? state) || state.Properties.FirstOrDefault(p => p.Name == name) is not { } property
-            ? GodotWording.NotAPropertyRead(name)
+            ? LiveTreeWords.NotAPropertyRead(name)
         : property.Settable ? null
         : property is { Type: GodotType.Object, Hint: GodotHints.ResourceType } && (property.Usage & (1 << 28)) == 0
             ? PlaceOf((ulong)element) is { } place && place.Chain.Any(c => c.Scene.Length > 0) ? null : GodotWording.SetThroughScene(name, state.Class)
@@ -1641,7 +1641,7 @@ public sealed class GodotGame : ILiveScene, ILiveTreeValues, IGodotValues, IDisp
         (object? read, Words? wanted) = await GodotVariant.ReadAsync(property.Type, text, script: null);
         if (wanted is not null)
         {
-            throw new LiveAppException(GodotWording.PropertyTakesValue(value.Name, wanted));
+            throw new LiveAppException(LiveTreeWords.PropertyTakesValue(value.Name, wanted));
         }
         await SetValueAsync(element, value.Name, read);
     }

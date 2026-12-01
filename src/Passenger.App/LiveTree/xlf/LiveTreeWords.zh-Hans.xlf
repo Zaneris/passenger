@@ -312,9 +312,9 @@
         <target state="translated" state-qualifier="leveraged-mt">“值更改时中断”需要应用在调试器下运行</target>
         <note>The Live Visual Tree window: why Break When Value Changes is greyed for an app run without the debugger.</note>
       </trans-unit>
-      <trans-unit id="OnlyGodotSets">
-        <source>Only a Godot game's properties are set here</source>
-        <target state="translated" state-qualifier="leveraged-mt">此处只能设置 Godot 游戏的属性</target>
+      <trans-unit id="OnlyGamesSet">
+        <source>Only a game's properties are set here</source>
+        <target state="translated" state-qualifier="leveraged-mt">此处只能设置游戏的属性</target>
         <note>The Live Visual Tree window: why a property of an app cannot be edited.</note>
       </trans-unit>
       <trans-unit id="BreakSet">
@@ -796,6 +796,36 @@
         <source>Passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger</target>
         <note>Passenger itself, as the Live Visual Tree names the IDE inspecting its own windows: the product's name.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="translated" state-qualifier="leveraged-mt">true 或 false</target>
+        <note>What a property takes, said where a value typed for it does not read (Speed takes a number): a bool's.</note>
+      </trans-unit>
+      <trans-unit id="AWholeNumber">
+        <source>a whole number</source>
+        <target state="translated" state-qualifier="leveraged-mt">整数</target>
+        <note>What a property takes, said where a value typed for it does not read (Speed takes a number): an int's.</note>
+      </trans-unit>
+      <trans-unit id="ANumber">
+        <source>a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">数字</target>
+        <note>What a property takes, said where a value typed for it does not read (Speed takes a number): a float's.</note>
+      </trans-unit>
+      <trans-unit id="NumbersApart">
+        <source>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} 个以逗号分隔的{integers, select, true {整数} other {数字}}</target>
+        <note>What a property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</note>
+      </trans-unit>
+      <trans-unit id="PropertyTakesValue">
+        <source>{property} takes {wanted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{property} 接受{wanted}</target>
+        <note>Why a value typed for a property of a game's node (a Godot node's, a Unity GameObject's) was refused; {wanted} says what it takes (a whole number).</note>
+      </trans-unit>
+      <trans-unit id="NotAPropertyRead">
+        <source>{property} is not one of the node's properties as last read</source>
+        <target state="translated" state-qualifier="leveraged-mt">按上次读取，{property} 不是该节点的属性</target>
+        <note>Why a property of a game's node (a Godot node's, a Unity GameObject's) cannot be set.</note>
       </trans-unit>
     </body>
   </file>

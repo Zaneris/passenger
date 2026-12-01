@@ -1792,11 +1792,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Godot नोड पढ़ने के लिए स्क्रिप्ट के getter चलाता है: इसे पढ़ते समय {getters} चले, और हर बार पढ़ने पर फिर चलते हैं</target>
         <note>The Live Visual Tree's details of a Godot node whose script's getters reading it ran; {getters} lists them.</note>
       </trans-unit>
-      <trans-unit id="NotAPropertyRead">
-        <source>{property} is not one of the node's properties as last read</source>
-        <target state="translated" state-qualifier="leveraged-mt">{property} नोड की पिछली बार पढ़ी गई प्रॉपर्टी में से एक नहीं है</target>
-        <note>Why a Godot node's property cannot be set.</note>
-      </trans-unit>
       <trans-unit id="SetThroughScene">
         <source>{property} is set through its scene, which {class} is in none of</source>
         <target state="translated" state-qualifier="leveraged-mt">{property} अपने सीन के ज़रिए सेट होती है, और {class} किसी सीन में नहीं है</target>
@@ -1806,11 +1801,6 @@
         <source>{property} is a {type}{readOnly, select, true {, read-only} other {}}, which is not set from here</source>
         <target state="translated" state-qualifier="leveraged-mt">{property} एक {type}{readOnly, select, true {, केवल पढ़ने योग्य} other {}} है, जो यहाँ से सेट नहीं होती</target>
         <note>Why a Godot node's property cannot be set; {type} is Godot's type.</note>
-      </trans-unit>
-      <trans-unit id="PropertyTakesValue">
-        <source>{property} takes {wanted}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{property} {wanted} लेती है</target>
-        <note>Why a value typed for a Godot property was refused; {wanted} says what it takes (a whole number).</note>
       </trans-unit>
       <trans-unit id="NodeHasLeft">
         <source>{node}'s node has left {game}</source>
@@ -1837,30 +1827,10 @@
         <target state="translated" state-qualifier="leveraged-mt">{wanted}, या ऐसा GDScript जो उस रूप में पढ़ा जाए ({error})</target>
         <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): its type's value, or GDScript the paused game reads; {error} is Godot's words.</note>
       </trans-unit>
-      <trans-unit id="TrueOrFalse">
-        <source>true or false</source>
-        <target state="translated" state-qualifier="leveraged-mt">true या false</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a bool's words, written as GDScript writes them.</note>
-      </trans-unit>
-      <trans-unit id="AWholeNumber">
-        <source>a whole number</source>
-        <target state="translated" state-qualifier="leveraged-mt">एक पूर्णांक</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): an int's.</note>
-      </trans-unit>
-      <trans-unit id="ANumber">
-        <source>a number</source>
-        <target state="translated" state-qualifier="leveraged-mt">एक संख्या</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a float's.</note>
-      </trans-unit>
       <trans-unit id="NotSetFromText">
         <source>a {type} is not set from text</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} टेक्स्ट से सेट नहीं होता</target>
         <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a type no text sets; {type} is Godot's type.</note>
-      </trans-unit>
-      <trans-unit id="NumbersApart">
-        <source>{count, number} {integers, select, true {whole numbers} other {numbers}} separated by commas</source>
-        <target state="translated" state-qualifier="leveraged-mt">अल्पविराम से अलग किए गए {count, number} {integers, select, true {पूर्ण संख्याएँ} other {संख्याएँ}}</target>
-        <note>What a Godot property takes, said where a value typed for it does not read (Speed takes a number): a vector's or a color's.</note>
       </trans-unit>
       <trans-unit id="AQuotedString">
         <source>a quoted string</source>
