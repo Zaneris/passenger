@@ -344,7 +344,8 @@ public sealed partial class CodeEditor
 
     /// <summary>Unfolds what an edit would change the hidden lines of at a caret standing after a placeholder (text typed
     /// or deleted there), so the change shows; a line break typed there begins a line below what the fold hides, which stays
-    /// folded, and a fold whose lines move whole moves folded (<see cref="FollowMoves"/>).</summary>
+    /// folded, a line command taking the fold as one line (Comment Line, Indent) changes it folded, and a fold whose lines
+    /// move whole moves folded (<see cref="FollowMoves"/>).</summary>
     private void UnfoldEditedAfter(EditPlan plan)
     {
         if (plan.Moved.Count > 0 || Folding.Hidden.Length == 0)
@@ -355,11 +356,7 @@ public sealed partial class CodeEditor
         List<int>? lines = null;
         foreach (Selection s in selections.Items)
         {
-            if (FoldBefore(text, s.Caret) is not int line)
-            {
-                continue;
-            }
-            if (ChangesHidden(plan.Edits, text.GetLineStart(line + 1), s.Caret))
+            if (FoldBefore(text, s.Caret) is not null && ChangesAfter(plan.Edits, s.Caret))
             {
                 (lines ??= []).Add(text.GetLineFromOffset(s.Caret));
             }
@@ -367,14 +364,13 @@ public sealed partial class CodeEditor
         Unfold(lines);
     }
 
-    /// <summary>Whether edits change the text from <paramref name="hidden"/> to <paramref name="after"/>, the place after
-    /// it, but for a line break put in at that place.</summary>
-    private static bool ChangesHidden(IReadOnlyList<TextEdit> edits, int hidden, int after)
+    /// <summary>Whether edits reach <paramref name="after"/>, the place after a fold, but for a line break put in there.</summary>
+    private static bool ChangesAfter(IReadOnlyList<TextEdit> edits, int after)
     {
         foreach (TextEdit edit in edits)
         {
             bool below = edit.Start == after && edit.Length == 0 && edit.Text.Length > 0 && edit.Text[0] is '\n' or '\r';
-            if (edit.Start <= after && edit.End >= hidden && !below)
+            if (edit.Start <= after && edit.End >= after && !below)
             {
                 return true;
             }
@@ -709,13 +705,6 @@ public sealed partial class CodeEditor
         {
             int k = RangeAtOrBefore(line);
             return k >= 0 && line <= Hidden[k].Last ? Hidden[k].First - 1 : line;
-        }
-
-        /// <summary>The last line on a line's row: the last its fold hides, for a line a placeholder ends or one folded.</summary>
-        public int LastOnRow(int line)
-        {
-            int k = RangeAtOrBefore(line + 1);
-            return k >= 0 && line + 1 <= Hidden[k].Last ? Hidden[k].Last : line;
         }
 
         /// <summary>The row a line shows on among the lines left showing; a folded line is on its fold's first line's.</summary>

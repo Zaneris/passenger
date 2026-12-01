@@ -188,11 +188,11 @@ public sealed partial class CodeEditor
             case EditorActions.Indent:
                 if (!StepsOverTypedCloser())
                 {
-                    Apply(TextEditing.Indent(text, selections, Indent));
+                    Apply(TextEditing.Indent(text, selections, Indent, Folding.Hidden));
                 }
                 return true;
             case EditorActions.Outdent:
-                Apply(TextEditing.Outdent(text, selections, Indent));
+                Apply(TextEditing.Outdent(text, selections, Indent, Folding.Hidden));
                 return true;
             case EditorActions.Duplicate:
                 Apply(TextEditing.Duplicate(text, selections, eol, Folding.Hidden));
@@ -225,10 +225,10 @@ public sealed partial class CodeEditor
                 Apply(TextEditing.SplitLine(text, selections, eol, Indent, Markup));
                 return true;
             case EditorActions.DeleteToLineStart:
-                Apply(TextEditing.DeleteToLineStart(text, selections));
+                Apply(TextEditing.DeleteToLineStart(text, selections, Folding.Hidden));
                 return true;
             case EditorActions.DeleteToLineEnd:
-                Apply(TextEditing.DeleteToLineEnd(text, selections));
+                Apply(TextEditing.DeleteToLineEnd(text, selections, Folding.Hidden));
                 return true;
             case EditorActions.Transpose:
                 Apply(TextEditing.Transpose(text, selections));
@@ -401,8 +401,8 @@ public sealed partial class CodeEditor
     /// comment where it has none; the separate Comment and Uncomment actions (<paramref name="add"/> given) only ever
     /// add or only ever remove, unlike the toggle.</summary>
     private EditPlan? LineComments(TextSnapshot text, bool? add) =>
-        LineCommentPrefix is { } prefix ? TextEditing.ToggleLineComment(text, selections, prefix, add: add)
-        : BlockComment is { } block ? TextEditing.ToggleLineComment(text, selections, block.Start, block.End, add)
+        LineCommentPrefix is { } prefix ? TextEditing.ToggleLineComment(text, selections, prefix, add: add, folded: Folding.Hidden)
+        : BlockComment is { } block ? TextEditing.ToggleLineComment(text, selections, block.Start, block.End, add, Folding.Hidden)
         : null;
 
     private void CopyToClipboard()
@@ -431,7 +431,7 @@ public sealed partial class CodeEditor
         }
         string normalized = pasted.Replace("\r\n", "\n");
         bool wholeLines = lineCopy is not null && normalized == lineCopy.Replace("\r\n", "\n");
-        Apply(TextEditing.Paste(document.Snapshot, selections, pasted, wholeLines, document.LineEnding, ReindentsPaste && !plain ? Indent : null));
+        Apply(TextEditing.Paste(document.Snapshot, selections, pasted, wholeLines, document.LineEnding, ReindentsPaste && !plain ? Indent : null, Folding.Hidden));
     }
 
     /// <summary>Text pasted at the carets as Paste pastes the clipboard's, whole lines above the caret's line where it was
@@ -444,7 +444,7 @@ public sealed partial class CodeEditor
         }
         SetClipboard(pasted, wholeLines);
         LeaveEndTag();
-        Apply(TextEditing.Paste(document.Snapshot, selections, pasted, wholeLines, document.LineEnding, ReindentsPaste ? Indent : null));
+        Apply(TextEditing.Paste(document.Snapshot, selections, pasted, wholeLines, document.LineEnding, ReindentsPaste ? Indent : null, Folding.Hidden));
     }
 
     /// <summary>Cyclic Expand Word's last step: where the word it finishes begins, as typed, the round of words it steps

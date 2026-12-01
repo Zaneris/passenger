@@ -631,8 +631,8 @@ public sealed partial class CodeEditor
         int anchorLine = text.GetLineFromOffset(extend ? drag.Anchor : offset);
         int line = text.GetLineFromOffset(offset);
         // A folded line is taken with the lines its fold hides, as the row shows them.
-        LineSpan top = text.GetLine(Folding.Shown(Math.Min(anchorLine, line)));
-        LineSpan bottom = text.GetLine(Folding.LastOnRow(Math.Max(anchorLine, line)));
+        LineSpan top = text.GetLine(TextEditing.ShownLine(Math.Min(anchorLine, line), Folding.Hidden).First);
+        LineSpan bottom = text.GetLine(TextEditing.ShownLine(Math.Max(anchorLine, line), Folding.Hidden).Last);
         Selection selection = line >= anchorLine
             ? new Selection(top.Start, bottom.EndIncludingBreak)
             : new Selection(bottom.EndIncludingBreak, top.Start);

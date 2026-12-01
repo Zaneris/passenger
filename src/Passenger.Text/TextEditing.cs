@@ -489,9 +489,9 @@ public static class TextEditing
         return Build(replacements, selections, EditKind.Other);
     }
 
-    /// <summary>Tab: a selection over several lines indents those lines; otherwise each caret's
-    /// selection is replaced by indentation up to the next stop.</summary>
-    public static EditPlan Indent(TextSnapshot text, SelectionSet selections, IndentOptions indent)
+    /// <summary>Tab: a selection over several lines indents those lines, each with the lines <paramref name="folded"/>
+    /// hides behind it; otherwise each caret's selection is replaced by indentation up to the next stop.</summary>
+    public static EditPlan Indent(TextSnapshot text, SelectionSet selections, IndentOptions indent, IReadOnlyList<(int First, int Last)>? folded = null)
     {
         bool lines = selections.Items.Any(s => text.GetLineFromOffset(s.Start) != text.GetLineFromOffset(s.End));
         if (!lines)
@@ -507,7 +507,7 @@ public static class TextEditing
             return Build(replacements, selections, EditKind.Typing);
         }
         List<TextEdit> edits = [];
-        foreach (int lineNumber in TouchedLines(text, selections))
+        foreach (int lineNumber in BlockLines(text, selections, folded))
         {
             LineSpan line = text.GetLine(lineNumber);
             if (line.Length > 0)
@@ -518,11 +518,12 @@ public static class TextEditing
         return Mapped(edits, selections, EditKind.Other);
     }
 
-    /// <summary>Shift+Tab: every touched line loses a tab or up to one level of spaces.</summary>
-    public static EditPlan? Outdent(TextSnapshot text, SelectionSet selections, IndentOptions indent)
+    /// <summary>Shift+Tab: every touched line, with the lines <paramref name="folded"/> hides behind it, loses a tab or up
+    /// to one level of spaces.</summary>
+    public static EditPlan? Outdent(TextSnapshot text, SelectionSet selections, IndentOptions indent, IReadOnlyList<(int First, int Last)>? folded = null)
     {
         List<TextEdit> edits = [];
-        foreach (int lineNumber in TouchedLines(text, selections))
+        foreach (int lineNumber in BlockLines(text, selections, folded))
         {
             LineSpan line = text.GetLine(lineNumber);
             if (line.Length == 0)
@@ -666,15 +667,16 @@ public static class TextEditing
         }), EditKind.Other) { Moved = moved };
     }
 
-    /// <summary>Comments every touched line with <paramref name="prefix"/> at their shallowest
-    /// indentation, or uncomments them if every non-blank one is already commented. With a
-    /// <paramref name="suffix"/> (a block comment's end, for a language with no line comment, as
-    /// <c>&lt;!--</c> and <c>--&gt;</c> in XML) each line is wrapped in the two. Given
-    /// <paramref name="add"/>, only ever comments (true) or only ever uncomments (false).</summary>
-    public static EditPlan? ToggleLineComment(TextSnapshot text, SelectionSet selections, string prefix, string? suffix = null, bool? add = null)
+    /// <summary>Comments every touched line, with the lines <paramref name="folded"/> hides behind it, with
+    /// <paramref name="prefix"/> at their shallowest indentation, or uncomments them if every non-blank one is already
+    /// commented. With a <paramref name="suffix"/> (a block comment's end, for a language with no line comment, as
+    /// <c>&lt;!--</c> and <c>--&gt;</c> in XML) each line is wrapped in the two. Given <paramref name="add"/>, only ever
+    /// comments (true) or only ever uncomments (false).</summary>
+    public static EditPlan? ToggleLineComment(TextSnapshot text, SelectionSet selections, string prefix, string? suffix = null, bool? add = null,
+        IReadOnlyList<(int First, int Last)>? folded = null)
     {
         List<(LineSpan Line, string Content, int Indent)> filled = [];
-        foreach (int lineNumber in TouchedLines(text, selections))
+        foreach (int lineNumber in BlockLines(text, selections, folded))
         {
             LineSpan line = text.GetLine(lineNumber);
             string content = text.GetText(line.Start, line.Length);
@@ -854,10 +856,12 @@ public static class TextEditing
         return Build(replacements, selections, EditKind.Other);
     }
 
-    /// <summary>Paste: whole lines from a line copy go in above each caret's line; text with one line
-    /// per caret is dealt out one line each; anything else goes in at every caret. Given the document's
-    /// <paramref name="indent"/>, a block's lines are indented with it, a level of the block's own for each of its.</summary>
-    public static EditPlan Paste(TextSnapshot text, SelectionSet selections, string clipboard, bool wholeLines, string eol, IndentOptions? indent = null)
+    /// <summary>Paste: whole lines from a line copy go in above each caret's line (above the line a fold hides it behind,
+    /// <paramref name="folded"/>); text with one line per caret is dealt out one line each; anything else goes in at every
+    /// caret. Given the document's <paramref name="indent"/>, a block's lines are indented with it, a level of the block's
+    /// own for each of its.</summary>
+    public static EditPlan Paste(TextSnapshot text, SelectionSet selections, string clipboard, bool wholeLines, string eol, IndentOptions? indent = null,
+        IReadOnlyList<(int First, int Last)>? folded = null)
     {
         // A lone '\r' (classic Mac text) breaks a line on the clipboard, though in the editor's text only '\n' does.
         string normalized = LineEndings.In(clipboard.Contains('\r', StringComparison.Ordinal) ? clipboard.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n') : clipboard, eol);
@@ -881,7 +885,7 @@ public static class TextEditing
         if (wholeLines && selections.Items.All(s => s.IsEmpty))
         {
             List<TextEdit> edits = selections.Items
-                .Select(s => text.GetLine(text.GetLineFromOffset(s.Caret)).Start)
+                .Select(s => text.GetLineStart(ShownLine(text.GetLineFromOffset(s.Caret), folded).First))
                 .Distinct()
                 .Select(start => new TextEdit(start, 0, normalized))
                 .ToList();
@@ -1022,14 +1026,16 @@ public static class TextEditing
     }
 
     /// <summary>Delete to Line Start: what each caret has before it on its line, the line break before it at a line's start;
-    /// a selection alone where one is chosen.</summary>
-    public static EditPlan? DeleteToLineStart(TextSnapshot text, SelectionSet selections) => DeleteAlongLine(text, selections, toEnd: false);
+    /// a selection alone where one is chosen. A line is taken with the lines <paramref name="folded"/> hides behind it.</summary>
+    public static EditPlan? DeleteToLineStart(TextSnapshot text, SelectionSet selections, IReadOnlyList<(int First, int Last)>? folded = null) =>
+        DeleteAlongLine(text, selections, toEnd: false, folded);
 
     /// <summary>Delete to Line End: what each caret has after it on its line, the line break after it at a line's end; a
-    /// selection alone where one is chosen.</summary>
-    public static EditPlan? DeleteToLineEnd(TextSnapshot text, SelectionSet selections) => DeleteAlongLine(text, selections, toEnd: true);
+    /// selection alone where one is chosen. A line is taken with the lines <paramref name="folded"/> hides behind it.</summary>
+    public static EditPlan? DeleteToLineEnd(TextSnapshot text, SelectionSet selections, IReadOnlyList<(int First, int Last)>? folded = null) =>
+        DeleteAlongLine(text, selections, toEnd: true, folded);
 
-    private static EditPlan? DeleteAlongLine(TextSnapshot text, SelectionSet selections, bool toEnd)
+    private static EditPlan? DeleteAlongLine(TextSnapshot text, SelectionSet selections, bool toEnd, IReadOnlyList<(int First, int Last)>? folded)
     {
         List<Replacement> replacements = [];
         for (int i = 0; i < selections.Count; i++)
@@ -1040,10 +1046,11 @@ public static class TextEditing
                 replacements.Add(Removal(s.Start, s.End, i));
                 continue;
             }
-            int number = text.GetLineFromOffset(s.Caret);
-            LineSpan line = text.GetLine(number);
-            int to = toEnd ? (s.Caret < line.End ? line.End : line.EndIncludingBreak)
-                : s.Caret > line.Start ? line.Start : number > 0 ? text.GetLine(number - 1).End : s.Caret;
+            (int first, int last) = ShownLine(text.GetLineFromOffset(s.Caret), folded);
+            LineSpan top = text.GetLine(first);
+            LineSpan bottom = text.GetLine(last);
+            int to = toEnd ? (s.Caret < bottom.End ? bottom.End : bottom.EndIncludingBreak)
+                : s.Caret > top.Start ? top.Start : first > 0 ? text.GetLine(first - 1).End : s.Caret;
             if (to != s.Caret)
             {
                 replacements.Add(Removal(Math.Min(to, s.Caret), Math.Max(to, s.Caret), i));
@@ -1310,9 +1317,14 @@ public static class TextEditing
         return shown;
     }
 
-    /// <summary>A line as it shows: from the line a fold hides it behind (or itself) through the lines folded behind that.
-    /// <paramref name="folded"/> is the hidden lines' ranges in order, never touching, each shown on the line before it.</summary>
-    private static (int First, int Last) ShownLine(int line, IReadOnlyList<(int First, int Last)>? folded)
+    /// <summary>Every line of <see cref="Blocks"/>, in order.</summary>
+    private static IEnumerable<int> BlockLines(TextSnapshot text, SelectionSet selections, IReadOnlyList<(int First, int Last)>? folded) =>
+        Blocks(text, selections, folded).SelectMany(b => Enumerable.Range(b.First, b.Last - b.First + 1));
+
+    /// <summary>A line as it shows: from the line a fold hides it behind (or itself) through the lines folded behind that,
+    /// which every line command (the editor's and Vim mode's) takes as one line. <paramref name="folded"/> is the hidden
+    /// lines' ranges in order, never touching, each shown on the line before it.</summary>
+    public static (int First, int Last) ShownLine(int line, IReadOnlyList<(int First, int Last)>? folded)
     {
         if (folded is null)
         {

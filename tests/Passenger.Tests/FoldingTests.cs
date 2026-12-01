@@ -148,8 +148,10 @@ public sealed class FoldingTests : IDisposable
     }
 
     /// <summary>A folded method is one line to every line command, as the person sees it: Move Line takes it whole and
-    /// steps whole over a folded method beside it, both staying folded, and Duplicate, Copy, Cut and Delete Line take
-    /// its body with its signature. Each command leaves every method whole.</summary>
+    /// steps whole over a folded method beside it, both staying folded, and Duplicate, Copy, Cut and Delete Line take its
+    /// body with its signature. From the caret after its placeholder as from its signature, Comment Line comments it whole,
+    /// Outdent takes it a level back folded, a whole line pasted goes above it, Move Line takes it whole and Delete to Line
+    /// Start deletes it to its signature's start. Each command leaves every method whole.</summary>
     private void Line_commands_take_a_folded_method_whole_and_step_over_one_whole_leaving_every_body_whole()
     {
         const string Area = "    int Area(int w, int h)\n    {\n        int area = w * h;\n        return area;\n    }\n";
@@ -212,6 +214,57 @@ public sealed class FoldingTests : IDisposable
         Shows("Cut on folded Perimeter", Shapes(Area, Twice), [], "int Twice(int x) => x * 2;");
         At(Area, 0, EditorActions.Paste);
         Shows("Paste of the cut method above Area", Shapes(Perimeter, Area, Twice), [], "int Area(int w, int h)");
+
+        // From the place after folded Area's placeholder, the end of the last line it hides, as from its signature.
+        Ui.Run(window, EditorActions.FoldToDefinitions);
+        string Commented(string member) => string.Concat(member.Split('\n')[..^1].Select(line => line[..4] + "// " + line[4..] + "\n"));
+        string Outdented(string member) => string.Concat(member.Split('\n')[..^1].Select(line => line[4..] + "\n"));
+        void After(string member, string action)
+        {
+            string text = editor.Document.Snapshot.ToString();
+            int found = text.IndexOf(member, StringComparison.Ordinal);
+            Assert.True(found >= 0, $"The text has no '{member.Split('\n')[0].Trim()}' whole to run {action} after:\n{text}");
+            editor.Selections = SelectionSet.Single(found + member.Length - 1);
+            if (AppActions.Keymap().ShortcutsFor(action).Count > 0)
+            {
+                Ui.Run(window, action);
+            }
+            else
+            {
+                // Delete to Line Start has keys in the VS Code keymap alone.
+                Assert.True(editor.TryExecute(action), $"The editor ran no {action}");
+            }
+            Ui.Settle();
+        }
+        void Kept(string what, string expected, string[]? folded, string? after)
+        {
+            TextSnapshot text = editor.Document.Snapshot;
+            Assert.True(expected == text.ToString(), $"After {what} the text is not as the folded method taken as one line leaves it:\n{text}");
+            string[] shown = [.. Folded(editor).Select(r => text.GetLineText(text.GetLineFromOffset(r.Start)).Trim())];
+            Assert.True(folded is null || folded.SequenceEqual(shown), $"After {what} the folded methods are [{string.Join(", ", shown)}], not [{string.Join(", ", folded ?? [])}]");
+            int end = after is null ? -1 : text.ToString().IndexOf(after, StringComparison.Ordinal) + after.Length - 1;
+            Assert.True(after is null || editor.Selections.Primary.Caret == end, $"After {what} the caret is at {editor.CaretPosition}, not after the fold it stood after");
+        }
+        // Commented, the method is a method no more, and its region goes with it.
+        After(Area, EditorActions.ToggleLineComment);
+        Kept("Comment Line after folded Area", Shapes(Perimeter, Commented(Area), Twice), null, Commented(Area));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Run(window, EditorActions.FoldToDefinitions);
+        At(Area, 0, EditorActions.ToggleLineComment);
+        Kept("Comment Line on folded Area's signature", Shapes(Perimeter, Commented(Area), Twice), null, null);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Run(window, EditorActions.FoldToDefinitions);
+        After(Area, EditorActions.Outdent);
+        Kept("Outdent after folded Area", Shapes(Perimeter, Outdented(Area), Twice), ["int Perimeter(int w, int h)", "int Area(int w, int h)"], Outdented(Area));
+        Ui.Run(window, EditorActions.Undo);
+        At(Twice, 0, EditorActions.Copy);
+        After(Area, EditorActions.Paste);
+        Kept("a whole line pasted after folded Area", Shapes(Perimeter, Twice, Area, Twice), ["int Perimeter(int w, int h)", "int Area(int w, int h)"], Area);
+        Ui.Run(window, EditorActions.Undo);
+        After(Area, EditorActions.MoveLineUp);
+        Kept("Move Line Up after folded Area", Shapes(Area, Perimeter, Twice), ["int Area(int w, int h)", "int Perimeter(int w, int h)"], Area);
+        After(Area, EditorActions.DeleteToLineStart);
+        Kept("Delete to Line Start after folded Area", Shapes("\n", Perimeter, Twice), ["int Perimeter(int w, int h)"], null);
         window.Close();
     }
 
