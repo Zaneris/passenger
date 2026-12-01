@@ -430,7 +430,13 @@ public sealed record ResolveMemoryResponse(string Address);
 public sealed record DapVariable
 {
     public string? MemoryReference { get; init; }
-    public string Name { get; init; } = string.Empty;
+
+    /// <summary>The row's name, in English where the debugger names it in words of its own: said from <see cref="NameWords"/>.</summary>
+    public string Name { get => NameWords?.Format ?? field; init; } = string.Empty;
+
+    /// <summary>Passenger's own: the debugger's words in the name's place (what a call returned), which the IDE says in the
+    /// person's language; null for a name the program's code gives.</summary>
+    public DapMessage? NameWords { get; init; }
 
     /// <summary>The value as the debugger shows it, or, where it could not be read (<see cref="DapAttributes.FailedEvaluation"/>),
     /// why, in English: said from <see cref="ValueWords"/> where the debugger gave words.</summary>

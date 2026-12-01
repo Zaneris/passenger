@@ -191,6 +191,7 @@ public partial class ManagedDebugger
         VariableInfo copy = new()
         {
             Name = row.Name,
+            NameWords = row.NameWords,
             EvaluateName = row.EvaluateName,
             DeclaringType = row.DeclaringType,
             Value = row.Value,

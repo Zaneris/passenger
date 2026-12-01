@@ -287,8 +287,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Record Calls on, an async Main past a caught exception and Add(2, 3) to a breakpoint: Step Back shows Add's return
-    /// (5, its line marked apart from the live stop's, Set Value and Memory refusing it), its call, the Timeline listing and
-    /// filtering each moment under its call, the exception caught and thrown; Step Forward comes back to the live stop. The
+    /// (5, its row named in the debugger's words, its line marked apart from the live stop's), its call, the Timeline listing
+    /// and filtering each moment under its call, the exception caught and thrown; Step Forward comes back to the live stop. The
     /// Timeline reads the next stop anew; at an unhandled throw's stop, Main's catch, the compiler's, is no moment, a record
     /// shows its own members alone, and a moment before the throw no word of it; the program ended, it lists none.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
@@ -309,6 +309,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"Add's return shows it returned {Value(window, "Add() returned")} with a {Value(window, "a")} and b {Value(window, "b")} at line {debug.Frames[0].Line}, "
             + "where it returned 5 from 2 and 3 at its end, line 7");
         DebugView view = window.DebugWindow;
+        // The row's name is the debugger's words, said in the person's language; its English is an agent's.
+        VariableNode returnedRow = Row(window, "Add() returned")!;
+        UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
+        Assert.True(returnedRow.NameWords?.In(pseudo) is { } pseudoName && pseudoName != returnedRow.Name && pseudoName.Contains("Add()", StringComparison.Ordinal),
+            $"Add's returned row reads {returnedRow.NameWords?.In(pseudo) ?? "no words of the debugger's"} in the pseudo-locale, where the debugger's words name it there");
         // The moment's line is marked apart from the live stop's, which keeps its arrow.
         CodeEditor shownIn = window.EditorArea.CodeEditor;
         Assert.True(shownIn.LineMarks.Contains(new LineMark(6, LineMarkKind.PastPoint)) && shownIn.LineMarks.Contains(new LineMark(1, LineMarkKind.ExecutionPoint)),

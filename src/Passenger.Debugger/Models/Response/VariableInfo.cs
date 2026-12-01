@@ -4,7 +4,12 @@ namespace Passenger.Debugger.Models.Response;
 
 public class VariableInfo
 {
+    /// <summary>The row's name, in English where <see cref="NameWords"/> gives it.</summary>
     public required string Name { get; set; }
+
+    /// <summary>The debugger's words in the name's place (what a call returned), said in the person's language; null for a
+    /// name the program's code gives.</summary>
+    public Core.Words? NameWords { get; set; }
 
     /// <summary>The C# that reaches the value from the frame (a return value's $ReturnValue, a member's after its owner's);
     /// null for a row no expression reaches (a scope, a range of elements, a raw view).</summary>

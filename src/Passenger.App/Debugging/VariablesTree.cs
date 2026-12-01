@@ -104,7 +104,15 @@ public sealed class VariableNode(string name, string value, string? type, int re
         set => Set(ref isEditing, value);
     }
 
+    /// <summary>The row's name: a local's, a member's, a watch's expression, or, where the debugger names the row in words of
+    /// its own (<see cref="NameWords"/>), their English, as an agent reads it.</summary>
     public string Name { get; } = name;
+
+    /// <summary>The debugger's words in the name's place (what a call returned): the row says them in the person's language.</summary>
+    public Words? NameWords { get; init; }
+
+    /// <summary>The name as its row shows it.</summary>
+    public string NameShown => NameWords?.Shown ?? Name;
 
     /// <summary>The value as the debugger read it, or why it could not, in English, as an agent reads it.</summary>
     public string Value { get; } = value;
@@ -164,6 +172,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             Mark = variable.Mark,
             MemoryReference = variable.MemoryReference,
             Failure = variable.ValueWords?.Said,
+            NameWords = variable.NameWords?.Said,
         };
 
     /// <summary>A lazy row as what it read: the debugger's one variable in its place, by its name, or why it read none.</summary>
@@ -180,6 +189,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             Mark = read?.Mark,
             MemoryReference = read?.MemoryReference,
             Failure = read is null ? refused ?? DebuggingWords.ReadNothing : read.ValueWords?.Said,
+            NameWords = lazy.NameWords,
         };
 
     /// <summary>A row as its expression read again with every thread let go, in its place: a watch stays a watch.</summary>
@@ -195,6 +205,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
             Mark = read.Mark,
             MemoryReference = read.MemoryReference,
             Failure = read.ResultWords?.Said,
+            NameWords = row.NameWords,
         };
 }
 

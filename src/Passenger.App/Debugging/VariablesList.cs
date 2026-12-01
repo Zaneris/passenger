@@ -217,7 +217,7 @@ public sealed class VariablesList : TreeList
         [
             ListMenus.Edit(DebuggingWords.SetValue, () => EditSelectedValue(), node.NoSetting),
             ListMenus.Item(DebuggingWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.Value))),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.Name))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.NameShown))),
             new Separator(),
             ListMenus.Item(DebuggingWords.AddToWatches, () => EvaluateRequested?.Invoke(this, (node.Expression!, true)), node.Role == VariableRole.Watch ? Refusals.WatchedAlready : node.NoExpression),
             ListMenus.Item(DebuggingWords.Inspect, () => EvaluateRequested?.Invoke(this, (node.Expression!, false)), node.NoExpression),
@@ -379,7 +379,7 @@ public sealed class VariablesList : TreeList
             swatch.IsVisible = colour is not null;
             icon.IsVisible = colour is null;
             swatch.Background = colour is { } shown ? new SolidColorBrush(shown) : null;
-            name.Text = node.Name;
+            name.Text = node.NameShown;
             type.Text = node.TypeLabel;
             value.Text = node.Shown;
             value.Resource(TextBlock.ForegroundProperty, ref valueColour, node.Role == VariableRole.Error ? TokenKeys.Error : null);

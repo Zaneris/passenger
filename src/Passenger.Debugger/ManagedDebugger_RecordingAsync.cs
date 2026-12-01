@@ -234,7 +234,7 @@ public partial class ManagedDebugger
         }
         Core.Words label = call?.Label ?? LabelOf(point.Module.MetadataReader.DescribeCall(point.Method.Kickoff));
         ICorDebugValue? value = point.Method.Result is int slot ? TryLocalOf(frame, slot) : null;
-        await KeepAsyncMomentAsync(thread, call, value, ReturnedRow(label.English), read => read is null ? DebuggerWords.MomentReturned(label) : DebuggerWords.MomentReturnedValue(label, read), DescribeFrame(0, frame), came);
+        await KeepAsyncMomentAsync(thread, call, value, DebuggerWords.ReturnedRow(label), read => read is null ? DebuggerWords.MomentReturned(label) : DebuggerWords.MomentReturnedValue(label, read), DescribeFrame(0, frame), came);
     }
 
     /// <summary>An async iterator's yield, on whatever thread its run goes on: the item read from its state machine's current
@@ -243,7 +243,7 @@ public partial class ManagedDebugger
     {
         if (HitTop(thread) is ICorDebugILFrame frame && AsyncCallRunIn(frame) is { } call)
         {
-            await KeepAsyncMomentAsync(thread, call, MachineField(frame, ModuleMetadataReader.YieldedField), $"{call.Label.English} yielded",
+            await KeepAsyncMomentAsync(thread, call, MachineField(frame, ModuleMetadataReader.YieldedField), DebuggerWords.YieldedRow(call.Label),
                 read => read is null ? DebuggerWords.MomentYielded(call.Label) : DebuggerWords.MomentYieldedValue(call.Label, read), YieldPlace(frame, point), came);
         }
     }
@@ -274,7 +274,7 @@ public partial class ManagedDebugger
     /// <summary>A moment of an async call kept at a frame of its MoveNext, at <paramref name="place"/>: <paramref name="value"/>
     /// named <paramref name="name"/>, beside its parameters as they were at its call, in the call's run, said as
     /// <paramref name="said"/> says it with the value read, or none.</summary>
-    private async Task KeepAsyncMomentAsync(ICorDebugThread thread, PendingAsync? call, ICorDebugValue? value, string name, Func<string?, Core.Words> said, StackFrameInfo place,
+    private async Task KeepAsyncMomentAsync(ICorDebugThread thread, PendingAsync? call, ICorDebugValue? value, Core.Words name, Func<string?, Core.Words> said, StackFrameInfo place,
         long came)
     {
         KeptMoment? called = call is null ? null : Find(call.Moment);

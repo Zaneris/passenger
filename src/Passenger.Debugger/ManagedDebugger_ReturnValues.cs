@@ -420,7 +420,9 @@ public partial class ManagedDebugger
     {
         if (stackDepth.Value == 0 && _unshown is (int unshownThread, StepBegan method, Words why) && unshownThread == threadId.Value)
         {
-            result.Add(FailedRow(ReturnedRow(method.Method), why, method.ReturnType));
+            Words unshownName = ReturnedRow(method.Method);
+            result.Add(FailedRow(unshownName.English, why, method.ReturnType));
+            NameRows(result, result.Count - 1, unshownName);
         }
         if (stackDepth.Value != 0 || _returnedThread != threadId.Value)
         {
@@ -429,32 +431,50 @@ public partial class ManagedDebugger
         for (int i = 0; i < _returned.Count; i++)
         {
             ReturnedValue returned = _returned[i];
-            string name = ReturnedRow(returned.Method);
+            Words named = ReturnedRow(returned.Method);
+            string name = named.English;
             string evaluateName = ReturnValueName(i);
-            if (returned.Lost is { } lost)
-            {
-                // Never kept, so running anything again cannot bring it back: the row offers no run with every thread let go.
-                result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = lost.English, Failure = lost, Type = returned.TypeName, PresentationHint = FailedRead, VariablesReference = 0 });
-                continue;
-            }
-            if (returned.Primitive is { } primitive)
-            {
-                // Its bytes, written as a local of its type is: no code runs for it.
-                result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = PrimitiveText(primitive.Type.Type, primitive.Bytes), Type = returned.TypeName, VariablesReference = 0 });
-                continue;
-            }
-            if (returned.Value is not { } handle)
-            {
-                result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = "null", Type = returned.TypeName, VariablesReference = 0 });
-                continue;
-            }
-            // Opening to the object itself, not the handle, which is the step's to let go, not the stop's.
-            await WithFailureHandling(result, name, async () => result.Add(await ValueRow(name, evaluateName, handle, threadId, stackDepth, opens: handle.Dereference)));
+            int first = result.Count;
+            await AddReturnedValue(result, returned, name, evaluateName, threadId, stackDepth);
+            NameRows(result, first, named);
         }
     }
 
-    /// <summary>The row of what a call returned, named by its method's label (<see cref="MethodLabel"/>).</summary>
-    private static string ReturnedRow(string method) => $"{method} returned";
+    /// <summary>The row of one value a step's calls returned, named <paramref name="name"/>, reached by <paramref name="evaluateName"/>.</summary>
+    private async Task AddReturnedValue(List<VariableInfo> result, ReturnedValue returned, string name, string evaluateName, ThreadId threadId, FrameStackDepth stackDepth)
+    {
+        if (returned.Lost is { } lost)
+        {
+            // Never kept, so running anything again cannot bring it back: the row offers no run with every thread let go.
+            result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = lost.English, Failure = lost, Type = returned.TypeName, PresentationHint = FailedRead, VariablesReference = 0 });
+            return;
+        }
+        if (returned.Primitive is { } primitive)
+        {
+            // Its bytes, written as a local of its type is: no code runs for it.
+            result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = PrimitiveText(primitive.Type.Type, primitive.Bytes), Type = returned.TypeName, VariablesReference = 0 });
+            return;
+        }
+        if (returned.Value is not { } handle)
+        {
+            result.Add(new VariableInfo { Name = name, EvaluateName = evaluateName, Value = "null", Type = returned.TypeName, VariablesReference = 0 });
+            return;
+        }
+        // Opening to the object itself, not the handle, which is the step's to let go, not the stop's.
+        await WithFailureHandling(result, name, async () => result.Add(await ValueRow(name, evaluateName, handle, threadId, stackDepth, opens: handle.Dereference)));
+    }
+
+    /// <summary>The name of the row of what a call returned, by its method's label (<see cref="MethodLabel"/>), in words.</summary>
+    private static Words ReturnedRow(string method) => DebuggerWords.ReturnedRow(Words.Verbatim(method));
+
+    /// <summary>Gives the rows from <paramref name="from"/> on the debugger's words for their name, its English theirs already.</summary>
+    private static void NameRows(List<VariableInfo> rows, int from, Words name)
+    {
+        for (int at = from; at < rows.Count; at++)
+        {
+            rows[at].NameWords = name;
+        }
+    }
 
     /// <summary>Whether a stopped thread's top frame has return values to show.</summary>
     private bool HasReturnedValues(ThreadId threadId, FrameStackDepth stackDepth) =>

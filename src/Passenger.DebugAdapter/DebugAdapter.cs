@@ -864,6 +864,7 @@ public sealed class DebugAdapter
     private static DapVariable ToProtocol(VariableInfo variable, bool memory) => new()
     {
         Name = variable.Name,
+        NameWords = variable.NameWords,
         EvaluateName = variable.EvaluateName,
         Value = variable.Value,
         ValueWords = variable.Failure,
