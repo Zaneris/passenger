@@ -2261,8 +2261,10 @@ public sealed class DatabaseServersTests
     /// <summary>Whether Cassandra answers a query, not only takes a connection, the shop's orders made once it does.</summary>
     private static async Task<bool> CassandraMadeAsync(int port)
     {
+        // Heartbeats off, as DB Deck's own client has them: one written as the cluster shuts would fault unobserved.
         global::Cassandra.Cluster cluster = global::Cassandra.Cluster.Builder().AddContactPoint("127.0.0.1").WithPort(port)
-            .WithMetadataSyncOptions(new global::Cassandra.MetadataSyncOptions().SetMetadataSyncEnabled(false)).Build();
+            .WithMetadataSyncOptions(new global::Cassandra.MetadataSyncOptions().SetMetadataSyncEnabled(false))
+            .WithPoolingOptions(global::Cassandra.PoolingOptions.Create().SetHeartBeatInterval(0)).Build();
         try
         {
             global::Cassandra.ISession session = await cluster.ConnectAsync();
