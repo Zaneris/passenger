@@ -481,11 +481,17 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         }
     }
 
+    /// <summary>The compilation an evaluation binds in, over the program's metadata, with the module it stands in and its id.</summary>
+    private (ModuleInfo Module, ModuleId Id, CSharpCompilation Compilation) CompilationIn(ImmutableArray<MetadataBlock> blocks, ICorDebugModule module)
+    {
+        ModuleInfo moduleInfo = debugger.GetModuleInfoForModule(module);
+        return (moduleInfo, new ModuleId(moduleInfo.MetadataReader.Mvid, moduleInfo.ModuleName),
+            AddRuntimeAccessAttributes(blocks.ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies).AddReferences(_intrinsicMethodsReference)));
+    }
+
     private EvaluationContext CreateMethodContext(ImmutableArray<MetadataBlock> blocks, ICorDebugILFrame frame)
     {
-        ModuleInfo moduleInfo = debugger.GetModuleInfoForModule(frame.Function.Module);
-        ModuleId moduleId = new ModuleId(moduleInfo.MetadataReader.Mvid, moduleInfo.ModuleName);
-        CSharpCompilation compilation = AddRuntimeAccessAttributes(blocks.ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies).AddReferences(_intrinsicMethodsReference));
+        (ModuleInfo moduleInfo, ModuleId moduleId, CSharpCompilation compilation) = CompilationIn(blocks, frame.Function.Module);
         mdMethodDef methodToken = frame.Function.Token;
         MethodDefinitionHandle methodHandle = (MethodDefinitionHandle)MetadataTokens.Handle(methodToken);
         PEMethodSymbol currentSourceMethod = compilation.GetSourceMethod(moduleId, methodHandle);
@@ -528,9 +534,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
     private EvaluationContext CreateTypeContext(ImmutableArray<MetadataBlock> blocks, ICorDebugValue rootValue, out NamedTypeSymbol definition)
     {
         ICorDebugType rootType = rootValue.ExactType;
-        ModuleInfo moduleInfo = debugger.GetModuleInfoForModule(rootType.Class.Module);
-        ModuleId moduleId = new ModuleId(moduleInfo.MetadataReader.Mvid, moduleInfo.ModuleName);
-        CSharpCompilation compilation = AddRuntimeAccessAttributes(blocks.ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies).AddReferences(_intrinsicMethodsReference));
+        (_, ModuleId moduleId, CSharpCompilation compilation) = CompilationIn(blocks, rootType.Class.Module);
         PENamedTypeSymbol currentType = compilation.GetType(moduleId, rootType.Class.Token);
         definition = currentType;
         SynthesizedContextMethodSymbol currentFrame = new SynthesizedContextMethodSymbol(currentType);
