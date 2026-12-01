@@ -251,7 +251,11 @@ public sealed class DebugView : DockPanel, IOwnKeys
         timelineSaid = new WrappingWords { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small) };
         timelineSaid.Classes.Add(StyleClasses.Muted);
         timelinePane = new DockPanel { IsVisible = false, Children = { filterBar, timelineSaid, new Panel { Children = { moments, noMoments } } } };
-        model.TimelineChanged += (_, _) => FollowTimeline();
+        model.TimelineChanged += (_, _) =>
+        {
+            FollowTimeline();
+            ShowStepsInTime();
+        };
         model.ToolsChanged += (_, _) => FollowTimeline();
 
         tabs.Add(DebuggerTab, ToolWindowWords.DebuggerTab);
@@ -325,6 +329,9 @@ public sealed class DebugView : DockPanel, IOwnKeys
             },
         };
         Border topBar = ToolBars.Top(top);
+        // Their tips say why they go nowhere again once shown, as a tip naming keys is said again then.
+        tools[AppActions.StepBack].AttachedToVisualTree += (_, _) => ShowStepsInTime();
+        tools[AppActions.StepForward].AttachedToVisualTree += (_, _) => ShowStepsInTime();
 
         // Under the program's own buttons: pressed while every breakpoint is muted.
         mute = ToolButtons.Toggle(IconKeys.MuteBreakpoints, ActionTitles.MuteBreakpoints);
@@ -445,7 +452,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
     private void ShowTimeline()
     {
         timelineBehind = false;
-        if (!ReferenceEquals(momentsRead, model.Moments))
+        bool read = !ReferenceEquals(momentsRead, model.Moments);
+        if (read)
         {
             momentsRead = model.Moments;
             momentsTop = Rows(model.Moments);
@@ -482,6 +490,11 @@ public sealed class DebugView : DockPanel, IOwnKeys
             {
                 moments.ScrollIntoView(shown);
             }
+        }
+        if (read && model.MomentShown is null && momentRows.Count > 0)
+        {
+            // At the live stop the newest moments, those that led to it, are in view.
+            moments.ScrollIntoView(momentRows[^1]);
         }
     }
 
@@ -606,11 +619,12 @@ public sealed class DebugView : DockPanel, IOwnKeys
     {
         DebugState state = model.State;
         bool paused = state == DebugState.Paused;
-        foreach (string action in new[] { AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut, AppActions.StepBack, AppActions.StepForward,
+        foreach (string action in new[] { AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut,
             AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume })
         {
             tools[action].IsEnabled = paused;
         }
+        ShowStepsInTime();
         tools[AppActions.Pause].IsEnabled = state == DebugState.Running;
         tools[AppActions.Stop].IsEnabled = state is DebugState.Running or DebugState.Paused or DebugState.Starting;
         tools[AppActions.Detach].IsEnabled = model.Detachable;
@@ -621,6 +635,17 @@ public sealed class DebugView : DockPanel, IOwnKeys
         justMyCode.IsChecked = model.ShowsJustMyCode;
         evaluate.IsEnabled = paused && model.ShownSnapshot is null;
         placeholder.IsVisible = state == DebugState.Ended && model.Frames.Count == 0 && model.ShownSnapshot is null;
+    }
+
+    /// <summary>Step Back and Step Forward greyed where they go nowhere (nothing recorded, the live stop shown), their tips
+    /// saying why.</summary>
+    private void ShowStepsInTime()
+    {
+        foreach ((string action, bool back) in new[] { (AppActions.StepBack, true), (AppActions.StepForward, false) })
+        {
+            Button tool = tools[action];
+            ToolButtons.Grey(tool, model.NotPaused() ?? model.StepsInTimeWhyNot(back), ActionTips.Said(tool));
+        }
     }
 
     /// <summary>The Debugger or the Console tab, as the model shows it, the chosen session's console in the latter.</summary>

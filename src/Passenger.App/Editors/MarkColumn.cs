@@ -125,7 +125,12 @@ public sealed class MarkColumn : IGutterColumn
         {
             int line = shown.Line;
             double top = shown.Top;
-            if (debug.IsExecuting(line))
+            if (debug.IsPast(line))
+            {
+                // The past stop's values are those shown, so its outline stands over the live stop's arrow on one line.
+                DebugMarks.DrawExecutionArrow(frame, left, top, past: true);
+            }
+            else if (debug.IsExecuting(line))
             {
                 DebugMarks.DrawExecutionArrow(frame, left, top);
             }

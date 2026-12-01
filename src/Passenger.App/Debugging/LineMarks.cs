@@ -7,7 +7,7 @@ using Passenger.Text;
 namespace Passenger.App.Debugging;
 
 /// <summary>What the gutter shows at a line, and how the line behind it is tinted: a breakpoint (set, bound to code while
-/// debugging, failing to bind, or disabled), and the debugger's execution point.</summary>
+/// debugging, failing to bind, or disabled), the debugger's execution point, and a past stop shown.</summary>
 public enum LineMarkKind
 {
     /// <summary>A breakpoint, not yet known to bind or not: a red dot over the line number.</summary>
@@ -24,6 +24,10 @@ public enum LineMarkKind
 
     /// <summary>Where the debugger stopped: an arrow beside the number and the line tinted over any other.</summary>
     ExecutionPoint,
+
+    /// <summary>Where a past stop shown stood (a snapshot's or a recorded moment's), whose values the window shows: an
+    /// arrow's outline, and the line tinted in place of the execution point's, whose arrow stays.</summary>
+    PastPoint,
 }
 
 /// <summary>A mark on a line (from zero) of a file. A breakpoint with a condition or hit count shows a question mark on its
@@ -39,6 +43,7 @@ public readonly record struct LineMark(int Line, LineMarkKind Kind, bool Conditi
 public sealed class DebugMarks
 {
     private readonly HashSet<int> executing = [];
+    private readonly HashSet<int> past = [];
     private readonly Dictionary<int, LineMark> breakpoints = [];
 
     /// <summary>The marks, from the debugger.</summary>
@@ -61,14 +66,15 @@ public sealed class DebugMarks
     public void Find(int first, int last)
     {
         executing.Clear();
+        past.Clear();
         breakpoints.Clear();
         LineOrdered<LineMark> marks = LineOrdered<LineMark>.Of(Marks, static m => m.Line);
         for (int i = marks.From(first); i < marks.Count && marks.LineOf(i) <= last; i++)
         {
             LineMark mark = marks[i];
-            if (mark.Kind == LineMarkKind.ExecutionPoint)
+            if (mark.Kind is LineMarkKind.ExecutionPoint or LineMarkKind.PastPoint)
             {
-                executing.Add(mark.Line);
+                (mark.Kind == LineMarkKind.ExecutionPoint ? executing : past).Add(mark.Line);
                 continue;
             }
             // The line's own breakpoint gives the dot over one on a part of it, and over a method's diamond.
@@ -83,11 +89,14 @@ public sealed class DebugMarks
     /// <summary>Whether the execution point is on a line found.</summary>
     public bool IsExecuting(int line) => executing.Contains(line);
 
+    /// <summary>Whether a past stop shown stood on a line found.</summary>
+    public bool IsPast(int line) => past.Contains(line);
+
     /// <summary>The breakpoint whose dot a line found shows.</summary>
     public bool TryBreakpoint(int line, out LineMark mark) => breakpoints.TryGetValue(line, out mark);
 
-    /// <summary>Tints the lines on screen: the execution point's over a breakpoint's, none for a breakpoint that is off or
-    /// cannot bind, and a breakpoint on part of a line that part.</summary>
+    /// <summary>Tints the lines on screen: the execution point's over a breakpoint's (a past stop's in its place while one is
+    /// shown), none for a breakpoint that is off or cannot bind, and a breakpoint on part of a line that part.</summary>
     public void Tint(LineTints tints)
     {
         Find(tints.First, tints.Last);
@@ -95,7 +104,7 @@ public sealed class DebugMarks
         for (int i = marks.From(tints.First); i < marks.Count && marks.LineOf(i) <= tints.Last; i++)
         {
             LineMark mark = marks[i];
-            if (mark.Kind == LineMarkKind.ExecutionPoint)
+            if (mark.Kind is LineMarkKind.ExecutionPoint or LineMarkKind.PastPoint)
             {
                 continue;
             }
@@ -111,7 +120,12 @@ public sealed class DebugMarks
                 tints.Line(line, tints.Brush(TokenKeys.Editor_BreakpointLine));
             }
         }
-        foreach (int line in executing)
+        bool pastShown = false;
+        for (int i = 0; i < Marks.Count && !pastShown; i++)
+        {
+            pastShown = Marks[i].Kind == LineMarkKind.PastPoint;
+        }
+        foreach (int line in pastShown ? past : executing)
         {
             tints.Line(line, tints.Brush(TokenKeys.Editor_ExecutionLine));
         }
@@ -214,8 +228,8 @@ public sealed class DebugMarks
         frame.DrawShape(diamond, fill, pen, x, y);
     }
 
-    /// <summary>The execution point's arrow, from a column's left edge.</summary>
-    public static void DrawExecutionArrow(GutterFrame frame, double left, double top)
+    /// <summary>The execution point's arrow, from a column's left edge; a past stop's its outline alone.</summary>
+    public static void DrawExecutionArrow(GutterFrame frame, double left, double top, bool past = false)
     {
         double height = Math.Min(frame.LineHeight - 6, 12);
         double y = top + (frame.LineHeight - height) / 2;
@@ -233,6 +247,6 @@ public sealed class DebugMarks
             path.LineTo(new Point(0, height));
             path.EndFigure(true);
         }
-        frame.DrawShape(arrow, frame.Brush(TokenKeys.Editor_ExecutionPoint), null, x, y);
+        frame.DrawShape(arrow, past ? null : frame.Brush(TokenKeys.Editor_ExecutionPoint), past ? frame.Pen(TokenKeys.Editor_ExecutionPoint, 1.5, PenLineCap.Round, PenLineJoin.Round) : null, x, y);
     }
 }

@@ -195,6 +195,9 @@ public sealed class DebugModel
     /// <summary>Why the chosen session's debugger marks no object, where it cannot.</summary>
     public Func<Words?> MarksWhyNot { get; set; } = () => null;
 
+    /// <summary>Why Step Back (true) or Step Forward (false) goes nowhere now, as the actions say it; null where it goes.</summary>
+    public Func<bool, Words?> StepsInTimeWhyNot { get; set; } = _ => null;
+
     /// <summary>Read Again, over Variables once every thread ran in an evaluation: the frame's values to be read anew.</summary>
     public event EventHandler? ReadAgainRequested;
 
