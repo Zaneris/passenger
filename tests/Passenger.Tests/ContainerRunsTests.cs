@@ -781,14 +781,23 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
     /// <summary>A run's log that ends while its services run (Compose's <c>logs --follow</c> crashes on Podman's own docker as a
     /// service is made anew; here its process is killed) is followed again from its end: Stop stays, what the service says
     /// next reaches the Run window, and Stop still takes it down. Each follow is told what every docker command is
-    /// (<see cref="ContainerEngine.Variables"/>), so Podman's own docker writes no word of its provider into the Run window.</summary>
+    /// (<see cref="ContainerEngine.Variables"/>), so Podman's own docker writes no word of its provider into the Run window.
+    /// A job its file schedules is left out, said, where up would register it with the engine or refuse the run.</summary>
     private void A_runs_log_that_ends_while_its_services_run_is_followed_again_quietly_and_Stop_still_takes_them_down()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         string folder = TestFolders.Create("ctr-relog-");
         string project = ProjectNamed("relog");
-        TestFolders.Write(folder, "compose.yaml", $"name: {project}\nservices:\n  ticker:\n    image: {Docker.Image}\n    init: true\n"
-            + "    command: [\"sh\", \"-c\", \"i=0; while true; do i=$$((i+1)); echo tick $$i; sleep 1; done\"]\n");
+        string ticker = $"name: {project}\nservices:\n  ticker:\n    image: {Docker.Image}\n    init: true\n"
+            + "    command: [\"sh\", \"-c\", \"i=0; while true; do i=$$((i+1)); echo tick $$i; sleep 1; done\"]\n";
+        // A scheduled job, which up registers with the engine (or refuses, on one without them), where Compose reads jobs (5.6 on).
+        string compose = TestFolders.Write(folder, "compose.yaml", ticker + $"jobs:\n  prune:\n    image: {Docker.Image}\n    command: [\"true\"]\n"
+            + "    triggers:\n      schedule:\n        - cron: \"0 3 * * *\"\n");
+        bool jobs = Docker.Said("compose", "-f", compose, "config", "--quiet") is not null;
+        if (!jobs)
+        {
+            TestFolders.Write(folder, "compose.yaml", ticker);
+        }
         List<System.Diagnostics.ProcessStartInfo> follows = [];
         EventHandler<ChildStart> heard = (_, start) =>
         {
@@ -806,6 +815,10 @@ public sealed class ContainerRunsTests(RestoredFolders folders) : IClassFixture<
         try
         {
             Launched(window, "the ticker to come up");
+            if (jobs)
+            {
+                Assert.Contains(LaunchWords.ScheduledJobsLeftOut("Compose: compose.yaml", "prune").English, window.Status, StringComparison.Ordinal);
+            }
             Ui.WaitFor(() => Run(window).Contains("tick 2\n", StringComparison.Ordinal), "the ticker's lines in the Run window", TimeSpan.FromMinutes(1));
             OwnProcess.Of(window.Runner.ProcessId ?? throw new InvalidOperationException("The run follows no log")).Kill();
             Ui.WaitFor(() => Run(window).Contains("services still run: following their log again", StringComparison.Ordinal) || !window.IsRunning,

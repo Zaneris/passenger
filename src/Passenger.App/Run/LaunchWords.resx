@@ -920,6 +920,10 @@
     <value>{name} runs without {arguments} of its docker run arguments, which its container's compose service has no place for</value>
     <comment>A container run's note: docker run arguments its compose service cannot carry.</comment>
   </data>
+  <data name="ScheduledJobsLeftOut" xml:space="preserve">
+    <value>{name} runs without its scheduled jobs ({jobs}): Compose would register them with the engine, which would go on running them after the run ends</value>
+    <comment>A container run's note: the compose files' jobs that run on a schedule ({jobs}, their names), which a run leaves out.</comment>
+  </data>
   <data name="DevelopmentCertificate" xml:space="preserve">
     <value>development certificate</value>
     <comment>What is kept for the person alone, in a list: the HTTPS development certificate.</comment>

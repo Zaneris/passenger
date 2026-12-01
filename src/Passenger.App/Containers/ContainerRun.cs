@@ -281,6 +281,10 @@ public static class ContainerPlans
         {
             notes.Add(LaunchWords.RunArgumentsUncarried(configuration.Name, string.Join(", ", uncarried)));
         }
+        if (model.ScheduledJobs.Count > 0)
+        {
+            notes.Add(LaunchWords.ScheduledJobsLeftOut(configuration.Name, string.Join(", ", model.ScheduledJobs)));
+        }
         EngineState engineState = await engine.StateAsync(cancel: cancel);
         // An image this engine cannot run would only stop as its container starts, and stop again at each restart.
         if (engineState.Amd64 is Amd64Runs.Emulated or Amd64Runs.Never
@@ -534,7 +538,7 @@ public static class ContainerPlans
     /// built as deployed tagged apart from the one its files name); for each .NET service it starts, in fast mode its image's
     /// runtime stage running <c>dotnet /passenger/app/X.dll</c> as PID 1 over Passenger's build mounted read-only, in images
     /// mode its project's configuration for a Dockerfile's BUILD_CONFIGURATION; the development certificate and user secrets where
-    /// they serve, read <see cref="RunsAs"/>; a service held for the debugger started held, its code open to Hot Reload.</summary>
+    /// they serve (<see cref="RunsAs"/>); one held for the debugger started held, open to Hot Reload; no job, where one is scheduled.</summary>
     public static async Task<JsonObject> OverrideAsync(ComposeModel model, string project, IReadOnlyList<DotnetService> dotnet, ContainerMode mode, IReadOnlyList<string> labels,
         IReadOnlyList<ProjectModel> projects, string state, ChosenPorts? pinned, IReadOnlyCollection<string> held,
         IReadOnlyCollection<string> modifiable, DevelopmentCertificate.Exported? certificate, EngineState engine, string? owner, ContainerTelemetry? telemetry,
@@ -666,8 +670,15 @@ public static class ContainerPlans
         {
             made["networks"] = networks;
         }
+        if (model.ScheduledJobs.Count > 0)
+        {
+            made[JobsKey] = new JsonObject();
+        }
         return made;
     }
+
+    /// <summary>The override's key for the files' jobs, which it resets to none.</summary>
+    private const string JobsKey = "jobs";
 
     /// <summary>Who a .NET service's app runs as to read what is kept for the person alone (their build, certificate and user
     /// secrets), a Linux engine keeping the host's owners on a mount: the person, <paramref name="owner"/> (their uid:gid,
@@ -857,6 +868,8 @@ public static class ContainerPlans
         // A service's ports Passenger chose replace the file's (YAML's tag, on JSON's flow, which YAML reads alike).
         string text = json.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         text = overriding ? text.Replace("\"ports\": [", "\"ports\": !override [", StringComparison.Ordinal) : text;
+        // The files' jobs taken away whole, the one empty object a service, network or job of Passenger's never is.
+        text = overriding ? text.Replace($"\"{JobsKey}\": {{}}", $"\"{JobsKey}\": !reset {{}}", StringComparison.Ordinal) : text;
         // It may hold the configuration's environment: the person's alone to read.
         OwnFiles.Write(path, text);
     }

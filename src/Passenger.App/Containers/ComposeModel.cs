@@ -33,6 +33,10 @@ public sealed record ComposeModel(string Name, IReadOnlyList<ComposeService> Ser
 {
     public ComposeService? this[string service] => Services.FirstOrDefault(s => s.Name == service);
 
+    /// <summary>The jobs given a schedule (Compose 5.6's top-level <c>jobs</c>, each with <c>triggers.schedule</c>), by name,
+    /// which <c>up</c> registers with the engine to run on its own clock until a <c>down</c>.</summary>
+    public IReadOnlyList<string> ScheduledJobs { get; init; } = [];
+
     /// <summary>Asks Compose for the model of the files (the words <c>compose -p … -f … --env-file … --profile …</c>):
     /// its JSON read, or a <see cref="ContainerCommandException"/> with what Compose said of the files.</summary>
     public static async Task<ComposeModel> ReadAsync(ContainerEngine engine, IReadOnlyList<string> compose, string folder, CancellationToken cancel = default)
@@ -95,7 +99,11 @@ public sealed record ComposeModel(string Name, IReadOnlyList<ComposeService> Ser
                 networks[network.Name] = JsonMembers.Bool(network.Value, "external") == true;
             }
         }
-        return new ComposeModel(JsonMembers.Scalar(root, "name") ?? string.Empty, services, networks);
+        List<string> scheduled = JsonMembers.Object(root, "jobs") is { } jobs
+            ? [.. jobs.EnumerateObject().Where(j => JsonMembers.Object(j.Value, "triggers") is { } triggers
+                && JsonMembers.Value(triggers, "schedule") is { ValueKind: JsonValueKind.Array } schedule && schedule.GetArrayLength() > 0).Select(j => j.Name)]
+            : [];
+        return new ComposeModel(JsonMembers.Scalar(root, "name") ?? string.Empty, services, networks) { ScheduledJobs = scheduled };
 
         static Dictionary<string, string> Map(JsonElement element, string name)
         {

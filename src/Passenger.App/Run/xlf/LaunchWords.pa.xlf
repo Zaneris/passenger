@@ -1137,6 +1137,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} ਆਪਣੇ docker run ਆਰਗੂਮੈਂਟਾਂ ਵਿੱਚੋਂ {arguments} ਤੋਂ ਬਿਨਾਂ ਚੱਲਦੀ ਹੈ, ਜਿਨ੍ਹਾਂ ਲਈ ਇਸ ਦੇ ਕੰਟੇਨਰ ਦੀ compose ਸਰਵਿਸ ਵਿੱਚ ਥਾਂ ਨਹੀਂ ਹੈ</target>
         <note>A container run's note: docker run arguments its compose service cannot carry.</note>
       </trans-unit>
+      <trans-unit id="ScheduledJobsLeftOut">
+        <source>{name} runs without its scheduled jobs ({jobs}): Compose would register them with the engine, which would go on running them after the run ends</source>
+        <target state="new">{name} runs without its scheduled jobs ({jobs}): Compose would register them with the engine, which would go on running them after the run ends</target>
+        <note>A container run's note: the compose files' jobs that run on a schedule ({jobs}, their names), which a run leaves out.</note>
+      </trans-unit>
       <trans-unit id="DevelopmentCertificate">
         <source>development certificate</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਵੈਲਪਮੈਂਟ ਸਰਟੀਫਿਕੇਟ</target>
