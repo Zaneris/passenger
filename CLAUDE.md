@@ -80,6 +80,7 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
 
 ## Rules
 
+- **Native code is Rust** (the owner's rule): a cdylib or program per target, panic=abort, no third-party crate without saying why, built by cargo from its project's MSBuild target; C only where it absolutely has to be (relay.c until #2491).
 - **Never Microsoft's debugger (vsdbg) or anything of C# Dev Kit**, including its pieces inside VS Code's C# extension
   (`.debugger`, `.roslynDevKit`, `.testDiscovery`), nor `VSCodeDebugProtocol`; nothing is copied out of an installed
   extension. Roslyn's server comes from NuGet; `Passenger.Dap` is the protocol.
