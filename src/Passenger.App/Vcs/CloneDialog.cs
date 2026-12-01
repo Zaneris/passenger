@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
@@ -326,8 +325,7 @@ public sealed partial class CloneDialog : IdeWindow
 
     private async Task BrowseAsync()
     {
-        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = VcsWords.DirectoryToCloneInto.Shown });
-        if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
+        if (await Pickers.FolderAsync(this, VcsWords.DirectoryToCloneInto) is { } path)
         {
             Folder = path;
         }

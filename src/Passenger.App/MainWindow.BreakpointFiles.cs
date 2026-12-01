@@ -76,26 +76,9 @@ public partial class MainWindow
 
     private async Task<string?> PickBreakpointsFileAsync(bool save)
     {
-        FilePickerFileType type = new(DebuggingWords.BreakpointsFileType.Shown) { Patterns = ["*.json"] };
-        IStorageFolder? start = Folder is { } folder ? await StorageProvider.TryGetFolderFromPathAsync(folder) : null;
-        if (save)
-        {
-            IStorageFile? picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = ActionTitles.ExportBreakpoints.TrimmedEnd('…').Shown,
-                SuggestedFileName = "breakpoints.json",
-                DefaultExtension = "json",
-                FileTypeChoices = [type],
-                SuggestedStartLocation = start,
-            });
-            return picked?.TryGetLocalPath();
-        }
-        IReadOnlyList<IStorageFile> chosen = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = ActionTitles.ImportBreakpoints.TrimmedEnd('…').Shown,
-            FileTypeFilter = [type],
-            SuggestedStartLocation = start,
-        });
-        return chosen.Count == 1 ? chosen[0].TryGetLocalPath() : null;
+        FilePickerFileType type = Pickers.Type(DebuggingWords.BreakpointsFileType, ["*.json"]);
+        return save
+            ? await Pickers.SaveAsync(this, ActionTitles.ExportBreakpoints.TrimmedEnd('…'), "breakpoints.json", "json", type, Folder)
+            : await Pickers.FileAsync(this, ActionTitles.ImportBreakpoints.TrimmedEnd('…'), Folder, [type]);
     }
 }

@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
@@ -325,7 +324,7 @@ public partial class MainWindow
     private async Task PictureAsync(ShownDesign shown, DesignEdit edit)
     {
         IReadOnlyList<string> picked = await PickFiles(FormWords.ChoosePictureFor(Words.Verbatim(edit.Member ?? string.Empty)),
-            [new FilePickerFileType(FormWords.Pictures.Shown) { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.ico", "*.tif", "*.tiff"] }], false);
+            [Pickers.Type(FormWords.Pictures, ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.ico", "*.tif", "*.tiff"])], false);
         if (picked is [var file])
         {
             await EditDesignAsync(shown, edit with { Text = file });

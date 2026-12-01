@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{count, number} ਫ਼ਾਈਲ ਅੱਪਲੋਡ ਹੋਈ} other {{count, number} ਫ਼ਾਈਲਾਂ ਅੱਪਲੋਡ ਹੋਈਆਂ}}</target>
         <note>The button of an AppHost's prompt for files, once they were uploaded.</note>
       </trans-unit>
+      <trans-unit id="AppHostFiles">
+        <source>AppHost files</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost ਫ਼ਾਈਲਾਂ</target>
+        <note>The kind of file an AppHost's file input asks for, named in the system's panel that picks it.</note>
+      </trans-unit>
       <trans-unit id="InteractionFailed">
         <source>The AppHost interaction request failed.</source>
         <target state="translated" state-qualifier="leveraged-mt">AppHost ਇੰਟਰੈਕਸ਼ਨ ਦੀ ਬੇਨਤੀ ਫੇਲ੍ਹ ਹੋਈ।</target>

@@ -1,4 +1,3 @@
-using Avalonia.Platform.Storage;
 using Passenger.App.Godot;
 using Passenger.App.Run;
 using Passenger.Core;
@@ -175,7 +174,7 @@ public partial class MainWindow
     private async Task<bool> InstallGodotTemplatesAsync(string folder, IReadOnlyList<GodotPreset> presets)
     {
         UiThread.Check();
-        IReadOnlyList<string> picked = await PickFiles(WindowWords.GodotExportTemplates, [new FilePickerFileType(WindowWords.GodotExportTemplatesKind.Shown) { Patterns = [$"*{GodotExports.Archive}"] }], false);
+        IReadOnlyList<string> picked = await PickFiles(WindowWords.GodotExportTemplates, [Pickers.Type(WindowWords.GodotExportTemplatesKind, [$"*{GodotExports.Archive}"])], false);
         if (picked is not [{ } archive])
         {
             return false;

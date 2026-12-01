@@ -1,5 +1,4 @@
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using Passenger.App.Profiling;
 using Passenger.Profiler;
 
@@ -55,13 +54,6 @@ public partial class MainWindow
     private Task KeepSnapshotsAsync() => profiler!.KeepSnapshotsAsync();
 
     /// <summary>The system's panel, for a .nettrace file to open.</summary>
-    private async Task<string?> PickSnapshotAsync()
-    {
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = Passenger.App.Profiling.ProfilingWords.OpenSnapshot.Shown,
-            FileTypeFilter = [new FilePickerFileType(Passenger.App.Profiling.ProfilingWords.EventPipeTraces.Shown) { Patterns = ["*.nettrace"] }],
-        });
-        return picked.Count == 1 ? picked[0].TryGetLocalPath() : null;
-    }
+    private Task<string?> PickSnapshotAsync() =>
+        Pickers.FileAsync(this, Passenger.App.Profiling.ProfilingWords.OpenSnapshot, types: [Pickers.Type(Passenger.App.Profiling.ProfilingWords.EventPipeTraces, ["*.nettrace"])]);
 }

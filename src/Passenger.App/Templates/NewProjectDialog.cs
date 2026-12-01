@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Passenger.App.MSBuild;
 using Passenger.App.Mobile;
@@ -2069,12 +2068,7 @@ public sealed class NewProjectDialog : IdeWindow
 
     private async Task BrowseAsync()
     {
-        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = (target is null ? TemplateWords.SelectSolutionDirectory : TemplateWords.SelectProjectDirectory).Shown,
-            SuggestedStartLocation = Directory.Exists(Folder) ? await StorageProvider.TryGetFolderFromPathAsync(Folder) : null,
-        });
-        if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
+        if (await Pickers.FolderAsync(this, target is null ? TemplateWords.SelectSolutionDirectory : TemplateWords.SelectProjectDirectory, Folder) is { } path)
         {
             Folder = path;
         }

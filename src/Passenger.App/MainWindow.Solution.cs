@@ -23,17 +23,8 @@ public partial class MainWindow
 
     private Func<Words, IReadOnlyList<FilePickerFileType>?, bool, Task<IReadOnlyList<string>>>? pickFiles;
 
-    private async Task<IReadOnlyList<string>> PickFilesAsync(Words title, IReadOnlyList<FilePickerFileType>? types, bool several)
-    {
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = title.Shown,
-            AllowMultiple = several,
-            SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Folder ?? BesideLast()),
-            FileTypeFilter = types,
-        });
-        return [.. picked.Select(f => f.TryGetLocalPath()).OfType<string>()];
-    }
+    private Task<IReadOnlyList<string>> PickFilesAsync(Words title, IReadOnlyList<FilePickerFileType>? types, bool several) =>
+        Pickers.FilesAsync(this, title, Folder ?? BesideLast(), types, several);
 
     /// <summary>New Solution Folder: a folder in a solution folder (by its path in the solution), or at the solution's
     /// top with none. Null once made, else why not.</summary>
@@ -110,7 +101,7 @@ public partial class MainWindow
     public async Task AddExistingProjectsAsync(string? into)
     {
         IReadOnlyList<string> picked = await PickFiles(into is null ? WindowWords.AddExistingProjectToSolution : WindowWords.AddExistingProjectToFolder(FolderName(into)),
-            [new FilePickerFileType(WindowWords.Projects.Shown) { Patterns = ["*.csproj", "*.fsproj", "*.vbproj", "*" + SharedProjects.Extension] }], true);
+            [Pickers.Type(WindowWords.Projects, ["*.csproj", "*.fsproj", "*.vbproj", "*" + SharedProjects.Extension])], true);
         if (picked.Count == 0)
         {
             return;

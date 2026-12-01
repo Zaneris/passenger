@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -138,15 +137,8 @@ public sealed class DatabaseExportDialog : IdeWindow
 
     private async Task BrowseAsync()
     {
-        IStorageFile? picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = DatabaseWords.ExportDataTitle.Shown,
-            SuggestedFileName = Path.GetFileName(file.Text ?? string.Empty),
-            DefaultExtension = Extension.TrimStart('.'),
-            FileTypeChoices = [new FilePickerFileType(Formats[(int)Format].Shown) { Patterns = ["*" + Extension] }],
-            SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(Path.GetFullPath(file.Text ?? string.Empty, folder)) ?? folder),
-        });
-        if (picked?.TryGetLocalPath() is { } path)
+        if (await Pickers.SaveAsync(this, DatabaseWords.ExportDataTitle, Path.GetFileName(file.Text ?? string.Empty), Extension.TrimStart('.'),
+            Pickers.Type(Formats[(int)Format], ["*" + Extension]), Path.GetDirectoryName(Path.GetFullPath(file.Text ?? string.Empty, folder)) ?? folder) is { } path)
         {
             file.Text = Shown(PathNames.Canonical(path));
         }

@@ -1,4 +1,3 @@
-using Avalonia.Platform.Storage;
 using Passenger.App.Testing;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
@@ -123,16 +122,6 @@ public partial class MainWindow
         Say(refused is null ? Testing.TestingWords.CoverageExported(PathNames.Shown(path, Folder)) : Testing.TestingWords.CoverageNotExported(refused));
     }
 
-    private async Task<string?> PickCoverageExportAsync()
-    {
-        IStorageFile? picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = ActionTitles.ExportCoverage.TrimmedEnd('…').Shown,
-            SuggestedFileName = "coverage.cobertura.xml",
-            DefaultExtension = "xml",
-            FileTypeChoices = [new FilePickerFileType(Testing.TestingWords.CoberturaReports.Shown) { Patterns = ["*.xml"] }],
-            SuggestedStartLocation = Folder is { } folder ? await StorageProvider.TryGetFolderFromPathAsync(folder) : null,
-        });
-        return picked?.TryGetLocalPath();
-    }
+    private Task<string?> PickCoverageExportAsync() => Pickers.SaveAsync(this, ActionTitles.ExportCoverage.TrimmedEnd('…'), "coverage.cobertura.xml", "xml",
+        Pickers.Type(Testing.TestingWords.CoberturaReports, ["*.xml"]), Folder);
 }

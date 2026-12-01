@@ -264,6 +264,10 @@
     <value>{count, plural, one {{count, number} file uploaded} other {{count, number} files uploaded}}</value>
     <comment>The button of an AppHost's prompt for files, once they were uploaded.</comment>
   </data>
+  <data name="AppHostFiles" xml:space="preserve">
+    <value>AppHost files</value>
+    <comment>The kind of file an AppHost's file input asks for, named in the system's panel that picks it.</comment>
+  </data>
   <data name="InteractionFailed" xml:space="preserve">
     <value>The AppHost interaction request failed.</value>
     <comment>An AppHost's interaction whose answer could not be sent.</comment>

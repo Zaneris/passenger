@@ -5175,6 +5175,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(found.Length == 0, $"{found.Length} Browse… buttons are made by hand beside their fields: make each row with BrowseRow.Of(field, pick):\n{string.Join("\n", found)}");
     }
 
+    /// <summary>The system's panel for a folder or file is asked through Pickers, so every one is titled, opens where it was
+    /// given, names its kinds of file and answers a path one way: a panel asked, a start folder looked up or a kind of file
+    /// made anywhere else fails here, naming its line.</summary>
+    [Fact]
+    public void Every_folder_or_file_the_person_picks_is_asked_through_Pickers()
+    {
+        Regex byHand = new(@"\b(?:OpenFolderPickerAsync|OpenFilePickerAsync|SaveFilePickerAsync|TryGetFolderFromPathAsync)\b|\bnew\s+FilePickerFileType\b");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Pickers.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} panels are asked by hand, so their titles, start folders and answers drift apart: ask each through "
+            + $"Pickers.FolderAsync, FileAsync, FilesAsync or SaveAsync, its kinds of file Pickers.Type:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = t });");
+        Assert.Matches(byHand, "    private static FilePickerFileType Kind => new FilePickerFileType(\"x\") { Patterns = [\"*.x\"] };");
+    }
+
     /// <summary>A button that copies words for the person to paste elsewhere, then says Copied, is a CopyButton (Copy
     /// Command beside a refusal, each agent's setup in Settings), so every one copies and says so one way: a button worded
     /// Copy, Copy and a name, or Copied by hand fails here, naming its line.</summary>

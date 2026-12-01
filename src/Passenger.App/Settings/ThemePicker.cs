@@ -3,7 +3,6 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Passenger.App.Theme;
 using Passenger.Core;
 using Passenger.Editor;
@@ -264,16 +263,8 @@ public sealed class ThemePicker : StackPanel
 
     private async Task PickFileAsync()
     {
-        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
-        {
-            return;
-        }
-        IReadOnlyList<IStorageFile> picked = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = (setting.Code ? SettingsWords.AddCodeColourScheme : SettingsWords.AddTheme).Shown,
-            FileTypeFilter = [new FilePickerFileType(SettingsWords.ThemeFileTypes.Shown) { Patterns = ["*.json", "*.vsix"] }],
-        });
-        if (picked.Count == 1 && picked[0].TryGetLocalPath() is { } path)
+        if (await Pickers.FileAsync(this, setting.Code ? SettingsWords.AddCodeColourScheme : SettingsWords.AddTheme,
+            types: [Pickers.Type(SettingsWords.ThemeFileTypes, ["*.json", "*.vsix"])]) is { } path)
         {
             await AddFileAsync(path);
         }
