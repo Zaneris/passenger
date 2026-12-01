@@ -11,6 +11,9 @@ namespace Passenger.App.AgentMode;
 /// read earlier, so a file changed meanwhile is changed as it is now.</summary>
 public sealed class AgentModeFiles(string folder, Func<string, IReadOnlyCollection<string>, Func<string?>, Task<string?>> change)
 {
+    /// <summary>The folder whose files these are.</summary>
+    public string Folder => folder;
+
     /// <summary>The board as last read; empty until read.</summary>
     public IssueBoard Board { get; private set; } = IssueBoard.Of(folder, [], []);
 
@@ -35,11 +38,15 @@ public sealed class AgentModeFiles(string folder, Func<string, IReadOnlyCollecti
         {
             made = planned(await ReadAsync());
         }
-        catch (MoveRefused refused)
+        catch (MoveRefused gate)
         {
-            return refused.Message;
+            return gate.Message;
         }
-        string? refused = await change(made.Title, [.. made.Writes.Select(w => w.Path)], () => Write(made.Writes));
+        string? refused;
+        using (AgentModeLog.During($"writing agent mode's files ({made.Title})"))
+        {
+            refused = await change(made.Title, [.. made.Writes.Select(w => w.Path)], () => Write(made.Writes));
+        }
         await ReadAsync();
         return refused;
     }

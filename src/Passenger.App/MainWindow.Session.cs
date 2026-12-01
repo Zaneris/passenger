@@ -225,6 +225,8 @@ public partial class MainWindow
         Bind(opened);
         // In the view the folder keeps from the start, so its rows are made once.
         explorerView = kept?.Workspace.Value.ExplorerView ?? Passenger.App.Explorer.ExplorerViewKind.Solution;
+        agentListWidth = kept?.Workspace.Value.AgentListWidth ?? 0;
+        agentSideWidth = kept?.Workspace.Value.AgentSideWidth ?? 0;
         Explorer.Load(opened.Workspace!, explorerView);
         opened.Start();
         FindTests();

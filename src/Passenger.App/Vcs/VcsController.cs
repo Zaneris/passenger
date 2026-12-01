@@ -1438,6 +1438,18 @@ public sealed class VcsController : IDisposable
     public Task<VcsOutcome> RevertAsync(string hash) =>
         SignedSwitchAsync((repository, signer) => repository.RevertAsync(hash, signer), $"Reverted {GitHashes.Short(hash)}", "Git revert", "Revert was performed with conflicts");
 
+    /// <summary>An agent's branch landed on the current branch as one commit of all it changed (Agent mode's Approve &amp;
+    /// Land), named <paramref name="message"/>, signed as the person's config signs; refused where it would conflict or
+    /// the person's own changes touch its files.</summary>
+    public async Task<VcsOutcome> LandAsync(string branch, string message)
+    {
+        if (git is { } repository && await repository.WhyNotLandedAsync(branch) is { } why)
+        {
+            return Report(false, why);
+        }
+        return await SignedSwitchAsync((repository, signer) => repository.LandSquashedAsync(branch, message, signer), $"Landed {message}", "Git land");
+    }
+
     public Task<VcsOutcome> ResetAsync(string hash, ResetMode mode) =>
         SwitchAsync(repository => repository.ResetAsync(hash, mode), $"Reset {Branch ?? "HEAD"} to {GitHashes.Short(hash)} ({mode.ToString().ToLowerInvariant()})", "Git reset");
 

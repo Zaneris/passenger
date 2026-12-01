@@ -386,6 +386,169 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ControlRadius}" />
         <Setter Property="Background" Value="{DynamicResource Passenger.List}" />
     </Style>
+    <!-- A card of a page (agent mode's board's cards, its milestone, an issue's answer and details): on the panel's ground,
+         framed as a field is on the cards' rounder radius; one waiting for the person framed in the warning's colour. -->
+    <Style Selector="Border.card">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.CardRadius}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
+        <Setter Property="Padding" Value="12" />
+    </Style>
+    <Style Selector="Border.card.waits">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Warning}" />
+    </Style>
+    <!-- A row of agent mode's side (Home, Orchestrator, Board, New Issue): no frame, words from the left, the chosen
+         row on the chosen ground beside its mark. -->
+    <Style Selector="Button.navRow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.navRow.chosen">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+    </Style>
+    <Style Selector="Border.navMark">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Margin" Value="0,6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.BadgeRadius}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
+    <!-- A task's step on agent mode's Progress: a short bar, filled once done, lit while under way or waiting for the person. -->
+    <Style Selector="Border.stepBar">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.BadgeRadius}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+    </Style>
+    <Style Selector="Border.stepBar.done">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Test.Passed}" />
+    </Style>
+    <Style Selector="Border.stepBar.now">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
+    <Style Selector="Border.stepBar.waits">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Warning}" />
+    </Style>
+    <!-- An issue's state in a word or two, beside its title: a chip on the panel's ground, lit by what it waits for. -->
+    <Style Selector="Border.statePill">
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ChipRadius}" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+    </Style>
+    <Style Selector="Border.statePill.waits">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Warning}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.statePill.now">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.statePill.done">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Test.Passed}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <!-- Work under way on an issue, framed in the accent. -->
+    <Style Selector="Border.card.now">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
+    <!-- What an agent says is worth the person's look before a change lands, framed in the accent. -->
+    <Style Selector="Border.card.worth">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
+    <!-- A list of cards (agent mode's columns): each card a row of its own a step below the last, lit under the pointer
+         and chosen on the chosen row's ground beside the chosen mark, the card drawing its own frame. -->
+    <Style Selector="ListBox.cards">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.cards ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.CardRadius}" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="ListBox.cards ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.cards ListBoxItem:pointerover Border.card">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Hover}" />
+    </Style>
+    <Style Selector="ListBox.cards ListBoxItem:selected Border.card">
+        <Setter Property="Background" Value="{DynamicResource Passenger.RowSelected}" />
+    </Style>
+    <!-- Agent mode's side bar: on the frame's ground, ruled off from the page beside it. -->
+    <Style Selector="Border.sideBar">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Divider}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="Padding" Value="12" />
+    </Style>
+    <!-- Agent mode's bar over its panes (the milestone, the views, the agents' switches): on the frame's ground, ruled off
+         from the panes under it. -->
+    <Style Selector="Border.workspaceBar">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Divider}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <!-- The bar at a plan's or a change's foot that waits for the person's answer, ruled off in the warning's colour. -->
+    <Style Selector="Border.decisionBar">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Warning}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="20,12" />
+    </Style>
+    <!-- The person's own words in a conversation, on the chosen ground, a card's radius round them. -->
+    <Style Selector="Border.said">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.CardRadius}" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <!-- A milestone's progress: a thin track, its landed share in the passed colour, then its share under way in the accent. -->
+    <Style Selector="Border.track">
+        <Setter Property="Height" Value="6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.BadgeRadius}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <!-- A track's share of tests that failed, in the error's colour. -->
+    <Style Selector="Border.failedShare">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Test.Failed}" />
+    </Style>
+    <Style Selector="Border.landedShare">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Test.Passed}" />
+    </Style>
+    <Style Selector="Border.underWayShare">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
+    <!-- A stage's dot in an issue's strip of stages: hollow ahead, filled in the passed colour once done, in the accent where
+         the issue stands now and in the warning's colour where that stage waits for the person. -->
+    <Style Selector="Border.stage">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.BadgeRadius}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.stage.done">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Test.Passed}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Test.Passed}" />
+    </Style>
+    <Style Selector="Border.stage.now">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
+    <Style Selector="Border.stage.waits">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Warning}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Warning}" />
+    </Style>
     <!-- Code to read and copy (ColouredCode): framed as a field is, on the editor's ground. -->
     <Style Selector="Border.code">
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
@@ -433,6 +596,59 @@
     </Style>
     <Style Selector="TextBox:focus">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <!-- A field drawn as part of the card it sits in (Agent mode's "What should we build?"): no edge and no ground of its
+         own, in every state, the card around it framing it. -->
+    <Style Selector="TextBox.bare /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.bare:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.bare:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <!-- A suggestion to start from: a rounded pill, framed as a field is, on the panel's ground. -->
+    <!-- A card that is a button (agent mode's recent work, its ways to start): the card's frame and ground, words from its
+         top left, as tall as what it holds. -->
+    <Style Selector="Button.tile">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.CardRadius}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Button.pill">
+        <Setter Property="FontSize" Value="{x:Static app:TypeRamp.Caption}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ChipRadius}" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <!-- A column of agent mode's board: a lane framed on the frame's ground, its cards inside it. -->
+    <Style Selector="Border.lane">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Divider}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.CardRadius}" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+    <!-- A step's number in a round badge, on the chosen ground in the accent's words. -->
+    <Style Selector="Border.stepBadge">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.CardRadius}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.stepBadge > TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Link}" />
     </Style>
     <!-- A field's placeholder, narrower than it, ends in an ellipsis rather than being cut at its edge: while the field is
          empty its text scrolls no way, so the placeholder, which lies in what scrolls, is laid out in the field's room. -->

@@ -13,6 +13,13 @@ public static class IssueFolder
 
     public static string MilestonesOf(string folder) => Path.Combine(folder, Kept, "milestones");
 
+    public static string PlansOf(string folder) => Path.Combine(folder, Kept, "plans");
+
+    public static string ReviewsOf(string folder) => Path.Combine(folder, Kept, "reviews");
+
+    /// <summary>The project's own file, whose keys hold what holds for every milestone (its control level).</summary>
+    public static string ProjectOf(string folder) => Path.Combine(folder, Kept, "project.md");
+
     /// <summary>Where a new issue's file goes, named by its id and title; one read keeps the path it was read from.</summary>
     public static string NewIssuePath(string folder, Issue issue) => Path.Combine(IssuesOf(folder), IssueFile.FileName(issue.Id, issue.Title));
 

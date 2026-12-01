@@ -26,6 +26,10 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         return view;
     }
 
+    /// <summary>Colours a pane of its own (agent mode's one-column change) by <paramref name="path"/>'s language, as each
+    /// pane of a diff is coloured, while it is in a window.</summary>
+    public static void ColourAlone(CodeEditor pane, string path) => Colour(pane, [(pane, path, null)]);
+
     /// <summary>A file's three-way merge, its three panes in the file's colours.</summary>
     public static MergeView ForMerge(MergeTexts texts, string path)
     {

@@ -1058,6 +1058,8 @@ public partial class MainWindow : IdeWindow
         GodotTemplatesStyle = godotTemplatesStyle,
         ExplorerView = explorerView,
         AttachScope = attachScope.Where == Debugging.AttachWhere.Anywhere ? null : attachScope,
+        AgentListWidth = agentListWidth,
+        AgentSideWidth = agentSideWidth,
     });
 
     /// <summary>The open folder's state as the store kept it, once the window keeps state: its layout (else the one

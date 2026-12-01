@@ -12,23 +12,27 @@ using Passenger.Core;
 
 namespace Passenger.App.AgentMode;
 
-/// <summary>The board: a milestone's issues as cards in five columns, from the backlog to landed, the milestone chosen above
-/// them, and a banner naming each file that could not be read. One card is chosen on the whole board; the arrows move along
-/// a column and across to the next, and Enter or a double click asks for the card's file. A card dragged lands before the
+/// <summary>The board: a milestone's issues as cards in five columns, from the backlog to landed, under a heading saying the
+/// milestone's goal and a filter (all, those waiting for the person, those an agent works on),
+/// with a banner naming each file that could not be read; the milestone is chosen in the side bar (<see cref="MilestoneBox"/>). One card is chosen on the whole board; the arrows move along
+/// a column and across to the next, Enter or a double click asks for the card's issue page, and F4 for its file. A card dragged lands before the
 /// card it is let go over, in its column or another, the place lit up meanwhile; Escape gives up a drag. The columns keep
 /// their width and scroll sideways in a narrow window, never squeezed.</summary>
 public sealed class BoardView : DockPanel
 {
     /// <summary>The least width a column takes.</summary>
-    public const double ColumnWidth = 200;
+    public const double ColumnWidth = 160;
 
     /// <summary>The milestone choice for the issues of no milestone.</summary>
     public const string NoMilestone = "No milestone";
 
     private readonly FormDropDown milestones = new() { Name = "Milestone" };
-    private readonly TextBlock summary = new() { Classes = { StyleClasses.Caption, StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock goal = MutedText.Wrapped("");
+    private readonly Segments<BoardFilter> filters = new() { Name = "Filter" };
     private readonly Banner unread = Banner.Wrapping(error: true);
     private readonly Dictionary<BoardColumn, (TextBlock Title, ListBox List)> columns = [];
+    private readonly Dictionary<BoardColumn, Border> counts = [];
+    private Func<int, string?> doing = _ => null;
     private IssueBoard? board;
     private IReadOnlyList<string?> choices = [];
     private bool filling;
@@ -36,6 +40,7 @@ public sealed class BoardView : DockPanel
     private readonly DropOverlay landing = new();
     private readonly DragGesture<BoardCard> drag;
     private bool dragging;
+    private BoardCard? pressed;
 
     public BoardView()
     {
@@ -54,8 +59,14 @@ public sealed class BoardView : DockPanel
             if (!filling)
             {
                 ShowCards();
+                MilestoneChanged?.Invoke(this, EventArgs.Empty);
             }
         };
+        filters.Add(BoardFilter.All, "All");
+        filters.Add(BoardFilter.NeedsYou, "Needs you");
+        filters.Add(BoardFilter.AgentsWorking, "Agents working");
+        filters.Choice = BoardFilter.All;
+        filters.Chosen += (_, _) => ShowCards();
         unread.Link("Open", () =>
         {
             if (board?.Unread is [var first, ..])
@@ -67,11 +78,12 @@ public sealed class BoardView : DockPanel
         foreach ((BoardColumn column, string _) in BoardColumns.All)
         {
             across.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            ListBox list = new() { Classes = { StyleClasses.Tree } };
+            ListBox list = new() { Classes = { StyleClasses.Cards } };
             ReusedRows.Use(list, IssueCard.Row);
             ListKeys.Act(list, new ListActs
             {
-                Open = () => Open(list),
+                Open = () => Act(list, card => IssueRequested?.Invoke(this, card)),
+                Source = () => Open(list),
                 Edit = () => Act(list, card => RenameRequested?.Invoke(this, card)),
                 Remove = () => Act(list, card => DropRequested?.Invoke(this, card)),
                 Keys = e => Across(list, e) || Moved(list, e),
@@ -83,19 +95,34 @@ public sealed class BoardView : DockPanel
             list.AddHandler(PointerMovedEvent, (_, e) => Moving(list, e), RoutingStrategies.Tunnel, handledEventsToo: true);
             list.AddHandler(PointerReleasedEvent, (_, e) => Released(list, e), RoutingStrategies.Tunnel, handledEventsToo: true);
             TextBlock title = ListRow.Heading();
-            DockPanel.SetDock(title, Dock.Top);
-            DockPanel stack = new() { Margin = new Thickness(Gaps.Tight, 0), Children = { title, list } };
+            title.Text = BoardColumns.All.First(c => c.Column == column).Title;
+            Border count = Tags.Of(null, ground: TokenKeys.Selected);
+            StackPanel heading = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Thickness(0, 0, 0, Gaps.Normal), Children = { title, count } };
+            DockPanel.SetDock(heading, Dock.Top);
+            Border stack = new() { Classes = { StyleClasses.Lane }, Margin = new Thickness(Gaps.Small, 0), Child = new DockPanel { Children = { heading, list } } };
+            counts[column] = count;
             Grid.SetColumn(stack, columns.Count);
             across.Children.Add(stack);
             columns[column] = (title, list);
         }
-        StackPanel head = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Wide, Margin = new Thickness(Gaps.Normal), Children = { milestones, summary, NewIssueButton, NewMilestoneButton } };
-        DockPanel.SetDock(unread, Dock.Top);
+        // The goal takes what room the filter leaves it, wrapping where the window is narrow.
+        filters.VerticalAlignment = VerticalAlignment.Center;
+        filters.Margin = new Thickness(Gaps.Wide, 0, 0, 0);
+        DockPanel.SetDock(filters, Dock.Right);
+        goal.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel head = new()
+        {
+            Margin = new Thickness(Gaps.Group, Gaps.Wide, Gaps.Group, Gaps.Wide),
+            Children = { filters, goal },
+        };
+        unread.Margin = new Thickness(Gaps.Group, 0, Gaps.Group, Gaps.Wide);
         DockPanel.SetDock(head, Dock.Top);
-        Children.Add(unread);
+        DockPanel.SetDock(unread, Dock.Top);
         Children.Add(head);
+        Children.Add(unread);
         ScrollViewer sideways = new()
         {
+            Padding = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Group),
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Content = surface,
@@ -103,21 +130,31 @@ public sealed class BoardView : DockPanel
         surface.Children.Add(across);
         surface.Children.Add(landing);
         // A scroller gives its content no bound, so the columns share the room it shows, never less than their least.
-        sideways.SizeChanged += (_, e) => across.Width = Math.Max(across.MinWidth, e.NewSize.Width);
+        sideways.SizeChanged += (_, e) => across.Width = Math.Max(across.MinWidth, e.NewSize.Width - sideways.Padding.Left - sideways.Padding.Right);
+        TextBlock hint = MutedText.CaptionWrapped("Click a card: its thread and plan open in the List view. Drag a card to move it; a drag past a gate (into Building, or Landed) is yours alone, as approving is.");
+        hint.Margin = new Thickness(Gaps.Group, 0, Gaps.Group, Gaps.Wide);
+        DockPanel.SetDock(hint, Dock.Bottom);
+        Children.Add(hint);
         Children.Add(sideways);
     }
 
-    /// <summary>New Issue…, over the board, which the window binds to its action.</summary>
-    public Button NewIssueButton { get; } = new() { Name = "NewIssue", VerticalAlignment = VerticalAlignment.Center };
+    /// <summary>The milestone's choice, which the workspace's bar shows.</summary>
+    public FormDropDown MilestoneBox => milestones;
 
-    /// <summary>New Milestone…, over the board, which the window binds to its action.</summary>
-    public Button NewMilestoneButton { get; } = new() { Name = "NewMilestone", VerticalAlignment = VerticalAlignment.Center };
+    /// <summary>The filter over the cards.</summary>
+    public Segments<BoardFilter> Filters => filters;
+
+    /// <summary>The milestone shown was chosen anew.</summary>
+    public event EventHandler? MilestoneChanged;
 
     /// <summary>What the window's keymap runs for a key (its Move Line Up and Down move a card), null for none.</summary>
     public Func<KeyEventArgs, string?> KeyAction { get; set; } = _ => null;
 
     /// <summary>The card chosen on the board, null for none.</summary>
     public BoardCard? Chosen => columns.Values.Select(c => c.List.SelectedItem).OfType<BoardCard>().FirstOrDefault();
+
+    /// <summary>A card's issue to read as a page (Enter, a double click, its menu's Open Issue).</summary>
+    public event EventHandler<BoardCard>? IssueRequested;
 
     /// <summary>A card's title to change (F2, its menu's Rename…).</summary>
     public event EventHandler<BoardCard>? RenameRequested;
@@ -153,11 +190,16 @@ public sealed class BoardView : DockPanel
         string? was = Milestone;
         bool chosen = milestones.SelectedIndex >= 0;
         board = read;
+        IReadOnlyList<string?> had = choices;
         choices = BoardColumns.Milestones(read);
-        filling = true;
-        milestones.ItemsSource = choices.Select(c => c ?? NoMilestone).ToList();
-        milestones.SelectedIndex = chosen && choices.Contains(was) ? choices.ToList().IndexOf(was) : choices.Count > 0 ? 0 : -1;
-        filling = false;
+        // The same milestones keep the box as it stands: given again, it is made again at every read of the board.
+        if (!had.SequenceEqual(choices) || milestones.SelectedIndex < 0)
+        {
+            filling = true;
+            milestones.ItemsSource = choices.Select(c => c ?? NoMilestone).ToList();
+            milestones.SelectedIndex = chosen && choices.Contains(was) ? choices.ToList().IndexOf(was) : choices.Count > 0 ? 0 : -1;
+            filling = false;
+        }
         milestones.IsVisible = choices.Count > 0;
         unread.Say(read.Unread.Count == 0 ? null
             : $"{Plural.Of(read.Unread.Count, "file")} could not be read: " + string.Join("; ", read.Unread.Select(u => $"{Path.GetFileName(u.Path)}, line {u.Line}: {u.Why}")));
@@ -173,21 +215,61 @@ public sealed class BoardView : DockPanel
         {
             return;
         }
+        // A board nobody sees is drawn once it shows (ShowDoing), not at every read of the files.
+        if (!IsVisible)
+        {
+            cardsStale = true;
+            return;
+        }
+        cardsStale = false;
         int? had = Chosen?.Id;
         bool keys = IsKeyboardFocusWithin;
-        IReadOnlyDictionary<BoardColumn, IReadOnlyList<BoardCard>> cards = BoardColumns.Cards(board, Milestone);
-        foreach ((BoardColumn column, string name) in BoardColumns.All)
+        IReadOnlyDictionary<BoardColumn, IReadOnlyList<BoardCard>> cards = BoardColumns.Cards(board, Milestone)
+            .ToDictionary(c => c.Key, c => (IReadOnlyList<BoardCard>)[.. c.Value.Select(card => doing(card.Id) is { } words ? card with { Doing = words }
+                : card.State is IssueState.Building or IssueState.ChangesRequested ? card with { Tag = "Queued · waits for a free agent" } : card)]);
+        BoardFilter filter = filters.Choice;
+        foreach ((BoardColumn column, string _) in BoardColumns.All)
         {
-            (TextBlock title, ListBox list) = columns[column];
-            list.ItemsSource = cards[column];
-            title.Text = $"{name} · {cards[column].Count}";
+            IReadOnlyList<BoardCard> shown = BoardColumns.Shown(cards[column], filter);
+            columns[column].List.ItemsSource = shown;
+            Tags.WordsOf(counts[column]).Text = Numbers.Said(shown.Count);
         }
-        summary.Text = Plural.Of(cards.Values.Sum(c => c.Count), "issue");
+        List<BoardCard> all = [.. cards.Values.SelectMany(c => c)];
+        filters[BoardFilter.NeedsYou].Content = Counted("Needs you", all.Count(c => c.WaitsForPerson));
+        filters[BoardFilter.AgentsWorking].Content = Counted("Agents working", all.Count(c => c.Doing is not null));
+        string? milestoneGoal = Milestone is { } title && board.MilestoneOf(title) is { } file ? file.Value.Section(MilestoneFile.Goal) : null;
+        goal.Text = milestoneGoal is { Length: > 0 } ? milestoneGoal.ReplaceLineEndings(" ")
+            : Milestone is null ? "The issues of no milestone" : "This milestone says no goal yet";
         if (had is int id)
         {
             Choose(id, keys);
         }
     }
+
+    private static string Counted(string words, int count) => count == 0 ? words : $"{words} · {count}";
+
+    /// <summary>Shows on each card what an agent does on its issue now, as <paramref name="doingOn"/> says (null for none).</summary>
+    public void ShowDoing(Func<int, string?> doingOn)
+    {
+        doing = doingOn;
+        // The cards change only where an agent's words on one do: the rest of an agent's streaming draws nothing.
+        string key = board is null ? "" : string.Join(';', board.Issues.Select(i => $"{i.Value.Id}:{doingOn(i.Value.Id)}"));
+        if (key == doingKey && !cardsStale)
+        {
+            return;
+        }
+        doingKey = key;
+        ShowCards();
+    }
+
+    private string? doingKey;
+    private bool cardsStale;
+
+    /// <summary>The cards the board shows, every column's, as drawn.</summary>
+    public IReadOnlyList<BoardCard> AllCards => [.. columns.Values.SelectMany(c => CardsInList(c.List))];
+
+    /// <summary>How far the board's milestone has come.</summary>
+    public MilestoneProgress Progress => board is null ? default : BoardColumns.Progress(board, Milestone);
 
     /// <summary>Shows a milestone, where the board has it.</summary>
     public void ShowMilestone(string? title)
@@ -235,9 +317,18 @@ public sealed class BoardView : DockPanel
         IReadOnlyList<BoardCard> column = CardsInList(list);
         int at = column.ToList().FindIndex(c => c.Id == card.Id);
         string? unordered = Milestone is null ? "Issues of no milestone keep no order" : null;
+        List<Control> plan = card.State != IssueState.PlanWaiting ? [] :
+        [
+            ListMenus.Item("Open Plan", () => PlanAnswered?.Invoke(this, (card, PlanAnswer.Open))),
+            ListMenus.Item("Approve Plan", () => PlanAnswered?.Invoke(this, (card, PlanAnswer.Approve))),
+            ListMenus.Item("Ask Again…", () => PlanAnswered?.Invoke(this, (card, PlanAnswer.AskAgain))),
+            new Separator(),
+        ];
         return
         [
-            ListMenus.Open("Open", () => Open(list)),
+            .. plan,
+            ListMenus.Open("Open Issue", () => IssueRequested?.Invoke(this, card)),
+            ListMenus.Source(() => Open(list)),
             ListMenus.Edit("Rename…", () => RenameRequested?.Invoke(this, card)),
             ListMenus.Sub("Move to", BoardColumns.All.Where(c => c.Column != card.Column)
                 .Select(c => ListMenus.Item(c.Title, () => MoveToRequested?.Invoke(this, (card, c.Column))))),
@@ -247,14 +338,28 @@ public sealed class BoardView : DockPanel
         ];
     }
 
+    /// <summary>The person's answer to a card's plan waiting for them (its menu's Open Plan, Approve Plan, Ask Again…).</summary>
+    public event EventHandler<(BoardCard Card, PlanAnswer Answer)>? PlanAnswered;
+
+    /// <summary>A card clicked, not dragged: its issue to show beside the board, the keys left with the board.</summary>
+    public event EventHandler<BoardCard>? CardClicked;
+
+    /// <summary>A card was chosen, by a click or the keys.</summary>
+    public event EventHandler<BoardCard>? ChosenChanged;
+
+    /// <summary>Whether a card is being dragged.</summary>
+    public bool IsDragging => dragging;
+
     /// <summary>A card dragged and let go: its column, and its place there among the column's other cards.</summary>
     public event EventHandler<(BoardCard Card, BoardColumn To, int Index)>? PlaceRequested;
 
     private void Pressed(ListBox list, PointerPressedEventArgs e)
     {
+        pressed = null;
         if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { } row && list.ItemFromContainer(row) is BoardCard card)
         {
             drag.Begin(card, e);
+            pressed = e.GetCurrentPoint(list).Properties.IsLeftButtonPressed ? card : null;
         }
     }
 
@@ -275,9 +380,15 @@ public sealed class BoardView : DockPanel
 
     private void Released(ListBox list, PointerReleasedEventArgs e)
     {
+        BoardCard? clicked = pressed;
+        pressed = null;
         if (drag.End(e))
         {
             e.Handled = true;
+        }
+        else if (clicked is not null && e.InitialPressMouseButton == MouseButton.Left)
+        {
+            CardClicked?.Invoke(this, clicked);
         }
         if (e.Pointer.Captured == list)
         {
@@ -356,7 +467,7 @@ public sealed class BoardView : DockPanel
     /// <summary>One card chosen on the whole board: choosing one in a column lets go of another's.</summary>
     private void OnlyChosen(ListBox chosen)
     {
-        if (chosen.SelectedItem is null)
+        if (chosen.SelectedItem is not BoardCard card)
         {
             return;
         }
@@ -364,6 +475,7 @@ public sealed class BoardView : DockPanel
         {
             list.SelectedItem = null;
         }
+        ChosenChanged?.Invoke(this, card);
     }
 
     /// <summary>Left and Right take the keys to the nearest column that side with a card, its card at the same place or its last.</summary>

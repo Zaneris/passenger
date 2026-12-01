@@ -1,3 +1,5 @@
+using System.Globalization;
+using Passenger.AgentMode.Agents;
 using Passenger.AgentMode.Gates;
 using Passenger.AgentMode.Issues;
 
@@ -74,6 +76,37 @@ public sealed class BoardActions(AgentModeFiles files, BoardView board, Func<str
             await Changed(b => IssueChanges.Placed(b, card.Id, to, index, Mover.Person) ?? new IssueChange("Move", []), card.Id);
         }
     }
+
+    /// <summary>Approve Plan: the card's plan marked approved now, as the person reads the time, and its issue on to building.</summary>
+    public Task ApprovePlanAsync(int id) =>
+        Changed(b => IssueChanges.ApprovePlan(b, id, DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), Mover.Person), id);
+
+    /// <summary>Ask Again: the person's note (asked where <paramref name="written"/> is empty) added to the card's plan, and
+    /// its issue back to planning.</summary>
+    public async Task AskAgainAsync(int id, string written = "")
+    {
+        string? note = written.Trim().Length > 0 ? written
+            : await askName($"Ask Again for #{id}'s Plan", "", asked => asked.Trim().Length == 0 ? "Say what the plan should change" : null);
+        if (note?.Trim() is { Length: > 0 } said)
+        {
+            await Changed(b => IssueChanges.AskAgain(b, id, said, Mover.Person), id);
+        }
+    }
+
+    /// <summary>The issue's words written anew by the person, one change Undo takes back.</summary>
+    public Task EditIssueAsync(IssueEdit edit) => Changed(b => IssueChanges.NewSections(b, edit.Issue,
+        [(IssueFile.WhatItsFor, edit.WhatItsFor), (IssueFile.DoneWhen, edit.DoneWhen), (IssueFile.Notes, edit.Notes)]));
+
+    /// <summary>A draft taken into the backlog by the person, where agents may take it.</summary>
+    public Task AddToBacklogAsync(int id) => Changed(b => IssueChanges.NewState(b, id, IssueState.Backlog, Mover.Person), id);
+
+    /// <summary>The issues of an orchestrator's proposal the person kept, made at once in the milestone it names, else the
+    /// one shown: one change Undo takes back whole.</summary>
+    public Task AddProposalAsync(Proposal proposal) =>
+        proposal.Issues.Count == 0 ? Task.CompletedTask : Changed(b => IssueChanges.NewIssues(b, proposal.Issues, proposal.Milestone ?? board.Milestone));
+
+    /// <summary>The card's plan's file, or null where it has none yet.</summary>
+    public string? PlanOf(int id) => files.Board.PlanOf(id)?.Path;
 
     /// <summary>Drop: the card's issue dropped, out of the board, its file kept for Undo or the person to bring back.</summary>
     public Task DropAsync(BoardCard card) => Changed(b => IssueChanges.NewState(b, card.Id, IssueState.Dropped, Mover.Person));

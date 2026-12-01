@@ -58,7 +58,16 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     /// <summary>Where the programs Attach to Process lists run, as the person last chose; null for anywhere.</summary>
     public Debugging.AttachScope? AttachScope { get; init; }
 
+    /// <summary>How wide Agent mode's issues' list stands, as the person dragged it; 0 for the width it opens at.</summary>
+    public double AgentListWidth { get; init; }
+
+    /// <summary>How wide Agent mode's right pane (an issue's plan, issue and changes) stands; 0 for the width it opens at.</summary>
+    public double AgentSideWidth { get; init; }
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
+
+    /// <summary>The widest a kept pane opens, whatever a file says.</summary>
+    private const double MostPaneWidth = 4000;
 
     /// <summary>A tab or a path without its file is left out, and a window without editors; the editors bring the rest (a
     /// caret, a split's share, a window with no room, which opens over the IDE, or off every screen) into range as they
@@ -66,6 +75,8 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     public WorkspaceState Clamped() => this with
     {
         ExplorerView = Enum.IsDefined(ExplorerView) ? ExplorerView : Explorer.ExplorerViewKind.Solution,
+        AgentListWidth = double.IsFinite(AgentListWidth) ? Math.Clamp(AgentListWidth, 0, MostPaneWidth) : 0,
+        AgentSideWidth = double.IsFinite(AgentSideWidth) ? Math.Clamp(AgentSideWidth, 0, MostPaneWidth) : 0,
         AttachScope = AttachScope is { } scope && Enum.IsDefined(scope.Where) && (scope.Where == Debugging.AttachWhere.Container) == scope.Container is { Length: > 0 } ? scope : null,
         Folds = [.. (Folds ?? []).Where(f => f is { Path.Length: > 0 }).Take(FoldMemory.Kept).Select(f => f with
         {

@@ -266,6 +266,12 @@ public static class AppActions
     public const string NewIssue = "app.agentMode.newIssue";
     public const string NewMilestone = "app.agentMode.newMilestone";
 
+    // Agent mode's Autoplan, agents taking the backlog's ready issues of themselves, on or off; and every agent paused,
+    // taking no more work: no keys of Rider's.
+    public const string RunAgents = "app.agentMode.runAgents";
+    public const string PauseAgents = "app.agentMode.pauseAgents";
+    public const string ResumeAgents = "app.agentMode.resumeAgents";
+
     // The Explorer's own actions, on the row its menu opened on or the one chosen while it has the keys: NewFile, NewDir,
     // Class/Interface, the solution's own, Add Reference, Docker Support and Compose, Aspire Orchestration, NuGet, Manage
     // User Secrets (no keys of Rider's), Edit Project File, Unload and Reload Project, Compare Files (CompareTwoFiles, by

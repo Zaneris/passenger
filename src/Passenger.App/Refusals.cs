@@ -86,6 +86,21 @@ public static class Refusals
     /// <summary>An attached agent's change of the person's issues from the window, which only the person makes there.</summary>
     public const string IssuesAreThePersons = "Only the person makes issues and milestones from the board: ask them to";
 
+    /// <summary>An agent's work asked for in a folder that is no Git working tree, where it has no branch to work on.</summary>
+    public const string AgentsNeedGit = "Agents work on branches of their own: open a folder in a Git repository";
+
+    /// <summary>Pause All Agents, with none working, none delegated and Autoplan off.</summary>
+    public const string AgentsIdle = "No agent is working or about to: there is nothing to pause";
+
+    /// <summary>An attached agent's Sign In or Sign Out of Claude Code, whose account is the person's.</summary>
+    public const string AccountIsThePersons = "Only the person signs Claude Code in or out: ask them to";
+
+    /// <summary>Sign In… where Claude Code named no command to sign in with.</summary>
+    public const string NoClaudeSignIn = "Claude Code named no way to sign in here: run claude in the Terminal and type /login";
+
+    /// <summary>Resume All Agents while the agents are not paused.</summary>
+    public const string AgentsNotPaused = "The agents are not paused";
+
     /// <summary>A completion list's filter by the kind of member asked for where none is offered.</summary>
     public const string NoMembersListed = "No completion list of a type's members of that kind is open";
 

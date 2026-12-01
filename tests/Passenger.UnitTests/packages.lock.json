@@ -520,6 +520,7 @@
       "passenger.agentmode": {
         "type": "Project",
         "dependencies": {
+          "Passenger.Acp": "[0.4.5, )",
           "Passenger.Core": "[0.4.5, )",
           "Passenger.Text": "[0.4.5, )"
         }

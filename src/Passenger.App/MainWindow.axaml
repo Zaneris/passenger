@@ -119,9 +119,13 @@
                             <TextBlock Name="BranchName" Text="Version control" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <!-- Agent mode's page over the window, on while it shows; off again for the IDE (MainWindow.AgentMode.cs). Its
-                         words kept whole, it goes where the toolbar has no room for it, View's Agent Mode still there. -->
-                    <ToggleButton Name="AgentModeButton" app:ShrinkingRow.KeepsWidth="True" app:ShrinkingRow.GoesWhole="True" />
+                    <!-- Human and Agent, the two modes side by side, the one in force chosen (MainWindow.AgentMode.cs). Their
+                         words kept whole, they go together where the toolbar has no room, View's Agent Mode still there. -->
+                    <StackPanel Name="ModeSwitch" Orientation="Horizontal" Spacing="{x:Static app:Gaps.Hair}"
+                                app:ShrinkingRow.KeepsWidth="True" app:ShrinkingRow.GoesWhole="True">
+                        <ToggleButton Name="HumanModeButton" />
+                        <ToggleButton Name="AgentModeButton" />
+                    </StackPanel>
                 </app:ShrinkingRow>
             </app:ToolbarRow>
             <app:ThemeBackdrop Place="Frame" />

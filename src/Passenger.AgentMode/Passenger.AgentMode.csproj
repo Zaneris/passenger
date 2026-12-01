@@ -1,11 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Agent mode's work, with no UI: the folder's issues and milestones as Markdown files, and later the worktrees,
-       agents, tests and landing they go through. No Avalonia, so the screens only show what it reports. -->
+  <!-- Agent mode's work, with no UI: the folder's issues, milestones and plans as Markdown files, the agents that work
+       them over ACP, and later the worktrees, tests and landing they go through. No Avalonia, so the screens only show what
+       it reports. -->
   <PropertyGroup>
     <RootNamespace>Passenger.AgentMode</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Passenger.Acp/Passenger.Acp.csproj" />
     <ProjectReference Include="../Passenger.Core/Passenger.Core.csproj" />
     <ProjectReference Include="../Passenger.Text/Passenger.Text.csproj" />
   </ItemGroup>

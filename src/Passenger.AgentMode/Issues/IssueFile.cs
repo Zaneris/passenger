@@ -14,6 +14,22 @@ public static class IssueFile
     public const string StateKey = "state";
     public const string MilestoneKey = "milestone";
 
+    /// <summary>The issues this one waits on, landed before an agent takes it: "after: #18, #20".</summary>
+    public const string AfterKey = "after";
+
+    /// <summary>The commit the issue's change landed as, which Revert takes back.</summary>
+    public const string LandedKey = "landed";
+
+    /// <summary>Why the orchestrator gave up on the issue and what it asks the person, kept until the person answers.</summary>
+    public const string NeedsKey = "needs";
+
+    /// <summary>What the orchestrator has reviewed and passed of the issue's latest work, "plan" or "change", so it waits for
+    /// the person where the level asks for them; cleared as a plan is written or a change reported again.</summary>
+    public const string ReviewedKey = "reviewed";
+
+    /// <summary>The section that logs what was decided on the issue, a line each: levels, approvals, landings, notes.</summary>
+    public const string History = "History";
+
     public const string WhatItsFor = "What it's for";
     public const string DoneWhen = "Done when";
     public const string FilesItMayTouch = "Files it may touch";
@@ -71,12 +87,42 @@ public static class IssueFile
 
     public static Issue WithTitle(Issue issue, string title) => Read(issue.Keys.With(TitleKey, title)).Sure;
 
+    /// <summary>The issue waiting on <paramref name="after"/>, written "#18, #20"; the key emptied for none.</summary>
+    public static Issue WithAfter(Issue issue, IReadOnlyList<int> after) =>
+        Read(issue.Keys.With(AfterKey, string.Join(", ", after.Select(id => "#" + id.ToString(CultureInfo.InvariantCulture))))).Sure;
+
+    /// <summary>The issues an "after" key's words name, each a number with or without its '#'; words naming none passed over.</summary>
+    public static IReadOnlyList<int> AfterOf(string? words)
+    {
+        List<int> ids = [];
+        foreach (string part in (words ?? "").Split([',', ' '], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (int.TryParse(part.TrimStart('#'), NumberStyles.None, CultureInfo.InvariantCulture, out int id) && id > 0 && !ids.Contains(id))
+            {
+                ids.Add(id);
+            }
+        }
+        return ids;
+    }
+
     public static Issue WithState(Issue issue, IssueState state) => Read(issue.Keys.With(StateKey, IssueStates.WordOf(state))).Sure;
 
     /// <summary>The issue in <paramref name="milestone"/>, or in none with null.</summary>
     public static Issue WithMilestone(Issue issue, string? milestone) => Read(issue.Keys.With(MilestoneKey, milestone ?? "")).Sure;
 
     /// <summary>The issue with the words under <paramref name="heading"/> made <paramref name="body"/>.</summary>
+    /// <summary>The issue with a line added to its History: "- <paramref name="when"/> · <paramref name="what"/>".</summary>
+    public static Issue WithHistory(Issue issue, string when, string what)
+    {
+        string line = "- " + (when.Length > 0 ? when + " · " : "") + what.ReplaceLineEndings(" ").Trim();
+        string had = issue.Section(History)?.TrimEnd('\r', '\n') is { Length: > 0 } earlier ? earlier + issue.Keys.LineBreak : "";
+        return WithSection(issue, History, had + line);
+    }
+
+    /// <summary>The History's lines, oldest first, without their marks.</summary>
+    public static IReadOnlyList<string> HistoryOf(Issue issue) =>
+        [.. (issue.Section(History) ?? "").Split('\n').Select(l => l.Trim().TrimStart('-').Trim()).Where(l => l.Length > 0)];
+
     public static Issue WithSection(Issue issue, string heading, string body) =>
         Read(Sections.With(issue.Text, issue.Keys.BodyStart, heading, body, issue.Keys.LineBreak)).Sure;
 
