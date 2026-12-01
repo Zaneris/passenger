@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DB Deck: free database tools in Passenger, the C# IDE</title>
+    <meta name="description" content="Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE.">
+    <link rel="canonical" href="https://passenger-ide.net/databases">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://passenger-ide.net/databases">
+    <meta property="og:title" content="DB Deck: free database tools in Passenger, the C# IDE">
+    <meta property="og:description" content="Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="DB Deck: free database tools in Passenger, the C# IDE">
+    <meta name="twitter:description" content="Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Pages">
+            <a class="wide" href="/">Home</a>
+            <a class="wide" href="#databases">Databases</a>
+            <a class="wide" href="#sql">SQL and data</a>
+            <a class="wide" href="#tied">Your app's</a>
+            <a href="/#download">Download</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">DB Deck</p>
+            <h1>Your databases, beside your code</h1>
+            <p class="lede">DB Deck is Passenger's database tools: connect to the databases you use, in the cloud too,
+                browse their schemas, write SQL with completion from the live database, and read and edit their data, without
+                a second tool or a second license. It finds the connections your app already uses. Free and open source, on
+                Windows, macOS and Linux.</p>
+            <div class="actions">
+                <a class="button primary" href="/#download">Download Passenger</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">What's new in 0.5.0</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/db-deck-light.webp" width="2400" height="1500">
+                <img src="/images/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit">
+            </picture>
+        </figure>
+
+        <section id="databases">
+            <h2>Every common database</h2>
+            <p class="intro">Each through an open-source driver Passenger carries, nothing to install. Nothing connects until
+                you ask, and passwords stay in your system's credential store, never in a file.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Relational</h3>
+                    <p>SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, each with its own dialect's colors, completion
+                        and checks.</p>
+                </div>
+                <div class="card">
+                    <h3>Analytics</h3>
+                    <p>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse,
+                        Snowflake and Amazon Redshift.</p>
+                </div>
+                <div class="card">
+                    <h3>Azure</h3>
+                    <p>Azure SQL Database and Managed Instance, and Azure Database for PostgreSQL and MySQL, found from the
+                        subscriptions you sign in to and connected with Entra ID.</p>
+                </div>
+                <div class="card">
+                    <h3>AWS</h3>
+                    <p>RDS and Aurora, PostgreSQL, MySQL or SQL Server, with IAM authentication or a Secrets Manager secret
+                        from your AWS profile.</p>
+                </div>
+                <div class="card">
+                    <h3>Documents and keys</h3>
+                    <p>Cosmos DB's and MongoDB's documents as a JSON tree beside a grid, Redis's keys by type with their time
+                        to live, DynamoDB through PartiQL, and Cassandra through CQL.</p>
+                </div>
+                <div class="card">
+                    <h3>Secure paths</h3>
+                    <p>SSL with client certificates, and SSH tunnels through a bastion that read your
+                        <code>ssh-agent</code> and <code>~/.ssh/config</code> as ssh does.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sql">
+            <h2>SQL and data, done properly</h2>
+            <div class="grid two">
+                <div class="card">
+                    <h3>A console that knows the schema</h3>
+                    <p>A console per connection, completed and checked against the live schema as you type, formatted by
+                        your <code>.editorconfig</code>, parameters asked for, several result sets, and a history to search.
+                        A <code>.sql</code> file runs from the Explorer.</p>
+                </div>
+                <div class="card">
+                    <h3>Edits you submit</h3>
+                    <p>A table's rows open among your files, sorted, filtered and paged. Edits, added and deleted rows wait
+                        until you submit them in one transaction, and a console commits by hand or by itself.</p>
+                </div>
+                <div class="card">
+                    <h3>Plans and schemas</h3>
+                    <p>Explain plans drawn as a tree, each object's DDL shown and written, triggers in the tree, a schema
+                        compare that writes the statements making one schema the other, and an entity-relationship diagram
+                        to zoom, pan and arrange.</p>
+                </div>
+                <div class="card">
+                    <h3>Production, guarded</h3>
+                    <p>Mark a connection read-only, or production, which asks before any statement that changes data.
+                        SQL Server's reads are held read-only by the server too, where it can.</p>
+                </div>
+                <div class="card">
+                    <h3>Data in and out</h3>
+                    <p>A result or a table exported as CSV, JSON or SQL inserts, a CSV or JSON file imported into a table
+                        with its columns mapped, and any of them copied.</p>
+                </div>
+                <div class="card">
+                    <h3>Your agent, read-only</h3>
+                    <p>Through Passenger's <a href="/agents">MCP server</a>, a coding agent lists the connections, reads a
+                        schema and runs a query, and is refused any statement that would change data.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tied">
+            <h2>Your app's databases, found</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>DB Deck lists the connection strings your projects read, from <code>appsettings.json</code>, user
+                        secrets and your run configurations, and every database a Compose or Aspire run starts, while it
+                        runs, at the port it was given.</p>
+                    <p>A migration's database opens from the Migrations window, and a request's SQL in the Requests window
+                        opens in a console of its connection, so what your app ran is a click from running it yourself.</p>
+                    <a class="more" href="/#web">Requests, SQL and migrations</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
+                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger's Requests window following an ASP.NET Core API as it runs: each GET /plants/thirsty request marked N+1, its repeated SQL query marked with its reads and times">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Good to know</h2>
+            <ul class="limits">
+                <li><strong>DuckDB's engine</strong> downloads once from Passenger's own release, the first time you open a
+                    DuckDB database, checked against the release's checksums.</li>
+                <li><strong>Cloud sign-in</strong> uses Azure's and AWS's own sign-in flows and your AWS profiles; Passenger
+                    runs no cloud command line.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger is free and open source under the MIT license.</p>
+        <nav aria-label="More">
+            <a href="/">Home</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/debugging">Debugging</a>
+            <a href="/databases">DB Deck</a>
+            <a href="/designers">Designers</a>
+            <a href="/languages">Languages</a>
+            <a href="/godot">Godot</a>
+            <a href="/containers">Containers and Aspire</a>
+            <a href="/agents">Agents</a>
+            <a href="/linux">Linux</a>
+            <a href="/accessibility">Accessibility</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">License</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

@@ -15,18 +15,18 @@
     <meta property="og:url" content="https://passenger-ide.net/containers">
     <meta property="og:title" content="Passenger: debug .NET in Docker Compose and Aspire, free">
     <meta property="og:description" content="Debug, Hot Reload and profile every .NET service of a Docker Compose file, a Dockerfile or an Aspire AppHost, in a free and open-source IDE.">
-    <meta property="og:image" content="https://passenger-ide.net/images/social-77a92101.png">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with each line's values beside it, beside the words: Built on .NET 11. The free IDE for C# and .NET.">
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@Zaneris">
     <meta name="twitter:creator" content="@Zaneris">
     <meta name="twitter:title" content="Passenger: debug .NET in Docker Compose and Aspire, free">
     <meta name="twitter:description" content="Debug, Hot Reload and profile every .NET service of a Docker Compose file, a Dockerfile or an Aspire AppHost, in a free and open-source IDE.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-77a92101.png">
-    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with each line's values beside it, beside the words: Built on .NET 11. The free IDE for C# and .NET.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#2F6BF2">
@@ -60,7 +60,7 @@
                 open source, on Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.3.0">What's new in 0.3.0</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">What's new in 0.5.0</a>
             </div>
         </div>
     </div>
@@ -186,6 +186,13 @@
                         renames a resource everywhere it is read.</p>
                 </div>
                 <div class="card">
+                    <h3>Aspire 17</h3>
+                    <p>Attach to a resource already running without restarting it, secrets for each environment and
+                        parameters left unset, the AppHost's graph as Mermaid, and AppHosts written in Go, TypeScript or
+                        Python run through <code>aspire run</code>, their .NET services debugged and Hot Reloaded as a C#
+                        AppHost's are.</p>
+                </div>
+                <div class="card">
                     <h3>Its containers go with it</h3>
                     <p>The containers an AppHost makes are listed under it in the Containers window and removed with the run,
                         however it ends. A container you made Persistent stays yours. Add &rsaquo; Aspire Orchestration adds
@@ -223,7 +230,9 @@
                 <div class="text">
                     <p>The Requests window follows the services of a compose run or an AppHost, as it follows a program you
                         run: each request they serve, the SQL each ran, N+1s and slow commands marked. The Migrations window
-                        works on the database the run uses, at the port the engine published it on.</p>
+                        works on the database the run uses, at the port the engine published it on, and
+                        <a href="/databases">DB Deck</a> lists every database the run starts while it runs, to browse and
+                        query.</p>
                     <a class="more" href="/#web">Requests, SQL and migrations</a>
                 </div>
                 <figure class="shot">
@@ -246,7 +255,10 @@
                 <li><strong>The container tools</strong> Passenger debugs and profiles with are downloaded for the container's
                     system (Linux x64 or Arm64, glibc or musl) from the release the first time, checked against its
                     checksums.</li>
-                <li><strong>Aspire</strong> 13.6 or a later 13.x.</li>
+                <li><strong>Aspire</strong> 13.6 or later, Aspire 17 included.</li>
+                <li><strong>WSL Containers</strong> on Windows is an engine Passenger works with, as it works with Docker and
+                    Podman. It has been checked against a stand-in, but not yet on a real WSL 2 machine: if you use it,
+                    please <a href="https://github.com/Zaneris/passenger/issues">tell us how it works</a>.</li>
             </ul>
         </section>
     </div>
@@ -254,16 +266,21 @@
 
 <footer>
     <div class="wrap">
-        <p>Passenger is free and open source under the MIT licence. Docker is a trademark of Docker, Inc.</p>
+        <p>Passenger is free and open source under the MIT license. Docker is a trademark of Docker, Inc.</p>
         <nav aria-label="More">
             <a href="/">Home</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
             <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/debugging">Debugging</a>
+            <a href="/databases">DB Deck</a>
+            <a href="/designers">Designers</a>
+            <a href="/languages">Languages</a>
             <a href="/godot">Godot</a>
+            <a href="/containers">Containers and Aspire</a>
             <a href="/agents">Agents</a>
             <a href="/linux">Linux</a>
             <a href="/accessibility">Accessibility</a>
-            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licence</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">License</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
         </nav>
     </div>
