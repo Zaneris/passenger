@@ -262,20 +262,8 @@ public partial class MainWindow
         Bottom.Problems.ShowContainerFiles([]);
         if (next.Web is { } web)
         {
-            web.Checks.Changed += (_, _) =>
-            {
-                if (session == next)
-                {
-                    Bottom.Problems.ShowContainerFiles(web.Checks.Problems);
-                }
-            };
-            web.Checks.Limited += (_, state) =>
-            {
-                if (session == next)
-                {
-                    ShowEngine(state, dockerfile: true);
-                }
-            };
+            web.Checks.Changed += (_, _) => WhileBound(next, () => Bottom.Problems.ShowContainerFiles(web.Checks.Problems));
+            web.Checks.Limited += (_, state) => WhileBound(next, () => ShowEngine(state, dockerfile: true));
         }
         next.Tests.ContainerEngine = async cancel =>
         {
@@ -291,13 +279,7 @@ public partial class MainWindow
                 : state.Status is EngineStatus.Ready or EngineStatus.NoCompose ? (null, state.Endpoint) : (state.Problem, null);
         };
         CheckEngineFor(next.Folder);
-        buildRun.RunningChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                containersView?.ProgramsChanged();
-            }
-        };
+        buildRun.RunningChanged += (_, _) => WhileBound(next, () => containersView?.ProgramsChanged());
     }
 
     /// <summary>Prune, asked first: what the chosen heading (or the chosen object's kind) gathers that nothing uses. The

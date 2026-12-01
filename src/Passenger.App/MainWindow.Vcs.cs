@@ -189,44 +189,17 @@ public partial class MainWindow
         gitView?.Bind(vcs);
         vcs.SaveFirst = Editors.SaveAllLandedAsync;
         vcs.MoveToTrash = TrashForGitAsync;
-        vcs.KeptChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                session.State?.Commit.Set(session.State.Commit.Value with { SignOff = vcs.SignOff, GroupsByDirectory = vcs.GroupsByDirectory, Returning = [.. vcs.Returning] });
-            }
-        };
+        vcs.KeptChanged += (_, _) => WhileBound(next, () => session.State?.Commit.Set(session.State.Commit.Value with { SignOff = vcs.SignOff, GroupsByDirectory = vcs.GroupsByDirectory, Returning = [.. vcs.Returning] }));
         vcs.ChooseRemote = ChooseRemoteAsync;
         vcs.AskGit = AskGitAsync;
-        vcs.Message += (_, message) =>
+        vcs.Message += (_, message) => WhileBound(next, () => status.Text = message);
+        vcs.Changed += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                status.Text = message;
-            }
-        };
-        vcs.Changed += (_, _) =>
-        {
-            if (session == next)
-            {
-                OnVcsChanged();
-                next.FileChecks.WorkingTreeChanged();
-            }
-        };
-        vcs.ConflictsFound += (_, _) =>
-        {
-            if (session == next)
-            {
-                ShowConflicts();
-            }
-        };
-        next.RepositoriesChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                FollowOthers(next);
-            }
-        };
+            OnVcsChanged();
+            next.FileChecks.WorkingTreeChanged();
+        });
+        vcs.ConflictsFound += (_, _) => WhileBound(next, () => ShowConflicts());
+        next.RepositoriesChanged += (_, _) => WhileBound(next, () => FollowOthers(next));
         OnVcsChanged();
     }
 
@@ -267,20 +240,8 @@ public partial class MainWindow
             other.MoveToTrash = TrashForGitAsync;
             other.ChooseRemote = ChooseRemoteAsync;
             other.AskGit = AskGitAsync;
-            other.Message += (_, message) =>
-            {
-                if (session == next)
-                {
-                    status.Text = message;
-                }
-            };
-            other.Changed += (_, _) =>
-            {
-                if (session == next)
-                {
-                    OnVcsChanged();
-                }
-            };
+            other.Message += (_, message) => WhileBound(next, () => status.Text = message);
+            other.Changed += (_, _) => WhileBound(next, () => OnVcsChanged());
         }
         next.Vcs.LeftOut = [.. next.Others.Select(o => o.Repository?.Root).OfType<string>()];
         IdeErrors.Observe(next.Vcs.RefreshAsync());

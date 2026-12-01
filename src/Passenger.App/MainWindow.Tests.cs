@@ -61,40 +61,19 @@ public partial class MainWindow
     private void BindTests(ProjectSession next)
     {
         Testing.TestController tests = next.Tests;
-        tests.Message += (_, message) =>
+        tests.Message += (_, message) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                // Said in the Unit Tests window too, over the run's results, which is where to see more.
-                Say(message, StatusPlace.Window(Dock, ToolWindowIds.Tests));
-                Bottom.Tests.Tell(message);
-            }
-        };
+            // Said in the Unit Tests window too, over the run's results, which is where to see more.
+            Say(message, StatusPlace.Window(Dock, ToolWindowIds.Tests));
+            Bottom.Tests.Tell(message);
+        });
         // The Unit Tests window's Stop has something to end only while a run (or a look for the tests) goes on.
-        tests.BusyChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                Bottom.Tests.IsRunning = tests.IsBusy;
-            }
-        };
+        tests.BusyChanged += (_, _) => WhileBound(next, () => Bottom.Tests.IsRunning = tests.IsBusy);
         Bottom.Tests.IsRunning = tests.IsBusy;
         // An open GDScript file read before its Godot project was known to carry GUT is read again once the projects are listed.
-        tests.Finder.Changed += (_, _) =>
-        {
-            if (session == next)
-            {
-                testGutter.ReadUnplaced();
-            }
-        };
+        tests.Finder.Changed += (_, _) => WhileBound(next, () => testGutter.ReadUnplaced());
         // The open files' tests are read again by the test attributes their projects derive, once those are known.
-        tests.Finder.AttributesChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                testGutter.ReadAgain();
-            }
-        };
+        tests.Finder.AttributesChanged += (_, _) => WhileBound(next, () => testGutter.ReadAgain());
         HashSet<DebugTab> testHosts = [];
         tests.BeginAspireTest = (project, debug, cancel) => next.Aspire.BeginTestAsync(project, debug, cancel);
         tests.LaunchUnderDebugger = start => LaunchTestHost(next, start, testHosts);

@@ -20,23 +20,14 @@ public partial class MainWindow
     /// <summary>A session's pins in the open files, while it is the window's: each game it launches starts them anew.</summary>
     private void BindErrorPins(ProjectSession next)
     {
-        next.GameStarted += (_, game) =>
+        next.GameStarted += (_, game) => WhileBound(next, () => next.ErrorPins.Follow(game, Editors.TextOf, path => Editors.Find(path) is { HoldsText: true } open ? open.Text : null));
+        next.ErrorPins.Changed += (_, path) => WhileBound(next, () =>
         {
-            if (session == next)
+            foreach (OpenDocument document in Editors.Documents.Where(d => PathNames.Same(d.Path, path)))
             {
-                next.ErrorPins.Follow(game, Editors.TextOf, path => Editors.Find(path) is { HoldsText: true } open ? open.Text : null);
+                document.ErrorPins = PinsOf(next, path);
             }
-        };
-        next.ErrorPins.Changed += (_, path) =>
-        {
-            if (session == next)
-            {
-                foreach (OpenDocument document in Editors.Documents.Where(d => PathNames.Same(d.Path, path)))
-                {
-                    document.ErrorPins = PinsOf(next, path);
-                }
-            }
-        };
+        });
         foreach (OpenDocument document in Editors.Documents)
         {
             next.ErrorPins.Attach(document.Path, document.Text);

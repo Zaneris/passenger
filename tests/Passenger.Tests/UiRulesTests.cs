@@ -4328,6 +4328,20 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "            open.TryAdd(document.Path, document.Text.Snapshot);");
     }
 
+    /// <summary>A handler of a session's parts acts only while that session is the window's through MainWindow.WhileBound,
+    /// so none acts on a window that took another: a handler guarding itself by hand fails here, naming its line. One with
+    /// more to it than the session (a debugger's own, a session not ended) says both in its own guard.</summary>
+    [Fact]
+    public void Every_handler_of_a_sessions_parts_acts_while_bound_through_WhileBound()
+    {
+        Regex byHand = new(@"\+=\s*\(\w+,\s*\w+\)\s*=>\s*\{\s*if\s*\(\s*session\s*==\s*next\s*\)\s*\{");
+        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/MainWindow.", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} handlers of a session's parts guard themselves by hand, so one may act on a window that took another: "
+            + $"run each through WhileBound(next, ...):\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        next.HoldsChanged += (_, _) =>\n        {\n            if (session == next)\n            {");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]

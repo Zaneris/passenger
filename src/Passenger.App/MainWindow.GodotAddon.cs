@@ -149,19 +149,16 @@ public partial class MainWindow
     private void FollowGodotEditors(ProjectSession next)
     {
         GodotEditorLink link = next.GodotEditors;
-        link.EditorsChanged += (_, _) =>
+        link.EditorsChanged += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
+            foreach (GodotEditorPeer editor in link.Editors)
             {
-                foreach (GodotEditorPeer editor in link.Editors)
-                {
-                    SelectOnConnect(editor);
-                }
-                status.Text = (link.Editors.Count > 0
-                    ? GodotWording.EditorConnected(Plural.Listed(Words.Names(link.Editors.Select(e => Path.GetFileName(e.Project)).Distinct(PathNames.Comparer))))
-                    : GodotWording.EditorLetGo);
+                SelectOnConnect(editor);
             }
-        };
+            status.Text = (link.Editors.Count > 0
+                ? GodotWording.EditorConnected(Plural.Listed(Words.Names(link.Editors.Select(e => Path.GetFileName(e.Project)).Distinct(PathNames.Comparer))))
+                : GodotWording.EditorLetGo);
+        });
         link.Handle("build", (peer, _) => session == next ? GodotPlayBuildAsync(peer) : throw new EditorRefused(Refusals.SolutionClosed));
         link.Hear("started", (peer, told) =>
         {

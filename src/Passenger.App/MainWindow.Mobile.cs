@@ -115,20 +115,8 @@ public partial class MainWindow
         mobileHeld = null;
         MobileWant = MobileWant.Nothing;
         ShowMobile();
-        next.ProjectsEvaluated += (_, _) =>
-        {
-            if (session == next)
-            {
-                AskMobile(again: false);
-            }
-        };
-        next.TrustChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                AskMobile(again: true);
-            }
-        };
+        next.ProjectsEvaluated += (_, _) => WhileBound(next, () => AskMobile(again: false));
+        next.TrustChanged += (_, _) => WhileBound(next, () => AskMobile(again: true));
         AskMobile(again: false);
     }
 

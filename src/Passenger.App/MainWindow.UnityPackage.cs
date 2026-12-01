@@ -93,16 +93,13 @@ public partial class MainWindow
     {
         UnityEditorLink link = next.UnityEditors;
         HearUnityTests(link, next);
-        link.EditorsChanged += (_, _) =>
+        link.EditorsChanged += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                status.Text = link.Editors.Count > 0
-                    ? UnityWording.Linked(Plural.Listed(Words.Names(link.Editors.Select(e => Path.GetFileName(e.Project)).Distinct(PathNames.Comparer))))
-                    : UnityWording.LinkLetGo;
-                FollowUnityPlay(next);
-            }
-        };
+            status.Text = link.Editors.Count > 0
+                ? UnityWording.Linked(Plural.Listed(Words.Names(link.Editors.Select(e => Path.GetFileName(e.Project)).Distinct(PathNames.Comparer))))
+                : UnityWording.LinkLetGo;
+            FollowUnityPlay(next);
+        });
         link.Handle("open", (peer, asked) =>
         {
             if (session != next)

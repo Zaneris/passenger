@@ -285,6 +285,16 @@ public partial class MainWindow
         Explorer.Unload();
     }
 
+    /// <summary>What a handler of <paramref name="next"/>'s parts does, done only while it is the window's session: what it
+    /// hears once the window has taken another, or none, is passed over.</summary>
+    private void WhileBound(ProjectSession next, Action act)
+    {
+        if (session == next)
+        {
+            act();
+        }
+    }
+
     /// <summary>The window's views and controllers follow a session from now: what it says reaches them while it is the
     /// window's, never after.</summary>
     [MemberNotNull(nameof(buildRun))]
@@ -294,13 +304,7 @@ public partial class MainWindow
         signposts?.Bind(next.Vcs);
         // The tool windows follow what the folder holds, before anything of the session shows one.
         Dock.Serve();
-        next.HoldsChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                Dock.Serve();
-            }
-        };
+        next.HoldsChanged += (_, _) => WhileBound(next, () => Dock.Serve());
         ForgetRunMarks();
         buildRun = new BuildRunController(next, BuildRunParts());
         BuildRunController runs = buildRun;
@@ -309,21 +313,12 @@ public partial class MainWindow
         BindAspire(next);
         BindSoundCues(next);
         BindErrorFiles(next);
-        buildRun.RunningChanged += (_, _) =>
+        buildRun.RunningChanged += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                ShowStop();
-                ShowHotReloadButtons();
-            }
-        };
-        next.ProfiledChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                ShowStop();
-            }
-        };
+            ShowStop();
+            ShowHotReloadButtons();
+        });
+        next.ProfiledChanged += (_, _) => WhileBound(next, () => ShowStop());
         BindTests(next);
         next.FilesCameOrWent += (_, paths) => FollowFolderItems(next, paths);
         BindCoverage(next);
@@ -351,20 +346,8 @@ public partial class MainWindow
         BindPackages(next);
         BindContainers(next);
         // The Explorer's filter shows the files the index has, so it follows them as they are walked, come and go.
-        next.Index.Walked += (_, _) =>
-        {
-            if (session == next)
-            {
-                Explorer.Refilter();
-            }
-        };
-        next.Index.Changed += (_, _) =>
-        {
-            if (session == next)
-            {
-                Explorer.Refilter();
-            }
-        };
+        next.Index.Walked += (_, _) => WhileBound(next, () => Explorer.Refilter());
+        next.Index.Changed += (_, _) => WhileBound(next, () => Explorer.Refilter());
         // A scene's tree takes in the scenes it instances and the scripts it names, written on disk or typed.
         next.GodotScenes.Changed += (_, _) =>
         {
@@ -386,45 +369,18 @@ public partial class MainWindow
         buildRun.ShowBindings();
         Dock[ToolWindowIds.Problems].Title = ToolWindowTitles.Problems;
         Explorer.Tree.Unloaded = next.Unloaded;
-        next.CSharpChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                OnCSharpChanged(next.CSharp);
-            }
-        };
-        next.Xaml.Message += (_, message) =>
-        {
-            if (session == next)
-            {
-                status.Text = message;
-            }
-        };
-        next.Xaml.ProjectChanged += (_, project) =>
-        {
-            if (session == next)
-            {
-                assist.XamlProjectRead(project);
-            }
-        };
-        next.MSBuild.Message += (_, message) =>
-        {
-            if (session == next)
-            {
-                status.Text = message;
-            }
-        };
+        next.CSharpChanged += (_, _) => WhileBound(next, () => OnCSharpChanged(next.CSharp));
+        next.Xaml.Message += (_, message) => WhileBound(next, () => status.Text = message);
+        next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () => assist.XamlProjectRead(project));
+        next.MSBuild.Message += (_, message) => WhileBound(next, () => status.Text = message);
         if (next.Web is { } web)
         {
-            web.StateChanged += (_, _) =>
+            web.StateChanged += (_, _) => WhileBound(next, () =>
             {
-                if (session == next)
-                {
-                    status.ShowLanguage(LanguageLabel());
-                    structure?.FollowServer();
-                    Editors.OutlinesMayHaveCome();
-                }
-            };
+                status.ShowLanguage(LanguageLabel());
+                structure?.FollowServer();
+                Editors.OutlinesMayHaveCome();
+            });
             // Each stop is logged with why, so the log is where to see more; one left stopped is started again from its words.
             web.Stopped += (_, lost) =>
             {
@@ -439,113 +395,74 @@ public partial class MainWindow
                 }
                 Say(lost.Said, LogPlace);
             };
-            web.Message += (_, message) =>
-            {
-                if (session == next)
-                {
-                    status.Text = message;
-                }
-            };
-            web.Tools.Browse += (_, page) =>
-            {
-                if (session == next)
-                {
-                    Browse(page);
-                }
-            };
+            web.Message += (_, message) => WhileBound(next, () => status.Text = message);
+            web.Tools.Browse += (_, page) => WhileBound(next, () => Browse(page));
         }
         FollowGodotEditors(next);
         FollowUnityEditors(next);
-        next.Models.SdkChanged += (_, _) =>
+        next.Models.SdkChanged += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                ShowDotnet();
-                ShowSdk();
-            }
-        };
-        next.Models.Changed += (_, _) =>
+            ShowDotnet();
+            ShowSdk();
+        });
+        next.Models.Changed += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                ShowDotnet();
-                OfferGodotEditor();
-                IdeErrors.Observe(OfferGodotTemplatesAsync());
-                IdeErrors.Observe(LeaveGodotTemplatesOutAsync());
-                ListenForGodotEditors();
-            }
-        };
+            ShowDotnet();
+            OfferGodotEditor();
+            IdeErrors.Observe(OfferGodotTemplatesAsync());
+            IdeErrors.Observe(LeaveGodotTemplatesOutAsync());
+            ListenForGodotEditors();
+        });
         ShowDotnet();
         ShowSdk();
         // The installation the new folder's projects take may be another (Dotnet.Find(folder)).
         IdeErrors.Observe(ReadDotnetAsync());
         unreadSaid = null;
-        next.WorkspaceChanged += (_, _) =>
+        next.WorkspaceChanged += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
+            Explorer.Reload(next.Workspace!);
+            ShowUnreadSolution();
+            ShowWorkspaceName();
+            FollowSymbols();
+            FindTests();
+            // A Godot project of GDScript alone the walk found outlines its open scene from now on.
+            structure?.FollowServer();
+            Editors.OutlinesMayHaveCome();
+            // Each Godot or Unity project the walk found has its editors taken from now on.
+            ListenForGodotEditors();
+            ListenForUnityEditors();
+            // Each file's project, which Problems lists the solution's under, as the projects now are.
+            ShowSolutionProblems();
+        });
+        next.ProjectsEvaluated += (_, evaluated) => WhileBound(next, () =>
+        {
+            Explorer.UpdateProjects(next.Workspace!, evaluated.Projects);
+            FollowSymbols();
+            ShowProjectProblems();
+            if (evaluated.TestsChanged)
             {
-                Explorer.Reload(next.Workspace!);
-                ShowUnreadSolution();
-                ShowWorkspaceName();
-                FollowSymbols();
                 FindTests();
-                // A Godot project of GDScript alone the walk found outlines its open scene from now on.
-                structure?.FollowServer();
-                Editors.OutlinesMayHaveCome();
-                // Each Godot or Unity project the walk found has its editors taken from now on.
-                ListenForGodotEditors();
-                ListenForUnityEditors();
-                // Each file's project, which Problems lists the solution's under, as the projects now are.
-                ShowSolutionProblems();
             }
-        };
-        next.ProjectsEvaluated += (_, evaluated) =>
-        {
-            if (session == next)
+            // A package installed, updated or removed, or a folder's projects come, show in the NuGet window once evaluated.
+            if (evaluated.PackagesChanged && nuget is { } shown && (shown.Rows.Count > 0 || shown.IsShown))
             {
-                Explorer.UpdateProjects(next.Workspace!, evaluated.Projects);
-                FollowSymbols();
-                ShowProjectProblems();
-                if (evaluated.TestsChanged)
-                {
-                    FindTests();
-                }
-                // A package installed, updated or removed, or a folder's projects come, show in the NuGet window once evaluated.
-                if (evaluated.PackagesChanged && nuget is { } shown && (shown.Rows.Count > 0 || shown.IsShown))
-                {
-                    IdeErrors.Observe(nuget.RefreshAsync());
-                }
+                IdeErrors.Observe(nuget.RefreshAsync());
             }
-        };
-        next.NodeFiles.Changed += (_, _) =>
-        {
-            if (session == next)
-            {
-                Explorer.ShowPackages(next.NodeFiles.Packages);
-            }
-        };
+        });
+        next.NodeFiles.Changed += (_, _) => WhileBound(next, () => Explorer.ShowPackages(next.NodeFiles.Packages));
         Explorer.ShowPackages(next.NodeFiles.Packages);
-        next.Configurations.Changed += (_, _) =>
+        next.Configurations.Changed += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                ShowChosenConfiguration(next.Configurations);
-                ShowRunTarget();
-                // An AppHost evaluated or found since: its open files' resources are read, the others' kept.
-                ReadOpenAspireMarks(again: false);
-                // A file shown before its AppHost was evaluated pulled its diagnostics as no service's.
-                next.CSharp?.AspireRolesChanged();
-            }
-        };
+            ShowChosenConfiguration(next.Configurations);
+            ShowRunTarget();
+            // An AppHost evaluated or found since: its open files' resources are read, the others' kept.
+            ReadOpenAspireMarks(again: false);
+            // A file shown before its AppHost was evaluated pulled its diagnostics as no service's.
+            next.CSharp?.AspireRolesChanged();
+        });
         if (next.Watcher is { } watcher)
         {
-            watcher.Changed += (_, changes) =>
-            {
-                if (session == next)
-                {
-                    OnFolderChanged(changes);
-                }
-            };
+            watcher.Changed += (_, changes) => WhileBound(next, () => OnFolderChanged(changes));
         }
         ShowChosenConfiguration(next.Configurations);
         // A workspace read ahead of the window (an agent's head start) has its engines' editors taken from now on too.
@@ -652,13 +569,7 @@ public partial class MainWindow
                 assist.ShowValue(read.Offset, read.Value);
             }
         };
-        debugger.StateChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                OnDebugStateChanged();
-            }
-        };
+        debugger.StateChanged += (_, _) => WhileBound(next, () => OnDebugStateChanged());
         debugger.Stopped += (_, stopped) =>
         {
             if (session == next && next.Debug == debugger)

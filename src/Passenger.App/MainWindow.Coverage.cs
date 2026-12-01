@@ -59,13 +59,7 @@ public partial class MainWindow
     /// <summary>A session's coverage marks the open files and fills the Coverage window while it is the window's.</summary>
     private void BindCoverage(ProjectSession next)
     {
-        next.Tests.CoverageChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                ShowCoverage(next);
-            }
-        };
+        next.Tests.CoverageChanged += (_, _) => WhileBound(next, () => ShowCoverage(next));
         ShowCoverage(next);
     }
 

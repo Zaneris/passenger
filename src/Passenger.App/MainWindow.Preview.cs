@@ -70,25 +70,16 @@ public partial class MainWindow
         {
             EndPreview(document);
         }
-        next.Xaml.ProjectChanged += (_, _) =>
+        next.Xaml.ProjectChanged += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
+            FollowPreviews();
+            // A preview with no previewer may have read the project before its restore landed, or seen its previewer end.
+            foreach (XamlPreview preview in previews.Values.Select(p => p.Preview).Where(p => !p.Running))
             {
-                FollowPreviews();
-                // A preview with no previewer may have read the project before its restore landed, or seen its previewer end.
-                foreach (XamlPreview preview in previews.Values.Select(p => p.Preview).Where(p => !p.Running))
-                {
-                    IdeErrors.Observe(preview.RestartAsync());
-                }
+                IdeErrors.Observe(preview.RestartAsync());
             }
-        };
-        buildRun.BuildFinished += (_, outcome) =>
-        {
-            if (session == next)
-            {
-                PreviewsBuilt(outcome);
-            }
-        };
+        });
+        buildRun.BuildFinished += (_, outcome) => WhileBound(next, () => PreviewsBuilt(outcome));
         buildRun.LettingGo = () => Task.WhenAll(previews.Values.Select(shown => shown.Preview.LetGoForBuildAsync()));
         FollowPreviews();
     }

@@ -57,27 +57,9 @@ public partial class MainWindow
         analysedErrors = new(PathNames.Comparer);
         FollowErrors(analysed);
         errorFiles.FollowProjects(file => ProjectsHolding(next, file));
-        next.ProjectsEvaluated += (_, _) =>
-        {
-            if (session == next)
-            {
-                errorFiles.ProjectsChanged();
-            }
-        };
-        next.WorkspaceChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                errorFiles.ProjectsChanged();
-            }
-        };
-        buildRun.BuildFinished += (_, _) =>
-        {
-            if (session == next)
-            {
-                FollowBuiltErrors(next);
-            }
-        };
+        next.ProjectsEvaluated += (_, _) => WhileBound(next, () => errorFiles.ProjectsChanged());
+        next.WorkspaceChanged += (_, _) => WhileBound(next, () => errorFiles.ProjectsChanged());
+        buildRun.BuildFinished += (_, _) => WhileBound(next, () => FollowBuiltErrors(next));
         FollowBuiltErrors(next);
     }
 

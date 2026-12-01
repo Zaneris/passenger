@@ -33,20 +33,8 @@ public partial class MainWindow
     /// <summary>The session's choices and listings shown in the widget as they change.</summary>
     private void BindRunTargets(ProjectSession next)
     {
-        next.Targets.Changed += (_, _) =>
-        {
-            if (session == next)
-            {
-                ShowRunTarget();
-            }
-        };
-        next.ProjectsEvaluated += (_, _) =>
-        {
-            if (session == next)
-            {
-                ShowRunTarget();
-            }
-        };
+        next.Targets.Changed += (_, _) => WhileBound(next, () => ShowRunTarget());
+        next.ProjectsEvaluated += (_, _) => WhileBound(next, () => ShowRunTarget());
         ShowRunTarget();
     }
 

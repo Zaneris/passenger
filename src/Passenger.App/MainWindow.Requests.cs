@@ -98,27 +98,9 @@ public partial class MainWindow
         // Another folder: an agent asks again for its requests.
         requestsAsked = false;
         waitedStarts.Clear();
-        buildRun.RunningChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                IdeErrors.Observe(FollowRequestsAsync());
-            }
-        };
-        next.Debug.StateChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                IdeErrors.Observe(FollowRequestsAsync());
-            }
-        };
-        next.ProfiledChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                IdeErrors.Observe(FollowRequestsAsync());
-            }
-        };
+        buildRun.RunningChanged += (_, _) => WhileBound(next, () => IdeErrors.Observe(FollowRequestsAsync()));
+        next.Debug.StateChanged += (_, _) => WhileBound(next, () => IdeErrors.Observe(FollowRequestsAsync()));
+        next.ProfiledChanged += (_, _) => WhileBound(next, () => IdeErrors.Observe(FollowRequestsAsync()));
         IdeErrors.Observe(FollowRequestsAsync());
     }
 

@@ -35,28 +35,13 @@ public partial class MainWindow
     /// <summary>The session's choices of framework shown in its XAML files' context widgets, and followed by their previews.</summary>
     private void BindTargetFrameworks(ProjectSession next)
     {
-        next.FrameworkChosen += (_, project) =>
+        next.FrameworkChosen += (_, project) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                FollowXamlFrameworks();
-                RestartPreviews(project);
-            }
-        };
-        next.WorkspaceChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                FollowXamlFrameworks();
-            }
-        };
-        next.ProjectsEvaluated += (_, _) =>
-        {
-            if (session == next)
-            {
-                FollowXamlFrameworks();
-            }
-        };
+            FollowXamlFrameworks();
+            RestartPreviews(project);
+        });
+        next.WorkspaceChanged += (_, _) => WhileBound(next, () => FollowXamlFrameworks());
+        next.ProjectsEvaluated += (_, _) => WhileBound(next, () => FollowXamlFrameworks());
         FollowXamlFrameworks();
     }
 

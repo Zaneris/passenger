@@ -50,13 +50,7 @@ public partial class MainWindow
     private void BindXamlWorkspace(ProjectSession next)
     {
         workspaced.Clear();
-        next.Xaml.ProjectChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                OpenWorkspace();
-            }
-        };
+        next.Xaml.ProjectChanged += (_, _) => WhileBound(next, () => OpenWorkspace());
         OpenWorkspace();
     }
 

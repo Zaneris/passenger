@@ -107,14 +107,11 @@ public partial class MainWindow
     {
         Bottom.ResetAspire(AspireCli());
         // A program the Stats tabs chart is read once the debugger lets it run, and said to be paused while it holds it.
-        next.Debug.StateChanged += (_, _) =>
+        next.Debug.StateChanged += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                aspireView?.Metrics.DebuggerChanged();
-                containersView?.Metrics.DebuggerChanged();
-            }
-        };
+            aspireView?.Metrics.DebuggerChanged();
+            containersView?.Metrics.DebuggerChanged();
+        });
         AspireModel model = Bottom.Aspire;
         aspireView?.Bind(model);
         ConditionalWeakTable<AspireInteractions, object> boundConnections = new();

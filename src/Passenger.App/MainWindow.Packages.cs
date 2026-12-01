@@ -83,13 +83,7 @@ public partial class MainWindow
                 ReloadSolution();
             }
         };
-        next.Packages.ConfigsWritten += (_, configs) =>
-        {
-            if (session == next)
-            {
-                FollowWritten(configs);
-            }
-        };
+        next.Packages.ConfigsWritten += (_, configs) => WhileBound(next, () => FollowWritten(configs));
         nuget?.Bind(next.Packages);
     }
 

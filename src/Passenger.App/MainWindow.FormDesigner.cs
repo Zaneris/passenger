@@ -109,23 +109,14 @@ public partial class MainWindow
         {
             EndDesign(document);
         }
-        next.TrustChanged += (_, _) =>
+        next.TrustChanged += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
+            foreach (ShownDesign shown in designs.Values)
             {
-                foreach (ShownDesign shown in designs.Values)
-                {
-                    IdeErrors.Observe(shown.Design.RestartAsync());
-                }
+                IdeErrors.Observe(shown.Design.RestartAsync());
             }
-        };
-        buildRun.BuildFinished += (_, _) =>
-        {
-            if (session == next)
-            {
-                IdeErrors.Observe(DesignsBuiltAsync());
-            }
-        };
+        });
+        buildRun.BuildFinished += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsBuiltAsync()));
     }
 
     /// <summary>A form's layout as an action, checked while it is in force: Code and Design chosen while it is turns the

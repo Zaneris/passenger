@@ -67,31 +67,16 @@ public partial class MainWindow
                 MarkReach(next);
             }
         };
-        next.Continuous.Turned += (_, _) =>
+        next.Continuous.Turned += (_, _) => WhileBound(next, () =>
         {
-            if (session == next)
-            {
-                MarkReach(next);
-                ShowContinuousStanding();
-            }
-        };
-        next.Continuous.StandingChanged += (_, _) =>
-        {
-            if (session == next)
-            {
-                ShowContinuousStanding();
-            }
-        };
+            MarkReach(next);
+            ShowContinuousStanding();
+        });
+        next.Continuous.StandingChanged += (_, _) => WhileBound(next, () => ShowContinuousStanding());
         next.Tests.BusyChanged += (_, _) => next.Continuous.MachineChanged();
         next.Debug.StateChanged += (_, _) => next.Continuous.MachineChanged();
         next.ProfiledChanged += (_, _) => next.Continuous.MachineChanged();
-        buildRun.BuildFinished += (_, _) =>
-        {
-            if (session == next)
-            {
-                next.Continuous.MachineChanged();
-            }
-        };
+        buildRun.BuildFinished += (_, _) => WhileBound(next, () => next.Continuous.MachineChanged());
         next.Continuous.Open(next.Folder, next.State?.TestReach.Value ?? new TestReachState());
         if (session == next)
         {

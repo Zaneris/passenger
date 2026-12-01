@@ -30,20 +30,8 @@ public partial class MainWindow
     /// <summary>The session's choice and offer shown in the widget as they change.</summary>
     private void BindBuildConfigurations(ProjectSession next)
     {
-        next.BuildChoices.Listed += (_, _) =>
-        {
-            if (session == next)
-            {
-                ShowBuildConfiguration();
-            }
-        };
-        next.BuildChosen += (_, _) =>
-        {
-            if (session == next)
-            {
-                ShowBuildConfiguration();
-            }
-        };
+        next.BuildChoices.Listed += (_, _) => WhileBound(next, () => ShowBuildConfiguration());
+        next.BuildChosen += (_, _) => WhileBound(next, () => ShowBuildConfiguration());
         ShowBuildConfiguration();
     }
 

@@ -25,16 +25,13 @@ public partial class MainWindow
                 IdeErrors.Observe(ReadStepRunsAsync(next, summary.Outcomes));
             }
         };
-        next.StepRuns.Changed += (_, path) =>
+        next.StepRuns.Changed += (_, path) => WhileBound(next, () =>
         {
-            if (session == next)
+            foreach (OpenDocument document in Editors.Documents.Where(d => PathNames.Same(d.Path, path)))
             {
-                foreach (OpenDocument document in Editors.Documents.Where(d => PathNames.Same(d.Path, path)))
-                {
-                    document.StepMarks = StepMarksOf(next, path);
-                }
+                document.StepMarks = StepMarksOf(next, path);
             }
-        };
+        });
         foreach (OpenDocument document in Editors.Documents.Where(d => d.HoldsText))
         {
             next.StepRuns.Attach(document.Path, document.Text);
