@@ -1,8 +1,8 @@
 #nullable enable
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -10,21 +10,30 @@ namespace Passenger.Debugger.Interop.Extensions;
 
 public static class CorDebugTypeExtensions
 {
+    /// <summary>Each type's parameters as first read, the type held with them: the runtime's debugger keeps every enumerator
+    /// of a type's parameters until the program ends, so a type is asked once, its object kept so it is the one met again.</summary>
+    private static readonly ConcurrentDictionary<ICorDebugType, ICorDebugType[]> Parameters = new(ReferenceEqualityComparer.Instance);
+
     extension(ICorDebugType instance)
     {
         /// <inheritdoc cref="M:Passenger.Debugger.Interop.ICorDebugType.TryEnumerateTypeParameters(Passenger.Debugger.Interop.ICorDebugTypeEnum@)" />
-        public IEnumerable<ICorDebugType> EnumerateTypeParameters()
-        {
-            Marshal.ThrowExceptionForHR(instance.TryEnumerateTypeParameters(out ICorDebugTypeEnum ppTyParEnum));
-            return CorDebugEnums.Walk<ICorDebugType>(ppTyParEnum.TryNext);
-        }
+        public IEnumerable<ICorDebugType> EnumerateTypeParameters() => instance.TypeParameters;
 
-        /// <inheritdoc cref="M:Passenger.Debugger.Interop.ICorDebugType.TryEnumerateTypeParameters(Passenger.Debugger.Interop.ICorDebugTypeEnum@)" />
+        /// <summary>The type's parameters (a generic instantiation's arguments, an array's or a pointer's element), read once
+        /// for each type (<see cref="Parameters"/>); none for a type of none, which its first parameter says without an enumerator.</summary>
         public ICorDebugType[] TypeParameters
         {
             get
             {
-                return instance.EnumerateTypeParameters().ToArray();
+                if (instance.TryGetFirstTypeParameter(out ICorDebugType first) < 0 || first is null)
+                {
+                    return [];
+                }
+                return Parameters.GetOrAdd(instance, static type =>
+                {
+                    Marshal.ThrowExceptionForHR(type.TryEnumerateTypeParameters(out ICorDebugTypeEnum ppTyParEnum));
+                    return [.. CorDebugEnums.Walk<ICorDebugType>(ppTyParEnum.TryNext)];
+                });
             }
         }
 
