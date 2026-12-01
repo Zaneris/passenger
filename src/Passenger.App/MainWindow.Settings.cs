@@ -1,5 +1,6 @@
 using Avalonia.Interactivity;
 using Passenger.App.Settings;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App;
@@ -79,7 +80,7 @@ public partial class MainWindow
     /// person's own reach no Passenger they don't see. The command line's theme stands.</summary>
     public void OpenOnNamedSettings(LaunchOptions launch, AppSettings? named)
     {
-        listsOnNamedState = State.StateStore.Named is not null;
+        listsOnNamedState = State.StateStore.Named is { } kept && !State.StateStore.IsPersons(kept);
         if (named is not null)
         {
             OpenOnSettings(named);
@@ -89,8 +90,9 @@ public partial class MainWindow
 
     /// <summary>Whether the window lists itself for the engines' editors as it holds a folder, which Passenger's plugin in
     /// Godot's editor and in Unity's reads (<see cref="EditorLinks.EditorLink{TPeer}.Listings"/>): a person's window, and one
-    /// nobody sees whose state folder PASSENGER_SETTINGS names (<see cref="OpenOnNamedSettings"/>), so an editor started on
-    /// that state links to it, an agent's own editor its own, and no person's editor ever finds it.</summary>
+    /// nobody sees whose state folder PASSENGER_SETTINGS names (<see cref="OpenOnNamedSettings"/>), never the person's own
+    /// (<see cref="State.StateStore.IsPersons"/>), so only an editor started on that state links to it and no person's
+    /// editor, which looks in the person's folder, ever finds it.</summary>
     private bool ListsForEditors => keepsWorkspace || listsOnNamedState;
 
     private bool listsOnNamedState;

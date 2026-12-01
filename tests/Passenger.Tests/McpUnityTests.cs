@@ -4,6 +4,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Passenger.App;
 using Passenger.App.Mcp;
+using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -13,12 +14,22 @@ namespace Passenger.Tests;
 /// itself there for both engines' editors, so an editor started on that state links to it, and Passenger's package in a
 /// Unity Editor, stood in for here (no Unity needed), is then the agent's to play, and its Play mode the agent's app_ tools
 /// read as a Godot game's: the scenes' GameObjects, and one GameObject's components' properties with its script, read on
-/// as the editor links again while it plays. Its Passenger is a process of its own, so it runs beside the window tests.</summary>
+/// as the editor links again while it plays; nothing listed where a person's editors look, nor in the person's own state
+/// folder were the agent's named it, and the editor the person's to play until one links. Its Passenger is a process of
+/// its own, so it runs beside the window tests.</summary>
 [Collection(Beside.Name)]
 public sealed class McpUnityTests : McpRig
 {
+    /// <summary>Each step in an instance of its own: the editor started on the agent's state linked and its scenes read, and
+    /// the person's own state folder named to the agent's Passenger left with no listing.</summary>
     [Fact]
-    public async Task An_agents_own_passenger_links_an_editor_started_on_its_state_and_reads_the_scenes_it_plays()
+    public async Task An_agents_own_passenger_links_only_an_editor_started_on_its_state_and_reads_the_scenes_it_plays()
+    {
+        await Flow.StepApartAsync("an agents own passenger links an editor started on its state and reads the scenes it plays", () => new McpUnityTests(), t => t.An_agents_own_passenger_links_an_editor_started_on_its_state_and_reads_the_scenes_it_plays());
+        await Flow.StepApartAsync("an agents own passenger named the persons state folder lists itself for no editor", () => new McpUnityTests(), t => t.An_agents_own_passenger_named_the_persons_state_folder_lists_itself_for_no_editor());
+    }
+
+    internal async Task An_agents_own_passenger_links_an_editor_started_on_its_state_and_reads_the_scenes_it_plays()
     {
         string project = PathNames.Canonical(TestFolders.Create("unity-mcp-"));
         try
@@ -32,6 +43,12 @@ public sealed class McpUnityTests : McpRig
             await using McpClient client = await Start(["--mcp", project], languageServer: false);
             await Until(() => UnityEditorStandIn.ListingOf(project, OwnState) is not null, "the agent's Passenger to list itself in its state for the Unity project's editors");
             await Until(() => Listed(Path.Combine(OwnState, "godot-editors"), game), "the agent's Passenger to list itself in its state for the Godot project's editors");
+            // A person's editor looks in the person's state, standing here as this process's, where nothing names the agent's Passenger.
+            Assert.True(UnityEditorStandIn.ListingOf(project, StateStore.DefaultRoot) is null && !Listed(Path.Combine(StateStore.DefaultRoot, "godot-editors"), game),
+                "The agent's own Passenger listed itself where a person's editors look");
+            CallToolResult unlinked = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.UnityPlay });
+            Assert.True(unlinked.IsError == true && Text(unlinked).Contains(Refusals.UnityEditorIsPersons.English, StringComparison.Ordinal),
+                $"Play in Unity Editor, with no editor linked to the agent's own Passenger, did not refuse as the person's editor: {Text(unlinked)}");
 
             UnityEditorStandIn editor = await UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project, OwnState)!.Value, project);
             Assert.DoesNotContain("person's own", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.UnityPlay })), StringComparison.Ordinal);
@@ -83,6 +100,36 @@ public sealed class McpUnityTests : McpRig
         finally
         {
             TestFolders.Delete(project);
+        }
+    }
+
+    internal async Task An_agents_own_passenger_named_the_persons_state_folder_lists_itself_for_no_editor()
+    {
+        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-persons-"));
+        string home = PathNames.Canonical(TestFolders.Create("unity-mcp-home-"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets));
+            TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a22\n");
+            // Where the engines' plugins look for the person's state with this home, as an editor started with no PASSENGER_SETTINGS does.
+            string persons = OperatingSystem.IsWindows() ? Path.Combine(home, "AppData", "Local", "Passenger")
+                : OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Application Support", "Passenger") : Path.Combine(home, ".local", "share", "Passenger");
+            await using McpClient client = await Start(["--mcp", project], languageServer: false, environment: new()
+            {
+                ["HOME"] = home,
+                ["XDG_DATA_HOME"] = Path.Combine(home, ".local", "share"),
+                ["LOCALAPPDATA"] = Path.Combine(home, "AppData", "Local"),
+                [StateStore.Variable] = persons,
+            });
+            string workspace = string.Empty;
+            await Until(async () => (workspace = Text(await Call(client, McpTools.Workspace))).Contains(App.Run.RunConfiguration.UnityEditorName, StringComparison.Ordinal),
+                $"the agent's Passenger to read the Unity project: {workspace}");
+            Assert.True(UnityEditorStandIn.ListingOf(project, persons) is null, "An agent's own Passenger named the person's own state folder listed itself there, where the person's editors look");
+        }
+        finally
+        {
+            TestFolders.Delete(project);
+            TestFolders.Delete(home);
         }
     }
 

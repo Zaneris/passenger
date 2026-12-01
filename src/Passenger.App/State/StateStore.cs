@@ -73,7 +73,26 @@ public sealed class StateStore
 
     /// <summary>The folder: PASSENGER_SETTINGS names it, else a portable copy's data folder (<see cref="ThisCopy.Data"/>),
     /// else the user's local application data.</summary>
-    public static string DefaultRoot => Named ?? ThisCopy.Data ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Passenger");
+    public static string DefaultRoot => Named ?? PersonsRoot;
+
+    /// <summary>The folder a Passenger keeps its state in where PASSENGER_SETTINGS names none: a portable copy's data folder,
+    /// else the user's local application data's.</summary>
+    public static string PersonsRoot => ThisCopy.Data ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Passenger");
+
+    /// <summary>Whether a folder is where the person's own state is kept, as Passenger finds it (<see cref="PersonsRoot"/>) or
+    /// as the engines' plugins find it with no PASSENGER_SETTINGS, by the environment's folders (LOCALAPPDATA on Windows, HOME
+    /// on macOS, XDG_DATA_HOME else HOME elsewhere).</summary>
+    public static bool IsPersons(string folder)
+    {
+        string? home = Environment.GetEnvironmentVariable("HOME");
+        string? data = Environment.GetEnvironmentVariable(OperatingSystem.IsWindows() ? "LOCALAPPDATA" : "XDG_DATA_HOME");
+        string? plugins = OperatingSystem.IsWindows() ? data
+            : OperatingSystem.IsMacOS() ? (home is { Length: > 0 } ? Path.Combine(home, "Library", "Application Support") : null)
+            : data is { Length: > 0 } && Path.IsPathRooted(data) ? data : home is { Length: > 0 } ? Path.Combine(home, ".local", "share") : null;
+        string canonical = PathNames.Canonical(Path.GetFullPath(folder));
+        return PathNames.Same(canonical, PathNames.Canonical(PersonsRoot))
+            || (plugins is { Length: > 0 } && PathNames.Same(canonical, PathNames.Canonical(Path.Combine(plugins, "Passenger"))));
+    }
 
     /// <summary>The state folder made the person's alone as Passenger starts (<see cref="Containers.OwnFiles.Folder"/>, one an
     /// earlier Passenger made put right), its logs with all they hold (<see cref="Containers.OwnFiles.Tree"/>): Local History
