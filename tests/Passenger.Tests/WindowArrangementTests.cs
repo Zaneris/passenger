@@ -165,6 +165,13 @@ public sealed class WindowArrangementTests : IDisposable
             string[] named = [.. ToolTabs(window).Select(t => (string)t.Tag!).Where(id => dock[id] is { Mode: ToolMode.Docked } tool && tool.Anchor == place)];
             Assert.True(named.SequenceEqual(docked), $"The tabs along the place's foot name {string.Join(", ", named)}, where {string.Join(", ", docked)} dock there");
             Assert.True(ToolTab(window, ToolWindowIds.Build).Classes.Contains(StyleClasses.Active), "Build, open, has no open tab");
+            // A title that changes (Problems counting its problems) names the tab to a screen reader as to the eye.
+            ToolWindow problems = dock[ToolWindowIds.Problems];
+            problems.Title = ToolWindowTitles.ProblemsCounted(3);
+            Ui.Settle();
+            Assert.True(Avalonia.Automation.AutomationProperties.GetName(ToolTab(window, ToolWindowIds.Problems)) == problems.Title.Shown,
+                $"Problems' tab, its title now {problems.Title.Shown}, is named {Avalonia.Automation.AutomationProperties.GetName(ToolTab(window, ToolWindowIds.Problems))} to a screen reader");
+            problems.Title = ToolWindowTitles.Problems;
 
             Ui.Click(ToolTab(window, ToolWindowIds.Run));
             Assert.True(dock.IsShown(ToolWindowIds.Run) && !dock.IsShown(ToolWindowIds.Build), "A click on Run's tab did not open Run in Build's place");

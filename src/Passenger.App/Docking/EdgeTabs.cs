@@ -96,38 +96,14 @@ internal sealed class EdgeTabs : Border
     /// <summary>The place a window dropped on this edge at a point (in its coordinates) docks in: the half of it the point is in.</summary>
     public ToolAnchor AnchorAt(Point at) => (down ? at.Y < Bounds.Height / 2 : at.X < Bounds.Width / 2) ? first : second;
 
-    /// <summary>A window's tab, made the first time: its icon and its name, the name turned to run down a side.</summary>
+    /// <summary>A window's tab, made the first time, its name turned to run down a side.</summary>
     private Border TabOf(ToolWindow window)
     {
         if (tabs.TryGetValue(window, out Border? made))
         {
             return made;
         }
-        RowIcon icon = new() { DataKey = window.Icon };
-        TextBlock name = new() { Classes = { StyleClasses.TabName }, [ShownWords.TextProperty] = window.Title, VerticalAlignment = VerticalAlignment.Center };
-        Control content = down
-            ? new StackPanel { Spacing = Gaps.Small, HorizontalAlignment = HorizontalAlignment.Center, Children = { icon, new LayoutTransformControl { LayoutTransform = new RotateTransform(90), Child = name } } }
-            : new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, Children = { icon, name } };
-        Border tab = new() { Classes = { StyleClasses.Tab }, Tag = window.Id, Focusable = true, [ShownWords.NameProperty] = window.Title };
-        ChosenMark.Hold(tab, content);
-        AutomationProperties.SetControlTypeOverride(tab, AutomationControlType.Button);
-        tab.KeyDown += (_, e) =>
-        {
-            if (e.Key is Key.Enter or Key.Space && e.KeyModifiers == KeyModifiers.None)
-            {
-                host.EdgeTabClicked(window);
-                e.Handled = true;
-            }
-        };
-        // Tool windows live as long as the dock, as their tabs do.
-        window.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ToolWindow.Title))
-            {
-                ShownWords.Set(name, TextBlock.TextProperty, window.Title);
-                ShownWords.Set(tab, AutomationProperties.NameProperty, window.Title);
-            }
-        };
+        Border tab = WindowTabs.Of(window, down, () => host.EdgeTabClicked(window));
         tab.PointerEntered += (_, _) => host.EdgeTabEntered(window);
         tab.PointerExited += (_, _) => host.EdgeTabLeft(window);
         tab.PointerPressed += (_, e) =>
