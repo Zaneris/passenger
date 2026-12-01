@@ -21,6 +21,9 @@ public enum NodeKind
     Package,
     ProjectReference,
 
+    /// <summary>An assembly a project references by itself (its file, or its name alone), under its Dependencies.</summary>
+    AssemblyReference,
+
     /// <summary>A shared project a project imports the items of, under its Dependencies.</summary>
     SharedProject,
 
@@ -926,7 +929,7 @@ public sealed class ExplorerTree
                     // Read when opened, so one evaluated again shows its packages as they are now.
                     ProjectModel now = Current(given);
                     FrameworkDependencies? its = now.Evaluated?.Dependencies.FirstOrDefault(d => d.Framework == framework.Name);
-                    return [.. Referenced(now, (its?.Projects ?? []).Select(PathNames.Canonical), its?.Packages ?? [], framework.Depth + 1, framework.Name),
+                    return [.. Referenced(now, (its?.Projects ?? []).Select(PathNames.Canonical), its?.Assemblies ?? [], its?.Packages ?? [], framework.Depth + 1, framework.Name),
                         .. Generators(now.Path, framework.Name, framework.Depth + 1)];
                 })
                 {
@@ -936,7 +939,8 @@ public sealed class ExplorerTree
             else
             {
                 children.AddRange(project.TargetFrameworks.Select(f => Leaf(NodeKind.Framework, f, null, below, project)));
-                children.AddRange(Referenced(project, project.ProjectReferences, frameworks is [{ } one] ? one.Packages : [], below, null));
+                FrameworkDependencies? single = frameworks is [{ } one] ? one : null;
+                children.AddRange(Referenced(project, project.ProjectReferences, single?.Assemblies ?? [], single?.Packages ?? [], below, null));
             }
             if (frameworks is not [{ Framework: not null }, ..])
             {
@@ -992,12 +996,24 @@ public sealed class ExplorerTree
     private IEnumerable<Roslyn.Extension.GeneratedFile> Made(string project, string? framework) =>
         (generated.GetValueOrDefault(project) ?? []).Where(f => framework is null || string.Equals(f.Framework, framework, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The projects and packages a project (or one framework of it, <paramref name="framework"/>) references, each
-    /// project by its kind; packages the SDK adds of itself are left out.</summary>
-    private IEnumerable<ExplorerNode> Referenced(ProjectModel project, IEnumerable<string> referenced, IReadOnlyList<PackageDependency> packages, int depth, string? framework) =>
+    /// <summary>The projects, assemblies and packages a project (or one framework of it, <paramref name="framework"/>)
+    /// references, each project by its kind, each assembly by its name, its file in its tip; packages the SDK adds of itself
+    /// are left out.</summary>
+    private IEnumerable<ExplorerNode> Referenced(ProjectModel project, IEnumerable<string> referenced, IReadOnlyList<AssemblyDependency> assemblies,
+        IReadOnlyList<PackageDependency> packages, int depth, string? framework) =>
         referenced.Select(r => Leaf(NodeKind.ProjectReference, Path.GetFileNameWithoutExtension(r), null, depth, project, r, KindOf(r)))
+            .Concat(assemblies.OrderBy(a => a.Name, NameOrder.Instance).Select(a => AssemblyLeaf(project, a, depth)))
             .Concat((packages.Count > 0 ? packages.Where(p => !p.Implicit).Select(p => (p.Name, p.Version)) : project.Packages)
                 .Select(p => PackageNode(project.Path, framework, p.Name, p.Version is { } version ? Words.Verbatim(version) : null, depth, [])));
+
+    /// <summary>An assembly a project references, by its name, the file it names (from the solution's folder) in its tip.</summary>
+    private ExplorerNode AssemblyLeaf(ProjectModel project, AssemblyDependency assembly, int depth)
+    {
+        string? file = assembly.Path is { } path ? PathNames.Canonical(path) : null;
+        ExplorerNode leaf = Leaf(NodeKind.AssemblyReference, assembly.Name, null, depth, project, file);
+        leaf.Tip = file is null ? null : Words.Verbatim(PathNames.Shown(file, solution is { } open ? Path.GetDirectoryName(open.Path) : Root?.Path));
+        return leaf;
+    }
 
     /// <summary>A package a project gets: one it references by the version it gives, or one a package brings, by the version
     /// its restore resolved, a newer one than asked said so. Once the restore is read, the packages it brings are under it
@@ -1383,11 +1399,12 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>What Delete takes away: a file or folder to the Trash (but a folder the SDK reads), or what is the solution's
     /// own out of it, or a project's reference or import out of the project.</summary>
     public bool CanRemove => Kept is null && (Kind is NodeKind.File or NodeKind.Folder or NodeKind.SolutionFolder || Kind == NodeKind.Project && !IsProgram
-        || Kind is NodeKind.ProjectReference or NodeKind.SharedProject && Referenced is not null);
+        || Kind is NodeKind.ProjectReference or NodeKind.SharedProject && Referenced is not null || Kind == NodeKind.AssemblyReference && Owner is not null);
 
     /// <summary>What Delete only takes out of the solution or its project, its files staying on disk: a project, a
-    /// solution folder, a file it lists, a project reference, a shared project's import.</summary>
-    public bool LeavesFilesBehind => Kind is NodeKind.Project or NodeKind.SolutionFolder or NodeKind.ProjectReference or NodeKind.SharedProject || IsSolutionItem;
+    /// solution folder, a file it lists, a project or assembly reference, a shared project's import.</summary>
+    public bool LeavesFilesBehind => Kind is NodeKind.Project or NodeKind.SolutionFolder or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject
+        || IsSolutionItem;
 
     /// <summary>Whether a folder holds anything its rows would show, found before its children are read: from its
     /// project's files where it is an evaluated project's, else from the disk off the window's thread (<see cref="Probe"/>),

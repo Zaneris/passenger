@@ -39,6 +39,19 @@ public class RestoredVersionsTests
             Assert.Equal("1.1.0", restored.Of("net11.0-windows", "Passenger.Sample"));
             Assert.Null(restored.Of("net10.0", "Lib"));
         }),
+        ("an assembly a package gives to compile against is found by its name in any framework, a placeholder giving none", () =>
+        {
+            RestoredVersions restored = Read("""
+                { "targets": {
+                    "net10.0": { "Newtonsoft.Json/13.0.3": { "type": "package", "compile": { "lib/net6.0/Newtonsoft.Json.dll": { "related": ".xml" } } } },
+                    "net11.0": { "System.Buffers/4.6.0": { "type": "package", "compile": { "lib/net11.0/_._": {} } },
+                      "Vendor.Charts/2.0.0": { "type": "package", "compile": { "ref/net8.0/Vendor.Charts.dll": {}, "ref/net8.0/Vendor.Drawing.dll": {} } } } } }
+                """);
+            Assert.Equal("Newtonsoft.Json", restored.PackageCompiling("newtonsoft.json"));
+            Assert.Equal("Vendor.Charts", restored.PackageCompiling("Vendor.Drawing"));
+            Assert.Null(restored.PackageCompiling("System.Buffers"));
+            Assert.Null(restored.PackageCompiling("Vendor"));
+        }),
         ("a file that is no assets file says nothing", () =>
         {
             Assert.Null(Read("{ \"targets\": ").Of(null, "Passenger.Sample"));

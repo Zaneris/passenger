@@ -65,15 +65,25 @@ internal sealed class XmlText
     /// indented as it is, a step further in when its line begins with what holds it.</summary>
     public void After(XElement element, string with)
     {
+        if (IndentAfter(element) is not { } indent)
+        {
+            Splice(Span(element).End, 0, with);
+            return;
+        }
+        Splice(Span(element).End, 0, NewLine + indent + with);
+    }
+
+    /// <summary>The indent <see cref="After"/> gives what it puts after an element on a line of its own; null where it puts
+    /// it on the element's line, more following it there.</summary>
+    public string? IndentAfter(XElement element)
+    {
         (int start, int end) = Span(element);
         int lineEnd = Text.IndexOfAny(['\r', '\n'], end);
         if (Text[end..(lineEnd < 0 ? Text.Length : lineEnd)].Trim().Length > 0)
         {
-            Splice(end, 0, with);
-            return;
+            return null;
         }
-        string indent = StartsLine(start) ? Indent(element) : TextNavigation.IndentBefore(Text, start) + Unit;
-        Splice(end, 0, NewLine + indent + with);
+        return StartsLine(start) ? Indent(element) : TextNavigation.IndentBefore(Text, start) + Unit;
     }
 
     /// <summary>Puts an element before another: on a line of its own indented as it is when it starts its line, else just

@@ -423,6 +423,11 @@ public static partial class Refusals
     /// <summary>A debugged Functions app whose host started no worker within its time.</summary>
     public static Words NoFunctionsWorker(TimeSpan limit) => NoFunctionsWorkerWithin(Durations.Words(limit));
 
+    /// <summary>A project whose file no change reaches, so Add Reference and Remove on its references are refused: read-only
+    /// by where it lies (<see cref="Workspace.ReadOnlyFiles"/>) or marked read-only on disk; null for one that may be written.</summary>
+    public static Words? ReadOnlyProject(string project) =>
+        Workspace.ReadOnlyFiles.Refused(project, Path.GetFileName(project)) ?? (FileText.IsReadOnly(project) ? ReadOnly(Path.GetFileName(project)) : null);
+
     /// <summary>Find Usages of a step definition no feature step binds, or whose steps are not counted yet.</summary>
     public static Words StepUses(int? uses) => uses is null ? StepUsesNotCounted : NoStepBinds;
 }

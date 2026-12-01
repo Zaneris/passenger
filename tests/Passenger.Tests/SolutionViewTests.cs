@@ -93,6 +93,7 @@ public sealed class SolutionViewTests : IDisposable
         Flow.StepApart<SolutionViewTests>("two files of one name put into one folder are refused before either goes", t => t.Two_files_of_one_name_put_into_one_folder_are_refused_before_either_goes());
         Flow.StepApart<SolutionViewTests>("Add reference adds one the build and language server follow and remove takes it out leaving the project file as it was", t => t.Add_reference_adds_one_the_build_and_language_server_follow_and_remove_takes_it_out_leaving_the_project_file_as_it_was());
         Flow.StepApart<SolutionViewTests>("Add reference is one command undo takes back leaving the project file as it was", t => t.Add_reference_is_one_command_undo_takes_back_leaving_the_project_file_as_it_was());
+        Flow.StepApart<SolutionViewTests>("Add reference browses to an assembly the build compiles against and remove undo and unchecking take it out", t => t.Add_reference_browses_to_an_assembly_the_build_compiles_against_and_remove_undo_and_unchecking_take_it_out());
         Flow.StepApart<SolutionViewTests>("Add reference to a Windows 1252 project keeps its other bytes and Local History keeps the project as it was", t => t.Add_reference_to_a_Windows_1252_project_keeps_its_other_bytes_and_Local_History_keeps_the_project_as_it_was());
         Flow.StepApart<SolutionViewTests>("a project renamed or moved takes the solutions launch profiles with it in the same command of Undo", t => t.A_project_renamed_or_moved_takes_the_solutions_launch_profiles_with_it_in_the_same_command_of_Undo());
     }
@@ -611,6 +612,81 @@ public sealed class SolutionViewTests : IDisposable
         Heard(window, app, () => MigrationsTests.UndoFromExplorer(window, app));
         Assert.True(original.AsSpan().SequenceEqual(File.ReadAllBytes(app)),
             $"Undo of Add Reference left the project file changed:\n{Encoding.UTF8.GetString(File.ReadAllBytes(app))}");
+        window.Close();
+    }
+
+    /// <summary>Add Reference's Browse… takes the .NET assembly picked, refusing a file that holds none, writes it as Visual
+    /// Studio does, and the build compiles against it; its row under Dependencies is removed, the removal is one command Undo
+    /// puts back, and the dialog shows it checked, unchecking taking it out with the project file as it was. A project
+    /// file marked read-only greys Add Reference saying so.</summary>
+    private void Add_reference_browses_to_an_assembly_the_build_compiles_against_and_remove_undo_and_unchecking_take_it_out()
+    {
+        string solution = Path.Combine(folder, "Shop.slnx");
+        string app = Path.Combine(folder, "Shop.App", "Shop.App.csproj");
+        string vendor = TestFolders.Create("vendor-");
+        TestFolders.Write(vendor, "Vendor.csproj", Library);
+        TestFolders.Write(vendor, "Clock.cs", "namespace Vendor;\n\npublic static class Clock\n{\n    public static int Now => 4;\n}\n");
+        ChildResult built = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(vendor, "Vendor.csproj"), "-o", Path.Combine(folder, "libs")]),
+            limit: Restore.Limit)), "dotnet build of the assembly to reference", Restore.Limit + TestFolders.Spare);
+        Assert.True(built.Succeeded, $"The assembly to reference did not build:\n{built.Output}{built.Error}");
+        string assembly = PathNames.Canonical(Path.Combine(folder, "libs", "Vendor.dll"));
+        string native = TestFolders.Write(folder, "libs/native.dll", "MZ, but no image");
+        Write("Shop.App/Program.cs", "System.Console.WriteLine(Vendor.Clock.Now);\n");
+        byte[] original = File.ReadAllBytes(app);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        ProjectModel Project() => window.Projects.First(p => p.Path == PathNames.Canonical(app));
+        Ui.WaitFor(() => Project().IsEvaluated, "MSBuild to evaluate Shop.App");
+        File.SetAttributes(app, File.GetAttributes(app) | FileAttributes.ReadOnly);
+        Assert.Equal("Shop.App.csproj is read-only", window.Actions.WhyNot(AppActions.AddReference,
+            new ActionContext(window.EditorArea.Active, window.EditorArea.CodeEditor, null, null, null) { ExplorerRow = Row(window, NodeKind.Project, "Shop.App") })?.English);
+        File.SetAttributes(app, File.GetAttributes(app) & ~FileAttributes.ReadOnly);
+        List<(string Title, bool Several)> picks = [];
+        window.PickFiles = (title, kinds, several) =>
+        {
+            picks.Add((title.English, several));
+            Assert.Equal<string>(["*.dll", "*.exe"], Assert.Single(kinds!).Patterns!);
+            return Task.FromResult<IReadOnlyList<string>>([assembly, native]);
+        };
+
+        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Shop.App"), "Add", "Reference…");
+        AddReferenceDialog dialog = Assert.Single(window.OwnedWindows.OfType<AddReferenceDialog>());
+        Ui.Click(dialog.Browse);
+        Assert.Equal([("Add an Assembly Reference to Shop.App", true)], picks);
+        ReferenceChoice picked = Assert.Single(dialog.Choices, c => c.File is not null);
+        Assert.Equal(("Vendor", assembly, true), (picked.Name, picked.Path, picked.IsChosen));
+        Assert.Equal("native.dll is not a .NET assembly", dialog.Problem);
+        Heard(window, app, () => Ui.Click(dialog.OkButton));
+        Assert.Equal("Added a reference to Vendor to Shop.App", window.Status);
+        string added = Encoding.UTF8.GetString(original).Replace("\r\n</Project>", "\r\n  <ItemGroup>\r\n    <Reference Include=\"Vendor\">\r\n"
+            + "      <HintPath>..\\libs\\Vendor.dll</HintPath>\r\n    </Reference>\r\n  </ItemGroup>\r\n\r\n</Project>", StringComparison.Ordinal);
+        Assert.Equal(added, Encoding.UTF8.GetString(File.ReadAllBytes(app)));
+        Builds(solution, "an assembly reference was added");
+        Quiet(window);
+
+        Ui.WaitFor(() => Project().AssemblyReferences.Count == 1, "MSBuild to evaluate Shop.App with the assembly it references");
+        Ui.ClickRow(window, Dependencies(window, "Shop.App"));
+        Ui.Press(window, "RIGHT");
+        ExplorerNode reference = Assert.Single(window.ExplorerView.Tree.Rows, r => r.Kind == NodeKind.AssemblyReference);
+        Assert.Equal(("Vendor", assembly, Path.Combine("libs", "Vendor.dll")), (reference.Name, reference.Referenced, reference.Tip?.English));
+        List<string> asked = Answer(window);
+        Ui.ClickRow(window, reference);
+        Heard(window, app, () => Ui.Press(window, OperatingSystem.IsMacOS() ? "BACK_SPACE" : "DELETE"));
+        Assert.Equal(["Remove Reference"], asked);
+        Assert.Equal("Removed the reference to Vendor from Shop.App", window.Status);
+        Assert.True(original.AsSpan().SequenceEqual(File.ReadAllBytes(app)), $"With the assembly reference removed, the project file is not as it was:\n{File.ReadAllText(app)}");
+        Assert.Equal("Remove the Reference to Vendor from Shop.App", window.EditorArea.Commands.ToUndo(null)?.Name.English);
+        Heard(window, app, () => MigrationsTests.UndoFromExplorer(window, app));
+        Assert.Equal(added, Encoding.UTF8.GetString(File.ReadAllBytes(app)));
+
+        Ui.WaitFor(() => Project().AssemblyReferences.Count == 1, "MSBuild to evaluate Shop.App with the assembly put back");
+        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Shop.App"), "Add", "Reference…");
+        dialog = Assert.Single(window.OwnedWindows.OfType<AddReferenceDialog>());
+        ReferenceChoice listed = Assert.Single(dialog.Choices, c => c.File is not null);
+        Assert.True(listed is { Name: "Vendor", IsChosen: true } && listed.Path == assembly, $"Add Reference did not list the assembly referenced, checked: {listed.Name} {listed.Path} {listed.IsChosen}");
+        listed.IsChosen = false;
+        Heard(window, app, () => Ui.Click(dialog.OkButton));
+        Assert.Equal("Removed the reference to Vendor from Shop.App", window.Status);
+        Assert.True(original.AsSpan().SequenceEqual(File.ReadAllBytes(app)), $"With the assembly unchecked, the project file is not as it was:\n{File.ReadAllText(app)}");
         window.Close();
     }
 

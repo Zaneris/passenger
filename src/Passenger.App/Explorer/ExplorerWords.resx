@@ -141,8 +141,8 @@
     <comment>Beside a project Add Reference cannot offer, as it references the project already; {where} is where it is.</comment>
   </data>
   <data name="ReferencedBy" xml:space="preserve">
-    <value>Projects {project} references</value>
-    <comment>Add Reference's heading; {project} is the project's name.</comment>
+    <value>What {project} references</value>
+    <comment>Add Reference's heading, over the projects and assemblies it lists; {project} is the project's name.</comment>
   </data>
   <data name="NestSameNames" xml:space="preserve">
     <value>Show files with the same names as nested</value>

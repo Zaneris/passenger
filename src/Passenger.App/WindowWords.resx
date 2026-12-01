@@ -1311,12 +1311,24 @@ Make them writable?</value>
     <comment>Why a project's references or imports were not changed.</comment>
   </data>
   <data name="NoOtherProjectToReference" xml:space="preserve">
-    <value>The solution has no other project for {name} to reference</value>
-    <comment>Why Add Reference opened nothing.</comment>
+    <value>The solution has no other project for {name} to reference: Browse… picks an assembly</value>
+    <comment>What Add Reference's list says when it lists nothing; Browse… is its button that picks assemblies.</comment>
   </data>
   <data name="SharedIn" xml:space="preserve">
     <value>shared · {folder}</value>
     <comment>Add Reference's line under a shared project: where it lies.</comment>
+  </data>
+  <data name="AssemblyIn" xml:space="preserve">
+    <value>assembly · {folder}</value>
+    <comment>Add Reference's line beside an assembly: where its file lies.</comment>
+  </data>
+  <data name="AddAssemblyReferenceTo" xml:space="preserve">
+    <value>Add an Assembly Reference to {name}</value>
+    <comment>The title of the system's dialog Add Reference's Browse… opens to pick assemblies for a project to reference; {name} is the project's name.</comment>
+  </data>
+  <data name="Assemblies" xml:space="preserve">
+    <value>Assemblies</value>
+    <comment>The kind of file (.dll, .exe) the system's dialog offers when Add Reference's Browse… picks assemblies.</comment>
   </data>
   <data name="ChangeReferencesCommand" xml:space="preserve">
     <value>Change {name}'s References</value>

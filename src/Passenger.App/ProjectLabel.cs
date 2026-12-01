@@ -11,8 +11,8 @@ namespace Passenger.App;
 /// project, Add Reference and the other check rows of projects, the NuGet and Migrations windows'): the icon of what it
 /// builds in its project file's tint, then its name, cut short with an ellipsis where it has no more room, a screen reader
 /// hearing its kind after it, as the Solution view draws and names its row (<see cref="FileIcons.ProjectKey"/>,
-/// <see cref="ProjectKinds.Said"/>); a row it sits in is named by it. Made once with its row and shown another project, or
-/// plain words, in place.</summary>
+/// <see cref="ProjectKinds.Said"/>); a row it sits in is named by it. Made once with its row and shown another project, a
+/// file that is none (an assembly) by its file's icon, or plain words, in place.</summary>
 public sealed class ProjectLabel : DockPanel
 {
     private readonly RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -45,5 +45,16 @@ public sealed class ProjectLabel : DockPanel
         icon.DataKey = FileIcons.ProjectKey(project.Path, kind);
         icon.ForegroundKey = FileIcons.FileBrushKey(project.Path);
         AutomationProperties.SetName(this, ProjectKinds.Said(words, kind));
+    }
+
+    /// <summary>Shows words for a file that is no project (an assembly Add Reference lists), its icon before them as the
+    /// Explorer draws the file.</summary>
+    public void ShowFile(string file, string words)
+    {
+        name.Text = words;
+        icon.IsVisible = true;
+        icon.DataKey = FileIcons.FileKey(file);
+        icon.ForegroundKey = FileIcons.FileBrushKey(file);
+        AutomationProperties.SetName(this, words);
     }
 }

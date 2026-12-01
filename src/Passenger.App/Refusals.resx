@@ -1023,6 +1023,14 @@
     <value>{name} is read-only</value>
     <comment>A file shown read-only (decompiled, installed, carried by the app, a copy to read), which nothing edits or saves.</comment>
   </data>
+  <data name="NotAnAssembly" xml:space="preserve">
+    <value>{file} is not a .NET assembly</value>
+    <comment>Why Add Reference did not take a file picked as an assembly: it holds no .NET assembly (a native library, a file of another kind); {file} is its name.</comment>
+  </data>
+  <data name="ReferencedThroughPackage" xml:space="preserve">
+    <value>{project} references {assembly} through the package {package} already</value>
+    <comment>Why Add Reference did not take an assembly picked: a package the project's restore resolved gives it an assembly of that name to compile against.</comment>
+  </data>
   <data name="NeverAsked" xml:space="preserve">
     <value>{path} is never asked of the disk: it names another machine's share, a device or a folder mounted from another machine, or is no path</value>
     <comment>A path an agent named that is never asked of the disk (FoundPaths), as asking would reach another machine, open a device or mount a folder.</comment>

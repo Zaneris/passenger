@@ -7,7 +7,7 @@ using Passenger.Text;
 
 namespace Passenger.Workspace;
 
-/// <summary>Add Reference and Remove on a project reference, a package reference added (or its central version set), its
+/// <summary>Add Reference and Remove on a project or assembly reference, a package reference added (or its central version set), its
 /// paths following a file moved, an empty folder kept by a Folder item, and a property set (Add &gt; Docker Support's container properties), made to the project file's text through
 /// <see cref="XmlText"/>: a reference goes beside the project's others, or in an item group of its own before
 /// &lt;/Project&gt;, written relative with backslashes; taking it out takes the group it leaves empty, so the file is as
@@ -295,17 +295,62 @@ public static class ProjectEdits
         {
             return ProjectWords.DoesNotReference(Path.GetFileNameWithoutExtension(project), Path.GetFileNameWithoutExtension(referenced));
         }
-        if (reference.Parent is { } group && ProjectItems.IsItemGroup(group) && group.Nodes().All(n => n == reference || n is XText { Value: var space } && string.IsNullOrWhiteSpace(space)))
+        RemoveItem(xml, reference);
+        return null;
+    });
+
+    /// <summary>An assembly referenced by its file as Visual Studio writes one, <c>&lt;Reference Include="Name"&gt;</c> with
+    /// a HintPath from the project's folder, separated as its other HintPaths are, else with backslashes as its project
+    /// references are, which MSBuild reads on every system: after its last such reference that every build sees, else in
+    /// an item group of its own before &lt;/Project&gt;. Null once done, else why not: it references an assembly of
+    /// <paramref name="name"/>, or the file, already.</summary>
+    public static Words? AddAssemblyReference(string project, string assembly, string name) => Change(project, xml =>
+    {
+        List<(XElement Element, string Name, string? Path)> references = AssemblyReferences(xml, project);
+        if (references.Any(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || r.Path is { } path && PathNames.Same(path, assembly)))
         {
-            // The group is left empty: it goes too, with the blank line that set it apart from the next.
+            return ProjectWords.AlreadyReferences(Path.GetFileNameWithoutExtension(project), name);
+        }
+        string written = references.Select(r => ProjectItems.Value(r.Element, MSBuildNames.HintPath)).FirstOrDefault(h => h is not null && h.IndexOfAny(['/', '\\']) >= 0) ?? "\\";
+        string hint = XmlEntities.Encode(ItemPaths.Named(Written(Path.GetRelativePath(Path.GetDirectoryName(project)!, assembly), written)));
+        string include = XmlEntities.Encode(ItemPaths.Named(name), '"');
+        string Element(string? indent) => indent is null
+            ? $"<Reference Include=\"{include}\"><HintPath>{hint}</HintPath></Reference>"
+            : $"<Reference Include=\"{include}\">{xml.NewLine}{indent}{xml.Unit}<HintPath>{hint}</HintPath>{xml.NewLine}{indent}</Reference>";
+        if (references.LastOrDefault(r => r.Element.Parent is { } group && ProjectItems.IsItemGroup(group) && !ProjectItems.Conditioned(group) && !ProjectItems.Conditioned(r.Element)).Element is { } last)
+        {
+            xml.After(last, Element(xml.IndentAfter(last)));
+            return null;
+        }
+        InGroupOfItsOwn(xml, Element(xml.IndentIn(xml.Root) + xml.Unit));
+        return null;
+    });
+
+    /// <summary>A project's reference to an assembly taken out, by the assembly's name (<see cref="AddAssemblyReference"/>'s,
+    /// or its file's where the Reference names a file), its item group with it where that is left empty. Null once done, else
+    /// why not.</summary>
+    public static Words? RemoveAssemblyReference(string project, string name) => Change(project, xml =>
+    {
+        if (AssemblyReferences(xml, project).FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Element is not { } reference)
+        {
+            return ProjectWords.DoesNotReference(Path.GetFileNameWithoutExtension(project), name);
+        }
+        RemoveItem(xml, reference);
+        return null;
+    });
+
+    /// <summary>An item taken out, with the item group it leaves empty and the blank line that set that apart from the next.</summary>
+    private static void RemoveItem(XmlText xml, XElement item)
+    {
+        if (item.Parent is { } group && ProjectItems.IsItemGroup(group) && group.Nodes().All(n => n == item || n is XText { Value: var space } && string.IsNullOrWhiteSpace(space)))
+        {
             xml.Remove(group, spaced: true);
         }
         else
         {
-            xml.Remove(reference);
+            xml.Remove(item);
         }
-        return null;
-    });
+    }
 
     /// <summary>A shared project's items imported into a project as Visual Studio imports them (<c>&lt;Import Project="…"
     /// Label="Shared" /&gt;</c>, relative with backslashes): after its last import of shared items, else on a line of its own
@@ -844,6 +889,30 @@ public static class ProjectEdits
         string folder = Path.GetDirectoryName(project)!;
         return [.. xml.Root.Descendants().Where(e => e.Name.LocalName == MSBuildNames.ProjectReference && e.Attribute("Include") is not null)
             .Select(e => (e, ProjectItems.PathOf(folder, e.Attribute("Include")!.Value) is { Glob: false } named ? PathNames.Canonical(named.Path) : null))];
+    }
+
+    /// <summary>The project's references to assemblies, in the file's order, each with the assembly's name and its file: its
+    /// HintPath's, else its own where it names a .dll or .exe, else none; none for one naming a list or a wildcard.</summary>
+    private static List<(XElement Element, string Name, string? Path)> AssemblyReferences(XmlText xml, string project)
+    {
+        string folder = Path.GetDirectoryName(project)!;
+        List<(XElement, string, string?)> found = [];
+        foreach (XElement reference in xml.Root.Descendants().Where(e => e.Name.LocalName == MSBuildNames.Reference && e.Attribute("Include") is not null))
+        {
+            if (ProjectItems.PathOf(folder, reference.Attribute("Include")!.Value) is not { Glob: false } named)
+            {
+                continue;
+            }
+            string include = ItemPaths.Unescaped(reference.Attribute("Include")!.Value).Trim();
+            if (AssemblyFiles.Is(include))
+            {
+                found.Add((reference, Path.GetFileNameWithoutExtension(named.Path), PathNames.Canonical(named.Path)));
+                continue;
+            }
+            string? hint = ProjectItems.Value(reference, MSBuildNames.HintPath) is { } written && ProjectItems.PathOf(folder, written) is { Glob: false } file ? PathNames.Canonical(file.Path) : null;
+            found.Add((reference, include.Split(',', 2)[0].Trim(), hint));
+        }
+        return found;
     }
 
     private static List<XElement> PackageReferences(XmlText xml) => [.. xml.Root.Descendants().Where(e => e.Name.LocalName == MSBuildNames.PackageReference)];

@@ -1633,14 +1633,29 @@ Make them writable?</source>
         <note>Why a project's references or imports were not changed.</note>
       </trans-unit>
       <trans-unit id="NoOtherProjectToReference">
-        <source>The solution has no other project for {name} to reference</source>
-        <target state="translated" state-qualifier="leveraged-mt">La solución no tiene otro proyecto al que {name} pueda hacer referencia</target>
-        <note>Why Add Reference opened nothing.</note>
+        <source>The solution has no other project for {name} to reference: Browse… picks an assembly</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">La solución no tiene otro proyecto al que {name} pueda hacer referencia</target>
+        <note>What Add Reference's list says when it lists nothing; Browse… is its button that picks assemblies.</note>
       </trans-unit>
       <trans-unit id="SharedIn">
         <source>shared · {folder}</source>
         <target state="translated" state-qualifier="leveraged-mt">compartido · {folder}</target>
         <note>Add Reference's line under a shared project: where it lies.</note>
+      </trans-unit>
+      <trans-unit id="AssemblyIn">
+        <source>assembly · {folder}</source>
+        <target state="new">assembly · {folder}</target>
+        <note>Add Reference's line beside an assembly: where its file lies.</note>
+      </trans-unit>
+      <trans-unit id="AddAssemblyReferenceTo">
+        <source>Add an Assembly Reference to {name}</source>
+        <target state="new">Add an Assembly Reference to {name}</target>
+        <note>The title of the system's dialog Add Reference's Browse… opens to pick assemblies for a project to reference; {name} is the project's name.</note>
+      </trans-unit>
+      <trans-unit id="Assemblies">
+        <source>Assemblies</source>
+        <target state="new">Assemblies</target>
+        <note>The kind of file (.dll, .exe) the system's dialog offers when Add Reference's Browse… picks assemblies.</note>
       </trans-unit>
       <trans-unit id="ChangeReferencesCommand">
         <source>Change {name}'s References</source>

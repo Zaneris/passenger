@@ -216,6 +216,7 @@ public static class FileIcons
         NodeKind.SolutionFolder or NodeKind.Framework or NodeKind.Generators or NodeKind.Generator => null,
         NodeKind.Dependencies or NodeKind.Package => FileIconSet.Packages,
         NodeKind.ProjectReference or NodeKind.SharedProject => FileIconSet.ForFile(Path.GetFileName(node.Referenced ?? node.Name)),
+        NodeKind.AssemblyReference => FileIconSet.ForFile(Path.GetFileName(node.Referenced ?? node.Name + ".dll")),
         _ => FileIconSet.ForFile(Path.GetFileName(node.Path ?? node.Name)),
     };
 

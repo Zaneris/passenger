@@ -51,6 +51,11 @@ public sealed class RestoredVersions
     /// <summary>Whether any framework's restore resolved a package, however the project came by it.</summary>
     public bool Holds(string id) => byFramework.Values.Any(f => f.Packages.ContainsKey(id));
 
+    /// <summary>The package a restore gives an assembly of the name to compile against (a compile asset's file named so),
+    /// whichever framework's; null where none does.</summary>
+    public string? PackageCompiling(string assembly) =>
+        byFramework.Values.Select(f => f.Compiled.GetValueOrDefault(assembly)).FirstOrDefault(id => id is not null);
+
     /// <summary>The packages a framework's restore resolved, with their versions (a project of one framework names none).</summary>
     public IReadOnlyDictionary<string, string> All(string? framework) => Named(framework)?.Packages ?? new Dictionary<string, string>();
 
@@ -113,6 +118,11 @@ public sealed class RestoredVersions
                         if (type.ValueEquals("package"))
                         {
                             framework.Packages[id] = version;
+                            // A folder's placeholder (_._) says the framework gives that assembly itself.
+                            foreach (string asset in JsonMembers.Properties(library.Value, "compile").Select(c => c.Name).Where(c => c.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                framework.Compiled.TryAdd(Path.GetFileNameWithoutExtension(asset), id);
+                            }
                             framework.Dependencies[id] = dependencies;
                             framework.Asked[id] = [.. JsonMembers.Properties(library.Value, "dependencies")
                                 .Select(d => (d.Name, d.Value.ValueKind == JsonValueKind.String ? d.Value.GetString() ?? string.Empty : string.Empty))];
@@ -135,7 +145,7 @@ public sealed class RestoredVersions
     }
 
     /// <summary>One framework's restore: its packages' versions, what each package and each referenced project depends on
-    /// (a package's with the range it asks for), and the packages the project names.</summary>
+    /// (a package's with the range it asks for), the packages the project names, and the assemblies its packages give.</summary>
     private sealed class Framework(HashSet<string> named)
     {
         public Dictionary<string, string> Packages { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -145,6 +155,9 @@ public sealed class RestoredVersions
         public Dictionary<string, (string Id, string Asked)[]> Asked { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public Dictionary<string, string[]> Projects { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Each assembly a package gives to compile against, by its file's name, with the package.</summary>
+        public Dictionary<string, string> Compiled { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Each package the project does not name, with what brings it in: a package it names, or a project it
         /// references (one no other referenced project depends on), whose dependencies reach it.</summary>

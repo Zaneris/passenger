@@ -21,7 +21,8 @@ public sealed class ProjectEditsTests : IDisposable
         ("a move follows paths written escaped and escapes the paths it writes", test => test.A_move_follows_paths_written_escaped_and_escapes_the_paths_it_writes()),
         ("a folder with a quote in its name is written escaped only inside a condition", test => test.A_folder_with_a_quote_in_its_name_is_written_escaped_only_inside_a_condition()),
         ("a file named beside an item follows it through a folder of msbuilds own characters", test => test.A_file_named_beside_an_item_follows_it_through_a_folder_of_msbuilds_own_characters()),
-        ("an empty folder of msbuilds own characters is kept by a folder item msbuild reads and let go with its group", test => test.An_empty_folder_of_msbuilds_own_characters_is_kept_by_a_folder_item_msbuild_reads_and_let_go_with_its_group()));
+        ("an empty folder of msbuilds own characters is kept by a folder item msbuild reads and let go with its group", test => test.An_empty_folder_of_msbuilds_own_characters_is_kept_by_a_folder_item_msbuild_reads_and_let_go_with_its_group()),
+        ("an assembly reference goes beside the others separated as they are and its removal leaves the project as it was", test => test.An_assembly_reference_goes_beside_the_others_separated_as_they_are_and_its_removal_leaves_the_project_as_it_was()));
 
     private void A_project_moved_deeper_follows_its_imports_and_hint_paths_and_another_projects_import_into_it_follows_it()
     {
@@ -344,6 +345,36 @@ public sealed class ProjectEditsTests : IDisposable
 
         Assert.True(ProjectEdits.KeepFolders(project, [], _ => true), "The folders let go of kept their items");
         Assert.Equal(App, File.ReadAllText(project));
+    }
+
+    /// <summary>Visual Studio's form, beside a reference every build sees (a conditioned one passed over) with its HintPath's
+    /// separators, in a group of its own where the project has none, refused by its name or file once there, and its
+    /// removal leaving the bytes as they were.</summary>
+    private void An_assembly_reference_goes_beside_the_others_separated_as_they_are_and_its_removal_leaves_the_project_as_it_was()
+    {
+        const string Referencing = "<Project Sdk=\"Microsoft.NET.Sdk\">\r\n\r\n  <ItemGroup>\r\n    <Reference Include=\"Charts\">\r\n      <HintPath>../libs/Charts.dll</HintPath>\r\n"
+            + "    </Reference>\r\n  </ItemGroup>\r\n\r\n  <ItemGroup Condition=\"'$(Configuration)' == 'Debug'\">\r\n    <Reference Include=\"Probe\" HintPath=\"..\\libs\\Probe.dll\" />\r\n  </ItemGroup>\r\n\r\n</Project>\r\n";
+        const string Plain = "<Project Sdk=\"Microsoft.NET.Sdk\">\n\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n\n</Project>\n";
+        Write("App/App.csproj", Referencing);
+        Write("Lib/Lib.csproj", Plain);
+        string app = Path.Combine(root, "App", "App.csproj");
+        string lib = Path.Combine(root, "Lib", "Lib.csproj");
+        string vendor = Path.Combine(root, "libs", "odd;100%", "Vendor.dll");
+
+        Assert.Null(ProjectEdits.AddAssemblyReference(app, vendor, "Vendor"));
+        Assert.Equal(Referencing.Replace("    </Reference>\r\n", "    </Reference>\r\n    <Reference Include=\"Vendor\">\r\n      <HintPath>../libs/odd%3B100%25/Vendor.dll</HintPath>\r\n    </Reference>\r\n",
+            StringComparison.Ordinal), File.ReadAllText(app));
+        Assert.Equal("App already references vendor", ProjectEdits.AddAssemblyReference(app, Path.Combine(root, "other", "Vendor.dll"), "vendor")?.English);
+        Assert.Equal("App already references Copy", ProjectEdits.AddAssemblyReference(app, vendor, "Copy")?.English);
+        Assert.Null(ProjectEdits.RemoveAssemblyReference(app, "vendor"));
+        Assert.Equal(Referencing, File.ReadAllText(app));
+        Assert.Equal("App does not reference Vendor", ProjectEdits.RemoveAssemblyReference(app, "Vendor")?.English);
+
+        Assert.Null(ProjectEdits.AddAssemblyReference(lib, vendor, "Vendor"));
+        Assert.Equal(Plain.Replace("\n</Project>", "\n  <ItemGroup>\n    <Reference Include=\"Vendor\">\n      <HintPath>..\\libs\\odd%3B100%25\\Vendor.dll</HintPath>\n    </Reference>\n  </ItemGroup>\n\n</Project>",
+            StringComparison.Ordinal), File.ReadAllText(lib));
+        Assert.Null(ProjectEdits.RemoveAssemblyReference(lib, "Vendor"));
+        Assert.Equal(Plain, File.ReadAllText(lib));
     }
 
     /// <summary>The paths a project's items name, as XML reads them: each Include, then each DependentUpon.</summary>

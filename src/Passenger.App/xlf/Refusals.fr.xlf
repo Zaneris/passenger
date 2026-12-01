@@ -1267,6 +1267,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} est en lecture seule</target>
         <note>A file shown read-only (decompiled, installed, carried by the app, a copy to read), which nothing edits or saves.</note>
       </trans-unit>
+      <trans-unit id="NotAnAssembly">
+        <source>{file} is not a .NET assembly</source>
+        <target state="new">{file} is not a .NET assembly</target>
+        <note>Why Add Reference did not take a file picked as an assembly: it holds no .NET assembly (a native library, a file of another kind); {file} is its name.</note>
+      </trans-unit>
+      <trans-unit id="ReferencedThroughPackage">
+        <source>{project} references {assembly} through the package {package} already</source>
+        <target state="new">{project} references {assembly} through the package {package} already</target>
+        <note>Why Add Reference did not take an assembly picked: a package the project's restore resolved gives it an assembly of that name to compile against.</note>
+      </trans-unit>
       <trans-unit id="NeverAsked">
         <source>{path} is never asked of the disk: it names another machine's share, a device or a folder mounted from another machine, or is no path</source>
         <target state="translated" state-qualifier="leveraged-mt">{path} n’est jamais demandé au disque : il désigne le partage d’un autre ordinateur, un périphérique ou un dossier monté depuis un autre ordinateur, ou n’est pas un chemin</target>
