@@ -103,18 +103,23 @@ public sealed partial class PassengerTools
         CancellationToken cancel = default) => OnApp(cancel, async () =>
     {
         GodotGame? game = await GameAsync(app, cancel);
-        LiveApp? live = game is null ? await InspectedAsync(app, cancel) : null;
+        Unity.UnityPlayMode? play = game is null ? UnityPlayOf(app) : null;
+        LiveApp? live = game is null && play is null ? await InspectedAsync(app, cancel) : null;
         AppTree tree;
         string? unplaced = null;
         if (game is not null)
         {
             (tree, unplaced, _) = await GameTreeAsync(game, properties ?? []);
         }
+        else if (play is not null)
+        {
+            tree = await play.TreeAsync();
+        }
         else
         {
             tree = await live!.AgentTreeAsync(properties ?? []);
         }
-        string name = game?.Name ?? live!.Name;
+        string name = game?.Name ?? play?.Name ?? live!.Name;
         List<AppNode> nodes = AppQuery.Flatten(tree);
         if (nodes.Count == 0)
         {
@@ -159,6 +164,10 @@ public sealed partial class PassengerTools
         if (await GameAsync(app, cancel) is { } game)
         {
             return members ? await GameMembersAsync(game, control, window) : await GameDetailsAsync(game, control, window, properties);
+        }
+        if (!members && UnityPlayOf(app) is { } play)
+        {
+            return await SceneDetailsAsync(play, control, window, properties);
         }
         if (members)
         {
