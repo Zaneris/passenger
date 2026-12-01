@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Styling;
 using Velopack;
@@ -8,7 +9,7 @@ namespace Passenger.App;
 
 internal static class Program
 {
-    /// <summary>When Main began, so a screenshot can say how long its first frame took. Set as Main's
+    /// <summary>When the start began, so a screenshot can say how long its first frame took. Set as <see cref="Start"/>'s
     /// first act, since a static initializer would run only when something first read it.</summary>
     public static long StartedAt { get; private set; }
 
@@ -16,6 +17,9 @@ internal static class Program
     /// its command line is: the windows opened after it open what the person chooses.</summary>
     public static LaunchOptions Options { get; private set; } = LaunchOptions.Empty;
 
+    /// <summary>Velopack's obsolete hook answered, or the start handed to <see cref="Start"/>: Main names nothing outside
+    /// this assembly, so the hook's run, which compiles Main whole, loads no library of Passenger's from the install's
+    /// current\ folder, which Update.exe renames as soon as the hook's process has ended.</summary>
     [STAThread]
     public static int Main(string[] args)
     {
@@ -25,6 +29,14 @@ internal static class Program
             LeaveStartingFolder();
             return 0;
         }
+        return Start(args);
+    }
+
+    /// <summary>Passenger's start, from the command line Main was given; kept from inlining, so only a start that comes
+    /// this far compiles what it names and loads the libraries those are in.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int Start(string[] args)
+    {
         StartedAt = Stopwatch.GetTimestamp();
         // Run by git as an interactive rebase's sequence editor, first, as git's other helpers share its environment.
         if (Passenger.Vcs.RebaseTodo.Write(args) is int written)

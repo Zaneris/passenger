@@ -190,12 +190,14 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         });
     }
 
-    /// <summary>An update Update.exe did not apply is said at the next start in its words, and on Windows another
+    /// <summary>The version Update.exe replaces answers its obsolete hook loading nothing of Passenger's but the app's own
+    /// library, an update Update.exe did not apply is said at the next start in its words, and on Windows another
     /// Passenger running from the install holds the update back and an Update.exe that does not start leaves it ready,
     /// each said at the next start, as one flow, each step in an instance of its own.</summary>
     [AvaloniaFact]
     public void A_Windows_update_is_held_back_by_another_Passenger_or_left_ready_and_said()
     {
+        Flow.Step("the obsolete hook Update exe runs as it replaces a version loads nothing of Passengers but the apps own library", The_obsolete_hook_Update_exe_runs_as_it_replaces_a_version_loads_nothing_of_Passengers_but_the_apps_own_library);
         Flow.StepApart("an update Update exe did not apply is said at the next start in its words from Velopacks log", () => new UpdatesTests(images), t => t.An_update_Update_exe_did_not_apply_is_said_at_the_next_start_in_its_words_from_Velopacks_log());
         Flow.StepApart("on Windows another Passenger running from the install holds the update back and the next start names it", () => new UpdatesTests(images), t =>
         {
@@ -1316,6 +1318,17 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         {
             ChildProcesses.Kill(other);
         }
+    }
+
+    /// <summary>Update.exe runs the version it replaces with its obsolete hook's flag from current\ and renames current\
+    /// the moment that process has gone, refused while what it loaded is still let go of (#2489): Main names nothing
+    /// outside the app's assembly, so compiling it loads none, and what it reaches before it hands the start on names
+    /// nothing outside the runtime's core library.</summary>
+    private static void The_obsolete_hook_Update_exe_runs_as_it_replaces_a_version_loads_nothing_of_Passengers_but_the_apps_own_library()
+    {
+        IReadOnlyList<string> outside = MainPath.Outside(typeof(MainWindow).Assembly.Location);
+        Assert.True(outside.Count == 0, "Velopack's obsolete hook loads these from the install's current\\ before it ends, holding the folder Update.exe "
+            + $"renames as it ends, so the update may not install:\n{string.Join('\n', outside)}");
     }
 
     /// <summary>An update Update.exe started on but did not apply (another program held current\, #2300) is said at the
