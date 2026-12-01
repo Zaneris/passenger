@@ -85,7 +85,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
     /// <summary>Avalonia's XAML, and a library type it names: with no language server, decompiled by Passenger once across
     /// sessions, another version's decompiled files unused for months pruned; with one, the server's code of it as from C#,
     /// and from the code-behind's C# too, on from a type that code names to that type's own decompiled file, with what it
-    /// is, and from the library's code the gallery's own uses of it.</summary>
+    /// is, and from the library's code, C# and XAML the gallery's own uses of it, its XAML among them.</summary>
     private async Task An_agent_reads_navigates_renames_and_refactors_avalonia_xaml_through_passengers_own_xaml_and_a_library_type_decompiled_once()
     {
         string gallery = await Taken("mcpaxaml-");
@@ -122,9 +122,18 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             $"definition of the type the decompiled {library} derives from answered {next.GetRawText()}, so an agent can't follow a library's code on from it");
         string card = (await Call(client, McpTools.SymbolInfo, derived)).GetString()!;
         Assert.True(card.Contains("class Avalonia.Controls.WindowBase", StringComparison.Ordinal), $"symbol_info of the type the decompiled Window derives from answered: {card}");
-        JsonElement windowUses = await Call(client, McpTools.Usages, At(File.ReadAllText(library), library, "class Win"));
-        Assert.True(windowUses.GetProperty("symbol").GetString() == "Window (class)" && Used(windowUses).Any(u => u.Path == "MainWindow.axaml.cs" && u.Line == 5),
-            $"usages of the decompiled Window from its own code did not list the gallery's MainWindow deriving from it: {windowUses.GetRawText()}");
+        // A library type's usages, from its code, from C# and from XAML, list its XAML.
+        Dictionary<string, object?>[] windowAt = [At(File.ReadAllText(library), library, "class Win"), At(File.ReadAllText(Path.Combine(gallery, "MainWindow.axaml.cs")), "MainWindow.axaml.cs", " : Win")];
+        foreach (Dictionary<string, object?> asked in windowAt)
+        {
+            JsonElement windowUses = await Call(client, McpTools.Usages, asked);
+            IReadOnlyList<(string Path, int Line, int Column, string Text)> used = Used(windowUses);
+            Assert.True(windowUses.GetProperty("symbol").GetString() == "Window (class)" && used.Any(u => u.Path == "MainWindow.axaml.cs" && u.Line == 5)
+                && used.Any(u => u.Path == "MainWindow.axaml" && u.Line == 1),
+                $"usages of the decompiled Window from {asked["path"]} did not list the gallery's MainWindow deriving from it and its XAML's root: {windowUses.GetRawText()}");
+        }
+        JsonElement buttonUses = await Call(client, McpTools.Usages, At(window, "MainWindow.axaml", "<Butt"));
+        Assert.True(Used(buttonUses).Any(u => u.Path == "MainWindow.axaml" && u.Line == 12), $"usages of the library's Button from XAML did not list the button: {buttonUses.GetRawText()}");
 
         string outline = (await Call(client, McpTools.Outline, new() { ["path"] = "MainWindow.axaml" })).GetString()!;
         Assert.True(outline.StartsWith("Gallery.MainWindow: Window x:DataType=\"vm:MainViewModel\" (line 1)\n  StackPanel (line 10)\n", StringComparison.Ordinal)

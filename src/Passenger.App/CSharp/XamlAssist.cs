@@ -564,6 +564,18 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// decompiled copy goes there in its place.</summary>
     private async Task<(string Path, TextPosition Position)?> LibraryPlaceAsync(ClrType type, ClrMember? member, XamlFile file)
     {
+        if (await LibraryDeclaredAsync(type, member, file) is not { } place)
+        {
+            return null;
+        }
+        string path = DocumentUris.ToPath(place.Uri);
+        return (path, ServerPlaces.PositionOf(context.Editors, path, place.Range.Start));
+    }
+
+    /// <summary>Where the C# language server declares a library's type or member a XAML file names (<see
+    /// cref="LibraryPlaceAsync"/>), in the server's lines.</summary>
+    private async Task<LspLocation?> LibraryDeclaredAsync(ClrType type, ClrMember? member, XamlFile file)
+    {
         if (context.CSharp is not { Session: { IsLoaded: true, Server.ExtensionProblem: null } session } csharp)
         {
             return null;
@@ -585,12 +597,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             (places, _) = await UnloadedSources.OfAsync(places, csharp.UnloadedNow?.Invoke() ?? []);
             LspLocation place = (await csharp.Generated.CopiedAsync(places))[0];
-            if (DocumentUris.GeneratedName(place.Uri) is not null)
-            {
-                return null;
-            }
-            string path = DocumentUris.ToPath(place.Uri);
-            return (path, ServerPlaces.PositionOf(context.Editors, path, place.Range.Start));
+            return DocumentUris.GeneratedName(place.Uri) is null ? place : null;
         }
         catch (LanguageServerFailed)
         {
@@ -655,7 +662,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// <summary>Find Usages in XAML: from an expression or x:Code, where the folder's C# and XAML use the symbol it names
     /// (<see cref="ExpressionUsesAsync"/>, <see cref="CodeUsesAsync"/>); an element's name where the file names it and where
     /// its code-behind uses the field Avalonia or WPF makes for it; a resource key where any of the project's XAML uses it; a
-    /// type or member of the folder's C# where its C# and XAML use it.</summary>
+    /// type or member of the folder's C# or a library's where its C# and XAML use it.</summary>
     private async Task XamlUsages(XamlDocument xaml, int offset, bool inPopup)
     {
         if ((await ExpressionUsesAsync(xaml, offset) ?? await CodeUsesAsync(xaml, offset)) is { } coded)
@@ -693,8 +700,8 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Where a XAML name is used: an element's name where the file names it, where its code-behind uses its field
     /// and where a MAUI page's expressions read it; a resource key where any of the project's XAML uses it, its definitions
-    /// included; a type or member the folder's C# declares where Find Usages from its declaration finds it. Null for any
-    /// other name.</summary>
+    /// included; a type or member the folder's C# declares, or a library's the C# language server declares (<see
+    /// cref="LibraryDeclaredAsync"/>), where Find Usages from its declaration finds it. Null for any other name.</summary>
     internal async Task<IReadOnlyList<LspLocation>?> XamlUsesAsync(XamlFile file, XamlSymbol symbol)
     {
         List<LspLocation> usages = [];
@@ -721,6 +728,10 @@ internal sealed partial class XamlAssist : LanguageAssist
         else if (symbol.Targets.FirstOrDefault(t => t.Kind is XamlTargetKind.Type or XamlTargetKind.Member && t.Place is not null) is { Place: { } declared })
         {
             usages.AddRange(await DeclaredUsesAsync(declared));
+        }
+        else if (symbol.Targets.FirstOrDefault(t => NamesLibrary(t, file)) is { Type: { } type } library && await LibraryDeclaredAsync(type, library.Member, file) is { } served)
+        {
+            usages.AddRange(await DeclaredUsesAsync(new SourcePlace(DocumentUris.ToPath(served.Uri), served.Range.Start.Line, served.Range.Start.Character)));
         }
         else
         {
@@ -769,20 +780,18 @@ internal sealed partial class XamlAssist : LanguageAssist
     internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(OpenDocument document, LspDocument lsp, int offset) =>
         document.Language == Languages.Language.CSharp ? await CodeUsesAsync(await lsp.SymbolAtAsync(offset), document.Path) : [];
 
-    /// <summary>Where the XAML of the projects that can use it uses a C# symbol the server named, its declaration in the
-    /// folder's code, as places for the Find window (<see cref="XamlService.UsesAsync"/>): a binding's path, a handler, a
-    /// type in a tag or a value, <c>x:Static</c>'s member, an attribute's property or event; a field generated for an
-    /// element, that element's name and reads (<see cref="ElementFieldUsesAsync"/>), its class's XAML found from
-    /// <paramref name="near"/>, a file of its project. None for a symbol XAML never names, or with no XAML Passenger reads.</summary>
+    /// <summary>Where the XAML of the projects that can use it (<see cref="UsedAs"/>) uses a C# symbol the server named, as
+    /// places for the Find window (<see cref="XamlService.UsesAsync"/>): a binding's path, a handler, a type in a tag or a
+    /// value, <c>x:Static</c>'s member, an attribute's property or event; a field generated for an element, that element's
+    /// name and reads (<see cref="ElementFieldUsesAsync"/>), its class's XAML found from <paramref name="near"/>, a file of
+    /// its project. None for a symbol XAML never names, or with no XAML Passenger reads.</summary>
     internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(Roslyn.Extension.NamedSymbol? named, string near)
     {
         if (named is { Path: null, Id: { } field } && await ElementFieldUsesAsync(field, near) is { } element)
         {
             return element;
         }
-        if (named is not { Id: { } id, Path: { } declared, At: { } at } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
-            || CodeSymbol.Of(id, new SourcePlace(PathNames.Canonical(declared), at.Line, at.Character)) is not { } symbol
-            || csharp.ProjectsUsing(declared) is not { Count: > 0 } projects)
+        if (context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp || UsedAs(named, csharp) is not ({ } symbol, { Count: > 0 } projects, { } id))
         {
             return [];
         }
@@ -795,6 +804,17 @@ internal sealed partial class XamlAssist : LanguageAssist
         })];
     }
 
+    /// <summary>A C# symbol the server named as XAML names it, with the projects that can use it and its documentation id:
+    /// one the folder's code declares, by the project holding it and those referencing that one; a library's (a package's or
+    /// the framework's), by every project. None for any other (a source generator's alone).</summary>
+    private static (CodeSymbol Symbol, IReadOnlyList<string> Projects, string Id)? UsedAs(Roslyn.Extension.NamedSymbol? named, CSharpService csharp) => named switch
+    {
+        { Id: { } id, Path: { } declared, At: { } at } when CodeSymbol.Of(id, new SourcePlace(PathNames.Canonical(declared), at.Line, at.Character)) is { } symbol =>
+            (symbol, csharp.ProjectsUsing(declared), id),
+        { Id: { } id, Path: null, Generated: null } when CodeSymbol.Of(id, null) is { } symbol => (symbol, csharp.ProjectsUsingLibraries(), id),
+        _ => null,
+    };
+
     /// <summary>The edits the XAML of the projects that can use a C# symbol the server named takes as it is renamed to
     /// <paramref name="name"/> (<see cref="XamlService.RenamesAsync"/>), a MAUI page's C# expressions reading it among them
     /// (<see cref="XamlService.ExpressionUsesAsync"/>), each open file's in its text as the rename's request
@@ -803,9 +823,9 @@ internal sealed partial class XamlAssist : LanguageAssist
     internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> CodeRenameAsync(Roslyn.Extension.NamedSymbol? named,
         string name, Asked asked)
     {
-        if (named is not { Id: { } id, Path: { } declared, At: { } at } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
-            || CodeSymbol.Of(id, new SourcePlace(PathNames.Canonical(declared), at.Line, at.Character)) is not { } symbol
-            || csharp.ProjectsUsing(declared) is not { Count: > 0 } projects)
+        // Only what the folder's code declares is renamed: a library's symbol is the library's.
+        if (named is not { Path: not null } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
+            || UsedAs(named, csharp) is not ({ } symbol, { Count: > 0 } projects, { } id))
         {
             return ([], null);
         }

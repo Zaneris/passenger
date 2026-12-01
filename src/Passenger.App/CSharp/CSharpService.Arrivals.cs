@@ -235,6 +235,14 @@ public sealed partial class CSharpService
         return [project, .. ProjectModel.Dependents(ProjectsNow?.Invoke() ?? opened.Projects, project)];
     }
 
+    /// <summary>The folder's projects that can use a library's symbol, by their files: every one, as any may reference the
+    /// library.</summary>
+    public IReadOnlyList<string> ProjectsUsingLibraries()
+    {
+        UiThread.Check();
+        return workspace is { } opened ? [.. (ProjectsNow?.Invoke() ?? opened.Projects).Select(p => p.Path)] : [];
+    }
+
     /// <summary>Waits, for an edit the server worked out, until it holds in their projects the C# files come under the
     /// projects of the C# files the edit reaches, for up to <paramref name="within"/>: the rest when the time is up, else
     /// none; and whether any was waited for, which the edit went without.</summary>

@@ -86,8 +86,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Flow.StepApart("a project holding folder links back up its own tree gets its XAML help", () => new XamlTests(app), t => t.A_project_holding_folder_links_back_up_its_own_tree_gets_its_xaml_help());
     }
 
-    /// <summary>XAML and the C# it names: Go to Declaration from XAML; a bound property and a handler with their XAML
-    /// among their usages, however the path reaches them, and Safe Delete naming it; renames from the C#, of an
+    /// <summary>XAML and the C# it names: Go to Declaration from XAML; a library's type, a bound property and a handler
+    /// with their XAML among their usages, however the path reaches them, and Safe Delete naming it; renames from the C#, of an
     /// element's field from the code-behind and of an element's name, refused where the name would break the code,
     /// keeping a line written meanwhile and waiting for the server to read a XAML file just written or saved.</summary>
     [AvaloniaFact]
@@ -1080,12 +1080,26 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             $"Go to Declaration from XAML at a library type opened {library.Path}, not the language server's code of it, which it reads on from");
         Assert.True(library.IsReadOnly, "the library's code opened editable");
         Assert.Contains("class |Button", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
-        // The gallery's own uses of it, from its code: the field Avalonia makes for the button the window names.
-        Assert.Contains(FoundUsages(window), u => u.Contains("Button Go", StringComparison.Ordinal));
+        // From its code, the field Avalonia makes for the button the window names, and the button.
+        IReadOnlyList<string> buttonUses = FoundUsages(window);
+        Assert.True(buttonUses.Any(u => u.Contains("Button Go", StringComparison.Ordinal)) && buttonUses.Any(u => u.StartsWith("MainWindow.axaml:12 <Button Name=\"Go\"", StringComparison.Ordinal)),
+            $"Find Usages of the decompiled Button lists {string.Join(" | ", buttonUses)}");
         window.EditorArea.Activate(library);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Button : Content");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "ContentControl.cs", "Go to Declaration from the decompiled Button to the type it derives from, in its own file");
+        // From the XAML, the same; from C#, a library type's tag.
+        window.OpenFile(app.PathOf("MainWindow.axaml"));
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "<Butt");
+        buttonUses = FoundUsages(window);
+        Assert.True(buttonUses.Any(u => u.StartsWith("MainWindow.axaml:12 <Button Name=\"Go\"", StringComparison.Ordinal)),
+            $"Find Usages of the library's Button from XAML lists {string.Join(" | ", buttonUses)}");
+        window.OpenFile(app.PathOf("MainWindow.axaml.cs"));
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, " : Win");
+        IReadOnlyList<string> windowUses = FoundUsages(window);
+        Assert.True(windowUses.Any(u => u.StartsWith("MainWindow.axaml:1 <Window ", StringComparison.Ordinal)), $"Find Usages of the library's Window from C# lists {string.Join(" | ", windowUses)}");
 
         window.OpenFile(app.PathOf("MainWindow.axaml"));
         Ui.Settle();
