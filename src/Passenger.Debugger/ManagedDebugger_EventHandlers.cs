@@ -58,6 +58,45 @@ public partial class ManagedDebugger
         ReportTerminated();
     }
 
+    /// <summary>A thread's name as every place names it (the threads' list, a snapshot's, a recorded moment's): the one the
+    /// program gave it, read once until it names the thread again (<see cref="HandleNameChange"/>), else Main Thread for the
+    /// thread that runs Main; null for another it left unnamed.</summary>
+    private string? ThreadNameOf(ICorDebugThread thread)
+    {
+        int id = thread.Id;
+        ThreadInfo? info = _threads.GetValueOrDefault(id);
+        string? name = info?.Name;
+        if (info is not { NameRead: true })
+        {
+            try
+            {
+                name = thread.GetThreadNameOrNull();
+                if (info is not null)
+                {
+                    (info.Name, info.NameRead) = (name, true);
+                }
+            }
+            catch (Exception error) when (Failures.OfRuntime(error))
+            {
+                _logger?.Invoke($"Thread {id}'s name is not read: {error.Message}");
+            }
+        }
+        return name ?? (id == _mainThreadId ? MainThreadName : null);
+    }
+
+    /// <summary>What the threads' list names the thread that runs Main where the program named it nothing.</summary>
+    private const string MainThreadName = "Main Thread";
+
+    /// <summary>A thread the program names anew, read again where its name is next asked for.</summary>
+    private void HandleNameChange(NameChangeCorDebugManagedCallbackEventArgs changed)
+    {
+        if (changed.Thread is { } thread && _threads.GetValueOrDefault(thread.Id) is { } info)
+        {
+            info.NameRead = false;
+        }
+        Continue(clearVariables: false);
+    }
+
     private async Task HandleThreadCreated(CreateThreadCorDebugManagedCallbackEventArgs createThreadCorDebugManagedCallbackEventArgs)
     {
         ICorDebugThread corThread = createThreadCorDebugManagedCallbackEventArgs.Thread;

@@ -30,7 +30,12 @@ public partial class ManagedDebugger
     private sealed class ThreadInfo(ICorDebugThread thread)
     {
         public ICorDebugThread Thread { get; } = thread;
+
+        /// <summary>The name the program gave it, as last read; null for none.</summary>
         public string? Name { get; set; }
+
+        /// <summary>Whether <see cref="Name"/> was read since the program last named the thread.</summary>
+        public bool NameRead { get; set; }
     }
 
     private readonly Dictionary<int, ThreadInfo> _threads = new();
@@ -551,6 +556,7 @@ public partial class ManagedDebugger
             switch (e)
             {
                 case LogMessageCorDebugManagedCallbackEventArgs a: HandleLogMessage(sender, a); break;
+                case NameChangeCorDebugManagedCallbackEventArgs a: HandleNameChange(a); break;
                 case CreateProcessCorDebugManagedCallbackEventArgs a: HandleProcessCreated(sender, a); break;
                 case ExitProcessCorDebugManagedCallbackEventArgs a: await HandleProcessExited(a).ConfigureAwait(false); break;
                 case CreateThreadCorDebugManagedCallbackEventArgs a: await HandleThreadCreated(a).ConfigureAwait(false); break;

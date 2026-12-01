@@ -696,8 +696,7 @@ public partial class ManagedDebugger
                 {
                     continue;
                 }
-                threadInfo.Name ??= threadInfo.Thread.GetThreadNameOrNull();
-                result.Add((id, threadInfo.Name ?? (id == _mainThreadId ? "Main Thread" : "<No Name>"), id == _mainThreadId));
+                result.Add((id, ThreadNameOf(threadInfo.Thread) ?? "<No Name>", id == _mainThreadId));
             }
         }
         catch (Exception ex) when (Failures.OfRuntime(ex))

@@ -512,9 +512,6 @@ public partial class ManagedDebugger
 
     private static string Cut(string value) => TextCuts.To(value, SaidValueLength);
 
-    private string? ThreadNameOf(ICorDebugThread thread) =>
-        _threads.GetValueOrDefault(thread.Id)?.Name ?? (thread.Id == _mainThreadId ? "Main Thread" : null);
-
     private List<OpenCall> OpenOn(int threadId)
     {
         if (!_openCalls.TryGetValue(threadId, out List<OpenCall>? open))

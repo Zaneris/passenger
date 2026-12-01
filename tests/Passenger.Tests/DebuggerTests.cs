@@ -287,13 +287,13 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Record Calls on, an async Main past a caught exception and Add(2, 3) to a breakpoint: Step Back shows Add's return
-    /// (5, its row named in the debugger's words, its line marked apart from the live stop's), its call, the Timeline listing
-    /// and filtering each moment under its call, the exception caught and thrown; Step Forward comes back to the live stop. The
-    /// Timeline reads the next stop anew; at an unhandled throw's stop, Main's catch, the compiler's, is no moment, a record
-    /// shows its own members alone, and a moment before the throw no word of it; the program ended, it lists none.</summary>
+    /// (5, its row named in the debugger's words, its line marked apart, its thread named as live), its call, the Timeline
+    /// listing and filtering each moment under its call, the exception caught and thrown; Step Forward comes back to the live
+    /// stop. The Timeline reads the next stop anew; at an unhandled throw's stop, Main's catch, the compiler's, is no moment, a
+    /// record shows its own members alone, and a moment before the throw no word of it; the program ended, it lists none.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
-        Write("Program.cs", "try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\n"
+        Write("Program.cs", "Thread.CurrentThread.Name = \"Shop\"; try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\n"
             + "await Console.Out.WriteLineAsync($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1)); Show(new Pair(sum, 1)); Fail();\nint Add(int a, int b)\n{\n"
             + "    return a + b;\n}\nvoid Fail() => throw new InvalidOperationException(\"no\");\nvoid Show(Pair pair) => Console.WriteLine(pair);\n\nrecord Pair(int A, int B);\n");
         MainWindow window = Open();
@@ -318,8 +318,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         CodeEditor shownIn = window.EditorArea.CodeEditor;
         Assert.True(shownIn.LineMarks.Contains(new LineMark(6, LineMarkKind.PastPoint)) && shownIn.LineMarks.Contains(new LineMark(1, LineMarkKind.ExecutionPoint)),
             $"The editor marks {string.Join(", ", shownIn.LineMarks.Select(m => $"{m.Kind} at {m.Line + 1}"))}, where Add's return is marked at line 7 beside the live stop's arrow at line 2");
-        Assert.Matches(@"^Recorded moment \d+: Add\(\) returned 5, at \d\d:\d\d:\d\d\.\d{3} on Main Thread\. Its arguments are as they were at its call\.$",
+        // Its thread is named as the live stop names it, though no stop had named it yet as the moment was recorded.
+        Assert.Matches(@"^Recorded moment \d+: Add\(\) returned 5, at \d\d:\d\d:\d\d\.\d{3} on Shop\. Its arguments are as they were at its call\.$",
             view.GetVisualDescendants().OfType<Banner>().Select(b => b.Said).Single(said => said?.StartsWith("Recorded", StringComparison.Ordinal) == true)!);
+        Assert.Contains(debug.Threads, t => t.Name == "Shop");
         Assert.Equal(Refusals.SnapshotValue.Shown, Row(window, "a")!.NoSetting);
         // Memory reads the program at its live stop: a recorded moment kept none of its bytes, as View Memory greyed says.
         VariablesList rows = view.VariablesList;
