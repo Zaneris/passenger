@@ -54,12 +54,12 @@
          for the tests' local feed so the WPF app they make restores off Windows; another SDK's fails WpfXamlTests naming
          the version to pin. -->
     <WindowsDesktopRefVersion>11.0.0</WindowsDesktopRefVersion>
-    <!-- .NET MAUI's controls at the version the MAUI workload of global.json's SDK band pins, newer packages or not: the
-         MAUI inspector (src/Passenger.Inspector.Maui), compiled against it, loads into the person's app, built on that
-         MAUI, so it calls no member the app's lacks; it moves when the band's manifest does. Also what the MAUI previewer
-         (src/Passenger.MauiPreview) draws a project's XAML with, and the MAUI XAML tests' app (tests/MauiGraphs), a plain
-         net11.0 project that builds without MAUI's workload, which CI has not. -->
-    <MauiVersion>11.0.0</MauiVersion>
+    <!-- .NET MAUI's controls at their line's newest servicing release, which MAUI's support policy covers, newer than the
+         MAUI workload of global.json's band pins or not: the MAUI previewer draws with it, the MAUI XAML tests' app
+         (tests/MauiGraphs) is a plain net11.0 project of it, and the MAUI inspector, compiled against it, loads into an app
+         on any MAUI of the line, as each release keeps the line's assembly versions (11.0.0.0): a move checks that every
+         member the inspector references is in the line's first release. -->
+    <MauiVersion>11.0.10</MauiVersion>
     <!-- EF Core and the dotnet-ef tool for the Migrations window's tests, downloaded for the tests' local feed: at its
          version, and at the one before for a tool that does not match and a stand-in provider that trails it. -->
     <EfCoreVersion>10.0.15</EfCoreVersion>
@@ -159,6 +159,7 @@
     <PackageVersion Include="Avalonia.Controls.Maui" Version="11.0.0-rc.3.26301.1434" />
     <PackageVersion Include="Microsoft.Maui.Controls.Core" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.Maui.Controls.Xaml" Version="$(MauiVersion)" />
+    <PackageVersion Include="Microsoft.Maui.Graphics.Skia" Version="$(MauiVersion)" />
     <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
     <!-- Also what Passenger's analyzers are compiled against (src/Passenger.Analyzers), so never past the compiler of

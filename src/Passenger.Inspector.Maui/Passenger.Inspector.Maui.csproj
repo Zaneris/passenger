@@ -15,8 +15,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Compiled against MAUI's cross-platform assemblies at the first release of the line, never carried: the app's own
-         MAUI, its head's, is what the inspector runs on. -->
+    <!-- Compiled against MAUI's cross-platform assemblies at MauiVersion, never carried: the app's own MAUI, its head's,
+         is what the inspector runs on, at the same assembly versions on every release of the line. -->
     <PackageReference Include="Microsoft.Maui.Controls.Core" ExcludeAssets="runtime;build;buildTransitive;analyzers" PrivateAssets="all" />
   </ItemGroup>
 
