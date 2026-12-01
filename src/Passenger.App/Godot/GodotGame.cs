@@ -19,7 +19,7 @@ namespace Passenger.App.Godot;
 /// its errors never stop it. A game Godot's editor plays is heard the same way through Passenger's addon in that editor
 /// (<see cref="Relay"/>), the editor keeping its debugger. Events are raised on the UI thread; it ends with its connection,
 /// or once disposed.</summary>
-public sealed class GodotGame : ILiveScene, ILiveTreeValues, IGodotValues, IDisposable
+public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDisposable
 {
     /// <summary>The flag that gives a game its debugger.</summary>
     public const string RemoteDebug = "--remote-debug";

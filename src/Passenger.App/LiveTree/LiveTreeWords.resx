@@ -313,7 +313,7 @@
     <comment>The Live Visual Tree window: why a game's loop cannot be paused or stepped.</comment>
   </data>
   <data name="NoGameRunning" xml:space="preserve">
-    <value>No Godot game is running: Run or Debug one to pause its loop</value>
+    <value>No game is running: Run or Debug a Godot game, or play the Unity Editor linked here, to pause its loop</value>
     <comment>The Live Visual Tree window: why Pause Game Loop is greyed.</comment>
   </data>
   <data name="PausingLoop" xml:space="preserve">

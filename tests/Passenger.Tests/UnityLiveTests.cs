@@ -14,7 +14,8 @@ namespace Passenger.Tests;
 
 /// <summary>The Unity 7 editor installed here, in batch mode on a project of the test's own, linked to a window through
 /// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals, the
-/// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, an agent's key
+/// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, its loop paused and
+/// run a frame and its audio muted from here, an agent's key
 /// and click reaching the game and its picture drawn, and Apply Hot Reload Changes taking a line added as it plays, a
 /// breakpoint on that line bound and hit; in Unity's MSBuild mode too, its tests run from here and a breakpoint hit. Skips
 /// where no Unity 7 is installed. Unity imports the project first, a minute or more, reading its licence as the person's
@@ -229,6 +230,23 @@ public sealed class UnityLiveTests
             Ui.Press(window, "ENTER");
             Ui.WaitFor(() => tree.PropertyRows.Any(p => p.Name == "Frames" && int.TryParse(p.Value, CultureInfo.InvariantCulture, out int now) && now >= 100000),
                 () => $"the editor to take Frames as typed: {string.Join(", ", tree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+
+            // Its loop paused, run a frame and let go from the Live Visual Tree, its audio muted and let play from the Debug window.
+            string game = window.Session.LiveSource!.Name;
+            Assert.Null(window.Actions.Run(App.AppActions.PauseGameLoop)?.Shown);
+            System.Text.RegularExpressions.Regex pausedAt = new($"{System.Text.RegularExpressions.Regex.Escape(game)}'s loop is paused at frame ([0-9,]+)");
+            Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveGame { LoopHeld: true } && pausedAt.IsMatch(Ui.Said(window)), () => $"the editor's Play mode to pause: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            long at = long.Parse(pausedAt.Match(Ui.Said(window)).Groups[1].Value.Replace(",", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+            Assert.Null(window.Actions.Run(App.AppActions.NextFrame)?.Shown);
+            string ran = App.LiveTree.LiveTreeWords.RanOneFrame(game, at + 1).Shown;
+            Ui.WaitFor(() => Ui.Said(window).Contains(ran, StringComparison.Ordinal), () => $"the paused editor to run one frame, saying '{ran}': {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Assert.Null(window.Actions.Run(App.AppActions.PauseGameLoop)?.Shown);
+            Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveGame { LoopHeld: false }, () => $"the editor's Play mode to go on: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            foreach (bool muted in (bool[])[true, false])
+            {
+                Assert.Null(window.Actions.Run(App.AppActions.MuteGameAudio)?.Shown);
+                Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveGame { AudioMuted: var now } && now == muted, () => $"the editor's audio to be muted {muted}: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            }
 
             // An agent's key and click reaching the game through the Input System, and the Game view as its camera draws it.
             PassengerTools tools = new(window);

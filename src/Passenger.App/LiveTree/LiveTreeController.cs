@@ -76,7 +76,7 @@ public sealed partial class LiveTreeController
         window.PropertyChanged += OnWindowChanged;
         parts.Actions.Add(new IdeAction(AppActions.SelectElement, ActionTitles.SelectElement, ActionGroups.Debug, context => IdeErrors.Observe(PickAsync(!picking)))
         {
-            WhyNot = _ => WhyNotAsk() ?? (app as Godot.GodotGame)?.EditorHolds,
+            WhyNot = _ => WhyNotAsk() ?? (app as ILiveGame)?.EditorHolds,
         });
         parts.Actions.Add(new IdeAction(AppActions.LiveTreeRefresh, ActionTitles.LiveTreeRefresh, ActionGroups.Debug, context => IdeErrors.Observe(RefreshAsync()))
         {
@@ -89,14 +89,14 @@ public sealed partial class LiveTreeController
         });
         parts.Actions.Add(new IdeAction(AppActions.PauseGameLoop, ActionTitles.PauseGameLoop, ActionGroups.Debug, context => IdeErrors.Observe(HoldLoopAsync()))
         {
-            TitleIn = _ => app is Godot.GodotGame { LoopHeld: true } ? ActionTitles.ResumeGameLoop : ActionTitles.PauseGameLoop,
-            IsChecked = _ => app is Godot.GodotGame { LoopHeld: true },
+            TitleIn = _ => app is ILiveGame { LoopHeld: true } ? ActionTitles.ResumeGameLoop : ActionTitles.PauseGameLoop,
+            IsChecked = _ => app is ILiveGame { LoopHeld: true },
             WhyNot = _ => WhyNotLoop(),
             Words = ["Suspend Game", "Resume Game"],
         });
         parts.Actions.Add(new IdeAction(AppActions.NextFrame, ActionTitles.NextFrame, ActionGroups.Debug, context => IdeErrors.Observe(StepAsync()))
         {
-            WhyNot = _ => WhyNotLoop() ?? (app is Godot.GodotGame { LoopHeld: false } game ? LiveTreeWords.LoopRuns(game.Name) : null),
+            WhyNot = _ => WhyNotLoop() ?? (app is ILiveGame { LoopHeld: false } game ? LiveTreeWords.LoopRuns(game.Name) : null),
             Words = ["Step Frame"],
         });
         ShowState();
@@ -171,7 +171,7 @@ public sealed partial class LiveTreeController
             FollowCharts();
         };
         made.SelectElement.IsChecked = picking;
-        made.ShowGame(app is Godot.GodotGame, app is Godot.GodotGame { LoopHeld: true });
+        made.ShowGame(app is ILiveGame, app is ILiveGame { LoopHeld: true }, app is Godot.GodotGame);
         made.ShowPickIn(pickIn3D);
         made.PickInChosen += (_, in3D) => IdeErrors.Observe(PickInAsync(in3D));
         made.LoopRequested += (_, action) =>
@@ -545,11 +545,14 @@ public sealed partial class LiveTreeController
             left.Picked -= OnPicked;
             left.BindingFailed -= OnBindingFailed;
         }
+        if (app is ILiveGame looped)
+        {
+            looped.LoopChanged -= OnLoopChanged;
+        }
         if (app is Godot.GodotGame was)
         {
             was.MonitorsChanged -= OnMonitors;
             was.Picked -= OnGamePicked;
-            was.LoopChanged -= OnLoopChanged;
             was.Tuning.Changed -= OnTuning;
             OfferUnkept(was);
             WatchLeft(was);
@@ -559,7 +562,7 @@ public sealed partial class LiveTreeController
         if (view is not null)
         {
             view.PropertiesAlone = next is ILiveScene;
-            view.ShowGame(next is Godot.GodotGame, next is Godot.GodotGame { LoopHeld: true });
+            view.ShowGame(next is ILiveGame, next is ILiveGame { LoopHeld: true }, next is Godot.GodotGame);
             view.Cells = next is Godot.GodotGame tuned ? new Godot.GodotValueCells(tuned, this) : null;
             view.DraggedSplit = splits.SplitOf(next);
         }
@@ -582,11 +585,14 @@ public sealed partial class LiveTreeController
             live.Picked += OnPicked;
             live.BindingFailed += OnBindingFailed;
         }
+        if (next is ILiveGame looping)
+        {
+            looping.LoopChanged += OnLoopChanged;
+        }
         if (next is Godot.GodotGame game)
         {
             game.MonitorsChanged += OnMonitors;
             game.Picked += OnGamePicked;
-            game.LoopChanged += OnLoopChanged;
             game.Tuning.Changed += OnTuning;
         }
         ShowState();
@@ -723,10 +729,13 @@ public sealed partial class LiveTreeController
     /// <summary>The game's loop was held or let go, or its frames counted: its tools and line show it.</summary>
     private void OnLoopChanged(object? sender, EventArgs e)
     {
-        if (sender == app && app is Godot.GodotGame game)
+        if (sender == app && app is ILiveGame game)
         {
-            view?.ShowGame(true, game.LoopHeld);
-            ShowMonitors(MonitorsOf(game));
+            view?.ShowGame(true, game.LoopHeld, game is Godot.GodotGame);
+            if (game is Godot.GodotGame godot)
+            {
+                ShowMonitors(MonitorsOf(godot));
+            }
         }
     }
 
@@ -734,11 +743,11 @@ public sealed partial class LiveTreeController
     /// held by the Godot editor that plays it.</summary>
     private Words? WhyNotLoop() => app switch
     {
-        Godot.GodotGame { EditorHolds: { } held } => held,
-        Godot.GodotGame { State: LiveAppState.Waiting } game => LiveTreeWords.NotConnectedYet(game.Name),
-        Godot.GodotGame { State: LiveAppState.Ended } game => LiveTreeWords.HasEnded(game.Name),
-        Godot.GodotGame game when Paused => LiveTreeWords.PausedInDebugger(game.Name),
-        Godot.GodotGame => null,
+        ILiveGame { EditorHolds: { } held } => held,
+        ILiveGame { State: LiveAppState.Waiting } game => LiveTreeWords.NotConnectedYet(game.Name),
+        ILiveGame { State: LiveAppState.Ended } game => LiveTreeWords.HasEnded(game.Name),
+        ILiveGame game when Paused => LiveTreeWords.PausedInDebugger(game.Name),
+        ILiveGame => null,
         _ => LiveTreeWords.NoGameRunning,
     };
 
@@ -746,7 +755,7 @@ public sealed partial class LiveTreeController
     /// ide_action) says the frame it is at.</summary>
     private async Task HoldLoopAsync()
     {
-        if (app is not Godot.GodotGame game || WhyNotLoop() is not null)
+        if (app is not ILiveGame game || WhyNotLoop() is not null)
         {
             return;
         }
@@ -773,7 +782,7 @@ public sealed partial class LiveTreeController
     /// ide_action) says the frame it is at then.</summary>
     private async Task StepAsync()
     {
-        if (app is not Godot.GodotGame { LoopHeld: true } game || WhyNotLoop() is not null)
+        if (app is not ILiveGame { LoopHeld: true } game || WhyNotLoop() is not null)
         {
             return;
         }

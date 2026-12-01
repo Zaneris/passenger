@@ -9,7 +9,8 @@ using UnityEngine.Rendering;
 
 namespace Passenger.Unity
 {
-    /// <summary>The game the editor plays as Passenger's agents see it: its Game view as its cameras draw it (picture), each
+    /// <summary>The game the editor plays as Passenger's agents see it: its loop run a frame while paused (step), its audio
+    /// muted or let play as the Game view's Mute Audio does (mute); its Game view as its cameras draw it (picture), each
     /// camera drawing to the screen rendered in depth order into one texture through its render pipeline's request, the
     /// canvases over the screen drawn by the last, at most <see cref="Largest"/> pixels a side, its pixels carried as Unity
     /// reads them (RGBA, the bottom row first) for Passenger to make a picture of. With no render pipeline assigned Unity's
@@ -29,11 +30,44 @@ namespace Passenger.Unity
                 return;
             }
             PassengerLink.Handle("picture", _ => Picture());
+            PassengerLink.HandleOverFrames("step", _ => Step());
+            PassengerLink.Handle("mute", asked =>
+            {
+                EditorUtility.audioMasterMute = asked["muted"]?.GetValue<bool>() == true;
+                PassengerLink.TellState();
+                return new JsonObject { ["muted"] = EditorUtility.audioMasterMute };
+            });
             foreach (string input in new[] { "click", "key", "type", "scroll" })
             {
                 PassengerLink.Refuse(input, "This project's game reads no input through Unity's Input System, which Passenger's clicks, keys and text go through: "
                     + "add the Input System package and set Active Input Handling to it in the Player settings");
             }
+        }
+
+        /// <summary>One frame of Play mode paused run, as the editor's Step does: the frames it has run once it ran, within a few
+        /// seconds of the editor's time.</summary>
+        private static IEnumerator<JsonNode> Step()
+        {
+            if (!EditorApplication.isPlaying)
+            {
+                throw new PassengerRefused("The Unity Editor is not playing: only Play mode's loop runs a frame at a time");
+            }
+            if (!EditorApplication.isPaused)
+            {
+                throw new PassengerRefused("The Unity Editor's Play mode runs: pause it to step it a frame");
+            }
+            int from = Time.frameCount;
+            double until = EditorApplication.timeSinceStartup + 5;
+            EditorApplication.Step();
+            while (Time.frameCount == from)
+            {
+                if (EditorApplication.timeSinceStartup > until || !EditorApplication.isPlaying)
+                {
+                    throw new PassengerRefused("The Unity Editor ran no frame of Play mode within 5 seconds of its step");
+                }
+                yield return null;
+            }
+            yield return new JsonObject { ["frame"] = Time.frameCount };
         }
 
         private static JsonObject Picture()

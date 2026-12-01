@@ -130,6 +130,7 @@ public partial class MainWindow
         {
             peer.Playing = JsonMembers.Bool(told, "playing") == true;
             peer.Paused = JsonMembers.Bool(told, "paused") == true;
+            peer.Muted = JsonMembers.Bool(told, "muted") == true;
             if (!peer.Playing)
             {
                 unityPlays.Remove(peer.Project);
@@ -137,6 +138,10 @@ public partial class MainWindow
             if (session == next)
             {
                 FollowUnityPlay(next);
+                if (next.UnityPlay is { State: LiveAppState.Connected } play && play.Editor == peer)
+                {
+                    play.Told();
+                }
             }
         });
         link.Hear("compiled", (peer, told) => peer.Compiled(told));

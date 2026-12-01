@@ -36,6 +36,36 @@ public interface ILiveTreeSource
 /// chosen in the tree alone, with its properties alone shown, never styles or layout.</summary>
 public interface ILiveScene : ILiveTreeSource;
 
+/// <summary>A game whose loop the Live Visual Tree holds at its frame and runs a frame at a time, the debugger not breaking
+/// in, and whose audio Mute Game Audio mutes while it plays on: a Godot game, a Unity Editor's Play mode. Events on the UI
+/// thread.</summary>
+public interface ILiveGame : ILiveScene
+{
+    /// <summary>Why its loop is not Passenger's to hold now (the editor playing it holds it), or null.</summary>
+    Words? EditorHolds { get; }
+
+    /// <summary>Whether its loop is held at its frame.</summary>
+    bool LoopHeld { get; }
+
+    /// <summary>Its loop was held or let go, or its frames counted.</summary>
+    event EventHandler? LoopChanged;
+
+    /// <summary>Holds its loop at the frame it is at, or lets it go on: the frames it has run then, where it can say.</summary>
+    Task<long?> HoldLoopAsync(bool held);
+
+    /// <summary>Runs one frame of its loop held, held again after it: the frames it has run then.</summary>
+    Task<long> StepAsync();
+
+    /// <summary>Whether its audio is muted, the game playing on silent.</summary>
+    bool AudioMuted { get; }
+
+    /// <summary>Its audio was muted or let play.</summary>
+    event EventHandler? AudioChanged;
+
+    /// <summary>Mutes its audio, or lets it play, done once the game is told.</summary>
+    Task MuteAudioAsync(bool muted);
+}
+
 /// <summary>A source whose elements' properties can be set as it runs, from the text the person types.</summary>
 public interface ILiveTreeValues
 {

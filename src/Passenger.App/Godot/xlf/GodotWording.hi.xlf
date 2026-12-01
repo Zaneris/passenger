@@ -2043,9 +2043,9 @@
         <note>Why a running Godot game's tree could not be shown: Passenger could not read it.</note>
       </trans-unit>
       <trans-unit id="NoGameDebugged">
-        <source>No Godot game is being debugged: Debug one, its tab chosen in the Debug window</source>
-        <target state="translated" state-qualifier="leveraged-mt">कोई Godot गेम डीबग नहीं हो रहा: किसी को डीबग करें, डीबग विंडो में उसका टैब चुनकर</target>
-        <note>Why Mute Game Audio is greyed: no Godot game is being debugged.</note>
+        <source>No game is being debugged: Debug a Godot game, or the Unity Editor as it plays, its tab chosen in the Debug window</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">कोई Godot गेम डीबग नहीं हो रहा: किसी को डीबग करें, डीबग विंडो में उसका टैब चुनकर</target>
+        <note>Why Mute Game Audio is greyed: no Godot game, nor a Unity Editor's Play mode, is being debugged.</note>
       </trans-unit>
       <trans-unit id="MutingGame">
         <source>Muting {game}…</source>

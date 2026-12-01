@@ -146,6 +146,19 @@ public sealed class UnityEditorLinkTests
             Ui.Await(Waiting.Apart(() => editor.TellAsync("hierarchy", [])), "the editor to tell its hierarchy changed");
             Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Spawned"), () => $"the Live Visual Tree to follow the hierarchy: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}");
 
+            // Its loop paused, run a frame and let go on by the Live Visual Tree's own actions, as the editor's Pause and Step do.
+            editor.Results["pause"] = () => new JsonObject { ["paused"] = true, ["frame"] = 120 };
+            editor.Results["step"] = () => new JsonObject { ["frame"] = 121 };
+            editor.Results["unpause"] = () => new JsonObject { ["paused"] = false, ["frame"] = 121 };
+            Assert.Equal(App.LiveTree.LiveTreeWords.LoopRuns(configuration).Shown, window.Actions.WhyNot(AppActions.NextFrame, window.Actions.Context())?.Shown);
+            foreach ((string action, string request, string said) in ((string, string, string)[])[(AppActions.PauseGameLoop, "pause", App.LiveTree.LiveTreeWords.LoopPausedAt(configuration, 120).Shown),
+                (AppActions.NextFrame, "step", App.LiveTree.LiveTreeWords.RanOneFrame(configuration, 121).Shown), (AppActions.PauseGameLoop, "unpause", App.LiveTree.LiveTreeWords.LoopRunsFrom(configuration, 121).Shown)])
+            {
+                Assert.Null(window.Actions.Run(action)?.Shown);
+                Ui.WaitFor(() => editor.Asked.Contains(request) && Ui.Said(window).Contains(said, StringComparison.Ordinal),
+                    () => $"{action} to ask the editor to {request} and say '{said}'; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
+            }
+
             // Hot Reload by Unity's own reload: the editor asked to refresh, its compile error said.
             editor.Results["refresh"] = () => new JsonObject { ["compiling"] = true, ["playing"] = true };
             editor.Told["refresh"] = _ => [("compiled", new JsonObject

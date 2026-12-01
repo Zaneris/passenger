@@ -10,16 +10,16 @@ namespace Passenger.App.Godot;
 /// is an agent's own.</summary>
 public sealed record GameAudioParts(ToggleButton Toggle, ActionRegistry Actions, Action<Words> Say, Func<bool> AgentsOwn);
 
-/// <summary>The audio of the Godot game a Debug tab debugs, muted and let play again from the Debug window's toolbar (the
-/// toggle there while the chosen tab's program is a game, pressed while it is muted) or Mute Game Audio, through Godot's own
-/// debug mute: the game plays on, silent. What the person chooses is kept with the folder, and each debugging of a game there
-/// starts so; a game an agent starts starts muted, whatever the folder keeps, and an agent's choice is not kept. A UI-thread
-/// object of the window.</summary>
+/// <summary>The audio of the game a Debug tab debugs, a Godot game or the Unity Editor's Play mode, muted and let play again from
+/// the Debug window's toolbar (the toggle there while the chosen tab's program is a game, pressed while it is muted) or Mute
+/// Game Audio, through Godot's own debug mute or the Unity Editor's Mute Audio: the game plays on, silent. What the person
+/// chooses for a Godot game is kept with the folder, and each debugging of a game there starts so (Unity keeps its own); a
+/// game an agent starts starts muted, whatever the folder keeps, and an agent's choice is not kept. A UI-thread object.</summary>
 public sealed class GameAudioCommands
 {
     private readonly GameAudioParts parts;
     private ProjectSession? session;
-    private GodotGame? followed;
+    private ILiveGame? followed;
 
     public GameAudioCommands(GameAudioParts parts)
     {
@@ -77,7 +77,7 @@ public sealed class GameAudioCommands
     /// <summary>The toggle shown while the chosen Debug tab's program is a game that runs, pressed while it is muted.</summary>
     private void Show()
     {
-        GodotGame? game = Game();
+        ILiveGame? game = Game();
         if (followed != game)
         {
             if (followed is not null)
@@ -96,15 +96,18 @@ public sealed class GameAudioCommands
         parts.Toggle.IsChecked = game is { AudioMuted: true };
     }
 
-    /// <summary>The game the chosen Debug tab debugs (its C#, or its GDScript beside), while it has not ended.</summary>
-    private GodotGame? Game()
+    /// <summary>The game the chosen Debug tab debugs (its C#, or its GDScript beside), or the Unity Editor's Play mode where the
+    /// tab debugs the editor, while it has not ended.</summary>
+    private ILiveGame? Game()
     {
         if (session is not { Debug.Chosen: { } chosen } current)
         {
             return null;
         }
-        return current.Games.FirstOrDefault(g => g.State != LiveAppState.Ended && g.Debugged is { } debugged && current.Debug.TabOf(debugged) is { } tab
-            && (tab == chosen || chosen.Companion == tab || tab.Companion == chosen));
+        return (ILiveGame?)current.Games.FirstOrDefault(g => g.State != LiveAppState.Ended && g.Debugged is { } debugged && current.Debug.TabOf(debugged) is { } tab
+            && (tab == chosen || chosen.Companion == tab || tab.Companion == chosen))
+            ?? (current.UnityPlay is { State: not LiveAppState.Ended } play && current.Debug.SessionOfProcess(play.ProcessId) is { } editor
+                && current.Debug.TabOf(editor) == chosen ? play : null);
     }
 
     /// <summary>The chosen tab's game muted, or let play again; the person's choice kept with the folder for its later debugging.</summary>
@@ -126,7 +129,7 @@ public sealed class GameAudioCommands
             parts.Say(LiveTreeWords.Titled(ActionTitles.MuteGameAudio, failed.Why));
             return;
         }
-        bool kept = !byAgent && Mcp.AgentCall.Current is null && current.State is not null;
+        bool kept = game is GodotGame && !byAgent && Mcp.AgentCall.Current is null && current.State is not null;
         if (kept)
         {
             current.State!.Godot.Set(current.State.Godot.Value with { AudioMuted = muted });

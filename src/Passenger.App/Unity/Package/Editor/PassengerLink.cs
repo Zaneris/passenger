@@ -58,6 +58,7 @@ namespace Passenger.Unity
         private static bool looking;
         private static volatile bool playing;
         private static volatile bool paused;
+        private static volatile bool muted;
         private static string optimization = string.Empty;
         private static int asked;
 
@@ -72,6 +73,7 @@ namespace Passenger.Unity
             }
             playing = EditorApplication.isPlayingOrWillChangePlaymode;
             paused = EditorApplication.isPaused;
+            muted = EditorUtility.audioMasterMute;
             optimization = CompilationPipeline.codeOptimization.ToString();
             Handle("play", _ =>
             {
@@ -86,12 +88,12 @@ namespace Passenger.Unity
             Handle("pause", _ =>
             {
                 EditorApplication.isPaused = true;
-                return new JsonObject { ["paused"] = true };
+                return new JsonObject { ["paused"] = true, ["frame"] = Time.frameCount };
             });
             Handle("unpause", _ =>
             {
                 EditorApplication.isPaused = false;
-                return new JsonObject { ["paused"] = false };
+                return new JsonObject { ["paused"] = false, ["frame"] = Time.frameCount };
             });
             Handle("refresh", _ =>
             {
@@ -204,13 +206,17 @@ namespace Passenger.Unity
         private static void PauseChanged(PauseState _) => Changed();
 
         /// <summary>The editor's state as Passenger reads it.</summary>
-        private static JsonObject State() => new JsonObject { ["playing"] = playing, ["paused"] = paused };
+        private static JsonObject State() => new JsonObject { ["playing"] = playing, ["paused"] = paused, ["muted"] = muted };
+
+        /// <summary>The editor's state told again where something of it changed that raises no event of Unity's (its audio muted).</summary>
+        public static void TellState() => Changed();
 
         /// <summary>Play mode or its pause changed: the state kept for the other threads, and told.</summary>
         private static void Changed()
         {
             playing = EditorApplication.isPlayingOrWillChangePlaymode;
             paused = EditorApplication.isPaused;
+            muted = EditorUtility.audioMasterMute;
             Tell("state", State());
         }
 

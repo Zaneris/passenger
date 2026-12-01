@@ -64,6 +64,7 @@ internal sealed class UnityEditorLink() : EditorLink<UnityEditorPeer>(ListingFol
         peer.Package = JsonMembers.Number(hello, "package") ?? 0;
         peer.Playing = JsonMembers.Bool(hello, "playing") == true;
         peer.Paused = JsonMembers.Bool(hello, "paused") == true;
+        peer.Muted = JsonMembers.Bool(hello, "muted") == true;
         peer.Optimization = JsonMembers.Text(hello, "optimization");
         return new JsonObject { ["passenger"] = Product.Version };
     }
@@ -84,6 +85,9 @@ internal sealed class UnityEditorPeer(TcpClient client, Stream stream, EditorLin
 
     /// <summary>Whether its Play mode is paused.</summary>
     public bool Paused { get; set; }
+
+    /// <summary>Whether its audio is muted, as the Game view's Mute Audio mutes it.</summary>
+    public bool Muted { get; set; }
 
     /// <summary>How Unity compiles the project's code as the editor last loaded it: Debug, or Release, under which a debugger
     /// sees no locals and steps run on.</summary>

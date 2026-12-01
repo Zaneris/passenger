@@ -16,9 +16,10 @@ namespace Passenger.App.Unity;
 /// by the component that says most of it, every component among its classes, shown while active in the hierarchy; one
 /// looked at closely, its components' serialized properties as Unity's Inspector shows them and its project script, each
 /// set from typed text as the package sets it (<see cref="UnitySetting"/>); a picture of its Game view, and clicks, keys and
-/// text given the game, through the package (picture, click, key, type, scroll). Up while the editor plays, ended as it stops
-/// or goes; its tree asked again as the package tells the hierarchy changed. On the UI thread.</summary>
-internal sealed class UnityPlayMode : ILiveScene, ILiveTreeValues
+/// text given the game, through the package (picture, click, key, type, scroll); its loop paused, run a frame at a time and
+/// let go on, and its audio muted, as the editor's Pause, Step and the Game view's Mute Audio do. Up while the editor plays,
+/// ended as it stops or goes; its tree asked again as the package tells the hierarchy changed. On the UI thread.</summary>
+internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues
 {
     internal UnityPlayMode(string name, UnityEditorPeer editor)
     {
@@ -43,6 +44,55 @@ internal sealed class UnityPlayMode : ILiveScene, ILiveTreeValues
     public event EventHandler? StateChanged;
 
     public event EventHandler? TreeChanged;
+
+    public event EventHandler? LoopChanged;
+
+    public event EventHandler? AudioChanged;
+
+    /// <summary>The editor, not Passenger, holds Play mode's loop only as the person pauses it there, which Passenger lets go too.</summary>
+    public Words? EditorHolds => null;
+
+    public bool LoopHeld => Editor.Paused;
+
+    public bool AudioMuted => Editor.Muted;
+
+    /// <summary>The editor told its Play mode paused or let go, or its audio muted or let play.</summary>
+    internal void Told()
+    {
+        UiThread.Check();
+        LoopChanged?.Invoke(this, EventArgs.Empty);
+        AudioChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Play mode paused at its frame, as the editor's Pause pauses it, or let go on: the frames it has run then.</summary>
+    public async Task<long?> HoldLoopAsync(bool held)
+    {
+        JsonElement answer = await AskAsync(held ? "pause" : "unpause", []);
+        Editor.Paused = held;
+        LoopChanged?.Invoke(this, EventArgs.Empty);
+        return JsonMembers.Number(answer, "frame");
+    }
+
+    /// <summary>One frame of Play mode paused run, as the editor's Step runs it: the frames it has run then.</summary>
+    public async Task<long> StepAsync()
+    {
+        if (!LoopHeld)
+        {
+            throw new LiveAppException(LiveTreeWords.LoopRuns(Name));
+        }
+        JsonElement answer = await AskAsync("step", []);
+        long frame = JsonMembers.Number(answer, "frame") ?? throw new LiveAppException(UnityWording.SceneMisread(Name, Words.Verbatim("no frame")));
+        LoopChanged?.Invoke(this, EventArgs.Empty);
+        return frame;
+    }
+
+    /// <summary>The editor's audio muted, or let play, as the Game view's Mute Audio does, which Unity keeps itself.</summary>
+    public async Task MuteAudioAsync(bool muted)
+    {
+        JsonElement answer = await AskAsync("mute", new() { ["muted"] = muted });
+        Editor.Muted = JsonMembers.Bool(answer, "muted") ?? muted;
+        AudioChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Taken as the window's Play mode: up from now, the Live Visual Tree shown with its tree.</summary>
     internal void Begin()
