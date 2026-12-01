@@ -11,6 +11,18 @@ public static class ContinuedLines
         "return", "try", "while", "with",
     };
 
+    /// <summary>The word a statement written at an offset of a line begins with: the letters, digits and underscores from
+    /// there, which a language's keyword is read from.</summary>
+    internal static ReadOnlySpan<char> StatementWord(ReadOnlySpan<char> line, int at)
+    {
+        int end = at;
+        while (end < line.Length && (char.IsLetterOrDigit(line[end]) || line[end] == '_'))
+        {
+            end++;
+        }
+        return line[at..end];
+    }
+
     /// <summary>The lines of a Python file that begin inside brackets opened before them, or follow a line ending in a backslash,
     /// read outside strings and comments: Python's tokenizer reads no indentation there.</summary>
     public static IReadOnlySet<int> Python(TextSnapshot text)
@@ -69,7 +81,7 @@ public static class ContinuedLines
         {
             int lead = line.Length - line.TrimStart(" \t\f").Length;
             Begins begins = quotes > 0 ? Begins.InString : Begins.Code;
-            if (quotes == 0 && depth > 0 && StatementsAlone.GetAlternateLookup<ReadOnlySpan<char>>().Contains(WordAt(line, lead)))
+            if (quotes == 0 && depth > 0 && StatementsAlone.GetAlternateLookup<ReadOnlySpan<char>>().Contains(StatementWord(line, lead)))
             {
                 depth = 0;
             }
@@ -123,16 +135,6 @@ public static class ContinuedLines
                 quotes = 0;
             }
             return begins;
-        }
-
-        private static ReadOnlySpan<char> WordAt(ReadOnlySpan<char> line, int at)
-        {
-            int end = at;
-            while (end < line.Length && (char.IsLetterOrDigit(line[end]) || line[end] == '_'))
-            {
-                end++;
-            }
-            return line[at..end];
         }
     }
 }

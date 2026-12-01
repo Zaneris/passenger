@@ -280,15 +280,8 @@ public static class Indentation
         tabWidth != BlockTabWidth && lead.Contains('\t') && (tabWidth > BlockTabWidth || lead.TrimStart('\t').Contains('\t'));
 
     /// <summary>Whether a line begins with a word that opens a block, or a backslash or form feed hiding where its statement starts.</summary>
-    private static bool MayOpenBlock(string line, int lead, IReadOnlySet<string> blockWords)
-    {
-        int end = lead;
-        while (end < line.Length && (char.IsLetterOrDigit(line[end]) || line[end] == '_'))
-        {
-            end++;
-        }
-        return line[lead] is '\\' or '\f' || blockWords.Contains(line[lead..end]);
-    }
+    private static bool MayOpenBlock(string line, int lead, IReadOnlySet<string> blockWords) =>
+        line[lead] is '\\' or '\f' || blockWords.Contains(ContinuedLines.StatementWord(line, lead).ToString());
 
     /// <summary>How many spaces and tabs begin a run of text.</summary>
     private static int Lead(ReadOnlySpan<char> text)
