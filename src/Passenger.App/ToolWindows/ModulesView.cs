@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Debugging;
@@ -33,20 +32,12 @@ public sealed class ModulesView : DockPanel
     public ModulesView()
     {
         TypedText.Hear(filter, List);
-        filter.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Down && list!.ItemCount > 0)
-            {
-                list.SelectedIndex = Math.Max(0, list.SelectedIndex);
-                ListKeys.Hold(list, chooseFirst: true);
-                e.Handled = true;
-            }
-        };
         filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         Children.Add(ToolBars.Top(filter));
         titles = ColumnTitles.Of(Columns, [ToolWindowWords.NameColumn, ToolWindowWords.VersionColumn, ToolWindowWords.SymbolsColumn, ToolWindowWords.UserCodeColumn,
             ToolWindowWords.PathColumn], ColumnTitles.OverList).Sorting(Sort);
         list = new ListBox { Classes = { StyleClasses.Tree } };
+        ListKeys.Below(filter, list);
         ReusedRows.Use(list, Row);
         ListMenus.Attach(list, () => list.SelectedItem is not DapModule chosen ? [] :
         [

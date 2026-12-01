@@ -234,6 +234,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
 
         // Enter or a double click shows a moment as a past stop.
         moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
+        ListKeys.Below(momentsFilter, moments);
         Avalonia.Automation.AutomationProperties.SetName(moments, TimelineTab);
         ReusedRows.Use(moments, MomentRow);
         TreeKeys.Attach<TimelineRow>(moments, ToggleMoment, row =>
@@ -245,15 +246,6 @@ public sealed class DebugView : DockPanel, IOwnKeys
         noMoments = new EmptyState();
         noMoments.ActionRequested += (_, action) => model.Request(action);
         TypedText.Hear(momentsFilter, ShowTimeline);
-        momentsFilter.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Down && moments.ItemCount > 0)
-            {
-                moments.SelectedIndex = Math.Max(0, moments.SelectedIndex);
-                ListKeys.Hold(moments, chooseFirst: true);
-                e.Handled = true;
-            }
-        };
         momentsFilter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         Border filterBar = ToolBars.Top(momentsFilter);
         timelineSaid = new WrappingWords { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small) };

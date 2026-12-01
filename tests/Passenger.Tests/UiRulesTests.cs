@@ -4296,6 +4296,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"it is laid out and chosen, leaving the keys nowhere: give each its chosen row the keys through ListKeys.Hold:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A tool window's filter gives its Down to the list it narrows through ListKeys.Below, so every filter hands
+    /// the keys over one way: a field's own Down handler giving a list the keys fails here, naming its line.</summary>
+    [Fact]
+    public void Every_filters_Down_reaches_its_list_through_ListKeys_Below()
+    {
+        Regex byHand = new(@"\.KeyDown\s*\+=\s*\(_,\s*e\)\s*=>\s*\{\s*if\s*\(\s*e\.Key\s*==\s*Key\.Down\b[^}]*ListKeys\.Hold\(");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/ListKeys.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} filters hand Down to their lists by hand, so which row takes the keys drifts from filter to filter: "
+            + $"give each ListKeys.Below(filter, list):\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        filter.KeyDown += (_, e) =>\n        {\n            if (e.Key == Key.Down && list!.ItemCount > 0)\n            {\n                ListKeys.Hold(list, chooseFirst: true);");
+    }
+
     /// <summary>A menu's item is made by the shared pieces (ListMenus, MenuChoice, and the window's action menus in
     /// MainWindow.Menu), so every item shows only keys the keymap gives its action or its list's row does it by, and greys
     /// saying why: a MenuItem made anywhere else, or keys set beside an item by hand, fails here, naming its line. The

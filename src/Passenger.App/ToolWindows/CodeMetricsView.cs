@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -51,15 +50,6 @@ internal sealed class CodeMetricsView : Panel
         scopeName.MaxWidth = 240;
         scopeName.TextTrimming = TextTrimming.CharacterEllipsis;
         TypedText.Hear(filter, Relist);
-        filter.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Down && list!.ItemCount > 0)
-            {
-                list.SelectedIndex = Math.Max(0, list.SelectedIndex);
-                ListKeys.Hold(list, chooseFirst: true);
-                e.Handled = true;
-            }
-        };
         DockPanel named = new() { Children = { scopeName, summary } };
         ToolFlow.SetFills(named, new ToolLayout.Fills(120));
         Border context = ToolBars.Top(new ToolFlow
@@ -70,6 +60,7 @@ internal sealed class CodeMetricsView : Panel
         titles = ColumnTitles.OfNumbers([(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))])
             .Tips(column => column == 0 ? null : Metrics[column - 1].Tip).Sorting(Sort);
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
+        ListKeys.Below(filter, list);
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
             Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },

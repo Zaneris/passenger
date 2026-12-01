@@ -69,18 +69,10 @@ public sealed class ToolboxView : DockPanel
     public ToolboxView()
     {
         TypedText.Hear(filter, Relist);
-        filter.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Down && rows.Count > 0)
-            {
-                list!.SelectedItem ??= rows.FirstOrDefault(r => r.Entry is not null) ?? rows[0];
-                ListKeys.Hold(list, chooseFirst: true);
-                e.Handled = true;
-            }
-        };
         filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         Children.Add(ToolBars.Top(filter));
         list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
+        ListKeys.Below(filter, list, () => rows.FirstOrDefault(r => r.Entry is not null));
         ReusedRows.Use(list, Row);
         TreeKeys.Attach<ToolboxRow>(list, Toggle, row =>
         {
