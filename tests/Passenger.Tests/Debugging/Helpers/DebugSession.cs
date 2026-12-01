@@ -768,10 +768,16 @@ public sealed class DebugSession : IAsyncDisposable
 
 public static class StoppedEventExtensions
 {
-    /// <summary>The frames without what says whether each has source yet, for comparing with frames
+    /// <summary>The frames without what says whether each has source yet, nor what the build's symbols record of a frame's
+    /// document (its checksum, its Source Link), which follows the checkout it was built in, for comparing with frames
     /// written out by hand.</summary>
     public static List<DapStackFrame> WithoutResolution(this IEnumerable<DapStackFrame> frames) =>
-        [.. frames.Select(frame => frame with { IsResolved = null, DecompiledSourceInfo = null })];
+        [.. frames.Select(frame => frame with
+        {
+            IsResolved = null,
+            DecompiledSourceInfo = null,
+            Source = frame.Source is { } source ? source with { Checksums = null, SourceLink = null } : null,
+        })];
 
     /// <summary>Where a stop is, which this adapter puts in the event itself.</summary>
     public static (string filePath, int line, int column) ReadStopInfo(this StoppedEvent stopped) =>
