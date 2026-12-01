@@ -32,7 +32,7 @@
     <CommunityToolkitMvvmVersion>8.4.2</CommunityToolkitMvvmVersion>
     <!-- ReactiveUI and its source generators, whose [Reactive] and [ReactiveCommand] members the XAML tests bind to:
          restored for the tests' package cache (tests/AvaloniaGraphs), so an app of theirs restores with its generators and
-         reaches no feed. -->
+         reaches no feed. Each at its newest release at least a week old, as both release several a week. -->
     <ReactiveUiVersion>28.0.0</ReactiveUiVersion>
     <ReactiveUiGeneratorsVersion>7.1.0</ReactiveUiGeneratorsVersion>
     <!-- Aspire's templates, AppHost and .NET project packages, AppHost SDK and CLI at one version, downloaded for the
