@@ -2,9 +2,9 @@ using Greenhouse.Api;
 using Microsoft.EntityFrameworkCore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-string database = Path.Combine(AppContext.BaseDirectory, "greenhouse.db");
+string database = builder.Configuration.GetConnectionString("Greenhouse")!;
 builder.Services.AddDbContext<GreenhouseDb>(options => options
-    .UseSqlite($"Data Source={database}")
+    .UseSqlite(database)
     .EnableSensitiveDataLogging(builder.Environment.IsDevelopment()));
 
 WebApplication app = builder.Build();

@@ -28,7 +28,7 @@ command -v cwebp > /dev/null || { echo "site-shots: cwebp is not on the PATH (br
 
 all_scenes=(editor debugger git find-in-files profiler xaml project-files web live-tree agent themes aspire requests
     godot-scene godot-values godot-live-tree godot-profile blazor-wasm usages resx gdscript godot-shader godot-tests
-    aspire-metrics maui)
+    aspire-metrics maui debug-ahead step-back db-deck languages)
 # Taken only when named: a window someone could see, on the screen (game.py) or in the Windows VM (vm-shots.sh).
 windowed_scenes=(godot-game html-preview)
 # Taken only when named (just first-start-shots): the app's own pictures, never the site's.
@@ -98,7 +98,8 @@ prepare() {
     done
     history "2026-10-05T09:12:00+00:00" "A greenhouse of plants and when each needs water" \
         .gitignore .editorconfig nuget.config Directory.Build.props Directory.Packages.props Greenhouse.slnx \
-        src/Greenhouse.Core/Plant.cs src/Greenhouse.Core/WateringPlan.cs src/Greenhouse.Core/Greenhouse.Core.csproj
+        src/Greenhouse.Core/Plant.cs src/Greenhouse.Core/WateringPlan.cs src/Greenhouse.Core/Sprinkler.cs \
+        src/Greenhouse.Core/Greenhouse.Core.csproj
     history "2026-10-05T15:40:00+00:00" "Tests for the watering plan" tests
     git -C "$folder" checkout -q -b forecast
     history "2026-10-06T10:05:00+00:00" "How long the rain tank lasts" src/Greenhouse.Core/Forecast.cs
@@ -152,6 +153,8 @@ with open(path, "w", encoding="utf-8") as f:
 EOF
     export GIT_AUTHOR_NAME="Rosa Field" GIT_AUTHOR_EMAIL="rosa@greenhouse.example"
     export GIT_COMMITTER_NAME="Rosa Field" GIT_COMMITTER_EMAIL="rosa@greenhouse.example"
+    # The API's database as DB Deck finds it before any run: the file its connection string names, as EF Core makes it.
+    sqlite3 "$services/src/Greenhouse.Api/greenhouse.db" < "$repo/tools/site-shots/greenhouse.sql"
     git -C "$services" init -q -b main
     git -C "$services" add -- . ':!src/Greenhouse.AppHost'
     GIT_AUTHOR_DATE="2026-10-12T09:30:00+00:00" GIT_COMMITTER_DATE="2026-10-12T09:30:00+00:00" \
@@ -607,6 +610,29 @@ scene() {
             solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/Program.cs \
                 --caret 31:9 --click 16,50 --click-name RunButton --wait 25000 --drag 700,444,700,200 --wait 500 \
                 --drag 489,500,330,500 --wait 500 --click 82,281 --click 415,285 --wait 80000 --hover 200,600 ;;
+        debug-ahead)
+            # Stopped in the sprinkler's first call: the code its values say won't run grayed, the values ahead shown.
+            shot "$name" "$theme" --file src/Greenhouse.Core/Sprinkler.cs --caret 8:9 --key F9 \
+                --click-name DebugButton --wait 8000 --drag 700,444,700,560 --wait 1000 --hover 150,480 ;;
+        step-back)
+            # Calls recorded, stopped in the sprinkler's second call, then two steps back to the first's return, the Timeline open.
+            shot "$name" "$theme" --file src/Greenhouse.Core/Sprinkler.cs --caret 8:9 --key F9 \
+                --key "meta+shift+A" --type "Record Calls" --wait 800 --key enter \
+                --click-name DebugButton --wait 8000 --key F5 --wait 2000 \
+                --key "meta+shift+A" --type "Step Back" --wait 800 --key enter --wait 2000 \
+                --key "meta+shift+A" --type "Step Back" --wait 800 --key enter --wait 2000 \
+                --key "meta+shift+A" --type "Timeline" --wait 800 --key enter --wait 2000 --hover 600,640 ;;
+        db-deck)
+            # DB Deck over the API's SQLite database, found in its appsettings.json: the Plants table's rows.
+            services_ready
+            solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/appsettings.json \
+                --key "meta+shift+A" --type "DB Deck" --wait 800 --key enter --wait 4000 --click 16,50 --wait 500 \
+                --click 990,123 --key right --wait 4000 --click 1020,147 --key right --wait 2000 \
+                --double-click 1040,171 --wait 4000 --hover 600,700 ;;
+        languages)
+            # The debug-ahead scene with the window in German, as Settings › General › Language puts it.
+            shot "$name" "$theme" --language de --file src/Greenhouse.Core/Sprinkler.cs --caret 8:9 --key F9 \
+                --click-name DebugButton --wait 8000 --drag 700,444,700,560 --wait 1000 --hover 150,480 ;;
         requests)
             # The AppHost run, the sensors asking the API each second: the Requests window, thirsty-plants marked N+1.
             services_ready
