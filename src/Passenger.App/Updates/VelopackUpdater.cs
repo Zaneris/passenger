@@ -155,19 +155,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         {
             return [];
         }
-        List<int> here = [];
-        foreach (Process running in Process.GetProcessesByName("Passenger"))
-        {
-            using (running)
-            {
-                // Its executable as Windows started it: its loader may not have listed it among its modules yet.
-                if (running.Id != Environment.ProcessId && Kernel32.ExecutableOf(running.Id) is { } path && PathNames.IsUnder(path, content))
-                {
-                    here.Add(running.Id);
-                }
-            }
-        }
-        return here;
+        return OthersRunning(path => PathNames.IsUnder(path, content));
     }
 
     private static void Delete(string path)

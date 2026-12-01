@@ -4382,6 +4382,18 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"mark each with DatabaseKinds.MarkSecrets:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>The other Passengers running are found by Updater.OthersRunning, each by its executable as the system started
+    /// it: a look among the processes named Passenger made anywhere else in the App fails here, naming its line.</summary>
+    [Fact]
+    public void Every_look_for_the_other_Passengers_running_is_Updater_OthersRunning()
+    {
+        Regex byHand = new(@"GetProcessesByName\(\s*""Passenger""\s*\)");
+        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && !f.Path.EndsWith("/Updates/Updater.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places look for the other Passengers by hand, so one may take a process another passes over: "
+            + $"find them with Updater.OthersRunning:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]

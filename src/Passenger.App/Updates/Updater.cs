@@ -127,12 +127,20 @@ public abstract class Updater
     protected static IReadOnlyList<int> RunningAs(string executable)
     {
         string named = PathNames.Canonical(executable);
+        return OthersRunning(path => PathNames.Same(path, named));
+    }
+
+    /// <summary>The other Passenger processes whose executable, as the system started it, <paramref name="whose"/> takes:
+    /// Windows' known before its loader has listed it among its modules.</summary>
+    protected static IReadOnlyList<int> OthersRunning(Func<string, bool> whose)
+    {
         List<int> here = [];
         foreach (Process running in Process.GetProcessesByName("Passenger"))
         {
             using (running)
             {
-                if (running.Id != Environment.ProcessId && Libc.ExecutableOf(running.Id) is { } path && PathNames.Same(path, named))
+                if (running.Id != Environment.ProcessId && (OperatingSystem.IsWindows() ? Kernel32.ExecutableOf(running.Id) : Libc.ExecutableOf(running.Id)) is { } path
+                    && whose(path))
                 {
                     here.Add(running.Id);
                 }
