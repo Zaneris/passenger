@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="hi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: Windows, macOS और Linux के लिए मुफ़्त C# और .NET IDE</title>
+    <meta name="description" content="Windows, macOS और Linux के लिए एक मुफ़्त, ओपन-सोर्स C# और .NET IDE: स्टेप बैक डीबगिंग, Hot Reload, प्रोफ़ाइलर, डेटाबेस टूल, Windows Forms डिज़ाइनर और एजेंटों के लिए MCP सर्वर।">
+    <link rel="canonical" href="https://passenger-ide.net/hi/">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/">
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="hi_IN">
+    <meta property="og:url" content="https://passenger-ide.net/hi/">
+    <meta property="og:title" content="Passenger: Windows, macOS और Linux के लिए मुफ़्त C# और .NET IDE">
+    <meta property="og:description" content="Windows, macOS और Linux के लिए एक मुफ़्त, ओपन-सोर्स C# और .NET IDE: स्टेप बैक डीबगिंग, Hot Reload, प्रोफ़ाइलर, डेटाबेस टूल, Windows Forms डिज़ाइनर और एजेंटों के लिए MCP सर्वर।">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: Windows, macOS और Linux के लिए मुफ़्त C# और .NET IDE">
+    <meta name="twitter:description" content="Windows, macOS और Linux के लिए एक मुफ़्त, ओपन-सोर्स C# और .NET IDE: स्टेप बैक डीबगिंग, Hot Reload, प्रोफ़ाइलर, डेटाबेस टूल, Windows Forms डिज़ाइनर और एजेंटों के लिए MCP सर्वर।">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Passenger",
+    "description": "Windows, macOS और Linux के लिए एक मुफ़्त, ओपन-सोर्स C# और .NET IDE: स्टेप बैक डीबगिंग, Hot Reload, प्रोफ़ाइलर, डेटाबेस टूल, Windows Forms डिज़ाइनर और एजेंटों के लिए MCP सर्वर।",
+    "url": "https://passenger-ide.net/hi/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "0.5.0",
+    "downloadUrl": "https://github.com/Zaneris/passenger/releases",
+    "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.0",
+    "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+    },
+    "license": "https://opensource.org/licenses/MIT",
+    "featureList": [
+        "Hot Reload, स्टेप बैक डीबगिंग और स्नैपशॉट पॉइंट वाला डीबगर",
+        "DB डेक: SQL Server, PostgreSQL, MySQL, SQLite, Azure, AWS, MongoDB, Redis, DynamoDB और कई अन्य के लिए डेटाबेस टूल",
+        "Windows Forms डिज़ाइनर, और WinUI ऐप्स को चलाना, डीबग करना और जाँचना",
+        "कोड कवरेज और कंटीन्यूअस टेस्टिंग",
+        "इंटरफ़ेस अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, सरलीकृत चीनी, हिन्दी और पंजाबी में",
+        ".NET MAUI, Android और iOS ऐप्स को डिवाइस, एमुलेटर या सिम्युलेटर पर चलाना, डीबग करना और Hot Reload करना",
+        "CPU और मेमोरी प्रोफ़ाइलर",
+        "Avalonia और WPF के लिए XAML टूल, पूर्वावलोकन, लाइव विज़ुअल ट्री और XAML Hot Reload के साथ",
+        "कोडिंग एजेंटों के लिए MCP सर्वर",
+        "लाइव HTTP अनुरोध उनके SQL के साथ, N+1 क्वेरी चिह्नित",
+        "EF Core माइग्रेशन विंडो",
+        "Docker Compose और Dockerfile कंटेनरों में .NET सर्विस को डीबग और प्रोफ़ाइल करना",
+        "Aspire AppHost को चलाना, डीबग और प्रोफ़ाइल करना, उनके मेट्रिक्स चार्ट में",
+        "ब्राउज़र में डीबग किए गए Blazor WebAssembly कंपोनेंट",
+        "C# और GDScript में Godot 4 गेम, चलाए, डीबग, प्रोफ़ाइल और Hot Reload किए गए",
+        "Reqnroll और SpecFlow फ़ीचर फ़ाइलें उनके स्टेप से मिलाई गईं, चलाई और डीबग की गईं",
+        "Vim मोड",
+        "कोड एडिटर और टर्मिनल को VoiceOver, नैरेटर, NVDA और JAWS पढ़ते हैं"
+    ],
+    "image": "https://passenger-ide.net/images/social-2ffeb14a.png",
+    "screenshot": "https://passenger-ide.net/images/debugger-dark.webp",
+    "author": {
+        "@type": "Person",
+        "name": "Zaneris",
+        "url": "https://github.com/Zaneris",
+        "sameAs": [
+            "https://x.com/Zaneris",
+            "https://github.com/Zaneris"
+        ]
+    },
+    "sameAs": [
+        "https://github.com/Zaneris/passenger"
+    ],
+    "inLanguage": "hi"
+}
+    </script>
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।", "howToBuild": "इसे कैसे बिल्ड करें", "linuxNoRelease": "अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।", "notReleased": "अभी रिलीज़ नहीं हुआ", "primaryNoRelease": "अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।", "released": "Passenger {tag}, {date} को रिलीज़ हुआ।", "releaseNotes": "रिलीज़ नोट्स", "notIn": "{tag} में नहीं", "linuxNotIn": "{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।", "downloadFor": "डाउनलोड करें <small>{label} के लिए<\/small>", "linuxNext": "फिर देखें <a href=\"/hi/linux\">Linux पर कैसे इंस्टॉल करें<\/a>। <a href=\"#download\">दूसरे सिस्टम<\/a>।", "otherSystems": "<a href=\"#download\">दूसरे सिस्टम और आर्किटेक्चर<\/a>", "armOrX64": "Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href=\"#download\">दूसरे सिस्टम<\/a>", "copy": "कॉपी करें", "copied": "कॉपी हो गया", "selectAndCopy": "चुनें और कॉपी करें", "copyCommand": "कमांड कॉपी करें", "copyPath": "{label} पाथ कॉपी करें"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">कंटेंट पर जाएँ</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="सेक्शन">
+            <a class="wide" href="#new">नया</a>
+            <a class="wide" href="/hi/debugging">डीबगर</a>
+            <a class="wide" href="/hi/databases">DB डेक</a>
+            <a class="wide" href="/hi/designers">डिज़ाइनर</a>
+            <a class="wide" href="#mobile">मोबाइल</a>
+            <a class="wide" href="#agents">एजेंट</a>
+            <a class="wide" href="/hi/containers">कंटेनर</a>
+            <a class="wide" href="/hi/languages">भाषाएँ</a>
+            <a class="wide" href="/hi/accessibility">सुलभता</a>
+            <a href="#download">डाउनलोड</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
+            <ul>
+                <li><a href="/" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/hi/" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>अभी अनुवाद नहीं हुआ</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero">
+        <div class="wrap">
+            <a class="news" href="#new"><span class="tag">0.5.0 में नया</span>
+                <span class="what">स्टेप बैक डीबगिंग, DB डेक, Windows Forms डिज़ाइनर, और नौ भाषाओं में Passenger</span><span class="short">नया क्या है</span><span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <h1><span class="lead">डीबगर, प्रोफ़ाइलर और Hot&nbsp;Reload, सब&nbsp;अंदर&nbsp;ही।</span> C# और .NET के लिए मुफ़्त IDE।</h1>
+            <p class="lede">डीबग सेशन में पीछे जाकर देखें कि बग किस वजह से आया, देखें कि रुकने पर कौन-सा कोड नहीं चलेगा, कोड चलते-चलते बदलें, अपनी मशीन पर या फ़ोन पर, देखें कि समय और मेमोरी कहाँ जा रही है, अपने डेटाबेस से क्वेरी करें और उन्हें एडिट करें, और टाइप करते-करते अपनी विंडो डिज़ाइन करें। आपका कोडिंग एजेंट भी यह सब इस्तेमाल कर सकता है।</p>
+            <div class="actions">
+                <a class="button primary" id="primary-download" href="#download">डाउनलोड</a>
+                <a class="button" href="https://github.com/Zaneris/passenger">GitHub पर सोर्स कोड</a>
+            </div>
+            <p class="under" id="primary-note">Windows, macOS और Linux के लिए।</p>
+            <p class="under">MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स: न अकाउंट, न लाइसेंस की, न टेलीमेट्री।</p>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/debug-ahead-light.webp" width="2400" height="1500">
+                    <img src="/images/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high"
+                         alt="Passenger एक C# मेथड की शुरुआत में ब्रेकपॉइंट पर रुका हुआ: जल्दी रिटर्न और 30 मिनट की सीमा, जो रुकने की वैल्यू के हिसाब से नहीं चलेंगी, धूसर हैं, और लोकल वेरिएबल जो वैल्यू लेंगे वे आगे की पंक्तियों के बाद दिख रही हैं, minutes पहले 1 और फिर 2">
+                </picture>
+            </figure>
+        </div>
+    </div>
+
+    <section id="new">
+        <div class="wrap">
+            <p class="kicker">0.5.0 में नया</p>
+            <h2>अब तक का सबसे बड़ा रिलीज़</h2>
+            <p class="intro">ऐसा डीबगर जो आगे के साथ पीछे भी जाता है, डेटाबेस टूल, Windows Forms डिज़ाइनर, एडिट करते समय दोबारा चलने वाले टेस्ट, और आठ और भाषाओं में Passenger। सब कुछ मुफ़्त, जैसे Passenger में सब कुछ है। <a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">रिलीज़ नोट्स पढ़ें</a>।</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>स्टेप बैक डीबगिंग</h3>
+                    <p>कॉल रिकॉर्ड करें चालू करें, और किसी स्टॉप पर स्टेप बैक और स्टेप फ़ॉरवर्ड उन पलों से गुज़रते हैं जो वहाँ तक ले गए: आपके कोड की हर कॉल अपने आर्ग्युमेंट और रिटर्न वैल्यू के साथ, एक थ्रेड से दूसरे तक फ़ॉलो किए गए async मेथड, थ्रो और कैच की गई एक्सेप्शन, और कोड के साथ वैल्यू जैसी वे तब थीं।</p>
+                    <h3>आगे का कोड, चलने से पहले</h3>
+                    <p>हर स्टॉप पर एडिटर उस कोड को धूसर कर देता है जो मौजूदा वैल्यू के हिसाब से नहीं चलेगा, और दिखाता है कि लोकल वेरिएबल कौन-सी वैल्यू लेंगे, यह सब आपका कोई भी कोड चलाए बिना निकाला जाता है।</p>
+                    <a class="more" href="/hi/debugging">डीबगिंग विस्तार से</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
+                        <img src="/images/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="रिकॉर्ड किए गए डीबग सेशन में पीछे जाकर पिछली कॉल के रिटर्न तक पहुँचा Passenger: एडिटर उस कॉल के बंद होने वाले ब्रेस पर, उसके आर्ग्युमेंट कोड के साथ, और डीबग विंडो की टाइमलाइन रिकॉर्ड की गई कॉल्स को उनके आर्ग्युमेंट और रिटर्न वैल्यू के साथ दिखा रही है, जिसमें 2 लौटाने वाली MinutesFor() चुनी हुई है">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>DB डेक</h3>
+                    <p>SQLite, PostgreSQL, SQL Server, MySQL, DuckDB, Snowflake, Azure और AWS के डेटाबेस, MongoDB, Redis, DynamoDB और कई अन्य: ब्राउज़ करें, कंप्लीशन के साथ क्वेरी करें, और एक ही ट्रांज़ैक्शन में पंक्तियाँ एडिट करें।</p>
+                    <a class="more" href="/hi/databases">DB डेक</a>
+                </div>
+                <div class="card">
+                    <h3>Windows Forms डिज़ाइनर</h3>
+                    <p>Windows पर, आप टाइप करते हैं और Windows Forms फ़ॉर्म बनाता जाता है, कंट्रोल टूलबॉक्स से खींचकर लाए जाते हैं, और हर बदलाव उसकी <code>.Designer.cs</code> में ठीक वैसे लिखा जाता है जैसे Windows Forms का अपना डिज़ाइनर लिखता है।</p>
+                    <a class="more" href="/hi/designers">डिज़ाइनर</a>
+                </div>
+                <div class="card">
+                    <h3>आपकी भाषा में Passenger</h3>
+                    <p>जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, सरलीकृत चीनी, हिन्दी और पंजाबी, आपके सिस्टम की भाषा के हिसाब से, तुरंत बदलने वाली।</p>
+                    <a class="more" href="/hi/languages">भाषाएँ</a>
+                </div>
+                <div class="card">
+                    <h3>कवरेज, एडिट करते समय</h3>
+                    <p>कवरेज के साथ चलाएँ उन पंक्तियों और ब्रांच को चिह्नित करता है जहाँ तक कोई रन पहुँचा, और कंटीन्यूअस टेस्टिंग सेव करते समय सिर्फ़ वे टेस्ट दोबारा चलाती है जिन तक आपका बदलाव पहुँचता है।</p>
+                </div>
+                <div class="card">
+                    <h3>स्नैपशॉट पॉइंट</h3>
+                    <p>चलते प्रोग्राम का स्टैक और वैल्यू किसी पंक्ति पर उसे रोके बिना कैप्चर की जाती हैं, और हर कैप्चर बाद में एक स्टॉप की तरह पढ़ा जा सकता है।</p>
+                </div>
+                <div class="card">
+                    <h3>WinUI ऐप्स</h3>
+                    <p>WinUI का XAML कंप्लीशन और जाँच के साथ, <code>{x:Bind}</code> भी, पैकेज किए गए ऐप्स चलाए और डीबग किए गए, और चलता हुआ ऐप लाइव विज़ुअल ट्री में।</p>
+                </div>
+                <div class="card">
+                    <h3>कोड, समझा हुआ</h3>
+                    <p>हर मेंबर के ऊपर साइनपोस्ट, लेयर नियमों के साथ डिपेंडेंसी मैप, दोहराया कोड ढूँढकर निकाला गया, और आपके बिल्ड का बनाया IL।</p>
+                </div>
+                <div class="card">
+                    <h3>Git, गहराई से</h3>
+                    <p>इंटरैक्टिव रीबेस उस हिस्ट्री के रूप में पहले से दिखता है जो वह बनाएगा, साथ में वर्कट्री, टैग, रिमोट और एक ही कमिट विंडो में कई रिपॉज़िटरी।</p>
+                </div>
+                <div class="card">
+                    <h3>कई हिस्सों वाले रन</h3>
+                    <p>एक कॉन्फ़िगरेशन आपके .NET प्रोजेक्ट, <code>package.json</code> स्क्रिप्ट और Compose सर्विस को क्रम से शुरू करता है, हर एक अपने टैब में, और डीबग हर .NET हिस्से को डीबग करता है।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="included" class="included">
+        <div class="wrap">
+            <p class="kicker">शामिल</p>
+            <h2>सब कुछ शामिल, कुछ भी चुकाना नहीं</h2>
+            <p class="intro">ऐसे टूल आमतौर पर पेड IDE या ऐड-ऑन में मिलते हैं। Passenger में वे IDE का हिस्सा हैं, MIT के तहत मुफ़्त और ओपन सोर्स, काम और निजी दोनों तरह के प्रोजेक्ट के लिए।</p>
+            <ul class="checks">
+                <li><a href="/hi/debugging"><strong>स्टेप बैक डीबगिंग</strong>
+                    <span>स्टॉप तक ले जाने वाले रास्ते पर पीछे चलें, और वह कोड देखें जो स्टॉप पर नहीं चलेगा।</span></a></li>
+                <li><a href="/hi/databases"><strong>डेटाबेस टूल</strong>
+                    <span>DB डेक, SQL Server, PostgreSQL, MongoDB, Redis और कई अन्य के लिए, Azure और AWS के भी।</span></a></li>
+                <li><a href="/hi/designers"><strong>Windows Forms डिज़ाइनर</strong>
+                    <span>ख़ुद Windows Forms द्वारा बनाया गया, उसके अपने डिज़ाइनर की तरह लिखा गया।</span></a></li>
+                <li><a href="#tests"><strong>कवरेज और कंटीन्यूअस टेस्टिंग</strong>
+                    <span>हर रन ने कौन-सी पंक्तियाँ कवर कीं, और आपके एडिट से जुड़े टेस्ट सेव करते ही दोबारा चलते हैं।</span></a></li>
+                <li><a href="#understanding"><strong>डिपेंडेंसी मैप और क्लोन</strong>
+                    <span>टाइप करते समय लेयर नियमों की जाँच, और सॉल्यूशन में दोहराया गया कोड, ढूँढा हुआ।</span></a></li>
+                <li><a href="#debugging"><strong>Hot Reload वाला डीबगर</strong>
+                    <span>चलते प्रोग्राम में डाले गए एडिट, मेथड की रिटर्न वैल्यू, स्मार्ट स्टेप इनटू।</span></a></li>
+                <li><a href="#mobile"><strong>डिवाइस पर मोबाइल ऐप्स</strong>
+                    <span>.NET MAUI, Android और iOS ऐप्स को डिवाइस, एमुलेटर या सिम्युलेटर पर चलाना, डीबग करना और Hot Reload करना।</span></a></li>
+                <li><a href="#profiling"><strong>CPU और मेमोरी प्रोफ़ाइलिंग</strong>
+                    <span>कॉल ट्री, फ़्लेम ग्राफ़ और हीप स्नैपशॉट की तुलना।</span></a></li>
+                <li><a href="#xaml"><strong>XAML पूर्वावलोकन और लाइव ट्री</strong>
+                    <span>Avalonia, WPF और MAUI टाइप करते-करते बनते हुए, चलते ऐप का ट्री, XAML Hot Reload।</span></a></li>
+                <li><a href="#agents"><strong>ऐसा एजेंट जो IDE चलाता है</strong>
+                    <span>Claude Code, Codex या OpenCode इसके ज़रिए चलते ऐप को बिल्ड, डीबग और आज़माते हैं।</span></a></li>
+                <li><a href="#web"><strong>लाइव अनुरोध उनके SQL के साथ</strong>
+                    <span>चलता ऐप जो भी अनुरोध संभालता है, उसकी चलाई क्वेरी, N+1 चिह्नित।</span></a></li>
+                <li><a href="#migrations"><strong>EF Core माइग्रेशन</strong>
+                    <span>सूचीबद्ध, जोड़े और लागू किए गए, और जो <code>dotnet&nbsp;ef</code> को रोकेगा वह पहले ठीक किया गया।</span></a></li>
+                <li><a href="/hi/containers"><strong>कंटेनर में डीबगिंग</strong>
+                    <span>Compose फ़ाइल या Dockerfile की हर .NET सर्विस, उसके अपने कंटेनर के अंदर।</span></a></li>
+                <li><a href="/hi/containers#aspire"><strong>Aspire: आपके AppHost का IDE</strong>
+                    <span>हर रिसोर्स डीबग, रीलोड और प्रोफ़ाइल किया गया, उसके मेट्रिक्स चार्ट में।</span></a></li>
+                <li><a href="#blazor"><strong>Blazor WebAssembly, डीबग किया गया</strong>
+                    <span>कंपोनेंट ब्राउज़र में रुकते हैं, सर्वर के कोड के साथ।</span></a></li>
+                <li><a href="#tests"><strong>फ़ेल हुए टेस्ट, तस्वीरों में</strong>
+                    <span>फ़ेल हुआ Avalonia headless टेस्ट अपनी हर विंडो वैसी दिखाता है जैसी वह थी।</span></a></li>
+                <li><a href="#history"><strong>स्थानीय इतिहास और थ्री-वे मर्ज</strong>
+                    <span>Passenger ने आपकी फ़ाइलों का जो भी वर्ज़न देखा, और Git के कॉन्फ़्लिक्ट मर्ज किए गए।</span></a></li>
+                <li><a href="/hi/godot"><strong>Godot 4 गेम</strong>
+                    <span>C# और GDScript चलाए, डीबग, प्रोफ़ाइल और Hot Reload किए गए, उनके सीन के सामने जाँचे गए।</span></a></li>
+                <li><a href="#bdd"><strong>Reqnroll और SpecFlow</strong>
+                    <span>बिना बिल्ड के हर स्टेप अपनी डेफ़िनिशन से मिलाया गया, हर सिनेरियो चलाया या डीबग किया गया।</span></a></li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="mobile">
+        <div class="wrap">
+            <p class="kicker">मोबाइल</p>
+            <h2>.NET MAUI और मोबाइल ऐप्स, डिवाइस, एमुलेटर या सिम्युलेटर पर</h2>
+            <p class="intro">.NET 11 से .NET MAUI, Android और iOS ऐप्स CoreCLR पर चलते हैं, वही रनटाइम जिसके लिए Passenger का अपना डीबगर बना है। रन कॉन्फ़िगरेशन के बगल में चुनें कि ऐप कहाँ चले, और रन, डीबग और Hot Reload वहाँ वैसे ही काम करते हैं जैसे डेस्कटॉप पर।</p>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
+                    <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                         alt="Passenger में एक .NET MAUI पेज का XAML, और बगल में XAML पूर्वावलोकन जो पेज को iPhone की स्क्रीन पर बना रहा है: ग्रीनहाउस के पौधे कार्ड के रूप में, हर एक के गमले की नमी के साथ, प्यासे पौधे चिह्नित, और कर्सर वाला कार्ड रेखांकित">
+                </picture>
+            </figure>
+            <div class="grid">
+                <div class="card" id="devices">
+                    <h3>Android, iOS और Mac Catalyst</h3>
+                    <p>Android डिवाइस या एमुलेटर, Mac पर iOS सिम्युलेटर, या Mac Catalyst के लिए ख़ुद Mac: रन वहाँ ऐप इंस्टॉल करके शुरू करता है, उसका लॉग रन विंडो में, और .NET 11 डिवाइस टेस्ट प्रोजेक्ट के टेस्ट वहीं चलते और डीबग होते हैं, हर नतीजा टेस्ट विंडो में। Windows पर खोला गया MAUI ऐप उसी चयनकर्ता से अपना Windows टार्गेट चलाता है।</p>
+                </div>
+                <div class="card">
+                    <h3>वही डीबगर, डिवाइस पर</h3>
+                    <p>ब्रेकपॉइंट, स्टेप और वैल्यू, और C# Hot Reload जो हर एडिट के बाद आपके ऐप के अपडेट हैंडलर कॉल करता है, MAUI, Avalonia और .NET for Android ऐप्स, सबके लिए।</p>
+                </div>
+                <div class="card">
+                    <h3>MAUI का XAML, टाइप करते समय</h3>
+                    <p>कंप्लीशन, डिक्लेरेशन पर जाएँ, उपयोग ढूँढें और लाइव जाँच, कंपाइल की गई बाइंडिंग और .NET 11 के C# एक्सप्रेशन समेत, और MAUI के अपने सोर्स जनरेटर की चेतावनियाँ उनकी पंक्तियों पर।</p>
+                </div>
+                <div class="card">
+                    <h3>चलने से पहले पूर्वावलोकन</h3>
+                    <p>MAUI 11 का पेज, व्यू या शेल Windows, macOS और Linux पर अपने XAML के बगल में पूर्वावलोकन में दिखता है, फ़ोन, टैबलेट या डेस्कटॉप के रूप में, लाइट या डार्क, और किसी एलिमेंट पर क्लिक करने से उसका टैग मिल जाता है। Avalonia भी फ़ोन या टैबलेट के आकार में पूर्वावलोकन होता है।</p>
+                </div>
+                <div class="card">
+                    <h3>चलता ऐप, उसके XAML से</h3>
+                    <p>चलते MAUI या Avalonia ऐप के कंट्रोल लाइव विज़ुअल ट्री में, हर एक अपनी प्रॉपर्टी के साथ, और आपका कोडिंग एजेंट ऐप को वहीं देखता और टैप करता है जहाँ वह चलता है।</p>
+                </div>
+                <div class="card">
+                    <h3>जो कमी है, वह बताई जाती है</h3>
+                    <p>कोई वर्कलोड, Android SDK, JDK या सिम्युलेटर रनटाइम न हो तो बताया और इंस्टॉल किया जाता है, नया प्रोजेक्ट मोबाइल टेम्पलेट दिखाता है, और .NET 10 ऐप को .NET 11 के लिए ज़रूरी हर एडिट बताया जाता है, जो एक ऐसे चरण में होता है जिसे आप पूर्ववत कर सकते हैं।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="dotnet11">
+        <div class="wrap">
+            <p class="kicker">.NET 11</p>
+            <h2>.NET 11 पर बना, आपके .NET 11 कोड के लिए तैयार</h2>
+            <p class="intro">Passenger अपने साथ आने वाली .NET 11 की अपनी कॉपी पर चलता है, और एडिटर, डीबगर और प्रोफ़ाइलर में समझता है कि .NET 11 और C# 15 आपके कोड में क्या लाते हैं। आपके प्रोजेक्ट .NET 8 या उसके बाद के वर्ज़न को टार्गेट कर सकते हैं।</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>रनटाइम async, जैसा लिखा वैसा स्टेप</h3>
+                    <p>.NET 11 के रनटाइम async से कंपाइल किया गया कोड वैसे ही डीबग होता है जैसे आपने लिखा: <code>await</code> पर स्टेप ओवर मेथड के आगे बढ़ते ही उसकी अगली पंक्ति पर रुकता है, चाहे वह किसी भी थ्रेड पर आगे बढ़े, और स्टेप आउट उस कॉलर में रुकता है जो उसका इंतज़ार कर रहा था, मेथड की रिटर्न वैल्यू दिखाते हुए।</p>
+                </div>
+                <div class="card">
+                    <h3>C# 15, C# 15 की तरह पढ़ा गया</h3>
+                    <p>union घोषित करते ही रंगा जाता है, और कलेक्शन एक्सप्रेशन के <code>with(&hellip;)</code> आर्ग्युमेंट बिना प्रीव्यू एरर के बिल्ड होते हैं। डीबगर में union अपनी रखी वैल्यू उसी वैल्यू के अपने टाइप के रूप में दिखाता है।</p>
+                </div>
+                <div class="card">
+                    <h3>पहले पल से मापा गया</h3>
+                    <p>लाइव मेट्रिक्स, अनुरोध विंडो और आपके एजेंट की टेलीमेट्री .NET 11 प्रोग्राम को उसकी शुरुआत से पढ़ती है, जहाँ पुराने प्रोग्राम को पहले कुछ सेकंड छोड़ा जाता है, और मेमोरी स्नैपशॉट .NET 11 प्रोग्राम का हीप पढ़ता है।</p>
+                </div>
+                <div class="card">
+                    <h3>नए SDK पर वेब ऐप्स</h3>
+                    <p>Hot Reload के तहत डीबग किए जा रहे वेब ऐप के खुले पेज .NET 11 SDK के ब्राउज़र रिफ़्रेश के ज़रिए आपके एडिट के साथ चलते हैं, जैसे पुराने SDK में, और माइग्रेशन विंडो EF Core 11 का <code>dotnet&nbsp;ef</code> उन डिफ़ॉल्ट के साथ चलाती है जो आपकी <code>.config/dotnet-ef.json</code> बताती है।</p>
+                </div>
+                <div class="card">
+                    <h3>कई फ़्रेमवर्क, एक प्रोजेक्ट</h3>
+                    <p>.NET 10 और .NET 11 के लिए बिल्ड किया गया प्रोजेक्ट अपने टेस्ट दोनों के तहत चलाता है, हर फ़्रेमवर्क के नतीजे अलग दिखते हैं, और प्रोजेक्ट फ़ाइलें <code>net11.0</code> और C# 15 का <code>LangVersion</code> पूरा करती हैं।</p>
+                </div>
+                <div class="card">
+                    <h3>जब ज़रूरत हो, SDK हाज़िर</h3>
+                    <p>ऐसी मशीन पर .NET 11 प्रोजेक्ट खोलें जिसमें उसका SDK नहीं है, तो Passenger बताता है और उसे आपके अपने फ़ोल्डर में इंस्टॉल करने की पेशकश करता है, जिसे Passenger, उसका टर्मिनल और वह जो कुछ शुरू करता है, तुरंत इस्तेमाल करते हैं।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="debugging">
+        <div class="wrap">
+            <p class="kicker">डीबगर</p>
+            <h2>प्रोग्राम चलते-चलते बग ठीक करें</h2>
+            <p class="intro">Passenger का अपना डीबगर, ICorDebug और .NET के ब्राउज़र डीबग प्रॉक्सी पर बना, आपकी मशीन पर, कंटेनर के अंदर, फ़ोन पर और ब्राउज़र में एक जैसा काम करता है। <a href="/hi/debugging">डीबगिंग विस्तार से</a>।</p>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>पीछे जाएँ, और आगे देखें</h3>
+                    <p>कॉल रिकॉर्ड करें और स्टॉप तक ले जाने वाले पलों में पीछे चलें, और वह कोड देखें जो स्टॉप पर नहीं चलेगा, साथ में वे वैल्यू जो लोकल वेरिएबल लेंगे।</p>
+                </div>
+                <div class="card">
+                    <h3>वैल्यू वहीं, जहाँ आप पढ़ते हैं</h3>
+                    <p>हर पंक्ति ने जो वैल्यू इस्तेमाल कीं, वे उसके ठीक बाद दिखती हैं, और मेथड की रिटर्न वैल्यू भी, async मेथड की भी, बिना कोई वॉच सेट किए।</p>
+                </div>
+                <div class="card">
+                    <h3>डीबग करते समय Hot Reload</h3>
+                    <p>रुका हुआ हो या चल रहा हो, कोड एडिट करें और Hot Reload उसे प्रोग्राम में डाल देता है। जो एडिट लागू नहीं हो पाता वह कारण के साथ सूची में आता है, और डिफ़ॉल्ट रूप से प्रोग्राम उसे लेने के लिए दोबारा शुरू होता है।</p>
+                </div>
+                <div class="card">
+                    <h3>ज़रूरत के हिसाब से ब्रेकपॉइंट और स्टेप</h3>
+                    <p>कंडीशन, हिट काउंट और लॉग मैसेज, दूसरे ब्रेकपॉइंट का इंतज़ार करने वाले ब्रेकपॉइंट, अस्थायी और मेथड ब्रेकपॉइंट, न रोकने वाले स्नैपशॉट पॉइंट, स्मार्ट स्टेप इनटू, कर्सर तक चलाएँ और अगला स्टेटमेंट सेट करें।</p>
+                </div>
+                <div class="card">
+                    <h3>जो भी चल रहा हो, उससे अटैच करें</h3>
+                    <p>पहले से चल रहा .NET प्रोग्राम, कंटेनर में भी, और Mac पर बिना किसी सेटअप के। कई प्रोग्राम एक साथ डीबग होते हैं, हर एक का अपना टैब, Windows पर 32-बिट प्रोग्राम भी, और Just My Code बंद करने पर आप लाइब्रेरी के कोड में जा सकते हैं, Source Link से या डीकंपाइल करके।</p>
+                </div>
+                <div class="card">
+                    <h3>बाइट तक</h3>
+                    <p>ऑब्जेक्ट मार्क करें, एडिटर में पिन की गई वैल्यू, हर स्टॉप पर पिछले स्टॉप से बीता समय, मॉड्यूल विंडो, और मेमोरी टैब जो दिखाता है कि वेरिएबल किन बाइट की ओर इशारा करता है।</p>
+                </div>
+            </div>
+
+            <div class="feature flip" id="blazor">
+                <div class="text">
+                    <h3>Blazor, ब्राउज़र में भी</h3>
+                    <p>Blazor Web App डीबग करें तो उसका सर्वर एक टैब में रुकता है और उसके WebAssembly कंपोनेंट बगल वाले टैब में ब्राउज़र के अंदर रुकते हैं: ब्रेकपॉइंट, स्टेपिंग, वेरिएबल, वॉच और होवर कार्ड, Aspire के तहत और कंटेनर में भी।</p>
+                    <p>Hot Reload के साथ कंपोनेंट का एडिट तुरंत दिखता है और सेव की गई स्टाइलशीट वहीं लागू हो जाती है, पेज बना रहता है। पेज Chrome, Edge, Chromium या Brave में Passenger की अपनी प्रोफ़ाइल पर खुलता है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/blazor-wasm-light.webp" width="2400" height="1500">
+                        <img src="/images/blazor-wasm-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger में डीबग की गई एक Blazor Web App: उसका WebAssembly कंपोनेंट ब्राउज़र में एक ब्रेकपॉइंट पर रुका हुआ, सर्वर वाले टैब के बगल में WebAssembly टैब में, कंपोनेंट के फ़ील्ड वेरिएबल में">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="profiling">
+        <div class="wrap">
+            <p class="kicker">प्रोफ़ाइलर</p>
+            <h2>देखें कि समय और मेमोरी कहाँ जाते हैं</h2>
+            <p class="intro">Passenger का अपना प्रोफ़ाइलर, रनटाइम के EventPipe पर बना, उस प्रोग्राम के लिए जिसे आप चलाते हैं, जो पहले से चल रहा है, या कंटेनर में चल रही सर्विस के लिए।</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>समय कहाँ जाता है</h3>
+                    <p>प्रोग्राम के पहले इंस्ट्रक्शन से सैंपलिंग, या पहले से चल रहे प्रोग्राम से अटैच करके: उसका कॉल ट्री, हॉट स्पॉट, फ़्लेम ग्राफ़, एलोकेशन और गार्बेज कलेक्शन, टाइमलाइन के किसी भी हिस्से तक सीमित।</p>
+                    <h3>मेमोरी किसने रोकी है</h3>
+                    <p>मेमोरी स्नैपशॉट हीप को टाइप के हिसाब से गिनता है, हर ऑब्जेक्ट के रिटेंड साइज़ के साथ, और वे सबसे छोटे रास्ते दिखाता है जो उसे ज़िंदा रखते हैं। दो स्नैपशॉट की तुलना बताती है कि कौन-से ऑब्जेक्ट नए हैं, कौन-से ख़त्म हुए और कौन-से बचे रहे।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/profiler-light.webp" width="2400" height="1500">
+                        <img src="/images/profiler-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger का .NET परफ़ॉर्मेंस प्रोफ़ाइलर: एक रन की टाइमलाइन उसके कॉल ट्री के ऊपर, हॉट पाथ खुला हुआ">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="xaml">
+        <div class="wrap" id="avalonia">
+            <p class="kicker">XAML</p>
+            <h2>अपना XAML लिखते समय देखें, और चलते समय भी</h2>
+            <p class="intro">Passenger Avalonia से बना है, और यह XAML को वही मदद देता है जो C# को मिलती है, प्रोजेक्ट की अपनी असेंबली और फ़्रेमवर्क के अपने कंपाइलर और प्रीव्यूअर से, Avalonia, WPF, WinUI और .NET MAUI सबके लिए, और Windows Forms को अपना अलग डिज़ाइनर मिलता है। <a href="/hi/designers">डिज़ाइनर विस्तार से</a>।</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>टाइप करते समय XAML</h3>
+                    <p>कंट्रोल, प्रॉपर्टी, वैल्यू, रिसोर्स, सेलेक्टर और बाइंडिंग पाथ का कंप्लीशन, <code>x:DataType</code> या WPF के डिज़ाइन-टाइम डेटा कॉन्टेक्स्ट के सामने जाँचा गया, XAML कंपाइलर की त्रुटियाँ उनकी पंक्तियों पर, और कोई गायब प्रॉपर्टी, कमांड या कन्वर्टर वहीं से बनाया जाता है जहाँ उसका उपयोग है। नाम बदलना C# और XAML के बीच दोनों तरफ़ पहुँचता है।</p>
+                    <p>XAML पूर्वावलोकन टाइप करते समय फ़ाइल को बगल में बनाता है (WPF का Windows पर), और XAML वर्कस्पेस फ़ाइल, उसका पूर्वावलोकन और चलते ऐप का ट्री साथ-साथ रखता है, तीनों में एक ही चयन।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/xaml-light.webp" width="2400" height="1500">
+                        <img src="/images/xaml-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Avalonia की एक .axaml फ़ाइल जिसमें बाइंडिंग पाथ का XAML कंप्लीशन है, और एडिटर के बगल में उसे बनाता XAML पूर्वावलोकन">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>चलता ऐप, उसके XAML से</h3>
+                    <p>Avalonia ऐप, या Windows पर WPF ऐप डीबग करें, और लाइव विज़ुअल ट्री उसके कंट्रोल वैसे ही दिखाता है जैसे वे हैं, हर प्रॉपर्टी के साथ उसकी वैल्यू कहाँ से आई, और हर स्टाइल के साथ वह क्यों लागू हुई या नहीं हुई। Avalonia में XAML हर बाइंडिंग की वैल्यू उसकी पंक्ति के बाद दिखाता है, और ब्रेकपॉइंट किसी एलिमेंट पर लगाया जा सकता है।</p>
+                    <p>XAML फ़ाइल सेव करें और XAML Hot Reload उसे चलते Avalonia, WPF या MAUI ऐप में डाल देता है। फ़ेल होने वाली बाइंडिंग समस्याएँ में सुधार के साथ एक पंक्ति बनती है, और एक्सेप्शन की तरह डीबगर को रोक सकती है, और MAUI या WPF पेज के XAML में लगा ब्रेकपॉइंट वहाँ रुकता है जहाँ उसका एलिमेंट बनता है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
+                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Avalonia ऐप डीबग करते हुए: लाइव विज़ुअल ट्री में एक एलिमेंट का विवरण, और XAML की पंक्तियों के बाद बाइंडिंग की वैल्यू">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="agents">
+        <div class="wrap">
+            <p class="kicker">एजेंट</p>
+            <h2>ऐसा कोडिंग एजेंट जो IDE इस्तेमाल करता है और ऐप आज़माता है</h2>
+            <p class="intro">Passenger एक MCP सर्वर है। इसके ज़रिए एजेंट सिर्फ़ आपकी फ़ाइलों में नहीं, IDE में काम करता है: वह टेक्स्ट से अंदाज़ा लगाने के बजाय लैंग्वेज सर्वर से पूछता है, और अपने बदलाव को बिल्ड, टेस्ट और रन करके जाँचता है। यह Claude Code, Codex, OpenCode और किसी भी MCP एजेंट के साथ काम करता है।</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>वह जो बनाता है, उसे आज़माता है</h3>
+                    <p>जब प्रोग्राम Avalonia ऐप, Godot गेम या Windows पर WPF ऐप हो, तो एजेंट उसे वैसे देखता है जैसे उसे टेस्ट करने वाला इंसान देखेगा: हर विंडो या फ़्रेम की तस्वीर, उसके कंट्रोल या नोड का ट्री, और क्लिक, टाइपिंग और की, जो कभी आपका फ़ोकस नहीं छीनते और न ही आपका पॉइंटर हिलाते हैं।</p>
+                    <h3>वह आपकी तरह काम करता है</h3>
+                    <p>वह ढूँढता है कि चीज़ें कहाँ घोषित और इस्तेमाल हुई हैं, IDE की तरह नाम बदलता, सुधारता और फ़ॉर्मेट करता है, बिल्ड, रन और टेस्ट करता है, डीबग और प्रोफ़ाइल करता है, Compose सर्विस या Aspire रिसोर्स शुरू करता है, और आपके Godot एडिटर में सीन बदलता है, हर बदलाव Godot के पूर्ववत का एक चरण। आपकी अपनी विंडो में वह पहले आपसे पूछता है।</p>
+                    <a class="more" href="/hi/agents">अपना एजेंट सेट करें</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/agent-light.webp" width="2400" height="1500">
+                        <img src="/images/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger के टर्मिनल में एक कोडिंग एजेंट MCP के ज़रिए अपना बनाया Avalonia ऐप चला रहा है: वह ऐप को डीबगर के तहत शुरू करता है, उसका Water बटन ढूँढता है, उस पर क्लिक करता है और पौधों की नमी वापस पढ़ता है, जबकि लाइव विज़ुअल ट्री वह बटन दिखाता है जिस पर उसने क्लिक किया">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="web">
+        <div class="wrap">
+            <p class="kicker">वेब ऐप्स और उनका डेटा</p>
+            <h2>आपका ऐप जो भी अनुरोध संभालता है, उसे उसके SQL के साथ देखें</h2>
+            <p class="intro">ASP.NET Core और EF Core के लिए: आपका ऐप क्या परोसता है और डेटाबेस से क्या माँगता है, चलते-चलते, ऐप में कोई बदलाव किए बिना।</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>लाइव अनुरोध और उनकी क्वेरी</h3>
+                    <p>अनुरोध विंडो चलते ऐप के हर अनुरोध की सूची दिखाती है, और उसने जो डेटाबेस कमांड चलाए, उनके समय और पंक्तियों के साथ। हर पंक्ति के लिए दोबारा चलने वाला कमांड (N+1) या धीमा कमांड चिह्नित होता है, और अनुरोध उसके हैंडलर पर, या उसे ख़त्म करने वाली एक्सेप्शन पर खुलता है।</p>
+                    <p>यह रन, डीबग और प्रोफ़ाइल के लिए काम करता है, और Compose रन या AppHost की सर्विस के लिए भी।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
+                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger की अनुरोध विंडो चलती ASP.NET Core API को फ़ॉलो करती हुई: हर GET /plants/thirsty अनुरोध N+1 चिह्नित, उसकी दोहराई गई SQL क्वेरी पढ़ने और समय के साथ चिह्नित">
+                    </picture>
+                </figure>
+            </div>
+            <div class="grid">
+                <div class="card" id="databases">
+                    <h3>आपके डेटाबेस, DB डेक में</h3>
+                    <p>आपका ऐप जो डेटाबेस इस्तेमाल करता है, वे उसकी सेटिंग्स और उसके Compose या Aspire रन में मिलते हैं: उनका स्कीमा ब्राउज़ करें, लाइव डेटाबेस से कंप्लीशन के साथ SQL चलाएँ, और पंक्तियाँ एडिट करें जिन्हें आप एक ट्रांज़ैक्शन में सबमिट करते हैं।</p>
+                    <a class="more" href="/hi/databases">DB डेक</a>
+                </div>
+                <div class="card" id="migrations">
+                    <h3>EF Core माइग्रेशन जो चलते हैं</h3>
+                    <p>माइग्रेशन विंडो हर कॉन्टेक्स्ट के माइग्रेशन की सूची देती है और बताती है कि डेटाबेस में वे हैं या नहीं: जोड़ें, हटाएँ, अपडेट करें, स्क्रिप्ट बनाएँ और बंडल करें। <code>dotnet&nbsp;ef</code> चलने से पहले यह ढूँढ लेती है कि उसे क्या रोकेगा (टूल का न होना या दूसरा वर्ज़न, Design पैकेज, पीछे छूटा प्रोवाइडर) और सुधार पेश करती है। हर एक्शन आपके चुने एनवायरनमेंट में चलता है, Staging या Production भी, और Compose रन या AppHost के दौरान यह उस डेटाबेस पर काम करती है जिसे वह रन इस्तेमाल करता है।</p>
+                </div>
+                <div class="card">
+                    <h3>आपके कोड से एंडपॉइंट</h3>
+                    <p>Minimal API, कंट्रोलर, Razor Pages, और Blazor, SignalR और gRPC रूट बिना बिल्ड के कोड से पढ़े जाते हैं, हर एक अपने आइकन से चलते ऐप को भेजा जा सकता है। ऐप का OpenAPI दस्तावेज़ अनुरोधों में बदल जाता है, और हर रिस्पॉन्स उसके सामने जाँचा जाता है।</p>
+                </div>
+                <div class="card">
+                    <h3>लॉग, ट्रेस और सेटिंग्स</h3>
+                    <p>लॉग और ट्रेस इकट्ठा करें चालू करें और प्रोजेक्ट का रन अपने OpenTelemetry लॉग और ट्रेस अपने कंसोल के बगल में दिखाता है। <code>appsettings.json</code> और यूज़र सीक्रेट्स आपके कोड द्वारा पढ़ी जाने वाली की पूरी करते हैं, और रुकी हुई EF Core क्वेरी डीबगर में अपना SQL दिखाती है।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="services">
+        <div class="wrap">
+            <p class="kicker">कंटेनर और Aspire</p>
+            <h2>Docker Compose और Aspire सर्विस डीबग करें</h2>
+            <p class="intro">Passenger कई सर्विस से बने ऐप को एक की तरह चलाता है। सॉल्यूशन खुलते ही आपकी Compose फ़ाइलें, Dockerfile और Aspire AppHost रन कॉन्फ़िगरेशन बन जाते हैं, और उनकी हर .NET सर्विस, जहाँ भी चले, Passenger के डीबगर, Hot Reload और प्रोफ़ाइलर के तहत चलती है।</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>हर सर्विस डीबगर के तहत</h3>
+                    <p>डीबग हर .NET सर्विस को उसकी शुरुआत पर रोकता है, उसके कंटेनर के अंदर अटैच करता है और फिर उसे आगे बढ़ने देता है, ताकि <code>Main</code> में लगा ब्रेकपॉइंट भी रुके। हर सर्विस को एक डीबग टैब मिलता है जिसमें उसका लॉग कंसोल की तरह होता है, और Hot Reload सब तक पहुँचता है। कोड बदलने पर इमेज दोबारा बनाने की ज़रूरत नहीं, और पुनः चलाएँ सिर्फ़ उन्हीं सर्विस को दोबारा शुरू करता है जिनका बिल्ड बदला।</p>
+                    <h3>Aspire का IDE</h3>
+                    <p>AppHost चलाएँ या डीबग करें और Aspire, Passenger से हर प्रोजेक्ट शुरू करने को कहता है। Aspire विंडो उसके रिसोर्स, उनके कंसोल, लॉग और ट्रेस दिखाती है, हर एक के मेट्रिक्स का चार्ट बनाती है और AppHost को ग्राफ़ के रूप में दिखाती है, और उसकी कोड मदद हर कनेक्शन स्ट्रिंग को AppHost के सामने जाँचती है।</p>
+                    <a class="more" href="/hi/containers">कंटेनर और Aspire विस्तार से</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-light.webp" width="2400" height="1500">
+                        <img src="/images/aspire-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger में डीबग किया गया एक Aspire AppHost: API सर्विस ब्रेकपॉइंट पर रुकी हुई और उसकी वैल्यू पंक्तियों के बाद, हर सर्विस का एक डीबग टैब, और Aspire विंडो जो दोनों चलती सर्विस को API के विवरण के साथ दिखा रही है">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>एक बार में एक सर्विस</h3>
+                    <p>किसी सर्विस की पंक्ति से, या Compose फ़ाइल में उसके बगल के रन आइकन से: उसे उसके कंटेनर में डीबग करें, उससे अटैच करें, दोबारा शुरू करें या प्रोफ़ाइल करें, जबकि बाकी चलती रहें।</p>
+                </div>
+                <div class="card">
+                    <h3>कंटेनर विंडो</h3>
+                    <p>Compose प्रोजेक्ट और उनकी सर्विस, कंटेनर, इमेज, वॉल्यूम और नेटवर्क: लॉग, आँकड़े, फ़ाइलें, विवरण और एक शेल।</p>
+                </div>
+                <div class="card">
+                    <h3>Compose फ़ाइलें, समझी हुई</h3>
+                    <p>हर <code>${VAR}</code> जैसी बनती है वैसी दिखती है, नाम पूरे, बदले और जाँचे जाते हैं, और जो कनेक्शन स्ट्रिंग किसी सर्विस को कभी मिलती ही नहीं, उसकी चेतावनी सुधार के साथ दी जाती है।</p>
+                </div>
+                <div class="card">
+                    <h3>इमेज प्रकाशित और जाँची हुई</h3>
+                    <p>पब्लिश SDK की कंटेनर इमेज को कई टैग और प्लेटफ़ॉर्म के साथ आपकी रजिस्ट्री तक भेजता है। इमेज की ज्ञात कमज़ोरियाँ आपके अपने Docker Scout के ज़रिए, आपके कहने पर दिखती हैं।</p>
+                </div>
+                <div class="card">
+                    <h3>आपका इंजन, जैसा है वैसा</h3>
+                    <p>Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman या रिमोट इंजन, आपके अपने <code>docker</code> कमांड के ज़रिए।</p>
+                </div>
+                <div class="card">
+                    <h3>पीछे कुछ नहीं छूटता</h3>
+                    <p>रोकना, फ़ोल्डर बंद करना या क्रैश, रन ने जो कुछ शुरू किया वह सब हटा देते हैं। आपके अपने कंटेनर बिना पूछे कभी नहीं छुए जाते।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="godot">
+        <div class="wrap">
+            <p class="kicker">गेम</p>
+            <h2>Godot 4 गेम, C# और GDScript में</h2>
+            <p class="intro">Passenger आपके C# को आपके सीन के सामने जाँचता है, GDScript और शेडर को वैसे पढ़ता है जैसे Godot पढ़ता है, और चलते गेम को डीबग, प्रोफ़ाइल और Hot Reload करता है, Godot एडिटर के साथ या उसके स्क्रिप्ट एडिटर के रूप में। <a href="/hi/godot">Godot विस्तार से</a>।</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>ऐसा C# जो अपने सीन जानता है</h3>
+                    <p>नोड पाथ, <code>res://</code> पाथ, एक्सपोर्ट, सिग्नल और इनपुट एक्शन पूरे होते हैं और उन सीन के सामने जाँचे जाते हैं जो स्क्रिप्ट चलाते हैं।</p>
+                </div>
+                <div class="card">
+                    <h3>दोनों भाषाएँ, एक डीबगर</h3>
+                    <p>C# या GDScript में ब्रेकपॉइंट गेम को रोकता है, और सेव की गई स्क्रिप्ट उसमें दोबारा लोड होती है।</p>
+                </div>
+                <div class="card">
+                    <h3>चलता गेम, बारीकी से ट्यून</h3>
+                    <p>उसके नोड और वैल्यू लाइव विज़ुअल ट्री में, खेलते समय बदले गए और सीन में रखे गए।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tour">
+        <div class="wrap">
+            <p class="kicker">बाकी सब</p>
+            <h2>एक पूरे .NET IDE में जो कुछ और होता है</h2>
+            <p class="intro">Passenger विंडो से डीबगर तक .NET है, उन लाइब्रेरी पर बना जिनकी C# IDE को ज़रूरत होती है: Roslyn, MSBuild, ICorDebug, EventPipe, VSTest और Microsoft.Testing.Platform।</p>
+
+            <div class="switch">
+                <p><strong>Visual Studio से आ रहे हैं?</strong> Visual Studio की कुंजियाँ डिफ़ॉल्ट हैं, कॉर्ड समेत। VS Code, IntelliJ IDEA या Emacs से आ रहे हैं, तो पहली बार शुरू करते समय या सेटिंग्स में उनकी कुंजियाँ चुनें; Vim से, <a href="#vim">Vim मोड</a> चालू करें। Rider से आ रहे हैं, तो हर कीमैप वही है जिसे Rider उसी नाम से देता है, ताकि उसके एक्शन वहीं हों जहाँ आपके हाथ उम्मीद करते हैं।</p>
+                <p><strong>Mac पर पूरा .NET IDE।</strong> Visual Studio for Mac अगस्त 2024 में बंद हो गया। Passenger Apple Silicon और Intel Mac पर नेटिव रूप से चलता है, और उसका डीबगर बिना किसी सेटअप के अटैच होता है।</p>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>एडिटर और C#</h3>
+                    <p>एक अपरिवर्तनीय rope पर बना अपना टेक्स्ट कंट्रोल: कई कर्सर, फ़ोल्डिंग, सॉफ़्ट रैप, लाइव, पोस्टफ़िक्स और सराउंड टेम्पलेट, इनले हिंट, और अपनी विंडो में स्प्लिट और टैब। हर की-प्रेस की कीमत उतनी है जितना उसने बदला, फ़ाइल के साइज़ जितनी नहीं।</p>
+                    <p>C# Roslyn से आता है: डायग्नोस्टिक्स, कंप्लीशन, सिग्नेचर हेल्प, क्विक फ़िक्स और सिग्नेचर बदलें, इंटरफ़ेस एक्सट्रैक्ट करें, ले जाएँ और सुरक्षित रूप से हटाएँ जैसी रीफ़ैक्टरिंग, डिक्लेरेशन, इम्प्लीमेंटेशन और बेस सिंबल पर जाना, उपयोग ढूँढें, हायरार्की और डीकंपाइल किए गए लाइब्रेरी सोर्स। समस्याएँ पूरे सॉल्यूशन की समस्याएँ बिना बिल्ड के दिखाती है, और Razor और Blazor फ़ाइलों को C# और HTML दोनों की मदद एक साथ मिलती है। स्ट्रिंग के अंदर regex, JSON या SQL अपनी भाषा के रंग में दिखता है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/editor-light.webp" width="2400" height="1500">
+                        <img src="/images/editor-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger का C# एडिटर: डॉट के बाद खुला कंप्लीशन, इनले हिंट, और बिना कमिट की गई पंक्तियों की चेंज बार">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip" id="git">
+                <div class="text">
+                    <h3>Git</h3>
+                    <p>कमिट विंडो अपने बदलावों के साथ, जहाँ किसी फ़ाइल के डिफ़ में बदलावों पर टिक करने से सिर्फ़ वही कमिट होते हैं, ब्रांच ग्राफ़ और ब्रांच के साथ लॉग, बदले शब्द चिह्नित करते साथ-साथ डिफ़, ब्लेम, गटर में चेंज बार जो बदलाव वापस लेती हैं, किसी फ़ाइल, फ़ोल्डर या चयन का इतिहास, स्टैश, पुश, पुल और फ़ेच, स्टेटस बार में खींचने और भेजने वाले कमिट के साथ, थ्री-वे मर्ज में सुलझाए गए कॉन्फ़्लिक्ट, और SSH, GPG या X.509 से साइन किए गए कमिट। इंटरैक्टिव रीबेस चलने से पहले वह हिस्ट्री दिखाता है जो वह बनाएगा, और वर्कट्री, टैग, रिमोट और सबमॉड्यूल सबकी अपनी जगह है, एक कमिट विंडो में कई रिपॉज़िटरी।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/git-light.webp" width="2400" height="1500">
+                        <img src="/images/git-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Git विंडो का लॉग उसके ब्रांच ग्राफ़ और एक कमिट के विवरण के साथ, कमिट विंडो के बदलावों के बगल में">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>कुछ भी ढूँढें</h3>
+                    <p>हर जगह खोजें, फ़ाइल पर जाएँ, सिंबल पर जाएँ और एक्शन ढूँढें। पूरे सॉल्यूशन, किसी प्रोजेक्ट, फ़ोल्डर या स्कोप में फ़ाइलों में ढूँढें और बदलें, फ़ाइल मास्क और पूर्वावलोकन के साथ। अपनी अलग विंडो में उपयोग ढूँढें, हाल ही की फ़ाइलें और हाल ही के स्थान, बुकमार्क और फ़ाइल संरचना।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/find-in-files-light.webp" width="2400" height="1500">
+                        <img src="/images/find-in-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt=".NET सॉल्यूशन में फ़ाइलों में ढूँढें: हर मिलान अपनी फ़ाइल और पंक्ति के साथ, चुना हुआ नीचे पूर्वावलोकन में">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>उपयोग दिखाएँ</h3>
+                    <p>कर्सर वाले सिंबल का हर उपयोग कोड के ऊपर एक पॉपअप में, पहले उसी फ़ाइल वाले, हर एक अपनी पंक्ति के साथ, XAML में C# मेंबर के उपयोग भी। वहाँ जाने के लिए एक चुनें, या सबको ढूँढें विंडो में रखें। मॉडिफ़ायर के साथ क्लिक, या अलग माउस बटन, आपकी बाँधी हुई कोई भी एक्शन चलाता है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/usages-light.webp" width="2400" height="1500">
+                        <img src="/images/usages-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="C# प्रॉपर्टी के लिए उपयोग दिखाएँ: सॉल्यूशन में हर वह जगह जो उसे इस्तेमाल करती है, कर्सर पर पॉपअप में, हर एक अपनी फ़ाइल और पंक्ति के साथ">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>प्रोजेक्ट फ़ाइलें</h3>
+                    <p><code>.csproj</code>, <code>.props</code> या <code>.targets</code> में: एलिमेंट, प्रॉपर्टी, आइटम और उनकी वैल्यू का कंप्लीशन, और आपके फ़ीड से पैकेज ID और वर्ज़न का भी, सेंट्रल पैकेज मैनेजमेंट में वर्ज़न <code>Directory.Packages.props</code> में जाता है। प्रॉपर्टी पर होवर करने से उसकी इवैल्युएट की गई वैल्यू और वह कहाँ सेट हुई, दिखता है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/project-files-light.webp" width="2400" height="1500">
+                        <img src="/images/project-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="कोड मदद वाली MSBuild प्रोजेक्ट फ़ाइल: एक प्रॉपर्टी की इवैल्युएट की गई वैल्यू और वह कहाँ सेट होती है">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>वेब भाषाएँ</h3>
+                    <p>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile और YAML, Node.js या Bun पर चलने वाले उनके लैंग्वेज सर्वर के ज़रिए: कंप्लीशन, जाँच, नेविगेशन और फ़ॉर्मेटिंग, TypeScript प्रोजेक्ट के अपने वर्ज़न पर और JSON उसके स्कीमा के सामने। प्रोजेक्ट का अपना ESLint, Oxlint और Biome टाइप करते समय अपनी समस्याएँ सुधारों के साथ दिखाते हैं, उसका Prettier, Oxfmt या Biome कोड फिर से फ़ॉर्मेट करें पर और सेव करते समय फ़ॉर्मेट करता है, और class एट्रिब्यूट पेज की हर स्टाइलशीट से पूरा होता है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/web-light.webp" width="2400" height="1500">
+                        <img src="/images/web-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="अपने लैंग्वेज सर्वर से कंप्लीशन वाली एक TypeScript फ़ाइल">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>आपका पेज, लिखते-लिखते</h3>
+                    <p>HTML फ़ाइल आपके सिस्टम के अपने वेब व्यू में अपने मार्कअप के बगल में पूर्वावलोकन होती है, हर एडिट के साथ चलती है और टाइप करते समय आपकी जगह बनाए रखती है। Markdown और SVG फ़ाइलें भी उसी तरह अपने टेक्स्ट के बगल में पूर्वावलोकन होती हैं, SVG उन तस्वीरों के साथ जिनका वह नाम लेता है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/html-preview-light.webp" width="2400" height="1500">
+                        <img src="/images/html-preview-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger में एक HTML फ़ाइल और बगल में उसका लाइव पूर्वावलोकन: स्टाइल किया हुआ लैंडिंग पेज उसके मार्कअप के बगल में">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>रिसोर्स और अनुवाद</h3>
+                    <p><code>.resx</code> अपनी की, वैल्यू और टिप्पणियों की तालिका के रूप में खुलती है, हर सेल वहीं एडिट हो सकता है, और XLIFF फ़ाइल अपनी इकाइयों के सोर्स, टार्गेट और स्थिति के रूप में। लोकलाइज़र की की आपके C# में पूरी होती हैं, और जिस की का किसी भाषा में अनुवाद नहीं है, उसकी चेतावनी वहाँ दी जाती है जहाँ कोड उसे पढ़ता है, उसका सुधार अनुवाद माँगता है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/resx-light.webp" width="2400" height="1500">
+                        <img src="/images/resx-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger में किसी ऐप की .resx स्ट्रिंग, की, वैल्यू और टिप्पणियों की तालिका के रूप में">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card" id="understanding">
+                    <h3>कोड, समझा हुआ</h3>
+                    <p>हर टाइप और मेंबर के ऊपर साइनपोस्ट उसके उपयोग, इम्प्लीमेंटेशन और लेखक गिनते हैं, डिपेंडेंसी मैप दिखाता है कि आपके प्रोजेक्ट एक-दूसरे पर कैसे निर्भर हैं, टाइप करते समय लेयर नियमों की जाँच के साथ, कोड क्लोन ढूँढें बताता है कि सॉल्यूशन क्या दोहराता है, कोड मेट्रिक्स उसे मापता है, और कंपाइल किया गया कोड और सिंटैक्स ट्री विंडो दिखाती हैं कि कंपाइलर उससे क्या बनाता है।</p>
+                </div>
+                <div class="card" id="vim">
+                    <h3>Vim मोड</h3>
+                    <p>सेटिंग्स में चालू, लाइव, हर एडिटर में: नॉर्मल, इंसर्ट, रिप्लेस और विज़ुअल मोड (कैरेक्टर, पंक्ति या ब्लॉक के हिसाब से), काउंट, मोशन, मार्क और खोज, टेक्स्ट ऑब्जेक्ट के साथ ऑपरेटर <code>d c y &lt; &gt; = gq gu gU g~</code>, क्लिपबोर्ड को <code>+</code> और <code>*</code> की तरह रखने वाले रजिस्टर, <code>.</code>, मैक्रो, और <code>:s</code> और <code>:g</code> से <code>:normal</code> तक ex कमांड। <code>=</code> कोड को वैसे ही सजाता है जैसे कोड फिर से फ़ॉर्मेट करें, <code>:action</code> IDE की कोई भी एक्शन चलाता है, और सेटिंग्स के बगल में रखी <code>vimrc</code> आपकी मैपिंग और लीडर संभालती है। कंप्लीशन, रीफ़ैक्टरिंग और कई कर्सर काम करते रहते हैं, और जो Ctrl कुंजी Vim और आपका कीमैप दोनों चाहते हैं, वह उसी को जाती है जिसे आप चुनें।</p>
+                </div>
+                <div class="card">
+                    <h3>बिल्ड, रन और पब्लिश</h3>
+                    <p>MSBuild जैसे इवैल्युएट करता है वैसा सॉल्यूशन व्यू, शेयर किए गए प्रोजेक्ट और सोर्स जनरेटर की फ़ाइलें समेत, आपके चुने कॉन्फ़िगरेशन और प्लेटफ़ॉर्म में बिल्ड जिनकी त्रुटियाँ समस्याएँ में आती हैं, आपके लॉन्च प्रोफ़ाइल और Node पैकेज की स्क्रिप्ट से रन कॉन्फ़िगरेशन, क्रम से शुरू होने वाले कई हिस्सों वाले रन, दो बार Ctrl दबाने पर कुछ भी चलाएँ, ऐसे कंसोल जिनके स्टैक फ़्रेम अपनी पंक्तियों से जुड़े होते हैं, और फ़ोल्डर, कंटेनर इमेज या AppHost के अपने डिप्लॉय चरणों पर पब्लिश।</p>
+                </div>
+                <div class="card" id="tests">
+                    <h3>यूनिट टेस्ट</h3>
+                    <p>xUnit, NUnit, MSTest और TUnit, VSTest या Microsoft.Testing.Platform के ज़रिए: किसी भी बिल्ड से पहले कोड से ढूँढे गए, गटर में रन मार्क, कोई भी टेस्ट डीबग किया जा सकता है, और नतीजे रीस्टार्ट के बाद भी बने रहते हैं। कवरेज उन पंक्तियों और ब्रांच को चिह्नित करता है जहाँ तक कोई रन पहुँचा, कंटीन्यूअस टेस्टिंग सेव करते समय वह दोबारा चलाती है जहाँ तक आपका एडिट पहुँचता है, सेशन टेस्ट के सेट रखते हैं, और फ़ेक बनाएँ एक टेस्ट डबल लिखता है। फ़ेल हुआ Avalonia headless टेस्ट (xUnit v3) हर विंडो की उस समय की तस्वीर साथ लाता है।</p>
+                </div>
+                <div class="card" id="bdd">
+                    <h3>Reqnroll और SpecFlow</h3>
+                    <p><code>.feature</code> फ़ाइल टाइप करते समय जाँची जाती है, हर स्टेप बिना बिल्ड के अपनी डेफ़िनिशन से मिलाया जाता है, पूरा किया, नाम बदला और हर जगह ढूँढा जाता है, और अपरिभाषित स्टेप एक ही बार में परिभाषित होता है। किसी सिनेरियो को उसकी पंक्ति से चलाएँ या डीबग करें, और हर स्टेप बताता है कि वह कैसा गया; स्टेप लाइब्रेरी हर डेफ़िनिशन दिखाती है।</p>
+                </div>
+                <div class="card" id="history">
+                    <h3>स्थानीय इतिहास</h3>
+                    <p>Passenger ने आपकी फ़ाइलों का जो भी वर्ज़न देखा, पाँच दिन के काम तक, Git चाहे कुछ भी जानता हो: तुलना करें, लेबल दें और वापस लाएँ।</p>
+                </div>
+                <div class="card" id="nuget">
+                    <h3>NuGet</h3>
+                    <p>आपकी <code>nuget.config</code> में बताए फ़ीड, हर प्रोजेक्ट में या सभी प्रोजेक्ट में एक साथ पैकेज इंस्टॉल, अपडेट और हटाना, ऐसे अपडेट जो हर रेफ़रेंस की वर्ज़न रेंज में रहते हैं, सेंट्रल पैकेज मैनेजमेंट, हर पैकेज क्या-क्या साथ लाता है, और पुराने हो चुके या कमज़ोर वर्ज़न अंदर आने से पहले चिह्नित, बदले में इस्तेमाल करने वाले वर्ज़न के साथ।</p>
+                </div>
+                <div class="card">
+                    <h3>टर्मिनल</h3>
+                    <p>अपना टर्मिनल एमुलेटर, हर टैब में एक शेल, जहाँ vim, less और htop फ़ुल-स्क्रीन चलते हैं। कंसोल प्रोग्राम इसमें चल और डीबग हो सकता है, और Spectre.Console या Terminal.Gui से बना प्रोग्राम शुरू से इसी में चलता है।</p>
+                </div>
+                <div class="card">
+                    <h3>पूर्वावलोकन और तालिकाएँ</h3>
+                    <p>तस्वीरें ज़ूम होती हैं, SVG और HTML फ़ाइलें पूर्वावलोकन होती हैं, फ़ॉन्ट पूर्वावलोकन के रूप में खुलते हैं, और CSV, TSV और Excel वर्कबुक ऐसी तालिकाओं के रूप में खुलती हैं जिन्हें सॉर्ट किया जा सके और जिनमें ढूँढा जा सके।</p>
+                </div>
+                <div class="card">
+                    <h3>विंडो और लेआउट</h3>
+                    <p>टूल विंडो डॉक की हुई, तैरती हुई या आपकी फ़ाइलों के बीच टैब के रूप में, शीर्षक वाले टैब, बँटे हुए एडिटर टैब, एक तरफ़ या अपनी विंडो में, आपकी फ़ाइलों के बगल में डिफ़, अल्ट्रावाइड स्क्रीन के लिए लेआउट, और पूरा इंटरफ़ेस बड़ा किया हुआ।</p>
+                </div>
+                <div class="card">
+                    <h3>नए प्रोजेक्ट</h3>
+                    <p>नया सॉल्यूशन और नया प्रोजेक्ट <code>dotnet&nbsp;new</code> का हर टेम्पलेट उसके विकल्पों के साथ देते हैं, मोबाइल वाले उनके ज़रूरी वर्कलोड के साथ, और Passenger का अपना Godot 4 गेम भी।</p>
+                </div>
+                <div class="card">
+                    <h3>अपडेट</h3>
+                    <p>हर नया रिलीज़ बैकग्राउंड में डाउनलोड होता है और Passenger बंद होने पर इंस्टॉल होता है, फिर दिखाता है कि नया क्या है, Windows, macOS और Linux पर।</p>
+                </div>
+                <div class="card">
+                    <h3>सुलभता</h3>
+                    <p>VoiceOver, नैरेटर, NVDA और JAWS कोड एडिटर और टर्मिनल पढ़ते हैं, टेक्स्ट के रूप में पढ़ें बाकी चीज़ों को सादे टेक्स्ट में खोलता है, साउंड क्यू त्रुटियाँ और ब्रेकपॉइंट बताते हैं, और जब सिस्टम माँगे तो हाई कंट्रास्ट थीम चालू हो जाती है।</p>
+                    <a class="more" href="/hi/accessibility">हर सिस्टम को क्या मिलता है</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="looks" class="looks">
+        <div class="wrap">
+            <p class="kicker">इसे अपना बनाइए</p>
+            <h2>किरदार वाली थीम</h2>
+            <p class="intro">थीम सिर्फ़ रंग तय नहीं करती: लेआउट, कोड और विंडो के फ़ॉन्ट, आकार, हर भाषा के रंग और आपके कोड के पीछे एक हल्की तस्वीर भी। Passenger अपनी थीम और Cubicle साथ लाता है, जो लंबे दिनों के लिए शांत और सघन है, और सेटिंग्स Passenger के थीम रिपॉज़िटरी से ग्यारह और देती हैं, हर एक का अपना किरदार।</p>
+            <figure class="shot cycle">
+                <picture>
+                    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="/images/themes-still-light.webp" width="1864" height="1060">
+                    <source media="(prefers-reduced-motion: reduce)" srcset="/images/themes-still-dark.webp" width="1864" height="1060">
+                    <source media="(prefers-color-scheme: light)" srcset="/images/themes-light.webp" width="1864" height="1060">
+                    <img src="/images/themes-dark.webp" width="1864" height="1060" loading="lazy" decoding="async"
+                         alt="Passenger की विंडो हर दो सेकंड में थीम बदलती हुई, हर थीम का नाम उसके टाइटल बार और सॉल्यूशन व्यू में: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss और Phosphor, लाइट पेज Nocturne, Slate और Nightjar को छोड़ देता है, जो सिर्फ़ डार्क हैं">
+                </picture>
+            </figure>
+            <div class="grid">
+                <div class="card">
+                    <h3>तस्वीरें, फ़ॉन्ट और लेआउट</h3>
+                    <p>Harbour की ज्वार की रेखाएँ, Nocturne का अर्धचंद्र, Ledger का ग्राफ़ पेपर, Moss के फ़र्न और Phosphor की स्कैनलाइन, हर थीम अपने से मेल खाते ओपन फ़ॉन्ट और उस लेआउट के साथ जिस पर वह खुलती है, उसके रंग कंट्रास्ट के लिए जाँचे गए।</p>
+                </div>
+                <div class="card">
+                    <h3>VS Code थीम, Open VSX से</h3>
+                    <p>VS Code थीम ब्राउज़ करें Open VSX में खोजता है और आपकी चुनी थीम तुरंत दिखाता है, और Passenger थीम अपने आकार, फ़ॉन्ट और तस्वीरें किसी VS Code थीम के रंगों पर रख सकती है। थीम को डेटा की तरह पढ़ा जाता है, उसके एक्सटेंशन का कुछ भी नहीं चलता।</p>
+                </div>
+                <div class="card">
+                    <h3>आप भी जोड़ें</h3>
+                    <p>थीम किसी फ़ोल्डर, GitHub रिपॉज़िटरी या सेटिंग्स में जोड़े गए पते से आती हैं, चुने जाने के बाद रखी जाती हैं, ताकि ऑफ़लाइन भी दिखें। हर फ़ाइल का हर थीम के रंगों में अपना आइकन है, थीम उन्हें Catppuccin जैसी किसी VS Code आइकन थीम से ले सकती है, और एडिटर और टर्मिनल के फ़ॉन्ट आपकी पसंद के हैं।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="teams">
+        <div class="wrap">
+            <p class="kicker">टीमों के लिए</p>
+            <h2>आपकी कंपनी के कोड के लिए तैयार</h2>
+            <p class="intro">Passenger उसी के साथ काम करता है जो आपकी टीम के पास रिपॉज़िटरी में पहले से है, और आपकी कंपनी से कुछ नहीं माँगता।</p>
+            <dl class="facts">
+                <div>
+                    <dt>निजी फ़ीड</dt>
+                    <dd>आपकी <code>nuget.config</code> में बताए फ़ीड, उनके क्रेडेंशियल या Azure Artifacts जैसे क्रेडेंशियल प्रोवाइडर के साथ, और पैकेज सोर्स मैपिंग, जैसे रीस्टोर उन्हें पढ़ता है।</dd>
+                </div>
+                <div>
+                    <dt>कमज़ोर और पुराने हो चुके पैकेज</dt>
+                    <dd>जिन वर्ज़न पर कोई ज्ञात सुरक्षा सलाह है, या जिन्हें उनके मालिक ने पुराना घोषित किया है, वे आपके फ़ीड के डेटा से अंदर आने से पहले चिह्नित होते हैं, बदले में इस्तेमाल करने वाले वर्ज़न के साथ।</dd>
+                </div>
+                <div>
+                    <dt>साझा रन कॉन्फ़िगरेशन</dt>
+                    <dd>रन कॉन्फ़िगरेशन रिपॉज़िटरी के लॉन्च प्रोफ़ाइल, Compose फ़ाइलों और AppHost से आते हैं, और लॉन्च प्रोफ़ाइल में लिखें किसी बदलाव को सबके लिए वहीं वापस रख देता है।</dd>
+                </div>
+                <div>
+                    <dt>आपकी <code>.editorconfig</code></dt>
+                    <dd>इंडेंटेशन, लाइन एंडिंग, कैरेक्टर सेट और कोड फिर से फ़ॉर्मेट करें फ़ाइल-दर-फ़ाइल इसका पालन करते हैं, स्टेटस बार बताता है कि किसी फ़ाइल का इंडेंट कहाँ से आया, और सेटिंग्स दिखाती हैं कि यह हर विकल्प पर क्या तय करती है।</dd>
+                </div>
+                <div>
+                    <dt>साइन किए गए कमिट</dt>
+                    <dd>आपके Git कॉन्फ़िगरेशन के मुताबिक SSH, GPG या X.509 से साइन किए गए कमिट, पासफ़्रेज़ Passenger में पूछा जाता है, और हर कमिट का सिग्नेचर लॉग में दिखता है।</dd>
+                </div>
+                <div>
+                    <dt>डेटाबेस क्रेडेंशियल सुरक्षित</dt>
+                    <dd>DB डेक पासवर्ड आपके सिस्टम के क्रेडेंशियल स्टोर में रखता है, कभी किसी फ़ाइल में नहीं, और प्रोडक्शन कनेक्शन डेटा बदलने वाले किसी भी स्टेटमेंट से पहले पूछता है।</dd>
+                </div>
+                <div>
+                    <dt>पूरी टीम के लिए एजेंट</dt>
+                    <dd>रिपॉज़िटरी में कमिट की गई <code>.mcp.json</code> वहाँ हर Claude Code यूज़र को Passenger के टूल देती है।</dd>
+                </div>
+                <div>
+                    <dt>ऐसा कोड जो आपके भरोसे का इंतज़ार करता है</dt>
+                    <dd>पहली बार खोला गया फ़ोल्डर पूछता है कि क्या आप उस पर भरोसा करते हैं; जब तक आप भरोसा नहीं करते, उसका कोई कोड नहीं चलता, उसके बिल्ड और Git हुक भी नहीं।</dd>
+                </div>
+                <div>
+                    <dt>कोई साइन-अप नहीं</dt>
+                    <dd>न अकाउंट, न लाइसेंस सर्वर, न टेलीमेट्री: नोटिस में दिए लाइसेंस के अलावा मंज़ूर करने को कुछ नहीं, और आपके कोड के बारे में कुछ भी नहीं भेजा जाता।</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <section id="faq">
+        <div class="wrap">
+            <h2>सवाल</h2>
+            <div class="faq">
+                <details>
+                    <summary>क्या यह सच में मुफ़्त है? पेच क्या है?</summary>
+                    <p>यह MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है, काम और निजी दोनों प्रोजेक्ट के लिए, न कोई पेड एडिशन, न ट्रायल, न अकाउंट। कोड में कोई पेच नहीं ढूँढना पड़ेगा: सब कुछ <a href="https://github.com/Zaneris/passenger">GitHub पर</a> है, और नोटिस साथ आने वाले हर पैकेज और एसेट को उसके लाइसेंस के साथ बताते हैं: Roslyn के सर्वर के अंदर Microsoft की दो असेंबली ओपन सोर्स नहीं हैं।</p>
+                </details>
+                <details>
+                    <summary>क्या यह रोज़ के काम के लिए तैयार है?</summary>
+                    <p>Passenger अभी नया है (0.5.0), और उसका अपना विकास हर दिन उसी में होता है: उसका ज़्यादातर कोड लिखने वाले कोडिंग एजेंट उसके MCP सर्वर से काम करते हैं। उसके टेस्ट पूरे IDE को चलाते हैं, असली कुंजियों और क्लिक वाली विंडो के साथ, macOS, Windows और Linux पर, और कोई रिलीज़ तभी आता है जब उसके मुख्य टेस्ट तीनों पर पास हों। हर रिलीज़ के नोट्स बताते हैं कि वह क्या करता है और उसकी ज्ञात सीमाएँ क्या हैं, ताकि आप अपने प्रोजेक्ट के लिए ख़ुद फ़ैसला कर सकें।</p>
+                </details>
+                <details>
+                    <summary>यह किन सिस्टम और प्रोजेक्ट पर चलता है?</summary>
+                    <p>Windows (x64 और Arm64), macOS (Apple Silicon और Intel), और Linux (x64 और Arm64), आपके प्रोजेक्ट के लिए .NET SDK 8 या उसके बाद के साथ। यह मॉडर्न .NET (CoreCLR) के साथ काम करता है: कंसोल, ASP.NET Core, Blazor, Avalonia, WPF और .NET MAUI प्रोजेक्ट, Windows पर Windows Forms और WinUI ऐप्स, .NET 11 से Android और iOS ऐप्स, C# और GDScript में Godot 4 गेम, और Compose फ़ाइल या Aspire AppHost की सर्विस। .NET Framework और Mono, Passenger के दायरे में नहीं हैं।</p>
+                </details>
+                <details>
+                    <summary>क्या इसे अकाउंट चाहिए या यह डेटा भेजता है?</summary>
+                    <p>न अकाउंट, न साइन-इन, न टेलीमेट्री। Passenger नेटवर्क पर सिर्फ़ उसी के लिए जाता है जो आप इस्तेमाल करते हैं (आपके पैकेज फ़ीड, किसी JSON फ़ाइल का स्कीमा, किसी Dockerfile की बेस इमेज), और दिन में एक बार GitHub से यह पूछने के लिए कि क्या नया रिलीज़ आया है, अपने वर्ज़न के सिवा कुछ भेजे बिना, और इसे सेटिंग्स में बंद किया जा सकता है।</p>
+                </details>
+                <details>
+                    <summary>बग कैसे रिपोर्ट और ठीक होते हैं?</summary>
+                    <p><a href="https://github.com/Zaneris/passenger/issues">GitHub के इश्यू</a> में: बताएँ कि आपने क्या किया, क्या उम्मीद थी और क्या हुआ, लॉग के साथ (सहायता, लॉग दिखाएँ)। सुधार <code>main</code> में आते हैं और अगले रिलीज़ के नोट्स में शामिल होते हैं।</p>
+                </details>
+                <details>
+                    <summary>क्या यह मेरी भाषा में है?</summary>
+                    <p>Passenger अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, सरलीकृत चीनी, हिन्दी और पंजाबी बोलता है, और डिफ़ॉल्ट रूप से आपके सिस्टम की भाषा अपनाता है। <a href="/hi/languages">भाषाएँ</a>, और अनुवाद बेहतर बनाने में मदद कैसे करें।</p>
+                </details>
+                <details>
+                    <summary>क्या मैं इसे स्क्रीन रीडर के साथ इस्तेमाल कर सकता हूँ?</summary>
+                    <p>हाँ, Windows और macOS पर: नैरेटर, NVDA, JAWS और VoiceOver कोड एडिटर और टर्मिनल को अक्षर, शब्द और पंक्ति के हिसाब से पढ़ते हैं, और कंप्लीशन, स्टेटस मैसेज और ट्री सुनाते हैं। Linux पर Orca वह पंक्ति पढ़ता है जिस पर कर्सर है। <a href="/hi/accessibility">हर सिस्टम को क्या मिलता है</a>, और क्या अभी नहीं है।</p>
+                </details>
+                <details>
+                    <summary>क्या मेरा कोडिंग एजेंट इसे इस्तेमाल कर सकता है?</summary>
+                    <p>हाँ: Passenger, Claude Code, Codex, OpenCode और ऐसे किसी भी एजेंट के लिए MCP सर्वर है जो MCP सर्वर जोड़ सकता है। एक मिनट में <a href="/hi/agents">सेट करें</a>।</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section id="download">
+        <div class="wrap">
+            <h2>डाउनलोड</h2>
+            <p class="status" id="release-status"></p>
+            <div class="downloads">
+                <div class="platform" id="macos">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.dmg">Apple Silicon <span class="kind">.dmg</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.dmg">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">M चिप वाले Mac के लिए Apple Silicon, Intel प्रोसेसर वाले के लिए Intel (इस Mac के बारे में बताता है कि कौन-सा)। Passenger को ऐप्लिकेशन में खींचें, फिर टर्मिनल में उसका <code>passenger-ide</code> कमांड पाने के लिए टूल &rsaquo; passenger-ide कमांड जोड़ें&hellip; चुनें। या इसे Homebrew से इंस्टॉल करें, <code>brew install passenger-ide</code>, जो कमांड को आपके PATH में भी डाल देता है। हर नया रिलीज़ बैकग्राउंड में डाउनलोड होता है और Passenger बंद होने पर इंस्टॉल होता है।</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64.exe">x64 <span class="kind">इंस्टॉलर</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64.exe">Arm64 <span class="kind">इंस्टॉलर</span></a></li>
+                    </ul>
+                    <p class="note">Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64, Intel या AMD वाले के लिए x64 (सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा)। सिर्फ़ आपके लिए इंस्टॉल होता है, बिना एडमिनिस्ट्रेटर के, और <code>passenger-ide</code> कमांड को आपके Path में डाल देता है। हर नया रिलीज़ बैकग्राउंड में डाउनलोड होता है और Passenger बंद होने पर इंस्टॉल होता है।</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-x64.tar.gz">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-arm64.tar.gz">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">इसे अनपैक करें और इसकी <code>install.sh</code> चलाएँ, सिर्फ़ अपने लिए या सबके लिए, जो <code>passenger-ide</code> कमांड को लिंक करती है। इस तरह इंस्टॉल होने पर यह macOS और Windows की तरह ख़ुद अपडेट होता है।</p>
+                    <a class="more" href="/hi/linux">Linux पर कैसे इंस्टॉल करें</a>
+                </div>
+                <div class="platform portable" id="portable">
+                    <h3>पोर्टेबल</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64-portable.zip">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64-portable.zip">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.zip">macOS, Apple Silicon <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.zip">macOS, Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">इसे कहीं भी अनपैक करें, USB स्टिक पर भी, और मिलने वाले Passenger फ़ोल्डर में <code>data</code> नाम का फ़ोल्डर बनाएँ। वह कॉपी अपनी सेटिंग्स, लेआउट, भरोसेमंद फ़ोल्डर और इतिहास वहीं रखती है, आपके अपने फ़ोल्डर में कभी नहीं, और नया रिलीज़ आने पर बताती है, ख़ुद को बदले बिना। Linux का आर्काइव भी इसी तरह पोर्टेबल है।</p>
+                </div>
+            </div>
+            <div class="needs">
+                <p>Passenger को चाहिए:</p>
+                <ul>
+                    <li><strong>आपके खोले प्रोजेक्ट के लिए एक <a href="https://dotnet.microsoft.com/download">.NET SDK</a>, .NET 8 या उसके बाद का।</strong> यह उसी से उन्हें बिल्ड और रन करता है; अगर नहीं है, तो बताता है कि क्या कमी है और आपकी सहमति पर एक चरण में इंस्टॉल कर देता है। इसका अपना लैंग्वेज सर्वर, प्रोजेक्ट होस्ट और डीबगर इसके साथ आने वाले .NET पर चलते हैं, मशीन पर चाहे जो हो।</li>
+                    <li><strong><a href="https://git-scm.com/downloads">Git</a></strong>, वर्ज़न कंट्रोल के लिए।</li>
+                    <li><strong><a href="https://nodejs.org/">Node.js</a></strong>, या उसे इस्तेमाल करने वाले फ़ोल्डर के लिए <a href="https://bun.sh/">Bun</a>, JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile और YAML के लिए: TypeScript के लिए Node.js 22.22.2 या बाद का, YAML के लिए 22.15 या बाद का। C#, XAML, GDScript और शेडर इनके बिना चलते हैं।</li>
+                    <li><strong>Chrome, Edge या कोई और Chromium ब्राउज़र</strong>, Blazor के WebAssembly को डीबग करने के लिए।</li>
+                    <li><strong>मोबाइल ऐप्स के लिए</strong>, हर प्लेटफ़ॉर्म का .NET वर्कलोड, Android के लिए Android SDK और JDK के साथ, जिन्हें Passenger आपकी सहमति पर इंस्टॉल करता है, और iOS और Mac Catalyst के लिए Mac पर Xcode। Android ऐप्स Windows, macOS और x64 Linux पर बिल्ड होते हैं।</li>
+                    <li><strong>Linux कंटेनर चलाने वाला कंटेनर इंजन</strong> (Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman या रिमोट इंजन), सिर्फ़ Compose फ़ाइलों, Dockerfile और AppHost के कंटेनर के लिए।</li>
+                    <li><strong>Godot 4</strong>, Godot गेम के लिए (C# के लिए उसका .NET बिल्ड), <code>GODOT</code>, PATH या आपके ऐप्लिकेशन से ढूँढा गया, या सेटिंग्स में बताया गया।</li>
+                </ul>
+                <p>हर रिलीज़, उसके नोट्स और उसके <code>SHA256SUMS</code> के साथ, <a href="https://github.com/Zaneris/passenger/releases">GitHub</a> पर है।</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है। यह JetBrains, Microsoft या Godot Foundation से संबद्ध नहीं है।</p>
+        <p class="machine-made">इस पेज का अनुवाद मशीन से हुआ है। <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">इसे बेहतर बनाने में मदद करें</a>।</p>
+        <nav aria-label="और">
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/hi/debugging">डीबगिंग</a>
+            <a href="/hi/databases">DB डेक</a>
+            <a href="/hi/designers">डिज़ाइनर</a>
+            <a href="/hi/languages">भाषाएँ</a>
+            <a href="/hi/godot">Godot</a>
+            <a href="/hi/containers">कंटेनर और Aspire</a>
+            <a href="/hi/agents">एजेंट</a>
+            <a href="/hi/linux">Linux</a>
+            <a href="/hi/accessibility">सुलभता</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">लाइसेंस</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">थर्ड-पार्टी नोटिस</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

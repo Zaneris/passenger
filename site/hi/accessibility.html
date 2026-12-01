@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="hi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>स्क्रीन रीडर के साथ Passenger: एक मुफ़्त C# IDE में सुलभता</title>
+    <meta name="description" content="एक मुफ़्त C# और .NET IDE, Passenger, आपको VoiceOver, नैरेटर, NVDA, JAWS या Orca के साथ, कीबोर्ड से, और पढ़ने लायक कंट्रास्ट पर क्या देता है: सिस्टम-दर-सिस्टम।">
+    <link rel="canonical" href="https://passenger-ide.net/hi/accessibility">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/accessibility">
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/accessibility">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="hi_IN">
+    <meta property="og:url" content="https://passenger-ide.net/hi/accessibility">
+    <meta property="og:title" content="स्क्रीन रीडर के साथ Passenger: एक मुफ़्त C# IDE में सुलभता">
+    <meta property="og:description" content="एक मुफ़्त C# और .NET IDE, Passenger, आपको VoiceOver, नैरेटर, NVDA, JAWS या Orca के साथ, कीबोर्ड से, और पढ़ने लायक कंट्रास्ट पर क्या देता है: सिस्टम-दर-सिस्टम।">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="स्क्रीन रीडर के साथ Passenger: एक मुफ़्त C# IDE में सुलभता">
+    <meta name="twitter:description" content="एक मुफ़्त C# और .NET IDE, Passenger, आपको VoiceOver, नैरेटर, NVDA, JAWS या Orca के साथ, कीबोर्ड से, और पढ़ने लायक कंट्रास्ट पर क्या देता है: सिस्टम-दर-सिस्टम।">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।", "howToBuild": "इसे कैसे बिल्ड करें", "linuxNoRelease": "अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।", "notReleased": "अभी रिलीज़ नहीं हुआ", "primaryNoRelease": "अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।", "released": "Passenger {tag}, {date} को रिलीज़ हुआ।", "releaseNotes": "रिलीज़ नोट्स", "notIn": "{tag} में नहीं", "linuxNotIn": "{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।", "downloadFor": "डाउनलोड करें <small>{label} के लिए<\/small>", "linuxNext": "फिर देखें <a href=\"/hi/linux\">Linux पर कैसे इंस्टॉल करें<\/a>। <a href=\"#download\">दूसरे सिस्टम<\/a>।", "otherSystems": "<a href=\"#download\">दूसरे सिस्टम और आर्किटेक्चर<\/a>", "armOrX64": "Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href=\"#download\">दूसरे सिस्टम<\/a>", "copy": "कॉपी करें", "copied": "कॉपी हो गया", "selectAndCopy": "चुनें और कॉपी करें", "copyCommand": "कमांड कॉपी करें", "copyPath": "{label} पाथ कॉपी करें"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">कंटेंट पर जाएँ</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="पेज">
+            <a class="wide" href="/hi/">होम</a>
+            <a class="wide" href="#systems">स्क्रीन रीडर</a>
+            <a class="wide" href="#keyboard">कीबोर्ड</a>
+            <a class="wide" href="#seeing">देखना</a>
+            <a href="/hi/#download">डाउनलोड</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
+            <ul>
+                <li><a href="/accessibility" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/accessibility" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/accessibility" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/accessibility" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/accessibility" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/accessibility" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/accessibility" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/hi/accessibility" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>अभी अनुवाद नहीं हुआ</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">सुलभता</p>
+            <h1>ऐसा C# IDE जिसे आपका स्क्रीन रीडर पढ़ सके</h1>
+            <p class="lede">0.4.0 से स्क्रीन रीडर Passenger के कोड एडिटर और टर्मिनल को टेक्स्ट फ़ील्ड की तरह पढ़ता है, Passenger जो बताता है वह सुनाता है, और कीबोर्ड से विंडो में घूमता है। यह पेज बताता है कि आज हर सिस्टम को क्या मिलता है, और क्या अभी नहीं है।</p>
+            <div class="actions">
+                <a class="button primary" href="/hi/#download">Passenger डाउनलोड करें</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/issues">हमें बताएँ कि क्या रुकावट बनता है</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="systems">
+            <h2>आपका स्क्रीन रीडर, सिस्टम-दर-सिस्टम</h2>
+            <p class="intro">Passenger अपना एडिटर और टर्मिनल ख़ुद बनाता है, इसलिए वह उनका टेक्स्ट ख़ुद हर सिस्टम के स्क्रीन रीडर को देता है, सिस्टम के अपने सुलभता इंटरफ़ेस के ज़रिए।</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Windows: नैरेटर, NVDA और JAWS</h3>
+                    <p>कोड एडिटर और टर्मिनल UI Automation के टेक्स्ट पैटर्न से पढ़े जाते हैं, जैसे सिस्टम का टेक्स्ट फ़ील्ड: अक्षर, शब्द, पंक्ति और पूरे टेक्स्ट के हिसाब से, कर्सर और हर चयन के साथ, कर्सर से दूर की किसी भी पंक्ति की समीक्षा, और टेक्स्ट खोजना।</p>
+                    <p>Passenger जो बताता है, कोड के पॉपअप और हर ट्री भी सुनाई देते हैं।</p>
+                </div>
+                <div class="card">
+                    <h3>macOS: VoiceOver</h3>
+                    <p>कोड एडिटर और टर्मिनल सिस्टम के टेक्स्ट एरिया की तरह पढ़े जाते हैं: अक्षर, शब्द और पंक्ति के हिसाब से, चयन के साथ चलते और उसे सुनाते हुए, किसी भी पंक्ति की समीक्षा, और हर की ने क्या टाइप किया या मिटाया और कर्सर कहाँ गया, यह सुनना।</p>
+                    <p>Passenger जो बताता है, कोड के पॉपअप और हर ट्री भी सुनाई देते हैं।</p>
+                </div>
+                <div class="card">
+                    <h3>Linux: Orca, आंशिक रूप से</h3>
+                    <p>Orca कोड एडिटर और टर्मिनल में वह पंक्ति पढ़ता है जिस पर कर्सर है, कर्सर दूसरी पंक्ति पर जाने या पंक्ति बदलने पर दोबारा, और हर ट्री को हर पंक्ति के स्तर और स्थान के साथ।</p>
+                    <p>Linux पर अक्षर और शब्द के हिसाब से पढ़ना और चयन के साथ चलना अभी नहीं है, और Passenger जो बताता है वह Orca तक सिर्फ़ बदले हुए टेक्स्ट के रूप में पहुँचता है, जिसे वह शायद न पढ़े।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="heard">
+            <h2>काम करते-करते सुनाई देता है</h2>
+            <p class="intro">काम करते समय स्क्रीन पर जो बदलता है वह आपके स्क्रीन रीडर को बताया जाता है, जबकि कुंजियाँ वहीं रहती हैं जहाँ आप हैं।</p>
+            <dl class="facts">
+                <div>
+                    <dt>Passenger आपको क्या बताता है</dt>
+                    <dd>स्टेटस बार के मैसेज, इनकार या विफलता तुरंत, किसी लंबे काम का हर चरण और उसका नतीजा, और कोई सूचना या एजेंट का सवाल आते ही, हर एक एक बार सुनाया जाता है, आपकी कुंजियाँ वहीं रहती हैं जहाँ थीं।</dd>
+                </div>
+                <div>
+                    <dt>कंप्लीशन</dt>
+                    <dd>सूची खुलने, छँटने और खिसकने पर चुना गया आइटम (“कंप्लीशन, Equals, मेथड, 4 में से आइटम 1”), और यह कि वह बंद हो गई। सूची खुली होने पर त्वरित दस्तावेज़ीकरण चुने गए आइटम का दस्तावेज़ पढ़ता है।</dd>
+                </div>
+                <div>
+                    <dt>पैरामीटर जानकारी</dt>
+                    <dd>सिग्नेचर दिखते ही, फिर वह पैरामीटर जिस तक कर्सर पहुँचता है, जब आप कॉमा टाइप करते हैं या कॉल में आगे बढ़ते हैं।</dd>
+                </div>
+                <div>
+                    <dt>कार्ड और सुधार</dt>
+                    <dd>किसी की से खुलने वाला कार्ड, त्वरित दस्तावेज़ीकरण या एक्सप्रेशन का त्वरित मूल्यांकन, दिखते ही पढ़ा जाता है, और सुधारों और रीफ़ैक्टरिंग की सूची आपके आगे बढ़ने के साथ बोलती है।</dd>
+                </div>
+                <div>
+                    <dt>ट्री</dt>
+                    <dd>एक्सप्लोरर और सॉल्यूशन व्यू, यूनिट टेस्ट, समस्याएँ, Git की ब्रांच, डीबग के वेरिएबल और प्रोफ़ाइलर की कॉल, स्क्रीन रीडर के लिए ट्री हैं: हर पंक्ति का स्तर, अपने पास की पंक्तियों में उसका स्थान, और वह खुली है या नहीं।</dd>
+                </div>
+                <div>
+                    <dt>टेक्स्ट के रूप में पढ़ें</dt>
+                    <dd>Ctrl+Alt+R (Mac पर Ctrl+Cmd+R) उस हिस्से की बात, जिसके पास कुंजियाँ हैं, सादे टेक्स्ट में खोलता है ताकि पंक्ति-दर-पंक्ति पढ़ा जा सके: कर्सर वाली पंक्ति की समस्याएँ और उनका कार्ड, टर्मिनल का आख़िरी कमांड और उसका आउटपुट, किसी डिफ़ के बदलाव, किसी टेस्ट का नतीजा, समस्याएँ में चुनी गई समस्या या आख़िरी मैसेज। Escape कुंजियाँ वापस देता है।</dd>
+                </div>
+                <div>
+                    <dt>साउंड क्यू</dt>
+                    <dd>जब कर्सर किसी त्रुटि, चेतावनी, ब्रेकपॉइंट, फ़ोल्ड या बदलाव वाली पंक्ति पर पहुँचे, और जब कोई बिल्ड या टेस्ट रन पास या फ़ेल हो, डीबगर आपका प्रोग्राम रोके, टर्मिनल में कोई कमांड फ़ेल हो या सेव करने से इनकार हो, तो एक छोटी-सी ध्वनि। ये स्क्रीन रीडर चलते समय बजती हैं, या हमेशा, और सेटिंग्स &rsaquo; सुलभता हर एक को चालू या बंद करती है।</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="keyboard">
+            <h2>कीबोर्ड से पूरी विंडो में घूमें</h2>
+            <p class="intro">ऊपर बताया हर काम कीबोर्ड से हो सकता है, और विंडो का हर हिस्सा भी।</p>
+            <dl class="facts">
+                <div>
+                    <dt>क्षेत्र</dt>
+                    <dd>अगला क्षेत्र (Windows और Linux पर Ctrl+Alt+`, Mac पर Ctrl+Cmd+`) और पिछला क्षेत्र, वही Shift के साथ, टूलबार, टूल विंडो, एडिटर और स्टेटस बार में उसी क्रम में घूमते हैं जिसमें वे हैं, हर एक में जाते समय उसका नाम बताया जाता है: “एक्सप्लोरर, टूल विंडो”, “Notes.txt, एडिटर”।</dd>
+                </div>
+                <div>
+                    <dt>हर एक्शन नाम से</dt>
+                    <dd>एक्शन ढूँढें IDE की कोई भी एक्शन उसके नाम से चलाता है, और हर जगह खोजें, फ़ाइल पर जाएँ और सिंबल पर जाएँ बाकी सब ढूँढ लेते हैं।</dd>
+                </div>
+                <div>
+                    <dt>सूचियाँ</dt>
+                    <dd>हर सूची में Enter वही करता है जो डबल क्लिक करता है, और कमिट विंडो में Space एक पंक्ति पर टिक करता है।</dd>
+                </div>
+                <div>
+                    <dt>आपकी रफ़्तार से शॉर्टकट</dt>
+                    <dd>सेटिंग्स का शॉर्टकट की दूसरी कुंजी की प्रतीक्षा दो-कुंजी वाले शॉर्टकट की कुंजियों के बीच एक मिनट तक का समय देता है। कुंजियाँ Visual Studio, VS Code या IntelliJ IDEA के कीमैप के हिसाब से हैं, और Vim मोड बस एक सेटिंग दूर है।</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="seeing">
+            <h2>देखने में आसान</h2>
+            <p class="intro">कम दृष्टि के लिए, और थकी आँखों के लिए: कंट्रास्ट, आकार और मूवमेंट।</p>
+            <dl class="facts">
+                <div>
+                    <dt>पढ़ने लायक कंट्रास्ट</dt>
+                    <dd>Passenger की अपनी थीम, डार्क और लाइट, जहाँ भी कुछ बनाती है वहाँ WCAG 2.2 AA पूरा करती है: शब्दों के लिए 4.5:1, आइकन, कर्सर, फ़ोकस रिंग और फ़ील्ड के किनारों के लिए 3:1, एक टेस्ट से पक्का किया गया।</dd>
+                </div>
+                <div>
+                    <dt>हाई कंट्रास्ट</dt>
+                    <dd>हाई कंट्रास्ट थीम, डार्क और लाइट, हर शब्द को WCAG AAA के 7:1 पर और हर निशान और किनारे को 4.5:1 पर रखती है, और जब तक Windows की कंट्रास्ट थीम, macOS का कंट्रास्ट बढ़ाएँ या GNOME का हाई कंट्रास्ट चालू है, तब तक कमान संभालती है।</dd>
+                </div>
+                <div>
+                    <dt>सिर्फ़ रंग से नहीं</dt>
+                    <dd>त्रुटियों, चेतावनियों और सुझावों के नीचे अलग-अलग आकार की रेखाएँ, जोड़ी, बदली और कॉन्फ़्लिक्ट वाली पंक्तियाँ अलग-अलग आकारों से चिह्नित, डिफ़ अपनी पंक्तियों पर चिह्न लगाता है और बदली हुई फ़ाइल अपना अक्षर दिखाती है। सेटिंग्स &rsaquo; सुलभता &rsaquo; स्थितियों के रंग किसी भी थीम पर रंग-अंधता के लिए सुरक्षित पैलेट रखता है।</dd>
+                </div>
+                <div>
+                    <dt>आप कहाँ हैं</dt>
+                    <dd>चुनी हुई पंक्ति, खुला टैब और खुली टूल विंडो अपनी रंगी हुई पृष्ठभूमि के साथ 3:1 पर एक एक्सेंट निशान रखती हैं, सिर्फ़ रंगत कभी नहीं।</dd>
+                </div>
+                <div>
+                    <dt>बड़ा</dt>
+                    <dd>सेटिंग्स &rsaquo; रूप का डिस्प्ले स्केल आपके सिस्टम की स्केलिंग के ऊपर पूरा इंटरफ़ेस बड़ा दिखाता है, और कोड का आकार और फ़ॉन्ट आपकी पसंद के हैं।</dd>
+                </div>
+                <div>
+                    <dt>स्थिर</dt>
+                    <dd>Passenger macOS, Windows और GNOME पर आपके सिस्टम की मूवमेंट और कर्सर सेटिंग्स का पालन करता है: कम मूवमेंट माँगने पर फ़्लिंग, वर्किंग रिंग और प्रोग्रेस बार स्थिर रहते हैं, और कर्सर स्थिर रहते हैं या आपकी रफ़्तार से टिमटिमाते हैं। कर्सर की चौड़ाई तय करती है कि कर्सर कितना चौड़ा हो, टर्मिनल का कर्सर भी।</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="limits">
+            <h2>अभी नहीं है</h2>
+            <p class="intro">0.5.0 में स्क्रीन रीडर यूज़र को अभी क्या झेलना पड़ता है। अगर कुछ और आपकी राह में आता है, तो कृपया अपने सिस्टम और स्क्रीन रीडर के नाम के साथ <a href="https://github.com/Zaneris/passenger/issues">इश्यू खोलें</a>।</p>
+            <ul class="limits">
+                <li><strong>Linux पर</strong>, अक्षर और शब्द के हिसाब से पढ़ना, चयन के साथ चलना, और Passenger जो बताता है उसे पक्का सुनना।</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है।</p>
+        <p class="machine-made">इस पेज का अनुवाद मशीन से हुआ है। <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">इसे बेहतर बनाने में मदद करें</a>।</p>
+        <nav aria-label="और">
+            <a href="/hi/">होम</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/hi/debugging">डीबगिंग</a>
+            <a href="/hi/databases">DB डेक</a>
+            <a href="/hi/designers">डिज़ाइनर</a>
+            <a href="/hi/languages">भाषाएँ</a>
+            <a href="/hi/godot">Godot</a>
+            <a href="/hi/containers">कंटेनर और Aspire</a>
+            <a href="/hi/agents">एजेंट</a>
+            <a href="/hi/linux">Linux</a>
+            <a href="/hi/accessibility">सुलभता</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">लाइसेंस</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">थर्ड-पार्टी नोटिस</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

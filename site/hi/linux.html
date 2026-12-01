@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="hi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Linux पर Passenger: मुफ़्त C# और .NET IDE इंस्टॉल करें</title>
+    <meta name="description" content="C# और .NET के IDE, Passenger को Linux पर कैसे इंस्टॉल करें: उसे क्या चाहिए, फिर डाउनलोड, इंस्टॉल, अपडेट और अनइंस्टॉल।">
+    <link rel="canonical" href="https://passenger-ide.net/hi/linux">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/linux">
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="hi_IN">
+    <meta property="og:url" content="https://passenger-ide.net/hi/linux">
+    <meta property="og:title" content="Linux पर Passenger: मुफ़्त C# और .NET IDE इंस्टॉल करें">
+    <meta property="og:description" content="C# और .NET के IDE, Passenger को Linux पर कैसे इंस्टॉल करें: उसे क्या चाहिए, फिर डाउनलोड, इंस्टॉल, अपडेट और अनइंस्टॉल।">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Linux पर Passenger: मुफ़्त C# और .NET IDE इंस्टॉल करें">
+    <meta name="twitter:description" content="C# और .NET के IDE, Passenger को Linux पर कैसे इंस्टॉल करें: उसे क्या चाहिए, फिर डाउनलोड, इंस्टॉल, अपडेट और अनइंस्टॉल।">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।", "howToBuild": "इसे कैसे बिल्ड करें", "linuxNoRelease": "अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।", "notReleased": "अभी रिलीज़ नहीं हुआ", "primaryNoRelease": "अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।", "released": "Passenger {tag}, {date} को रिलीज़ हुआ।", "releaseNotes": "रिलीज़ नोट्स", "notIn": "{tag} में नहीं", "linuxNotIn": "{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।", "downloadFor": "डाउनलोड करें <small>{label} के लिए<\/small>", "linuxNext": "फिर देखें <a href=\"/hi/linux\">Linux पर कैसे इंस्टॉल करें<\/a>। <a href=\"#download\">दूसरे सिस्टम<\/a>।", "otherSystems": "<a href=\"#download\">दूसरे सिस्टम और आर्किटेक्चर<\/a>", "armOrX64": "Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href=\"#download\">दूसरे सिस्टम<\/a>", "copy": "कॉपी करें", "copied": "कॉपी हो गया", "selectAndCopy": "चुनें और कॉपी करें", "copyCommand": "कमांड कॉपी करें", "copyPath": "{label} पाथ कॉपी करें"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">कंटेंट पर जाएँ</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="पेज">
+            <a class="wide" href="/hi/">होम</a>
+            <a class="wide" href="/hi/containers">कंटेनर</a>
+            <a class="wide" href="/hi/agents">एजेंट</a>
+            <a href="/hi/#download">डाउनलोड</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
+            <ul>
+                <li><a href="/linux" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/linux" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/linux" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/linux" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/linux" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/linux" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/linux" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/hi/linux" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>अभी अनुवाद नहीं हुआ</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main class="wrap page" id="main">
+    <h1>Linux पर Passenger</h1>
+    <p>Passenger के Linux बिल्ड उसी कोड से बनते हैं जिससे Windows और macOS वाले, और हर CI रन उन्हें Ubuntu पर टेस्ट करता है, फिर वहाँ आर्काइव इंस्टॉल करता है, उससे एक प्रोग्राम डीबग करता है और उसे अनइंस्टॉल करता है। अभी इन्हें कम लोग इस्तेमाल करते हैं, इसलिए कुछ भी गड़बड़ हो तो कृपया <a href="https://github.com/Zaneris/passenger/issues">रिपोर्ट करें</a>।</p>
+    <p class="status" id="linux-status"></p>
+
+    <h2>1. इसे क्या चाहिए</h2>
+    <p>डेस्कटॉप वाली 64-बिट Intel या Arm मशीन, और:</p>
+    <ul>
+        <li><strong>आपके खोले प्रोजेक्ट के लिए .NET SDK, .NET 8 या बाद का</strong>, <a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft के Linux पैकेज या इंस्टॉल स्क्रिप्ट</a> से, आपके PATH में <code>dotnet</code> के साथ (या उसका फ़ोल्डर बताने वाले <code>DOTNET_ROOT</code> के साथ)। Passenger उसी से आपके प्रोजेक्ट बिल्ड और रन करता है, और अगर नहीं है तो बताता है कि क्या कमी है और आपकी सहमति पर एक चरण में इंस्टॉल कर देता है। इसका अपना लैंग्वेज सर्वर, प्रोजेक्ट होस्ट और डीबगर इसके साथ आने वाले .NET पर चलते हैं।</li>
+        <li><strong>Git</strong>, X11 और fontconfig लाइब्रेरी, और एक फ़ॉन्ट, जो ज़्यादातर डेस्कटॉप में पहले से होते हैं। Passenger अपने फ़ॉन्ट साथ लाता है, विंडो के लिए Inter और कोड के लिए JetBrains Mono, और जो अक्षर उनमें नहीं हैं (दूसरी लिपियाँ, कई चिह्न, इमोजी) उन्हें fontconfig के बताए फ़ॉन्ट में बनाता है। Wayland डेस्कटॉप पर Passenger, XWayland से चलता है।</li>
+        <li><strong>Node.js</strong>, या उसे इस्तेमाल करने वाले फ़ोल्डर के लिए <a href="https://bun.sh/">Bun</a>, सिर्फ़ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile और YAML के लिए (TypeScript के लिए 22.22.2 या बाद का, YAML के लिए 22.15 या बाद का)। आपके डिस्ट्रीब्यूशन का पैकेज पुराना हो सकता है; <a href="https://nodejs.org/en/download">nodejs.org</a> पर मौजूदा वर्ज़न हैं, और सेटिंग्स &rsaquo; भाषाएँ और फ़्रेमवर्क &rsaquo; वेब इस्तेमाल करने वाला बता सकती है।</li>
+        <li><strong>WebKitGTK 4.1</strong>, सिर्फ़ HTML पूर्वावलोकन के लिए, जो इसके न होने पर बताता है।</li>
+        <li><strong>Android ऐप्स के लिए x64 मशीन</strong>, जिन्हें .NET, x64 Linux पर बिल्ड करता है पर Arm64 पर नहीं; Passenger आपकी सहमति पर Android SDK और JDK इंस्टॉल करता है।</li>
+    </ul>
+<pre><span class="comment"># Ubuntu, Debian</span>
+sudo apt install git libx11-6 libice6 libsm6 libfontconfig1 fonts-dejavu-core
+
+<span class="comment"># Fedora</span>
+sudo dnf install git libX11 libICE libSM fontconfig dejavu-sans-fonts
+
+<span class="comment"># Arch</span>
+sudo pacman -S git libx11 libice libsm fontconfig ttf-dejavu</pre>
+
+    <h2>2. डाउनलोड और अनपैक करें</h2>
+<pre>arch=$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')
+curl -LO \
+    https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-$arch.tar.gz
+tar -xzf Passenger-linux-$arch.tar.gz</pre>
+    <p>इससे एक <code>passenger</code> फ़ोल्डर बनता है। Passenger सेल्फ़-कंटेन्ड है: यह वहीं से जैसा है वैसा चल सकता है (<code>./passenger/passenger</code>), बिना कुछ इंस्टॉल किए।</p>
+
+    <h2>3. इंस्टॉल करें</h2>
+<pre>./passenger/install.sh</pre>
+    <p>सिर्फ़ आपके लिए, root के बिना। यह Passenger को <code>~/.local/opt/passenger</code> में कॉपी करता है, <code>~/.local/bin/passenger-ide</code> लिंक करता है, और Passenger को उसके आइकन के साथ आपके ऐप्लिकेशन मेनू में जोड़ता है, <code>.sln</code>, <code>.slnx</code> और <code>.csproj</code> फ़ाइलें खोलने वाले प्रोग्रामों में से एक के रूप में, और आपके खोले सॉल्यूशन और फ़ोल्डर आपके डेस्कटॉप की हाल ही की फ़ाइलों में आ जाते हैं। अगर <code>~/.local/bin</code> अभी आपके PATH में नहीं है, तो उसे जोड़ें:</p>
+<pre>echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile</pre>
+    <p>मशीन पर सबके लिए, इसे <code>sudo ./passenger/install.sh --system</code> से चलाएँ, जो इसकी जगह <code>/opt/passenger</code>, <code>/usr/local/bin</code> और <code>/usr/share/applications</code> इस्तेमाल करता है।</p>
+    <p>फिर मेनू से, या शेल से कोई फ़ोल्डर या सॉल्यूशन खोलें:</p>
+<pre>passenger-ide ~/src/MySolution</pre>
+    <p>कमांड <code>passenger-ide</code> है, जैसे Windows और macOS पर, ताकि यह Phusion Passenger के <code>passenger</code> से कभी न टकराए। इस नाम से पहले के इंस्टॉल का <code>passenger</code> लिंक नए नाम पर ले जाया जाता है; कोई भी दूसरा <code>passenger</code> जैसा है वैसा छोड़ दिया जाता है।</p>
+
+    <p>टूलबार ही विंडो का टाइटल बार है, जैसे Windows और macOS पर, दाईं ओर विंडो के बटन के साथ। अपने विंडो मैनेजर का अपना टाइटल बार पाने के लिए सेटिंग्स &rsaquo; रूप &rsaquo; लेआउट &rsaquo; मुख्य मेनू को विंडो शीर्षक के साथ मिलाएँ बंद करें। WSL और टाइलिंग विंडो मैनेजर में विंडो मैनेजर वाला ही रहता है।</p>
+
+    <p>Orca के साथ Passenger कोड एडिटर और टर्मिनल में वह पंक्ति पढ़ता है जिस पर कर्सर है; <a href="/hi/accessibility">सुलभता</a> बताता है कि हर सिस्टम के स्क्रीन रीडर को क्या मिलता है।</p>
+
+    <h2>अपडेट करना</h2>
+    <p><code>install.sh</code> से इंस्टॉल होने पर Passenger ख़ुद अपडेट होता है। यह बैकग्राउंड में नया रिलीज़ डाउनलोड करता है (सहायता &rsaquo; अपडेट जाँचें तुरंत पूछता है), उसे रिलीज़ के SHA-256 सम के सामने जाँचता है, और बंद होते समय, या पुनरारंभ करके अपडेट करें से तुरंत, उसे जगह पर लगाता है, आपकी सेटिंग्स बनाए रखते हुए। सबके लिए इंस्टॉल होने पर, जहाँ आपका डेस्कटॉप पूछ सकता है वहाँ यह एडमिनिस्ट्रेटर का पासवर्ड माँगता है, या चलाने के लिए कमांड देता है। बदला गया रिलीज़ नया शुरू होने तक रखा जाता है।</p>
+    <p>जहाँ आर्काइव अनपैक हुआ वहीं से चलाने पर Passenger सिर्फ़ बताता है कि नया रिलीज़ आया है, और आपकी मशीन के लिए आर्काइव का लिंक देता है: उसे उसकी जगह अनपैक करें, या इंस्टॉल करें। आपके पैकेज मैनेजर से इंस्टॉल की गई कॉपी उसी से अपडेट होती है।</p>
+    <p>Passenger को USB स्टिक पर साथ ले जाने या अलग रखने के लिए, अनपैक किए गए <code>passenger</code> फ़ोल्डर में उसके लॉन्चर के बगल में <code>data</code> नाम का फ़ोल्डर बनाएँ। फिर वह कॉपी पोर्टेबल हो जाती है: अपनी सेटिंग्स, लेआउट, भरोसेमंद फ़ोल्डर और इतिहास <code>data</code> में रखती है, आपके होम में कभी नहीं, आपके मेनू या हाल ही की फ़ाइलों में कुछ नहीं जोड़ती, और नया रिलीज़ आने पर बताती है, ख़ुद को बदले बिना।</p>
+
+    <h2>Passenger की पैकेजिंग</h2>
+    <p>Passenger का पैकेज (AUR, <code>.deb</code> या <code>.rpm</code> पैकेज) आर्काइव के <code>passenger</code> फ़ोल्डर को जहाँ चाहे वहाँ इंस्टॉल करता है, उसकी डेस्कटॉप एंट्री, आइकन और फ़ाइल टाइप के साथ, <code>install.sh</code> चलाने के बजाय। यह ऐप के बगल में एक फ़ाइल भी लिखता है, <code>app/package-manager</code>: एक पंक्ति पैकेज मैनेजर के नाम की, जैसे <code>pacman</code>, <code>apt</code> या <code>dnf</code>, और चाहें तो दूसरी पंक्ति उस कमांड की जो Passenger को अपडेट करता है। तब Passenger अपने अपडेट उसी मैनेजर पर छोड़ देता है और उस कमांड का नाम लेकर यह बताता है, सिस्टम के पैकेज डेटाबेस से यह पूछने के बजाय कि कॉपी किसकी है, और पैकेज की फ़ाइलों पर कभी नहीं लिखता। ज़्यादा पंक्तियों वाली, या टेक्स्ट न होने वाली फ़ाइल Passenger को शुरू होते ही रोक देती है, कारण बताते हुए। कमांड का नाम <code>passenger-ide</code> रखें, जैसे <code>install.sh</code> रखता है।</p>
+<pre>printf 'AUR\nyay -Syu passenger-ide-bin\n' > "$pkgdir/opt/passenger-ide/app/package-manager"</pre>
+
+    <h2>अनइंस्टॉल करना</h2>
+<pre>~/.local/opt/passenger/install.sh --uninstall
+<span class="comment"># or, if it was installed for everyone</span>
+sudo /opt/passenger/install.sh --uninstall --system</pre>
+    <p>आपकी सेटिंग्स और लेआउट <code>~/.local/share/Passenger</code> में रहते हैं; उन्हें भी हटाने के लिए वह फ़ोल्डर मिटाएँ।</p>
+
+    <h2>अगर कुछ गड़बड़ हो</h2>
+    <ul>
+        <li><strong>विंडो नहीं खुलती:</strong> कारण देखने के लिए शेल से <code>passenger-ide</code> चलाएँ, और पहले चरण की लाइब्रेरी जाँचें; <code>install.sh</code> जो भी लाइब्रेरी गायब पाती है, उसका नाम बताती है।</li>
+        <li><strong>कोई फ़ॉन्ट इंस्टॉल नहीं है, या fontconfig कोई नहीं दिखाता:</strong> <code>install.sh</code> यह बताती है, Ubuntu, Debian, Fedora, Arch, openSUSE और Alpine पर फ़ॉन्ट इंस्टॉल करने वाले कमांड के साथ, और जहाँ fontconfig इंस्टॉल किए गए किसी फ़ॉन्ट को नहीं दिखाता वहाँ उसका कैश ताज़ा करती है (<code>fc-cache -f</code>)। Passenger भी शुरू होते समय यह बताता है, और तब तक अपने साथ आए फ़ॉन्ट से बनाता है।</li>
+        <li><strong>C# में रंग है पर कंप्लीशन या त्रुटियाँ नहीं:</strong> विंडो के ऊपर का बैनर कारण बताता है, अक्सर यह कि कोई भी इंस्टॉल किया .NET SDK प्रोजेक्ट बिल्ड नहीं करता; .NET SDK इंस्टॉल करें… एक इंस्टॉल कर देता है।</li>
+        <li><strong>TypeScript या दूसरी वेब फ़ाइल में रंग है पर मदद नहीं:</strong> उसके ऊपर का बैनर कारण बताता है, अक्सर यह कि Node.js नहीं मिला या वह लैंग्वेज सर्वर के लिए बहुत पुराना है।</li>
+        <li><strong>ऐप्लिकेशन मेनू से शुरू होने पर Passenger को <code>dotnet</code> या <code>git</code> नहीं मिलता:</strong> यह वही PATH लेता है जो आपका लॉगिन शेल सेट करता है, जैसे टर्मिनल लेता, इसलिए उनके फ़ोल्डर अपने शेल की प्रोफ़ाइल (<code>~/.profile</code>, <code>~/.bashrc</code> या <code>~/.zshrc</code>) में जोड़ें, या वहाँ <code>DOTNET_ROOT</code> सेट करें।</li>
+        <li><strong>Passenger के बाहर किए बदलाव दिखते नहीं:</strong> आपके प्रोग्राम जो inotify वॉच साझा करते हैं वे ख़त्म हो गए हैं। ऐसा होने पर Passenger बताता है, सीमा बढ़ाने वाले कमांड के साथ।</li>
+        <li><strong>प्रोसेस से अटैच करें मना हो जाता है:</strong> ज़्यादातर डिस्ट्रीब्यूशन डीबगर को सिर्फ़ उसकी अपनी चाइल्ड प्रोसेस से अटैच होने देते हैं। Passenger जो प्रोग्राम शुरू करता है उसे डीबग करना वैसे ही काम करता है; जिसे उसने शुरू नहीं किया उससे अटैच होने के लिए, अगले रीस्टार्ट तक <code>sudo sysctl kernel.yama.ptrace_scope=0</code> से इसकी अनुमति दें।</li>
+        <li><strong>कोई समस्या रिपोर्ट करने के लिए,</strong> सहायता &rsaquo; फ़ाइल मैनेजर में लॉग दिखाएँ Passenger के लॉग खोलता है, <code>~/.local/share/Passenger/logs</code> में; वहाँ की <code>passenger.log</code> बताती है कि क्या गड़बड़ हुई।</li>
+    </ul>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है।</p>
+        <p class="machine-made">इस पेज का अनुवाद मशीन से हुआ है। <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">इसे बेहतर बनाने में मदद करें</a>।</p>
+        <nav aria-label="और">
+            <a href="/hi/">होम</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/hi/debugging">डीबगिंग</a>
+            <a href="/hi/databases">DB डेक</a>
+            <a href="/hi/designers">डिज़ाइनर</a>
+            <a href="/hi/languages">भाषाएँ</a>
+            <a href="/hi/godot">Godot</a>
+            <a href="/hi/containers">कंटेनर और Aspire</a>
+            <a href="/hi/agents">एजेंट</a>
+            <a href="/hi/linux">Linux</a>
+            <a href="/hi/accessibility">सुलभता</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">लाइसेंस</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">थर्ड-पार्टी नोटिस</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="hi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: Docker Compose और Aspire में .NET डीबग करें, मुफ़्त</title>
+    <meta name="description" content="Docker Compose फ़ाइल, Dockerfile या Aspire AppHost की हर .NET सर्विस को एक मुफ़्त, ओपन-सोर्स IDE में डीबग, Hot Reload और प्रोफ़ाइल करें।">
+    <link rel="canonical" href="https://passenger-ide.net/hi/containers">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/containers">
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/containers">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="hi_IN">
+    <meta property="og:url" content="https://passenger-ide.net/hi/containers">
+    <meta property="og:title" content="Passenger: Docker Compose और Aspire में .NET डीबग करें, मुफ़्त">
+    <meta property="og:description" content="Docker Compose फ़ाइल, Dockerfile या Aspire AppHost की हर .NET सर्विस को एक मुफ़्त, ओपन-सोर्स IDE में डीबग, Hot Reload और प्रोफ़ाइल करें।">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: Docker Compose और Aspire में .NET डीबग करें, मुफ़्त">
+    <meta name="twitter:description" content="Docker Compose फ़ाइल, Dockerfile या Aspire AppHost की हर .NET सर्विस को एक मुफ़्त, ओपन-सोर्स IDE में डीबग, Hot Reload और प्रोफ़ाइल करें।">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।", "howToBuild": "इसे कैसे बिल्ड करें", "linuxNoRelease": "अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।", "notReleased": "अभी रिलीज़ नहीं हुआ", "primaryNoRelease": "अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।", "released": "Passenger {tag}, {date} को रिलीज़ हुआ।", "releaseNotes": "रिलीज़ नोट्स", "notIn": "{tag} में नहीं", "linuxNotIn": "{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।", "downloadFor": "डाउनलोड करें <small>{label} के लिए<\/small>", "linuxNext": "फिर देखें <a href=\"/hi/linux\">Linux पर कैसे इंस्टॉल करें<\/a>। <a href=\"#download\">दूसरे सिस्टम<\/a>।", "otherSystems": "<a href=\"#download\">दूसरे सिस्टम और आर्किटेक्चर<\/a>", "armOrX64": "Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href=\"#download\">दूसरे सिस्टम<\/a>", "copy": "कॉपी करें", "copied": "कॉपी हो गया", "selectAndCopy": "चुनें और कॉपी करें", "copyCommand": "कमांड कॉपी करें", "copyPath": "{label} पाथ कॉपी करें"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">कंटेंट पर जाएँ</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="पेज">
+            <a class="wide" href="/hi/">होम</a>
+            <a class="wide" href="#compose">Compose</a>
+            <a class="wide" href="#aspire">Aspire</a>
+            <a class="wide" href="/hi/agents">एजेंट</a>
+            <a href="/hi/#download">डाउनलोड</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
+            <ul>
+                <li><a href="/containers" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/containers" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/containers" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/containers" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/containers" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/containers" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/containers" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/hi/containers" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>अभी अनुवाद नहीं हुआ</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">कंटेनर और Aspire</p>
+            <h1>Docker Compose और Aspire में .NET सर्विस डीबग और प्रोफ़ाइल करें</h1>
+            <p class="lede">कंटेनर बस एक और जगह है जहाँ .NET सर्विस चलती है। Passenger किसी Compose फ़ाइल, Dockerfile या Aspire ऐप की सर्विस को एक की तरह चलाता है, हर .NET सर्विस उसके डीबगर, Hot Reload और प्रोफ़ाइलर के तहत, आपकी मौजूदा फ़ाइलों के अलावा कुछ सेट किए बिना, और नया सॉल्यूशन नई सर्विस के लिए ये फ़ाइलें लिख देता है। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</p>
+            <div class="actions">
+                <a class="button primary" href="/hi/#download">Passenger डाउनलोड करें</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 में नया क्या है</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/aspire-light.webp" width="2400" height="1500">
+                <img src="/images/aspire-dark.webp" width="2400" height="1500" fetchpriority="high"
+                     alt="Passenger में डीबग किया गया एक Aspire AppHost: API सर्विस ब्रेकपॉइंट पर रुकी हुई और उसकी वैल्यू पंक्तियों के बाद, हर सर्विस का एक डीबग टैब, और Aspire विंडो जो दोनों चलती सर्विस को API के विवरण के साथ दिखा रही है">
+            </picture>
+        </figure>
+
+        <section id="compose">
+            <h2>Docker Compose और Dockerfile</h2>
+            <p class="intro">Passenger आपके अपने <code>docker</code> कमांड और उसके कॉन्टेक्स्ट की पहुँच वाली हर चीज़ के ज़रिए काम करता है: Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman या रिमोट इंजन।</p>
+            <div class="grid two">
+                <div class="card">
+                    <h3>कंटेनर रन कॉन्फ़िगरेशन हैं</h3>
+                    <p>हर Compose फ़ाइल अपने ओवरराइड के साथ, Dockerfile वाला हर प्रोजेक्ट, .NET SDK से अपनी इमेज माँगने वाला हर प्रोजेक्ट, और हर Docker Compose प्रोजेक्ट (<code>.dcproj</code>) सॉल्यूशन खुलते ही मिल जाता है। <code>Docker</code>, <code>DockerCompose</code> और <code>SdkContainer</code> लॉन्च प्रोफ़ाइल चलती हैं। कॉन्फ़िगरेशन संपादित करें हर .NET सर्विस के लिए रन, डीबग या शुरू न करें चुनता है।</p>
+                </div>
+                <div class="card">
+                    <h3>तेज़, या जैसा डिप्लॉय होता है वैसा</h3>
+                    <p>डिफ़ॉल्ट रूप से Passenger .NET सर्विस ख़ुद बिल्ड करता है और हर एक को उसके बिल्ड से चलाता है, जो उसकी इमेज के रनटाइम स्टेज में माउंट होता है: कोड बदलने पर इमेज दोबारा नहीं बनानी पड़ती, और पुनः चलाएँ सिर्फ़ उन सर्विस को उन्हीं पोर्ट पर दोबारा शुरू करता है जिनका बिल्ड बदला। या इमेज को वैसे चलाएँ जैसे Compose उन्हें बनाता है।</p>
+                </div>
+                <div class="card">
+                    <h3>हर सर्विस एक साथ डीबग</h3>
+                    <p>डीबग हर .NET सर्विस को उसकी शुरुआत पर रोकता है, उसके कंटेनर के अंदर Passenger का डीबगर अटैच करता है और उसे आगे बढ़ने देता है, ताकि <code>Main</code> में लगा ब्रेकपॉइंट भी रुके। हर एक को एक डीबग टैब मिलता है जिसमें उसके कंटेनर का लॉग कंसोल की तरह होता है। Hot Reload के साथ चलाएँ आपके एडिट चलती हर सर्विस पर लागू करता है, और जो एडिट लागू नहीं हो पाता वह सिर्फ़ उसी सर्विस को दोबारा बिल्ड और शुरू करता है जिसमें वह है।</p>
+                </div>
+                <div class="card">
+                    <h3>एक बार में एक सर्विस</h3>
+                    <p>कंटेनर विंडो में किसी सर्विस की पंक्ति से, या Compose फ़ाइल में उसके बगल के रन आइकन से: उसे डीबग करें, उससे अटैच करें, बिना डीबगर के चलाएँ, दोबारा शुरू करें या प्रोफ़ाइल करें, जबकि बाकी चलती रहें। शुरू न करें चिह्नित सर्विस उसी रन में बाद में शुरू की जा सकती है।</p>
+                </div>
+                <div class="card">
+                    <h3>प्रोसेस से अटैच करें, कंटेनर के अंदर</h3>
+                    <p>प्रोसेस से अटैच करें हर चलते कंटेनर के .NET प्रोग्राम दिखाता है, वे भी जिन्हें Passenger ने शुरू नहीं किया, इस मशीन, सभी कंटेनर या किसी एक तक सीमित, और आपका चुना प्रोग्राम वहीं डीबग करता है।</p>
+                </div>
+                <div class="card">
+                    <h3>जहाँ चलता है, वहीं प्रोफ़ाइल</h3>
+                    <p>CPU ट्रेस और मेमोरी स्नैपशॉट कंटेनर में लिए जाते हैं और बाकियों की तरह दिखाए जाते हैं: हॉट स्पॉट उनकी पंक्तियों पर, स्नैपशॉट की तुलना। प्रोफ़ाइल किसी सर्विस को उसके पहले इंस्ट्रक्शन से रिकॉर्ड करता है, प्रोफ़ाइलर अटैच करें पहले से चल रही सर्विस को।</p>
+                </div>
+                <div class="card">
+                    <h3>कंटेनर विंडो</h3>
+                    <p>Compose प्रोजेक्ट अपनी सर्विस के साथ, फिर बाकी हर कंटेनर, इमेज, वॉल्यूम और नेटवर्क, हर एक अपनी स्थिति, हेल्थ और लिंक के रूप में पोर्ट के साथ: शुरू, बंद, दोबारा शुरू, पुल, स्केल, प्रून और इंस्पेक्ट, खोज के साथ कंटेनर का लॉग, उसके आँकड़े, फ़ाइलें और विवरण, और टर्मिनल टैब में एक शेल।</p>
+                </div>
+                <div class="card">
+                    <h3>Compose ऐप के लॉग और ट्रेस</h3>
+                    <p>लॉग और ट्रेस इकट्ठा करें चालू करें और Aspire का डैशबोर्ड आपकी सर्विस के बगल में चलता है: उनके स्ट्रक्चर्ड लॉग और ट्रेस कंटेनर विंडो के टेलीमेट्री टैब में दिखते हैं, किसी अनुरोध के span सर्विस के आर-पार जोड़कर। सादे प्रोजेक्ट का रन भी यही विकल्प देता है, उसके रिकॉर्ड उसके कंसोल के बगल में।</p>
+                </div>
+                <div class="card">
+                    <h3>Dockerfile और Compose फ़ाइलों में कोड मदद</h3>
+                    <p>दोनों के लिए लैंग्वेज सर्वर, BuildKit की अपनी जाँच, और टाइप करते समय Compose की अपनी पढ़ाई: त्रुटियाँ उनकी पंक्तियों पर, हर <code>${VAR}</code> के बाद उसका नतीजा (सीक्रेट बिंदुओं के रूप में), डिक्लेरेशन पर जाएँ, नाम बदलें और सर्विस, वॉल्यूम और नेटवर्क का कंप्लीशन, और ऐसे नाम के लिए सुधार जिसे कुछ भी घोषित नहीं करता। जो कनेक्शन स्ट्रिंग कोई सर्विस पढ़ती है पर उसे कभी मिलती नहीं, उसकी चेतावनी सुधार के साथ दी जाती है।</p>
+                </div>
+                <div class="card">
+                    <h3>Docker सपोर्ट और Compose जोड़ें</h3>
+                    <p>किसी प्रोजेक्ट के लिए Dockerfile और <code>.dockerignore</code>, या SDK की कंटेनर प्रॉपर्टी, और आपके पैकेज जिन बैकिंग सर्विस को माँगते हैं (Postgres, SQL Server, MongoDB, Redis, RabbitMQ) उनके साथ एक <code>compose.yaml</code>, हर एक हेल्थचेक और कनेक्शन स्ट्रिंग के साथ। पूर्ववत दोनों में से कुछ भी वापस ले लेता है।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="aspire">
+            <h2>आपके Aspire AppHost का IDE</h2>
+            <p class="intro">AppHost, चाहे प्रोजेक्ट हो या एक अकेली <code>apphost.cs</code>, एक रन कॉन्फ़िगरेशन है, और Aspire का ऑर्केस्ट्रेटर Passenger से हर प्रोजेक्ट रिसोर्स शुरू करने को कहता है, इसलिए हर .NET सर्विस Passenger के तहत चलती है।</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>हर रिसोर्स के मेट्रिक्स, चार्ट में</h3>
+                    <p>Aspire विंडो हर रिसोर्स के भेजे मेट्रिक्स का चार्ट बनाती है, जिन्हें सिर्फ़ आपके देखते समय पढ़ा जाता है, दोनों तरफ़ दिखाती है कि वह किसे रेफ़र करता है और किसका इंतज़ार करता है, और AppHost को ग्राफ़ के रूप में दिखाती है।</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-metrics-light.webp" width="2400" height="1500">
+                        <img src="/images/aspire-metrics-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger में Aspire विंडो का आँकड़े टैब, एक चलते रिसोर्स के मेट्रिक्स का चार्ट बनाते हुए">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>पूरा ऐप चलाएँ, डीबग, रीलोड और प्रोफ़ाइल करें</h3>
+                    <p>डीबग हर सर्विस को एक साथ डीबग करता है, हर एक का अपना डीबग टैब, या सिर्फ़ उन्हें जिन्हें आप चिह्नित करें। Hot Reload हर एक तक पहुँचता है; प्रोफ़ाइल आपकी चुनी सर्विस को उसके पहले इंस्ट्रक्शन से रिकॉर्ड करता है। पुनः चलाएँ सिर्फ़ वही बिल्ड और दोबारा शुरू करता है जो बदला, AppHost भी जब उसका अपना कोड बदला हो। AppHost जो Azure Functions ऐप्स जोड़ता है, वे उसके साथ डीबग होते हैं।</p>
+                </div>
+                <div class="card">
+                    <h3>Aspire विंडो</h3>
+                    <p>AppHost के रिसोर्स अपनी स्थिति, हेल्थ और पतों के साथ, उनके विवरण छिपे हुए सीक्रेट के साथ, उनके कंसोल खोज वाले एक लॉग में मिलाए गए, उनके भेजे स्ट्रक्चर्ड लॉग और ट्रेस, और AppHost का अपना लॉग। किसी रिसोर्स के कमांड उसकी पंक्ति से चलते हैं, और AppHost के सवाल डायलॉग के रूप में आते हैं।</p>
+                </div>
+                <div class="card">
+                    <h3>पूरे AppHost में कोड मदद</h3>
+                    <p>रिसोर्स के नाम पूरे होते हैं, <code>AddDotnetProject</code> और <code>AddProject</code> अपने प्रोजेक्ट तक ले जाते हैं, और किसी सर्विस में कनेक्शन स्ट्रिंग का नाम AppHost की उस पंक्ति तक ले जाता है जो उसे घोषित करती है। जो सर्विस ऐसी कनेक्शन स्ट्रिंग पढ़ती है जो उसका AppHost उसे कभी नहीं देता, वह <code>WithReference</code> जोड़ने वाले सुधार के साथ चिह्नित होती है, और नाम बदलें किसी रिसोर्स का नाम हर उस जगह बदल देता है जहाँ उसे पढ़ा जाता है।</p>
+                </div>
+                <div class="card">
+                    <h3>Aspire 17</h3>
+                    <p>किसी पहले से चल रहे रिसोर्स से उसे दोबारा शुरू किए बिना अटैच करना, हर एनवायरनमेंट के लिए सीक्रेट और बिना सेट किए पैरामीटर, AppHost का ग्राफ़ Mermaid के रूप में, और Go, TypeScript या Python में लिखे AppHost <code>aspire run</code> से चलते हैं, उनकी .NET सर्विस C# AppHost की तरह ही डीबग और Hot Reload होती हैं।</p>
+                </div>
+                <div class="card">
+                    <h3>उसके कंटेनर उसी के साथ जाते हैं</h3>
+                    <p>AppHost जो कंटेनर बनाता है वे कंटेनर विंडो में उसके नीचे दिखते हैं और रन के साथ हटा दिए जाते हैं, रन चाहे जैसे ख़त्म हो। जिस कंटेनर को आपने परसिस्टेंट बनाया, वह आपका ही रहता है। जोड़ें &rsaquo; Aspire ऑर्केस्ट्रेशन ऐसे सॉल्यूशन में AppHost जोड़ता है जिसमें कोई नहीं है।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="publish">
+            <h2>शिप करें, और जानें कि उसमें क्या है</h2>
+            <p class="intro">पब्लिश किसी सर्विस, या पूरे AppHost को वहाँ ले जाता है जहाँ वह चलता है, और कंटेनर विंडो बताती है कि किसी इमेज में क्या है।</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>कंटेनर इमेज</h3>
+                    <p>पब्लिश कई टैग और प्लेटफ़ॉर्म के साथ SDK की कंटेनर इमेज बनाता है, आपके इंजन में, या उस रजिस्ट्री में पुश करके जिसमें आपका <code>docker</code> लॉग इन है।</p>
+                </div>
+                <div class="card">
+                    <h3>AppHost का डिप्लॉय</h3>
+                    <p>पब्लिश किसी Aspire AppHost को उसके अपने पब्लिशर से किसी फ़ोल्डर में, या उसके डिप्लॉय चरणों से वैसे ले जाता है जैसे AppHost उन्हें घोषित करता है, हर चरण बताता है कि उसका क्लाउड लॉगिन कहाँ नहीं है।</p>
+                </div>
+                <div class="card">
+                    <h3>ज्ञात कमज़ोरियाँ</h3>
+                    <p>इमेज की ज्ञात कमज़ोरियाँ कंटेनर विंडो में और Dockerfile के <code>FROM</code> पर, आपके अपने Docker Scout के ज़रिए, सिर्फ़ आपके कहने पर।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="data">
+            <h2>आपकी सर्विस डेटाबेस से क्या माँगती हैं</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>अनुरोध विंडो Compose रन या AppHost की सर्विस को वैसे ही फ़ॉलो करती है जैसे आपके चलाए प्रोग्राम को: उनके संभाले हर अनुरोध, हर एक का चलाया SQL, N+1 और धीमे कमांड चिह्नित। माइग्रेशन विंडो उस डेटाबेस पर काम करती है जिसे रन इस्तेमाल करता है, उस पोर्ट पर जिस पर इंजन ने उसे पब्लिश किया, और <a href="/hi/databases">DB डेक</a> रन के चलते समय उसके शुरू किए हर डेटाबेस की सूची देता है, ब्राउज़ और क्वेरी करने के लिए।</p>
+                    <a class="more" href="/hi/#web">अनुरोध, SQL और माइग्रेशन</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
+                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger की अनुरोध विंडो एक चलते Aspire ऐप की ASP.NET Core API को फ़ॉलो करती हुई, पौधों पर लूप चलाने वाले minimal API हैंडलर के तहत: हर GET /plants/thirsty अनुरोध N+1 चिह्नित, उसकी दोहराई गई SQL क्वेरी ×6 चिह्नित, पढ़ने और समय के साथ">
+                    </picture>
+                </figure>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>जानने लायक</h2>
+            <ul class="limits">
+                <li><strong>Linux कंटेनर।</strong> Windows कंटेनर सपोर्ट नहीं हैं; जब Docker Desktop उन्हें चलाता है, तो स्टेटस बार यह बताता है।</li>
+                <li><strong>Podman</strong> अपने सॉकेट पर Docker के कमांड और Compose v2 के साथ काम करता है, या अकेले <code>podman compose</code> के साथ जो Docker का Compose v2 चलाता है।</li>
+                <li><strong>कंटेनर टूल</strong>, जिनसे Passenger डीबग और प्रोफ़ाइल करता है, पहली बार कंटेनर के सिस्टम (Linux x64 या Arm64, glibc या musl) के लिए रिलीज़ से डाउनलोड होते हैं, उसके चेकसम के सामने जाँचे जाते हैं।</li>
+                <li><strong>Aspire</strong> 13.6 या बाद का, Aspire 17 समेत।</li>
+                <li><strong>WSL Containers</strong> Windows पर ऐसा इंजन है जिसके साथ Passenger काम करता है, जैसे Docker और Podman के साथ। इसे एक स्टैंड-इन के सामने जाँचा गया है, लेकिन अभी असली WSL 2 मशीन पर नहीं: अगर आप इसे इस्तेमाल करते हैं, तो कृपया <a href="https://github.com/Zaneris/passenger/issues">हमें बताएँ कि यह कैसे काम करता है</a>।</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है। Docker, Docker, Inc. का ट्रेडमार्क है।</p>
+        <p class="machine-made">इस पेज का अनुवाद मशीन से हुआ है। <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">इसे बेहतर बनाने में मदद करें</a>।</p>
+        <nav aria-label="और">
+            <a href="/hi/">होम</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/hi/debugging">डीबगिंग</a>
+            <a href="/hi/databases">DB डेक</a>
+            <a href="/hi/designers">डिज़ाइनर</a>
+            <a href="/hi/languages">भाषाएँ</a>
+            <a href="/hi/godot">Godot</a>
+            <a href="/hi/containers">कंटेनर और Aspire</a>
+            <a href="/hi/agents">एजेंट</a>
+            <a href="/hi/linux">Linux</a>
+            <a href="/hi/accessibility">सुलभता</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">लाइसेंस</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">थर्ड-पार्टी नोटिस</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

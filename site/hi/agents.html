@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="hi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर</title>
+    <meta name="description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।">
+    <link rel="canonical" href="https://passenger-ide.net/hi/agents">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents">
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents">
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents">
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="hi_IN">
+    <meta property="og:url" content="https://passenger-ide.net/hi/agents">
+    <meta property="og:title" content="Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर">
+    <meta property="og:description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर">
+    <meta name="twitter:description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “Step back debugging. The free IDE for C# and .NET.”">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।", "howToBuild": "इसे कैसे बिल्ड करें", "linuxNoRelease": "अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।", "notReleased": "अभी रिलीज़ नहीं हुआ", "primaryNoRelease": "अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।", "released": "Passenger {tag}, {date} को रिलीज़ हुआ।", "releaseNotes": "रिलीज़ नोट्स", "notIn": "{tag} में नहीं", "linuxNotIn": "{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।", "downloadFor": "डाउनलोड करें <small>{label} के लिए<\/small>", "linuxNext": "फिर देखें <a href=\"/hi/linux\">Linux पर कैसे इंस्टॉल करें<\/a>। <a href=\"#download\">दूसरे सिस्टम<\/a>।", "otherSystems": "<a href=\"#download\">दूसरे सिस्टम और आर्किटेक्चर<\/a>", "armOrX64": "Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href=\"#download\">दूसरे सिस्टम<\/a>", "copy": "कॉपी करें", "copied": "कॉपी हो गया", "selectAndCopy": "चुनें और कॉपी करें", "copyCommand": "कमांड कॉपी करें", "copyPath": "{label} पाथ कॉपी करें"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">कंटेंट पर जाएँ</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="पेज">
+            <a class="wide" href="/hi/">होम</a>
+            <a class="wide" href="/hi/containers">कंटेनर</a>
+            <a class="wide" href="#setup">सेटअप</a>
+            <a href="/hi/#download">डाउनलोड</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
+            <ul>
+                <li><a href="/agents" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/agents" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/agents" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/agents" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/agents" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/agents" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/agents" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/hi/agents" hreflang="hi" lang="hi" aria-current="true">हिन्दी</a></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>अभी अनुवाद नहीं हुआ</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">कोडिंग एजेंटों के लिए</p>
+            <h1>ऐसा MCP सर्वर जो आपके एजेंट को पूरा C# IDE देता है</h1>
+            <p class="lede">Claude Code, Codex, OpenCode या किसी भी MCP एजेंट को Passenger से जोड़ें, और वह सिर्फ़ आपकी फ़ाइलों में नहीं, IDE के ज़रिए काम करता है: वह टेक्स्ट से अंदाज़ा लगाने के बजाय लैंग्वेज सर्वर से पूछता है, और अपने बदलाव को बिल्ड, टेस्ट, रन और डीबग करके जाँचता है, जैसे आप करते।</p>
+            <div class="actions">
+                <a class="button primary" href="#setup">इसे सेट करें</a>
+                <a class="button" href="/hi/#download">Passenger डाउनलोड करें</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+            <picture>
+                <source media="(prefers-color-scheme: light)" srcset="/images/agent-light.webp" width="2400" height="1500">
+                <img src="/images/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                     alt="Passenger के टर्मिनल में एक कोडिंग एजेंट MCP के ज़रिए अपना बनाया Avalonia ऐप चला रहा है: वह ऐप को डीबगर के तहत शुरू करता है, उसका Water बटन ढूँढता है, उस पर क्लिक करता है और पौधों की नमी वापस पढ़ता है, जबकि लाइव विज़ुअल ट्री वह बटन दिखाता है जिस पर उसने क्लिक किया">
+            </picture>
+        </figure>
+
+        <section>
+            <h2>यह क्या कर सकता है</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>वह जो ऐप बनाता है, उसे आज़माता है</h3>
+                    <p>जब प्रोग्राम Avalonia ऐप हो, या Windows पर WPF, WinUI या Windows Forms ऐप, तो एजेंट उसे वैसे देखता है जैसे उसे टेस्ट करने वाला इंसान देखेगा: हर विंडो की तस्वीर, टेक्स्ट और स्थिति के साथ उसके कंट्रोल का ट्री, और विंडो को भेजे गए क्लिक, टाइपिंग, कुंजियाँ और स्क्रॉल, जो कभी आपका फ़ोकस नहीं छीनते और न आपका पॉइंटर हिलाते हैं। वह ऐप की बाइंडिंग त्रुटियाँ पढ़ता है और किसी प्रॉपर्टी के बदलने पर रुक सकता है।</p>
+                    <p>.NET MAUI ऐप को वह वहीं देखता और टैप करता है जहाँ वह चलता है, Android डिवाइस या एमुलेटर, iOS सिम्युलेटर या Mac पर: उसके पेज और उनके कंट्रोल, उसकी विंडो की तस्वीर, और ऐसे टैप जो उंगली की तरह काम करते हैं।</p>
+                    <h3>वह जो गेम बनाता है, उसे खेलता है</h3>
+                    <p>Godot गेम भी इसी तरह आज़माया जाता है: उसका सीन ट्री और वैल्यू, उसके फ़्रेम की तस्वीर, क्लिक और कुंजियाँ, C# या GDScript में ब्रेकपॉइंट पर रुकना, और चल रही हर कॉपी। macOS, Windows और Xvfb इंस्टॉल वाले Linux पर, वह अपने लिए जो गेम या ऐप चलाता है वह आपकी स्क्रीन पर कोई विंडो नहीं खोलता। Passenger के ऐड-ऑन के ज़रिए वह आपके Godot एडिटर में सीन बदलता है, हर बदलाव Godot के पूर्ववत का एक चरण।</p>
+                    <h3>वह आपकी तरह काम करता है</h3>
+                    <p>वह ढूँढता है कि चीज़ें कहाँ घोषित और इस्तेमाल हुई हैं, चेतावनियाँ पढ़ता है, IDE की तरह कोड का नाम बदलता, सुधारता और फ़ॉर्मेट करता है, C#, Razor, XAML, वेब भाषाओं और प्रोजेक्ट फ़ाइलों में एक जैसा। वह बिल्ड, रन और टेस्ट करता है, ब्रेकपॉइंट लगाता है, स्टेप करता है, वेरिएबल पढ़ता और बदलता है, Hot Reload लागू करता है और किसी रन को प्रोफ़ाइल करता है। वह फ़ाइलों में खोजकर बदलता है, कमिट करता है, कॉन्फ़्लिक्ट सुलझाता है, पैकेज जोड़ता है और टर्मिनल में टाइप करता है।</p>
+                </div>
+            </div>
+
+            <dl class="tools">
+                <div>
+                    <dt>कोड</dt>
+                    <dd>डायग्नोस्टिक्स, होवर, डिक्लेरेशन, उपयोग, हायरार्की, नाम बदलना, कोड एक्शन, रीफ़ैक्टरिंग और फ़ॉर्मेटिंग, हर फ़ाइल अपनी भाषा के ज़रिए, डिपेंडेंसी मैप और सॉल्यूशन में दोहराया गया कोड।</dd>
+                </div>
+                <div>
+                    <dt>बिल्ड, रन और टेस्ट</dt>
+                    <dd>बिल्ड और पब्लिश उनकी त्रुटियों के साथ, समस्याएँ में जो दिखता है, रन और उनका आउटपुट, Hot Reload, और सूचीबद्ध व चलाए गए यूनिट टेस्ट, उनके कवरेज के साथ।</dd>
+                </div>
+                <div>
+                    <dt>डीबग और प्रोफ़ाइल</dt>
+                    <dd>ब्रेकपॉइंट और स्नैपशॉट पॉइंट, लॉन्च या अटैच, कई सेशन, किसी रिकॉर्डिंग में आगे-पीछे स्टेप, वह कोड जो स्टॉप पर नहीं चलेगा, मूल्यांकन, सेट की गई वैल्यू, प्रोग्राम का कंसोल, और किसी प्रोफ़ाइल के हॉट स्पॉट और मेमोरी।</dd>
+                </div>
+                <div>
+                    <dt>सर्विस</dt>
+                    <dd>Compose सर्विस या Aspire रिसोर्स को चलाना, डीबग, प्रोफ़ाइल या बंद करना, उसका लॉग, उसके लॉग, ट्रेस और मेट्रिक्स, और कंटेनर की एक्शन।</dd>
+                </div>
+                <div>
+                    <dt>वेब ऐप्स और डेटा</dt>
+                    <dd>वेब ऐप के रूट, उसके लाइव अनुरोध और उनका SQL, EF Core माइग्रेशन की एक्शन और सुधार, और DB डेक के कनेक्शन, स्कीमा और क्वेरी, सिर्फ़ पढ़ने के लिए।</dd>
+                </div>
+                <div>
+                    <dt>ऐप</dt>
+                    <dd>उसकी विंडो, कंट्रोल और उनके विवरण, तस्वीरें, क्लिक, टाइपिंग, कुंजियाँ, स्क्रॉल और बाइंडिंग त्रुटियाँ, डेस्कटॉप पर या डिवाइस पर।</dd>
+                </div>
+                <div>
+                    <dt>Godot</dt>
+                    <dd>गेम का ट्री, वैल्यू, फ़्रेम और इनपुट, चल रही हर कॉपी, और आपके Godot एडिटर में बदले गए सीन।</dd>
+                </div>
+                <div>
+                    <dt>फ़ाइलें, Git और NuGet</dt>
+                    <dd>फ़ाइलों में ढूँढें और बदलें, स्थानीय इतिहास, स्टेटस, डिफ़, लॉग, कमिट, चेकआउट, स्टैश, कॉन्फ़्लिक्ट, और पैकेज खोजना, इंस्टॉल करना और हटाना।</dd>
+                </div>
+                <div>
+                    <dt>IDE</dt>
+                    <dd>Passenger की अपनी विंडो की तस्वीरें, नाम से कोई भी एक्शन, सेटिंग्स और टर्मिनल।</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section>
+            <h2>आपकी विंडो, या उसकी अपनी</h2>
+            <div class="pair">
+                <div>
+                    <h3><code>--mcp-attach</code>: आपकी विंडो</h3>
+                    <p>एजेंट उस Passenger विंडो में शामिल होता है जो आपने उस फ़ोल्डर पर खोली है जिसमें वह काम करता है। उसके ब्रेकपॉइंट और स्टॉप आपके एडिटर में दिखते हैं, उसके रन आपकी रन विंडो में, और स्टेटस बार बताता है कि वह क्या कर रहा है। Passenger चलने से पहले ही इसे सेट करें: एजेंट के पास शुरू से अपने टूल होते हैं, और उसकी पहली कॉल Passenger में फ़ोल्डर खोलती है, ज़रूरत हो तो Passenger शुरू करके। वह किसी दूसरे फ़ोल्डर वाली विंडो में कभी शामिल नहीं होता, और उसके टूल सिर्फ़ आपके खोले फ़ोल्डर तक पहुँचते हैं और, आपके भरोसा करने के बाद, उन प्रोजेक्ट तक जिन्हें उसका सॉल्यूशन बगल में बताता है।</p>
+                    <p>विंडो किसी एजेंट को अंदर आने देने से पहले पूछती है, आपके अपने यूज़र फ़ोल्डर के सॉकेट के ज़रिए: अनुमति दें, अनुमति न दें, या इस फ़ोल्डर के लिए हमेशा (या सेटिंग्स &rsaquo; एजेंट &rsaquo; MCP सर्वर सक्षम करें चालू करें)। दोनों तरह, कुछ भी बदलने वाले, रुके हुए प्रोग्राम में कोड चलाने वाले या आपकी विंडो में दूसरा फ़ोल्डर खोलने वाले टूल की हर कॉल से पहले Passenger आपसे पूछता है, और दिखाता है कि एजेंट ने क्या दिया: उस कॉल के लिए एक बार अनुमति दें, या एजेंट के डिस्कनेक्ट होने तक उस टूल की हर कॉल के लिए इस सेशन के लिए अनुमति दें। कई बदलाव करने वाला एजेंट एक बार में सभी टूल माँग सकता है, जिन्हें इस सेशन के लिए अनुमति दें डिस्कनेक्ट होने तक बिना पूछे इस्तेमाल करने देता है; अस्वीकार करें हर टूल को पूछते रहने देता है। जिस सवाल का कोई जवाब न दे, वह दो मिनट बाद बंद हो जाता है, और एजेंट को बताया जाता है।</p>
+                </div>
+                <div>
+                    <h3><code>--mcp FOLDER</code>: उसकी अपनी</h3>
+                    <p>एजेंट किसी फ़ोल्डर या सॉल्यूशन पर बिना विंडो वाला अपना Passenger शुरू करता है, उस काम के लिए जो वह अकेले करता है। यह कुछ नहीं पूछता, इसलिए उस एजेंट के लिए ठीक है जिसे आप अपनी गैरमौजूदगी में काम पर छोड़ते हैं।</p>
+                    <h3>लंबी कॉल</h3>
+                    <p>समय लेने वाली कॉल (बिल्ड, टेस्ट रन, स्टॉप का इंतज़ार करता डीबग सेशन) एजेंट के प्रोग्रेस माँगने पर हर 10 सेकंड में बताती है कि क्या चल रहा है, ताकि ख़ामोश कॉल पर हार मानने वाला एजेंट इंतज़ार करता रहे।</p>
+                    <h3>पूरी टीम के लिए</h3>
+                    <p>आपकी रिपॉज़िटरी में कमिट की गई <code>.mcp.json</code> वहाँ Claude Code के साथ काम करने वाले हर व्यक्ति को Passenger के टूल देती है।</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>इसे सेट करें</h2>
+                <p>सबसे तेज़ तरीका: Passenger की सेटिंग्स &rsaquo; एजेंट हर एजेंट का सेटअप आपकी कॉपी के अपने पाथ के साथ भरा हुआ दिखाती है, हर एक के साथ कॉपी बटन। एजेंट Passenger को वहीं से शुरू करता है जहाँ वह इंस्टॉल है:</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>Linux पर सबके लिए इंस्टॉल होने पर यह <code>/usr/local/bin/passenger-ide</code> है। MCP सर्वर जोड़ सकने वाला कोई भी दूसरा एजेंट इसी तरह जुड़ता है: कमांड, फिर <code>--mcp-attach</code>।</p>
+            </div>
+            <div>
+                <details class="client" open>
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>या किसी रिपॉज़िटरी में काम करने वाले सबके लिए, उसकी <code>.mcp.json</code> में:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>Claude Desktop</summary>
+                    <p>Settings &rsaquo; Developer में Edit Config चुनें, Passenger जोड़ें, फिर Claude को दोबारा शुरू करें। Claude Desktop इसे आपके किसी फ़ोल्डर में शुरू नहीं करता, इसलिए <code>--mcp-attach</code> के बाद काम वाला फ़ोल्डर बताएँ:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                    <p>Windows पर कमांड Passenger.exe का पूरा पाथ है, हर <code>\</code> को <code>\\</code> लिखकर।</p>
+                </details>
+                <details class="client">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>या <code>~/.codex/config.toml</code> में:</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex डेस्कटॉप ऐप</summary>
+                    <p>Settings &rsaquo; MCP servers में Add server चुनें, उसका नाम <code>passenger</code> रखें, STDIO चुनें, कमांड के रूप में Passenger का पाथ और आर्ग्युमेंट के रूप में <code>--mcp-attach</code> दें, फिर सेव करके Restart चुनें। ऐप और Codex CLI अपनी सेटिंग्स साझा करते हैं, इसलिए एक में जोड़ने से दोनों में जुड़ जाता है।</p>
+                </details>
+                <details class="client">
+                    <summary>OpenCode</summary>
+                    <p><code>opencode.json</code> में, अपने प्रोजेक्ट की रूट में या हर प्रोजेक्ट के लिए <code>~/.config/opencode/</code> में, हर कॉल के लिए 10 मिनट के टाइमआउट के साथ:</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 अपने सर्वर <code>mcp.servers</code> के तहत रखता है। Passenger के लिए Code Mode बंद करें, ताकि OpenCode उसके टूल ख़ुद कॉल करे, और एक कॉल को 30 मिनट दें, क्योंकि OpenCode 2 किसी कॉल का पूरा समय गिनता है, चाहे उसे कोई भी प्रोग्रेस मिले:</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है।</p>
+        <p class="machine-made">इस पेज का अनुवाद मशीन से हुआ है। <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">इसे बेहतर बनाने में मदद करें</a>।</p>
+        <nav aria-label="और">
+            <a href="/hi/">होम</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/hi/debugging">डीबगिंग</a>
+            <a href="/hi/databases">DB डेक</a>
+            <a href="/hi/designers">डिज़ाइनर</a>
+            <a href="/hi/languages">भाषाएँ</a>
+            <a href="/hi/godot">Godot</a>
+            <a href="/hi/containers">कंटेनर और Aspire</a>
+            <a href="/hi/agents">एजेंट</a>
+            <a href="/hi/linux">Linux</a>
+            <a href="/hi/accessibility">सुलभता</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">लाइसेंस</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">थर्ड-पार्टी नोटिस</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>
