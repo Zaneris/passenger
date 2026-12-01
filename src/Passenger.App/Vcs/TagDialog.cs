@@ -35,7 +35,7 @@ public sealed class TagDialog : IdeWindow
     private readonly CheckBox sign;
     private readonly FormDropDown push;
     private readonly GitPreview whatItDoes = new();
-    private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error } };
     private readonly Debounce looking;
     private readonly IReadOnlyList<string> remotes;
     private bool touched;
@@ -101,10 +101,9 @@ public sealed class TagDialog : IdeWindow
         CreateButton = DialogFooter.Default(start.Name is null ? VcsWords.CreateTag : VcsWords.MoveTagTitle);
         CreateButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
         Content = DialogFooter.Headed(start.Name is null ? VcsWords.NewTagTitle : VcsWords.MoveTagTitle,
-            new TextBlock
+            new WrappingWords
             {
                 Classes = { StyleClasses.Muted },
-                TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = VcsWords.TagAbout,
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, whatItDoes.Framed() } },

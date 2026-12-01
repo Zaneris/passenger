@@ -40,16 +40,14 @@ public sealed class CommitSigningDialog : IdeWindow
         x509 = Radio("format", VcsWords.X509Format, configured && setup.Format is SigningFormat.X509);
         key = new TextBox { Name = "SigningKey", Text = setup.Key ?? string.Empty };
         found = new WrapPanel { ItemSpacing = Gaps.Wide, Margin = new Thickness(0, Gaps.Small, 0, 0) };
-        foundNone = MutedText.Of(string.Empty);
-        foundNone.TextWrapping = TextWrapping.Wrap;
+        foundNone = MutedText.Wrapped(string.Empty);
         foundNone.Margin = new Thickness(0, Gaps.Small, 0, 0);
         // With no home to find git's own folder in, there is no global allowed signers file to list the key in.
         here = Radio("scope", VcsWords.ThisRepository, setup.KeyScope is not "global" || globalSigners is null);
         everywhere = Radio("scope", VcsWords.AllRepositories, setup.KeyScope is "global" && globalSigners is not null);
         everywhere.IsEnabled = globalSigners is not null;
         every = new CheckBox { [ShownWords.ContentProperty] = VcsWords.SignEveryCommit(Words.Verbatim(GitConfigKeys.CommitGpgSign)), IsChecked = setup.Signs || !configured };
-        listed = MutedText.Of(string.Empty);
-        listed.TextWrapping = TextWrapping.Wrap;
+        listed = MutedText.Wrapped(string.Empty);
         foreach (RadioButton format in new[] { ssh, gpg, x509 })
         {
             format.IsCheckedChanged += (_, _) =>

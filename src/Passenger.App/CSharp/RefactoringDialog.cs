@@ -14,7 +14,7 @@ namespace Passenger.App.CSharp;
 /// stays open saying why. Escape cancels.</summary>
 public abstract class RefactoringDialog : IdeWindow
 {
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Wide, 0) };
+    private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Wide, 0) };
     private readonly Decorator body = new();
     private bool running;
 
@@ -30,7 +30,7 @@ public abstract class RefactoringDialog : IdeWindow
         NextButton = DialogFooter.Default(AssistWords.Next);
         NextButton.Click += (_, _) => IdeErrors.Observe(Next());
         problem.Classes.Add(StyleClasses.Error);
-        TextBlock about = new() { [ShownWords.TextProperty] = description, TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Muted } };
+        TextBlock about = new WrappingWords { [ShownWords.TextProperty] = description, Classes = { StyleClasses.Muted } };
         Content = DialogFooter.Headed(page, about, body, DialogFooter.OkCancel(NextButton, () => Close(false), problem));
     }
 

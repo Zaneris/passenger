@@ -25,7 +25,7 @@ public sealed class RemoteDialog : IdeWindow
     private readonly TextBlock urlNote = FormRows.Note();
     private readonly FormDropDown then;
     private readonly GitPreview whatItDoes = new();
-    private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error } };
 
     /// <summary>The URL as the box first showed it: masked where it holds a secret, which keeps the URL as it is.</summary>
     private readonly string shownUrl;
@@ -62,10 +62,9 @@ public sealed class RemoteDialog : IdeWindow
         SaveButton = DialogFooter.Default(start.Editing is null ? VcsWords.AddRemoteTitle : VcsWords.SaveRemote);
         SaveButton.Click += (_, _) => Save();
         Content = DialogFooter.Headed(title,
-            new TextBlock
+            new WrappingWords
             {
                 Classes = { StyleClasses.Muted },
-                TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = VcsWords.RemoteAbout,
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, whatItDoes.Framed() } },

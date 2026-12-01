@@ -456,7 +456,7 @@ public sealed partial class SettingsDialog : IdeWindow
         go.Click += (_, _) => Page = page;
         Words? about = searching ? null : AboutOf(page);
         Words[] holds = about is not null ? [about] : [.. options.Where(o => o.Kept && PathOf(o.Page).Contains(page)).DistinctBy(o => o.Label).Take(4).Select(o => o.Shown)];
-        TextBlock said = new() { [ShownWords.TextProperty] = holds.Length == 0 ? null : holds.Aggregate(SettingsWords.ThenAnother), TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Muted } };
+        TextBlock said = new WrappingWords { [ShownWords.TextProperty] = holds.Length == 0 ? null : holds.Aggregate(SettingsWords.ThenAnother), Classes = { StyleClasses.Muted } };
         return new StackPanel { Spacing = Gaps.Tight, Children = { go, said } };
     }
 
@@ -834,11 +834,10 @@ public sealed partial class SettingsDialog : IdeWindow
             StackPanel { Orientation: Orientation.Vertical, Children: [RadioButton or Border { Classes: [StyleClasses.Framed] }, ..] } => 6,
             _ => -1,
         };
-        TextBlock name = new()
+        TextBlock name = new WrappingWords
         {
             [ShownWords.TextProperty] = label,
             Padding = new Thickness(0, 0, Gaps.Group, 0),
-            TextWrapping = TextWrapping.Wrap,
         };
         AutomationProperties.SetLabeledBy(editor, name);
         // The one field of an editor of several parts (a check box before it, its problem under it) is heard by the row's words.
@@ -847,11 +846,11 @@ public sealed partial class SettingsDialog : IdeWindow
             AutomationProperties.SetLabeledBy(field, name);
         }
         TextBlock? said = note is null ? null
-            : new TextBlock { [ShownWords.TextProperty] = note, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, Classes = { StyleClasses.Muted } };
+            : new WrappingWords { [ShownWords.TextProperty] = note, HorizontalAlignment = HorizontalAlignment.Left, Classes = { StyleClasses.Muted } };
         TextBlock? setOver = null;
         if (over is not null)
         {
-            setOver = new TextBlock { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false, Classes = { StyleClasses.SaidOver } };
+            setOver = new WrappingWords { HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false, Classes = { StyleClasses.SaidOver } };
             saidOver.Add((label.English, over, setOver));
             if (saidRead is { } read)
             {

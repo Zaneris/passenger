@@ -84,7 +84,7 @@ public sealed class NewProjectDialog : IdeWindow
     private readonly Control typeRow;
     private readonly TextBlock heading;
     private readonly TextBlock description;
-    private readonly TextBlock windowsNote = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, Gaps.Tight, 0, 0), IsVisible = false };
+    private readonly TextBlock windowsNote = new WrappingWords { Margin = new Thickness(0, Gaps.Tight, 0, 0), IsVisible = false };
     private readonly TextBox solutionName = new();
     private readonly TextBox projectName = new();
     private readonly TextBox directory = new();
@@ -128,13 +128,13 @@ public sealed class NewProjectDialog : IdeWindow
     private readonly TextBlock command = FormRows.Note();
     private readonly Control details;
     private readonly Control offer;
-    private readonly TextBlock offerText = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock offerCommand = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock offerText = new WrappingWords();
+    private readonly TextBlock offerCommand = new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption } };
     private readonly Button install = new() { [ShownWords.ContentProperty] = TemplateWords.Install, Classes = { StyleClasses.Primary }, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly OutputView installOutput = new(toolbar: false) { Height = 220, IsVisible = false };
     private readonly TextBlock progress;
     private readonly ShrinkingRow working;
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock problem = new WrappingWords { IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
 
     /// <summary>Copies the command the problem shown asks the person to run themselves, shown while there is one.</summary>
     private readonly CopyButton copyCommand = new(TemplateWords.CopyCommand) { IsVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
@@ -250,7 +250,7 @@ public sealed class NewProjectDialog : IdeWindow
         };
         TypedText.Hear(search, () => Filter(searched: true));
         ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
-        loading = new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.LoadingTemplates, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
+        loading = new WrappingWords { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.LoadingTemplates, Margin = new Thickness(Gaps.Wide) };
         Border left = TemplateList.Pane(search, list, loading);
         ReusedRows.Use(typeChooser, TypeItem);
         typeChooser.SelectionChanged += (_, _) =>
@@ -263,7 +263,7 @@ public sealed class NewProjectDialog : IdeWindow
         typeRow = Row(TemplateWords.TypeLabel, typeChooser);
 
         heading = new TextBlock { Classes = { StyleClasses.PageTitle } };
-        description = new TextBlock { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
+        description = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
         directory.Text = folder;
         folderRow = BrowseRow.Of(directory, BrowseAsync);
         TypedText.Hear(solutionName, () => NameChanged(solution: true));

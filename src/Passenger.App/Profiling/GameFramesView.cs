@@ -84,12 +84,10 @@ public sealed class GameFramesView : DockPanel
         ScrollViewer strip = FramesTable.Strip(chart);
         StackPanel legend = FramesTable.Legend([(ProfilingWords.PhysicsLegend, TokenKeys.Graph_1), (Words.Verbatim(Script), TokenKeys.Graph_0), (ProfilingWords.SampledCSharpLegend, TokenKeys.Graph_2),
             (Words.Verbatim(Engine), TokenKeys.TextMuted)]);
-        summary = FramesTable.Muted(Words.Verbatim(string.Empty));
+        summary = MutedText.CaptionWrapped(Words.Verbatim(string.Empty));
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Hair);
-        summary.TextWrapping = TextWrapping.Wrap;
-        TextBlock joining = FramesTable.Muted(Joining);
+        TextBlock joining = MutedText.CaptionWrapped(Joining);
         joining.Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small);
-        joining.TextWrapping = TextWrapping.Wrap;
         // On the legend's line, so the table under the band keeps its room in a short panel.
         frameLink = new Button { Classes = { StyleClasses.Link }, Margin = new Thickness(Gaps.Wide, Gaps.Hair, Gaps.Wide, 0), HorizontalAlignment = HorizontalAlignment.Right };
         ShownWords.Set(frameLink, ToolTip.TipProperty, ProfilingWords.FrameLinkTip);

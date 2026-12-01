@@ -125,9 +125,8 @@ public sealed class MemoryView : DockPanel
         actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, [DockProperty] = Dock.Right };
         // The trail and its actions a bar's height, what the page shows under them.
         DockPanel head = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Normal, 0), MinHeight = ToolBars.Height, Children = { actions, crumbs } };
-        summary = Muted(string.Empty);
+        summary = MutedText.CaptionWrapped(string.Empty);
         summary.Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small);
-        summary.TextWrapping = TextWrapping.Wrap;
         Border top = ToolBars.Top(new StackPanel { Children = { head, summary } });
 
         ColumnTitles typeTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.BytesColumn, NumberWidth),

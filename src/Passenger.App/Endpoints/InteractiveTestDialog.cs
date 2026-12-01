@@ -16,7 +16,7 @@ public sealed class InteractiveTestDialog : IdeWindow
 {
     private readonly EndpointRequest request;
     private readonly EndpointsView endpoints;
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, MaxWidth = 520 };
+    private readonly TextBlock problem = new WrappingWords { MaxWidth = 520 };
     private static readonly Words[] TabNames = [EndpointWords.Params, EndpointWords.Headers, EndpointWords.Body, EndpointWords.Expected];
 
     /// <summary>Criteria as Expected takes them, shown while it is empty: written as the .http file writes them, in every language.</summary>

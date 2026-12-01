@@ -55,9 +55,8 @@ public sealed class FramesView : DockPanel
         ScrollViewer strip = FramesTable.Strip(chart);
         StackPanel legend = FramesTable.Legend([(ProfilingWords.MeasureLegend, TokenKeys.Graph_0), (ProfilingWords.ArrangeLegend, TokenKeys.Graph_1),
             (ProfilingWords.RenderLegend, TokenKeys.Graph_2), (ProfilingWords.OtherUiWorkLegend, TokenKeys.TextMuted), (ProfilingWords.CompositorLegend, TokenKeys.Graph_3)]);
-        summary = FramesTable.Muted(Words.Verbatim(string.Empty));
+        summary = MutedText.CaptionWrapped(Words.Verbatim(string.Empty));
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
-        summary.TextWrapping = TextWrapping.Wrap;
         ColumnTitles titles = ColumnTitles.OfNumbers((ProfilingWords.ControlColumn, 0), (ProfilingWords.OwnTimeColumn, NumberWidth), (ProfilingWords.MeasuresColumn, NumberWidth),
             (ProfilingWords.MeasureTimeColumn, NumberWidth), (ProfilingWords.ArrangesColumn, NumberWidth), (ProfilingWords.ArrangeTimeColumn, NumberWidth + 16));
         table = FramesTable.Table(rows, () => RowOf(titles));

@@ -20,7 +20,7 @@ public sealed class PostfixTemplatesPane : ListPane
     private readonly Action<Func<AppSettings, AppSettings>> change;
     private readonly Dictionary<string, bool> turned;
     private readonly ListBox tree = new() { Classes = { StyleClasses.Tree } };
-    private readonly TextBlock description = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock description = new WrappingWords();
     private readonly TextBox before = Code();
     private readonly TextBox after = Code();
     private readonly Control about;

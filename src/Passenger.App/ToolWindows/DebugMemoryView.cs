@@ -25,7 +25,7 @@ public sealed class DebugMemoryView : DockPanel
     private readonly CheckBox follow = new() { [ShownWords.ContentProperty] = ToolWindowWords.FollowAddress, IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button previous = ToolButtons.Of(IconKeys.ArrowUp, ToolWindowWords.PreviousBytes(PageSize));
     private readonly Button next = ToolButtons.Of(IconKeys.ArrowDown, ToolWindowWords.NextBytes(PageSize));
-    private readonly TextBlock status = new() { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Tight), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock status = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Tight) };
     private readonly EmptyState empty = new();
     private readonly MemoryByteGrid grid = new();
     private readonly MemoryDataInspector inspector = new();

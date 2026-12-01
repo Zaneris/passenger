@@ -44,8 +44,8 @@ public sealed class InteractiveRebaseDialog : IdeWindow
     private readonly ListBox list;
     private readonly ListBox history;
     private readonly TextBox message;
-    private readonly TextBlock left = new() { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock left = new WrappingWords { Classes = { StyleClasses.Muted } };
+    private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error } };
     private readonly Panel surface = new();
     private readonly DropOverlay drop = new();
     private readonly DragGesture<RebaseRow> drag;
@@ -129,10 +129,9 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         StartButton = DialogFooter.Default(VcsWords.StartRebasing);
         StartButton.Click += (_, _) => Start();
         Content = DialogFooter.Headed(VcsWords.RebaseFrom(Words.Verbatim(branch), Words.Verbatim(steps[0].Commit.Short)),
-            new TextBlock
+            new WrappingWords
             {
                 Classes = { StyleClasses.Muted },
-                TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = VcsWords.RebaseAbout,
             },
             page, DialogFooter.OkCancel(StartButton, () => Close(null), problem));

@@ -54,10 +54,9 @@ public sealed class GitQuestionDialog : IdeWindow
         {
             paragraphs.Add(fields);
         }
-        TextBlock kept = new()
+        TextBlock kept = new WrappingWords
         {
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
-            TextWrapping = TextWrapping.Wrap,
             Text = (agent is null ? string.Empty : VcsWords.AskedForAgent(agent).Shown)
                 + (yesNo ? VcsWords.KnownHostsKept : question.Signs ? VcsWords.GivenToSign(Words.Verbatim(question.SignsWith)) : VcsWords.GivenToGit).Shown,
         };

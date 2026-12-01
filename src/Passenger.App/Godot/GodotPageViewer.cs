@@ -143,8 +143,8 @@ public sealed class GodotPageViewer
         {
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.NotesTitle }, Text = facts.Name ?? Path.GetFileName(facts.Folder), TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Classes = { StyleClasses.NotesSubtitle }, [ShownWords.TextProperty] = GodotWording.ProjectIn(PathNames.Shown(facts.Folder, null)), TextWrapping = TextWrapping.Wrap },
+                new WrappingWords { Classes = { StyleClasses.NotesTitle }, Text = facts.Name ?? Path.GetFileName(facts.Folder) },
+                new WrappingWords { Classes = { StyleClasses.NotesSubtitle }, [ShownWords.TextProperty] = GodotWording.ProjectIn(PathNames.Shown(facts.Folder, null)) },
             },
         });
 
@@ -242,7 +242,7 @@ public sealed class GodotPageViewer
         return link;
     }
 
-    private static TextBlock Said(Words words) => new() { [ShownWords.TextProperty] = words, TextWrapping = TextWrapping.Wrap };
+    private static TextBlock Said(Words words) => new WrappingWords { [ShownWords.TextProperty] = words };
 
     private static TextBlock Muted(Words words)
     {

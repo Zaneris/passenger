@@ -22,7 +22,7 @@ public sealed class AddMigrationDialog : IdeWindow
     private readonly string? last;
     private readonly Func<Task<string?>> pick;
     private readonly TextBlock into = FormRows.Note();
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Error } };
+    private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error } };
 
     /// <param name="holding">The folders holding the context's migrations, from the project's, the last one's first.</param>
     /// <param name="last">The folder of the context's last migration, beside which dotnet ef puts it given none; null for none.</param>

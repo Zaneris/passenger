@@ -64,10 +64,9 @@ public sealed class ErrorsPopup : UserControl
                 Children =
                 {
                     new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = WindowWords.IdeInternalErrors },
-                    new TextBlock
+                    new WrappingWords
                     {
                         Classes = { StyleClasses.Muted },
-                        TextWrapping = TextWrapping.Wrap,
                         [ShownWords.TextProperty] = unlisted == 0 ? WindowWords.ErrorsCaught : WindowWords.ErrorsCaughtMore(unlisted, IdeErrors.Limit),
                     },
                     list,

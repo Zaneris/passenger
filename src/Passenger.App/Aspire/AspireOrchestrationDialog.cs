@@ -41,7 +41,7 @@ public sealed class AspireOrchestrationDialog : IdeWindow
         Add = DialogFooter.Default(AspireWords.Add);
         Add.IsEnabled = false;
         InstallTemplates = new Button { [ShownWords.ContentProperty] = AspireWords.InstallTemplates };
-        Problem = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        Problem = new WrappingWords();
         foreach (CheckChoice choice in choices)
         {
             choice.PropertyChanged += (_, _) => Add.IsEnabled = choices.Any(c => c.IsChosen);

@@ -17,7 +17,7 @@ namespace Passenger.App.Aspire;
 public sealed class AspireInteractionDialog : IdeWindow
 {
     private readonly StackPanel fields = new() { Spacing = FormRows.Between };
-    private readonly TextBlock message = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock message = new WrappingWords();
     private readonly TextBlock intent = new();
     private readonly Dictionary<string, InteractionInput> inputs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Control> controls = new(StringComparer.Ordinal);
@@ -50,7 +50,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Primary = new Button { IsDefault = true, Classes = { StyleClasses.Primary } };
         Secondary = new Button { IsCancel = true };
-        Problem = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        Problem = new WrappingWords();
         Primary.Click += (_, _) => IdeErrors.Observe(RunActionAsync(SubmitAsync));
         Secondary.Click += (_, _) => IdeErrors.Observe(RunActionAsync(() => AnswerAsync(false)));
         Opened += (_, _) => controls.Values.FirstOrDefault(control => control.IsEnabled)?.Focus();

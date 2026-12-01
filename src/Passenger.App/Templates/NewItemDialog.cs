@@ -30,9 +30,9 @@ public sealed class NewItemDialog : IdeWindow
     private readonly ItemTarget target;
     private readonly TextBox search = SearchBox.Of(TemplateWords.SearchTemplates);
     private readonly ListBox list;
-    private readonly TextBlock loading = new() { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.LoadingTemplates, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide) };
+    private readonly TextBlock loading = new WrappingWords { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.LoadingTemplates, Margin = new Thickness(Gaps.Wide) };
     private readonly TextBlock heading = new() { Classes = { StyleClasses.PageTitle } };
-    private readonly TextBlock description = new() { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
+    private readonly TextBlock description = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
     private readonly TextBox itemName = new();
     private readonly TextBox space = new();
     private readonly Control nameRow;
@@ -42,7 +42,7 @@ public sealed class NewItemDialog : IdeWindow
     private readonly Control details;
     private readonly TextBlock progress;
     private readonly ShrinkingRow working;
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock problem = new WrappingWords { IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button create = DialogFooter.Default(TemplateWords.Create);
 
     private IReadOnlyList<ProjectTemplate> entries = [];

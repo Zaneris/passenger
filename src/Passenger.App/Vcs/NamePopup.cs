@@ -38,7 +38,7 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
         this.working = working;
         Width = PopupFrame.Narrow;
         name = new TextBox { Text = initial };
-        problem = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, IsVisible = false, TextWrapping = TextWrapping.Wrap };
+        problem = new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, IsVisible = false };
         StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title }, name } };
         if (option is { } asked)
         {

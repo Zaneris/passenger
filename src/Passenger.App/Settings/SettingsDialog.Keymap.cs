@@ -26,7 +26,7 @@ public sealed partial class SettingsDialog
     /// <summary>Each action the Keymap page lists, by its id: its option, the shortcuts its row shows, and its row once made.</summary>
     private readonly Dictionary<string, KeymapAction> keymapActions = [];
     private readonly DockPanel keymapHeader = new() { Margin = new Thickness(0, 0, 0, Gaps.Wide) };
-    private readonly TextBlock keymapNote = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Classes = { StyleClasses.Muted } };
+    private readonly TextBlock keymapNote = new WrappingWords { IsVisible = false, Classes = { StyleClasses.Muted } };
     private readonly ShortcutPanel filterKeys = new(SettingsWords.SecondStroke);
     private readonly FilterChip filterChip = new(SettingsWords.ClearFiltering);
     private readonly Popup findPopup = new() { Placement = PlacementMode.BottomEdgeAlignedRight, IsLightDismissEnabled = true };
@@ -219,7 +219,7 @@ public sealed partial class SettingsDialog
             Padding = new Thickness(Gaps.Small, 0),
             Margin = new Thickness(0, Gaps.Hair, Gaps.Tight, Gaps.Hair),
             // Wrapped after a chord's first key where a narrow place has no room for both.
-            Child = new TextBlock { Classes = { StyleClasses.Caption }, Text = keys, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap },
+            Child = new WrappingWords { Classes = { StyleClasses.Caption }, Text = keys, VerticalAlignment = VerticalAlignment.Center },
         };
         box.Bind(Border.BackgroundProperty, box.GetResourceObservable(TokenKeys.Selected));
         return box;

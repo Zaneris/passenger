@@ -23,7 +23,7 @@ public sealed class AppHostPublishDialog : IdeWindow
     private readonly TextBlock stepSaid = FormRows.Note();
     private readonly TextBlock destination = FormRows.Note(path: true);
     private readonly TextBlock command = FormRows.Note();
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button publish = DialogFooter.Default(LaunchWords.PublishButton);
     private readonly CancellationTokenSource closing = new();
     private DeployOffer? offer;

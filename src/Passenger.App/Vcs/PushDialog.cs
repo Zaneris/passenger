@@ -48,7 +48,7 @@ public sealed class PushDialog : IdeWindow
     private readonly ListBox sends = new() { Classes = { StyleClasses.Tree }, Focusable = false, MaxHeight = ListRow.Height * RowsShown };
     private readonly StackPanel sendsPane;
     private readonly GitPreview whatItDoes = new();
-    private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error } };
     private readonly Debounce looking;
     private bool touched;
 
@@ -111,10 +111,9 @@ public sealed class PushDialog : IdeWindow
         problem.VerticalAlignment = VerticalAlignment.Center;
         Words pushed = Words.Verbatim(start.Branch);
         Content = DialogFooter.Headed(title,
-            new TextBlock
+            new WrappingWords
             {
                 Classes = { StyleClasses.Muted },
-                TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = start.Upstream is { } upstream ? VcsWords.PushAboutTracks(pushed, Words.Verbatim(upstream)) : VcsWords.PushAboutUntracked(pushed),
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, whatItDoes.Framed() } },

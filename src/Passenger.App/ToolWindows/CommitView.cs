@@ -333,7 +333,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
 
         // What git is in the middle of, said over Amend until it ends, its conflicts resolved or a rebase stopped at an edit.
-        underWayText = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        underWayText = new WrappingWords();
         continueRebase = new Button { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = ActionTitles.ContinueRebase };
         continueRebase.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.ContinueRebase);
         skipCommit = new Button { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = ActionTitles.SkipRebase };
@@ -375,7 +375,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         history.VerticalAlignment = VerticalAlignment.Top;
         DockPanel options = new() { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, 0), Children = { history, choices } };
         SetDock(history, Dock.Right);
-        unsigned = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(ListRow.TextStart, Gaps.Hair, ListRow.TextStart, 0) };
+        unsigned = new WrappingWords { IsVisible = false, Margin = new Thickness(ListRow.TextStart, Gaps.Hair, ListRow.TextStart, 0) };
         unsigned.Classes.Add(StyleClasses.Error);
         movesFirst = new CheckBox { [ShownWords.ContentProperty] = ToolWindowWords.MovesFirst, IsChecked = true };
         movesSaid = MutedText.Wrapped(string.Empty);

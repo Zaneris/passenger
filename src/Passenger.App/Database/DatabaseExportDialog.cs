@@ -28,7 +28,7 @@ public sealed class DatabaseExportDialog : IdeWindow
     private readonly TextBox table = new() { Name = "ExportTable" };
     private readonly TextBox file = new() { Name = "ExportFile" };
     private readonly TextBlock holds = FormRows.Note();
-    private readonly TextBlock problem = new() { Name = "ExportProblem", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock problem = new WrappingWords { Name = "ExportProblem", VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid separatorRow;
     private readonly Grid headerRow;
     private readonly Grid tableRow;

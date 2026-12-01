@@ -36,11 +36,10 @@ public static class ListRow
 
     /// <summary>The heading over a group of a list's rows (Recent, Other processes) as every list draws it: muted strong
     /// words at the caption's size, a small step above them and a hair below, wrapping where the list is narrow.</summary>
-    public static TextBlock Heading() => new()
+    public static TextBlock Heading() => new WrappingWords
     {
         Classes = { StyleClasses.Muted, StyleClasses.Caption, StyleClasses.Strong },
         Margin = new Thickness(Gaps.Tight, Gaps.Small, 0, Gaps.Hair),
-        TextWrapping = TextWrapping.Wrap,
     };
 
     /// <summary>Has a list's heading rows never chosen, by the pointer or the list's own keys: each container showing an item

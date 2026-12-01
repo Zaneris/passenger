@@ -42,7 +42,7 @@ public sealed class FeedDialog : IdeWindow
         password = new TextBox { PasswordChar = '•', [ShownWords.PlaceholderTextProperty] = feed?.HasPassword == true ? PackagesWords.Unchanged : null };
         enabled = new CheckBox { [ShownWords.ContentProperty] = PackagesWords.Enabled, IsChecked = feed is null || !feed.DisabledHere };
         insecure = new CheckBox { [ShownWords.ContentProperty] = PackagesWords.AllowInsecure, IsChecked = feed?.AllowInsecure == true };
-        problem = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        problem = new WrappingWords { IsVisible = false };
         problem.Classes.Add(StyleClasses.Error);
 
         StackPanel fields = new()
@@ -59,10 +59,9 @@ public sealed class FeedDialog : IdeWindow
             },
         };
 
-        TextBlock saved = new()
+        TextBlock saved = new WrappingWords
         {
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
-            TextWrapping = TextWrapping.Wrap,
             [ShownWords.TextProperty] = OperatingSystem.IsWindows() ? PackagesWords.CredentialsTo(Words.Verbatim(RecentRow.Home(file.Path)))
                 : PackagesWords.CredentialsClear(Words.Verbatim(RecentRow.Home(file.Path))),
         };

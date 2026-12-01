@@ -388,9 +388,9 @@ public sealed class ProgramSetting(Func<AppSettings, string?> get, Func<AppSetti
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
         TextBox line = new() { Text = get(now) ?? string.Empty };
-        TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left };
+        TextBlock problem = new WrappingWords { HorizontalAlignment = HorizontalAlignment.Left };
         problem.Classes.Add(StyleClasses.Error);
-        TextBlock runs = new() { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = described is not null };
+        TextBlock runs = new WrappingWords { Classes = { StyleClasses.Muted }, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = described is not null };
         int asked = 0;
         IdeErrors.Observe(FoundAsync());
         Said();

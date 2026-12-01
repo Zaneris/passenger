@@ -39,7 +39,7 @@ public sealed class WorktreeDialog : IdeWindow
     private readonly Grid nameRow;
     private readonly Grid fromRow;
     private readonly GitPreview whatItDoes = new();
-    private readonly TextBlock problem = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error } };
     private readonly Debounce looking;
     private bool touched;
 
@@ -107,10 +107,9 @@ public sealed class WorktreeDialog : IdeWindow
         CreateButton = DialogFooter.Default(VcsWords.CreateWorktree);
         CreateButton.Click += (_, _) => IdeErrors.Observe(StartAsync());
         Content = DialogFooter.Headed(VcsWords.NewWorktreeTitle,
-            new TextBlock
+            new WrappingWords
             {
                 Classes = { StyleClasses.Muted },
-                TextWrapping = TextWrapping.Wrap,
                 [ShownWords.TextProperty] = VcsWords.WorktreeAbout,
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, whatItDoes.Framed() } },

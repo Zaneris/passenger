@@ -60,7 +60,7 @@ public sealed class PublishDialog : IdeWindow
     private readonly CheckBox readyToRunBox = new() { [ShownWords.ContentProperty] = LaunchWords.ReadyToRun };
     private readonly CheckBox trimBox = new() { [ShownWords.ContentProperty] = LaunchWords.TrimUnused };
     private readonly TextBlock command = FormRows.Note();
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button publish = DialogFooter.Default(LaunchWords.PublishButton);
     private readonly Button saveButton = new() { [ShownWords.ContentProperty] = LaunchWords.SaveButton };
 

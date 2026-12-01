@@ -40,8 +40,8 @@ public sealed class ThemePicker : StackPanel
     private readonly ThemeSetting setting;
     private readonly Func<AppSettings> working;
     private readonly Action<Func<AppSettings, AppSettings>> change;
-    private readonly TextBlock reading = new() { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap, MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly TextBlock problems = new() { Classes = { StyleClasses.Error }, TextWrapping = TextWrapping.Wrap, MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock reading = new WrappingWords { Classes = { StyleClasses.Muted }, MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock problems = new WrappingWords { Classes = { StyleClasses.Error }, MaxWidth = OptionRow.EditorWidth, HorizontalAlignment = HorizontalAlignment.Left };
     private bool filling;
     private Words? said;
 

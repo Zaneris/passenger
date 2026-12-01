@@ -47,7 +47,7 @@ public sealed class CoverageView : DockPanel
     private readonly TreeList list;
     private readonly EmptyState placeholder;
     private readonly TextBox filter = SearchBox.Finding(ToolWindowWords.FilterCoverage);
-    private readonly TextBlock summary = MutedText.Caption(string.Empty);
+    private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
     private readonly ColumnTitles titles;
     private readonly Panel table;
     private List<CoverageRow> top = [];
@@ -70,7 +70,6 @@ public sealed class CoverageView : DockPanel
             }
         };
         // Its own wrapped line under the filter, as the window is often narrow beside the editor.
-        summary.TextWrapping = TextWrapping.Wrap;
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
         DockPanel.SetDock(summary, Dock.Top);
         filter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);

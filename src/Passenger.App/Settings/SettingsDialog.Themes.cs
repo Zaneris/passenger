@@ -38,7 +38,7 @@ public sealed partial class SettingsDialog
     public Button RefreshThemesButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.Refresh };
 
     /// <summary>Why the last source asked for was not added, or what a refresh came to.</summary>
-    public TextBlock ThemeSourceWords { get; } = new() { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
+    public TextBlock ThemeSourceWords { get; } = new WrappingWords { HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
 
     /// <summary>The rows after the colour scheme's: the explorer of VS Code themes, then the theme sources.</summary>
     private void AddThemeSources()

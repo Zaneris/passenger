@@ -32,15 +32,14 @@ public sealed class WelcomeView : UserControl
         Classes.Add(StyleClasses.Welcome);
         Image mark = new() { Classes = { StyleClasses.WelcomeMark }, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Passenger/Assets/passenger.png"))) };
         RenderOptions.SetBitmapInterpolationMode(mark, BitmapInterpolationMode.HighQuality);
-        TextBlock title = new() { Classes = { StyleClasses.WelcomeTitle }, [ShownWords.TextProperty] = WelcomeWords.WelcomeTitle };
-        TextBlock subtitle = new()
+        TextBlock title = new WrappingWords { Classes = { StyleClasses.WelcomeTitle }, [ShownWords.TextProperty] = WelcomeWords.WelcomeTitle };
+        TextBlock subtitle = new WrappingWords
         {
             Classes = { StyleClasses.WelcomeSubtitle },
             [ShownWords.TextProperty] = WelcomeWords.Subtitle(Words.Verbatim(Product.Version)),
-            TextWrapping = TextWrapping.Wrap,
         };
         Grid hero = new() { Classes = { StyleClasses.WelcomeHero }, ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-        // The mark gives its room to the words in a narrow page, where beside them it would break the title mid-word.
+        // The mark gives its room to the words in a narrow page, where beside them it would cut the title's words short.
         hero.SizeChanged += (_, e) => mark.IsVisible = e.NewSize.Width >= NarrowHero;
         hero.Children.Add(mark);
         hero.Children.Add(new StackPanel { [Grid.ColumnProperty] = 1, VerticalAlignment = VerticalAlignment.Center, Children = { title, subtitle } });
@@ -73,7 +72,7 @@ public sealed class WelcomeView : UserControl
         TypedText.Hear(search, Filter);
         Grid bar = new() { Classes = { StyleClasses.WelcomeRecentBar }, ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { recent, search } };
 
-        notice = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(Gaps.Tight, 0, Gaps.Tight, Gaps.Wide) };
+        notice = new WrappingWords { IsVisible = false, Margin = new Thickness(Gaps.Tight, 0, Gaps.Tight, Gaps.Wide) };
         notice.Bind(TextBlock.ForegroundProperty, notice.GetResourceObservable(TokenKeys.Warning));
         list = new ListBox
         {

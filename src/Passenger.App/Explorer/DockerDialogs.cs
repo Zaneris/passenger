@@ -66,7 +66,7 @@ public sealed class DockerSupportDialog : IdeWindow
     public void Accept() => Close((DockerSupportKind?)Chosen);
 
     /// <summary>A choice's words, wrapped within the dialog where they need more than a line.</summary>
-    private static TextBlock Wrapped(Words text) => new() { [ShownWords.TextProperty] = text, TextWrapping = TextWrapping.Wrap };
+    private static TextBlock Wrapped(Words text) => new WrappingWords { [ShownWords.TextProperty] = text };
 }
 
 /// <summary>Add > Docker Compose on the solution: its projects that run, each checked, a project with no Dockerfile given

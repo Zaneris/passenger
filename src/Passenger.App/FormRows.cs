@@ -37,12 +37,11 @@ public static class FormRows
 
     private static Grid Of(Words? label, Control field, IReadOnlyList<TextBlock> notes, out TextBlock name, bool top)
     {
-        name = new TextBlock
+        name = new WrappingWords
         {
             [ShownWords.TextProperty] = label ?? Words.Verbatim(string.Empty),
             MaxWidth = LabelWidth,
             Margin = new Thickness(0, top ? Gaps.Tight : 0, Gaps.Wide, 0),
-            TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = top ? VerticalAlignment.Top : VerticalAlignment.Center,
         };
         Grid row = new() { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = Labels }, new ColumnDefinition(GridLength.Star) } };
@@ -66,13 +65,9 @@ public static class FormRows
         return row;
     }
 
-    /// <summary>A field's note, under it in its row: muted, at the caption's size, wrapping, or for a path
-    /// (<paramref name="path"/>) on one line, cut short by its folders.</summary>
-    public static TextBlock Note(Words? words = null, bool path = false) => new()
-    {
-        Classes = { StyleClasses.Muted, StyleClasses.Caption },
-        [ShownWords.TextProperty] = words,
-        TextWrapping = path ? TextWrapping.NoWrap : TextWrapping.Wrap,
-        TextTrimming = path ? TextTrimming.PathSegmentEllipsis : TextTrimming.None,
-    };
+    /// <summary>A field's note, under it in its row: muted, at the caption's size, wrapping as every wrapping words do, or
+    /// for a path (<paramref name="path"/>) on one line, cut short by its folders.</summary>
+    public static TextBlock Note(Words? words = null, bool path = false) => path
+        ? new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words, TextTrimming = TextTrimming.PathSegmentEllipsis }
+        : new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = words };
 }

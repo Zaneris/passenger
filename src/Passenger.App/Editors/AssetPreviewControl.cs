@@ -108,7 +108,7 @@ public sealed class AssetPreviewControl : DockPanel, IDisposable, IOwnKeys
 
     private static TextBlock Label(Words text)
     {
-        TextBlock label = new() { [ShownWords.TextProperty] = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gap) };
+        TextBlock label = new WrappingWords { [ShownWords.TextProperty] = text, Margin = new Thickness(Gap) };
         label.Bind(TextBlock.ForegroundProperty, label.GetResourceObservable(TokenKeys.Text));
         return label;
     }

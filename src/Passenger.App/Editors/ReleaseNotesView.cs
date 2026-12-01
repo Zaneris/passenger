@@ -48,13 +48,12 @@ public sealed class ReleaseNotesView : ScrollViewer
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.NotesTitle }, [ShownWords.TextProperty] = ReleaseNotes.HeadingOf(version), TextWrapping = TextWrapping.Wrap },
-                new TextBlock
+                new WrappingWords { Classes = { StyleClasses.NotesTitle }, [ShownWords.TextProperty] = ReleaseNotes.HeadingOf(version) },
+                new WrappingWords
                 {
                     Classes = { StyleClasses.NotesSubtitle },
                     [ShownWords.TextProperty] = versions.Count == 1 ? EditorWords.NotesShownAgain
                         : EditorWords.NotesFollow(Plural.Listed([.. versions.Skip(1).Select(v => EditorWords.VersionsOwn(v))])),
-                    TextWrapping = TextWrapping.Wrap,
                 },
             },
         });

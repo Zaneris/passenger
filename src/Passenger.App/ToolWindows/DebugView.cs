@@ -256,7 +256,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         };
         momentsFilter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
         Border filterBar = ToolBars.Top(momentsFilter);
-        timelineSaid = new TextBlock { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        timelineSaid = new WrappingWords { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small) };
         timelineSaid.Classes.Add(StyleClasses.Muted);
         timelinePane = new DockPanel { IsVisible = false, Children = { filterBar, timelineSaid, new Panel { Children = { moments, noMoments } } } };
         model.TimelineChanged += (_, _) => FollowTimeline();

@@ -25,13 +25,12 @@ public sealed class GodotPinPopup : UserControl
         this.local = local;
         Pin = pin;
         Width = PopupFrame.Medium;
-        TextBlock title = new() { Classes = { StyleClasses.PaneTitle }, Text = pin.Last.Said, TextWrapping = TextWrapping.Wrap };
+        TextBlock title = new WrappingWords { Classes = { StyleClasses.PaneTitle }, Text = pin.Last.Said };
         string place = $"{Path.GetFileName(pin.Path)}:{pin.Line + 1}";
         string kind = pin.Warnings ? "warned" : "raised";
-        TextBlock counted = new()
+        TextBlock counted = new WrappingWords
         {
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
-            TextWrapping = TextWrapping.Wrap,
             [ShownWords.TextProperty] = pin.Earlier > 0 ? GodotWording.PinCountedEarlier(kind, pin.Count, place, pin.Earlier) : GodotWording.PinCounted(kind, pin.Count, place),
         };
         list = new ListBox { Classes = { StyleClasses.Tree }, Height = ListRow.Height * 6, ItemsSource = pin.Occurrences.Reverse().ToList() };

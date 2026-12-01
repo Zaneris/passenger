@@ -155,13 +155,9 @@ public static class MutedText
     public static TextBlock Of(Words text) =>
         new() { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
 
-    /// <summary>A muted note that wraps to its column, as a page's explanations do.</summary>
-    public static TextBlock Wrapped(Words text)
-    {
-        TextBlock note = Of(text);
-        note.TextWrapping = TextWrapping.Wrap;
-        return note;
-    }
+    /// <summary>A muted note that wraps to its column, as a page's explanations do (<see cref="WrappingWords"/>).</summary>
+    public static TextBlock Wrapped(Words text) =>
+        new WrappingWords { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = text, VerticalAlignment = VerticalAlignment.Center };
 
     /// <summary>A muted note at the caption's step: a field's note, a row's detail.</summary>
     public static TextBlock Caption(Words text)

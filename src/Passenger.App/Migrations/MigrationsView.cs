@@ -261,7 +261,7 @@ public sealed class MigrationsView : DockPanel
             button.Click += (_, _) => IdeErrors.Observe(controller.FixAsync(fix));
             fixes.Children.Add(button);
         }
-        StackPanel words = new() { Children = { new TextBlock { [ShownWords.TextProperty] = gap.Said, TextWrapping = TextWrapping.Wrap } } };
+        StackPanel words = new() { Children = { new WrappingWords { [ShownWords.TextProperty] = gap.Said } } };
         if (fixes.Children.Count > 0)
         {
             words.Children.Add(fixes);

@@ -29,7 +29,7 @@ public sealed class BreakpointProperties : UserControl
     private readonly Grid waitForRow;
     private readonly TextBox captures = Field(DebuggingWords.CapturesPlaceholder);
     private readonly TextBox limit = Field(Words.Verbatim($"{BreakpointHits.CaptureLimit}"));
-    private readonly TextBlock limitProblem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
+    private readonly TextBlock limitProblem = new WrappingWords { IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
     private readonly StackPanel snapshotFields;
 
     /// <summary>Whether a hit stops, as Suspend execution says while a snapshot point does not grey it (shown unchecked then).</summary>
@@ -39,15 +39,15 @@ public sealed class BreakpointProperties : UserControl
     private List<CodeBreakpoint?> waitChoices = [null];
     private readonly TextBox condition = Field(DebuggingWords.CSharpCondition);
     private readonly TextBox hitCount = Field(DebuggingWords.HitCountPlaceholder);
-    private readonly TextBlock hitCountProblem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
+    private readonly TextBlock hitCountProblem = new WrappingWords { IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
     private readonly TextBox log = Field(DebuggingWords.LogPlaceholder);
-    private readonly TextBlock logProblem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
+    private readonly TextBlock logProblem = new WrappingWords { IsVisible = false, Margin = new Thickness(0, Gaps.Small, 0, 0) };
     private readonly CheckBox thrownInUserCode = new() { [ShownWords.ContentProperty] = DebuggingWords.UserCode };
     private readonly CheckBox thrownInExternalCode = new() { [ShownWords.ContentProperty] = DebuggingWords.ExternalCode };
     private readonly CheckBox handledInUserCode = new() { [ShownWords.ContentProperty] = DebuggingWords.UserCode };
     private readonly CheckBox handledInExternalCode = new() { [ShownWords.ContentProperty] = DebuggingWords.ExternalCode };
     private readonly CheckBox unhandled = new() { [ShownWords.ContentProperty] = DebuggingWords.Unhandled };
-    private readonly TextBlock inactive = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
+    private readonly TextBlock inactive = new WrappingWords { IsVisible = false };
     private readonly StackPanel suspendIf;
 
     public BreakpointProperties()

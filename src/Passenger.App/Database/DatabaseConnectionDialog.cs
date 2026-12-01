@@ -32,7 +32,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
     private readonly CheckBox integrated = new() { Name = "DatabaseIntegrated", [ShownWords.ContentProperty] = DatabaseWords.WindowsAuthentication };
     private readonly FormDropDown mark = new() { Name = "DatabaseMark", ItemsSource = Choices(DatabaseWords.ReadAndWrite, DatabaseWords.ReadOnlyAccess, DatabaseWords.ProductionAccess), SelectedIndex = 0 };
     private readonly TextBox connection = new() { Name = "DatabaseConnectionString", PasswordChar = '•', RevealPassword = false, [ShownWords.PlaceholderTextProperty] = DatabaseWords.OptionalOverrides };
-    private readonly TextBlock error = new() { Name = "DatabaseConnectionError", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Classes = { StyleClasses.Error } };
+    private readonly TextBlock error = new WrappingWords { Name = "DatabaseConnectionError", VerticalAlignment = VerticalAlignment.Center, Classes = { StyleClasses.Error } };
     private readonly TextBlock progress = MutedText.Wrapped(string.Empty);
     private readonly FormDropDown ssl = new() { Name = "DatabaseSsl", ItemsSource = Choices([.. DatabaseSsl.Titles]), SelectedIndex = 0 };
     private readonly TextBox certificate = new() { Name = "DatabaseSslCertificate", [ShownWords.PlaceholderTextProperty] = DatabaseWords.PemToVerify };

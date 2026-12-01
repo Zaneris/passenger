@@ -23,7 +23,7 @@ internal static class Shown
     public static Box Boxed(Rect rect) => Words.Boxed(rect.X, rect.Y, rect.Width, rect.Height);
 
     /// <summary>The text an element shows: a text block's or text box's (a password box's masked), a content control's or a
-    /// header's when it is text, a window's title; null for anything else.</summary>
+    /// header's when it is text (a menu item's header a text block too), a window's title; null for anything else.</summary>
     public static string? TextOf(Visual visual)
     {
         string? text = visual switch
@@ -35,6 +35,8 @@ internal static class Shown
             HeaderedContentControl { Header: string header } => header,
             HeaderedItemsControl { Header: string header } => header,
             HeaderedSelectingItemsControl { Header: string header } => header,
+            HeaderedItemsControl { Header: TextBlock { Text: { } header } } => header,
+            HeaderedSelectingItemsControl { Header: TextBlock { Text: { } header } } => header,
             ComboBox { SelectionBoxItem: string chosen } => chosen,
             ContentControl { Content: string content } => content,
             ContentControl { Content: IFormattable formattable } => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),

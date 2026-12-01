@@ -714,7 +714,7 @@ public sealed class LiveTreeView : DockPanel
             {
                 headingLink.IsVisible = false;
             }
-            heading.Children.Add(new TextBlock { [ShownWords.TextProperty] = problem ?? LiveTreeWords.ChooseControl, Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap });
+            heading.Children.Add(new WrappingWords { [ShownWords.TextProperty] = problem ?? LiveTreeWords.ChooseControl, Classes = { StyleClasses.Muted } });
             PropertyRows.Clear();
             pages.IsVisible = false;
             foreach (ToggleButton tab in tabs.Toggles)
@@ -739,7 +739,7 @@ public sealed class LiveTreeView : DockPanel
         string classes = string.Join(" ", details.Classes.Select(c => "." + c).Concat(details.PseudoClasses));
         if (classes.Length > 0)
         {
-            heading.Children.Add(new TextBlock { Text = classes, Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap });
+            heading.Children.Add(new WrappingWords { Text = classes, Classes = { StyleClasses.Muted, StyleClasses.Caption } });
         }
         if (details.TemplatedParent is { } parent)
         {
@@ -753,7 +753,7 @@ public sealed class LiveTreeView : DockPanel
         else
         {
             GoToSource = null;
-            heading.Children.Add(new TextBlock { Text = details.NoSource, Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap });
+            heading.Children.Add(new WrappingWords { Text = details.NoSource, Classes = { StyleClasses.Muted, StyleClasses.Caption } });
         }
         if (headingLink is { } link)
         {
@@ -789,12 +789,12 @@ public sealed class LiveTreeView : DockPanel
         failures.Children.Clear();
         foreach (Words message in failed)
         {
-            failures.Children.Add(Colored(new TextBlock { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = message, TextWrapping = TextWrapping.Wrap }, TokenKeys.Error));
+            failures.Children.Add(Colored(new WrappingWords { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = message }, TokenKeys.Error));
         }
     }
 
     /// <summary>What reading the chosen node ran of the game's code, under its heading.</summary>
-    private readonly TextBlock read = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+    private readonly TextBlock read = new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, IsVisible = false };
 
     /// <summary>What reading the chosen node ran of the game's code as shown; null for none.</summary>
     public string? ReadShown => read.IsVisible ? read.Text : null;
@@ -1059,8 +1059,8 @@ public sealed class LiveTreeView : DockPanel
         TextBlock selector = new TextBlock { Classes = { StyleClasses.Code, StyleClasses.Strong }, Text = style.Selector, TextWrapping = TextWrapping.Wrap };
         top.Children.Add(selector);
         block.Children.Add(top);
-        block.Children.Add(new TextBlock { Text = $"{style.Kind} · {style.Origin}", Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap });
-        TextBlock state = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = style.Applies ? LiveTreeWords.Applies : LiveTreeWords.DoesNotApply(Words.Verbatim(style.WhyNot ?? string.Empty)), TextWrapping = TextWrapping.Wrap };
+        block.Children.Add(new WrappingWords { Text = $"{style.Kind} · {style.Origin}", Classes = { StyleClasses.Muted, StyleClasses.Caption } });
+        TextBlock state = new WrappingWords { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = style.Applies ? LiveTreeWords.Applies : LiveTreeWords.DoesNotApply(Words.Verbatim(style.WhyNot ?? string.Empty)) };
         Colored(state, style.Applies ? TokenKeys.Test_Passed : TokenKeys.TextMuted);
         block.Children.Add(state);
         foreach (SetterReport setter in style.Setters)
@@ -1088,7 +1088,7 @@ public sealed class LiveTreeView : DockPanel
         line.Children.Add(setter.Place is { } place ? Link(text, place) : text);
         if (AppPlaces.OverriddenBy(setter) is { } by)
         {
-            line.Children.Add(new TextBlock { [ShownWords.TextProperty] = LiveTreeWords.OverriddenBy(by), Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide, 0, 0, Gaps.Hair) });
+            line.Children.Add(new WrappingWords { [ShownWords.TextProperty] = LiveTreeWords.OverriddenBy(by), Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Wide, 0, 0, Gaps.Hair) });
         }
         return line;
     }

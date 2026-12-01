@@ -135,7 +135,7 @@ public sealed class ProfilerView : DockPanel
         ReusedRows.Use(backTraces, Row);
         TreeKeys.Attach<CallRow>(backTraces, Toggle, row => Open(row.Node.Name, row.Node.Code));
         allocations = new PaneSplit(types, backTraces, "2*,1,3*");
-        collectionsSummary = new TextBlock { Margin = new Thickness(Gaps.Wide, Gaps.Normal), TextWrapping = TextWrapping.Wrap };
+        collectionsSummary = new WrappingWords { Margin = new Thickness(Gaps.Wide, Gaps.Normal) };
         collections = new ListBox
         {
             Classes = { StyleClasses.Tree },
@@ -158,7 +158,7 @@ public sealed class ProfilerView : DockPanel
         };
         ReusedRows.Use(kept, KeptRow);
         ListKeys.Act(kept, new ListActs { Open = OpenKept });
-        keptSummary = new TextBlock { Margin = new Thickness(Gaps.Wide, Gaps.Normal), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        keptSummary = new WrappingWords { Margin = new Thickness(Gaps.Wide, Gaps.Normal), VerticalAlignment = VerticalAlignment.Center };
         Button reveal = new()
         {
             [ShownWords.ContentProperty] = FileManager.Showing,

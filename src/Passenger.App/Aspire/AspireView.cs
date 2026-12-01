@@ -42,7 +42,7 @@ public sealed class AspireView : DockPanel, IDisposable
     private readonly Button commands;
     private readonly ContentControl page = new();
     private readonly ContentControl appHostConsole = new();
-    private readonly TextBlock readiness = new() { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock readiness = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small) };
     private readonly ToolTabs.Strip<string> tabs;
     private readonly Dictionary<string, Control> pages;
     private readonly TextBlock consoleStatus = Said();

@@ -43,14 +43,13 @@ public sealed class ClonesView : DockPanel
     private readonly TreeRows<CloneRow> rows = [];
     private readonly TreeList list;
     private readonly EmptyState placeholder;
-    private readonly TextBlock summary = MutedText.Caption(string.Empty);
+    private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
     private readonly Banner cut = Banner.Wrapping();
     private List<CloneRow> top = [];
     private string? folder;
 
     public ClonesView()
     {
-        summary.TextWrapping = TextWrapping.Wrap;
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
         DockPanel.SetDock(summary, Dock.Top);
         Children.Add(ToolBars.Side(

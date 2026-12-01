@@ -166,7 +166,7 @@ public sealed class GodotKeepPreview : Border
         }
         foreach (Words why in refused)
         {
-            page.Children.Add(new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap, [ShownWords.TextProperty] = why });
+            page.Children.Add(new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ShownWords.TextProperty] = why });
         }
         KeepButton = new Button { [ShownWords.ContentProperty] = GodotWording.Keep, Classes = { StyleClasses.Primary }, IsEnabled = kept.Count > 0 };
         KeepButton.Click += (_, _) => Done?.Invoke(this, true);
@@ -219,7 +219,7 @@ public sealed class GodotUnkeptPanel : DockPanel
 
     public GodotUnkeptPanel(string game, GodotTuning of, Action<GodotTuned, Control> keep, Action<Control> keepAll, Action discard)
     {
-        said = new TextBlock { Classes = { StyleClasses.Caption }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Tight) };
+        said = new WrappingWords { Classes = { StyleClasses.Caption }, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Tight) };
         SetDock(said, Dock.Top);
         list = new ListBox { Classes = { StyleClasses.Tree } };
         ReusedRows.Use(list, () => Row(keep));

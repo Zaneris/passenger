@@ -105,7 +105,7 @@ public sealed class MarkdownPicture : Panel
             IsVisible = false,
         };
         RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.HighQuality);
-        alt = new TextBlock { Classes = { StyleClasses.Muted }, Text = words.Length > 0 ? words : Path.GetFileName(files.Dark), TextWrapping = TextWrapping.Wrap };
+        alt = new WrappingWords { Classes = { StyleClasses.Muted }, Text = words.Length > 0 ? words : Path.GetFileName(files.Dark) };
         AutomationProperties.SetName(this, alt.Text);
         Children.Add(image);
         Children.Add(alt);

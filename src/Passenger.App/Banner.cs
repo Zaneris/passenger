@@ -15,7 +15,7 @@ namespace Passenger.App;
 /// by hand.</summary>
 public sealed class Banner : Border
 {
-    private readonly TextBlock words = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock words;
     private readonly Line line;
 
     public Banner()
@@ -25,6 +25,10 @@ public sealed class Banner : Border
 
     private Banner(bool wraps)
     {
+        words = wraps ? new WrappingWords() : new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+        words.Classes.Add(StyleClasses.Caption);
+        words.VerticalAlignment = VerticalAlignment.Center;
+        words.Margin = new Thickness(Gaps.Wide, 0);
         DockPanel.SetDock(this, Dock.Top);
         // A banner grows from a control's height as its links go under its words or its words wrap, a small step in from its edges.
         this.Bind(MinHeightProperty, this.GetResourceObservable(TokenKeys.ControlHeight));
@@ -32,8 +36,6 @@ public sealed class Banner : Border
         if (wraps)
         {
             Padding = new Thickness(0, Gaps.Small);
-            words.TextWrapping = TextWrapping.Wrap;
-            words.TextTrimming = TextTrimming.None;
         }
         IsVisible = false;
         Child = line;
@@ -70,7 +72,7 @@ public sealed class Banner : Border
     public void Say(Words? said)
     {
         ShownWords.Set(words, TextBlock.TextProperty, said);
-        ShownWords.Set(words, ToolTip.TipProperty, words.TextWrapping == TextWrapping.Wrap ? null : said);
+        ShownWords.Set(words, ToolTip.TipProperty, words is WrappingWords ? null : said);
         IsVisible = said is not null;
     }
 

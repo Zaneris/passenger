@@ -121,11 +121,10 @@ public sealed class XamlPreviewPane : DockPanel
         });
         propertiesTitle = new TextBlock { Classes = { StyleClasses.PaneTitle } };
         propertyRows = new StackPanel();
-        TextBlock unknown = new()
+        TextBlock unknown = new WrappingWords
         {
             [ShownWords.TextProperty] = XamlWords.FromElsewhere,
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
-            TextWrapping = TextWrapping.Wrap,
         };
         properties = new Border
         {

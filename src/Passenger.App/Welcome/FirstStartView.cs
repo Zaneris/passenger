@@ -32,7 +32,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     private readonly Func<string, Words> titleOf;
     private readonly Dictionary<string, Bitmap> pictures = [];
     private readonly TextBlock title = new() { Classes = { StyleClasses.WelcomeTitle } };
-    private readonly TextBlock about = new() { Classes = { StyleClasses.WelcomeSubtitle }, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock about = new WrappingWords { Classes = { StyleClasses.WelcomeSubtitle } };
     private readonly Grid tiles = new();
     private readonly Button system;
     private readonly PathIcon systemChosen = new() { Classes = { StyleClasses.FirstStartCheck } };
@@ -292,7 +292,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         StackPanel keys = new() { Margin = new Thickness(Gaps.Normal), Spacing = Gaps.Small };
         foreach (string action in KeysShown)
         {
-            StackPanel one = new() { Children = { new TextBlock { Classes = { StyleClasses.FirstStartWords }, [ShownWords.TextProperty] = titleOf(action), TextWrapping = TextWrapping.Wrap } } };
+            StackPanel one = new() { Children = { new WrappingWords { Classes = { StyleClasses.FirstStartWords }, [ShownWords.TextProperty] = titleOf(action) } } };
             if (KeyWords.Of(keymap, action) is { } first)
             {
                 Border box = SettingsDialog.KeyBox(first);
@@ -330,8 +330,8 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         PathIcon check = new() { Classes = { StyleClasses.FirstStartCheck }, IsVisible = chosen };
         check.Bind(PathIcon.DataProperty, check.GetResourceObservable(IconKeys.Check));
         // The name wraps beside the tick where a narrow tile has no room for it on one line.
-        TextBlock named = new() { Classes = { StyleClasses.FirstStartName }, [ShownWords.TextProperty] = name, TextWrapping = TextWrapping.Wrap, [Grid.ColumnProperty] = 1 };
-        TextBlock said = new() { Classes = { StyleClasses.FirstStartWords }, [ShownWords.TextProperty] = words, IsVisible = words is not null, TextWrapping = TextWrapping.Wrap };
+        TextBlock named = new WrappingWords { Classes = { StyleClasses.FirstStartName }, [ShownWords.TextProperty] = name, [Grid.ColumnProperty] = 1 };
+        TextBlock said = new WrappingWords { Classes = { StyleClasses.FirstStartWords }, [ShownWords.TextProperty] = words, IsVisible = words is not null };
         Button tile = new()
         {
             Classes = { StyleClasses.FirstStartTile },

@@ -63,8 +63,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private readonly CancellationTokenSource aspireLifetime = new();
     private int aspireReading;
     private bool aspireClosed;
-    private readonly TextBlock note = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Muted } };
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock note = new WrappingWords { Classes = { StyleClasses.Muted } };
+    private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Control form;
     private readonly EmptyState nothing = new(LaunchWords.NoConfigurationChosen);
 
@@ -74,7 +74,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
 
     /// <summary>What the chosen generated configuration has changed from its source, with Write to Launch Profile and Reset.</summary>
     private readonly StackPanel changes = new() { Spacing = Gaps.Small };
-    private readonly TextBlock changesText = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock changesText = new WrappingWords();
 
     /// <summary>What the last Write to Launch Profile did, said in place of the changes until the configuration changes
     /// again or another is chosen.</summary>

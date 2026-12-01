@@ -60,11 +60,10 @@ public sealed class RemotesDialog : IdeWindow
             Margin = new Thickness(Gaps.Wide, 0, 0, 0),
             Children = { AddButton, editButton, removeButton },
         };
-        TextBlock about = new()
+        TextBlock about = new WrappingWords
         {
             [DockPanel.DockProperty] = Dock.Top,
             Classes = { StyleClasses.Muted },
-            TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, Gaps.Wide),
             [ShownWords.TextProperty] = VcsWords.RemotesAbout,
         };

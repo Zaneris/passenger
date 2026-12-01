@@ -916,7 +916,7 @@ public sealed partial class NuGetView : DockPanel
             LineSpacing = Gaps.Normal,
             Children =
             {
-                new TextBlock { Classes = { StyleClasses.PageTitle }, Text = row.Id, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap },
+                new WrappingWords { Classes = { StyleClasses.PageTitle }, Text = row.Id, VerticalAlignment = VerticalAlignment.Center },
                 picker,
             },
         };
@@ -929,7 +929,7 @@ public sealed partial class NuGetView : DockPanel
         details.Children.Add(title);
         if (row.Description.Length > 0)
         {
-            details.Children.Add(new TextBlock { Text = row.Description, TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(new WrappingWords { Text = row.Description });
         }
         if (row.Authors.Length > 0 || row.Downloads > 0)
         {
@@ -1084,10 +1084,9 @@ public sealed partial class NuGetView : DockPanel
     private Border Vulnerability(IReadOnlyList<Advisory> advisories, IReadOnlyList<string> versions, string? fix, bool first)
     {
         StackPanel said = new() { Spacing = Gaps.Tight };
-        said.Children.Add(new TextBlock
+        said.Children.Add(new WrappingWords
         {
             [ShownWords.TextProperty] = ToolWindowWords.KnownVulnerabilityIn(Plural.Listed(Words.Names(versions))),
-            TextWrapping = TextWrapping.Wrap,
         });
         foreach (Advisory advisory in advisories)
         {
@@ -1119,10 +1118,10 @@ public sealed partial class NuGetView : DockPanel
     private Border Deprecated(IReadOnlyList<string> versions, Deprecation deprecation, bool first)
     {
         StackPanel said = new() { Spacing = Gaps.Tight };
-        said.Children.Add(new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.VersionsDeprecated(versions.Count, Plural.Listed(Words.Names(versions)), deprecation.Why), TextWrapping = TextWrapping.Wrap });
+        said.Children.Add(new WrappingWords { [ShownWords.TextProperty] = ToolWindowWords.VersionsDeprecated(versions.Count, Plural.Listed(Words.Names(versions)), deprecation.Why) });
         if (deprecation.Message.Length > 0)
         {
-            said.Children.Add(new TextBlock { Text = deprecation.Message, TextWrapping = TextWrapping.Wrap });
+            said.Children.Add(new WrappingWords { Text = deprecation.Message });
         }
         if (deprecation.Alternative is { } alternative)
         {

@@ -46,7 +46,7 @@ public sealed partial class CloneDialog : IdeWindow
         bar = new ProgressBar { IsIndeterminate = true, Minimum = 0, Maximum = 100 };
         progress = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis };
         working = new StackPanel { Spacing = Gaps.Small, IsVisible = false, Children = { bar, progress } };
-        problem = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        problem = new WrappingWords { IsVisible = false };
         problem.Classes.Add(StyleClasses.Error);
 
         clone = DialogFooter.Default(VcsWords.CloneButton);

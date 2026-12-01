@@ -43,11 +43,11 @@ public sealed class GodotExportDialog : IdeWindow
     private readonly TextBox pathBox = new();
     private readonly TextBlock destination = FormRows.Note(path: true);
     private readonly TextBlock platform = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock templates = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock templates = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button installButton = new() { Content = InstallWords };
     private readonly Button download = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = LaunchWords.GodotTemplatesDownload, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock command = FormRows.Note();
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button export = DialogFooter.Default(LaunchWords.ExportButton);
     private GodotExportGodot? godot;
     private bool installing;

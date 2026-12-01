@@ -994,10 +994,9 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
         renameFiles = PopupFrame.Option(AssistWords.AlsoRenameFiles, on);
         renameFiles.IsCheckedChanged += (_, _) => RenamesFilesChanged?.Invoke(this, RenamesFiles);
         body.Children.Add(renameFiles);
-        TextBlock corresponding = new()
+        TextBlock corresponding = new WrappingWords
         {
             Classes = { StyleClasses.Muted, StyleClasses.Caption },
-            TextWrapping = TextWrapping.Wrap,
         };
         ShownWords.Set(corresponding, TextBlock.TextProperty, AssistWords.CorrespondingFiles(Words.Verbatim(string.Join(", ", files.Select(Path.GetFileName)))));
         body.Children.Add(corresponding);

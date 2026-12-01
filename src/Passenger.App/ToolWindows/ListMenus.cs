@@ -151,8 +151,15 @@ public static class ListMenus
     }
 
     /// <summary>Words a menu says in place of the items it has none of, or of what they lack (Git is not installed, no
-    /// executable projects): muted, wrapping in the menu's width, which the keys and the pointer pass over.</summary>
-    public static MenuItem Notice(Words words) => new() { [ShownWords.HeaderProperty] = words, IsEnabled = false, Classes = { StyleClasses.MenuNotice } };
+    /// executable projects): muted, wrapping in the menu's width as every wrapping words do, which the keys and the pointer
+    /// pass over, named by its words to a screen reader.</summary>
+    public static MenuItem Notice(Words words) => new()
+    {
+        Header = new WrappingWords { [ShownWords.TextProperty] = words },
+        [ShownWords.NameProperty] = words,
+        IsEnabled = false,
+        Classes = { StyleClasses.MenuNotice },
+    };
 
     /// <summary>Greys an item while it cannot run, its tip saying why (<paramref name="whyNot"/>); null enables it again.</summary>
     public static void Grey(MenuItem item, Words? whyNot)

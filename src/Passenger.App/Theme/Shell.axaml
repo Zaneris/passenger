@@ -166,14 +166,12 @@
     <!-- A menu's words that are no command (ListMenus.Heading over a group of items, ListMenus.Notice in place of items):
          muted as words beside what a row says, never greyed as an item that cannot run now. Each names :disabled, the
          state the keys and the pointer pass them over in, under which Fluent greys an item's words, or Fluent's would
-         rank above it. A notice wraps in the menu's width. -->
+         rank above it. A notice's words are WrappingWords, wrapping in the menu's width. -->
     <Style Selector="MenuItem.menuHeading:disabled /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
     </Style>
     <Style Selector="MenuItem.menuNotice:disabled /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="TextTrimming" Value="None" />
     </Style>
     <!-- A drop-down's list as a menu's: each choice on a rounded band inset from the list's rounded frame, as tall as
          every other row. Its colours are Fluent's drop-down keys, which FluentKeys.axaml gives as tokens: the popup's
@@ -554,16 +552,13 @@
     <Style Selector="TextBlock.error">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Error}" />
     </Style>
-    <!-- What a tool window or a list says while it has nothing to show: muted, centred, wrapping between words in a narrow
-         pane rather than cut at its edge, and a word wider than the pane (a long compound) ending in an ellipsis, whole in
-         its tip (TrimmedTip), never broken inside. -->
+    <!-- What a tool window or a list says while it has nothing to show: muted and centred, its words wrapping in a narrow
+         pane as every wrapping words do (WrappingWords) rather than cut at its edge. -->
     <Style Selector="TextBlock.emptyText">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextAlignment" Value="Center" />
-        <Setter Property="TextWrapping" Value="WrapWithOverflow" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="Margin" Value="16" />
     </Style>
     <!-- A sideways scrollbar takes a row of its own under what it scrolls while it shows, so the last row is never under it;
@@ -1386,7 +1381,6 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.welcomeTitle">
-        <Setter Property="TextWrapping" Value="WrapWithOverflow" />
         <Setter Property="FontSize" Value="28" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Margin" Value="0,0,0,4" />

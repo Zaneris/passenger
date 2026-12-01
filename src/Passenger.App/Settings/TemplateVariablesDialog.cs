@@ -15,7 +15,7 @@ public sealed class TemplateVariablesDialog : IdeWindow
 {
     private readonly List<TemplateVariable> variables;
     private readonly ListBox names = new() { Classes = { StyleClasses.Tree } };
-    private readonly TextBlock macro = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock macro = new WrappingWords();
     private readonly TextBlock parameterName;
     private readonly Grid parameterRow;
 

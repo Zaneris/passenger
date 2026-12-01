@@ -21,7 +21,7 @@ public sealed class NuGetSourcesView : Panel
     private readonly NuGetView owner;
     private readonly ListBox files;
     private readonly StackPanel details = new() { Spacing = Gaps.Small, Margin = new Thickness(ListRow.TextStart, Gaps.Wide) };
-    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
+    private readonly TextBlock problem = new WrappingWords { IsVisible = false };
     private PackageSourceSet sources = PackageSourceSet.None;
     private bool drawing;
 
@@ -326,7 +326,7 @@ public sealed class NuGetSourcesView : Panel
 
     private static TextBlock Error(Words text)
     {
-        TextBlock error = new() { [ShownWords.TextProperty] = text, TextWrapping = TextWrapping.Wrap };
+        TextBlock error = new WrappingWords { [ShownWords.TextProperty] = text };
         error.Classes.Add(StyleClasses.Error);
         return error;
     }

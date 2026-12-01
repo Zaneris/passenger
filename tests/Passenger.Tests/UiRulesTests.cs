@@ -4668,6 +4668,84 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(byHand, "    <Style Selector=\"SelectableTextBlock.mdText\">");
     }
 
+    /// <summary>Words a person reads that wrap are WrappingWords, which break only between words and end a word wider than
+    /// their room in an ellipsis, whole in its tip: Wrap or WrapWithOverflow given in code to any control but a field, words
+    /// to select (SelectableWords) and WrappingWords, or in XAML to any but a field, fails here, naming its line, as Avalonia's
+    /// TextBlock breaks a word wider than its line inside it, under WrapWithOverflow a paragraph's last, and a control's
+    /// wrapping reaches every TextBlock under it (#2470). Code shown to read (the code class) is no words: all of it shows.</summary>
+    [Fact]
+    public void Every_wrapping_words_are_WrappingWords()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        Dictionary<string, Type[]> types = StyledTypes();
+        Regex wraps = new(@"\bTextWrapping\.(?:Wrap|WrapWithOverflow)\b");
+        // A control whose own wrapping is for what it holds: a field's typed text, words to select, and the wrapping words.
+        bool OwnWrapping(string? type) => type is not null && types.TryGetValue(type, out Type[]? kinds)
+            && kinds.All(t => typeof(TextBox).IsAssignableFrom(t) || typeof(SelectableTextBlock).IsAssignableFrom(t) || t == typeof(WrappingWords));
+        SortedSet<string> found = new(StringComparer.Ordinal);
+        int read = 0;
+        foreach ((string path, string text) in UiFiles(theme: true))
+        {
+            if (path.EndsWith(".axaml", StringComparison.Ordinal))
+            {
+                foreach (Match given in Regex.Matches(text, @"<(?:\w+:)?(\w+)\b[^>]*\bTextWrapping=""(?:Wrap|WrapWithOverflow)"""))
+                {
+                    read++;
+                    if (given.Groups[1].Value != nameof(TextBox))
+                    {
+                        found.Add($"{path}:{LineOf(text, given.Index)}: a {given.Groups[1].Value} wraps");
+                    }
+                }
+                foreach (Match style in Regex.Matches(text, @"<Style\s[^>]*Selector=""([^""]*)""[^>]*>((?:(?!</?Style\b).)*)", RegexOptions.Singleline))
+                {
+                    if (Regex.IsMatch(style.Groups[2].Value, @"<Setter\s+Property=""TextWrapping""\s+Value=""(?:Wrap|WrapWithOverflow)"""))
+                    {
+                        read++;
+                        if (!Regex.IsMatch(style.Groups[1].Value, @"(?:^|[\s>/])TextBox\b[^\s>/]*$"))
+                        {
+                            found.Add($"{path}:{LineOf(text, style.Index)}: {style.Groups[1].Value} wraps");
+                        }
+                    }
+                }
+                continue;
+            }
+            Microsoft.CodeAnalysis.SyntaxNode root = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(text, cancellationToken: token).GetRoot(token);
+            Dictionary<string, HashSet<string>> declared = DeclaredTypes(root);
+            foreach (Syntax.AssignmentExpressionSyntax set in root.DescendantNodes().OfType<Syntax.AssignmentExpressionSyntax>())
+            {
+                if (!wraps.IsMatch(set.Right.ToString()))
+                {
+                    continue;
+                }
+                Syntax.BaseObjectCreationExpressionSyntax? made = (set.Parent as Syntax.InitializerExpressionSyntax)?.Parent as Syntax.BaseObjectCreationExpressionSyntax;
+                string? type;
+                if (set.Left is Syntax.IdentifierNameSyntax { Identifier.ValueText: nameof(TextBlock.TextWrapping) })
+                {
+                    type = made is not null ? MadeType(made) : OwnerType(null, set, declared);
+                }
+                else if (set.Left is Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(TextBlock.TextWrapping) } member)
+                {
+                    type = OwnerType(member.Expression, set, declared);
+                }
+                else
+                {
+                    continue;
+                }
+                read++;
+                bool code = made?.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().Any(a => a is { Left: Syntax.IdentifierNameSyntax { Identifier.ValueText: "Classes" }, Right: Syntax.InitializerExpressionSyntax classes }
+                    && classes.Expressions.Any(c => c is Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: nameof(StyleClasses) }, Name.Identifier.ValueText: nameof(StyleClasses.Code) })) == true;
+                if (!OwnWrapping(type) && !code)
+                {
+                    int line = set.GetLocation().GetLineSpan().StartLinePosition.Line;
+                    found.Add($"{path}:{line + 1}: {(type is null ? "a control of a type not read" : $"a {type}")} wraps: {set.SyntaxTree.GetText(token).Lines[line].ToString().Trim()}");
+                }
+            }
+        }
+        Assert.True(read > 10, $"Only {read} controls given wrapping were read: the search no longer finds them");
+        Assert.True(found.Count == 0, $"{found.Count} controls wrap words as Avalonia's TextBlock does, breaking a word wider than its line inside it: make the words "
+            + $"each holds a WrappingWords, which breaks only between words and ends a word too wide in an ellipsis, whole in its tip:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A tree row's chevron is a RowExpander, one column wide in every tree, turned while its row is open and kept
     /// for a row with nothing under it: a chevron of a row's own (RowIcon.Chevron or a chevron's key given to a RowIcon,
     /// swapped Right for Down) fails here, naming its line. A fold of a form's (FormFold) is no tree's row.</summary>

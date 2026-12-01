@@ -57,7 +57,7 @@ public sealed class ConflictsDialog : IdeWindow
         MinHeight = 260;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        description = new TextBlock { [DockPanel.DockProperty] = Avalonia.Controls.Dock.Top, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
+        description = new WrappingWords { [DockPanel.DockProperty] = Avalonia.Controls.Dock.Top, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
         ColumnTitles titles = ColumnTitles.Of(ColumnWidths, [VcsWords.NameLabel, Words.Verbatim(string.Empty), Words.Verbatim(string.Empty)], ColumnTitles.OverList, CellInset);
         yoursColumn = titles.Titles[1];
         theirsColumn = titles.Titles[2];

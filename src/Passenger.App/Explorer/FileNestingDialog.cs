@@ -29,11 +29,10 @@ public sealed class FileNestingDialog : IdeWindow
             table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             foreach ((Words text, int column) in (IEnumerable<(Words, int)>)[(parent, 0), (children, 1)])
             {
-                TextBlock cell = new()
+                TextBlock cell = new WrappingWords
                 {
                     [ShownWords.TextProperty] = text,
                     Margin = new Thickness(0, Gaps.Hair, Gaps.Wide, Gaps.Hair),
-                    TextWrapping = TextWrapping.Wrap,
                     [Grid.RowProperty] = row,
                     [Grid.ColumnProperty] = column,
                 };

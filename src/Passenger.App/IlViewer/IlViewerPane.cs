@@ -167,13 +167,12 @@ internal sealed class IlViewerPane : UserControl
             Children =
             {
                 new TextBlock { Classes = { StyleClasses.Code, StyleClasses.Strong }, Text = opcode.Name },
-                new TextBlock
+                new WrappingWords
                 {
                     [ShownWords.TextProperty] = opcode.Description,
-                    TextWrapping = TextWrapping.Wrap,
                     IsVisible = !opcode.Description.IsEmpty,
                 },
-                new TextBlock { Classes = { StyleClasses.Caption, StyleClasses.Muted }, [ShownWords.TextProperty] = opcode.Detail, TextWrapping = TextWrapping.Wrap },
+                new WrappingWords { Classes = { StyleClasses.Caption, StyleClasses.Muted }, [ShownWords.TextProperty] = opcode.Detail },
             },
         };
         ToolTip.SetTip(output, tip);

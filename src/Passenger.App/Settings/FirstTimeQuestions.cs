@@ -175,12 +175,7 @@ public sealed class FirstTimeQuestions(Func<StateStore> store, Func<bool> unseen
     }
 
     /// <summary>Words under a question saying why one of its settings is not its to choose.</summary>
-    private static TextBlock Said(Words words)
-    {
-        TextBlock said = MutedText.Of(words);
-        said.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
-        return said;
-    }
+    private static TextBlock Said(Words words) => MutedText.Wrapped(words);
 
     /// <summary>The question showing now, if it is.</summary>
     public ConfirmDialog? Showing(FirstTimeQuestion question) => showing.GetValueOrDefault(question.Id);

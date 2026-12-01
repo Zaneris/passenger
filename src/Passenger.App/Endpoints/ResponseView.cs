@@ -108,7 +108,7 @@ public sealed class ResponseView : DockPanel
         criteria.Children.Clear();
         foreach (Words note in response.Notes)
         {
-            TextBlock said = new() { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = note, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, Gaps.Tight) };
+            TextBlock said = new WrappingWords { Classes = { StyleClasses.Caption }, [ShownWords.TextProperty] = note, Margin = new Thickness(0, 0, 0, Gaps.Tight) };
             Paint(said, TokenKeys.TextMuted);
             criteria.Children.Add(said);
         }

@@ -110,7 +110,7 @@ public sealed class ThemeExplorer : StackPanel
     public Button MoreButton { get; } = new() { [ShownWords.ContentProperty] = SettingsWords.ShowMore, IsVisible = false };
 
     /// <summary>What the explorer is doing, what it found, or why a search or a theme was refused.</summary>
-    public TextBlock Said { get; } = new() { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
+    public TextBlock Said { get; } = new WrappingWords { HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
 
     /// <summary>Whether it is open, and so reaches Open VSX.</summary>
     public bool IsOpen => opened.IsVisible;

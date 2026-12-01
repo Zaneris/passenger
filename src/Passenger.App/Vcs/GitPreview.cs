@@ -32,7 +32,7 @@ public sealed class GitPreview : StackPanel
         said.Children.Clear();
         foreach (Words sentence in sentences)
         {
-            said.Children.Add(new TextBlock { [ShownWords.TextProperty] = sentence, TextWrapping = TextWrapping.Wrap });
+            said.Children.Add(new WrappingWords { [ShownWords.TextProperty] = sentence });
         }
         ShownWords.Set(gitWords, TextBlock.TextProperty, git);
         gitWords.IsVisible = git is not null;

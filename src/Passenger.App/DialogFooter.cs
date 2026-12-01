@@ -144,7 +144,7 @@ public static class DialogFooter
         dialog.CanResize = false;
         dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         StackPanel page = new() { [InsetProperty] = true, Spacing = Gaps.Wide };
-        page.Children.Add(new TextBlock { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title, TextWrapping = TextWrapping.Wrap });
+        page.Children.Add(new WrappingWords { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title });
         page.Children.AddRange(said);
         // On a screen too short for its words, they scroll above the answers, which stay in reach.
         dialog.Content = Page(new ScrollViewer { Content = page }, Bar(answers, left, holdsLeft: true));
@@ -155,7 +155,7 @@ public static class DialogFooter
     public static CheckBox DontAskAgain() => new() { [ShownWords.ContentProperty] = SharedWords.DontAskAgain };
 
     /// <summary>A question's paragraph of words, wrapping to its width.</summary>
-    public static TextBlock Paragraph(Words text) => new() { [ShownWords.TextProperty] = text, TextWrapping = TextWrapping.Wrap };
+    public static TextBlock Paragraph(Words text) => new WrappingWords { [ShownWords.TextProperty] = text };
 
     /// <summary>Gives a part of a dialog the footer's sides, its top and foot those sides too unless given.</summary>
     private static void BySides(Control part, StyledProperty<Thickness> property, double? top, double? bottom) =>
