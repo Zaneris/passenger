@@ -89,7 +89,7 @@ public static partial class TemplatePacks
 
     public static IReadOnlyList<TemplatePack> All { get; } =
     [
-        new("Avalonia.Templates", TemplateWords.OfferAvalonia, "12.2.0", "AvaloniaUI",
+        new("Avalonia.Templates", TemplateWords.OfferAvalonia, "12.2.1", "AvaloniaUI",
         [
             new("Avalonia .NET App", "avalonia.app", false, ["C#", "F#"], "A cross-platform Avalonia UI Application targeting Desktop", Desktop, "AvaloniaApplication"),
             new("Avalonia .NET MVVM App", "avalonia.mvvm", false, ["C#", "F#"], "A cross-platform Avalonia UI Application using the MVVM pattern targeting Desktop",
@@ -121,13 +121,13 @@ public static partial class TemplatePacks
                 [.. AspireService, "Test", "xUnit"], "Tests"),
         ]),
         // Its template has no description of its own; the package's says what it makes.
-        new("Microsoft.Azure.Functions.Worker.ProjectTemplates", TemplateWords.OfferFunctions, "4.0.5708", "Microsoft",
+        new("Microsoft.Azure.Functions.Worker.ProjectTemplates", TemplateWords.OfferFunctions, "4.0.5779", "Microsoft",
         [
             new("Azure Functions", "func", false, ["C#", "F#"], "Azure Functions .NET Isolated Project Template Pack for Microsoft Template Engine",
                 ["Azure Functions", "Solution"], "Company.FunctionApp"),
         ]),
         // Published as previews only, which dotnet new install takes when there is no release.
-        new("Microsoft.Extensions.AI.Templates", TemplateWords.OfferAi, "10.11.0-preview.3.26513.7", "Microsoft",
+        new("Microsoft.Extensions.AI.Templates", TemplateWords.OfferAi, "11.0.1-preview.3.26570.2", "Microsoft",
         [
             new("AI Chat Web App", "aichatweb", false, ["C#"],
                 "A project template for creating an AI chat application, which uses retrieval-augmented generation (RAG) to chat with your own data.",

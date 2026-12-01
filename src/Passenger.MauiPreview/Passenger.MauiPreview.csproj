@@ -31,6 +31,9 @@
     <PackageReference Include="HarfBuzzSharp" />
     <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
     <PackageReference Include="Microsoft.Maui.Controls.Core" />
+    <!-- MAUI's Skia drawing at MAUI's version, as the rest of MAUI here, where Avalonia.Controls.Maui names a release
+         candidate as its least. -->
+    <PackageReference Include="Microsoft.Maui.Graphics.Skia" />
     <!-- Its runtime loader, without the targets that compile an app's XAML. -->
     <PackageReference Include="Microsoft.Maui.Controls.Xaml" ExcludeAssets="build;buildTransitive" />
   </ItemGroup>
