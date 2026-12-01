@@ -1565,8 +1565,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>The title of Find Usages' list of where {name} is used.</note>
       </trans-unit>
       <trans-unit id="XamlUsesWhat">
-        <source>Find Usages in XAML finds an element''s name, a resource''s key, or a type or member of the folder''s C#</source>
-        <target state="translated" state-qualifier="leveraged-mt">XAML 中的“查找用法”查找的是元素的名称、资源的键，或文件夹中 C# 代码的类型或成员</target>
+        <source>Find Usages in XAML finds an element''s name, a resource''s key, or a type or member of the folder''s C#, or of a library its projects reference once the C# language server has loaded them</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">XAML 中的“查找用法”查找的是元素的名称、资源的键，或文件夹中 C# 代码的类型或成员</target>
         <note>Why Find Usages in XAML finds nothing at the caret: what it finds.</note>
       </trans-unit>
       <trans-unit id="XamlRenamesWhat">

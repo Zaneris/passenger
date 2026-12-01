@@ -1259,7 +1259,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>The title of Find Usages' list of where {name} is used.</comment>
   </data>
   <data name="XamlUsesWhat" xml:space="preserve">
-    <value>Find Usages in XAML finds an element''s name, a resource''s key, or a type or member of the folder''s C#</value>
+    <value>Find Usages in XAML finds an element''s name, a resource''s key, or a type or member of the folder''s C#, or of a library its projects reference once the C# language server has loaded them</value>
     <comment>Why Find Usages in XAML finds nothing at the caret: what it finds.</comment>
   </data>
   <data name="XamlRenamesWhat" xml:space="preserve">
