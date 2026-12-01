@@ -514,9 +514,9 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>Where a XAML name leads: a place in the project's source, a range of a file, a source generator's code (its
-    /// read-only copy) for a type or member of the project's own that only generated code declares, a library's type
-    /// decompiled (a file to open read-only), or the theme's own XAML from its Source Link; with what to say of it, or why
-    /// there is none.</summary>
+    /// read-only copy) for a type or member of the project's own that only generated code declares, a library's type or
+    /// member as the C# language server declares it (<see cref="LibraryPlaceAsync"/>), else decompiled by Passenger (a file
+    /// to open read-only), or the theme's own XAML from its Source Link; with what to say of it, or why there is none.</summary>
     internal async Task<((string Path, TextPosition Position)? Place, Words? Said)> XamlPlaceAsync(XamlTarget target, XamlFile? file)
     {
         if (target.Kind == XamlTargetKind.Theme && file is not null)
@@ -542,10 +542,60 @@ internal sealed partial class XamlAssist : LanguageAssist
             {
                 return ((declared.Path, ServerPlaces.PositionOf(context.Editors, declared.Path, new LspPosition(declared.Line, declared.Column))), null);
             }
+            if (file is not null && await LibraryPlaceAsync(type, target.Member, file) is { } served)
+            {
+                return (served, null);
+            }
             (string Path, TextPosition Position)? opened = await BackgroundWork.Run(() => LibrarySources.Decompile(type, target.Member));
             return opened is { } decompiled ? (decompiled, null) : (null, AssistWords.NotDecompiled(Words.Verbatim(type.FullName), Words.Verbatim(type.Origin.AssemblyName)));
         }
         return (null, null);
+    }
+
+    /// <summary>Whether a XAML name leads to a library's type or member, which <see cref="LibraryPlaceAsync"/> asks the C#
+    /// language server for: one of an assembly that is not the file's project's own, with no source Passenger knows.</summary>
+    internal static bool NamesLibrary(XamlTarget target, XamlFile file) => target is { Kind: XamlTargetKind.Type or XamlTargetKind.Member, Place: null }
+        && target.Type?.Origin is { Place: null, AssemblyPath: not null } origin && origin.AssemblyName != file.Types.AssemblyName;
+
+    /// <summary>Where the C# language server declares a library's type, or a member of it, that a XAML file names, as Go to
+    /// Declaration finds it in C#: its source in the solution, else the code the server writes of its metadata, which the
+    /// server reads on from as it reads C#. Null where no server can say (none runs, it has yet to load the folder, or it
+    /// runs without Passenger's extension) or the compilation of the file's project has no such type: Passenger's own
+    /// decompiled copy goes there in its place.</summary>
+    private async Task<(string Path, TextPosition Position)?> LibraryPlaceAsync(ClrType type, ClrMember? member, XamlFile file)
+    {
+        if (context.CSharp is not { Session: { IsLoaded: true, Server.ExtensionProblem: null } session } csharp)
+        {
+            return null;
+        }
+        string? kind = member?.Kind switch
+        {
+            MemberKind.Property => "P",
+            MemberKind.Field => "F",
+            MemberKind.Method => "M",
+            MemberKind.Event => "E",
+            _ => null,
+        };
+        try
+        {
+            IReadOnlyList<LspLocation> places = await session.LibraryDeclarationAsync(file.Path, type.FullName, kind is null ? null : member!.Name, kind);
+            if (places.Count == 0)
+            {
+                return null;
+            }
+            (places, _) = await UnloadedSources.OfAsync(places, csharp.UnloadedNow?.Invoke() ?? []);
+            LspLocation place = (await csharp.Generated.CopiedAsync(places))[0];
+            if (DocumentUris.GeneratedName(place.Uri) is not null)
+            {
+                return null;
+            }
+            string path = DocumentUris.ToPath(place.Uri);
+            return (path, ServerPlaces.PositionOf(context.Editors, path, place.Range.Start));
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
     }
 
     /// <summary>Where a source generator's code declares a type of the project's own, or a member of it (<paramref name="member"/>),

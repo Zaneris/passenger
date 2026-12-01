@@ -1069,14 +1069,20 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => window.Assist.HoverText is not null, "the card describing the tag's type");
         Assert.Equal("class Avalonia.Controls.Button : ContentControl", window.Assist.HoverText);
         Ui.Press(window, "ESCAPE");
+        // A library's type is the language server's to show, as from C#, once it has loaded the gallery.
+        Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the language server to load the gallery");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.WaitFor(() => window.Assist.Offered.Count == 2, "the class and its control theme to choose from");
         Ui.Press(window, "ENTER");
         Ui.Settle();
         OpenDocument library = window.EditorArea.Active!;
-        Assert.Equal("Avalonia.Controls.Button.cs", library.Name);
+        Assert.True(library.Name == "Button.cs" && !PathNames.IsUnder(library.Path, PathNames.Canonical(Passenger.App.Xaml.LibrarySources.Folder)),
+            $"Go to Declaration from XAML at a library type opened {library.Path}, not the language server's code of it, which it reads on from");
         Assert.True(library.IsReadOnly, "the library's code opened editable");
         Assert.Contains("class |Button", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Button : Content");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.EditorArea.Active?.Name == "ContentControl.cs", "Go to Declaration from the decompiled Button to the type it derives from, in its own file");
 
         window.OpenFile(app.PathOf("MainWindow.axaml"));
         Ui.Settle();

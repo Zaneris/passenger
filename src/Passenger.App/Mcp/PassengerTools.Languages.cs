@@ -280,7 +280,7 @@ public sealed partial class PassengerTools
         }
         if (XamlCodeBlocks.At(xaml.File, offset) is not null)
         {
-            await CodeBehindRead(cancel);
+            await CSharpLoaded(cancel);
             await ServerSettledAsync(xaml.Document.Path, _ => true, cancel);
             if (await window.Assist.Languages.Xaml.CodeUsesAsync(xaml.Xaml, offset) is { } coded)
             {
@@ -293,16 +293,16 @@ public sealed partial class PassengerTools
         }
         if (symbol.Targets is not [{ Kind: XamlTargetKind.Resource }, ..])
         {
-            await CodeBehindRead(cancel);
+            await CSharpLoaded(cancel);
         }
         return await window.Assist.Languages.Xaml.XamlUsesAsync(xaml.File, symbol) is { } uses
             ? await Places(uses, cancel)
             : throw new InvalidOperationException($"{XamlAssist.XamlUsesWhat.English}; {symbol.Name} is none of them");
     }
 
-    /// <summary>Waits for the C# server to load the workspace, when one runs: an element's field is found in the code-behind
-    /// through it, as a C# symbol's usages are, and before it has loaded none are.</summary>
-    private Task CodeBehindRead(CancellationToken cancel) => When(() => Session.CSharp is not { IsReady: false } || ServerDown() is not null, ServerLimit, cancel, ServerState());
+    /// <summary>Waits for the C# server to load the workspace, when one runs: until then it finds no element's field in the
+    /// code-behind, no C# symbol's usages, and no library's type or member a XAML name leads to.</summary>
+    private Task CSharpLoaded(CancellationToken cancel) => When(() => Session.CSharp is not { IsReady: false } || ServerDown() is not null, ServerLimit, cancel, ServerState());
 
     /// <summary>Waits, for a place in a MAUI page's C# expression, as a question of the page's C# waits (<see cref="Code"/>),
     /// the expression being answered from the code MAUI's generator makes: until the server holds the C# files come under
@@ -328,7 +328,7 @@ public sealed partial class PassengerTools
     /// under the projects the page sees (<see cref="TakenInAsync"/>), as a rename in C# is.</summary>
     private async Task<string> XamlRename(XamlServed xaml, int offset, string newName, bool renameFiles, Patience patience, CancellationToken cancel)
     {
-        await CodeBehindRead(cancel);
+        await CSharpLoaded(cancel);
         await TakenInAsync(xaml.Document.Path, cancel);
         await ExpressionSettledAsync(xaml, offset, cancel);
         // Read against the C# as it stands: the agent's own rename a moment before may have written it.

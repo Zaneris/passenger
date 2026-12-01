@@ -36,6 +36,7 @@ public static class Handlers
     public const string LocalizedReads = "Passenger.Roslyn.Extension.LocalizedReads";
     public const string SymbolsNamed = "Passenger.Roslyn.Extension.SymbolsNamed";
     public const string SymbolAt = "Passenger.Roslyn.Extension.SymbolAt";
+    public const string LibraryDeclaration = "Passenger.Roslyn.Extension.LibraryDeclaration";
     public const string ParameterAliases = "Passenger.Roslyn.Extension.ParameterAliases";
     public const string SymbolContainers = "Passenger.Roslyn.Extension.SymbolContainers";
     public const string WrittenPlaces = "Passenger.Roslyn.Extension.WrittenPlaces";
@@ -94,7 +95,7 @@ public static class Handlers
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
-        AspireRename, AspireParameters, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, ParameterAliases, SymbolContainers, WrittenPlaces,
+        AspireRename, AspireParameters, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
@@ -278,6 +279,19 @@ public sealed record SymbolsAsked([property: JsonPropertyName("name")] string Na
 
 /// <summary>The symbols found, at most the limit asked, and how many more there were.</summary>
 public sealed record SymbolsFound([property: JsonPropertyName("symbols")] IReadOnlyList<NamedSymbol> Symbols, [property: JsonPropertyName("more")] int More);
+
+/// <summary>A library's type, or a member of it, that a XAML file names, whose declaration is asked for in the compilation of
+/// the project holding the file (<see cref="Handlers.LibraryDeclaration"/>): the type by its metadata name (a nested type's after a
+/// <c>+</c>), a member by its name and kind, as a documentation id's letter (P, F, M or E).</summary>
+public sealed record LibraryAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("member")] string? Member,
+    [property: JsonPropertyName("kind")] string? Kind);
+
+/// <summary>Where a library's symbol is declared, as Go to Declaration finds it in C#; none where the project's compilation
+/// has no such symbol, or nothing to show of it.</summary>
+public sealed record LibraryDeclared([property: JsonPropertyName("places")] IReadOnlyList<UriSpan> Places);
 
 /// <summary>A symbol as C# shows it (<paramref name="Shown"/>, with its parameters), its kind as LSP names it, its
 /// documentation id, the symbol it is in, and its first declaration's place in the solution's own files (null for one

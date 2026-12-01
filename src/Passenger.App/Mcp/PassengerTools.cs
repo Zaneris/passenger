@@ -574,6 +574,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         Served served = await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
         await ExpressionSettledAsync(served, offset, cancel);
+        // A library's type or member a XAML name leads to is the C# server's to declare, once it has loaded.
+        if (served is XamlServed xaml && await XamlSymbolAt(xaml, offset) is { } leading && leading.Targets.Any(t => XamlAssist.NamesLibrary(t, xaml.File)))
+        {
+            await CSharpLoaded(cancel);
+        }
         Declared? declared = await window.Assist.Languages.DeclaredAsync(served.Document, offset);
         // A C# place on no symbol goes from the one its line declares.
         if (declared is { Places.Count: 0, Page: null } && served is ServerServed { Web: null } code && await SymbolOffset(code, at.Line, at.Column, offset) is int named && named != offset)

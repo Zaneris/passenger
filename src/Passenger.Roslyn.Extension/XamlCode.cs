@@ -395,13 +395,15 @@ internal sealed class XamlCodeDocument
         return new XamlCodeDocument(document, [.. blocks.Select(b => (b.Item1 + head.Length, b.Item2))], [.. hoisted], copied);
     }
 
-    /// <summary>The project whose compilation has the page's class, of those holding the XAML file (an additional file of
-    /// MAUI's, else a file under its folder).</summary>
+    /// <summary>The projects holding a XAML file: the one it is an additional file of (MAUI's), else each C# project whose
+    /// folder it is under.</summary>
+    public static IEnumerable<Project> Holding(Solution solution, string path) => MauiExpressionDocument.ProjectOf(solution, path) is { } held ? [held]
+        : solution.Projects.Where(p => p.FilePath is { } file && PathNames.IsUnder(path, Path.GetDirectoryName(file)!) && p.Language == LanguageNames.CSharp);
+
+    /// <summary>The project whose compilation has the page's class, of those holding the XAML file (<see cref="Holding"/>).</summary>
     private static async Task<(Project, INamedTypeSymbol)?> ProjectAsync(Solution solution, string path, string page, CancellationToken cancel)
     {
-        IEnumerable<Project> holding = MauiExpressionDocument.ProjectOf(solution, path) is { } held ? [held]
-            : solution.Projects.Where(p => p.FilePath is { } file && PathNames.IsUnder(path, Path.GetDirectoryName(file)!) && p.Language == LanguageNames.CSharp);
-        foreach (Project project in holding)
+        foreach (Project project in Holding(solution, path))
         {
             if (await project.GetCompilationAsync(cancel).ConfigureAwait(false) is { } compilation && compilation.GetTypeByMetadataName(page) is { } type)
             {

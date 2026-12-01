@@ -1,0 +1,91 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Extensions;
+using Microsoft.CodeAnalysis.FindSymbols;
+using Microsoft.CodeAnalysis.LanguageServer;
+using Microsoft.CodeAnalysis.MetadataAsSource;
+using Microsoft.CodeAnalysis.Options;
+using Roslyn.LanguageServer.Protocol;
+using LspLocation = Roslyn.LanguageServer.Protocol.Location;
+
+namespace Passenger.Roslyn.Extension;
+
+/// <summary>A library's code as the server writes it for Go to Declaration (its metadata decompiled, or its sources from its
+/// PDB or Source Link): held in a workspace of the server's own, apart from the solution, each file mapped to the project it
+/// was written for, so the server reads on from it as it reads the solution's code.</summary>
+internal static class LibraryCode
+{
+    /// <summary>Where a symbol is declared, as Go to Declaration answers it in C#: its source's places in the solution, else
+    /// the server's code of its metadata (written once it is asked); none for a symbol the server can show neither of.</summary>
+    public static async Task<LspLocation[]> DeclaredAsync(ISymbol symbol, Project project, Microsoft.CodeAnalysis.Workspace workspace,
+        IMetadataAsSourceFileService metadata, IGlobalOptionService options, CancellationToken cancel)
+    {
+        Solution solution = project.Solution;
+        ISymbol source = await SymbolFinder.FindSourceDefinitionAsync(symbol, solution, cancel).ConfigureAwait(false) ?? symbol;
+        List<LspLocation> places = [];
+        foreach (Microsoft.CodeAnalysis.Location location in source.Locations)
+        {
+            if (location.SourceTree is { } tree && solution.GetDocument(tree) is { } declaring
+                && await ProtocolConversions.TextSpanToLocationAsync(declaring, location.SourceSpan, isStale: false, cancel).ConfigureAwait(false) is { } place)
+            {
+                places.Add(place);
+            }
+        }
+        if (places.Count > 0 || !metadata.IsNavigableMetadataSymbol(symbol))
+        {
+            return [.. places];
+        }
+        MetadataAsSourceFile file = await metadata.GetGeneratedFileAsync(workspace, project, symbol, signaturesOnly: false,
+            options: options.GetMetadataAsSourceOptions(), cancellationToken: cancel).ConfigureAwait(false);
+        return [new LspLocation
+        {
+            DocumentUri = ProtocolConversions.CreateAbsoluteDocumentUri(file.FilePath),
+            Range = ProtocolConversions.LinePositionToRange(file.IdentifierLocation.GetLineSpan().Span),
+        }];
+    }
+
+    /// <summary>The server's writer of a library's code, from the composition the solution's workspace was made of.</summary>
+    public static IMetadataAsSourceFileService? Writer(Solution solution) =>
+        solution.Services.ExportProvider.GetExports<IMetadataAsSourceFileService>().FirstOrDefault()?.Value;
+
+    /// <summary>The server's options, from the same composition.</summary>
+    public static IGlobalOptionService? Options(Solution solution) =>
+        solution.Services.ExportProvider.GetExports<IGlobalOptionService>().FirstOrDefault()?.Value;
+}
+
+/// <summary>Where a library's type, or a member of it, that a XAML file names is declared, as Go to Declaration finds it in C#
+/// (<see cref="LibraryCode.DeclaredAsync"/>), in the first project holding the file whose compilation has the type; a member
+/// of that name and kind the type declares, else the type itself.</summary>
+public sealed class LibraryDeclaration : IExtensionWorkspaceMessageHandler<LibraryAsked, LibraryDeclared>
+{
+    public async Task<LibraryDeclared> ExecuteAsync(LibraryAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        Solution solution = context.Solution;
+        if (LibraryCode.Writer(solution) is not { } writer || LibraryCode.Options(solution) is not { } options)
+        {
+            return new LibraryDeclared([]);
+        }
+        foreach (Project project in XamlCodeDocument.Holding(solution, message.Path))
+        {
+            if (await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation
+                || compilation.GetTypeByMetadataName(message.Type) is not { } type)
+            {
+                continue;
+            }
+            ISymbol symbol = type.GetMembers(message.Member ?? string.Empty).FirstOrDefault(m => KindOf(m) == message.Kind) ?? (ISymbol)type;
+            LspLocation[] places = await LibraryCode.DeclaredAsync(symbol, project, solution.Workspace, writer, options, cancellationToken).ConfigureAwait(false);
+            return new LibraryDeclared([.. places.Select(p => new UriSpan(p.DocumentUri.UriString,
+                new Place(p.Range.Start.Line, p.Range.Start.Character), new Place(p.Range.End.Line, p.Range.End.Character)))]);
+        }
+        return new LibraryDeclared([]);
+    }
+
+    /// <summary>A member's kind as its documentation id's letter.</summary>
+    private static string? KindOf(ISymbol member) => member switch
+    {
+        IPropertySymbol => "P",
+        IFieldSymbol => "F",
+        IMethodSymbol => "M",
+        IEventSymbol => "E",
+        _ => null,
+    };
+}

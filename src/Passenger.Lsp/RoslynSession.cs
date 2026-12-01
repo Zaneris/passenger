@@ -337,6 +337,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     public Task<T> ExtensionAsync<T>(string handler, object message, CancellationToken cancel = default) =>
         RoslynExtension.AskWorkspaceAsync<T>(Server, handler, message, cancel);
 
+    /// <summary>Where a library's type, or a member of it, that a XAML file names is declared, as Go to Declaration finds it in
+    /// C#: its source in the solution, else the code the server writes of its metadata, which it reads on from as it reads
+    /// C#'s; none where the compilation of the file's project has no such type (<see cref="Roslyn.Extension.LibraryAsked"/>).</summary>
+    public async Task<IReadOnlyList<LspLocation>> LibraryDeclarationAsync(string path, string type, string? member, string? kind, CancellationToken cancel = default) =>
+        [.. (await ExtensionAsync<Roslyn.Extension.LibraryDeclared>(Roslyn.Extension.Handlers.LibraryDeclaration, new Roslyn.Extension.LibraryAsked(path, type, member, kind), cancel)
+            .ConfigureAwait(false)).Places.Select(p => new LspLocation(p.Uri, new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character))))];
+
     /// <summary>The texts the server holds for files of the solution, by their fingerprints (null for one it has no
     /// document of), which an edit placed by its lines and columns needs the disk to match.</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.TextHeld>> HeldTextsAsync(IReadOnlyList<string> paths, CancellationToken cancel = default) =>

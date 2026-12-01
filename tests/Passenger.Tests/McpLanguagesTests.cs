@@ -82,9 +82,10 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
     private static string Patterns(string name, int deep) => $"public static class {name}\n{{\n    public static bool Is(object x) => x is "
         + string.Concat(Enumerable.Repeat("{ a: ", deep)) + "1" + string.Concat(Enumerable.Repeat(" }", deep)) + ";\n}\n";
 
-    /// <summary>Avalonia's XAML, and a library type it names decompiled once across sessions, another version's decompiled
-    /// files unused for months pruned; from the code-behind's C#, a library type the language server decompiled, and on
-    /// from a type its code names to that type's own decompiled file, with what it is.</summary>
+    /// <summary>Avalonia's XAML, and a library type it names: with no language server, decompiled by Passenger once across
+    /// sessions, another version's decompiled files unused for months pruned; with one, the server's code of it as from C#,
+    /// and from the code-behind's C# too, on from a type that code names to that type's own decompiled file, with what it
+    /// is.</summary>
     private async Task An_agent_reads_navigates_renames_and_refactors_avalonia_xaml_through_passengers_own_xaml_and_a_library_type_decompiled_once()
     {
         string gallery = await Taken("mcpaxaml-");
@@ -93,13 +94,23 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Directory.CreateDirectory(stale);
         File.WriteAllText(Path.Combine(stale, "Avalonia.Controls.StackPanel.cs"), "// Decompiled from a version long gone\n");
         Directory.SetLastWriteTimeUtc(stale, DateTime.UtcNow - TimeSpan.FromDays(60));
-        McpClient client = await Start(["--mcp", gallery]);
         string window = File.ReadAllText(Path.Combine(gallery, "MainWindow.axaml"));
-
-        string decompiled = Assert.Single((await Call(client, McpTools.Definition, At(window, "MainWindow.axaml", "<StackPan"))).EnumerateArray()).GetProperty("path").GetString()!;
+        string decompiled;
+        await using (McpClient alone = await Start(["--mcp", gallery], languageServer: false))
+        {
+            decompiled = Assert.Single((await Call(alone, McpTools.Definition, At(window, "MainWindow.axaml", "<StackPan"))).EnumerateArray()).GetProperty("path").GetString()!;
+        }
         Assert.EndsWith("Avalonia.Controls.StackPanel.cs", decompiled, StringComparison.Ordinal);
         Assert.False(Directory.Exists(stale), $"The decompiled files of a version unused for two months were kept: {stale}");
         DateTime written = File.GetLastWriteTimeUtc(decompiled);
+
+        McpClient client = await Start(["--mcp", gallery]);
+        string panel = Assert.Single((await Call(client, McpTools.Definition, At(window, "MainWindow.axaml", "<StackPan"))).EnumerateArray()).GetProperty("path").GetString()!;
+        Assert.True(panel.EndsWith($"{Path.DirectorySeparatorChar}StackPanel.cs", StringComparison.Ordinal) && !PathNames.IsUnder(panel, PathNames.Canonical(OwnState)),
+            $"definition from XAML at a library type answered {panel}, not the language server's code of it, which it reads on from");
+        JsonElement based = Assert.Single((await Call(client, McpTools.Definition, At(File.ReadAllText(panel), panel, "class StackPanel : Pan"))).EnumerateArray());
+        Assert.True(based.GetProperty("path").GetString()!.EndsWith($"{Path.DirectorySeparatorChar}Panel.cs", StringComparison.Ordinal),
+            $"definition of the type the StackPanel reached from XAML derives from answered {based.GetRawText()}, so an agent can't follow a library's code on from XAML");
 
         string library = Assert.Single((await Call(client, McpTools.Definition, At(File.ReadAllText(Path.Combine(gallery, "MainWindow.axaml.cs")), "MainWindow.axaml.cs", " : Win")))
             .EnumerateArray()).GetProperty("path").GetString()!;
@@ -207,7 +218,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.Contains("public string Greeting", File.ReadAllText(Path.Combine(gallery, viewModel)), StringComparison.Ordinal);
         await client.DisposeAsync();
 
-        // A second session, as after a restart: the same version's file, not decompiled again.
+        // Another session with no language server, as after a restart: the same version's file, not decompiled again.
         window = File.ReadAllText(Path.Combine(gallery, "MainWindow.axaml"));
         await using (McpClient again = await Start(["--mcp", gallery], languageServer: false))
         {
@@ -272,7 +283,9 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         JsonElement accent = Assert.Single((await Call(client, McpTools.Definition, At(window, "MainWindow.xaml", "{StaticResource Acc"))).EnumerateArray());
         Assert.Equal((Path.Combine("Themes", "Brushes.xaml"), 4), (accent.GetProperty("path").GetString(), accent.GetProperty("line").GetInt32()));
         JsonElement library = Assert.Single((await Call(client, McpTools.Definition, At(window, "MainWindow.xaml", "<StackPanel Margin=\"12\">\n        <TextBl"))).EnumerateArray());
-        Assert.EndsWith("System.Windows.Controls.TextBlock.cs", library.GetProperty("path").GetString(), StringComparison.Ordinal);
+        string textBlock = library.GetProperty("path").GetString()!;
+        Assert.True(textBlock.EndsWith($"{Path.DirectorySeparatorChar}TextBlock.cs", StringComparison.Ordinal) && !PathNames.IsUnder(textBlock, PathNames.Canonical(OwnState)),
+            $"definition from WPF's XAML at a library type answered {textBlock}, not the language server's code of it, which it reads on from");
 
         string[] keyed = [.. Used(await Call(client, McpTools.Usages, At(window, "MainWindow.xaml", "{StaticResource Acc"))).Select(u => $"{u.Path}:{u.Line}")];
         Assert.True(keyed.Contains("App.xaml:12") && keyed.Contains("MainWindow.xaml:30") && keyed.Contains($"{Path.Combine("Themes", "Brushes.xaml")}:4"),

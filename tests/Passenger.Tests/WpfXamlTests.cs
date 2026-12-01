@@ -263,10 +263,13 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Ui.WaitFor(() => window.Assist.HoverText is not null, "the card describing the tag's type");
         Assert.Equal("class System.Windows.Controls.TextBlock : FrameworkElement", window.Assist.HoverText);
         Ui.Press(window, "ESCAPE");
+        // A library's type is the language server's to show, as from C#, once it has loaded the gallery.
+        Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the language server to load the gallery");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.Settle();
         OpenDocument library = window.EditorArea.Active!;
-        Assert.Equal("System.Windows.Controls.TextBlock.cs", library.Name);
+        Assert.True(library.Name == "TextBlock.cs" && !PathNames.IsUnder(library.Path, PathNames.Canonical(Passenger.App.Xaml.LibrarySources.Folder)),
+            $"Go to Declaration from WPF's XAML at a library type opened {library.Path}, not the language server's code of it, which it reads on from");
         Assert.True(library.IsReadOnly, "the library's code opened editable");
         Assert.Contains("class |TextBlock", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
 
