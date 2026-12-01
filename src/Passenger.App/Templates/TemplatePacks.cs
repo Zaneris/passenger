@@ -89,7 +89,7 @@ public static partial class TemplatePacks
 
     public static IReadOnlyList<TemplatePack> All { get; } =
     [
-        new("Avalonia.Templates", TemplateWords.OfferAvalonia, "12.2.0", "AvaloniaUI",
+        new("Avalonia.Templates", TemplateWords.OfferAvalonia, "12.2.1", "AvaloniaUI",
         [
             new("Avalonia .NET App", "avalonia.app", false, ["C#", "F#"], "A cross-platform Avalonia UI Application targeting Desktop", Desktop, "AvaloniaApplication"),
             new("Avalonia .NET MVVM App", "avalonia.mvvm", false, ["C#", "F#"], "A cross-platform Avalonia UI Application using the MVVM pattern targeting Desktop",
