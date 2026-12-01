@@ -192,23 +192,6 @@ public sealed partial class PassengerTools
         }
         using CancellationTokenSource giveUp = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         Task<JsonElement> sent = play.InputAsync(method, asked, giveUp.Token);
-        await When(() => sent.IsCompleted || debugged.State == DebugState.Paused, UnityPlayMode.InputLimit, cancel, Ends(sent), StateOf(debugged));
-        if (sent.IsCompleted || debugged.State != DebugState.Paused)
-        {
-            return (await sent, null);
-        }
-        giveUp.Cancel();
-        try
-        {
-            await sent;
-        }
-        catch (OperationCanceledException)
-        {
-            // Given up on: its answer comes once the editor runs again, to no one.
-        }
-        await StopReadAsync(debugged, cancel);
-        (string? reason, string? location) = await StoppedAtAsync(debugged);
-        return (null, $"that paused the program{(reason is { } why ? $" ({why})" : string.Empty)}{(location is { } at ? $" at {at}" : string.Empty)} before it was done: "
-            + "debug_state shows where, debug_continue lets it go on");
+        return await PausedByAsync(debugged, sent, giveUp, UnityPlayMode.InputLimit, cancel) is { } paused ? (null, paused) : (await sent, null);
     }
 }

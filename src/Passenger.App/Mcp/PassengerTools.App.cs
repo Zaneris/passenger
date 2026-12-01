@@ -725,10 +725,17 @@ public sealed partial class PassengerTools
         }
         using CancellationTokenSource giveUp = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         Task<InputDone> sent = live.InputAsync(input, giveUp.Token);
-        await When(() => sent.IsCompleted || debugged.State == DebugState.Paused, LiveApp.AnswerLimit, cancel, Ends(sent), StateOf(debugged));
+        return await PausedByAsync(debugged, sent, giveUp, LiveApp.AnswerLimit, cancel) is { } paused ? (null, paused) : (await sent, null);
+    }
+
+    /// <summary>Where input <paramref name="sent"/> to a debugged program ran it into a breakpoint before its answer, that
+    /// answer given up on (<paramref name="giveUp"/>) and where it paused said; null where the answer came, or the program runs.</summary>
+    private async Task<string?> PausedByAsync(DebugSession debugged, Task sent, CancellationTokenSource giveUp, TimeSpan limit, CancellationToken cancel)
+    {
+        await When(() => sent.IsCompleted || debugged.State == DebugState.Paused, limit, cancel, Ends(sent), StateOf(debugged));
         if (sent.IsCompleted || debugged.State != DebugState.Paused)
         {
-            return (await sent, null);
+            return null;
         }
         giveUp.Cancel();
         try
@@ -742,8 +749,8 @@ public sealed partial class PassengerTools
         // Its stop chooses its tab, whose stop the debugger reads, in as long as the adapter takes to answer what it asks.
         await StopReadAsync(debugged, cancel);
         (string? reason, string? location) = await StoppedAtAsync(debugged);
-        return (null, $"that paused the program{(reason is { } why ? $" ({why})" : string.Empty)}{(location is { } at ? $" at {at}" : string.Empty)} before it was done: "
-            + "debug_state shows where, debug_continue lets it go on");
+        return $"that paused the program{(reason is { } why ? $" ({why})" : string.Empty)}{(location is { } at ? $" at {at}" : string.Empty)} before it was done: "
+            + "debug_state shows where, debug_continue lets it go on";
     }
 
     /// <summary>The element an input went to as the agent named it, or the window.</summary>
