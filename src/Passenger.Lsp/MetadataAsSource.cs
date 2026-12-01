@@ -8,9 +8,12 @@ public static class MetadataAsSource
     /// <summary>The name of the folder the code is written under.</summary>
     public const string Folder = "MetadataAsSource";
 
-    /// <summary>Whether a file (a path as the disk or a URI's local path names it) is such code.</summary>
+    /// <summary>Whether a file (a path as the disk names it) is such code.</summary>
     public static bool Holds(string path) => path.Contains($"{Path.DirectorySeparatorChar}{Folder}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
 
-    /// <summary>Whether a document a server names by its URI is a file of such code.</summary>
-    public static bool HoldsDocument(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) && parsed.IsFile && Holds(parsed.LocalPath);
+    /// <summary>Whether a document a server names by its URI is a file of such code, read by the URI's own segments, apart by
+    /// '/' on every system, as a Windows drive written as vscode-uri writes it (file:///c%3A/...) leaves its local path in
+    /// forward slashes.</summary>
+    public static bool HoldsDocument(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) && parsed.IsFile
+        && parsed.Segments.Contains($"{Folder}/", StringComparer.Ordinal);
 }
