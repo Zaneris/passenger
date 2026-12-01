@@ -753,6 +753,8 @@ a new name, and `just site-shots` retakes its images.
 - **`FormattedText` lays its lines out again at every draw**: text drawn frame after frame is kept as a `TextLayout` or
   `TextLine` until what it says or its width changes. Avalonia's text formatter returns the pooled arrays of runs it
   shapes together only when finalized, so runs of one line are taken from two copies of its text in turn.
+- **Avalonia 12.2's TextBlock breaks a word wider than its line inside it**, under WrapWithOverflow a paragraph's last
+  (its text source's end-of-paragraph run): words a person reads wrap only as `WrappingWords` (UiRulesTests).
 - **Avalonia's font fallback sweeps every loaded font in name order before asking the platform** (AvaloniaUI#22464), and
   never calls a `FontCollectionBase`'s own `TryMatchCharacter`: `FallbackFonts` is an `IFontCollection`. Apple's fonts
   shape by `morx`, which `CanShapeScript` doesn't count.
