@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -643,7 +641,7 @@ internal sealed class AspireContainerOwnership
         await BackgroundWork.Run(document.Flush);
     }
 
-    private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+    private static string Hash(string text) => FileNames.Hash(text, 64);
     private static string? String(JsonElement value, params string[] path)
     {
         JsonElement? at = value;

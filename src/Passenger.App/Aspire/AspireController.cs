@@ -822,8 +822,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             }
             return ReadFileProfile(configuration);
         }, cancellation);
-        string output = Path.Combine(stateFolder, "aspire", Convert.ToHexString(SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(PathNames.Canonical(configuration.Project)))), "output");
+        string output = Path.Combine(stateFolder, "aspire", FileNames.Hash(PathNames.Canonical(configuration.Project), 64).ToUpperInvariant(), "output");
         // A build of the Build window's: Stop ends it, Problems lists what it found.
         if (configuration.BuildBeforeLaunch && await build(new BuildStep(configuration.Project, null, output)) is { Succeeded: false } failed)
         {

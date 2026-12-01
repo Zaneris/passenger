@@ -9,7 +9,11 @@ public static class FileNames
 {
     /// <summary>The first <paramref name="length"/> lower-case hex digits of the SHA-256 of <paramref name="text"/>'s UTF-8.
     /// A name kept on disk keeps its length, or what was kept under it is lost.</summary>
-    public static string Hash(string text, int length) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..length];
+    public static string Hash(string text, int length) => Hash(Encoding.UTF8.GetBytes(text), length);
+
+    /// <summary>The first <paramref name="length"/> lower-case hex digits of the SHA-256 of <paramref name="bytes"/> (a
+    /// file's content).</summary>
+    public static string Hash(ReadOnlySpan<byte> bytes, int length) => Convert.ToHexStringLower(SHA256.HashData(bytes))[..length];
 
     /// <summary>A name made one every file system takes: each character a file name may not hold on one made '_', and "."
     /// and ".." too.</summary>

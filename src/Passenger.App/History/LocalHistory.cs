@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -491,7 +490,7 @@ public sealed class LocalHistory
     }
 
     /// <summary>The content hash Local History names bytes by.</summary>
-    public static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes)[..16]);
+    public static string Hash(ReadOnlySpan<byte> bytes) => FileNames.Hash(bytes, 32);
 
     /// <summary>Whether the history keeps a path: a file under the folder, outside the folders every walk passes over and
     /// outside the state store, and neither what is there for a moment alone (a save's temporary file, a build's) nor the
