@@ -189,12 +189,19 @@ public partial class MainWindow
         {
             return false;
         }
-        Words? problem = Refusals.ReadOnlyProject(project) ?? await ChangeFileAsync(WindowWords.RemoveReferenceCommand(other, name), [project], remove);
+        return await ChangeProjectAsync(WindowWords.RemoveReferenceCommand(other, name), project, remove, WindowWords.ReferenceRemoved(other, name));
+    }
+
+    /// <summary>A project file changed by <paramref name="change"/> as one command of Undo, refused where the project is read-only,
+    /// the solution read again where it was and what it came to said, <paramref name="done"/> or why not; whether it was.</summary>
+    private async Task<bool> ChangeProjectAsync(Words command, string project, Func<Words?> change, Words done)
+    {
+        Words? problem = Refusals.ReadOnlyProject(project) ?? await ChangeFileAsync(command, [project], change);
         if (problem is null)
         {
             ReloadSolution();
         }
-        status.Text = (problem is null ? WindowWords.ReferenceRemoved(other, name) : WindowWords.ProjectNotChanged(name, problem));
+        status.Text = problem is null ? done : WindowWords.ProjectNotChanged(Path.GetFileNameWithoutExtension(project), problem);
         return problem is null;
     }
 }

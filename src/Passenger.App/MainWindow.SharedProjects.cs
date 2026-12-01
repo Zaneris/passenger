@@ -104,13 +104,8 @@ public partial class MainWindow
             return false;
         }
         string items = SharedProjects.IsItemsFile(shared) ? shared : SharedProjects.ItemsFileOf(shared);
-        Words? problem = await ChangeFileAsync(WindowWords.RemoveFromCommand(other, name), [project], () => ProjectEdits.RemoveSharedImport(project, items));
-        if (problem is null)
-        {
-            ReloadSolution();
-        }
-        status.Text = (problem is null ? WindowWords.NoLongerImports(name, other) : WindowWords.ProjectNotChanged(name, problem));
-        return problem is null;
+        return await ChangeProjectAsync(WindowWords.RemoveFromCommand(other, name), project, () => ProjectEdits.RemoveSharedImport(project, items),
+            WindowWords.NoLongerImports(name, other));
     }
 
     /// <summary>The files under a path now: a file itself, a folder's every file.</summary>

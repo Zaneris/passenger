@@ -27,23 +27,27 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
     private static readonly TimeSpan Refound = TimeSpan.FromMinutes(1);
 
     /// <summary>The API last asked for, by the setting it was asked with and when. A UI-thread field.</summary>
-    private (string? Setting, long At, Task<GodotEngineApi?> Api)? latest;
+    private (string? Setting, long At, Task<GodotEngineApi?> Found)? latest;
 
     /// <summary>The API of the Godot Settings name or found; null where none is, or its dump failed.</summary>
-    public Task<GodotEngineApi?> ApiAsync()
-    {
-        string? chosen = setting();
-        if (latest is { } kept && kept.Setting == chosen && Stopwatch.GetElapsedTime(kept.At) < Refound && !kept.Api.IsFaulted)
-        {
-            return kept.Api;
-        }
-        Task<GodotEngineApi?> api = FindAsync(chosen);
-        latest = (chosen, Stopwatch.GetTimestamp(), api);
-        return api;
-    }
+    public Task<GodotEngineApi?> ApiAsync() => Kept(ref latest, FindAsync);
 
     /// <summary>The class reference last asked for, by the setting it was asked with and when. A UI-thread field.</summary>
-    private (string? Setting, long At, Task<GodotClassReference?> Reference)? referenced;
+    private (string? Setting, long At, Task<GodotClassReference?> Found)? referenced;
+
+    /// <summary>What was found for the setting as it stands, kept in <paramref name="last"/> for <see cref="Refound"/> unless it
+    /// failed, else found again by <paramref name="find"/>.</summary>
+    private Task<T> Kept<T>(ref (string? Setting, long At, Task<T> Found)? last, Func<string?, Task<T>> find)
+    {
+        string? chosen = setting();
+        if (last is { } kept && kept.Setting == chosen && Stopwatch.GetElapsedTime(kept.At) < Refound && !kept.Found.IsFaulted)
+        {
+            return kept.Found;
+        }
+        Task<T> found = find(chosen);
+        last = (chosen, Stopwatch.GetTimestamp(), found);
+        return found;
+    }
 
     private static string ReferenceFolder => State.StateStore.Cache("godot", "class-reference");
 
@@ -54,17 +58,7 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
 
     /// <summary>The class reference of the Godot Settings name or found; null where none is, it is older than 4.2, or its
     /// dump failed.</summary>
-    public Task<GodotClassReference?> ReferenceAsync()
-    {
-        string? chosen = setting();
-        if (referenced is { } kept && kept.Setting == chosen && Stopwatch.GetElapsedTime(kept.At) < Refound && !kept.Reference.IsFaulted)
-        {
-            return kept.Reference;
-        }
-        Task<GodotClassReference?> reference = FindReferenceAsync(chosen);
-        referenced = (chosen, Stopwatch.GetTimestamp(), reference);
-        return reference;
-    }
+    public Task<GodotClassReference?> ReferenceAsync() => Kept(ref referenced, FindReferenceAsync);
 
     private async Task<GodotClassReference?> FindReferenceAsync(string? chosen) =>
         await KeyAsync(chosen) is ({ } found, { } key) && VersionOf(key) is { } version && version >= Documented
