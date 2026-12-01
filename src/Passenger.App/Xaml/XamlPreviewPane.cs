@@ -22,7 +22,7 @@ public sealed class XamlPreviewPane : DockPanel
     private readonly Banner errorBar = Banner.Wrapping(error: true);
     private readonly Image image;
     private readonly Canvas marks;
-    private readonly Border outline;
+    private readonly ElementOutline outline;
     private readonly Border edge;
     private readonly ToolWindows.EmptyState waiting;
     private readonly Panel view;
@@ -101,8 +101,7 @@ public sealed class XamlPreviewPane : DockPanel
         looks.IsVisible = false;
         image = new Image { Stretch = Stretch.Fill };
         // The element at the caret, drawn over the frame in the frame's own units, so it shrinks with it.
-        outline = new Border { BorderThickness = new Thickness(OutlineWidth), IsVisible = false, IsHitTestVisible = false };
-        outline.Bind(Border.BorderBrushProperty, outline.GetResourceObservable(TokenKeys.Accent));
+        outline = new ElementOutline();
         marks = new Canvas { IsHitTestVisible = false, Children = { outline } };
         Panel framed = new() { Children = { image, marks } };
         framed.PointerPressed += OnFramePressed;
@@ -217,7 +216,7 @@ public sealed class XamlPreviewPane : DockPanel
     }, Words.Verbatim(size.Width.ToString("0", CultureInfo.InvariantCulture)), Words.Verbatim(size.Height.ToString("0", CultureInfo.InvariantCulture)));
 
     /// <summary>How far the outline stands outside the box it outlines.</summary>
-    public const double OutlineWidth = 2;
+    public const double OutlineWidth = ElementOutline.Breadth;
 
     /// <summary>The error shown over the frame; null while there is none.</summary>
     public string? ErrorShown => errorBar.Said;
@@ -264,14 +263,8 @@ public sealed class XamlPreviewPane : DockPanel
             outline.IsVisible = false;
             return;
         }
-        // Around the box rather than on its edge, so it shows on an element drawn in the accent's own colour.
-        Rect box = element.Box;
-        outlined = box;
-        Canvas.SetLeft(outline, box.X - OutlineWidth);
-        Canvas.SetTop(outline, box.Y - OutlineWidth);
-        outline.Width = box.Width + (2 * OutlineWidth);
-        outline.Height = box.Height + (2 * OutlineWidth);
-        outline.IsVisible = true;
+        outlined = element.Box;
+        outline.Around(element.Box);
     }
 
     /// <summary>A chooser of what a MAUI page is drawn as.</summary>

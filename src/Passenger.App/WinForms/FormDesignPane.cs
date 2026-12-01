@@ -21,7 +21,7 @@ namespace Passenger.App.WinForms;
 public sealed class FormDesignPane : DockPanel
 {
     /// <summary>How far the outline stands outside the box it outlines.</summary>
-    public const double OutlineWidth = 2;
+    public const double OutlineWidth = ElementOutline.Breadth;
 
     /// <summary>A grab handle's side.</summary>
     public const double HandleSize = 7;
@@ -37,7 +37,7 @@ public sealed class FormDesignPane : DockPanel
     private readonly Banner notes = Banner.Wrapping(error: true);
     private readonly Image image;
     private readonly Canvas marks;
-    private readonly Border outline;
+    private readonly ElementOutline outline;
     private readonly Border edge;
     private readonly ToolWindows.EmptyState waiting;
     private readonly Border ghost;
@@ -69,8 +69,7 @@ public sealed class FormDesignPane : DockPanel
         });
         image = new Image { Stretch = Stretch.Fill };
         RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.None);
-        outline = new Border { BorderThickness = new Thickness(OutlineWidth), IsVisible = false, IsHitTestVisible = false };
-        outline.Bind(Border.BorderBrushProperty, outline.GetResourceObservable(TokenKeys.Accent));
+        outline = new ElementOutline();
         ghost = new Border { BorderThickness = new Thickness(Hairlines.Width), IsVisible = false, IsHitTestVisible = false };
         ghost.Bind(Border.BorderBrushProperty, ghost.GetResourceObservable(TokenKeys.Accent));
         marks = new Canvas { IsHitTestVisible = false, Children = { outline, ghost } };
@@ -426,12 +425,7 @@ public sealed class FormDesignPane : DockPanel
             }
             return;
         }
-        // Around the box rather than on its edge, so it shows on a control drawn in the accent's own colour.
-        Canvas.SetLeft(outline, box.X - OutlineWidth);
-        Canvas.SetTop(outline, box.Y - OutlineWidth);
-        outline.Width = box.Width + (2 * OutlineWidth);
-        outline.Height = box.Height + (2 * OutlineWidth);
-        outline.IsVisible = true;
+        outline.Around(new Rect(box.X, box.Y, box.Width, box.Height));
         for (int i = 0; i < handles.Length; i++)
         {
             (double x, double y) = Places[i];

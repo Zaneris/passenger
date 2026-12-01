@@ -4444,6 +4444,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(found.Length == 0, $"{found.Length} busy actions are told by hand: tell each with the work's Busy(id):\n{string.Join("\n", found)}");
     }
 
+    /// <summary>The element a designer's picture has chosen is outlined by ElementOutline, so the XAML preview's and a form's
+    /// outlines stand alike: an outline sized round a box by hand fails here, naming its line.</summary>
+    [Fact]
+    public void Every_chosen_elements_outline_is_an_ElementOutline()
+    {
+        Regex byHand = new(@"\.Width\s*=\s*\w+\.Width\s*\+\s*\(2\s*\*\s*\w+\)");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/ElementOutline.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} outlines are sized round a box by hand, so one designer's outline drifts from another's: "
+            + $"draw each with ElementOutline.Around:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        outline.Width = box.Width + (2 * OutlineWidth);");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]
