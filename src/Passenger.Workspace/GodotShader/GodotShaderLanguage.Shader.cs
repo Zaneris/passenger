@@ -4,6 +4,32 @@ namespace Passenger.Workspace.GodotShader;
 /// varyings, constants, structs and functions, each as Godot checks it.</summary>
 public sealed partial class GodotShaderLanguage
 {
+    /// <summary>Whether a list of modes goes on past <paramref name="tk"/>, a ',', or ends at it, a ';'; null where it is
+    /// neither, the error said.</summary>
+    private bool? ListGoesOn(Token tk)
+    {
+        if (tk.Type is Tk.Comma or Tk.Semicolon)
+        {
+            return tk.Type == Tk.Comma;
+        }
+        SetError(Format(("Unexpected token: '%s'."), GetTokenText(tk)));
+        return null;
+    }
+
+    /// <summary>Whether each argument of a call a constant is set to is itself constant, the error said where one is not.</summary>
+    private bool ConstantArguments(OperatorNode call)
+    {
+        for (int i = 1; i < call.Arguments.Count; i++)
+        {
+            if (!CheckNodeConstness(call.Arguments[i]))
+            {
+                SetError(Format(("Expected constant expression for argument %d of function call after '='."), i - 1));
+                return false;
+            }
+        }
+        return true;
+    }
+
     private Err ParseShader(Dictionary<string, FunctionInfo> pFunctions, List<ModeInfo> pRenderModes, List<ModeInfo> pStencilModes, HashSet<string> pShaderTypes)
     {
         Token tk;
@@ -78,19 +104,13 @@ public sealed partial class GodotShaderLanguage
                             }
 
                             tk = GetToken();
-
-                            if (tk.Type == Tk.Comma)
+                            if (ListGoesOn(tk) is not { } more)
                             {
-                                // All good, do nothing.
-                            }
-                            else if (tk.Type == Tk.Semicolon)
-                            {
-                                break; // Done.
-                            }
-                            else
-                            {
-                                SetError(Format(("Unexpected token: '%s'."), GetTokenText(tk)));
                                 return Err.ParseError;
+                            }
+                            if (!more)
+                            {
+                                break;
                             }
                         }
                     }
@@ -137,19 +157,13 @@ public sealed partial class GodotShaderLanguage
                             }
 
                             tk = GetToken();
-
-                            if (tk.Type == Tk.Comma)
+                            if (ListGoesOn(tk) is not { } more)
                             {
-                                //all good, do nothing
-                            }
-                            else if (tk.Type == Tk.Semicolon)
-                            {
-                                break; //done
-                            }
-                            else
-                            {
-                                SetError(Format(("Unexpected token: '%s'."), GetTokenText(tk)));
                                 return Err.ParseError;
+                            }
+                            if (!more)
+                            {
+                                break;
                             }
                         }
                     }
@@ -290,16 +304,11 @@ public sealed partial class GodotShaderLanguage
                                     memberNames.Add(member.Name);
                                     tk = GetToken();
 
-                                    if (tk.Type == Tk.BracketOpen)
+                                    if (ArraySizeIfBracketed(ref tk, constants, member.ArraySize) is not int sizeRead)
                                     {
-                                        int sizeRead = member.ArraySize;
-                                        if (ParseArraySize(null, constants, true, ref sizeRead) != Err.Ok)
-                                        {
-                                            return Err.ParseError;
-                                        }
-                                        member.ArraySize = sizeRead;
-                                        tk = GetToken();
+                                        return Err.ParseError;
                                     }
+                                    member.ArraySize = sizeRead;
 
                                     if (!fixedArraySize)
                                     {
@@ -466,14 +475,11 @@ public sealed partial class GodotShaderLanguage
                             return Err.ParseError;
                         }
 
-                        if (tk.Type == Tk.BracketOpen)
+                        if (ArraySizeIfBracketed(ref tk, constants, arraySize) is not int sized)
                         {
-                            if (ParseArraySize(null, constants, true, ref arraySize) != Err.Ok)
-                            {
-                                return Err.ParseError;
-                            }
-                            tk = GetToken();
+                            return Err.ParseError;
                         }
+                        arraySize = sized;
 
                         if (tk.Type != Tk.Identifier)
                         {
@@ -484,15 +490,8 @@ public sealed partial class GodotShaderLanguage
                         prevPos = GetTkPos();
                         name = tk.Text;
 
-                        if (FindIdentifier(null, false, constants, name))
+                        if (Redefines(name, constants, pFunctions))
                         {
-                            SetRedefinitionError((name));
-                            return Err.ParseError;
-                        }
-
-                        if (HasBuiltin(pFunctions, name))
-                        {
-                            SetRedefinitionError((name));
                             return Err.ParseError;
                         }
 
@@ -523,16 +522,11 @@ public sealed partial class GodotShaderLanguage
                             uniform.Group = currentUniformGroupName;
 
                             tk = GetToken();
-                            if (tk.Type == Tk.BracketOpen)
+                            if (ArraySizeIfBracketed(ref tk, constants, uniform.ArraySize) is not int sizeRead)
                             {
-                                int sizeRead = uniform.ArraySize;
-                                if (ParseArraySize(null, constants, true, ref sizeRead) != Err.Ok)
-                                {
-                                    return Err.ParseError;
-                                }
-                                uniform.ArraySize = sizeRead;
-                                tk = GetToken();
+                                return Err.ParseError;
                             }
+                            uniform.ArraySize = sizeRead;
 
                             if (IsSamplerType(type))
                             {
@@ -1193,16 +1187,11 @@ public sealed partial class GodotShaderLanguage
                                 return Err.ParseError;
                             }
 
-                            if (tk.Type == Tk.BracketOpen)
+                            if (ArraySizeIfBracketed(ref tk, constants, varying.ArraySize) is not int sizeRead)
                             {
-                                int sizeRead = varying.ArraySize;
-                                if (ParseArraySize(null, constants, true, ref sizeRead) != Err.Ok)
-                                {
-                                    return Err.ParseError;
-                                }
-                                varying.ArraySize = sizeRead;
-                                tk = GetToken();
+                                return Err.ParseError;
                             }
+                            varying.ArraySize = sizeRead;
 
                             shader.Varyings[name] = varying;
                             if (checkWarnings && HasWarning(GodotShaderWarningFlags.UnusedVarying))
@@ -1576,17 +1565,9 @@ public sealed partial class GodotShaderLanguage
                                         {
                                             return Err.ParseError;
                                         }
-                                        if (expr.Type == NodeType.Operator && ((OperatorNode)expr).Op == Operator.Call)
+                                        if (expr.Type == NodeType.Operator && ((OperatorNode)expr).Op == Operator.Call && !ConstantArguments((OperatorNode)expr))
                                         {
-                                            OperatorNode op = ((OperatorNode)expr);
-                                            for (int i = 1; i < op.Arguments.Count; i++)
-                                            {
-                                                if (!CheckNodeConstness(op.Arguments[i]))
-                                                {
-                                                    SetError(Format(("Expected constant expression for argument %d of function call after '='."), i - 1));
-                                                    return Err.ParseError;
-                                                }
-                                            }
+                                            return Err.ParseError;
                                         }
 
                                         constant.Initializer = expr;
@@ -1629,15 +1610,8 @@ public sealed partial class GodotShaderLanguage
                                     }
 
                                     name = tk.Text;
-                                    if (FindIdentifier(null, false, constants, name))
+                                    if (Redefines(name, constants, pFunctions))
                                     {
-                                        SetRedefinitionError((name));
-                                        return Err.ParseError;
-                                    }
-
-                                    if (HasBuiltin(pFunctions, name))
-                                    {
-                                        SetRedefinitionError((name));
                                         return Err.ParseError;
                                     }
 
@@ -1860,14 +1834,11 @@ public sealed partial class GodotShaderLanguage
                             }
                             tk = GetToken();
 
-                            if (tk.Type == Tk.BracketOpen)
+                            if (ArraySizeIfBracketed(ref tk, constants, argArraySize) is not int sized)
                             {
-                                if (ParseArraySize(null, constants, true, ref argArraySize) != Err.Ok)
-                                {
-                                    return Err.ParseError;
-                                }
-                                tk = GetToken();
+                                return Err.ParseError;
                             }
+                            argArraySize = sized;
                             if (tk.Type != Tk.Identifier)
                             {
                                 SetError(("Expected an identifier for argument name."));
@@ -1905,14 +1876,11 @@ public sealed partial class GodotShaderLanguage
                             arg.IsConst = paramIsConst;
 
                             tk = GetToken();
-                            if (tk.Type == Tk.BracketOpen)
+                            if (ArraySizeIfBracketed(ref tk, constants, argArraySize) is not int argSized)
                             {
-                                if (ParseArraySize(null, constants, true, ref argArraySize) != Err.Ok)
-                                {
-                                    return Err.ParseError;
-                                }
-                                tk = GetToken();
+                                return Err.ParseError;
                             }
+                            argArraySize = argSized;
 
                             arg.ArraySize = argArraySize;
                             funcNode.Arguments.Add(arg);

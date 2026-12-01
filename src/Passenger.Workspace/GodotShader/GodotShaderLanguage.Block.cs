@@ -31,6 +31,31 @@ public sealed partial class GodotShaderLanguage
         return ParseBlock(block, pFunctionInfo, false, true, false) != Err.Ok ? Err.ParseError : Err.Ok;
     }
 
+    /// <summary>Whether a block is within a switch's case or default.</summary>
+    private static bool InCase(BlockNode? block)
+    {
+        for (; block != null; block = block.ParentBlock)
+        {
+            if (block.BlockType == BlockType.Case || block.BlockType == BlockType.Default)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Whether a statement <paramref name="keyword"/> begins ends at <paramref name="tk"/>, its ';', the error said where
+    /// it does not.</summary>
+    private bool EndsStatement(Token tk, string keyword)
+    {
+        if (tk.Type == Tk.Semicolon)
+        {
+            return true;
+        }
+        SetExpectedAfterError(";", keyword);
+        return false;
+    }
+
     private Err ParseBlock(BlockNode pBlock, FunctionInfo pFunctionInfo, bool pJustOne = false, bool pCanBreak = false, bool pCanContinue = false)
     {
         if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
@@ -445,17 +470,9 @@ public sealed partial class GodotShaderLanguage
                         {
                             return Err.ParseError;
                         }
-                        if (isConst && n.Type == NodeType.Operator && ((OperatorNode)n).Op == Operator.Call)
+                        if (isConst && n.Type == NodeType.Operator && ((OperatorNode)n).Op == Operator.Call && !ConstantArguments((OperatorNode)n))
                         {
-                            OperatorNode op = ((OperatorNode)n);
-                            for (int i = 1; i < op.Arguments.Count; i++)
-                            {
-                                if (!CheckNodeConstness(op.Arguments[i]))
-                                {
-                                    SetError(Format(("Expected constant expression for argument %d of function call after '='."), i - 1));
-                                    return Err.ParseError;
-                                }
-                            }
+                            return Err.ParseError;
                         }
 
                         if (isConst)
@@ -1020,9 +1037,8 @@ public sealed partial class GodotShaderLanguage
                     }
 
                     tk = GetToken();
-                    if (tk.Type != Tk.Semicolon)
+                    if (!EndsStatement(tk, "return"))
                     {
-                        SetExpectedAfterError(";", "return");
                         return Err.ParseError;
                     }
 
@@ -1032,14 +1048,9 @@ public sealed partial class GodotShaderLanguage
 
                 pBlock.Statements.Add(flow);
 
-                BlockNode? block = pBlock;
-                while (block != null)
+                if (InCase(pBlock))
                 {
-                    if (block.BlockType == BlockType.Case || block.BlockType == BlockType.Default)
-                    {
-                        return Err.Ok;
-                    }
-                    block = block.ParentBlock;
+                    return Err.Ok;
                 }
             }
             else if (tk.Type == Tk.CfDiscard)
@@ -1076,9 +1087,8 @@ public sealed partial class GodotShaderLanguage
 
                 callsInfo[discardFunction.Name].UsesRestrictedItems.Add(("discard", new CallItem(CallItemType.Builtin, pos)));
 
-                if (tk.Type != Tk.Semicolon)
+                if (!EndsStatement(tk, "discard"))
                 {
-                    SetExpectedAfterError(";", "discard");
                     return Err.ParseError;
                 }
 
@@ -1097,22 +1107,16 @@ public sealed partial class GodotShaderLanguage
 
                 pos = GetTkPos();
                 tk = GetToken();
-                if (tk.Type != Tk.Semicolon)
+                if (!EndsStatement(tk, "break"))
                 {
-                    SetExpectedAfterError(";", "break");
                     return Err.ParseError;
                 }
 
                 pBlock.Statements.Add(flow);
 
-                BlockNode? block = pBlock;
-                while (block != null)
+                if (InCase(pBlock))
                 {
-                    if (block.BlockType == BlockType.Case || block.BlockType == BlockType.Default)
-                    {
-                        return Err.Ok;
-                    }
-                    block = block.ParentBlock;
+                    return Err.Ok;
                 }
 
             }
@@ -1129,10 +1133,8 @@ public sealed partial class GodotShaderLanguage
 
                 pos = GetTkPos();
                 tk = GetToken();
-                if (tk.Type != Tk.Semicolon)
+                if (!EndsStatement(tk, "continue"))
                 {
-                    //all is good
-                    SetExpectedAfterError(";", "continue");
                     return Err.ParseError;
                 }
 

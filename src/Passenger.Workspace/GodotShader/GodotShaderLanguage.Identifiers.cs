@@ -241,6 +241,17 @@ public sealed partial class GodotShaderLanguage
         return false;
     }
 
+    /// <summary>Whether a global's name is a constant's or a built-in's already, the error said where it is.</summary>
+    private bool Redefines(string name, FunctionInfo constants, Dictionary<string, FunctionInfo> pFunctions)
+    {
+        if (!FindIdentifier(null, false, constants, name) && !HasBuiltin(pFunctions, name))
+        {
+            return false;
+        }
+        SetRedefinitionError(name);
+        return true;
+    }
+
     private static bool HasBuiltin(Dictionary<string, FunctionInfo> pFunctions, string pName, bool pCheckGlobalFuncs = false)
     {
         if (pCheckGlobalFuncs && globalFuncSet.Contains(pName))

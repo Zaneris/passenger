@@ -59,6 +59,21 @@ public sealed partial class GodotShaderLanguage
         return true;
     }
 
+    /// <summary>A global's or an argument's array size, given as it is unless <paramref name="tk"/> opens one, then read with
+    /// the token after its ']' read into <paramref name="tk"/>; null where the size is in error, said.</summary>
+    private int? ArraySizeIfBracketed(ref Token tk, FunctionInfo constants, int size)
+    {
+        if (tk.Type == Tk.BracketOpen)
+        {
+            if (ParseArraySize(null, constants, true, ref size) != Err.Ok)
+            {
+                return null;
+            }
+            tk = GetToken();
+        }
+        return size;
+    }
+
     private Err ParseArraySize(BlockNode? pBlock, FunctionInfo pFunctionInfo, bool pForbidUnknownSize, ref int rArraySize)
     {
         bool unknownSize = false;
