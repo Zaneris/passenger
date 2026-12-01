@@ -143,12 +143,30 @@ public static class VimMotions
     }
 
     /// <summary>j and k, + and -, Enter, _: <paramref name="lines"/> lines down (up when negative), failing on the line
-    /// it cannot leave; the column is the caller's.</summary>
-    public static int? LinesAway(TextSnapshot text, int caret, long lines, bool breakEnds)
+    /// it cannot leave; a closed fold (the lines <paramref name="folded"/> hides) is one line, gone to at its first. The
+    /// column is the caller's.</summary>
+    public static int? LinesAway(TextSnapshot text, int caret, long lines, bool breakEnds, IReadOnlyList<(int First, int Last)>? folded = null)
     {
         int from = text.GetLineFromOffset(caret);
-        int to = (int)Math.Clamp(from + lines, 0, LastLine(text, breakEnds));
-        return to == from && lines != 0 ? null : to;
+        int last = LastLine(text, breakEnds);
+        if (folded is not { Count: > 0 })
+        {
+            int to = (int)Math.Clamp(from + lines, 0, last);
+            return to == from && lines != 0 ? null : to;
+        }
+        (int First, int Last) at = TextEditing.ShownLine(from, folded);
+        bool moved = false;
+        for (long left = Math.Abs(lines); left > 0; left--)
+        {
+            int next = lines > 0 ? at.Last + 1 : at.First - 1;
+            if (next < 0 || next > last)
+            {
+                break;
+            }
+            at = TextEditing.ShownLine(next, folded);
+            moved = true;
+        }
+        return !moved && lines != 0 ? null : at.First;
     }
 
     /// <summary>$: the last character of the line <paramref name="n"/> - 1 lines down, inclusive.</summary>

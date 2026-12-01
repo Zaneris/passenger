@@ -597,6 +597,17 @@ public sealed partial class CodeEditor
             }
         }
 
+        /// <summary>The lines the editor's folds hide in the text it shows; none in any other.</summary>
+        public IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text) => ReferenceEquals(text, editor.document.Snapshot) ? editor.Folding.Hidden : [];
+
+        public void OpenFold(TextSnapshot text, int line)
+        {
+            if (ReferenceEquals(text, editor.document.Snapshot) && TextEditing.ShownLine(line, editor.Folding.Hidden) is var (first, last) && last > first)
+            {
+                editor.Unfold([first + 1]);
+            }
+        }
+
         public int LineShown(TextSnapshot text, VimScreenLine at, int count)
         {
             double height = editor.metrics.LineHeight;

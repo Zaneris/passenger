@@ -87,6 +87,69 @@ public sealed partial class VimTests
             + $"person whose fingers know Vim finds it otherwise. The smallest case of the first {shrunk.Count}:\n" + string.Join("\n", shrunk));
     }
 
+    /// <summary>A closed fold is one line to Vim mode as to Vim: j and k with their counts go over it to the line it shows
+    /// on, o, O, p and P open and put below the last line it hides or above its first, dd, yy, cc, &gt;&gt; and the other
+    /// operators over lines take it whole (a shift leaving its cursor's fold open), J joins the lines it hides, and visual
+    /// mode takes it whole at either end of a stretch. Each case runs through Vim's own loop, as typed keys do, since a
+    /// stretch takes its folds whole only there.</summary>
+    [Fact]
+    public async Task Vim_mode_takes_a_closed_fold_as_one_line_as_vim_does()
+    {
+        string vim = await PinnedVimAsync();
+        string folder = TestFolders.Create("vim-folds");
+        IReadOnlyList<VimEnd> vims = await RunVimFoldsAsync(vim, folder, FoldCases);
+        List<string> differing = [];
+        for (int i = 0; i < FoldCases.Length; i++)
+        {
+            if (RunPassenger(FoldCases[i]) is not { } passenger)
+            {
+                differing.Add($"{FoldCases[i].Shown()}\n  asked the host, which no case here should");
+                continue;
+            }
+            if (Differs(FoldCases[i], vims[i], passenger) is { } differs)
+            {
+                differing.Add($"{FoldCases[i].Shown()}\n  {differs}");
+            }
+        }
+        Assert.True(differing.Count == 0, $"Passenger's Vim mode left what Vim {Version} does not over a closed fold in {differing.Count} of {FoldCases.Length} "
+            + "cases, so a fold works otherwise than a person whose fingers know Vim expects:\n" + string.Join("\n", differing));
+    }
+
+    /// <summary>A C# class's two methods, as the editor folds them: lines 3 to 6 and 7 to 10.</summary>
+    private static readonly string[] Methods = ["class A", "{", "    void F()", "    {", "        x();", "    }", "    void G()", "    {", "        y();", "    }", "}"];
+
+    /// <summary>The fold cases: keys in Vim's notation from a line and column (from 1), F folded but where named.</summary>
+    private static readonly VimCase[] FoldCases =
+    [
+        .. new (int Line, int Column, string Keys)[]
+        {
+            // j and k, + and -, Enter and _, and their counts, over the fold to the line it shows on.
+            (2, 1, "j"), (2, 1, "jj"), (1, 5, "jj"), (7, 6, "k"), (7, 6, "kk"), (1, 1, "3j"), (8, 1, "3k"), (2, 1, "+"), (7, 5, "-"), (2, 1, "<CR>"), (2, 1, "2_"),
+            // o and O below and above it, and back onto it.
+            (3, 5, "oz<Esc>"), (3, 5, "Oz<Esc>"), (3, 5, "oz<Esc>k"), (3, 5, "Oz<Esc>j"), (3, 5, "2oz<Esc>"), (3, 5, "o<Esc>"), (3, 5, "Az<Esc>"),
+            // Operators over lines take it whole, a count going on from its last line.
+            (3, 5, "dd"), (3, 5, "2dd"), (2, 1, "2dd"), (3, 5, "dj"), (3, 5, "dk"), (2, 1, "dj"), (2, 1, "ddj"), (3, 5, "dd."), (3, 5, "ccz<Esc>"), (3, 5, "gUU"),
+            (3, 5, "yyp"), (3, 9, "yy"), (7, 5, "yk"), (2, 1, "2yy"), (3, 5, "Y"), (1, 1, "yyjjp"), (1, 1, "yyjjP"), (1, 1, "yyjj2p"), (3, 5, "2yyGp"),
+            // A shift takes it whole and leaves it open where its cursor stands on it.
+            (3, 5, ">>"), (3, 5, "<<"), (3, 5, ">>j"), (3, 5, ">>k"), (3, 5, ">j"), (2, 1, "2>>"), (7, 5, ">k"), (2, 1, "<j"), (3, 5, ">>j."),
+            // J joins the lines it hides, and it stays closed.
+            (3, 5, "J"), (3, 5, "Jj"), (3, 5, "3J"),
+            // Visual mode takes it whole at either end of a stretch.
+            (3, 5, "V"), (2, 1, "Vj"), (2, 1, "Vjd"), (2, 1, "Vjj"), (7, 3, "Vk"), (7, 3, "Vkd"), (8, 1, "Vkk"), (2, 1, "Vjk"), (3, 5, "Vj"), (3, 5, "Vk"),
+            (3, 5, "Vo"), (2, 1, "Vjo"), (2, 1, "Vj>"), (2, 1, "Vj>j"), (3, 5, "V>"), (2, 1, "Vjy"), (2, 1, "Vjyj"), (1, 1, "Vjjd"),
+            (3, 5, "v"), (2, 1, "vj"), (2, 1, "vjd"), (7, 3, "vk"), (7, 3, "vkd"), (3, 5, "vd"),
+        }.Select(c => Folding(Methods, [(3, 6)], c.Line, c.Column, c.Keys)),
+        // Both methods folded, j goes over each; one folded at the text's end, j fails on it and G goes to it.
+        Folding(Methods, [(3, 6), (7, 10)], 1, 1, "jjj"),
+        Folding(Methods, [(7, 11)], 7, 5, "j"),
+        Folding(Methods, [(7, 11)], 1, 1, "G"),
+        Folding(Methods, [(7, 11)], 1, 1, "jdG"),
+        Folding(Methods, [(1, 4)], 6, 1, "gg"),
+    ];
+
+    private static VimCase Folding(string[] lines, (int First, int Last)[] folds, int line, int column, string keys) =>
+        new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]) { Folds = folds };
+
     /// <summary>The version of Vim compared with, as tools/vim.sh builds it: 9.2.1382, Vim 9.2 with patches 1 to 1382.</summary>
     private static string Version { get; } = VimScriptVersion().Match(File.ReadAllText(Path.Combine(Debugging.Helpers.Debuggees.Root, "tools", "vim.sh")))
         .Groups[1].Value;
@@ -114,9 +177,11 @@ public sealed partial class VimTests
     }
 
     /// <summary>A case: the text's lines (a final line break after the last), where the cursor starts, and the commands
-    /// pressed.</summary>
+    /// pressed; its closed folds, each from the line it shows on to the last it hides (from 1).</summary>
     private sealed record VimCase(IReadOnlyList<string> Lines, int Line, int Column, IReadOnlyList<VimCommand> Commands)
     {
+        public IReadOnlyList<(int First, int Last)> Folds { get; init; } = [];
+
         public IEnumerable<string> Keys => Commands.SelectMany(command => command.Keys);
 
         /// <summary>Whether a command of the case uses what <paramref name="use"/> names.</summary>
@@ -137,7 +202,8 @@ public sealed partial class VimTests
         public int Offset => Lines.Take(Line - 1).Sum(line => line.Length + 1) + Column - 1;
 
         /// <summary>The text with its cursor marked |, and the keys in Vim's notation.</summary>
-        public string Shown() => $"keys {string.Concat(Keys)} on {JsonSerializer.Serialize(Text.Insert(Offset, "|"))}";
+        public string Shown() => $"keys {string.Concat(Keys)} on {JsonSerializer.Serialize(Text.Insert(Offset, "|"))}"
+            + string.Concat(Folds.Select(fold => $", lines {fold.First} to {fold.Last} folded"));
     }
 
     /// <summary>A command's keys in Vim mode's names, and what of Vim it uses that <see cref="Kept"/> may name.</summary>
@@ -148,6 +214,9 @@ public sealed partial class VimTests
     private sealed record VimEnd(IReadOnlyList<string> Lines, (int Line, int Column) Cursor, (string Mode, (int Line, int Column) Cursor)? Visual,
         IReadOnlyDictionary<char, (string Text, string Kind)> Registers)
     {
+        /// <summary>The first line of the closed fold Vim's cursor stands in, null where it stands in none.</summary>
+        public int? Fold { get; init; }
+
         /// <summary>What Passenger's side came through on its way (<see cref="Observe"/>); none of Vim's.</summary>
         public IReadOnlySet<string> Seen { get; init; } = new HashSet<string>();
     }
@@ -163,7 +232,9 @@ public sealed partial class VimTests
         {
             differences.Add($"the text: Vim's {JsonSerializer.Serialize(vim.Lines)}, Passenger's {JsonSerializer.Serialize(passenger.Lines)}");
         }
-        if (vim.Cursor != passenger.Cursor)
+        // A cursor Vim leaves in what a closed fold hides stands on the line the fold shows on in Passenger, at any column.
+        bool hidden = vim.Fold is int fold && fold != vim.Cursor.Line && passenger.Cursor.Line == fold;
+        if (vim.Cursor != passenger.Cursor && !hidden)
         {
             differences.Add($"the cursor: Vim's at {vim.Cursor}, Passenger's at {passenger.Cursor}");
         }
@@ -581,6 +652,81 @@ public sealed partial class VimTests
         return ends;
     }
 
+    /// <summary>The fold cases through one Vim, each case's keys typed through Vim's own loop as a person's are (the next
+    /// case set up by a call its keys end with), its folds made and closed first; else as <see cref="RunVimAsync"/>,
+    /// with the first line of the closed fold the cursor ends in.</summary>
+    private static async Task<IReadOnlyList<VimEnd>> RunVimFoldsAsync(string vim, string folder, IReadOnlyList<VimCase> cases)
+    {
+        string named = Path.Combine(folder, $"folds-{Guid.NewGuid():N}.json");
+        string results = Path.ChangeExtension(named, ".results.json");
+        string script = Path.ChangeExtension(named, ".vim");
+        await File.WriteAllTextAsync(named, JsonSerializer.Serialize(cases.Select(c => new
+        {
+            lines = c.Lines,
+            folds = c.Folds.Select(fold => new[] { fold.First, fold.Last }),
+            line = c.Line,
+            col = c.Column,
+            keys = c.Typed,
+        })));
+        await File.WriteAllTextAsync(script, $$"""
+            set nocp sw=4 ts=4 et ai nojoinspaces nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
+            set foldmethod=manual
+            let s:registers = split('{{Registers.Replace("'", "''", StringComparison.Ordinal)}}', '\zs')
+            let s:results = []
+            let s:cases = json_decode(join(readfile('{{named.Replace("'", "''", StringComparison.Ordinal)}}'), "\n"))
+            let s:at = -1
+            let s:visual = []
+            function! Left()
+              let s:visual = []
+              let m = mode()
+              if m ==# 'v' || m ==# 'V' || m ==# "\<C-v>"
+                let s:visual = [m, getpos('.')[1:2]]
+                call feedkeys('{{string.Concat(Yanked)}}', 'it')
+              endif
+            endfunction
+            function! Ended()
+              let regs = {}
+              for r in s:registers
+                let regs[r] = [getreg(r), getregtype(r)]
+              endfor
+              call add(s:results, {'lines': getline(1, '$'), 'cursor': getpos('.')[1:2], 'fold': foldclosed('.'), 'visual': s:visual, 'registers': regs})
+            endfunction
+            function! Next()
+              let s:at += 1
+              if s:at >= len(s:cases)
+                call writefile([json_encode(s:results)], '{{results.Replace("'", "''", StringComparison.Ordinal)}}')
+                qa!
+              endif
+              let c = s:cases[s:at]
+              silent %delete _
+              call setline(1, ['{{Before.Text}}'])
+              execute 'normal! {{Before.Keys}}'
+              silent %delete _
+              call setline(1, c.lines)
+              normal! zE
+              for f in c.folds
+                execute f[0] . ',' . f[1] . 'fold'
+              endfor
+              call cursor(c.line, c.col)
+              delmarks a-z
+              for r in s:registers
+                call setreg(r, [], 'c')
+              endfor
+              let @/ = ''
+              call setcharsearch({'char': ''})
+              call feedkeys(c.keys . "\<Cmd>call Left()\<CR>\<Cmd>call Ended()\<CR>\<Esc>\<Cmd>call Next()\<CR>", 't')
+            endfunction
+            call Next()
+            """);
+        ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command(vim, ["-u", "NONE", "-N", "-i", "NONE", "-n", "-X", "--not-a-term", "-S", script], folder),
+            limit: VimLimit.Scaled());
+        Assert.True(File.Exists(results), $"Vim wrote no results for the fold cases, so nothing could be compared (it exited with {ran.ExitCode}): {ran.Error}");
+        using JsonDocument read = JsonDocument.Parse(await File.ReadAllTextAsync(results));
+        List<VimEnd> ends = [.. read.RootElement.EnumerateArray().Select(end => FromVim(end) with { Fold = JsonMembers.Number(end, "fold") is int fold and > 0 ? fold : null })];
+        Assert.True(ends.Count == cases.Count, $"Vim gave {ends.Count} results for {cases.Count} fold cases");
+        return ends;
+    }
+
     private static VimEnd FromVim(JsonElement end)
     {
         IReadOnlyList<JsonElement> visual = JsonMembers.Items(end, "visual");
@@ -614,6 +760,10 @@ public sealed partial class VimTests
         vim.Press(Before.Keys, TextSnapshot.From(Before.Text + "\n"), SelectionSet.Single(0), view);
         vim.Registers = new VimRegisters();
         TextSnapshot text = TextSnapshot.From(vimCase.Text);
+        foreach ((int first, int last) in vimCase.Folds)
+        {
+            view.Fold(text, first - 1, last - 1);
+        }
         SelectionSet carets = SelectionSet.Single(vimCase.Offset);
         HashSet<string> seen = [];
         (text, carets) = Drive(vim, text, carets, vimCase.Keys, view, seen);

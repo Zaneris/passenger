@@ -52,15 +52,27 @@ public interface IVimView
 
     /// <summary>Takes the mark <paramref name="name"/> away, as a delete of its line does; nothing where it is not set.</summary>
     void EraseMark(char name);
+
+    /// <summary>The lines closed folds hide in <paramref name="text"/>, in order and never touching, each shown on the
+    /// line before it: what Vim mode takes as one line with that line (<see cref="TextEditing.ShownLine"/>).</summary>
+    IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text);
+
+    /// <summary>Opens the closed fold <paramref name="line"/> of <paramref name="text"/> shows or hides; nothing where
+    /// none does.</summary>
+    void OpenFold(TextSnapshot text, int line);
 }
 
-/// <summary>A view of the text with no screen: every line one row and every line shown, for Vim mode's tests and any
-/// host without an editor.</summary>
+/// <summary>A view of the text with no screen: every line one row, and every line shown but those its closed folds hide
+/// (<see cref="Fold"/>), for Vim mode's tests and any host without an editor.</summary>
 public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", MarkupKind markup = MarkupKind.None) : IVimView
 {
     /// <summary>Each mark's character and the start of its line, carried through edits (<see cref="Follow"/>), and the
     /// column it was set in.</summary>
     private readonly Dictionary<char, (int At, int LineStart, int Column)> marks = [];
+
+    /// <summary>The closed folds: from the end of the line each shows on to the end of the last line it hides, carried
+    /// through edits as an editor's regions are (<see cref="FoldList.Through"/>).</summary>
+    private List<(int Start, int End)> folds = [];
 
     public string? LineComment { get; init; }
 
@@ -106,11 +118,39 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     public void EraseMark(char name) => marks.Remove(name);
 
+    /// <summary>Folds and closes lines <paramref name="first"/> to <paramref name="last"/> of <paramref name="text"/>:
+    /// the first shown, the rest hidden behind it.</summary>
+    public void Fold(TextSnapshot text, int first, int last) =>
+        folds = [.. folds.Append((Start: text.GetLine(first).End, End: text.GetLine(last).End)).OrderBy(f => f.Start)];
+
+    public IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text)
+    {
+        List<(int First, int Last)> hidden = [];
+        foreach ((int start, int end) in folds)
+        {
+            if (start > end || end > text.Length)
+            {
+                continue;
+            }
+            int first = text.GetLineFromOffset(start) + 1;
+            int last = text.GetLineFromOffset(end);
+            if (last >= first)
+            {
+                TextEditing.Join(hidden, first, last);
+            }
+        }
+        return hidden;
+    }
+
+    public void OpenFold(TextSnapshot text, int line) =>
+        folds.RemoveAll(f => f.End <= text.Length && text.GetLineFromOffset(f.Start) <= line && line <= text.GetLineFromOffset(f.End));
+
     /// <summary>The marks carried through edits made to the text (sorted, in the old text's coordinates), as an editor's
     /// anchors carry them: one in text taken out lands where it was taken. Each then keeps the column it reached on a
     /// line it was joined to (<see cref="VimMarks.Rebased"/>), in <paramref name="after"/>, the text the edits made.</summary>
     public void Follow(IReadOnlyList<TextEdit> edits, TextSnapshot after)
     {
+        folds = [.. folds.Select(f => (TextEditing.MapOffset(f.Start, edits, afterInsertions: true), TextEditing.MapOffset(f.End, edits, afterInsertions: false)))];
         foreach (char name in marks.Keys.ToList())
         {
             (int at, int lineStart, int column) = marks[name];

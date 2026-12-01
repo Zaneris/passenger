@@ -167,6 +167,7 @@ public sealed partial class Vim
         string? typed = Registers.LastCommand;
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
+        folded = view.Folded(text);
         VimResult result = OneEx(line, text, selections, view);
         Registers.LastCommand = typed;
         return result;

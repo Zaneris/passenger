@@ -99,6 +99,10 @@ public sealed partial class Vim(VimRegisters registers)
     /// for what is being done: where it keeps none, a final line break begins an empty last line.</summary>
     private bool breakEnds = true;
 
+    /// <summary>The lines closed folds hide (<see cref="IVimView.Folded"/>), as the view said for what is being done: a
+    /// line showing a fold and the lines it hides are one line to j and k, to operators over lines and to visual mode.</summary>
+    private IReadOnlyList<(int First, int Last)> folded = [];
+
     /// <summary>Where the operator's object or motion that just failed left its caret, a count cut short; null where it stays.</summary>
     private int? ranOutAt;
 
@@ -145,6 +149,7 @@ public sealed partial class Vim(VimRegisters registers)
     {
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
+        folded = view.Folded(text);
         if (!replaying && !Playing && Recorded(key))
         {
             return VimResult.Held;
@@ -331,6 +336,7 @@ public sealed partial class Vim(VimRegisters registers)
         clipboardPut = null;
         view ??= PlainView;
         breakEnds = view.KeepsFinalLineBreak;
+        folded = view.Folded(text);
         return Put(VimRegisters.FromClipboard(clipboard), put.Before, put.Count, text, selections, view, put.CursorAfter);
     }
 
@@ -342,6 +348,18 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>Whether a file read or saved as this text keeps a final line break, as Vim sets 'eol' reading it: an
     /// empty file keeps one.</summary>
     public static bool KeepsFinalLineBreak(TextSnapshot saved) => saved.Length == 0 || saved[saved.Length - 1] == '\n';
+
+    /// <summary>The lines a line stands for: itself, or a closed fold's, from the line it shows on to the last it hides.</summary>
+    private (int First, int Last) Shown(int line) => TextEditing.ShownLine(line, folded);
+
+    /// <summary>Where a normal-mode caret Vim leaves in what a closed fold hides stands: the end of the fold's first line,
+    /// where the editor puts a caret folded away, and before its placeholder; any other offset as it is.</summary>
+    private int OutOfFolds(TextSnapshot text, int offset)
+    {
+        int line = text.GetLineFromOffset(Math.Min(offset, text.Length));
+        int first = Shown(line).First;
+        return first < line ? text.GetLine(first).End : offset;
+    }
 
     /// <summary>The carets as normal mode lets them stand, each on a character (<see cref="Settled(TextSnapshot, int, bool)"/>)
     /// with the column it aims for kept; a selection stays as it is, and the set itself where every caret already stands.</summary>
@@ -624,7 +642,12 @@ public sealed partial class Vim(VimRegisters registers)
                 : new ChangeMade(begun.Keys, begun.Count, typed ?? string.Empty, changeExtent);
         }
         changeExtent = null;
-        SelectionSet stepped = selections.With(c => Selection.At(Settled(text, Math.Max(VimMotions.StepBack(text, c.Caret), VimMotions.LineOf(text, c.Caret).Start), breakEnds)));
+        SelectionSet stepped = selections.With(c =>
+        {
+            // A caret after a closed fold (the end of the last line it hides) steps back from the end of the line it shows on.
+            int at = plans.Count == 0 ? OutOfFolds(text, c.Caret) : c.Caret;
+            return Selection.At(Settled(text, Math.Max(VimMotions.StepBack(text, at), VimMotions.LineOf(text, at).Start), breakEnds));
+        });
         // A block's insert that typed nothing steps back from its first line's place, as any insert's Escape does.
         SelectionSet back = blockCorner is { } corner && corner <= text.Length
             ? typed is "" ? SelectionSet.Single(stepped.Items.MinBy(c => c.Caret)) : SelectionSet.Single(Settled(text, corner, breakEnds))

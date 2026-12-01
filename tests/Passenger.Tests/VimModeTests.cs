@@ -28,7 +28,8 @@ public sealed class VimModeTests : IDisposable
         ("normal mode's keys move and delete, only insert mode types, and the status bar says the mode", Vim_mode_takes_normal_modes_keys_types_only_in_insert_mode_and_says_its_mode),
         ("an insert session is one step of undo, and undo leaves the caret on a character", An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character),
         ("registers keep what was yanked, and + is the system clipboard", Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard),
-        ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why));
+        ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why),
+        ("a closed fold is one line to Vim's keys and Escape after it leaves it folded", A_closed_fold_is_one_line_to_vims_keys_and_escape_after_it_leaves_it_folded));
 
     [AvaloniaFact]
     public void Ex_commands_save_and_change_every_file_as_one_command_of_undo() => Cases.All(
@@ -128,6 +129,45 @@ public sealed class VimModeTests : IDisposable
             Assert.Equal("alpha 日本 cafè\nsecond line\n", Text(editor));
             Keys(window, "x");
             Assert.Equal("lpha 日本 cafè\nsecond line\n", Text(editor));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The editor's closed fold is one line to Vim mode, as VimTests holds it to Vim's: Escape from insert mode's
+    /// caret after the fold (where End put it) stands on the last character before its placeholder, the method still
+    /// folded; j and k go over it, o opens a line below what it hides, and dd takes it whole.</summary>
+    private void A_closed_fold_is_one_line_to_vims_keys_and_escape_after_it_leaves_it_folded()
+    {
+        (MainWindow window, CodeEditor editor) = Open("class A\n{\n    void F()\n    {\n        x();\n    }\n    void G()\n}\n");
+        try
+        {
+            TextSnapshot text = editor.Document.Snapshot;
+            editor.SetFoldRegions([new FoldRegion(text.GetLine(2).End, text.GetLine(5).End, "{...}", Folded: true)]);
+            window.ApplySettings(window.Settings with { VimMode = true });
+            editor.GoTo(new TextPosition(2, 4));
+            Ui.Settle();
+            void Stands(string after, TextPosition at, string expected)
+            {
+                bool folded = editor.FoldRegions.Any(r => r.Folded);
+                Assert.True(editor.CaretPosition == at && folded && Text(editor) == expected,
+                    $"After {after} the caret is at {editor.CaretPosition}, not {at}, with F {(folded ? "folded" : "unfolded")} in:\n{Text(editor)}");
+            }
+            Keys(window, "A");
+            Ui.Press(window, "END");
+            Keys(window, "<Esc>");
+            Stands("Escape from after the fold", new TextPosition(2, 11), "class A\n{\n    void F()\n    {\n        x();\n    }\n    void G()\n}\n");
+            Keys(window, "j");
+            Stands("j over the fold", new TextPosition(6, 0), "class A\n{\n    void F()\n    {\n        x();\n    }\n    void G()\n}\n");
+            Keys(window, "k");
+            Stands("k back onto it", new TextPosition(2, 0), "class A\n{\n    void F()\n    {\n        x();\n    }\n    void G()\n}\n");
+            Keys(window, "o<Esc>");
+            Stands("o on it", new TextPosition(6, 0), "class A\n{\n    void F()\n    {\n        x();\n    }\n\n    void G()\n}\n");
+            Keys(window, "kdd");
+            Assert.Equal("class A\n{\n\n    void G()\n}\n", Text(editor));
+            Assert.Equal(new TextPosition(2, 0), editor.CaretPosition);
         }
         finally
         {

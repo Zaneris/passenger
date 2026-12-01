@@ -190,7 +190,7 @@ public sealed partial class Vim
                 {
                     Cursor = mode == VimMode.Visual
                         ? VimMotions.Right(text, cursor, count - 1, crossing: false, operating: true, breakEnds)?.Offset ?? cursor
-                        : VimMotions.LinesAway(text, cursor, count - 1, breakEnds) is { } line ? VimMotions.OffsetAtColumn(text, line, TextNavigation.VisualColumn(text, cursor, tab), tab) : cursor,
+                        : VimMotions.LinesAway(text, cursor, count - 1, breakEnds, folded) is { } line ? VimMotions.OffsetAtColumn(text, line, TextNavigation.VisualColumn(text, cursor, tab), tab) : cursor,
                 };
             }
             if (mode == VimMode.VisualBlock)
@@ -202,9 +202,10 @@ public sealed partial class Vim
     }
 
     /// <summary>The regions as the editor's selections: a character stretch with its last character, whole lines, or a
-    /// block's part of each line it crosses.</summary>
+    /// block's part of each line it crosses; a closed fold either end of a stretch stands in taken whole.</summary>
     private VimResult ShowVisual(TextSnapshot text, IVimView view)
     {
+        TakeFoldsWhole(text);
         List<Selection> shown = [];
         int primary = visualPrimary;
         if (Mode == VimMode.VisualBlock)
@@ -251,6 +252,36 @@ public sealed partial class Vim
         }
         shownVisual = SelectionSet.Create(shown, Math.Clamp(primary, 0, shown.Count - 1));
         return new VimResult(true, shownVisual);
+    }
+
+    /// <summary>Each stretch by characters or lines widened to the closed folds its ends stand in, as Vim's visual mode takes
+    /// a fold whole: the end nearer the text's start to the fold's first line's start, the other past the end of the last
+    /// line it hides; a cursor moved so aims j and k at the first column.</summary>
+    private void TakeFoldsWhole(TextSnapshot text)
+    {
+        if (folded.Count == 0 || Mode == VimMode.VisualBlock)
+        {
+            return;
+        }
+        for (int i = 0; i < regions.Count; i++)
+        {
+            Region r = regions[i];
+            bool forward = r.Cursor >= r.Anchor;
+            Region whole = new(FoldEdge(text, r.Anchor, atStart: forward), FoldEdge(text, r.Cursor, atStart: !forward));
+            if (whole.Cursor != r.Cursor && i < visualAims.Length)
+            {
+                visualAims[i] = 0;
+            }
+            regions[i] = whole;
+        }
+    }
+
+    /// <summary>A place in a closed fold moved to the fold's first line's start (<paramref name="atStart"/>) or past the end
+    /// of the last line it hides; any other place as it is.</summary>
+    private int FoldEdge(TextSnapshot text, int place, bool atStart)
+    {
+        (int first, int last) = Shown(text.GetLineFromOffset(Math.Min(place, text.Length)));
+        return last == first ? place : atStart ? text.GetLineStart(first) : LineEndOf(text, last);
     }
 
     /// <summary>The character before a place: the line before's last before a line's first, or that line where empty.</summary>
@@ -492,9 +523,10 @@ public sealed partial class Vim
     {
         RememberVisual(text, view);
         int tab = view.Indent.TabWidth;
+        // A cursor in a closed fold leaves it on the line the fold shows on.
         List<Selection> carets = Mode == VimMode.VisualBlock
             ? [Selection.At(Settled(text, VimMotions.OffsetAtColumn(text, text.GetLineFromOffset(regions[0].Cursor), blockColumns.Cursor, tab), breakEnds))]
-            : [.. regions.Select(r => Selection.At(Settled(text, r.Cursor, breakEnds)))];
+            : [.. regions.Select(r => Selection.At(Settled(text, OutOfFolds(text, r.Cursor), breakEnds)))];
         Mode = VimMode.Normal;
         shownVisual = null;
         return new VimResult(true, SelectionSet.Create(carets, Math.Clamp(visualPrimary, 0, carets.Count - 1)));
@@ -567,8 +599,8 @@ public sealed partial class Vim
             {
                 case "j" or "k":
                     aim = block ? (blockColumns.ToEnd ? int.MaxValue : visualAims[i] >= 0 ? visualAims[i] : blockColumns.Cursor)
-                        : visualAims[i] >= 0 ? visualAims[i] : CaretColumn(text, cursor, tab);
-                    moved = VimMotions.LinesAway(text, cursor, command.Name == "j" ? n : -n, breakEnds) is { } line
+                        : visualAims[i] >= 0 ? visualAims[i] : AimFrom(text, cursor, tab);
+                    moved = VimMotions.LinesAway(text, cursor, command.Name == "j" ? n : -n, breakEnds, folded) is { } line
                         ? aim == int.MaxValue || TextNavigation.VisualColumn(text, text.GetLine(line).End, tab) <= aim ? LineEndOf(text, line)
                         : VimMotions.OffsetAtColumn(text, line, aim, tab)
                         : null;

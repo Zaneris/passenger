@@ -294,6 +294,11 @@ public sealed partial class Vim
             {
                 lines.Add(line);
             }
+            if (Shown(s.First) is var (first, last) && last > first)
+            {
+                // A shift leaves the closed fold its caret goes back to open.
+                view.OpenFold(text, first);
+            }
         }
         List<TextEdit> edits = [];
         foreach (int number in lines)
@@ -462,6 +467,9 @@ public sealed partial class Vim
             LineSpan line = VimMotions.LineOf(text, caret);
             if (value.Linewise)
             {
+                // Lines go above a closed fold's first line or below the last line it hides.
+                (int first, int last) = Shown(line.Line);
+                line = text.GetLine(before ? first : last);
                 if (!dealt && !linesPut.Add(line.Line))
                 {
                     continue;

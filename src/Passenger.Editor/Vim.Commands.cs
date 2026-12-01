@@ -304,7 +304,10 @@ public sealed partial class Vim
             case "A":
                 return Insert(text, selections.With(s => Selection.At(VimMotions.LineOf(text, s.Caret).End)), command, "A");
             case "o" or "O":
-                return InsertAfter(text, TextEditing.StartNewLine(text, selections, view.LineEnding, view.Indent, above: command.Name == "O", view.Markup), command, command.Name);
+                // A closed fold is one line: o opens below the last line it hides, O above the line it shows on.
+                SelectionSet opening = selections.With(s => Shown(text.GetLineFromOffset(s.Caret)) is var (first, last) && last > first
+                    ? Selection.At(command.Name == "o" ? text.GetLine(last).End : text.GetLineStart(first)) : s);
+                return InsertAfter(text, TextEditing.StartNewLine(text, opening, view.LineEnding, view.Indent, above: command.Name == "O", view.Markup), command, command.Name);
             case "u":
                 return new VimResult(true, Action: EditorActions.Undo, Repeat: Math.Min(n, MostRepeated));
             case "p" or "P" or "gp" or "gP":
@@ -449,13 +452,13 @@ public sealed partial class Vim
                 return Line(text, count == 0 ? VimMotions.LastLine(text, breakEnds) : Math.Min(count - 1, VimMotions.LastLine(text, breakEnds)));
             case "j" or "k" or "+" or "-" or VimKeys.Enter or "_":
                 long lines = command.Name switch { "j" or "+" or VimKeys.Enter => n, "_" => n - 1, _ => -n };
-                if (VimMotions.LinesAway(text, caret, lines, breakEnds) is not { } line)
+                if (VimMotions.LinesAway(text, caret, lines, breakEnds, folded) is not { } line)
                 {
                     return null;
                 }
                 // j and k keep the caret's column, the others go to the line's first non-blank.
                 return command.Name is "j" or "k"
-                    ? new VimTarget(VimMotions.OffsetAtColumn(text, line, operating && operatorAim is { } aim ? aim : CaretColumn(text, caret, view.Indent.TabWidth), view.Indent.TabWidth),
+                    ? new VimTarget(VimMotions.OffsetAtColumn(text, line, operating && operatorAim is { } aim ? aim : AimFrom(text, caret, view.Indent.TabWidth), view.Indent.TabWidth),
                         VimMotionKind.Linewise)
                     : Line(text, line);
             case "gj" or "gk":
@@ -503,7 +506,8 @@ public sealed partial class Vim
         return null;
     }
 
-    private VimTarget Line(TextSnapshot text, int line) => new(VimMotions.FirstNonBlank(text, line, breakEnds), VimMotionKind.Linewise);
+    /// <summary>A line's first non-blank, a closed fold's first line's for any line of it.</summary>
+    private VimTarget Line(TextSnapshot text, int line) => new(VimMotions.FirstNonBlank(text, Shown(line).First, breakEnds), VimMotionKind.Linewise);
 
     private VimResult Vertically(TextSnapshot text, SelectionSet selections, int lines, bool rows, IVimView view)
     {
@@ -513,18 +517,23 @@ public sealed partial class Vim
             SelectionSet stepped = selections.With(s => Selection.At(Settled(text, view.RowsAway(text, s.Caret, lines), breakEnds)));
             return stepped.SameAs(selections) ? VimResult.Held : new VimResult(true, stepped);
         }
-        int[] columns = wantedFor is { } known && known.SameAs(selections) ? wanted : [.. selections.Items.Select(s => CaretColumn(text, s.Caret, tab))];
+        int[] columns = wantedFor is { } known && known.SameAs(selections) ? wanted : [.. selections.Items.Select(s => AimFrom(text, s.Caret, tab))];
         List<Selection> moved = [];
         for (int i = 0; i < selections.Count; i++)
         {
             int caret = selections.Items[i].Caret;
-            moved.Add(VimMotions.LinesAway(text, caret, lines, breakEnds) is { } line
+            moved.Add(VimMotions.LinesAway(text, caret, lines, breakEnds, folded) is { } line
                 ? Selection.At(columns[i] == int.MaxValue ? Settled(text, text.GetLine(line).End, breakEnds) : VimMotions.OffsetAtColumn(text, line, columns[i], tab))
                 : selections.Items[i]);
         }
         SelectionSet result = SelectionSet.Create(moved, selections.PrimaryIndex);
         return result.SameAs(selections) ? VimResult.Held : Aimed(result, columns);
     }
+
+    /// <summary>The column j and k aim for from a caret that aims for none yet: its own, but the first on a closed fold's
+    /// line, which shows its caret there as a whole.</summary>
+    private int AimFrom(TextSnapshot text, int caret, int tabWidth) =>
+        Shown(text.GetLineFromOffset(caret)) is var (first, last) && last > first ? 0 : CaretColumn(text, caret, tabWidth);
 
     /// <summary>The display column a normal-mode caret stands at: a tab's last cell, as its block is drawn over the tab.</summary>
     private static int CaretColumn(TextSnapshot text, int caret, int tabWidth)
@@ -551,15 +560,17 @@ public sealed partial class Vim
         int n = Math.Max(command.Count, 1);
         if (command.Name == "line")
         {
-            int first = text.GetLineFromOffset(caret);
-            if (n > 1 && first >= VimMotions.LastLine(text, breakEnds))
+            // A closed fold is one line, taken whole; the count goes on from its last.
+            (int first, int own) = Shown(text.GetLineFromOffset(caret));
+            if (n > 1 && own >= VimMotions.LastLine(text, breakEnds))
             {
                 // Lines asked for below the last fail, as j would there.
                 return null;
             }
-            int last = (int)Math.Min(first + (long)n - 1, VimMotions.LastLine(text, breakEnds));
+            int last = n == 1 ? own : Shown(VimMotions.LinesAway(text, text.GetLineStart(first), n - 1, breakEnds, folded) ?? first).Last;
             // A yank leaves the caret, at a column j and k aim at short of the end; a change of case over one line goes to its first non-blank.
-            int landing = n == 1 && op != "y" ? Math.Min(caret, VimMotions.FirstNonBlank(text, first, breakEnds))
+            int landing = own > first ? text.GetLineStart(first)
+                : n == 1 && op != "y" ? Math.Min(caret, VimMotions.FirstNonBlank(text, first, breakEnds))
                 : op == "y" && operatorAim is { } aim and not int.MaxValue ? Settled(text, VimMotions.OffsetAtColumn(text, first, aim, view.Indent.TabWidth), breakEnds) : caret;
             return (new VimSpan(text.GetLineStart(first), text.GetLineStart(last), true), landing, false);
         }
@@ -601,10 +612,11 @@ public sealed partial class Vim
         }
         if (target.Kind == VimMotionKind.Linewise)
         {
-            int from = Math.Min(text.GetLineFromOffset(caret), text.GetLineFromOffset(target.Offset));
-            int to = Math.Max(text.GetLineFromOffset(caret), text.GetLineFromOffset(target.Offset));
+            // A closed fold at either end is taken whole, one beginning the lines leaving a yank at its first line's start.
+            (int from, int foldEnd) = Shown(Math.Min(text.GetLineFromOffset(caret), text.GetLineFromOffset(target.Offset)));
+            int to = Shown(Math.Max(text.GetLineFromOffset(caret), text.GetLineFromOffset(target.Offset))).Last;
             // A yank over _, which never leaves the caret's line, leaves the caret where it was.
-            int landing = command.Name == "_" && op == "y" ? caret : Math.Min(caret, target.Offset);
+            int landing = foldEnd > from ? text.GetLineStart(from) : command.Name == "_" && op == "y" ? caret : Math.Min(caret, target.Offset);
             return (new VimSpan(text.GetLineStart(from), text.GetLineStart(to), true), landing, false);
         }
         int start = Math.Min(caret, target.Offset);
