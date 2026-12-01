@@ -19,7 +19,6 @@ public class RowExpressionsTests
         {
             Assert.Equal("holder.@event", RowExpressions.Member("holder", "event"));
             Assert.Equal("Outer.Inner<string>.@static", RowExpressions.Member("Outer.Inner<string>", "static"));
-            Assert.Equal("var", RowExpressions.Name("var"));
         }),
         ("a value cast to its own type reaches its elements and its view", () =>
         {

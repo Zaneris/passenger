@@ -147,9 +147,9 @@ public sealed class WordsResources : IIncrementalGenerator
                 source.Append(" => field ??= new(WordsResources, \"").Append(entry.Name).Append("\");\n");
                 continue;
             }
-            source.Append('(').Append(string.Join(", ", pattern.Arguments.Select(a => $"{TypeOf(a.Kind)} {Parameter(a.Name)}"))).Append(") =>\n        new(WordsResources, \"")
+            source.Append('(').Append(string.Join(", ", pattern.Arguments.Select(a => $"{TypeOf(a.Kind)} {CSharpNames.Written(a.Name)}"))).Append(") =>\n        new(WordsResources, \"")
                 .Append(entry.Name).Append("\", ")
-                .Append(string.Join(", ", pattern.Arguments.Select(a => $"(\"{a.Name}\", {Parameter(a.Name)})"))).Append(");\n");
+                .Append(string.Join(", ", pattern.Arguments.Select(a => $"(\"{a.Name}\", {CSharpNames.Written(a.Name)})"))).Append(");\n");
         }
         source.Append("}\n");
         output.AddSource($"{file.Namespace}.{file.Class}.Words.g.cs", source.ToString());
@@ -213,8 +213,6 @@ public sealed class WordsResources : IIncrementalGenerator
         ArgumentKind.Date or ArgumentKind.Time => "global::System.DateTimeOffset",
         _ => "global::Passenger.Core.Words",
     };
-
-    private static string Parameter(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 
     /// <summary>A message's English as a documentation comment holds it: on one line, its markup's characters escaped.</summary>
     private static string Documented(string value) =>

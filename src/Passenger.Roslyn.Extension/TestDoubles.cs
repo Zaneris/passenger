@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Simplification;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Passenger.Roslyn.Extension;
@@ -440,7 +441,7 @@ internal static partial class TestDoubles
                 foreach (IMethodSymbol constructor in constructors)
                 {
                     members.Add((MemberDeclarationSyntax)generator.ConstructorDeclaration(name, constructor.Parameters.Select(p => generator.ParameterDeclaration(p)),
-                        Accessibility.Public, baseConstructorArguments: constructor.Parameters.Select(p => generator.Argument(p.RefKind, IdentifierName(Named(p.Name))))));
+                        Accessibility.Public, baseConstructorArguments: constructor.Parameters.Select(p => generator.Argument(p.RefKind, IdentifierName(CSharpNames.Written(p.Name))))));
                 }
             }
             foreach (ISymbol member in Overridable(type))
@@ -485,10 +486,10 @@ internal static partial class TestDoubles
             }
             members.Add(listed ? Kept(Heard(heard), calls) : Counted(calls));
 
-            List<StatementSyntax> body = [.. method.Parameters.Where(p => p.RefKind == RefKind.Out).Select(p => Statement($"{Named(p.Name)} = {(p.Type.IsValueType ? "default" : "default!")};"))];
+            List<StatementSyntax> body = [.. method.Parameters.Where(p => p.RefKind == RefKind.Out).Select(p => Statement($"{CSharpNames.Written(p.Name)} = {(p.Type.IsValueType ? "default" : "default!")};"))];
             body.Add(listed ? Statement($"{calls}.Add({Tuple(heard)});") : Statement($"{calls}++;"));
-            string passed = string.Join(", ", method.Parameters.Select(p => p.RefKind switch { RefKind.Ref => "ref ", RefKind.Out => "out ", _ => string.Empty } + Named(p.Name)));
-            ExpressionSyntax? fallback = fallsBack ? ParseExpression($"base.{Named(method.Name)}{TypeArguments(method)}({passed})") : null;
+            string passed = Passed(method.Parameters);
+            ExpressionSyntax? fallback = fallsBack ? ParseExpression($"base.{CSharpNames.Written(method.Name)}{TypeArguments(method)}({passed})") : null;
             if (method.ReturnsByRef || method.ReturnsByRefReadonly)
             {
                 body.Add((StatementSyntax)generator.ThrowStatement(generator.ObjectCreationExpression(Type(compilation.GetTypeByMetadataName("System.NotSupportedException")!))));
@@ -521,7 +522,7 @@ internal static partial class TestDoubles
             bool init = property.SetMethod is { IsInitOnly: true };
             if (!overriding || property.GetMethod is not null && property.SetMethod is not null)
             {
-                members.Add(Overriding(Auto(Type(property.Type), Named(property.Name), init ? SyntaxKind.InitAccessorDeclaration : SyntaxKind.SetAccessorDeclaration,
+                members.Add(Overriding(Auto(Type(property.Type), CSharpNames.Written(property.Name), init ? SyntaxKind.InitAccessorDeclaration : SyntaxKind.SetAccessorDeclaration,
                     Initial(property.Type)), property, overriding));
                 return;
             }
@@ -537,7 +538,7 @@ internal static partial class TestDoubles
         {
             string hook = Taken("OnItem");
             string sets = Taken("ItemSets");
-            string passed = string.Join(", ", indexer.Parameters.Select(p => Named(p.Name)));
+            string passed = string.Join(", ", indexer.Parameters.Select(p => CSharpNames.Written(p.Name)));
             bool hooked = indexer.Parameters.Length < 16 && indexer.Parameters.All(p => p.RefKind is RefKind.None or RefKind.In && Holdable(p.Type)) && Holdable(indexer.Type);
             if (hooked && indexer.GetMethod is not null)
             {
@@ -545,7 +546,7 @@ internal static partial class TestDoubles
             }
             if (hooked && indexer.SetMethod is not null)
             {
-                members.Add(Kept([.. indexer.Parameters.Select(p => (p.Type, Named(p.Name))), (indexer.Type, "value")], sets));
+                members.Add(Kept([.. indexer.Parameters.Select(p => (p.Type, CSharpNames.Written(p.Name))), (indexer.Type, "value")], sets));
             }
             IEnumerable<SyntaxNode>? get = indexer.GetMethod is null ? null
                 : [ReturnStatement(hooked ? ConditionalExpression(ParseExpression($"{hook} != null"), ParseExpression($"{hook}({passed})"), Default(indexer.Type)) : Default(indexer.Type))];
@@ -559,15 +560,15 @@ internal static partial class TestDoubles
             IMethodSymbol? invoke = (@event.Type as INamedTypeSymbol)?.DelegateInvokeMethod;
             bool quiet = invoke is { ReturnsVoid: true } && invoke.Parameters.All(p => p.RefKind != RefKind.Out);
             EventFieldDeclarationSyntax field = EventFieldDeclaration(VariableDeclaration(Type(@event.Type))
-                .AddVariables(VariableDeclarator(Named(@event.Name)).WithInitializer(EqualsValueClause(quiet ? AnonymousMethodExpression() : Default(@event.Type)))))
+                .AddVariables(VariableDeclarator(CSharpNames.Written(@event.Name)).WithInitializer(EqualsValueClause(quiet ? AnonymousMethodExpression() : Default(@event.Type)))))
                 .AddModifiers(Token(overriding ? Visibility(@event.DeclaredAccessibility) : SyntaxKind.PublicKeyword));
             members.Add(overriding ? field.AddModifiers(Token(SyntaxKind.OverrideKeyword)) : field);
             if (invoke is null)
             {
                 return;
             }
-            string passed = string.Join(", ", invoke.Parameters.Select(p => p.RefKind switch { RefKind.Ref => "ref ", RefKind.Out => "out ", _ => string.Empty } + Named(p.Name)));
-            ExpressionSyntax raised = ParseExpression($"{Named(@event.Name)}({passed})");
+            string passed = Passed(invoke.Parameters);
+            ExpressionSyntax raised = ParseExpression($"{CSharpNames.Written(@event.Name)}({passed})");
             members.Add((MemberDeclarationSyntax)generator.MethodDeclaration(Taken("Raise" + @event.Name), invoke.Parameters.Select(p => generator.ParameterDeclaration(p)),
                 returnType: invoke.ReturnsVoid ? null : Type(invoke.ReturnType), accessibility: Accessibility.Public,
                 statements: [invoke.ReturnsVoid ? ExpressionStatement(raised) : ReturnStatement(raised)]));
@@ -667,10 +668,10 @@ internal static partial class TestDoubles
         }
 
         /// <summary>The calls heard as list items: each argument heard alone, or a tuple of them named for the parameters.</summary>
-        private List<(ITypeSymbol Type, string Name)> Heard(IReadOnlyList<IParameterSymbol> heard) => [.. heard.Select(p => (p.Type, Named(p.Name)))];
+        private List<(ITypeSymbol Type, string Name)> Heard(IReadOnlyList<IParameterSymbol> heard) => [.. heard.Select(p => (p.Type, CSharpNames.Written(p.Name)))];
 
         private static string Tuple(IReadOnlyList<IParameterSymbol> heard) =>
-            heard.Count == 1 ? Named(heard[0].Name) : "(" + string.Join(", ", heard.Select(p => Named(p.Name))) + ")";
+            heard.Count == 1 ? CSharpNames.Written(heard[0].Name) : "(" + string.Join(", ", heard.Select(p => CSharpNames.Written(p.Name))) + ")";
 
         /// <summary>A list a test reads the calls in: of each argument's type for one, else of named tuples.</summary>
         private MemberDeclarationSyntax Kept(IReadOnlyList<(ITypeSymbol Type, string Name)> items, string name)
@@ -768,6 +769,7 @@ internal static partial class TestDoubles
     /// <summary>A statement as written, on a line of its own once formatted.</summary>
     private static StatementSyntax Statement(string text) => ParseStatement(text).WithTrailingTrivia(ElasticCarriageReturnLineFeed);
 
-    /// <summary>A name as code may write it: a keyword's with an @.</summary>
-    private static string Named(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
+    /// <summary>A call's arguments passing on each of the parameters given by its name, a ref or out one as such.</summary>
+    private static string Passed(IEnumerable<IParameterSymbol> parameters) =>
+        string.Join(", ", parameters.Select(p => p.RefKind switch { RefKind.Ref => "ref ", RefKind.Out => "out ", _ => string.Empty } + CSharpNames.Written(p.Name)));
 }

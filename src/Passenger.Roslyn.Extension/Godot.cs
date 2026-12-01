@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
 using Passenger.Languages.CSharp;
 using Passenger.Workspace;
 using static Passenger.Roslyn.Extension.SyntaxReads;
@@ -488,7 +489,7 @@ internal static partial class GodotSource
     {
         List<string> parameters = [.. method.Parameters.Select(p => p.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))];
         int required = source ? parameters.Count : method.Parameters.Count(p => !p.HasExplicitDefaultValue && !p.IsParams);
-        IReadOnlyList<string> names = [.. method.Parameters.Select(p => Written(p.Name))];
+        IReadOnlyList<string> names = [.. method.Parameters.Select(p => CSharpNames.Written(p.Name))];
         return declared is not null && Declared(declared) is { } at ? new GodotSignature(name, parameters, required, at.Path, at.At, at.End) { Names = names }
             : new GodotSignature(name, parameters, required, null, null, null) { Names = names };
     }

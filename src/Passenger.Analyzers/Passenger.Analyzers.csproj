@@ -21,5 +21,7 @@
     <Compile Include="../Passenger.Core/Numbers.cs" Link="Numbers.cs" />
     <!-- A message's arguments as the words' resolution reads them, so a member's parameters are its message's. -->
     <Compile Include="../Passenger.Core/MessagePattern.cs" Link="MessagePattern.cs" />
+    <!-- A message's argument named as C# writes a name, a reserved word's after an @. -->
+    <Compile Include="../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
   </ItemGroup>
 </Project>

@@ -408,7 +408,7 @@ public static class CreateFromUsage
         }
         string indent = scoped ? string.Empty : Unit;
         made.Append(scoped ? $"namespace {space};\n\n" : $"namespace {space}\n{{\n");
-        made.Append($"{indent}public class {(SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name)} : IValueConverter\n{indent}{{\n");
+        made.Append($"{indent}public class {CSharpNames.Written(name)} : IValueConverter\n{indent}{{\n");
         foreach (string method in (string[])["Convert", "ConvertBack"])
         {
             made.Append($"{indent}{Unit}public {ret} {method}({value} value, Type targetType, {value} parameter, CultureInfo culture)\n")

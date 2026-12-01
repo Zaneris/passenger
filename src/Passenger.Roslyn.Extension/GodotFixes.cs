@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.Formatting;
+using Passenger.Core;
 using Passenger.Workspace;
 using static Passenger.Roslyn.Extension.SyntaxReads;
 
@@ -74,7 +75,7 @@ internal static partial class GodotSource
         {
             foreach (IParameterSymbol parameter in invoke.Parameters.Take(Math.Max(0, invoke.Parameters.Length - asked.Unbinds)))
             {
-                parameters.Add($"{parameter.Type.ToMinimalDisplayString(model, position)} {Unique(names, Written(parameter.Name))}");
+                parameters.Add($"{parameter.Type.ToMinimalDisplayString(model, position)} {Unique(names, CSharpNames.Written(parameter.Name))}");
             }
         }
         foreach (string bound in asked.Binds)
@@ -225,9 +226,6 @@ internal static partial class GodotSource
             _ => godot,
         });
     }
-
-    /// <summary>A name as C# writes it: a keyword's with its @.</summary>
-    private static string Written(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 
     /// <summary>A name not yet taken, numbered after the first.</summary>
     private static string Unique(HashSet<string> taken, string name)

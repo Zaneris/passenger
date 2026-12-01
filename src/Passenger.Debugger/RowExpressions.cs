@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Passenger.Core;
 using Passenger.Languages.CSharp;
 
 namespace Passenger.Debugger;
@@ -12,14 +13,11 @@ internal static class RowExpressions
     /// hides, or an interface's explicit implementation).</summary>
     public static string? Member(string? owner, string member, string? declaring = null) =>
         owner is null ? null
-            : declaring is null ? $"{Operand(owner)}.{Name(member)}"
-            : $"(({declaring}){Operand(owner)}).{Name(member)}";
+            : declaring is null ? $"{Operand(owner)}.{CSharpNames.Written(member)}"
+            : $"(({declaring}){Operand(owner)}).{CSharpNames.Written(member)}";
 
     /// <summary>An expression on a value, made of its members and calls (GetChildren()), from the value's own.</summary>
     public static string? Called(string? owner, string expression) => owner is null ? null : $"{Operand(owner)}.{expression}";
-
-    /// <summary>A variable's or member's name as an expression names it: a keyword's after an @ (@class).</summary>
-    public static string Name(string name) => SyntaxFacts.GetKeywordKind(name) is SyntaxKind.None ? name : $"@{name}";
 
     /// <summary>An element of an array (or a list), by its whole index.</summary>
     public static string? Element(string? owner, IReadOnlyList<uint> indices) =>

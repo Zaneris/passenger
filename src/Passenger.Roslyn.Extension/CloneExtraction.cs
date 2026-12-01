@@ -154,7 +154,7 @@ internal static class CloneExtraction
         List<Parameter> parameters = [];
         foreach (ISymbol symbol in flowsIn)
         {
-            parameters.Add(new Parameter(Escaped(symbol.Name), TypeShown(first, TypeOf(symbol), at), [.. maps.Select(m => Escaped(m[symbol].Name))]));
+            parameters.Add(new Parameter(CSharpNames.Written(symbol.Name), TypeShown(first, TypeOf(symbol), at), [.. maps.Select(m => CSharpNames.Written(m[symbol].Name))]));
         }
         Dictionary<int, string> literalNames = Literals(regions, literals, parameters, at, cancel);
         if (!apply)
@@ -170,7 +170,7 @@ internal static class CloneExtraction
         string returns = function is not null ? (function.IsAsync && function.ReturnsVoid ? task : TypeShown(first, function.ReturnType, at))
             : awaits ? (returnType is null ? task : $"{task}<{returnType}>") : returnType ?? "void";
         string modifiers = (sameType ? "private" : "internal") + (instance ? string.Empty : " static") + (awaits ? " async" : string.Empty);
-        List<StatementSyntax> body = [.. declared.Select(s => SyntaxFactory.ParseStatement($"{TypeShown(first, TypeOf(s), at)} {Escaped(s.Name)};\n"))];
+        List<StatementSyntax> body = [.. declared.Select(s => SyntaxFactory.ParseStatement($"{TypeShown(first, TypeOf(s), at)} {CSharpNames.Written(s.Name)};\n"))];
         Dictionary<int, string> byStart = literalNames.ToDictionary(n => first.Tokens[n.Key].SpanStart, n => n.Value);
         body.AddRange(first.Statements.Select((s, i) =>
         {
@@ -180,7 +180,7 @@ internal static class CloneExtraction
         }));
         if (returned is not null)
         {
-            body.Add(SyntaxFactory.ParseStatement($"return {Escaped(returned.Name)};\n"));
+            body.Add(SyntaxFactory.ParseStatement($"return {CSharpNames.Written(returned.Name)};\n"));
         }
         MethodDeclarationSyntax method = ((MethodDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(
                 $"{modifiers} {returns} {named}({string.Join(", ", parameters.Select(p => $"{p.Type} {p.Name}"))})\n{{\n}}\n")!)
@@ -197,8 +197,8 @@ internal static class CloneExtraction
             string call = $"{(awaits ? "await " : string.Empty)}{target}({string.Join(", ", parameters.Select(p => p.Arguments[k]))})";
             string statement = valued ? $"return {call};"
                 : returned is null || !Leaves(region, maps[k][returned]) ? $"{call};"
-                : region.Declares(maps[k][returned]) ? $"{DeclaredAs(region, maps[k][returned])} {Escaped(maps[k][returned].Name)} = {call};"
-                : $"{Escaped(maps[k][returned].Name)} = {call};";
+                : region.Declares(maps[k][returned]) ? $"{DeclaredAs(region, maps[k][returned])} {CSharpNames.Written(maps[k][returned].Name)} = {call};"
+                : $"{CSharpNames.Written(maps[k][returned].Name)} = {call};";
             DocumentEditor editor = await editors.OfAsync(region.Document).ConfigureAwait(false);
             editor.ReplaceNode(region.Statements[0], SyntaxFactory.ParseStatement(statement)
                 .WithLeadingTrivia(region.Statements[0].GetLeadingTrivia()).WithTrailingTrivia(region.Statements[^1].GetTrailingTrivia()));
@@ -533,8 +533,6 @@ internal static class CloneExtraction
     /// <summary>Where a variable is first named in the first clone, so parameters come in the order the code reads them.</summary>
     private static int FirstUse(Region first, ISymbol variable) =>
         Array.FindIndex(first.Tokens, t => t.IsKind(SyntaxKind.IdentifierToken) && t.ValueText == variable.Name) is var at and >= 0 ? at : int.MaxValue;
-
-    private static string Escaped(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 
     /// <summary>Why the clones can't share one method, thrown from where it is found.</summary>
     private sealed class RefusedException(Wording why) : Exception(why.English)

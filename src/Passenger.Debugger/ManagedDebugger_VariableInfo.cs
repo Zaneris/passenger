@@ -70,7 +70,7 @@ public partial class ManagedDebugger
                 await AddClosureChainMembers(localVariableCorDebugValue, threadId, stackDepth, result);
                 continue;
             }
-            await AddValueRow(result, localVariableName, RowExpressions.Name(localVariableName), localVariableCorDebugValue, threadId, stackDepth,
+            await AddValueRow(result, localVariableName, CSharpNames.Written(localVariableName), localVariableCorDebugValue, threadId, stackDepth,
                 index < declared.Length ? declared[index] : null);
         }
     }
@@ -154,7 +154,7 @@ public partial class ManagedDebugger
             .Where(field => !field.IsStatic(metadataImport) && (inScope is null || InScope(metadataImport.GetFieldProps(field).szField, inScope))).ToArray();
         int first = result.Count;
         await AddFields(fields, metadataImport, holderType, holder, result, threadId, stackDepth);
-        Express(result, first, row => RowExpressions.Name(row.Member!));
+        Express(result, first, row => CSharpNames.Written(row.Member!));
     }
 
     /// <summary>Whether a field of a state machine is a variable in scope: any but a hoisted local, which is where its slot is.</summary>
@@ -220,7 +220,7 @@ public partial class ManagedDebugger
             {
                 continue;
             }
-            await AddValueRow(result, argumentName, parameterName is null ? null : RowExpressions.Name(parameterName), argumentCorDebugValue, threadId, stackDepth,
+            await AddValueRow(result, argumentName, parameterName is null ? null : CSharpNames.Written(parameterName), argumentCorDebugValue, threadId, stackDepth,
                 index < declared.Length ? declared[index] : null);
         }
         return classContainingHoistedLocalsValue;
