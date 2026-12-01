@@ -122,7 +122,7 @@ public static class GodotLiveWords
         _ => [],
     };
 
-    private static string Cut(string words) => words.Length <= Longest ? words : words[..(Longest - 1)] + "…";
+    private static string Cut(string words) => TextCuts.To(words, Longest);
 }
 
 /// <summary>The last minute of each member's readings that have numbers, by the node and the member: at most one a second

@@ -327,7 +327,7 @@ public static class OpenApiSchemas
         _ => EndpointWords.AnObject,
     };
 
-    private static string Shortened(string text) => text.Length > 40 ? text[..40] + "…" : text;
+    private static string Shortened(string text) => TextCuts.To(text, 41);
 
     /// <summary>Whether a string matches a schema's pattern, which ECMAScript writes and .NET's regex reads alike for the most
     /// part; null where the pattern cannot be read, which the check passes over. One past its time limit throws a

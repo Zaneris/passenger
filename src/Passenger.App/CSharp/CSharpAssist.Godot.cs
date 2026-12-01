@@ -317,7 +317,7 @@ internal sealed partial class CSharpAssist
         return set;
     }
 
-    private static string Shortened(string value) => value.Length > 80 ? value[..77] + "…" : value.ReplaceLineEndings(" ");
+    private static string Shortened(string value) => TextCuts.To(value.ReplaceLineEndings(" "), 80);
 
     /// <summary>Where Go to Declaration goes from a Godot string: a script's signal, method or property a string Godot's calls
     /// take names; what a string of a kind names (<see cref="GodotKindDeclaredAsync"/>); a res:// path's file; a GetNode

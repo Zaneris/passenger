@@ -418,7 +418,7 @@ public sealed partial class PassengerTools
     /// <summary>How many changed lines edit shows back.</summary>
     private const int MostEditLines = 40;
 
-    private static string Shorter(string text) => text.Length > 120 ? text[..120] + "…" : text;
+    private static string Shorter(string text) => TextCuts.To(text, 121);
 
     /// <summary>A search's matches in the files the agent may read, or with <paramref name="changes"/> change (<see
     /// cref="AgentReach"/>), and the files left out: one the person has open outside the folder, or one a link

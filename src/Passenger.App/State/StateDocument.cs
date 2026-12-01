@@ -780,7 +780,7 @@ internal static class StateFile
     private static string Shown(JsonNode? value)
     {
         string written = value?.ToJsonString(Options) ?? "null";
-        return written.Length > 40 ? written[..39] + "…" : written;
+        return TextCuts.To(written, 40);
     }
 
     /// <summary>The kind of value a property takes, as a person writing JSON names it.</summary>

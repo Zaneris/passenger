@@ -304,7 +304,7 @@ internal sealed partial class ComposeCheck(EngineChecks owner, OpenDocument docu
         string bare = ContainerSecrets.InValue(value);
         int line = bare.IndexOfAny(['\r', '\n']);
         string shown = line < 0 ? bare : bare[..line] + "…";
-        return shown.Length == 0 ? "\"\"" : shown.Length > Longest ? shown[..(Longest - 1)] + "…" : shown;
+        return shown.Length == 0 ? "\"\"" : TextCuts.To(shown, Longest);
     }
 
     [GeneratedRegex(@"\$\{?([A-Za-z_][A-Za-z0-9_]*)")]

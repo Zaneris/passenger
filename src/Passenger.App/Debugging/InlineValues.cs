@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages.CSharp;
 using Passenger.Text;
@@ -71,5 +72,5 @@ public static class InlineValues
     };
 
     /// <summary>A value as it is shown after a line, cut past <see cref="Longest"/>.</summary>
-    public static string Cut(string value) => value.Length <= Longest ? value : value[..(Longest - 1)] + "…";
+    public static string Cut(string value) => TextCuts.To(value, Longest);
 }

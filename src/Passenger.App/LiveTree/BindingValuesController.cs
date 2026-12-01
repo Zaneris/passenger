@@ -513,5 +513,5 @@ public sealed class BindingValuesController
     /// <summary>A property as its attribute names it, an XML prefix left off: Text, Grid.Row.</summary>
     private static string Label(string property) => property[(property.LastIndexOf(':') + 1)..];
 
-    private static string Cut(string value) => value.Length <= Longest ? value : value[..(Longest - 1)] + "…";
+    private static string Cut(string value) => TextCuts.To(value, Longest);
 }

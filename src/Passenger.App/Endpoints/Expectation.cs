@@ -329,7 +329,7 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
         }
     }
 
-    private static string Shortened(string text) => text.Length <= 80 ? text : text[..77] + "…";
+    private static string Shortened(string text) => TextCuts.To(text, 80);
 }
 
 /// <summary>A criterion checked: whether the response met it, and what the response had in its place (its value as it

@@ -4421,6 +4421,18 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "            rows.Close(row);\n        }\n        else if (row.Expands)\n        {\n            row.IsExpanded = true;\n            rows.Open(row, row.Below);");
     }
 
+    /// <summary>A text cut short where it runs long is TextCuts.To's, so every cut keeps a whole character and counts its
+    /// mark alike: a length checked and the text cut with an ellipsis by hand fails here, naming its line.</summary>
+    [Fact]
+    public void Every_text_cut_short_is_TextCuts()
+    {
+        Regex byHand = new(@"\.Length\s*(?:<=?|>=?)\s*[\w()+\- ]+\?[^;]*\[\.\.[^\]]+\]\s*\+\s*""…""");
+        string[] found = [.. UiFiles().SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} texts are cut short by hand, so one may split a character or count its ellipsis otherwise: "
+            + $"cut each with TextCuts.To:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "    private static string Cut(string name) => name.Length > 40 ? name[..39] + \"…\" : name;");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]

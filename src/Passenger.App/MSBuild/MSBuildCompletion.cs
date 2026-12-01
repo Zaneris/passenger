@@ -553,5 +553,5 @@ public static class MSBuildCompletion
         Array.IndexOf(common, name) is var at and >= 0 ? $"0{at:D3}" : $"{rank}{name}";
 
     private static string? Shorten(string? value) =>
-        value is null || value.Trim().Length == 0 ? null : MSBuildNavigation.Shown(value) is var flat && flat.Length > 48 ? flat[..47] + "…" : flat;
+        value is null || value.Trim().Length == 0 ? null : TextCuts.To(MSBuildNavigation.Shown(value), 48);
 }

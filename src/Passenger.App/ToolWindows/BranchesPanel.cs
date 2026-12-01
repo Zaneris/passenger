@@ -388,7 +388,7 @@ public sealed class BranchesPanel : DockPanel
     }
 
     /// <summary>A name as a menu names it, a long one cut short.</summary>
-    private static string Cut(string name) => name.Length > 40 ? name[..39] + "…" : name;
+    private static string Cut(string name) => TextCuts.To(name, 40);
 
     /// <summary>Lists another folder's branches from now on, its session's working tree in place of the last's.</summary>
     public void Bind(VcsController next) => vcs = next;

@@ -803,7 +803,7 @@ public partial class MainWindow
         }
         await controller.RunAsync(console, source, runs, values.Count == 0 ? null : values);
 
-        static string Shortened(string statement) => Containers.ContainerSecrets.InSaid(statement.Length > 400 ? statement[..400] + "…" : statement);
+        static string Shortened(string statement) => Containers.ContainerSecrets.InSaid(TextCuts.To(statement, 401));
     }
 
     /// <summary>The SQL file Run SQL File runs where it is asked: the Explorer's row (its menu's, or the row chosen while it
@@ -1044,7 +1044,7 @@ public partial class MainWindow
             };
         }
 
-        static string Shortened(string statement) => statement.Length > 200 ? statement[..200] + "…" : statement;
+        static string Shortened(string statement) => TextCuts.To(statement, 201);
     }
 
     /// <summary>Where Import Data writes, by where it is asked: the table shown (unless DB Deck has the keys), else

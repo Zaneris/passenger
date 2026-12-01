@@ -174,5 +174,5 @@ public sealed class DocumentTree : DockPanel
         });
     }
 
-    private static string Shortened(string value) => value.Length > 300 ? value[..300] + "…" : value;
+    private static string Shortened(string value) => TextCuts.To(value, 301);
 }

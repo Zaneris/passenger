@@ -325,7 +325,7 @@ public static class MSBuildNavigation
     public static string Shown(string value)
     {
         string flat = string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return flat.Length == 0 ? "(empty)" : flat.Length > 200 ? flat[..199] + "…" : flat;
+        return flat.Length == 0 ? "(empty)" : TextCuts.To(flat, 200);
     }
 
     /// <summary>Words as written (MSBuild's documentation, a package's advisory), a line each, none blank.</summary>

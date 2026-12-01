@@ -280,5 +280,5 @@ public sealed class DiscordPresence(DiscordIpc ipc, Action<string> log)
     }
 
     private static string Line(string text) =>
-        text.Length > 128 ? text[..127] + "…" : text.Length < 2 ? text + "​" : text;
+        text.Length > 128 ? TextCuts.To(text, 128) : text.Length < 2 ? text + "​" : text;
 }

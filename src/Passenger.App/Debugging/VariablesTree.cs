@@ -124,7 +124,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
     private static readonly System.Text.RegularExpressions.Regex LineBreaks = new(@"[ \t]*[\r\n]\s*");
 
     /// <summary>A value as the debugger's rows and hovers show it, cut past <see cref="Longest"/>.</summary>
-    public static string Cut(string value) => value.Length <= Longest ? value : value[..(Longest - 1)] + "…";
+    public static string Cut(string value) => TextCuts.To(value, Longest);
     public string? Type { get; } = type;
     public int Reference { get; } = reference;
     public int Depth { get; } = depth;

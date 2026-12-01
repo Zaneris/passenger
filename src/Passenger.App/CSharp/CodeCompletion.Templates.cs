@@ -104,7 +104,7 @@ internal sealed partial class CodeCompletion
     private static string Shown(string expression)
     {
         string line = Regex.Replace(expression.Replace("\r\n", " ", StringComparison.Ordinal).Replace('\n', ' ').Trim(), " {2,}", " ");
-        return line.Length <= 50 ? line : line[..50] + "…";
+        return TextCuts.To(line, 51);
     }
 
     /// <summary>A postfix template around one expression, in place of it, the dot and the name typed after it.</summary>
