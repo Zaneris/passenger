@@ -481,8 +481,7 @@ public static class ProjectEdits
             xml.Append(first, line);
             return (xml.Text, null);
         }
-        string outer = xml.IndentIn(xml.Root);
-        xml.Append(xml.Root, $"<PropertyGroup>{xml.NewLine}{outer}{xml.Unit}{line}{xml.NewLine}{outer}</PropertyGroup>", ownLine: true);
+        InGroupOfItsOwn(xml, line, "PropertyGroup");
         return (xml.Text, null);
     }
 
@@ -830,11 +829,12 @@ public static class ProjectEdits
         }
     }
 
-    /// <summary>An item put in an item group of its own before &lt;/Project&gt;, indented as the file indents.</summary>
-    internal static void InGroupOfItsOwn(XmlText xml, string element)
+    /// <summary>An item, or a property in a property group, put in a group of its own before &lt;/Project&gt;, indented as
+    /// the file indents.</summary>
+    internal static void InGroupOfItsOwn(XmlText xml, string element, string group = "ItemGroup")
     {
         string outer = xml.IndentIn(xml.Root);
-        xml.Append(xml.Root, $"<ItemGroup>{xml.NewLine}{outer}{xml.Unit}{element}{xml.NewLine}{outer}</ItemGroup>", ownLine: true);
+        xml.Append(xml.Root, $"<{group}>{xml.NewLine}{outer}{xml.Unit}{element}{xml.NewLine}{outer}</{group}>", ownLine: true);
     }
 
     /// <summary>The project's references, in the file's order, each with the project it names; none for one naming a list,
