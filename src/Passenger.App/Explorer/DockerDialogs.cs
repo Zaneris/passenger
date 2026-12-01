@@ -35,13 +35,13 @@ public sealed class DockerSupportDialog : IdeWindow
             GroupName = "kind",
             IsChecked = !hasDockerfile,
             IsEnabled = !hasDockerfile,
-            Content = Wrapped(hasDockerfile ? ExplorerWords.DockerfileHad(Words.Verbatim(project)) : ExplorerWords.DockerfileBeside),
+            [ShownWords.ContentProperty] = hasDockerfile ? ExplorerWords.DockerfileHad(Words.Verbatim(project)) : ExplorerWords.DockerfileBeside,
         };
         sdk = new RadioButton
         {
             GroupName = "kind",
             IsChecked = hasDockerfile,
-            Content = Wrapped(ExplorerWords.SdkContainer(Words.Verbatim(MSBuildNames.PublishContainer))),
+            [ShownWords.ContentProperty] = ExplorerWords.SdkContainer(Words.Verbatim(MSBuildNames.PublishContainer)),
         };
         foreach (RadioButton choice in new[] { dockerfile, sdk })
         {
@@ -64,9 +64,6 @@ public sealed class DockerSupportDialog : IdeWindow
 
     /// <summary>Closes as OK does, with the way chosen.</summary>
     public void Accept() => Close((DockerSupportKind?)Chosen);
-
-    /// <summary>A choice's words, wrapped within the dialog where they need more than a line.</summary>
-    private static TextBlock Wrapped(Words text) => new WrappingWords { [ShownWords.TextProperty] = text };
 }
 
 /// <summary>Add > Docker Compose on the solution: its projects that run, each checked, a project with no Dockerfile given

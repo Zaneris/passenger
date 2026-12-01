@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 
@@ -17,6 +18,10 @@ public sealed class WrappingWords : TextBlock
         TextWrapping = TextWrapping.WrapWithOverflow;
         TextTrimming = TextTrimming.CharacterEllipsis;
     }
+
+    /// <summary>A control's content as its template lays it out (a check box's, a radio button's): words given as text as
+    /// WrappingWords of them, a control as it is.</summary>
+    public static IValueConverter OfContent { get; } = new FuncValueConverter<object?, object?>(content => content is string words ? new WrappingWords { Text = words } : content);
 
     protected override Type StyleKeyOverride => typeof(TextBlock);
 

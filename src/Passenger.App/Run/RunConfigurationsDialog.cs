@@ -152,7 +152,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         WorkingDirectoryBox = Field(LaunchWords.OwnWorkingDirectoryPlaceholder);
         BuildBox = new CheckBox { [ShownWords.ContentProperty] = LaunchWords.BuildFirst };
         // Its words a TextBlock of their own, which a change from the source marks as a row's label is marked.
-        TextBlock consoleWords = new() { [ShownWords.TextProperty] = LaunchWords.UseExternalConsole };
+        TextBlock consoleWords = new WrappingWords { [ShownWords.TextProperty] = LaunchWords.UseExternalConsole };
         ConsoleBox = new CheckBox { Content = consoleWords, Name = "ConsoleBox" };
         ShownWords.Set(ConsoleBox, ToolTip.TipProperty, LaunchWords.ConsoleTip);
         BrowserBox = new CheckBox { [ShownWords.ContentProperty] = LaunchWords.AfterLaunch };
@@ -207,9 +207,9 @@ public sealed class RunConfigurationsDialog : IdeWindow
         LaunchServiceBox = Field(LaunchWords.FirstDotnetService);
         ModeBox = new FormDropDown { ItemsSource = Choices([LaunchWords.FastMode, LaunchWords.ImagesMode]) };
         ShownWords.Set(ModeBox, ToolTip.TipProperty, LaunchWords.ModeTip);
-        TextBlock keepWords = new() { [ShownWords.TextProperty] = LaunchWords.KeepBackingServices };
+        TextBlock keepWords = new WrappingWords { [ShownWords.TextProperty] = LaunchWords.KeepBackingServices };
         KeepBackingBox = new CheckBox { Content = keepWords };
-        TextBlock telemetryWords = new() { [ShownWords.TextProperty] = TelemetryWords };
+        TextBlock telemetryWords = new WrappingWords { [ShownWords.TextProperty] = TelemetryWords };
         TelemetryBox = new CheckBox { Content = telemetryWords, Name = "TelemetryBox" };
 
         DockerfileBox = Field(LaunchWords.DockerfilePlaceholder);
@@ -228,7 +228,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         ModeBox.SelectionChanged += (_, _) => Edit(c => c with { Mode = ModeBox.SelectedIndex == 1 ? ContainerMode.Images : ContainerMode.Fast });
         KeepBackingBox.IsCheckedChanged += (_, _) => Edit(c => c with { KeepBackingServices = KeepBackingBox.IsChecked == true });
         TelemetryBox.IsCheckedChanged += (_, _) => Edit(c => c with { Telemetry = TelemetryBox.IsChecked == true });
-        TextBlock sharedWords = new() { [ShownWords.TextProperty] = LaunchWords.ShareWithTeam };
+        TextBlock sharedWords = new WrappingWords { [ShownWords.TextProperty] = LaunchWords.ShareWithTeam };
         SharedBox = new CheckBox { Content = sharedWords, Name = "SharedBox" };
         SharedBox.IsCheckedChanged += (_, _) => Edit(c => c with { Shared = SharedBox.IsChecked == true }, reshow: true);
         StartsTable.Changed += (_, _) =>

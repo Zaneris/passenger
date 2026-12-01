@@ -527,6 +527,58 @@
     <Style Selector="NumericUpDown:focus-within">
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
     </Style>
+    <!-- A check box's and a radio button's words wrap as every wrapping words do, only between words, a word wider than their
+         room ending in an ellipsis, whole in its tip: Fluent's templates (THIRD_PARTY_NOTICES.md) with their presenter's
+         words laid out as WrappingWords and no wrapping of its own for a control given as content, Fluent's states
+         restyling the parts by their names. -->
+    <Style Selector="CheckBox">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="CheckBox">
+                <Grid Name="RootGrid" ColumnDefinitions="20,*">
+                    <Border Name="PART_Border" Grid.ColumnSpan="2" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" />
+                    <Grid VerticalAlignment="Top" Height="{DynamicResource CheckBoxMinHeight}">
+                        <Border Name="NormalRectangle" Width="20" Height="20" UseLayoutRounding="False" CornerRadius="{TemplateBinding CornerRadius}"
+                                BorderBrush="{DynamicResource CheckBoxCheckBackgroundStrokeUnchecked}" Background="{DynamicResource CheckBoxCheckBackgroundFillUnchecked}"
+                                BorderThickness="{DynamicResource CheckBoxBorderThemeThickness}" />
+                        <Viewbox UseLayoutRounding="False">
+                            <Panel>
+                                <Panel Width="16" Height="16" />
+                                <Path Name="CheckGlyph" Opacity="0" Fill="{DynamicResource CheckBoxCheckGlyphForegroundUnchecked}" Stretch="Uniform"
+                                      VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                            </Panel>
+                        </Viewbox>
+                    </Grid>
+                    <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1" Content="{TemplateBinding Content, Converter={x:Static app:WrappingWords.OfContent}}"
+                                      Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="RadioButton">
+                <Border Name="RootBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <Grid ColumnDefinitions="20,*">
+                        <Grid Height="{DynamicResource RadioButtonMinHeight}" VerticalAlignment="Top">
+                            <Ellipse Name="OuterEllipse" Width="20" Height="20" UseLayoutRounding="False" Fill="{DynamicResource RadioButtonOuterEllipseFill}"
+                                     Stroke="{DynamicResource RadioButtonOuterEllipseStroke}" StrokeThickness="{DynamicResource RadioButtonBorderThemeThickness}" />
+                            <Ellipse Name="CheckOuterEllipse" Width="20" Height="20" UseLayoutRounding="False" Opacity="0"
+                                     Fill="{DynamicResource RadioButtonOuterEllipseCheckedFill}" Stroke="{DynamicResource RadioButtonOuterEllipseCheckedStroke}"
+                                     StrokeThickness="{DynamicResource RadioButtonBorderThemeThickness}" />
+                            <Ellipse Name="CheckGlyph" Width="8" Height="8" UseLayoutRounding="False" Opacity="0" Fill="{DynamicResource RadioButtonCheckGlyphFill}"
+                                     Stroke="{DynamicResource RadioButtonCheckGlyphStroke}" />
+                        </Grid>
+                        <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1" Content="{TemplateBinding Content, Converter={x:Static app:WrappingWords.OfContent}}"
+                                          Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Foreground="{TemplateBinding Foreground}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
     <!-- An unticked box's edge in its own token: Fluent's is far brighter than the fields beside it. -->
     <Style Selector="CheckBox:unchecked /template/ Border#NormalRectangle">
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.CheckBorder}" />

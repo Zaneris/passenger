@@ -43,9 +43,9 @@ public sealed class SmallestWindowTests
     }
 
     /// <summary>In the pseudo-locale's longer words, with the window at its least width, DB Deck's empty tree, its note of
-    /// the connections it found and the Welcome page's title each break their words only between words, and their last,
-    /// wider than their room, ends in an ellipsis, whole in its tip, where it broke inside the word with no hyphen at the
-    /// room's edge, as a long compound did in German (#2464, #2470).</summary>
+    /// the connections it found, the Welcome page's title and a check box's words in Settings at its least width each break
+    /// only between words, as WrappingWords, a last word wider than their room ending in an ellipsis, whole in its tip, where
+    /// it broke inside the word with no hyphen at the room's edge, as a long compound did in German (#2464, #2470, #2472).</summary>
     private void In_the_pseudo_locale_at_the_smallest_width_wrapping_words_break_only_between_words_one_wider_than_its_room_ending_in_an_ellipsis_whole_in_its_tip()
     {
         string settings = TestFolders.Create("smallest-title-");
@@ -61,6 +61,22 @@ public sealed class SmallestWindowTests
             titled.BringIntoView();
             Ui.Settle();
             BetweenWords(titled, title, "The Welcome page's title");
+
+            SettingsDialog dialog = welcome.ShowSettings();
+            try
+            {
+                dialog.Width = MainWindow.SmallestWidth;
+                dialog.Page = SettingsDialog.PostfixPage;
+                Ui.Settle();
+                CheckBox box = dialog.Postfix.AutopopupBox;
+                string said = SettingsWords.PostfixInAutopopup.Shown;
+                BetweenWords(box.GetVisualDescendants().OfType<TextBlock>().Single(), said, "Settings' check box Show postfix templates in completion autopopup", wider: false);
+                Assert.Equal(said, Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(box).GetName());
+            }
+            finally
+            {
+                dialog.Close();
+            }
         }
         finally
         {
@@ -92,16 +108,21 @@ public sealed class SmallestWindowTests
             TestFolders.Delete(folder);
         }
 
-        // Words wrapped only between words, the last wider than their room ending in an ellipsis, and whole in their tip.
-        static void BetweenWords(TextBlock words, string said, string what)
+        // WrappingWords wrapped only between words, the last, where wider than their room, ending in an ellipsis, whole in their tip.
+        static void BetweenWords(TextBlock words, string said, string what, bool wider = true)
         {
             Assert.Equal(said, words.Text);
             string[] inside = [.. words.TextLayout.TextLines.Select(line => (line, end: line.FirstTextSourceIndex + line.Length))
                 .Where(at => !at.line.HasCollapsed && at.end < said.Length && Passenger.Text.WordCharacters.IsWord(said[at.end - 1]) && Passenger.Text.WordCharacters.IsWord(said[at.end]))
                 .Select(at => said[at.line.FirstTextSourceIndex..at.end])];
-            Assert.True(TrimmedTip.IsCutShort(words) && inside.Length == 0,
-                $"{what}, {words.Bounds.Width:0} px wide, {(TrimmedTip.IsCutShort(words) ? "ends" : "does not end")} a word wider than it in an ellipsis and breaks "
-                + $"{inside.Length} lines inside a word ({string.Join(" | ", inside)}), where its words wrap between words and one too wide ends in an ellipsis");
+            Assert.True(words is WrappingWords && words.TextLayout.TextLines.Count > 1 && (TrimmedTip.IsCutShort(words) || !wider) && inside.Length == 0,
+                $"{what}, a {words.GetType().Name} of {words.TextLayout.TextLines.Count} lines {words.Bounds.Width:0} px wide, {(TrimmedTip.IsCutShort(words) ? "ends" : "does not end")} "
+                + $"a word wider than it in an ellipsis and breaks {inside.Length} lines inside a word ({string.Join(" | ", inside)}), where its words wrap between words "
+                + $"as WrappingWords{(wider ? " and one too wide ends in an ellipsis" : string.Empty)}");
+            if (!wider)
+            {
+                return;
+            }
             Ui.Hover(words);
             Ui.WaitFor(() => ToolTip.GetIsOpen(words), $"the tip of {what}, cut short");
             Assert.True(Ui.TipWords(words).Text == TrimmedTip.Parted(said), $"The tip of {what} says '{Ui.TipWords(words).Text}', not '{said}' whole");

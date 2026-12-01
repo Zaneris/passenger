@@ -355,7 +355,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 vcs.SignOff = signOff.IsChecked == true;
             }
         };
-        signWith = new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.Sign };
+        signWith = new WrappingWords { [ShownWords.TextProperty] = ToolWindowWords.Sign };
         sign = new CheckBox { Content = signWith };
         sign.IsCheckedChanged += (_, _) =>
         {
