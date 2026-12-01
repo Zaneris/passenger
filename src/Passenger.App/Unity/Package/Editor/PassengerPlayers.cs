@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -44,6 +45,7 @@ namespace Passenger.Unity
             };
             string backend = PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone).ToString();
             Directory.CreateDirectory(Path.GetDirectoryName(output));
+            Dictionary<string, byte[]> solutions = Solutions();
             BuildReport report;
             try
             {
@@ -58,6 +60,10 @@ namespace Passenger.Unity
             catch (ArgumentException refused)
             {
                 throw new PassengerRefused(refused.Message);
+            }
+            finally
+            {
+                PutBack(solutions);
             }
             if (report == null)
             {
@@ -75,6 +81,36 @@ namespace Passenger.Unity
                 ["program"] = ProgramIn(output),
                 ["backend"] = backend,
             };
+        }
+
+        /// <summary>The project's solutions as they stand, by path: Unity's MSBuild mode writes the solution again for the player
+        /// as it builds one, its editor's assemblies, tests among them, left out of it until Unity writes it again.</summary>
+        private static Dictionary<string, byte[]> Solutions()
+        {
+            string project = Path.GetDirectoryName(Application.dataPath);
+            return Directory.GetFiles(project)
+                .Where(f => f.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".sln", StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(f => f, File.ReadAllBytes);
+        }
+
+        /// <summary>Each solution the build wrote otherwise put back as it stood, so a player built for Passenger leaves the
+        /// project's solution as it found it.</summary>
+        private static void PutBack(Dictionary<string, byte[]> solutions)
+        {
+            foreach (KeyValuePair<string, byte[]> solution in solutions)
+            {
+                try
+                {
+                    if (!File.ReadAllBytes(solution.Key).SequenceEqual(solution.Value))
+                    {
+                        File.WriteAllBytes(solution.Key, solution.Value);
+                    }
+                }
+                catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
+                {
+                    Debug.LogWarning($"Passenger could not put back {solution.Key} as it stood before the player's build: {unwritten.Message}");
+                }
+            }
         }
 
         /// <summary>The program a player built at <paramref name="output"/> starts: a macOS bundle's own executable, else the output.</summary>

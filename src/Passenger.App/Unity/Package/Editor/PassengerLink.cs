@@ -364,6 +364,16 @@ namespace Passenger.Unity
             return found;
         }
 
+        /// <summary>This editor's process id, read through its Process: .NET Standard 2.1, which Unity's MSBuild mode compiles
+        /// the package against, has no Environment.ProcessId.</summary>
+        private static int EditorProcess()
+        {
+            using (System.Diagnostics.Process self = System.Diagnostics.Process.GetCurrentProcess())
+            {
+                return self.Id;
+            }
+        }
+
         /// <summary>Connects to a listed window: its secret said, its own heard, and hello answered.</summary>
         private static bool Connect(JsonObject listed)
         {
@@ -387,7 +397,7 @@ namespace Passenger.Unity
                 JsonObject hello = new JsonObject
                 {
                     ["folder"] = Folder,
-                    ["editor"] = Environment.ProcessId,
+                    ["editor"] = EditorProcess(),
                     ["unity"] = UnityVersion,
                     ["package"] = Version,
                     ["playing"] = playing,

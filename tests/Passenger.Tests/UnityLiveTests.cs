@@ -16,10 +16,11 @@ namespace Passenger.Tests;
 /// Passenger's package: Debug in Unity Editor switching its code to Debug and stopping at a breakpoint with its locals, the
 /// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, an agent's key
 /// and click reaching the game and its picture drawn, and Apply Hot Reload Changes taking a line added as it plays, a
-/// breakpoint on that line bound and hit. Skips where no Unity 7 is installed. Unity imports the project first, a minute or
-/// more, reading its licence as the person's editor does. Its preferences folder, caches and application support go to a
-/// home of the test's (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps them by the user whatever the
-/// home), so the project names a company and product of its own, one domain every run reuses.</summary>
+/// breakpoint on that line bound and hit; in Unity's MSBuild mode too, its tests run from here and a breakpoint hit. Skips
+/// where no Unity 7 is installed. Unity imports the project first, a minute or more, reading its licence as the person's
+/// editor does. Its preferences folder, caches and application support go to a home of the test's (<see cref="FixedHome"/>);
+/// its preferences domains can't (macOS keeps them by the user whatever the home), so the project names a company and
+/// product of its own, one domain every run reuses.</summary>
 [Collection(Alone.Name)]
 public sealed class UnityLiveTests
 {
@@ -62,17 +63,12 @@ public sealed class UnityLiveTests
         }
         """;
 
-    /// <summary>Keeps the editor up until the stop file is there or the time passes, and opens a scene holding a Mover, a
-    /// Player and a camera, which the Universal Render Pipeline draws.</summary>
+    /// <summary>Keeps the editor up until the stop file is there or the time passes.</summary>
     private const string Keep = """
         using System;
         using System.IO;
         using Unity.Scripting.LifecycleManagement;
         using UnityEditor;
-        using UnityEditor.SceneManagement;
-        using UnityEngine;
-        using UnityEngine.Rendering;
-        using UnityEngine.Rendering.Universal;
 
         public static partial class LiveKeep
         {
@@ -92,7 +88,20 @@ public sealed class UnityLiveTests
                     };
                 }
             }
+        }
+        """;
 
+    /// <summary>Opens a scene holding a Mover, a Player and a camera, which the Universal Render Pipeline draws.</summary>
+    private const string Scene = """
+        using System.IO;
+        using UnityEditor;
+        using UnityEditor.SceneManagement;
+        using UnityEngine;
+        using UnityEngine.Rendering;
+        using UnityEngine.Rendering.Universal;
+
+        public static partial class LiveKeep
+        {
             public static void Open()
             {
                 const string path = "Assets/Scenes/Main.unity";
@@ -118,6 +127,55 @@ public sealed class UnityLiveTests
         }
         """;
 
+    /// <summary>Opens a scene holding a Mover alone.</summary>
+    private const string MoverScene = """
+        using System.IO;
+        using UnityEditor.SceneManagement;
+        using UnityEngine;
+
+        public static partial class LiveKeep
+        {
+            public static void Open()
+            {
+                const string path = "Assets/Scenes/Main.unity";
+                if (File.Exists(path))
+                {
+                    EditorSceneManager.OpenScene(path);
+                    return;
+                }
+                Directory.CreateDirectory("Assets/Scenes");
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                new GameObject("Mover").AddComponent<Mover>();
+                EditorSceneManager.SaveScene(scene, path);
+            }
+        }
+        """;
+
+    /// <summary>An editor test assembly of the Unity Test Framework's, one test passing and one failing.</summary>
+    private const string Tests = """
+        using NUnit.Framework;
+
+        public class MoverTests
+        {
+            [Test]
+            public void Doubles()
+            {
+                Assert.AreEqual(4, 2 * 2);
+            }
+
+            [Test]
+            public void Fails()
+            {
+                Assert.AreEqual(5, 2 * 2, "two and two make four");
+            }
+        }
+        """;
+
+    private const string TestsDefinition = """
+        { "name": "Live.Tests", "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner"], "includePlatforms": ["Editor"], "overrideReferences": true,
+          "precompiledReferences": ["nunit.framework.dll"], "autoReferenced": false, "defineConstraints": ["UNITY_INCLUDE_TESTS"] }
+        """;
+
     /// <summary>The home CoreFoundation gives the editor in place of the person's, which its folders under Library follow.</summary>
     private const string FixedHome = "CFFIXED_USER_HOME";
 
@@ -135,43 +193,16 @@ public sealed class UnityLiveTests
     [AvaloniaFact]
     public void The_Unity_Editor_debugged_from_here_shows_its_scene_and_reloads_an_edit_with_its_breakpoint_bound()
     {
-        UnityEditor? unity = UnityEditors.Installed().FirstOrDefault(e => e.Version.StartsWith("7000.", StringComparison.Ordinal));
-        if (unity is null)
-        {
-            Assert.Skip($"No Unity 7 editor is installed in {string.Join(" or ", UnityEditors.Folders)}");
-        }
-        string project = PathNames.Canonical(TestFolders.Create("unity-live-"));
-        TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {unity.Version}\n");
-        TestFolders.Write(project, "ProjectSettings/ProjectSettings.asset", Settings + "\n");
-        TestFolders.Write(project, "Packages/manifest.json", """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.29", "com.unity.inputsystem": "7.0.0", "com.unity.render-pipelines.universal": "17.7.0" } }""");
-        foreach ((string file, string text) in UnityPackageFiles.Carried)
-        {
-            TestFolders.Write(UnityPackage.FolderIn(project), file, text);
-        }
-        string mover = TestFolders.Write(project, "Assets/Scripts/Mover.cs", Mover + "\n");
+        UnityEditor unity = Installed();
+        string project = Made(unity, """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.29", "com.unity.inputsystem": "7.0.0", "com.unity.render-pipelines.universal": "17.7.0" } }""");
+        string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
         TestFolders.Write(project, "Assets/Scripts/Player.cs", Player + "\n");
-        TestFolders.Write(project, "Assets/Editor/LiveKeep.cs", Keep + "\n");
-        string stopping = TestFolders.Create("unity-live-stop-");
-        string stop = Path.Combine(stopping, "stop");
+        TestFolders.Write(project, "Assets/Editor/LiveScene.cs", Scene + "\n");
         string name = Path.GetFileName(project);
-
-        MainWindow window = new() { Width = 1400, Height = 900, StateFolder = TestFolders.Create("unity-live-state-"), Autosaves = false };
-        window.Show();
-        window.Confirm = (_, _, _) => Task.FromResult(true);
-        window.KeepLayout();
-        window.OpenFolder(project);
-        Ui.Settle();
-        string log = Path.Combine(project, "Logs", "live.log");
-        ProcessStartInfo start = ChildProcesses.Command(unity.Executable, ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", "LiveKeep.Open", "-logFile", log], project);
-        start.Environment[FixedHome] = TestFolders.Create("unity-live-home-");
-        start.Environment["LIVE_KEEP_STOP"] = stop;
-        start.Environment["LIVE_KEEP_UNTIL"] = DateTimeOffset.UtcNow.AddMinutes(40).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
-        using Process editor = Ui.Await(ChildProcesses.StartAsync(start), "the Unity Editor to start");
+        (MainWindow window, Process started, string stop) = Linked(unity, project);
+        using Process editor = started;
         try
         {
-            Ui.WaitFor(() => window.UnityEditorsLinked == 1 || !DotnetProcesses.Runs(editor), () => $"the Unity Editor to import the project and link: {Ui.Said(window)}", TimeSpan.FromMinutes(10));
-            Assert.True(window.UnityEditorsLinked == 1, $"The Unity Editor quit before it linked: {string.Join('\n', File.ReadLines(log).Where(l => l.Contains("error", StringComparison.Ordinal)).Distinct().Take(5))}");
-
             // Debug in Unity Editor: the code compiled for debugging, the debugger attached, the editor played, the breakpoint hit.
             window.Debugger.Breakpoints.Toggle(mover, 9);
             Assert.True(window.SelectConfiguration($"{name}: {App.Run.RunConfiguration.UnityEditorName}"));
@@ -227,15 +258,121 @@ public sealed class UnityLiveTests
         }
         finally
         {
-            TestFolders.Write(stopping, "stop", "stop");
-            if (!Ui.Await(Waiting.Within(editor.WaitForExitAsync(), TimeSpan.FromMinutes(2)), "the Unity Editor to quit"))
-            {
-                ChildProcesses.Kill(editor);
-            }
-            window.Close();
+            Quit(window, editor, stop);
         }
         Assert.True(File.ReadAllText(Path.Combine(project, "ProjectSettings", "ProjectSettings.asset")).Contains("productName: UnityLiveTests", StringComparison.Ordinal),
             "Unity took the project's settings for a product of its own, so its preferences domain is named for the folder, one more each run");
+    }
+
+    /// <summary>The editor in Unity's MSBuild mode (-enable-msbuild), its projects written beside each assembly's sources on
+    /// Unity's SDK and compiled against .NET Standard 2.1, Passenger's package among them: it links, Passenger builds none
+    /// of the projects, finds the test assembly's tests and runs them in the editor, and Debug in Unity Editor stops at a
+    /// breakpoint.</summary>
+    [AvaloniaFact]
+    public void The_Unity_Editor_in_MSBuild_mode_links_runs_its_tests_from_here_and_stops_at_a_breakpoint()
+    {
+        UnityEditor unity = Installed();
+        string project = Made(unity, """{ "dependencies": { "com.unity.test-framework": "1.9.0" } }""");
+        string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
+        TestFolders.Write(project, "Assets/Editor/LiveScene.cs", MoverScene + "\n");
+        TestFolders.Write(project, "Assets/Tests/Live.Tests.asmdef", TestsDefinition + "\n");
+        TestFolders.Write(project, "Assets/Tests/MoverTests.cs", Tests + "\n");
+        string name = Path.GetFileName(project);
+        (MainWindow window, Process started, string stop) = Linked(unity, project, "-enable-msbuild");
+        using Process editor = started;
+        try
+        {
+            Ui.WaitFor(() => window.Session.Workspace?.Projects.Any(p => p.Path.EndsWith(".gen.csproj", StringComparison.Ordinal) && p.IsUnityTests) == true,
+                () => $"the folder to be read with the projects Unity wrote: {string.Join(", ", window.Session.Workspace?.Projects.Select(p => p.Path) ?? [])}", TimeSpan.FromMinutes(2));
+            Assert.Equal(Refusals.UnityCompiles.Shown, window.Actions.WhyNot(App.AppActions.Build, window.Actions.Context())?.Shown);
+
+            // The test assembly's tests, found from its code, run in the editor.
+            Ui.WaitFor(() => window.Tests.Tree.Methods.Count(m => m.FullName?.StartsWith("MoverTests.", StringComparison.Ordinal) == true) == 2,
+                () => $"the Unity tests to be found from the code: {string.Join(", ", window.Tests.Tree.Methods.Select(m => m.FullName))}; {window.Tests.Tree.EmptyText}", TimeSpan.FromMinutes(2));
+            Assert.True(window.Perform(App.AppActions.RunAllTests));
+            Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.Tree.Methods.FirstOrDefault(m => m.FullName == "MoverTests.Fails")?.State == App.Testing.TestState.Failed,
+                () => $"the editor to run the tests ({window.BottomPanel.Tests.Status}): {Ui.Said(window)}", TimeSpan.FromMinutes(3));
+            Assert.Equal(App.Testing.TestState.Passed, window.Tests.Tree.Methods.First(m => m.FullName == "MoverTests.Doubles").State);
+
+            window.Debugger.Breakpoints.Toggle(mover, 9);
+            Assert.True(window.SelectConfiguration($"{name}: {App.Run.RunConfiguration.UnityEditorName}"));
+            Ui.Launched(window, window.DebugAsync(), "Debug in Unity Editor", TimeSpan.FromMinutes(8));
+            Ui.WaitFor(() => window.Debugger.Stop is { Top.Line: 10 }, () => $"the editor to stop at Mover.cs:10: {window.Debugger.Stop?.Top?.Line} {Ui.Said(window)}", TimeSpan.FromMinutes(3));
+            Assert.Equal("1", Evaluate(window, "Frames"));
+            window.Debugger.Breakpoints.Toggle(mover, 9);
+            Ui.Run(window, App.AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the editor's debugging to end", TimeSpan.FromMinutes(1));
+        }
+        finally
+        {
+            Quit(window, editor, stop);
+        }
+    }
+
+    /// <summary>The Unity 7 editor installed here; the test skips where there is none.</summary>
+    private static UnityEditor Installed()
+    {
+        UnityEditor? unity = UnityEditors.Installed().FirstOrDefault(e => e.Version.StartsWith("7000.", StringComparison.Ordinal));
+        if (unity is null)
+        {
+            Assert.Skip($"No Unity 7 editor is installed in {string.Join(" or ", UnityEditors.Folders)}");
+        }
+        return unity;
+    }
+
+    /// <summary>A project of the test's own for the editor, its packages those <paramref name="manifest"/> names and Passenger's,
+    /// a Mover among its scripts and the script keeping the editor up.</summary>
+    private static string Made(UnityEditor unity, string manifest)
+    {
+        string project = PathNames.Canonical(TestFolders.Create("unity-live-"));
+        TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {unity.Version}\n");
+        TestFolders.Write(project, "ProjectSettings/ProjectSettings.asset", Settings + "\n");
+        TestFolders.Write(project, "Packages/manifest.json", manifest);
+        foreach ((string file, string text) in UnityPackageFiles.Carried)
+        {
+            TestFolders.Write(UnityPackage.FolderIn(project), file, text);
+        }
+        TestFolders.Write(project, "Assets/Scripts/Mover.cs", Mover + "\n");
+        TestFolders.Write(project, "Assets/Editor/LiveKeep.cs", Keep + "\n");
+        return project;
+    }
+
+    /// <summary>A window open on the project and the editor started on it in batch mode with <paramref name="flags"/>, once it
+    /// has linked to the window; its stop file, which ends it.</summary>
+    private static (MainWindow Window, Process Editor, string Stop) Linked(UnityEditor unity, string project, params string[] flags)
+    {
+        string stop = Path.Combine(TestFolders.Create("unity-live-stop-"), "stop");
+        MainWindow window = new() { Width = 1400, Height = 900, StateFolder = TestFolders.Create("unity-live-state-"), Autosaves = false };
+        window.Show();
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        window.KeepLayout();
+        window.OpenFolder(project);
+        Ui.Settle();
+        string log = Path.Combine(project, "Logs", "live.log");
+        ProcessStartInfo start = ChildProcesses.Command(unity.Executable, ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", "LiveKeep.Open", "-logFile", log, .. flags], project);
+        start.Environment[FixedHome] = TestFolders.Create("unity-live-home-");
+        start.Environment["LIVE_KEEP_STOP"] = stop;
+        start.Environment["LIVE_KEEP_UNTIL"] = DateTimeOffset.UtcNow.AddMinutes(40).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        Process editor = Ui.Await(ChildProcesses.StartAsync(start), "the Unity Editor to start");
+        Ui.WaitFor(() => window.UnityEditorsLinked == 1 || !DotnetProcesses.Runs(editor), () => $"the Unity Editor to import the project and link: {Ui.Said(window)}", TimeSpan.FromMinutes(10));
+        if (window.UnityEditorsLinked != 1)
+        {
+            Quit(window, editor, stop);
+            editor.Dispose();
+            Assert.Fail($"The Unity Editor quit before it linked: {string.Join('\n', File.ReadLines(log).Where(l => l.Contains("error", StringComparison.Ordinal)).Distinct().Take(5))}");
+        }
+        return (window, editor, stop);
+    }
+
+    /// <summary>The editor told to quit by its stop file, ended where it has not within two minutes, and the window closed.</summary>
+    private static void Quit(MainWindow window, Process editor, string stop)
+    {
+        File.WriteAllText(stop, "stop");
+        if (!Ui.Await(Waiting.Within(editor.WaitForExitAsync(), TimeSpan.FromMinutes(2)), "the Unity Editor to quit"))
+        {
+            ChildProcesses.Kill(editor);
+        }
+        window.Close();
     }
 
     private static string Evaluate(MainWindow window, string expression) =>
