@@ -38,7 +38,7 @@ internal sealed class TestsCache(string path)
 
     /// <summary>Where the cache of a folder's tests lives under a state root.</summary>
     public static string PathFor(string root, string folder) =>
-        Path.Combine(root, "cache", "tests", Path.GetFileName(State.ProjectState.FolderOf(root, folder)) + ".bin");
+        State.StateStore.CacheIn(root, "tests", Path.GetFileName(State.ProjectState.FolderOf(root, folder)) + ".bin");
 
     /// <summary>A file's stamp from the bytes just read of it.</summary>
     public static Stamp StampOf(string file, ReadOnlySpan<byte> bytes)

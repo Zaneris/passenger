@@ -15,7 +15,7 @@ public static partial class GodotAgent
     });
 
     /// <summary>Where Godot loads it from: the state's cache, where nothing the game's project holds is touched.</summary>
-    public static string Path => System.IO.Path.Combine(State.StateStore.DefaultRoot, "cache", "godot", FileName);
+    public static string Path => State.StateStore.Cache("godot", FileName);
 
     /// <summary>Its file, written where it is not there as carried: its path. Off the UI thread.</summary>
     public static string Written()

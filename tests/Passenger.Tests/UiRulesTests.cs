@@ -4296,6 +4296,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"it is laid out and chosen, leaving the keys nowhere: give each its chosen row the keys through ListKeys.Hold:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A path in the state's cache is StateStore.Cache's (CacheIn's for a window's state folder), so every cache
+    /// lives in the one folder a clean-up or a portable copy finds: a cache path built from a state folder by hand fails
+    /// here, naming its line.</summary>
+    [Fact]
+    public void Every_path_in_the_states_cache_is_StateStores_Cache()
+    {
+        Regex byHand = new(@"Path\.Combine\(\s*[^,;]*\b(?:StateFolder|DefaultRoot|stateFolder|root)\b[^,;]*,\s*""cache""");
+        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && !f.Path.EndsWith("/State/StateStore.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} cache paths are built from a state folder by hand, so one cache may drift from the state's: "
+            + $"name each with StateStore.Cache or StateStore.CacheIn:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "    private static string Folder => Path.Combine(State.StateStore.DefaultRoot, \"cache\", \"godot\");");
+        Assert.Matches(byHand, "        string cache = System.IO.Path.Combine(stateFolder(), \"cache\", \"containers\");");
+    }
+
     /// <summary>A tool window's tab, atop its pane or along an edge, is made by WindowTabs, so every one shows, reads to a
     /// screen reader and follows its window's title one way: a window's tab made anywhere else fails here, naming its
     /// line.</summary>

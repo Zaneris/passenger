@@ -492,7 +492,7 @@ public sealed class DebugSession
 
     /// <summary>Where the adapter keeps symbols it decompiles for assemblies that ship none, and prunes them as it starts:
     /// under the state folder's cache/.</summary>
-    public static string SymbolCache => Path.Combine(Passenger.App.State.StateStore.DefaultRoot, "cache", "symbols");
+    public static string SymbolCache => Passenger.App.State.StateStore.Cache("symbols");
 
     /// <summary>Where an adapter in a container keeps the engine's log while PASSENGER_ENGINE_LOG asks for one.</summary>
     public const string ContainerEngineLog = "/tmp/passenger-engine.log";

@@ -224,7 +224,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
         (FirstOnPath? first, string zsh) = await BackgroundWork.Run(() =>
         {
-            string zsh = FirstOnPath.ZshFolder(Path.Combine(State.StateStore.DefaultRoot, "cache", "terminal"));
+            string zsh = FirstOnPath.ZshFolder(State.StateStore.Cache("terminal"));
             return (Dotnet.Apart(at) is { } root ? new FirstOnPath(Dotnet.PathFolder(root, State.StateStore.DefaultRoot), RuntimeVariables.Root, root, zsh) : null, zsh);
         });
         await session.StartAsync(at, shell?.App, shell?.Arguments, first: first, marks: zsh);

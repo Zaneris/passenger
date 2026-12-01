@@ -483,7 +483,7 @@ public partial class MainWindow
     /// <summary>SQL opened whole in a read-only tab, from a copy under the state's cache (<see cref="RequestLog.IsCommandCopy"/>).</summary>
     private void OpenSql(string name, string text, Words what)
     {
-        string folder = Path.Combine(StateFolder, "cache", RequestLog.CommandCopies);
+        string folder = State.StateStore.CacheIn(StateFolder, RequestLog.CommandCopies);
         string path = Path.Combine(folder, $"{name}.sql");
         try
         {

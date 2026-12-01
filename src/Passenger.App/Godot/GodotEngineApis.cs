@@ -20,7 +20,7 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
 
     private static readonly ConcurrentDictionary<string, Lazy<Task<GodotEngineApi?>>> Read = new(StringComparer.Ordinal);
 
-    private static string Folder => Path.Combine(State.StateStore.DefaultRoot, "cache", "godot", "extension-api");
+    private static string Folder => State.StateStore.Cache("godot", "extension-api");
 
     /// <summary>How long the Godot found for a setting is taken as found before it is looked for again: a typing pause
     /// asks for the API, and looking walks the PATH and the applications' folders.</summary>
@@ -45,7 +45,7 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
     /// <summary>The class reference last asked for, by the setting it was asked with and when. A UI-thread field.</summary>
     private (string? Setting, long At, Task<GodotClassReference?> Reference)? referenced;
 
-    private static string ReferenceFolder => Path.Combine(State.StateStore.DefaultRoot, "cache", "godot", "class-reference");
+    private static string ReferenceFolder => State.StateStore.Cache("godot", "class-reference");
 
     private static readonly ConcurrentDictionary<string, Lazy<Task<GodotClassReference?>>> ReferenceRead = new(StringComparer.Ordinal);
 
@@ -193,7 +193,7 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
         return version is null ? null : (found, string.Concat(version.Select(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' ? c : '_')));
     }
 
-    private static string ClassesFolder => Path.Combine(State.StateStore.DefaultRoot, "cache", "godot", "classes");
+    private static string ClassesFolder => State.StateStore.Cache("godot", "classes");
 
     private static readonly ConcurrentDictionary<string, Lazy<Task<GodotClassDefaults?>>> ClassesRead = new(StringComparer.Ordinal);
 
@@ -220,7 +220,7 @@ public sealed class GodotEngineApis(Func<string?> setting, Func<IReadOnlyDiction
         return true;
     }
 
-    private static string ShaderFolder => Path.Combine(State.StateStore.DefaultRoot, "cache", "godot", "shader-built-ins");
+    private static string ShaderFolder => State.StateStore.Cache("godot", "shader-built-ins");
 
     private static readonly ConcurrentDictionary<string, Lazy<Task<GodotShaderTable>>> ShaderTables = new(StringComparer.Ordinal);
 

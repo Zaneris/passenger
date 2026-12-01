@@ -185,7 +185,7 @@ public sealed class ContainerFilesPane : DockPanel
             return ContainerWords.FilesNoContainer;
         }
         ContainerEngine docker = engine();
-        string cache = System.IO.Path.Combine(stateFolder(), "cache", "containers");
+        string cache = State.StateStore.CacheIn(stateFolder(), "containers");
         string? copy = CopyPlace(cache, from.Name, path);
         Words? problem = copy is null ? ContainerWords.NotCopiedOut(path)
             : await BackgroundWork.Run(() => CopyAsync(docker, from.Id, path, copy, cache));

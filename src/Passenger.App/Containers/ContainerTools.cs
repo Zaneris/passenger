@@ -26,7 +26,7 @@ public sealed record ContainerToolsSource(IReadOnlyList<string> Local, ReleaseFe
     /// folder), and the state's cache/container-tools/VERSION/RID, downloaded from <paramref name="releases"/>.</summary>
     public static ContainerToolsSource Default(ReleaseFeed releases) => new(
         [Path.Combine(AppContext.BaseDirectory, "container-tools"), .. DevBuild() is { } dev ? [dev] : Array.Empty<string>()],
-        releases, Path.Combine(State.StateStore.DefaultRoot, "cache", "container-tools"));
+        releases, State.StateStore.Cache("container-tools"));
 
     /// <summary>artifacts/container-tools of the build the app runs from (artifacts/bin/Passenger.App/debug), where
     /// <c>just container-tools</c> puts them.</summary>

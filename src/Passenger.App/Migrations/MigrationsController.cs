@@ -669,7 +669,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     public Task<EfDone> ScriptAsync(string action, string? from, string? to, bool idempotent, CancellationToken cancel = default) =>
         CommandAsync(action, MigrationsWords.ScriptingStage, asks: true, cancel, async (setting, work) =>
         {
-            string folder = Directory.CreateDirectory(Path.Combine(parts.StateFolder(), "cache", "migrations")).FullName;
+            string folder = Directory.CreateDirectory(State.StateStore.CacheIn(parts.StateFolder(), "migrations")).FullName;
             string file = Path.Combine(folder, $"{setting.Context ?? setting.Project.Name}-{from ?? "0"}-{to ?? "latest"}{(idempotent ? "-idempotent" : string.Empty)}.sql");
             List<string> arguments = ["migrations", "script", from ?? "0"];
             if (to is not null)

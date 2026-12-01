@@ -33,7 +33,7 @@ public sealed record DuckDbNative(string Carried, ReleaseFeed Releases, string C
 
     /// <summary>The app's own folder, and the state's cache/duckdb, downloaded from <paramref name="releases"/>.</summary>
     public static DuckDbNative Default(ReleaseFeed releases) =>
-        new(AppContext.BaseDirectory, releases, Path.Combine(State.StateStore.DefaultRoot, "cache", "duckdb"));
+        new(AppContext.BaseDirectory, releases, State.StateStore.Cache("duckdb"));
 
     /// <summary>The folder this version's engine is downloaded into.</summary>
     public string Downloaded => ReleaseAssets.FolderOf(Cache, Rid);
