@@ -5,7 +5,7 @@ namespace Passenger.Languages.CSharp;
 
 /// <summary>Where a declaration is named in its code, as the outline goes to it and a symbol's place is told. Compiled into
 /// each assembly that reads declarations.</summary>
-internal static class DeclaredNames
+public static class DeclaredNames
 {
     /// <summary>The token a declaration is named by (an operator's, an indexer's and a conversion's what stands for one, a
     /// field's its first variable's); null for a node that declares nothing.</summary>
