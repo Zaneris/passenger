@@ -32,6 +32,7 @@
     <Compile Include="../Passenger.Core/Brackets.Code.cs" Link="Brackets.Code.cs" />
     <Compile Include="../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
     <Compile Include="../Passenger.Languages/CSharp/CodeBrackets.cs" Link="CodeBrackets.cs" />
+    <Compile Include="../Passenger.Languages/CSharp/DeclaredNames.cs" Link="DeclaredNames.cs" />
     <!-- Godot's Variant types by name and number, its paths' schemes and its node paths, as the rest of Passenger reads them. -->
     <Compile Include="../Passenger.Workspace/GodotTypes.cs" Link="GodotTypes.cs" />
     <Compile Include="../Passenger.Workspace/GodotSchemes.cs" Link="GodotSchemes.cs" />

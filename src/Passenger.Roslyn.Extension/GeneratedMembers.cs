@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
+using Passenger.Languages.CSharp;
 using static Passenger.Roslyn.Extension.SyntaxReads;
 
 namespace Passenger.Roslyn.Extension;
@@ -227,15 +228,7 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
     private static (string Path, Place At)? NamePlace(SyntaxReference reference, CancellationToken cancel)
     {
         SyntaxNode node = reference.GetSyntax(cancel);
-        SyntaxToken name = node switch
-        {
-            BaseTypeDeclarationSyntax type => type.Identifier,
-            MethodDeclarationSyntax method => method.Identifier,
-            PropertyDeclarationSyntax property => property.Identifier,
-            VariableDeclaratorSyntax variable => variable.Identifier,
-            EventDeclarationSyntax @event => @event.Identifier,
-            _ => node.GetFirstToken(),
-        };
+        SyntaxToken name = DeclaredNames.Of(node) ?? node.GetFirstToken();
         return reference.SyntaxTree.FilePath is { Length: > 0 } path ? (path, PlaceOf(name.GetLocation().GetLineSpan().StartLinePosition)) : null;
     }
 

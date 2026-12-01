@@ -39,7 +39,7 @@ public static class CodeStructure
         SyntaxToken token = root.FindToken(Math.Min(selection.Start, Math.Max(0, root.FullSpan.End - 1)));
         for (SyntaxNode? node = token.Parent; node is not null; node = node.Parent)
         {
-            if (StartOf(node) is null || NameOf(node) is not { } name)
+            if (StartOf(node) is null || DeclaredNames.Of(node) is not { } name)
             {
                 continue;
             }
@@ -96,25 +96,6 @@ public static class CodeStructure
         BaseNamespaceDeclarationSyntax or GlobalStatementSyntax or IncompleteMemberSyntax => null,
         MemberDeclarationSyntax member => member.AttributeLists.Count > 0 ? member.AttributeLists.Last().GetLastToken().GetNextToken().SpanStart : member.SpanStart,
         LocalFunctionStatementSyntax local => local.AttributeLists.Count > 0 ? local.AttributeLists.Last().GetLastToken().GetNextToken().SpanStart : local.SpanStart,
-        _ => null,
-    };
-
-    /// <summary>A declaration's name, where it has one to go to.</summary>
-    private static SyntaxToken? NameOf(SyntaxNode node) => node switch
-    {
-        BaseTypeDeclarationSyntax type => type.Identifier,
-        DelegateDeclarationSyntax @delegate => @delegate.Identifier,
-        MethodDeclarationSyntax method => method.Identifier,
-        ConstructorDeclarationSyntax constructor => constructor.Identifier,
-        DestructorDeclarationSyntax destructor => destructor.Identifier,
-        OperatorDeclarationSyntax @operator => @operator.OperatorToken,
-        ConversionOperatorDeclarationSyntax conversion => conversion.Type.GetFirstToken(),
-        PropertyDeclarationSyntax property => property.Identifier,
-        EventDeclarationSyntax @event => @event.Identifier,
-        IndexerDeclarationSyntax indexer => indexer.ThisKeyword,
-        BaseFieldDeclarationSyntax field when field.Declaration.Variables.Count > 0 => field.Declaration.Variables[0].Identifier,
-        EnumMemberDeclarationSyntax enumMember => enumMember.Identifier,
-        LocalFunctionStatementSyntax local => local.Identifier,
         _ => null,
     };
 }

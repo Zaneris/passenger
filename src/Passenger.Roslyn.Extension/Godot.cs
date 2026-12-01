@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Languages.CSharp;
 using Passenger.Workspace;
 using static Passenger.Roslyn.Extension.SyntaxReads;
 
@@ -502,15 +503,7 @@ internal static partial class GodotSource
                 continue;
             }
             SyntaxNode node = reference.GetSyntax();
-            SyntaxToken name = node switch
-            {
-                BaseTypeDeclarationSyntax type => type.Identifier,
-                DelegateDeclarationSyntax @delegate => @delegate.Identifier,
-                MethodDeclarationSyntax method => method.Identifier,
-                PropertyDeclarationSyntax property => property.Identifier,
-                VariableDeclaratorSyntax variable => variable.Identifier,
-                _ => node.GetFirstToken(),
-            };
+            SyntaxToken name = DeclaredNames.Of(node) ?? node.GetFirstToken();
             SourceText text = reference.SyntaxTree.GetText();
             return (path, PlaceAt(text, name.SpanStart), PlaceAt(text, name.Span.End));
         }
