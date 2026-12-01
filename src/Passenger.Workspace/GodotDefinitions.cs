@@ -178,7 +178,7 @@ public sealed class GodotDefinitions
         {
             return null;
         }
-        return (new GodotPlace(GodotResPaths.Project, property.KeyStart, property.KeyStart + property.Key.Length, true, $"{GodotProject.FileName}:{file.LineOf(property.KeyStart) + 1}"),
+        return (new GodotPlace(GodotResPaths.Project, property.KeyStart, property.KeyStart + property.Key.Length, true, Placed(GodotProject.FileName, file.LineOf(property.KeyStart))),
             property.Value.Text);
     }
 
@@ -239,7 +239,7 @@ public sealed class GodotDefinitions
             string shown = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (named?.Property(key) is { Value.Text: { Length: > 0 } name } property && project.Value is { } file)
             {
-                numbered.Add(new GodotDefined(shown, name, [new GodotPlace(GodotResPaths.Project, property.KeyStart, property.KeyStart + key.Length, true, $"{GodotProject.FileName}:{file.LineOf(property.KeyStart) + 1}")]));
+                numbered.Add(new GodotDefined(shown, name, [new GodotPlace(GodotResPaths.Project, property.KeyStart, property.KeyStart + key.Length, true, Placed(GodotProject.FileName, file.LineOf(property.KeyStart)))]));
             }
             else
             {
@@ -323,7 +323,7 @@ public sealed class GodotDefinitions
                         continue;
                     }
                     int start = property.KeyStart + property.Key.Length - parts[^1].Length;
-                    GodotPlace place = new(res, start, start + parts[^1].Length, theme, $"{Path.GetFileName(res)}:{file.LineOf(start) + 1}")
+                    GodotPlace place = new(res, start, start + parts[^1].Length, theme, Placed(Path.GetFileName(res), file.LineOf(start)))
                     {
                         Plain = file.Text.AsSpan(property.KeyStart).StartsWith(property.Key, StringComparison.Ordinal),
                     };
@@ -377,11 +377,11 @@ public sealed class GodotDefinitions
             foreach (Entry entry in DictionaryOf(file.Text, data.Value))
             {
                 string name = library.Length == 0 ? entry.Key : $"{library}/{entry.Key}";
-                Add(found, name, new GodotPlace(at, entry.KeyStart, entry.KeyEnd, true, $"{Path.GetFileName(at)}:{file.LineOf(entry.KeyStart) + 1}, {player.Name}") { Plain = entry.KeyPlain });
+                Add(found, name, new GodotPlace(at, entry.KeyStart, entry.KeyEnd, true, Placed(Path.GetFileName(at), file.LineOf(entry.KeyStart), player.Name)) { Plain = entry.KeyPlain });
                 // An older file names the animation again in its own resource_name.
                 if (Resource(at, entry.Value) is ({ } own, { } animation) && animation.Property("resource_name")?.Value is { Text: { } named, Plain: true } written && named == entry.Key)
                 {
-                    Add(found, name, new GodotPlace(own, written.TextStart, written.TextEnd, false, $"{Path.GetFileName(own)}:{scenes.Files[own].LineOf(written.TextStart) + 1}"));
+                    Add(found, name, new GodotPlace(own, written.TextStart, written.TextEnd, false, Placed(Path.GetFileName(own), scenes.Files[own].LineOf(written.TextStart))));
                 }
             }
         }
@@ -477,7 +477,7 @@ public sealed class GodotDefinitions
         {
             if (DictionaryOf(file.Text, item).FirstOrDefault(e => e.Key == "name")?.Value is { Text: { } name } value)
             {
-                Add(found, name, new GodotPlace(at, value.TextStart, value.TextEnd, true, $"{Path.GetFileName(at)}:{file.LineOf(value.TextStart) + 1}, {sprite.Name}") { Plain = value.Plain });
+                Add(found, name, new GodotPlace(at, value.TextStart, value.TextEnd, true, Placed(Path.GetFileName(at), file.LineOf(value.TextStart), sprite.Name)) { Plain = value.Plain });
             }
         }
         AddPlaying(found, sprite, "animation", "autoplay");
@@ -503,7 +503,7 @@ public sealed class GodotDefinitions
         }
         Dictionary<string, List<GodotPlace>> found = new(StringComparer.Ordinal);
         Dictionary<string, string> kinds = new(StringComparer.Ordinal);
-        GodotPlace place = new(at, key.KeyStart, key.KeyStart + key.Key.Length, true, $"{Path.GetFileName(at)}:{scenes.Files[at].LineOf(key.KeyStart) + 1}, {tree.Name}");
+        GodotPlace place = new(at, key.KeyStart, key.KeyStart + key.Key.Length, true, Placed(Path.GetFileName(at), scenes.Files[at].LineOf(key.KeyStart), tree.Name));
         bool whole = TreeNode(file, section, TreeParameters, place, found, kinds, 0);
         return ([.. found.Select(f => new GodotDefined(f.Key, $"{kinds[f.Key]} parameter of {tree.Name}", f.Value))], whole);
     }
@@ -549,7 +549,7 @@ public sealed class GodotDefinitions
                 continue;
             }
             int start = property.KeyStart + children.Length;
-            GodotPlace named = new(res, start, start + name.Length, true, $"{Path.GetFileName(res)}:{file.LineOf(start) + 1}") { Plain = file.Text.AsSpan(property.KeyStart).StartsWith(property.Key, StringComparison.Ordinal) };
+            GodotPlace named = new(res, start, start + name.Length, true, Placed(Path.GetFileName(res), file.LineOf(start))) { Plain = file.Text.AsSpan(property.KeyStart).StartsWith(property.Key, StringComparison.Ordinal) };
             whole &= Resource(res, property.Value) is ({ } at, { } child) && TreeNode(at, child, $"{path}{name}/", named, found, kinds, depth + 1);
         }
         if (type == "AnimationNodeStateMachine" && node.Property("transitions")?.Value is { } transitions)
@@ -559,7 +559,7 @@ public sealed class GodotDefinitions
                 if (file.Sections.FirstOrDefault(s => s.Tag == "sub_resource" && s.Text("id") == id)?.Property("advance_condition")?.Value is { Text: { Length: > 0 } condition } value)
                 {
                     string parameter = $"{path}conditions/{condition}";
-                    Add(found, parameter, new GodotPlace(res, value.TextStart, value.TextEnd, true, $"{Path.GetFileName(res)}:{file.LineOf(value.TextStart) + 1}") { Plain = value.Plain });
+                    Add(found, parameter, new GodotPlace(res, value.TextStart, value.TextEnd, true, Placed(Path.GetFileName(res), file.LineOf(value.TextStart))) { Plain = value.Plain });
                     kinds.TryAdd(parameter, "condition");
                 }
             }
@@ -634,7 +634,7 @@ public sealed class GodotDefinitions
                     if (GodotNodePaths.AutoloadOf(path) is { } name && named.Contains(name) && end - start == path.Length)
                     {
                         int at = start + RootPath.Length;
-                        Add(more, name, new GodotPlace(res, at, at + name.Length, false, $"{Path.GetFileName(res)}:{file.LineOf(at) + 1}"));
+                        Add(more, name, new GodotPlace(res, at, at + name.Length, false, Placed(Path.GetFileName(res), file.LineOf(at))));
                     }
                 }
             }
@@ -649,7 +649,7 @@ public sealed class GodotDefinitions
 
     /// <summary>A place in a word or string of a GDScript, a use of a name, as its words name it ("player.gd:12").</summary>
     private GodotPlace ScriptPlace(string res, GodotScriptToken token, int start, int end) =>
-        new(res, start, end, false, $"{Path.GetFileName(res)}:{LineOf(res, start) + 1}") { Plain = token.Plain, Quote = token.Word ? null : token.Quote, Raw = token.Raw };
+        new(res, start, end, false, Placed(Path.GetFileName(res), LineOf(res, start))) { Plain = token.Plain, Quote = token.Word ? null : token.Quote, Raw = token.Raw };
 
     /// <summary>project.godot's global shader uniforms, each with every shader's <c>global uniform</c> declaring it and its uses there.</summary>
     private IReadOnlyList<GodotDefined> ReadGlobals()
@@ -671,7 +671,7 @@ public sealed class GodotDefinitions
             HashSet<string> own = [.. code.Declarations.Where(d => d is { Kind: GodotShaderDeclared.Uniform, Scope: "global" } && named.Contains(d.Name)).Select(d => d.Name)];
             foreach ((string name, int start, int end) in own.SelectMany(n => code.Uses(n).Select(u => (n, u.Start, u.End))).OrderBy(p => p.Start))
             {
-                Add(more, name, new GodotPlace(res, offset + start, offset + end, false, $"{Shown(shader)}:{LineOf(res, offset + start) + 1}") { Plain = plain });
+                Add(more, name, new GodotPlace(res, offset + start, offset + end, false, Placed(Shown(shader), LineOf(res, offset + start))) { Plain = plain });
             }
         }
         return [.. keys.Select(k => more.TryGetValue(k.Name, out List<GodotPlace>? places) ? k with { Places = [.. k.Places, .. places] } : k)];
@@ -721,7 +721,7 @@ public sealed class GodotDefinitions
                     if (found.ContainsKey(name) && file.Text.AsSpan(property.KeyStart).StartsWith(property.Key, StringComparison.Ordinal))
                     {
                         int start = property.KeyStart + ShaderParameter.Length;
-                        Add(found, name, new GodotPlace(res, start, start + name.Length, false, $"{Path.GetFileName(res)}:{file.LineOf(start) + 1}"));
+                        Add(found, name, new GodotPlace(res, start, start + name.Length, false, Placed(Path.GetFileName(res), file.LineOf(start))));
                     }
                 }
             }
@@ -743,6 +743,10 @@ public sealed class GodotDefinitions
     /// <summary>A shader as its words name it: its file's name, or for one a scene writes, the scene's.</summary>
     public static string Shown(string shader) => shader.Split("::")[0].Split('/')[^1];
 
+    /// <summary>A place as a definition's list shows it: its file's name and line, and the node it is on where it is on
+    /// one.</summary>
+    private static string Placed(string file, int line, string? node = null) => node is null ? $"{file}:{line + 1}" : $"{file}:{line + 1}, {node}";
+
     /// <summary>A place's line (from zero) in its file.</summary>
     public int LineOf(string res, int offset) =>
         scenes.Files.TryGetValue(res, out GodotFile? file) ? file.LineOf(offset) : scenes.Texts.TryGetValue(res, out string? text) ? LineIn(res, text, offset) : 0;
@@ -762,7 +766,7 @@ public sealed class GodotDefinitions
             bool quoted = file.Text[property.KeyStart] == '"';
             int start = property.KeyStart + (quoted ? 1 : 0);
             bool plain = file.Text.AsSpan(start).StartsWith(property.Key, StringComparison.Ordinal);
-            keys.Add(new GodotDefined(property.Key, detail, [new GodotPlace(GodotResPaths.Project, start, start + property.Key.Length, true, $"{GodotProject.FileName}:{file.LineOf(start) + 1}") { Plain = plain }]));
+            keys.Add(new GodotDefined(property.Key, detail, [new GodotPlace(GodotResPaths.Project, start, start + property.Key.Length, true, Placed(GodotProject.FileName, file.LineOf(start))) { Plain = plain }]));
         }
         return keys;
     }
@@ -778,7 +782,7 @@ public sealed class GodotDefinitions
                 {
                     foreach ((string group, int start, int end, bool plain) in StringsIn(file.Text, value))
                     {
-                        Add(found, group, new GodotPlace(res, start, end, true, $"{Path.GetFileName(res)}:{file.LineOf(start) + 1}, {node.Name}") { Plain = plain });
+                        Add(found, group, new GodotPlace(res, start, end, true, Placed(Path.GetFileName(res), file.LineOf(start), node.Name)) { Plain = plain });
                     }
                 }
             }
@@ -844,7 +848,7 @@ public sealed class GodotDefinitions
             IEnumerable<(string Key, int Start, int End, bool Plain)> keys = res.EndsWith(".po", StringComparison.OrdinalIgnoreCase) ? PoKeys(text) : CsvKeys(text);
             foreach ((string key, int start, int end, bool plain) in keys)
             {
-                Add(found, key, new GodotPlace(res, start, end, true, $"{Path.GetFileName(res)}:{LineIn(res, text, start) + 1}") { Plain = plain });
+                Add(found, key, new GodotPlace(res, start, end, true, Placed(Path.GetFileName(res), LineIn(res, text, start))) { Plain = plain });
             }
         }
         IReadOnlyList<GodotDefined> keyed = Scripted([.. found.Select(f => new GodotDefined(f.Key, "translation", f.Value))], TranslationCalls);
@@ -979,14 +983,14 @@ public sealed class GodotDefinitions
         List<GodotShaderDeclaration> declared = [.. code.Declarations.Where(d => d is { Kind: GodotShaderDeclared.Uniform, Scope: null })];
         foreach (GodotShaderDeclaration uniform in declared)
         {
-            Add(found, uniform.Name, new GodotPlace(res, offset + uniform.Start, offset + uniform.End, true, $"{Shown(shader)}:{LineOf(res, offset + uniform.Start) + 1}") { Plain = plain });
+            Add(found, uniform.Name, new GodotPlace(res, offset + uniform.Start, offset + uniform.End, true, Placed(Shown(shader), LineOf(res, offset + uniform.Start))) { Plain = plain });
         }
         HashSet<int> declaring = [.. declared.Select(d => d.Start)];
         foreach (string name in found.Keys.ToList())
         {
             foreach ((int start, int end) in code.Uses(name).Where(u => !declaring.Contains(u.Start)))
             {
-                Add(found, name, new GodotPlace(res, offset + start, offset + end, false, $"{Shown(shader)}:{LineOf(res, offset + start) + 1}") { Plain = plain });
+                Add(found, name, new GodotPlace(res, offset + start, offset + end, false, Placed(Shown(shader), LineOf(res, offset + start))) { Plain = plain });
             }
         }
         return whole;
@@ -1187,7 +1191,7 @@ public sealed class GodotDefinitions
             {
                 if (property.Value is { Text: { Length: > 0 } named, Plain: true } value && found.ContainsKey(named))
                 {
-                    Add(found, named, new GodotPlace(scene, value.TextStart, value.TextEnd, false, $"{Path.GetFileName(scene)}:{scenes.Files[scene].LineOf(value.TextStart) + 1}, {node.Name}"));
+                    Add(found, named, new GodotPlace(scene, value.TextStart, value.TextEnd, false, Placed(Path.GetFileName(scene), scenes.Files[scene].LineOf(value.TextStart), node.Name)));
                 }
             }
         }
