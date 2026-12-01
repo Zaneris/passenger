@@ -163,8 +163,8 @@
         <note>What Install Passenger's Unity Package came to where its files could not be written: {why} the reason.</note>
       </trans-unit>
       <trans-unit id="PackageWritten">
-        <source>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, choose Passenger as its External Script Editor (Preferences, External Tools), and the editor links to this window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 的包已{updated, select, true {更新} other {安装}}到 {folder} 中：Unity 编辑器编译它之后，请选择 Passenger 作为其 External Script Editor（Preferences、External Tools），编辑器随即关联到此窗口</target>
+        <source>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, the editor links to this window, whichever External Script Editor it has; choose Passenger as that (Preferences, External Tools) for its scripts to open here</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger 的包已{updated, select, true {更新} other {安装}}到 {folder} 中：Unity 编辑器编译它之后，请选择 Passenger 作为其 External Script Editor（Preferences、External Tools），编辑器随即关联到此窗口</target>
         <note>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</note>
       </trans-unit>
       <trans-unit id="PackageDoes">

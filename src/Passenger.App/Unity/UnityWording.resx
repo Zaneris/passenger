@@ -141,7 +141,7 @@
     <comment>What Install Passenger's Unity Package came to where its files could not be written: {why} the reason.</comment>
   </data>
   <data name="PackageWritten" xml:space="preserve">
-    <value>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, choose Passenger as its External Script Editor (Preferences, External Tools), and the editor links to this window</value>
+    <value>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, the editor links to this window, whichever External Script Editor it has; choose Passenger as that (Preferences, External Tools) for its scripts to open here</value>
     <comment>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</comment>
   </data>
   <data name="PackageDoes" xml:space="preserve">
