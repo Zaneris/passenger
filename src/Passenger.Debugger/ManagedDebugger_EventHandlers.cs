@@ -339,7 +339,7 @@ public partial class ManagedDebugger
         if (metadataReader.HasSymbols)
         {
             BindLineBreakpoints(moduleInfo);
-            BindRecording(moduleInfo);
+            PlanRecording(moduleInfo);
             foreach (BreakpointManager.BreakpointInfo breakpoint in _breakpointManager.GetFunctionBreakpoints().Where(b => !b.Refused))
             {
                 bool becameVerified = TryBindFunctionBreakpoint(breakpoint, moduleInfo);
@@ -469,14 +469,6 @@ public partial class ManagedDebugger
             // Right after a call a step over runs: what it returned is read, and the step goes on.
             await TakeWatchedReturn(breakpointCorDebugManagedCallbackEventArgs.Thread, watched);
             Continue(clearVariables: true);
-            return;
-        }
-
-        if (breakpoint is ICorDebugFunctionBreakpoint recorded && _records
-            && await TakeRecordedAsync(breakpointCorDebugManagedCallbackEventArgs.Thread, recorded,
-                _hitCame.TryGetValue(breakpointCorDebugManagedCallbackEventArgs, out StrongBox<long>? stamped) ? stamped.Value : System.Diagnostics.Stopwatch.GetTimestamp()))
-        {
-            GoOnFromRecorded();
             return;
         }
 
@@ -924,10 +916,9 @@ public partial class ManagedDebugger
             return;
         }
 
-        if (_records && !EvalStatus.IsRunning && !_stopShown)
+        if (RecordsMoments && !EvalStatus.IsRunning && !_stopShown)
         {
-            await RecordExceptionAsync(corThread, exceptionEventArgs,
-                _hitCame.TryGetValue(exceptionEventArgs, out StrongBox<long>? stamped) ? stamped.Value : System.Diagnostics.Stopwatch.GetTimestamp());
+            await RecordExceptionAsync(corThread, exceptionEventArgs);
         }
         ThreadId threadId = new ThreadId(corThread.Id);
         string exceptionType = GetCurrentExceptionType(corThread);

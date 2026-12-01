@@ -1167,6 +1167,14 @@
     <value>Not read: a recording reads {values, number} values at each moment</value>
     <comment>What a recorded moment's row says where values past those a recording reads at each moment were not read.</comment>
   </data>
+  <data name="RecordedNotCopied" xml:space="preserve">
+    <value>Not read: the recording kept no more of it</value>
+    <comment>What a recorded moment's row of step back debugging says where the recording kept none of a value, or not all of it (an object's members past the bytes it copies).</comment>
+  </data>
+  <data name="RecordedMovedSince" xml:space="preserve">
+    <value>Not read: a garbage collection has run since it was recorded</value>
+    <comment>What a recorded moment's row of step back debugging says of an object a member refers to, which the recording did not copy and which a garbage collection since may have moved.</comment>
+  </data>
   <data name="SnapshotLevels" xml:space="preserve">
     <value>Not read: a snapshot reads {levels, plural, one {# level} other {# levels}} of members below each local</value>
     <comment>What a snapshot's row says where its members past the levels a snapshot reads were not read.</comment>

@@ -48,6 +48,16 @@ public static class RuntimeVariables
     /// <summary>The library the runtime loads its profiler from.</summary>
     public const string ProfilerPath = "DOTNET_PROFILER_PATH";
 
+    /// <summary>"1" lets the runtime load the profiler <see cref="ClrProfiler"/> names as it starts, the name every .NET reads
+    /// (<see cref="EnableProfiling"/> only from .NET 11).</summary>
+    public const string ClrEnableProfiling = "CORECLR_ENABLE_PROFILING";
+
+    /// <summary>The class id of the profiler the runtime loads, from the library <see cref="ClrProfilerPath"/> names.</summary>
+    public const string ClrProfiler = "CORECLR_PROFILER";
+
+    /// <summary>The library the runtime loads its profiler from, by the name every .NET reads.</summary>
+    public const string ClrProfilerPath = "CORECLR_PROFILER_PATH";
+
     /// <summary>"0" has the runtime collect garbage with the workstation collector, "1" with the server one.</summary>
     public const string GcServer = "DOTNET_gcServer";
 

@@ -653,8 +653,9 @@ public sealed class DebugAdapter
     private async Task<int> RunInTerminal(LaunchInfo launch)
     {
         string programForTitle = launch.Program is "dotnet" ? launch.Arguments[0] : launch.Program;
-        // The program waits at startup for the debugger to attach and let it go.
+        // The program waits at startup for the debugger to attach and let it go, its recorder loaded where it records.
         Dictionary<string, string> env = new(launch.Env);
+        debugger.RecordFromStart(env);
         foreach ((string name, string value) in HeldStart.Variables(changeable: false))
         {
             env[name] = value;

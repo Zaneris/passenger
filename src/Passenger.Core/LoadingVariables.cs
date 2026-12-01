@@ -15,9 +15,9 @@ public static partial class LoadingVariables
     private const string MacLoader = "DYLD_";
     private const string AdditionalDeps = "DOTNET_ADDITIONAL_DEPS";
     private const string SharedStore = "DOTNET_SHARED_STORE";
-    private const string ClrProfiler = "CORECLR_PROFILER";
-    private const string ClrProfilerPath = "CORECLR_PROFILER_PATH";
-    private const string ClrEnableProfiling = "CORECLR_ENABLE_PROFILING";
+    private const string ClrProfiler = RuntimeVariables.ClrProfiler;
+    private const string ClrProfilerPath = RuntimeVariables.ClrProfilerPath;
+    private const string ClrEnableProfiling = RuntimeVariables.ClrEnableProfiling;
     private const string ClrNotificationProfilers = "CORECLR_NOTIFICATION_PROFILERS";
     private const string ClrEnableNotificationProfilers = "CORECLR_ENABLE_NOTIFICATION_PROFILERS";
     private const string NotificationProfilers = "DOTNET_NOTIFICATION_PROFILERS";

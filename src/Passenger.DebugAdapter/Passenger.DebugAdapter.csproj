@@ -12,4 +12,48 @@
     <ProjectReference Include="../Passenger.Dap/Passenger.Dap.csproj" />
     <ProjectReference Include="../Passenger.Debugger/Passenger.Debugger.csproj" />
   </ItemGroup>
+
+  <!-- The recorder a program started to record loads (src/Passenger.Recorder, Rust), built by cargo for the build's system
+       and processor (the machine's where the build names none) into recorder/ beside the adapter, so the app carries it
+       under debugger/recorder/. A machine with no cargo builds none, and Record Calls says this build records nothing. -->
+  <PropertyGroup>
+    <RecorderRuntime>$(RuntimeIdentifier)</RecorderRuntime>
+    <RecorderRuntime Condition="'$(RecorderRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</RecorderRuntime>
+    <RecorderTarget Condition="'$(RecorderRuntime)' == 'osx-arm64'">aarch64-apple-darwin</RecorderTarget>
+    <RecorderTarget Condition="'$(RecorderRuntime)' == 'osx-x64'">x86_64-apple-darwin</RecorderTarget>
+    <RecorderTarget Condition="'$(RecorderRuntime)' == 'linux-arm64'">aarch64-unknown-linux-gnu</RecorderTarget>
+    <RecorderTarget Condition="'$(RecorderRuntime)' == 'linux-x64'">x86_64-unknown-linux-gnu</RecorderTarget>
+    <RecorderTarget Condition="'$(RecorderRuntime)' == 'win-arm64'">aarch64-pc-windows-msvc</RecorderTarget>
+    <RecorderTarget Condition="'$(RecorderRuntime)' == 'win-x64'">x86_64-pc-windows-msvc</RecorderTarget>
+    <RecorderFile Condition="$(RecorderRuntime.StartsWith('osx'))">libpassenger_recorder.dylib</RecorderFile>
+    <RecorderFile Condition="$(RecorderRuntime.StartsWith('linux'))">libpassenger_recorder.so</RecorderFile>
+    <RecorderFile Condition="$(RecorderRuntime.StartsWith('win'))">passenger_recorder.dll</RecorderFile>
+    <RecorderCargo Condition="'$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo')">$(CARGO_HOME)/bin/cargo</RecorderCargo>
+    <RecorderCargo Condition="'$(RecorderCargo)' == '' And '$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo.exe')">$(CARGO_HOME)/bin/cargo.exe</RecorderCargo>
+    <RecorderCargo Condition="'$(RecorderCargo)' == '' And Exists('$(HOME)/.cargo/bin/cargo')">$(HOME)/.cargo/bin/cargo</RecorderCargo>
+    <RecorderCargo Condition="'$(RecorderCargo)' == '' And Exists('$(USERPROFILE)/.cargo/bin/cargo.exe')">$(USERPROFILE)/.cargo/bin/cargo.exe</RecorderCargo>
+    <RecorderCrate>$(MSBuildThisFileDirectory)../Passenger.Recorder/</RecorderCrate>
+    <RecorderBuilds>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))obj/Passenger.Recorder/</RecorderBuilds>
+    <RecorderBuilt>$(RecorderBuilds)$(RecorderTarget)/release/$(RecorderFile)</RecorderBuilt>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RecorderSource Include="$(RecorderCrate)Cargo.toml;$(RecorderCrate)Cargo.lock;$(RecorderCrate)src/**/*.rs" />
+  </ItemGroup>
+
+  <Target Name="BuildRecorder" BeforeTargets="AssignTargetPaths" Condition="'$(RecorderCargo)' != '' And '$(RecorderTarget)' != ''"
+          Inputs="@(RecorderSource)" Outputs="$(RecorderBuilt)">
+    <!-- Warnings are errors here as everywhere; the lock file is the crate's, no crate beyond the standard library. -->
+    <Exec Command="&quot;$(RecorderCargo)&quot; build --release --locked --offline --target $(RecorderTarget) --manifest-path &quot;$(RecorderCrate)Cargo.toml&quot; --target-dir &quot;$(RecorderBuilds.TrimEnd('/'))&quot;"
+          EnvironmentVariables="RUSTFLAGS=-D warnings" />
+    <Touch Files="$(RecorderBuilt)" />
+  </Target>
+
+  <Target Name="CarryRecorder" AfterTargets="BuildRecorder" BeforeTargets="AssignTargetPaths">
+    <Message Importance="high" Condition="'$(RecorderCargo)' == '' Or '$(RecorderTarget)' == ''"
+             Text="No recorder built for $(RecorderRuntime): no cargo found (CARGO_HOME, ~/.cargo), so this build records no calls" />
+    <ItemGroup Condition="Exists('$(RecorderBuilt)')">
+      <None Include="$(RecorderBuilt)" Link="recorder/$(RecorderFile)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
 </Project>

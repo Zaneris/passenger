@@ -1,0 +1,23 @@
+# Passenger's recorder: the profiler a program Passenger debugs loads to record its calls into a region the debugger
+# shares (step back debugging). No crates beyond Rust's own standard library.
+[package]
+name = "passenger-recorder"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+# A panic aborts the program rather than unwind into the runtime that called a hook.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true

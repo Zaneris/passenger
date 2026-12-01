@@ -1697,11 +1697,6 @@ public partial class ManagedDebugger
 
     internal ICorDebugFrame GetFrameForThreadIdAndStackDepth(ThreadId threadId, FrameStackDepth stackDepth)
     {
-        // A recording's hit reads its leaf from its own walk, which no evaluation neuters.
-        if (_hitFrames is { } hit && hit.ThreadId == threadId.Value && stackDepth.Value == 0)
-        {
-            return hit.Leaf;
-        }
         // Found again, as an evaluation may have neutered the frame.
         ICorDebugThread thread = _process!.GetThread(threadId.Value);
         ICorDebugFrame frame = EnumerateFramesForThread(thread).ElementAt(stackDepth.Value);
@@ -1981,6 +1976,7 @@ public partial class ManagedDebugger
         if (exited)
         {
             _variableManager.Clear();
+            LetGoOfRecorder();
         }
         else
         {

@@ -1,24 +1,20 @@
-using System.Diagnostics;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
+using Passenger.Debugger.Recorder;
 
 namespace Passenger.Debugger;
 
-/// <summary>Step back debugging: while a session records, each method of the user's code that its symbols place (none the
-/// compiler wrote, none its code says is not the user's) has a breakpoint at its start, where a call's arguments are read,
-/// and each call site of the user's code it is called from one at the call's return address, placed as the call is first
-/// met, where ICorDebug reads the value it returned. Each read runs none of the program's code, as a snapshot's does, and
-/// is copied into plain rows before the thread goes on. What it keeps is bounded (moments, and the size of their values),
-/// the oldest let go first; a moment is shown as a past stop, its method's frame above the recorded calls it ran in.</summary>
+/// <summary>Step back debugging: a program started to record loads Passenger's recorder (src/Passenger.Recorder), which
+/// copies each call of the person's own code, as each module's plan says (<see cref="RecorderPlans"/>), with its values and
+/// its return into a region the debugger shares (<see cref="RecorderRegion"/>), stopping nothing. At a stop the debugger
+/// reads what it added into moments, each a past stop: its method's frame where it stood, its values as the recorder copied
+/// them, the frames of the recorded calls it ran in. What it keeps is bounded, the oldest let go first.</summary>
 public partial class ManagedDebugger
 {
     /// <summary>How many moments a recording keeps, the oldest let go past them.</summary>
     internal const int MostMoments = 10_000;
-
-    /// <summary>How much of its values' text a recording keeps, in bytes, the oldest moments let go past it.</summary>
-    internal const long MostRecordedBytes = 32L * 1024 * 1024;
 
     /// <summary>How many levels of members below each argument and returned value a moment reads.</summary>
     internal const int RecordedLevels = 1;
@@ -32,57 +28,84 @@ public partial class ManagedDebugger
     /// <summary>How long a moment's words give each value, the rest cut.</summary>
     private const int SaidValueLength = 40;
 
+    /// <summary>Whether calls are recorded now.</summary>
     private bool _records;
 
-    /// <summary>The breakpoints at the start of each method recorded, each with its module.</summary>
-    private readonly Dictionary<ICorDebugFunctionBreakpoint, ModuleInfo> _callBreakpoints = new(ReferenceEqualityComparer.Instance);
+    /// <summary>The region the program's recorder writes, where it was started to record.</summary>
+    private RecorderRegion? _recorder;
 
-    private readonly HashSet<ModuleInfo> _recordedModules = new(ReferenceEqualityComparer.Instance);
+    /// <summary>The ring's position read up to.</summary>
+    private ulong _ringRead;
 
-    /// <summary>The breakpoints at the return addresses of calls recorded, each with the site it is at.</summary>
-    private readonly Dictionary<ICorDebugFunctionBreakpoint, ReturnSite> _returnBreakpoints = new(ReferenceEqualityComparer.Instance);
+    /// <summary>The newest call recorded at each depth of each OS thread, by its record's position and its function: the
+    /// call a call one deeper runs in.</summary>
+    private readonly Dictionary<uint, List<(ulong Position, uint Function)>> _ringDepths = [];
 
-    /// <summary>Each return address of the user's code a recorded call was made from, by its code's start and its offset in it.</summary>
-    private readonly Dictionary<(ulong Code, uint Offset), ReturnSite> _returnSites = [];
+    /// <summary>The moment of each call kept, by its record's position.</summary>
+    private readonly Dictionary<ulong, int> _callMoments = [];
+
+    /// <summary>The method of each function the recorder hooked, by its index, read once.</summary>
+    private readonly Dictionary<uint, RecordedMethod?> _ringFunctions = [];
 
     /// <summary>What a recording says of each method it records, read once.</summary>
     private readonly Dictionary<(ModuleInfo Module, int Token), RecordedMethod> _recordedMethods = [];
 
-    /// <summary>The recorded calls each thread is inside, the newest last.</summary>
-    private readonly Dictionary<int, List<OpenCall>> _openCalls = [];
-
     private readonly List<KeptMoment> _moments = [];
     private int _momentsDropped;
     private int _momentsRecorded;
-    private long _momentBytes;
-    private TimeSpan _recordingHeld;
 
-    /// <summary>A call site's return address: its key, its frame where the call is made (none where its name is an
-    /// instantiation's, which another may share the code of), the IL offset of the call whose value is read there and its
-    /// breakpoint, both none for a call returning no value, or one the runtime keeps none of.</summary>
-    private sealed record ReturnSite((ulong Code, uint Offset) Key, StackFrameInfo? Place, int? CallOffset, ICorDebugFunctionBreakpoint? Breakpoint);
+    /// <summary>A method a recording records: its module and token, its label, its frame at its first line and at its last,
+    /// its values' names (this first where it has one) and declared types.</summary>
+    private sealed record RecordedMethod(ModuleInfo Module, int Token, Core.Words Label, StackFrameInfo Place, StackFrameInfo End,
+        IReadOnlyList<string> Names, IReadOnlyList<RecordedType> Types, RecordedType Returned);
 
-    /// <summary>A method a recording records: its label, whether it returns a value, and its frame at its start (none for a
-    /// generic one, whose frames name each instantiation).</summary>
-    private sealed record RecordedMethod(Core.Words Label, bool ReturnsValue, StackFrameInfo? Place);
+    /// <summary>A moment kept: what the timeline lists, the frame it was called from and the recorded call that is, its values
+    /// by references of its own, its top frame's rows, what it left out, and its run: the thread a run of calls began on.</summary>
+    private sealed record KeptMoment(RecordedMoment Moment, string? ThreadName, IReadOnlyList<StackFrameInfo> Callers, int? Parent,
+        IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values, int Top, IReadOnlyList<VariableInfo> TopRows, Core.Words? Cut, int Flow);
 
-    /// <summary>A recorded call not yet returned: its moment, where its frame and its caller's lie on the stack, the return
-    /// address it goes back to, its method's frame where it began and its label, the frame it was called from, the
-    /// recorded call that frame is, the run it is part of (<see cref="KeptMoment.Flow"/>), whether its return is read
-    /// at its own closing brace, as for a call code that is not the user's made, and for a runtime-async method's, which
-    /// may go on in another frame, what its arguments held (<see cref="ArgumentsKey"/>).</summary>
-    private sealed record OpenCall(int Moment, StackRange Frame, StackRange? CallerFrame, (ulong Code, uint Offset)? Return, StackFrameInfo Place, ModuleInfo Module,
-        int Token, Core.Words Label, IReadOnlyList<StackFrameInfo> Callers, int? Parent, int Flow, bool AtItsEnd = false, bool Resumable = false, string? Arguments = null);
+    /// <summary>Loads the recorder into a program about to start with <paramref name="environment"/>, where recording is on
+    /// before it starts: the variables that load it added, its region made; nothing where this adapter carries no recorder
+    /// (<see cref="RecorderRegion.Carried"/>), the program loads a profiler of its own, or no region can be made.</summary>
+    public void RecordFromStart(Dictionary<string, string> environment)
+    {
+        if (_records && RecorderRegion.Carried is { } library && RecorderFor(library, environment) is { } loading)
+        {
+            foreach ((string name, string value) in loading)
+            {
+                environment[name] = value;
+            }
+        }
+    }
 
-    /// <summary>A moment kept: what the timeline lists, the frame it was called from and the recorded call that is, the call it
-    /// returns from, its values by references of its own, its top frame's rows, how long reading it held the program, the
-    /// size of its own values, what it left out, and its run: the thread a run of calls began on, which an async call's
-    /// moments keep whichever thread its code goes on on after an await.</summary>
-    private sealed record KeptMoment(RecordedMoment Moment, string? ThreadName, IReadOnlyList<StackFrameInfo> Callers, int? Parent, IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> Values,
-        int Top, IReadOnlyList<VariableInfo> TopRows, TimeSpan Held, long Bytes, Core.Words? Cut, int Flow);
+    /// <summary>The variables that load the recorder at <paramref name="library"/> into a program of <paramref name="environment"/>
+    /// (the adapter's own beside it), its region made; null, nothing made, where the program names a profiler of its own or
+    /// no region can be made.</summary>
+    private IReadOnlyDictionary<string, string>? RecorderFor(string library, IReadOnlyDictionary<string, string> environment)
+    {
+        if (RecorderRegion.ProfilerNamed(environment) || RecorderRegion.ProfilerNamed(Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
+            .ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value ?? string.Empty)))
+        {
+            _logger?.Invoke("The program loads a profiler of its own, so it records nothing");
+            return null;
+        }
+        _recorder?.Dispose();
+        _recorder = RecorderRegion.Make();
+        if (_recorder is null)
+        {
+            _logger?.Invoke("No region for the recorder could be made, so the program records nothing");
+            return null;
+        }
+        _recorder.Set(RecorderLayout.States.Recording, _records);
+        _recorder.Write32(RecorderLayout.Header.Limit, RecorderLayout.DefaultLimit);
+        return RecorderRegion.Variables(library, _recorder.Name);
+    }
 
-    /// <summary>Starts or stops recording: the user's modules loaded so far take their breakpoints, and each loading after
-    /// takes its own; stopped, every breakpoint of it goes, its moments kept.</summary>
+    /// <summary>The program the region is for, written before it runs.</summary>
+    private void RecorderStarted(int processId) => _recorder?.Write32(RecorderLayout.Header.ProcessId, (uint)processId);
+
+    /// <summary>Starts or stops recording the program's calls: where its recorder is loaded, at once; before the program starts,
+    /// it then loads the recorder (<see cref="RecorderFor"/>).</summary>
     public void Record(bool on)
     {
         if (_records == on)
@@ -90,415 +113,220 @@ public partial class ManagedDebugger
             return;
         }
         _records = on;
-        if (on)
-        {
-            foreach (ModuleInfo module in _modules.Values.ToList())
-            {
-                BindRecording(module);
-            }
-            return;
-        }
-        foreach (ICorDebugFunctionBreakpoint breakpoint in _callBreakpoints.Keys.Concat(_returnBreakpoints.Keys))
-        {
-            breakpoint.TryActivate(false);
-        }
-        foreach (ICorDebugFunctionBreakpoint breakpoint in _asyncBreakpoints.Keys.Concat(_endBreakpoints.Keys))
-        {
-            breakpoint.TryActivate(false);
-        }
-        _endBreakpoints.Clear();
-        _endsWatched.Clear();
-        foreach (PendingAsync call in _openAsync)
-        {
-            call.Machine?.TryDispose();
-        }
-        _callBreakpoints.Clear();
-        _returnBreakpoints.Clear();
-        _returnSites.Clear();
-        _recordedMethods.Clear();
-        _asyncBreakpoints.Clear();
-        _asyncByMoveNext.Clear();
-        _openAsync.Clear();
-        _recordedModules.Clear();
-        _openCalls.Clear();
-        _suspended.Clear();
-        _logger?.Invoke($"Recording stopped, {Core.Numbers.Said(_moments.Count)} moments kept");
+        _recorder?.Set(RecorderLayout.States.Recording, on);
+        _logger?.Invoke(on ? "Recording" : $"Recording stopped, {Core.Numbers.Said(_moments.Count)} moments kept");
     }
 
-    /// <summary>A breakpoint at the start of each method of a module of the user's code that a recording records.</summary>
-    private void BindRecording(ModuleInfo module)
+    /// <summary>Plans a module of the person's own code as it loads, before any of its code runs, where the program records.</summary>
+    private void PlanRecording(ModuleInfo module)
     {
-        if (!_records || !module.IsUserCode || !module.MetadataReader.HasSymbols || !_recordedModules.Add(module))
+        if (_recorder is null || !module.IsUserCode || !module.MetadataReader.HasSymbols)
         {
             return;
         }
-        int bound = 0;
-        foreach (int token in module.MetadataReader.RecordedMethodTokens())
-        {
-            try
-            {
-                ICorDebugFunctionBreakpoint breakpoint = module.Module.GetFunctionFromToken(token).ILCode.CreateBreakpoint(0);
-                breakpoint.Activate(true);
-                _callBreakpoints[breakpoint] = module;
-                bound++;
-            }
-            catch (Exception error) when (Failures.OfRuntime(error))
-            {
-                _logger?.Invoke($"Not recorded: method 0x{token:X} of {module.ModuleName}: {error.Message}");
-            }
-        }
-        bound += BindAsyncRecording(module);
-        _logger?.Invoke($"Recording the calls of {Core.Numbers.Said(bound)} methods of {module.ModuleName}");
+        IEnumerable<int> tokens = module.MetadataReader.RecordedMethodTokens().Concat(module.MetadataReader.RecordedAsyncMethods().Select(method => method.Kickoff));
+        bool planned = RecorderPlans.Write(_recorder, module.Module.BaseAddress.Value, module.MetadataReader, tokens);
+        _logger?.Invoke(planned ? $"Recording planned for {module.ModuleName}" : $"No room left to plan {module.ModuleName}'s recording");
     }
 
-    /// <summary>Takes a hit of a recording's own breakpoint, held since <paramref name="came"/>, its frames read only as far
-    /// as it asks; false for any other.</summary>
-    private async Task<bool> TakeRecordedAsync(ICorDebugThread thread, ICorDebugFunctionBreakpoint breakpoint, long came)
+    /// <summary>Reads what the recorder added since the last read into moments, the newest <see cref="MostMoments"/> of them
+    /// kept: at a stop, where no thread of the program writes.</summary>
+    private void ReadRecorded()
     {
-        if (!_callBreakpoints.ContainsKey(breakpoint) && !_returnBreakpoints.ContainsKey(breakpoint) && !_asyncBreakpoints.ContainsKey(breakpoint)
-            && !_endBreakpoints.ContainsKey(breakpoint))
-        {
-            return false;
-        }
-        _hitFrames = WalkedFrom(thread);
-        try
-        {
-            await TakeRecordedHitAsync(thread, breakpoint, came);
-        }
-        finally
-        {
-            if (_hitFrames is { } walked)
-            {
-                _walked = (_walked.Hits + 1, _walked.Frames + walked.Count);
-            }
-            _hitFrames = null;
-        }
-        return true;
-    }
-
-    private async Task TakeRecordedHitAsync(ICorDebugThread thread, ICorDebugFunctionBreakpoint breakpoint, long came)
-    {
-        if (_callBreakpoints.TryGetValue(breakpoint, out ModuleInfo? module))
-        {
-            await RecordCallAsync(thread, module, came);
-        }
-        else if (_returnBreakpoints.TryGetValue(breakpoint, out ReturnSite? site))
-        {
-            await RecordReturnAsync(thread, site, came);
-        }
-        else if (_asyncBreakpoints.TryGetValue(breakpoint, out AsyncPoint? point))
-        {
-            await (point.Kind switch
-            {
-                AsyncPointKind.Begins => RecordAsyncCallAsync(thread, point, came),
-                AsyncPointKind.Yields => RecordAsyncYieldAsync(thread, point, came),
-                _ => RecordAsyncReturnAsync(thread, point, came),
-            });
-        }
-        else if (_endBreakpoints.TryGetValue(breakpoint, out (ModuleInfo Module, int Token, int Local) end))
-        {
-            await RecordEndAsync(thread, end.Local, came);
-        }
-    }
-
-    /// <summary>The program goes on from a recording's hit, a step under way with it: what the read left in the variable
-    /// store let go, and a pause asked for meanwhile taken here rather than lost.</summary>
-    private void GoOnFromRecorded()
-    {
-        _variableManager.ClearAndDisposeHandleValues();
-        _frameReferenceManager.Clear();
-        Continue(clearVariables: false);
-    }
-
-    /// <summary>A call entered: its arguments read, the return address it goes back to watched where it returns a value, and
-    /// it kept as the thread's newest open call.</summary>
-    private async Task RecordCallAsync(ICorDebugThread thread, ModuleInfo module, long came)
-    {
-        if (HitTop(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
+        if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
         {
             return;
         }
-        List<OpenCall> open = OpenOn(thread.Id);
-        LetGoBelow(open, range);
-        ICorDebugILFrame? caller = CallerOf(frame) as ICorDebugILFrame;
-        StackRange? callerRange = caller is null ? null : RangeOf(caller);
-        (int? parent, int flow, ICorDebugILFrame? parentFrame) = ParentOf(thread.Id, open, frame);
-        int token = frame.Function.Token;
-        RecordedMethod method = MethodRecorded(module, frame);
-        // Code not the user's keeps no value where it is returned to, and an await that suspends leaves a caller: read at the end.
-        bool fromUsers = caller is not null && FindModule(caller.Function.Module) is { IsUserCode: true };
-        bool resumable = module.MetadataReader.IsRuntimeAsync(token);
-        bool atItsEnd = resumable ? WatchEnd(module, token) : method.ReturnsValue && !fromUsers && WatchEnd(module, token);
-        ReturnSite? site = caller is null ? null : ReturnSiteOf(caller, method.ReturnsValue && !atItsEnd && !resumable);
-        StackFrameInfo place = method.Place ?? DescribeFrame(0, frame);
-        StackFrameInfo? callerPlace = caller is null ? null : site?.Place ?? DescribeFrame(0, caller);
-        IReadOnlyList<StackFrameInfo> callers = CallersTo(callerPlace, callerRange, parentFrame);
-
-        Capture capture = NewRecordingCapture(null);
-        List<VariableInfo> rows = [];
-        int topReference = await ReadRecordedAsync(capture, rows, () => AddArguments(module, frame.Function, rows, new ThreadId(thread.Id), new FrameStackDepth(0)));
-        IReadOnlyList<VariableInfo> top = capture.Values[topReference];
-        int index = _momentsRecorded + 1;
-        string args = string.Join(", ", top.Where(row => row.Name != "this").Select(row => Cut(row.Value)));
-        // The method's name and the program's values, as written.
-        Core.Words said = method.Label.IsVerbatim && method.Label.Key.EndsWith("()", StringComparison.Ordinal) ? Core.Words.Verbatim($"{method.Label.Key[..^2]}({args})") : method.Label;
-        Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, thread.Id, DateTimeOffset.Now, place, DepthUnder(parent, open.Count), said), ThreadNameOf(thread), callers, parent,
-            capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, 0), capture.Said, flow));
-        open.Add(new OpenCall(index, range, callerRange, atItsEnd || site?.Breakpoint is null ? null : site.Key, place, module, token, method.Label, callers, parent, flow, atItsEnd,
-            resumable, resumable ? ArgumentsKey(frame) : null));
-        if (open.Count > MostOpenCalls)
+        region.LetGoOfName();
+        ulong head = region.Read64(RecorderLayout.Header.Head);
+        if (head == _ringRead)
         {
-            open.RemoveAt(0);
+            return;
+        }
+        List<RingRecord> records = RingRecords.Read(region, _ringRead, head, out ulong lost);
+        _ringRead = head;
+        if (lost > 0)
+        {
+            // The ring let go of records never read: the depths heard since stand until calls at them are heard again.
+            _momentsDropped += (int)Math.Min(int.MaxValue, lost);
+        }
+        int keepFrom = Math.Max(0, records.Count - MostMoments);
+        _momentsDropped += keepFrom;
+        RecorderClock clock = RecorderClock.Of(region);
+        uint collections = (uint)region.Read64(RecorderLayout.Header.Collections);
+        for (int i = 0; i < records.Count; i++)
+        {
+            RingRecord record = records[i];
+            List<(ulong Position, uint Function)> depths = DepthsOf(record.Thread);
+            if (record.Kind == RecorderLayout.RecordKind.Call)
+            {
+                (ulong Position, uint Function)? parent = record.Depth > 0 && record.Depth - 1 < depths.Count ? depths[record.Depth - 1] : null;
+                if (depths.Count > record.Depth)
+                {
+                    depths.RemoveRange(record.Depth, depths.Count - record.Depth);
+                }
+                while (depths.Count < record.Depth)
+                {
+                    depths.Add((RecorderLayout.NoPosition, uint.MaxValue));
+                }
+                depths.Add((record.Position, record.Function));
+                if (i >= keepFrom)
+                {
+                    KeepCall(region, record, parent, clock, collections);
+                }
+            }
+            else if (record.Kind is RecorderLayout.RecordKind.Return or RecorderLayout.RecordKind.Unwound)
+            {
+                if (depths.Count > record.Depth)
+                {
+                    depths.RemoveRange(record.Depth, depths.Count - record.Depth);
+                }
+                if (i >= keepFrom && record.Kind == RecorderLayout.RecordKind.Return)
+                {
+                    KeepReturn(region, record, clock, collections);
+                }
+                _callMoments.Remove(record.Link);
+            }
         }
     }
 
-    /// <summary>How many recorded calls a moment ran in: one more than the call it ran in, where that is still kept.</summary>
-    private int DepthUnder(int? parent, int otherwise) => parent is int above && Find(above) is { } up ? up.Moment.Depth + 1 : otherwise;
-
-    /// <summary>How many recorded calls a thread is followed inside, the outermost let go past them.</summary>
-    private const int MostOpenCalls = 10_000;
-
-    /// <summary>What a recording says of a method, read at its first call.</summary>
-    private RecordedMethod MethodRecorded(ModuleInfo module, ICorDebugILFrame frame)
+    private List<(ulong Position, uint Function)> DepthsOf(uint thread)
     {
-        int token = frame.Function.Token;
-        if (!_recordedMethods.TryGetValue((module, token), out RecordedMethod? method))
+        if (!_ringDepths.TryGetValue(thread, out List<(ulong Position, uint Function)>? depths))
         {
-            ModuleMetadataReader.CalledMethod? described = module.MetadataReader.DescribeCall(token);
-            StackFrameInfo place = DescribeFrame(0, frame);
-            if (place.Source is null && module.MetadataReader.VisibleSequencePoints(token) is [{ Document: { } document } first, ..])
-            {
-                // Begun in code of no line (a record's constructor setting its fields): placed at its first line.
-                (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, first.StartLine, first.StartColumn, first.EndLine, first.EndColumn);
-            }
-            method = new RecordedMethod(LabelOf(described), described is { ReturnType: not "void", Name: not (".ctor" or ".cctor") },
-                place.Name.Contains('<', StringComparison.Ordinal) ? null : place);
-            _recordedMethods[(module, token)] = method;
+            _ringDepths[thread] = depths = [];
         }
+        return depths;
+    }
+
+    /// <summary>The method a hooked function is, from its entry; null for one of no module the debugger knows.</summary>
+    private RecordedMethod? FunctionOf(RecorderRegion region, uint index)
+    {
+        if (_ringFunctions.TryGetValue(index, out RecordedMethod? known))
+        {
+            return known;
+        }
+        long entry = (long)region.Read64(RecorderLayout.Header.FunctionsOffset) + index * (long)RecorderLayout.Function.Size;
+        ulong imageBase = region.Read64(entry + RecorderLayout.Function.ModuleBase);
+        int token = (int)region.Read32(entry + RecorderLayout.Function.Token);
+        ModuleInfo? module = _modules.Values.FirstOrDefault(m => m.Module.BaseAddress.Value == imageBase && m.IsUserCode);
+        RecordedMethod? method = module is null ? null : MethodRecorded(module, token);
+        _ringFunctions[index] = method;
         return method;
     }
 
-    /// <summary>A call returned to a watched return address: the thread's open call that went out from it found, the value the
-    /// call returned read where the runtime keeps one, and the moment kept beside its arguments as they were at the call.</summary>
-    private async Task RecordReturnAsync(ICorDebugThread thread, ReturnSite site, long came)
+    /// <summary>What a recording says of a method, read at its first call: its frames at its first and last visible lines.</summary>
+    private RecordedMethod MethodRecorded(ModuleInfo module, int token)
     {
-        if (HitTop(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
+        if (_recordedMethods.TryGetValue((module, token), out RecordedMethod? method))
         {
-            return;
+            return method;
         }
-        List<OpenCall> open = OpenOn(thread.Id);
-        int at = open.FindLastIndex(call => call.CallerFrame == range && call.Return == site.Key);
-        if (at < 0)
+        ModuleMetadataReader.CalledMethod? described = module.MetadataReader.DescribeCall(token);
+        int named = module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token;
+        IReadOnlyList<ModuleMetadataReader.Point> points = module.MetadataReader.VisibleSequencePoints(module.MetadataReader.GetStateMachineMoveNextToken(token) ?? token);
+        StackFrameInfo Placed(ModuleMetadataReader.Point? point) => new()
         {
-            // A call recorded none of returned here: what lies below this frame has gone.
-            LetGo(open, call => call.Frame.Start.Value < range.Start.Value);
-            return;
-        }
-        OpenCall call = open[at];
-        LetGoFrom(open, at + 1);
-        open.RemoveAt(at);
-        await KeepReturnAsync(thread, call, site.CallOffset is int offset ? Read(frame, offset) : ReturnedInRegister(frame, call), EndOf(call), at, came);
+            Id = 0,
+            Name = GetMethodFormattedName(module, named, []),
+            Line = point?.StartLine ?? 0,
+            EndLine = point?.EndLine,
+            Column = point?.StartColumn ?? 0,
+            EndColumn = point?.EndColumn,
+            Source = point?.Document,
+            IsUserCode = true,
+            IsResolved = module.MetadataReader.HasSymbols,
+            DecompiledSourceInfo = null,
+        };
+        (IReadOnlyList<string> names, IReadOnlyList<RecordedType> types, RecordedType returned) = RecordedTypes.Of(module.MetadataReader, token);
+        method = new RecordedMethod(module, token, LabelOf(described), Placed(points.Count > 0 ? points[0] : null), Placed(points.Count > 0 ? points[^1] : null), names, types,
+            returned);
+        _recordedMethods[(module, token)] = method;
+        return method;
     }
 
-    /// <summary>A returned value's row, named in the debugger's words, read into a capture of its own beside the values the
-    /// call kept, and the call's top rows with it first.</summary>
-    private async Task<(Capture Capture, IReadOnlyList<VariableInfo> Returned, IReadOnlyList<VariableInfo> Top, int TopReference)> ReturnedRowsAsync(
-        ICorDebugThread thread, KeptMoment? called, ICorDebugValue? value, Core.Words name)
+    /// <summary>Keeps a call's moment: its values as copied, its caller's frame where its return address lies in the call it
+    /// ran in, beside that call's moment.</summary>
+    private void KeepCall(RecorderRegion region, RingRecord record, (ulong Position, uint Function)? parent, RecorderClock clock, uint collections)
     {
+        if (FunctionOf(region, record.Function) is not { } method)
+        {
+            return;
+        }
+        int? parentMoment = parent is { } up && _callMoments.TryGetValue(up.Position, out int moment) ? moment : null;
+        RecordedMethod? caller = parent is { } from ? FunctionOf(region, from.Function) : null;
+        IReadOnlyList<StackFrameInfo> callers = caller is null ? [] : [CallSite(caller, record.Link) ?? caller.Place];
+        Capture capture = NewRecordingCapture(null);
+        List<VariableInfo> rows = RecordedRows(capture, method.Names, method.Types, record.Values(region), record.Collections == collections);
+        int top = capture.Add(rows);
+        int index = _momentsRecorded + 1;
+        string args = string.Join(", ", rows.Where(row => row.Name != "this").Select(row => Cut(row.Value)));
+        // The method's name and the program's values, as written.
+        Core.Words said = method.Label.IsVerbatim && method.Label.Key.EndsWith("()", StringComparison.Ordinal) ? Core.Words.Verbatim($"{method.Label.Key[..^2]}({args})") : method.Label;
+        Keep(new KeptMoment(new RecordedMoment(index, MomentKind.Call, (int)record.Thread, clock.At(record.Time), Framed(method.Place, 0), record.Depth, said),
+            ThreadNameOf((int)record.Thread), callers, parentMoment, capture.Values, top, rows, capture.Said, (int)record.Thread));
+        _callMoments[record.Position] = index;
+    }
+
+    /// <summary>Keeps a return's moment: the value returned beside its call's values, at the method's last line, in its run;
+    /// none for a method that returns no value (a void method's, a constructor's), whose call alone is its moment.</summary>
+    private void KeepReturn(RecorderRegion region, RingRecord record, RecorderClock clock, uint collections)
+    {
+        if (FunctionOf(region, record.Function) is not { Returned.Element: not CorElementType.END } method)
+        {
+            return;
+        }
+        KeptMoment? called = _callMoments.TryGetValue(record.Link, out int call) ? Find(call) : null;
         Capture capture = NewRecordingCapture(called?.Values);
-        List<VariableInfo> rows = [];
-        int returnedReference = value is not null
-            ? await ReadRecordedAsync(capture, rows, async () =>
-            {
-                await AddValueRow(rows, name.English, null, value, new ThreadId(thread.Id), new FrameStackDepth(0));
-                NameRows(rows, 0, name);
-            })
-            : capture.Add([]);
-        IReadOnlyList<VariableInfo> returned = capture.Values[returnedReference];
+        Core.Words name = DebuggerWords.ReturnedRow(method.Label);
+        List<VariableInfo> returned = RecordedRows(capture, [name.English], [method.Returned], record.Values(region), record.Collections == collections);
+        NameRows(returned, 0, name);
         IReadOnlyList<VariableInfo> top = [.. returned, .. called?.TopRows ?? []];
-        return (capture, returned, top, capture.Add(top));
+        int topReference = capture.Add(top);
+        Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(method.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(method.Label);
+        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(method.End, 0), record.Depth, said),
+            ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, (int)record.Thread));
     }
 
-    /// <summary>A call's return kept: the value it returned (none where none was read), beside its arguments as they were at
-    /// its call, at <paramref name="place"/>, in the call's run.</summary>
-    private async Task KeepReturnAsync(ICorDebugThread thread, OpenCall call, ICorDebugValue? value, StackFrameInfo place, int depth, long came)
+    /// <summary>The frame a call was made from, where its return address lies in the code its caller runs now: the caller's
+    /// line there; null where the address is none or not in it (code between that is not the person's).</summary>
+    private StackFrameInfo? CallSite(RecordedMethod caller, ulong returnAddress)
     {
-        KeptMoment? called = Find(call.Moment);
-        (Capture capture, IReadOnlyList<VariableInfo> returned, IReadOnlyList<VariableInfo> top, int topReference) =
-            await ReturnedRowsAsync(thread, called, value, DebuggerWords.ReturnedRow(call.Label));
-        Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(call.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(call.Label);
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, thread.Id, DateTimeOffset.Now, place, called?.Moment.Depth ?? depth, said), ThreadNameOf(thread), call.Callers,
-            call.Parent, capture.Values, topReference, top, Stopwatch.GetElapsedTime(came), BytesOf(capture.Values, called?.Values.Count ?? 0), capture.Said, call.Flow));
-    }
-
-    /// <summary>The breakpoints at the closing braces of methods whose calls code that is not the user's made, and of
-    /// runtime-async methods, each with the method and the local its value is in there, -1 for one returning none.</summary>
-    private readonly Dictionary<ICorDebugFunctionBreakpoint, (ModuleInfo Module, int Token, int Local)> _endBreakpoints = new(ReferenceEqualityComparer.Instance);
-
-    /// <summary>Whether each method's closing brace is watched, by its module and token.</summary>
-    private readonly Dictionary<(ModuleInfo Module, int Token), bool> _endsWatched = [];
-
-    /// <summary>Watches where a method returns what a local holds, as a debug build returns at its closing brace, from its
-    /// first call by code that is not the user's, or of a runtime-async method, whose closing brace is watched too where it
-    /// completes a task of no value; false for one that returns otherwise (an expression body's).</summary>
-    private bool WatchEnd(ModuleInfo module, int token)
-    {
-        if (_endsWatched.TryGetValue((module, token), out bool watched))
+        if (returnAddress == 0)
         {
-            return watched;
+            return null;
         }
-        watched = false;
         try
         {
-            ICorDebugCode code = module.Module.GetFunctionFromToken(token).ILCode;
-            IReadOnlyList<(int Offset, int Local)> ends = module.MetadataReader.ReturnsOfLocals(token);
-            if (ends.Count == 0 && module.MetadataReader.IsRuntimeAsync(token) && module.MetadataReader.DescribeCall(token) is { ReturnType: "Task" or "ValueTask" }
-                && module.MetadataReader.ClosingReturn(token) is int closing)
+            if (caller.Module.Module.GetFunctionFromToken(caller.Token) is not { } function || function.TryGetNativeCode(out ICorDebugCode? code) is not Cor.S_OK || code is null
+                || code.TryGetAddress(out CORDB_ADDRESS start) is not Cor.S_OK || code.TryGetSize(out uint size) is not Cor.S_OK
+                || returnAddress <= start.Value || returnAddress > start.Value + size)
             {
-                ends = [(closing, -1)];
+                return null;
             }
-            foreach ((int offset, int local) in ends)
+            // The call ends just before the address it returns to.
+            int? il = CompiledOffsets.ILAt(code, (uint)(returnAddress - start.Value - 1));
+            if (il is not int offset || caller.Module.MetadataReader.VisibleSequencePoints(caller.Token).LastOrDefault(point => point.Offset <= offset) is not { Document: { } document } at)
             {
-                ICorDebugFunctionBreakpoint breakpoint = code.CreateBreakpoint(offset);
-                breakpoint.Activate(true);
-                _endBreakpoints[breakpoint] = (module, token, local);
-                watched = true;
+                return null;
             }
+            StackFrameInfo place = Framed(caller.Place, 0);
+            (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
+            return place;
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            _logger?.Invoke($"No end watched of method 0x{token:X} of {module.ModuleName}: {error.Message}");
+            _logger?.Invoke($"No call site read of {caller.Label.English}: {error.Message}");
+            return null;
         }
-        _endsWatched[(module, token)] = watched;
-        return watched;
     }
 
-    /// <summary>A call reaching its closing brace: kept as returning, its value read from the local it returns, where it is
-    /// one whose return is read there; any other call of the method passes on.</summary>
-    private async Task RecordEndAsync(ICorDebugThread thread, int local, long came)
-    {
-        if (HitTop(thread) is not ICorDebugILFrame frame || RangeOf(frame) is not { } range)
-        {
-            return;
-        }
-        List<OpenCall> open = OpenOn(thread.Id);
-        int at = open.FindLastIndex(call => call.Frame == range);
-        if (at < 0 && Resumed(thread.Id, open, frame, range) is not null)
-        {
-            at = open.Count - 1;
-        }
-        if (at < 0 || !open[at].AtItsEnd)
-        {
-            return;
-        }
-        OpenCall call = open[at];
-        LetGoFrom(open, at + 1);
-        open.RemoveAt(at);
-        ICorDebugValue? value = local >= 0 ? TryLocalOf(frame, local) : null;
-        await KeepReturnAsync(thread, call, value, DescribeFrame(0, frame), at, came);
-    }
+    /// <summary>A thread's name as every place names it, by its id; null for one gone.</summary>
+    private string? ThreadNameOf(int threadId) => _threads.GetValueOrDefault(threadId)?.Thread is { } thread ? ThreadNameOf(thread) : null;
 
     /// <summary>A recording's capture, its words its own, after <paramref name="seed"/>'s rows where it has some.</summary>
     private static Capture NewRecordingCapture(IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>>? seed) =>
         new(RecordingRunsNoCode, DebuggerWords.RecordingLevels(RecordedLevels), RecordedValues, DebuggerWords.RecordingValues(RecordedValues), seed);
-
-    /// <summary>Rows <paramref name="read"/> adds to <paramref name="rows"/>, read running none of the program's code, then
-    /// copied with their members into the capture; the copies' reference, an empty one's where the read failed.</summary>
-    private async Task<int> ReadRecordedAsync(Capture capture, List<VariableInfo> rows, Func<Task> read)
-    {
-        Words? wasOff = EvalStatus.ImplicitOff;
-        EvalStatus.ImplicitOff = RecordingRunsNoCode;
-        Queue<Opening> opening = new();
-        try
-        {
-            await read();
-            capture.Count += rows.Count;
-            int top = capture.Add([.. rows.Where(Kept).Select(row => Copied(row, RecordedLevels, capture, opening))]);
-            while (opening.TryDequeue(out Opening open))
-            {
-                await OpenAsync(open, capture, opening);
-            }
-            return top;
-        }
-        catch (Exception error) when (error is EvalException or ArgumentException or InvalidOperationException || Failures.OfRuntime(error))
-        {
-            _logger?.Invoke($"A recorded moment was cut short: {error}");
-            capture.Cut(DebuggerWords.CutAfterFailedRead(DebuggerException.Of(error)));
-            return capture.Add([]);
-        }
-        finally
-        {
-            EvalStatus.ImplicitOff = wasOff;
-        }
-    }
-
-    /// <summary>The return address a frame goes back to, its place read once, watched by a breakpoint of the recording's from
-    /// the first call through it whose value is read there; null where it has none.</summary>
-    private ReturnSite? ReturnSiteOf(ICorDebugILFrame caller, bool returnsValue)
-    {
-        if (FindModule(caller.Function.Module) is not { } module || caller is not ICorDebugNativeFrame native
-            || native.TryGetIP(out uint ip) is not Cor.S_OK || native.TryGetCode(out ICorDebugCode? code) is not Cor.S_OK || code is null
-            || code.TryGetAddress(out CORDB_ADDRESS start) is not Cor.S_OK)
-        {
-            return null;
-        }
-        (ulong, uint) key = (start.Value, ip);
-        // A site of code that is not the user's may call through a delegate one method whose end is watched and another not.
-        if (_returnSites.TryGetValue(key, out ReturnSite? known) && (known.Breakpoint is not null || !returnsValue))
-        {
-            return known;
-        }
-        StackFrameInfo place = known?.Place ?? DescribeFrame(0, caller);
-        ReturnSite site = known ?? new(key, place.Name.Contains('<', StringComparison.Ordinal) ? null : place, null, null);
-        if (returnsValue)
-        {
-            try
-            {
-                ICorDebugFunctionBreakpoint breakpoint = code.CreateBreakpoint(checked((int)ip));
-                breakpoint.Activate(true);
-                site = site with { CallOffset = CallReturningTo(module, caller, code, ip), Breakpoint = breakpoint };
-                _returnBreakpoints[breakpoint] = site;
-            }
-            catch (Exception error) when (Failures.OfRuntime(error))
-            {
-                _logger?.Invoke($"No return watched at native {ip} of method 0x{caller.Function.Token:X}: {error.Message}");
-            }
-        }
-        _returnSites[key] = site;
-        return site;
-    }
-
-    /// <summary>The IL offset of the call of a frame's method whose value the runtime keeps at a native offset, the return
-    /// address the call goes back to; null for a call returning none.</summary>
-    private static int? CallReturningTo(ModuleInfo module, ICorDebugILFrame caller, ICorDebugCode code, uint ip)
-    {
-        if (code is not ICorDebugCode3 returns)
-        {
-            return null;
-        }
-        uint[] offsets = new uint[4];
-        foreach (ModuleMetadataReader.CallSite call in module.MetadataReader.CallSites(caller.Function.Token, 0, int.MaxValue, module.MetadataReader.VersionOf(caller)))
-        {
-            if (call.Kind == ModuleMetadataReader.CallKind.Call
-                && returns.TryGetReturnValueLiveOffset(checked((uint)call.Offset), (uint)offsets.Length, out uint fetched, offsets) is Cor.S_OK
-                && offsets.AsSpan(0, (int)Math.Min(fetched, (uint)offsets.Length)).Contains(ip))
-            {
-                return call.Offset;
-            }
-        }
-        return null;
-    }
-
-    /// <summary>Where a call's method ends, its last visible line, for the moment it returns.</summary>
-    private static StackFrameInfo EndOf(OpenCall call)
-    {
-        StackFrameInfo place = Framed(call.Place, 0);
-        if (call.Module.MetadataReader.VisibleSequencePoints(call.Token) is { Count: > 0 } points && points[^1] is { Document: { } document } last)
-        {
-            (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, last.StartLine, last.StartColumn, last.EndLine, last.EndColumn);
-        }
-        return place;
-    }
 
     /// <summary>A method's label as a moment says it: a constructor by its type, a property's accessor by the property,
     /// a top-level program's entry point as Main.</summary>
@@ -512,30 +340,14 @@ public partial class ManagedDebugger
 
     private static string Cut(string value) => TextCuts.To(value, SaidValueLength);
 
-    private List<OpenCall> OpenOn(int threadId)
-    {
-        if (!_openCalls.TryGetValue(threadId, out List<OpenCall>? open))
-        {
-            _openCalls[threadId] = open = [];
-        }
-        return open;
-    }
-
-    /// <summary>The size of a moment's own values' text, those of its references past <paramref name="after"/>.</summary>
-    private static long BytesOf(IReadOnlyDictionary<int, IReadOnlyList<VariableInfo>> values, int after) =>
-        values.Where(entry => entry.Key > after).Sum(entry => entry.Value.Sum(row => 2L * (row.Name.Length + row.Value.Length + (row.Type?.Length ?? 0)) + 64));
-
-    /// <summary>Keeps a moment, letting the oldest go, a tenth at a time, while the recording keeps more than its bounds.</summary>
+    /// <summary>Keeps a moment, letting the oldest go, a tenth at a time, while the recording keeps more than its bound.</summary>
     private void Keep(KeptMoment kept)
     {
         _moments.Add(kept);
         _momentsRecorded++;
-        _momentBytes += kept.Bytes;
-        _recordingHeld += kept.Held;
-        while (_moments.Count > MostMoments || _momentBytes > MostRecordedBytes && _moments.Count > 1)
+        if (_moments.Count > MostMoments)
         {
-            int drop = Math.Max(1, Math.Min(_moments.Count - 1, MostMoments / 10));
-            _momentBytes -= _moments.Take(drop).Sum(moment => moment.Bytes);
+            int drop = Math.Max(1, MostMoments / 10);
             _moments.RemoveRange(0, drop);
             _momentsDropped += drop;
         }
@@ -563,16 +375,17 @@ public partial class ManagedDebugger
     /// named), oldest first, with the depth the thread stands at.</summary>
     public RecordedTimeline Timeline(int? threadId)
     {
-        _logger?.Invoke($"Recording: {_walked.Hits} hits read {_walked.Frames} frames from their walks");
+        ReadRecorded();
         (int Flow, int Depth)? run = threadId is int stopped ? RunOf(stopped) : null;
-        return new(_records, [.. _moments.Where(kept => run is not { } only || kept.Flow == only.Flow).Select(kept => kept.Moment)], _momentsDropped, _momentsRecorded,
-            _recordingHeld, MostMoments, MostRecordedBytes, run?.Depth ?? 0);
+        return new(_records && _recorder is not null, [.. _moments.Where(kept => run is not { } only || kept.Flow == only.Flow).Select(kept => kept.Moment)], _momentsDropped,
+            _momentsRecorded, TimeSpan.Zero, MostMoments, _recorder?.RingSize ?? 0, run?.Depth ?? 0);
     }
 
     /// <summary>A moment as a past stop: its method's frame where it stood, its values as they were, then the frames of the
     /// recorded calls it ran in, each where it made the next call; null for one let go.</summary>
     public Snapshot? MomentAt(int index)
     {
+        ReadRecorded();
         if (Find(index) is not { } kept)
         {
             return null;
@@ -594,7 +407,7 @@ public partial class ManagedDebugger
             }
             (callers, parent) = (up.Callers, up.Parent);
         }
-        return new Snapshot(0, kept.Moment.ThreadId, kept.ThreadName, kept.Moment.At, kept.Held, frames, values, [], kept.Cut);
+        return new Snapshot(0, kept.Moment.ThreadId, kept.ThreadName, kept.Moment.At, TimeSpan.Zero, frames, values, [], kept.Cut);
     }
 
     /// <summary>Another moment's values joined to <paramref name="values"/> under references after theirs, its top rows' the
@@ -623,15 +436,34 @@ public partial class ManagedDebugger
         return other.Top + by;
     }
 
-    /// <summary>The frames a call was made through, top first: the one that made it, where there is one, and the recorded
-    /// call it runs in where that is not the one (code that is not the user's between).</summary>
-    private IReadOnlyList<StackFrameInfo> CallersTo(StackFrameInfo? caller, StackRange? callerRange, ICorDebugILFrame? parentFrame)
+    /// <summary>The run a stopped thread is in and how many recorded calls it stands in, as its recorder's slot holds its open
+    /// calls; its own run, in none, where nothing records.</summary>
+    private (int Flow, int Depth) RunOf(int threadId)
     {
-        if (parentFrame is null || RangeOf(parentFrame) == callerRange)
+        if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
         {
-            return caller is null ? [] : [caller];
+            return (threadId, 0);
         }
-        StackFrameInfo parent = DescribeFrame(0, parentFrame);
-        return caller is null ? [parent] : [caller, parent];
+        return (threadId, RecorderSlots.Open(region, (uint)threadId) is [.., var newest] ? newest.Depth + (newest.Recorded ? 1 : 0) : 0);
+    }
+
+    /// <summary>The newest recorded call open on a thread now and its moment, as its recorder's slot holds it; null for none.</summary>
+    private (RecorderSlots.OpenCall Call, KeptMoment? Moment)? NewestOpen(int threadId)
+    {
+        if (_recorder is not { } region || (region.State & RecorderLayout.States.Loaded) == 0)
+        {
+            return null;
+        }
+        ReadRecorded();
+        return RecorderSlots.Open(region, (uint)threadId).LastOrDefault(call => call.Recorded) is { Recorded: true } newest
+            ? (newest, _callMoments.TryGetValue(newest.Position, out int moment) ? Find(moment) : null)
+            : null;
+    }
+
+    /// <summary>Lets go of the recorder's region as the session ends.</summary>
+    private void LetGoOfRecorder()
+    {
+        _recorder?.Dispose();
+        _recorder = null;
     }
 }

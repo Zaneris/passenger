@@ -137,6 +137,7 @@ public partial class ManagedDebugger
         SuspendedLaunch launch;
         try
         {
+            RecordFromStart(launchInfo.Env);
             launch = SuspendedLaunch.Start(Resolve(launchInfo.Program), launchInfo.Arguments, launchInfo.Cwd ?? Environment.CurrentDirectory, launchInfo.Env, launchInfo.Unseen);
         }
         catch (Exception error)
@@ -145,6 +146,7 @@ public partial class ManagedDebugger
             throw new DebuggerException(DebuggerWords.CouldNotStartProgram(launchInfo.Program, DebuggerException.Of(error)), error);
         }
         _launch = launch;
+        RecorderStarted(launch.ProcessId);
         _initialThreadId = launch.InitialThreadId;
         _launchOutput = Task.WhenAll(Forward(launch.Output, isError: false), Forward(launch.Error, isError: true));
         // On a thread of its own: it waits for the program to end.

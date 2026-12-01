@@ -46,11 +46,11 @@ public partial class ManagedDebugger
     private async Task<bool> HitStopsAsync(ICorDebugThread thread, IHitBreakpoint breakpoint, Words named, Func<string> reached, long? came = null)
     {
         Words? passed = null;
-        bool stops = await HitStopsAsync(thread, breakpoint, named, reached, came, _records ? why => passed = why : null);
+        bool stops = await HitStopsAsync(thread, breakpoint, named, reached, came, RecordsMoments ? why => passed = why : null);
         if (!stops && passed is not null)
         {
             // While the program records, a hit that went on is a moment of its run.
-            await RecordPassedAsync(thread, named, passed, came ?? System.Diagnostics.Stopwatch.GetTimestamp());
+            await RecordPassedAsync(thread, named, passed);
         }
         return stops;
     }

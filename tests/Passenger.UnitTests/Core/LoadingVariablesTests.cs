@@ -31,9 +31,9 @@ public sealed class LoadingVariablesTests : IDisposable
         char separator = Path.PathSeparator;
         (string, string)[] instrumented =
         [
-            ("CORECLR_ENABLE_PROFILING", "1"),
-            ("CORECLR_PROFILER", "{918728DD-259F-4A6A-AC2B-B85E1B658318}"),
-            ("CORECLR_PROFILER_PATH", Path.Join(home, "OpenTelemetry.AutoInstrumentation.Native.so")),
+            (RuntimeVariables.ClrEnableProfiling, "1"),
+            (RuntimeVariables.ClrProfiler, "{918728DD-259F-4A6A-AC2B-B85E1B658318}"),
+            (RuntimeVariables.ClrProfilerPath, Path.Join(home, "OpenTelemetry.AutoInstrumentation.Native.so")),
             (RuntimeVariables.StartupHooks, Path.Join(home, "net", "OpenTelemetry.AutoInstrumentation.StartupHook.dll") + separator + "App.Hooks"),
             ("DOTNET_ADDITIONAL_DEPS", Path.Join(home, "AdditionalDeps")),
             ("DOTNET_SHARED_STORE", Path.Join(home, "store")),
@@ -72,7 +72,7 @@ public sealed class LoadingVariablesTests : IDisposable
 
     private void A_path_that_is_not_whole_and_a_diagnostic_port_are_held_to_the_same()
     {
-        Assert.Contains("no full path", LoadingVariables.WhyNot([("CORECLR_PROFILER_PATH", "profiler.so")], [own])?.English, StringComparison.Ordinal);
+        Assert.Contains("no full path", LoadingVariables.WhyNot([(RuntimeVariables.ClrProfilerPath, "profiler.so")], [own])?.English, StringComparison.Ordinal);
         Assert.NotNull(LoadingVariables.WhyNot([(RuntimeVariables.DiagnosticPorts, Path.Join(shared, "monitor.sock") + ",connect,nosuspend")], [own]));
         Assert.True(LoadingVariables.WhyNot([(RuntimeVariables.DiagnosticPorts, Path.Join(own, "monitor.sock") + ",connect,nosuspend")], [own]) is null != OperatingSystem.IsWindows(),
             "A diagnostic port in a folder of the person's own was refused off Windows, or a named pipe taken on Windows");

@@ -1,0 +1,142 @@
+//! The region the recorder shares with the debugger, as src/Passenger.Debugger/Recorder/RecorderLayout.cs declares it:
+//! the same numbers, held equal by a test of the debugger's. Every offset is from the region's start, little-endian.
+
+pub const MAGIC: u32 = 0x4345_5250;
+pub const VERSION: u32 = 1;
+
+pub mod header {
+    pub const MAGIC: usize = 0;
+    pub const VERSION: usize = 4;
+    pub const SIZE: usize = 8;
+    pub const PROCESS_ID: usize = 16;
+    pub const STATE: usize = 20;
+    pub const LIMIT: usize = 24;
+    pub const OBJECT_BYTES: usize = 28;
+    pub const MODULES_OFFSET: usize = 32;
+    pub const MODULES_CAPACITY: usize = 40;
+    pub const MODULES_USED: usize = 44;
+    pub const PLANS_OFFSET: usize = 48;
+    pub const PLANS_CAPACITY: usize = 56;
+    pub const FUNCTIONS_OFFSET: usize = 72;
+    pub const FUNCTIONS_CAPACITY: usize = 80;
+    pub const FUNCTIONS_USED: usize = 84;
+    pub const THREADS_OFFSET: usize = 88;
+    pub const THREADS_CAPACITY: usize = 96;
+    pub const THREADS_USED: usize = 100;
+    pub const FRAMES_PER_THREAD: usize = 104;
+    pub const RING_OFFSET: usize = 112;
+    pub const RING_SIZE: usize = 120;
+    pub const CHUNK_SIZE: usize = 128;
+    pub const HEAD: usize = 136;
+    pub const COLLECTIONS: usize = 144;
+    pub const CLOCK_FREQUENCY: usize = 152;
+    pub const CLOCK_AT_LOAD: usize = 160;
+    pub const WALL_AT_LOAD: usize = 168;
+    pub const RUNTIME_MAJOR: usize = 176;
+    pub const FRAMES_READ: usize = 180;
+    pub const LEFT_OUT_DEEP: usize = 184;
+}
+
+pub mod state {
+    pub const RECORDING: u32 = 1;
+    pub const LOADED: u32 = 2;
+    pub const ONLY_CHOSEN: u32 = 8;
+}
+
+pub mod module {
+    pub const SIZE: usize = 16;
+    pub const BASE: usize = 0;
+    pub const METHODS: usize = 8;
+    pub const INDEX: usize = 12;
+}
+
+pub mod plan {
+    pub const FLAGS: usize = 0;
+    pub const COUNT: usize = 1;
+    pub const RETURN: usize = 2;
+    pub const RETURN_SIZE: usize = 3;
+    pub const VALUES: usize = 4;
+}
+
+pub mod plan_flags {
+    pub const RECORDED: u8 = 1;
+    pub const CHOSEN: u8 = 2;
+    pub const HAS_THIS: u8 = 4;
+}
+
+pub mod value_kind {
+    pub const SKIP: u8 = 0;
+    pub const BYTES: u8 = 1;
+    pub const OBJECT: u8 = 2;
+    pub const POINTEE: u8 = 3;
+    pub const THIS_VALUE: u8 = 4;
+}
+
+pub mod function {
+    pub const SIZE: usize = 64;
+    pub const FUNCTION_ID: usize = 0;
+    pub const MODULE_BASE: usize = 8;
+    pub const TOKEN: usize = 16;
+    pub const PLAN: usize = 20;
+    pub const CLASS_ID: usize = 24;
+    pub const VALUE_SIZE: usize = 32;
+    pub const WINDOW: usize = 36;
+    pub const IN_WINDOW: usize = 40;
+    pub const FLAGS: usize = 44;
+    pub const LEFT_OUT: usize = 48;
+    pub const RECORDED: usize = 56;
+}
+
+pub mod thread {
+    pub const HEADER_SIZE: usize = 32;
+    pub const OS_THREAD: usize = 0;
+    pub const TAKEN: usize = 4;
+    pub const DEPTH: usize = 8;
+    pub const DEEPER: usize = 12;
+    pub const THREAD_ID: usize = 16;
+}
+
+pub mod frame {
+    pub const SIZE: usize = 24;
+    pub const POSITION: usize = 0;
+    pub const ADDRESS: usize = 8;
+    pub const FUNCTION: usize = 16;
+    pub const DEPTH: usize = 20;
+    pub const RECORDED: usize = 22;
+}
+
+pub const NO_POSITION: u64 = u64::MAX;
+
+pub mod record {
+    pub const HEADER_SIZE: usize = 48;
+    pub const SIZE: usize = 0;
+    pub const KIND: usize = 4;
+    pub const VALUES: usize = 5;
+    pub const DEPTH: usize = 6;
+    pub const FUNCTION: usize = 8;
+    pub const THREAD: usize = 12;
+    pub const TIME: usize = 16;
+    pub const LINK: usize = 24;
+    pub const FRAME: usize = 32;
+    pub const COLLECTIONS: usize = 40;
+}
+
+pub mod record_kind {
+    pub const FILLER: u8 = 0;
+    pub const CALL: u8 = 1;
+    pub const RETURN: u8 = 2;
+    pub const UNWOUND: u8 = 3;
+}
+
+pub mod value {
+    pub const HEADER_SIZE: usize = 4;
+    pub const KIND: usize = 0;
+    pub const CUT: usize = 1;
+    pub const LENGTH: usize = 2;
+    pub const ADDRESS_SIZE: usize = 8;
+}
+
+/// Rounds up to a multiple of 8.
+pub const fn aligned(size: usize) -> usize {
+    (size + 7) & !7
+}

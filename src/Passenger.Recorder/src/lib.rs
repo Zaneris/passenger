@@ -1,0 +1,474 @@
+//! Passenger's recorder: a profiler the runtime of a program Passenger debugs loads, as the program starts, where Record
+//! Calls is on. It hooks the methods the debugger planned (the person's own code, as Just My Code takes it) and copies
+//! each call's values and its return into the region the debugger shares (layout.rs), stopping nothing; the debugger
+//! reads it at a stop. Its own variables leave the program's environment as it loads, so a program the program starts
+//! never loads it, and a region made for another process is refused.
+
+mod calls;
+mod layout;
+mod plans;
+mod platform;
+mod region;
+mod ring;
+mod threads;
+
+use calls::{Calls, Moment, Range};
+use core::cell::Cell;
+use core::ffi::c_void;
+use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
+use layout::{header, state};
+use region::Region;
+use std::sync::OnceLock;
+use threads::Slot;
+
+type Hresult = i32;
+const S_OK: Hresult = 0;
+const E_FAIL: Hresult = 0x8000_4005u32 as i32;
+const E_NOINTERFACE: Hresult = 0x8000_4002u32 as i32;
+const CLASS_E_CLASSNOTAVAILABLE: Hresult = 0x8004_0111u32 as i32;
+
+#[repr(C)]
+#[derive(PartialEq, Eq, Clone, Copy)]
+pub struct Guid(u32, u16, u16, [u8; 8]);
+
+/// The class id the runtime loads the recorder as, which Passenger gives as DOTNET_PROFILER.
+const CLASS: Guid = Guid(0x3C2B_6F0A, 0x7E21, 0x4D5B, [0x9F, 0x4E, 0x2A, 0x6C, 0x8D, 0x1B, 0x5E, 0x70]);
+const IUNKNOWN: Guid = Guid(0, 0, 0, [0xC0, 0, 0, 0, 0, 0, 0, 0x46]);
+const ICLASSFACTORY: Guid = Guid(1, 0, 0, [0xC0, 0, 0, 0, 0, 0, 0, 0x46]);
+const CALLBACKS: [Guid; 3] = [
+    Guid(0x176F_BED1, 0xA55C, 0x4796, [0x98, 0xCA, 0xA9, 0xDA, 0x0E, 0xF8, 0x83, 0xE7]),
+    Guid(0x8A8C_C829, 0xCCF2, 0x49FE, [0xBB, 0xAE, 0x0F, 0x02, 0x22, 0x28, 0x07, 0x1A]),
+    Guid(0x4FD2_ED52, 0x7731, 0x4B8D, [0x94, 0x69, 0x03, 0xD2, 0xCC, 0x30, 0x86, 0xC5]),
+];
+const ICORPROFILERINFO5: Guid = Guid(0x0760_2928, 0xCE38, 0x4B83, [0x81, 0xE7, 0x74, 0xAD, 0xAF, 0x78, 0x12, 0x14]);
+
+/// The variables that load the recorder, which leave the program's environment as it loads.
+const VARIABLES: [&str; 7] = [
+    "PASSENGER_RECORDER",
+    "DOTNET_ENABLE_PROFILING",
+    "DOTNET_PROFILER",
+    "DOTNET_PROFILER_PATH",
+    "CORECLR_ENABLE_PROFILING",
+    "CORECLR_PROFILER",
+    "CORECLR_PROFILER_PATH",
+];
+
+/// The slots of ICorProfilerInfo5 the recorder calls.
+mod info {
+    pub const GET_THREAD_INFO: usize = 12;
+    pub const GET_CURRENT_THREAD_ID: usize = 13;
+    pub const GET_FUNCTION_INFO: usize = 15;
+    pub const GET_MODULE_INFO: usize = 20;
+    pub const GET_CLASS_LAYOUT: usize = 40;
+    pub const SET_FUNCTION_ID_MAPPER2: usize = 59;
+    pub const SET_ENTER_LEAVE_HOOKS3_WITH_INFO: usize = 62;
+    pub const GET_FUNCTION_ENTER3_INFO: usize = 63;
+    pub const GET_FUNCTION_LEAVE3_INFO: usize = 64;
+    pub const GET_RUNTIME_INFORMATION: usize = 67;
+    pub const GET_OBJECT_SIZE2: usize = 80;
+    pub const SET_EVENT_MASK2: usize = 82;
+}
+
+const MONITOR_EXCEPTIONS: u32 = 0x0000_0040;
+const MONITOR_THREADS: u32 = 0x0000_0200;
+const MONITOR_ENTERLEAVE: u32 = 0x0000_1000;
+const ENABLE_FUNCTION_ARGS: u32 = 0x0200_0000;
+const ENABLE_FUNCTION_RETVAL: u32 = 0x0400_0000;
+const HIGH_BASIC_GC: u32 = 0x0000_0010;
+
+static INFO: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
+static CALLS: OnceLock<Calls> = OnceLock::new();
+/// 1 where each call's frame and return address are read from what the runtime hands its hooks.
+static FRAMES: AtomicU32 = AtomicU32::new(0);
+
+thread_local! {
+    /// The thread's slot's offset; 0 before it takes one, 1 where none was free.
+    static SLOT: Cell<usize> = const { Cell::new(0) };
+}
+
+/// The method at `slot` of a COM object's table.
+unsafe fn method<F: Copy>(object: *mut c_void, slot: usize) -> F {
+    unsafe {
+        let table = *(object as *const *const usize);
+        core::mem::transmute_copy::<usize, F>(&*table.add(slot))
+    }
+}
+
+fn info_object() -> *mut c_void {
+    INFO.load(Ordering::Relaxed)
+}
+
+/// The calling thread's slot, taken as it first calls a hooked method; None where every slot is taken.
+fn slot_of(calls: &Calls) -> Option<Slot> {
+    let held = SLOT.with(Cell::get);
+    if held > 1 {
+        return Some(Slot(held));
+    }
+    if held == 1 {
+        return None;
+    }
+    let info = info_object();
+    let mut thread_id = 0usize;
+    let mut os_thread = 0u32;
+    unsafe {
+        let current: unsafe extern "system" fn(*mut c_void, *mut usize) -> Hresult = method(info, info::GET_CURRENT_THREAD_ID);
+        if current(info, &mut thread_id) == S_OK {
+            let threaded: unsafe extern "system" fn(*mut c_void, usize, *mut u32) -> Hresult = method(info, info::GET_THREAD_INFO);
+            threaded(info, thread_id, &mut os_thread);
+        }
+    }
+    let taken = calls.threads.take(os_thread, thread_id as u64);
+    SLOT.with(|cell| cell.set(taken.map_or(1, |slot| slot.0)));
+    taken
+}
+
+/// What the runtime hands a hook of the call's frame: its address and its caller's return address, where known.
+fn frame_of(elt: usize) -> (u64, u64) {
+    if FRAMES.load(Ordering::Relaxed) == 0 || elt == 0 {
+        return (0, 0);
+    }
+    unsafe {
+        let data = *(elt as *const usize);
+        if data == 0 {
+            return (0, 0);
+        }
+        #[cfg(target_arch = "aarch64")]
+        {
+            // The hooked method's frame record: its caller's frame pointer, then the address it returns to.
+            let frame = *(data as *const usize);
+            if frame == 0 || frame % 8 != 0 {
+                return (0, 0);
+            }
+            (frame as u64, *((frame + 8) as *const usize) as u64)
+        }
+        #[cfg(target_arch = "x86_64")]
+        {
+            // The stack pointer the hooked method was called with.
+            (*((data + 0x20) as *const usize) as u64, 0)
+        }
+        #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+        {
+            (0, 0)
+        }
+    }
+}
+
+fn object_size(address: u64) -> u64 {
+    let info = info_object();
+    let mut size = 0usize;
+    unsafe {
+        let sized: unsafe extern "system" fn(*mut c_void, usize, *mut usize) -> Hresult = method(info, info::GET_OBJECT_SIZE2);
+        if sized(info, address as usize, &mut size) != S_OK {
+            return 0;
+        }
+    }
+    size as u64
+}
+
+#[repr(C)]
+struct ArgumentRange {
+    start: usize,
+    length: u32,
+}
+
+#[repr(C)]
+struct ArgumentInfo {
+    count: u32,
+    total: u32,
+    ranges: [ArgumentRange; calls::MOST_VALUES],
+}
+
+unsafe extern "system" fn enter(client: usize, elt: usize) {
+    let Some(calls) = CALLS.get() else { return };
+    let Some(slot) = slot_of(calls) else { return };
+    let index = client.wrapping_sub(1) as u32;
+    let (frame, return_address) = frame_of(elt);
+    let moment = Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot) };
+    let entry = plans::entry(calls.region, index);
+    let function_id = calls.region.u64(entry + layout::function::FUNCTION_ID) as usize;
+    let info = info_object();
+    let mut arguments = ArgumentInfo { count: 0, total: 0, ranges: unsafe { core::mem::zeroed() } };
+    let mut size = core::mem::size_of::<ArgumentInfo>() as u32;
+    let mut frame_info = 0usize;
+    let mut ranges = [Range { start: core::ptr::null(), length: 0 }; calls::MOST_VALUES];
+    let mut count = 0;
+    if calls.region.state() & state::RECORDING != 0 {
+        unsafe {
+            let read: unsafe extern "system" fn(*mut c_void, usize, usize, *mut usize, *mut u32, *mut ArgumentInfo) -> Hresult =
+                method(info, info::GET_FUNCTION_ENTER3_INFO);
+            if read(info, function_id, elt, &mut frame_info, &mut size, &mut arguments) == S_OK {
+                count = (arguments.count as usize).min(calls::MOST_VALUES);
+                for (i, range) in arguments.ranges.iter().take(count).enumerate() {
+                    ranges[i] = Range { start: range.start as *const u8, length: range.length };
+                }
+            }
+        }
+    }
+    calls.enter(slot, index, moment, &ranges[..count], &object_size);
+}
+
+unsafe extern "system" fn leave(client: usize, elt: usize) {
+    let Some(calls) = CALLS.get() else { return };
+    let Some(slot) = slot_of(calls) else { return };
+    let index = client.wrapping_sub(1) as u32;
+    let moment = Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot) };
+    let entry = plans::entry(calls.region, index);
+    let function_id = calls.region.u64(entry + layout::function::FUNCTION_ID) as usize;
+    let info = info_object();
+    let mut range = ArgumentRange { start: 0, length: 0 };
+    let mut frame_info = 0usize;
+    let returned = unsafe {
+        let read: unsafe extern "system" fn(*mut c_void, usize, usize, *mut usize, *mut ArgumentRange) -> Hresult =
+            method(info, info::GET_FUNCTION_LEAVE3_INFO);
+        read(info, function_id, elt, &mut frame_info, &mut range) == S_OK && range.start != 0
+    };
+    let value = returned.then_some(Range { start: range.start as *const u8, length: range.length });
+    calls.leave(slot, index, moment, value, &object_size);
+}
+
+unsafe extern "system" fn tailcall(client: usize, elt: usize) {
+    let Some(calls) = CALLS.get() else { return };
+    let Some(slot) = slot_of(calls) else { return };
+    let moment = Moment { time: platform::ticks(), frame: frame_of(elt).0, return_address: 0, thread: os_thread_of(calls, slot) };
+    calls.leave(slot, client.wrapping_sub(1) as u32, moment, None, &object_size);
+}
+
+fn os_thread_of(calls: &Calls, slot: Slot) -> u32 {
+    calls.region.u32(slot.0 + layout::thread::OS_THREAD)
+}
+
+/// The runtime asks, as it compiles a method, whether to hook it: only one the debugger planned, its entry the client id.
+unsafe extern "system" fn map(function_id: usize, _data: *mut c_void, hook: *mut i32) -> usize {
+    unsafe { *hook = 0 };
+    let Some(calls) = CALLS.get() else { return function_id };
+    let info = info_object();
+    let (mut class_id, mut module_id, mut token) = (0usize, 0usize, 0u32);
+    let mut base = 0usize;
+    let mut name = [0u16; 260];
+    let mut name_length = 0u32;
+    let mut assembly = 0usize;
+    unsafe {
+        let described: unsafe extern "system" fn(*mut c_void, usize, *mut usize, *mut usize, *mut u32) -> Hresult = method(info, info::GET_FUNCTION_INFO);
+        if described(info, function_id, &mut class_id, &mut module_id, &mut token) != S_OK {
+            return function_id;
+        }
+        let module: unsafe extern "system" fn(*mut c_void, usize, *mut usize, u32, *mut u32, *mut u16, *mut usize) -> Hresult = method(info, info::GET_MODULE_INFO);
+        if module(info, module_id, &mut base, name.len() as u32, &mut name_length, name.as_mut_ptr(), &mut assembly) != S_OK {
+            return function_id;
+        }
+    }
+    let region = calls.region;
+    let Some(planned) = plans::plan_of(region, base as u64, token) else { return function_id };
+    let mut value_size = 0u32;
+    if plans::takes_this_value(region, planned) && class_id != 0 {
+        let mut fields = 0u32;
+        unsafe {
+            let laid: unsafe extern "system" fn(*mut c_void, usize, *mut c_void, u32, *mut u32, *mut u32) -> Hresult = method(info, info::GET_CLASS_LAYOUT);
+            laid(info, class_id, core::ptr::null_mut(), 0, &mut fields, &mut value_size);
+        }
+    }
+    let Some(index) = plans::take_function(region, function_id as u64, base as u64, token, planned, class_id as u64, value_size) else {
+        return function_id;
+    };
+    unsafe { *hook = 1 };
+    index as usize + 1
+}
+
+/// The ICorProfilerCallback methods the recorder answers, beside those that do nothing.
+mod callback {
+    pub const INITIALIZE: usize = 3;
+    pub const SHUTDOWN: usize = 4;
+    pub const THREAD_DESTROYED: usize = 30;
+    pub const EXCEPTION_UNWIND_FUNCTION_ENTER: usize = 62;
+    pub const GARBAGE_COLLECTION_STARTED: usize = 73;
+    pub const COUNT: usize = 98;
+}
+
+unsafe extern "system" fn initialize(_this: *mut c_void, unknown: *mut c_void) -> Hresult {
+    match start(unknown) {
+        Some(()) => S_OK,
+        None => E_FAIL,
+    }
+}
+
+/// Takes the region the variables name and hooks the planned methods; None, loading nothing, where any of it fails.
+fn start(unknown: *mut c_void) -> Option<()> {
+    let name = std::env::var("PASSENGER_RECORDER").ok()?;
+    if std::env::var("DOTNET_PROFILER").ok().or_else(|| std::env::var("CORECLR_PROFILER").ok()).as_deref() != Some(&class_text()) {
+        return None;
+    }
+    let (base, size) = platform::map_region(&name)?;
+    let region = unsafe { Region::new(base, size) };
+    if !region.is_whole() {
+        return None;
+    }
+    let process = std::process::id();
+    let owner = region.atomic32(header::PROCESS_ID)?;
+    if owner.compare_exchange(0, process, Ordering::AcqRel, Ordering::Acquire).is_err() && owner.load(Ordering::Acquire) != process {
+        return None;
+    }
+    for variable in VARIABLES {
+        // Before any of the program's code runs, so no thread reads the environment meanwhile.
+        unsafe { std::env::remove_var(variable) };
+    }
+    let mut info: *mut c_void = core::ptr::null_mut();
+    unsafe {
+        let query: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> Hresult = method(unknown, 0);
+        if query(unknown, &ICORPROFILERINFO5, &mut info) != S_OK || info.is_null() {
+            return None;
+        }
+    }
+    INFO.store(info, Ordering::Relaxed);
+    let mut major = 0u16;
+    unsafe {
+        let runtime: unsafe extern "system" fn(*mut c_void, *mut u16, *mut u32, *mut u16, *mut u16, *mut u16, *mut u16, u32, *mut u32, *mut u16) -> Hresult =
+            method(info, info::GET_RUNTIME_INFORMATION);
+        runtime(info, core::ptr::null_mut(), core::ptr::null_mut(), &mut major, core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut(), 0,
+            core::ptr::null_mut(), core::ptr::null_mut());
+    }
+    // The frames the runtime hands its hooks are laid out as these versions lay them, read on Arm alone so far.
+    let frames = cfg!(target_arch = "aarch64") && (8..=11).contains(&major);
+    FRAMES.store(frames as u32, Ordering::Relaxed);
+    let frequency = platform::tick_frequency();
+    region.set_u64(header::CLOCK_FREQUENCY, frequency);
+    region.set_u64(header::CLOCK_AT_LOAD, platform::ticks());
+    region.set_u64(header::WALL_AT_LOAD, platform::wall_microseconds() as u64);
+    region.set_u32(header::RUNTIME_MAJOR, major as u32);
+    region.set_u32(header::FRAMES_READ, frames as u32);
+    CALLS.set(Calls::new(region, frequency)).ok()?;
+    unsafe {
+        let mask: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult = method(info, info::SET_EVENT_MASK2);
+        if mask(info, MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS, HIGH_BASIC_GC) != S_OK {
+            return None;
+        }
+        let mapper: unsafe extern "system" fn(*mut c_void, usize, *mut c_void) -> Hresult = method(info, info::SET_FUNCTION_ID_MAPPER2);
+        if mapper(info, map as *const () as usize, core::ptr::null_mut()) != S_OK {
+            return None;
+        }
+        let hooks: unsafe extern "system" fn(*mut c_void, usize, usize, usize) -> Hresult = method(info, info::SET_ENTER_LEAVE_HOOKS3_WITH_INFO);
+        if hooks(info, enter as *const () as usize, leave as *const () as usize, tailcall as *const () as usize) != S_OK {
+            return None;
+        }
+    }
+    region.add_state(state::LOADED);
+    Some(())
+}
+
+/// The class id as the variable writes it, in braces.
+fn class_text() -> String {
+    let Guid(a, b, c, d) = CLASS;
+    format!("{{{a:08X}-{b:04X}-{c:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}}}", d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7])
+}
+
+unsafe extern "system" fn shutdown(_this: *mut c_void) -> Hresult {
+    S_OK
+}
+
+unsafe extern "system" fn thread_destroyed(_this: *mut c_void, thread_id: usize) -> Hresult {
+    if let Some(calls) = CALLS.get() {
+        calls.threads.let_go(thread_id as u64);
+    }
+    S_OK
+}
+
+unsafe extern "system" fn unwind_enter(_this: *mut c_void, function_id: usize) -> Hresult {
+    let Some(calls) = CALLS.get() else { return S_OK };
+    let Some(slot) = slot_of(calls) else { return S_OK };
+    let region = calls.region;
+    let moment = Moment { time: platform::ticks(), frame: 0, return_address: 0, thread: os_thread_of(calls, slot) };
+    calls.unwound(slot, moment, |index| region.u64(plans::entry(region, index) + layout::function::FUNCTION_ID) == function_id as u64);
+    S_OK
+}
+
+unsafe extern "system" fn collection_started(_this: *mut c_void, _generations: i32, _collected: *const i32, _reason: i32) -> Hresult {
+    if let Some(collections) = CALLS.get().and_then(|calls| calls.region.atomic64(header::COLLECTIONS)) {
+        collections.fetch_add(1, Ordering::Relaxed);
+    }
+    S_OK
+}
+
+unsafe extern "system" fn nothing(_this: *mut c_void) -> Hresult {
+    S_OK
+}
+
+unsafe extern "system" fn add_ref(_this: *mut c_void) -> u32 {
+    1
+}
+
+unsafe extern "system" fn query_callback(this: *mut c_void, iid: *const Guid, out: *mut *mut c_void) -> Hresult {
+    let asked = unsafe { *iid };
+    let answers = asked == IUNKNOWN || CALLBACKS.contains(&asked);
+    unsafe { *out = if answers { this } else { core::ptr::null_mut() } };
+    if answers { S_OK } else { E_NOINTERFACE }
+}
+
+unsafe extern "system" fn query_factory(this: *mut c_void, iid: *const Guid, out: *mut *mut c_void) -> Hresult {
+    let asked = unsafe { *iid };
+    let answers = asked == IUNKNOWN || asked == ICLASSFACTORY;
+    unsafe { *out = if answers { this } else { core::ptr::null_mut() } };
+    if answers { S_OK } else { E_NOINTERFACE }
+}
+
+unsafe extern "system" fn create_instance(_this: *mut c_void, _outer: *mut c_void, iid: *const Guid, out: *mut *mut c_void) -> Hresult {
+    unsafe { query_callback(&PROFILER as *const Object as *mut c_void, iid, out) }
+}
+
+unsafe extern "system" fn lock_server(_this: *mut c_void, _lock: i32) -> Hresult {
+    S_OK
+}
+
+type Method = unsafe extern "system" fn();
+
+macro_rules! method {
+    ($f:expr) => {
+        unsafe { core::mem::transmute::<*const (), Method>($f as *const ()) }
+    };
+}
+
+static CALLBACK_TABLE: [Method; callback::COUNT] = {
+    let mut table = [method!(nothing); callback::COUNT];
+    table[0] = method!(query_callback);
+    table[1] = method!(add_ref);
+    table[2] = method!(add_ref);
+    table[callback::INITIALIZE] = method!(initialize);
+    table[callback::SHUTDOWN] = method!(shutdown);
+    table[callback::THREAD_DESTROYED] = method!(thread_destroyed);
+    table[callback::EXCEPTION_UNWIND_FUNCTION_ENTER] = method!(unwind_enter);
+    table[callback::GARBAGE_COLLECTION_STARTED] = method!(collection_started);
+    table
+};
+
+static FACTORY_TABLE: [Method; 5] = [method!(query_factory), method!(add_ref), method!(add_ref), method!(create_instance), method!(lock_server)];
+
+#[repr(C)]
+struct Object {
+    table: *const Method,
+}
+
+unsafe impl Sync for Object {}
+
+static PROFILER: Object = Object { table: CALLBACK_TABLE.as_ptr() };
+static FACTORY: Object = Object { table: FACTORY_TABLE.as_ptr() };
+
+/// The runtime's way in: the factory of the recorder's class, the only class it answers.
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn DllGetClassObject(class: *const Guid, iid: *const Guid, out: *mut *mut c_void) -> Hresult {
+    if class.is_null() || iid.is_null() || out.is_null() {
+        return E_FAIL;
+    }
+    if unsafe { *class } != CLASS {
+        unsafe { *out = core::ptr::null_mut() };
+        return CLASS_E_CLASSNOTAVAILABLE;
+    }
+    unsafe { query_factory(&FACTORY as *const Object as *mut c_void, iid, out) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_class_id_reads_as_passenger_gives_it() {
+        assert_eq!(class_text(), "{3C2B6F0A-7E21-4D5B-9F4E-2A6C8D1B5E70}");
+    }
+}
