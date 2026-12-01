@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger su Linux: installa l’IDE gratuito per C# e .NET</title>
+    <meta name="description" content="Come installare Passenger, un IDE per C# e .NET, su Linux: cosa serve, poi download, installazione, aggiornamento e disinstallazione.">
+    <link rel="canonical" href="https://passenger-ide.net/it/linux">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="it_IT">
+    <meta property="og:url" content="https://passenger-ide.net/it/linux">
+    <meta property="og:title" content="Passenger su Linux: installa l’IDE gratuito per C# e .NET">
+    <meta property="og:description" content="Come installare Passenger, un IDE per C# e .NET, su Linux: cosa serve, poi download, installazione, aggiornamento e disinstallazione.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Step back debugging. The free IDE for C# and .NET.»">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger su Linux: installa l’IDE gratuito per C# e .NET">
+    <meta name="twitter:description" content="Come installare Passenger, un IDE per C# e .NET, su Linux: cosa serve, poi download, installazione, aggiornamento e disinstallazione.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Step back debugging. The free IDE for C# and .NET.»">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, si può compilare dal codice sorgente.", "howToBuild": "Come compilarlo", "linuxNoRelease": "Non c’è ancora nessuna versione, quindi questi passi valgono per quando uscirà la prima build Linux.", "notReleased": "Non ancora rilasciato", "primaryNoRelease": "Ancora nessuna versione. Passenger si può già compilare dal codice sorgente.", "released": "Passenger {tag}, rilasciato il {date}.", "releaseNotes": "Note di rilascio", "notIn": "Non presente in {tag}", "linuxNotIn": "{tag} non ha una build Linux, quindi questi passi valgono per quando ne uscirà una.", "downloadFor": "Scarica <small>per {label}<\/small>", "linuxNext": "Poi vedi <a href=\"/it/linux\">come installarlo su Linux<\/a>. <a href=\"#download\">Altri sistemi<\/a>.", "otherSystems": "<a href=\"#download\">Altri sistemi e architetture<\/a>", "armOrX64": "Arm64 per un PC con processore Arm, come uno Snapdragon; x64 per uno con Intel o AMD. Impostazioni &rsaquo; Sistema &rsaquo; Informazioni sul sistema lo indica. <a href=\"#download\">Altri sistemi<\/a>", "copy": "Copia", "copied": "Copiato", "selectAndCopy": "Seleziona e copia", "copyCommand": "Copia il comando", "copyPath": "Copia il percorso {label}"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/it/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Pagine">
+            <a class="wide" href="/it/">Home</a>
+            <a class="wide" href="/it/containers">Contenitori</a>
+            <a class="wide" href="/it/agents">Agenti</a>
+            <a href="/it/#download">Scarica</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Lingua: </span><span class="name">Italiano</span></summary>
+            <ul>
+                <li><a href="/linux" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/linux" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/linux" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/linux" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/linux" hreflang="it" lang="it" aria-current="true">Italiano</a></li>
+                <li><span class="missing"><span lang="pt-BR">Português</span> <small>non ancora tradotta</small></span></li>
+                <li><span class="missing"><span lang="zh-Hans">简体中文</span> <small>non ancora tradotta</small></span></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>non ancora tradotta</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>non ancora tradotta</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main class="wrap page" id="main">
+    <h1>Passenger su Linux</h1>
+    <p>Le build Linux di Passenger nascono dallo stesso codice di quelle per Windows e macOS, e ogni esecuzione della CI le testa su Ubuntu, poi vi installa l’archivio, esegue il debug di un programma e lo disinstalla. Per ora le usano meno persone, quindi <a href="https://github.com/Zaneris/passenger/issues">segnala</a> qualsiasi cosa non vada.</p>
+    <p class="status" id="linux-status"></p>
+
+    <h2>1. Cosa serve</h2>
+    <p>Un computer a 64 bit Intel o Arm con un desktop, e:</p>
+    <ul>
+        <li><strong>Un SDK .NET per i progetti che si aprono, .NET 8 o successivo</strong>, dai <a href="https://learn.microsoft.com/dotnet/core/install/linux">pacchetti Linux o dallo script di installazione di Microsoft</a>, con <code>dotnet</code> nel PATH (o <code>DOTNET_ROOT</code> che ne indica la cartella). Passenger compila ed esegue i progetti con esso, e se manca dice cosa manca e ne installa uno in un passaggio, previo consenso. Il suo server di linguaggio, l’host dei progetti e il debugger girano sul .NET che include.</li>
+        <li><strong>Git</strong>, le librerie X11 e fontconfig, e un font, che la maggior parte dei desktop ha già. Passenger include i propri font, Inter per la finestra e JetBrains Mono per il codice, e disegna i caratteri che mancano loro (altre scritture, molti simboli, emoji) con i font elencati da fontconfig. Su un desktop Wayland, Passenger gira tramite XWayland.</li>
+        <li><strong>Node.js</strong>, o <a href="https://bun.sh/">Bun</a> per una cartella che lo usa, solo per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML (22.22.2 o successivo per TypeScript, 22.15 o successivo per YAML). Il pacchetto della distribuzione potrebbe essere più vecchio; <a href="https://nodejs.org/en/download">nodejs.org</a> ha quelli attuali, e Impostazioni &rsaquo; Linguaggi e framework &rsaquo; Web può indicare quello da usare.</li>
+        <li><strong>WebKitGTK 4.1</strong>, solo per l’anteprima HTML, che lo segnala dove manca.</li>
+        <li><strong>Un computer x64 per le app Android</strong>, che .NET compila su Linux x64 ma non su Arm64; Passenger installa l’SDK Android e un JDK previo consenso.</li>
+    </ul>
+<pre><span class="comment"># Ubuntu, Debian</span>
+sudo apt install git libx11-6 libice6 libsm6 libfontconfig1 fonts-dejavu-core
+
+<span class="comment"># Fedora</span>
+sudo dnf install git libX11 libICE libSM fontconfig dejavu-sans-fonts
+
+<span class="comment"># Arch</span>
+sudo pacman -S git libx11 libice libsm fontconfig ttf-dejavu</pre>
+
+    <h2>2. Scarica ed estrai</h2>
+<pre>arch=$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')
+curl -LO \
+    https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-$arch.tar.gz
+tar -xzf Passenger-linux-$arch.tar.gz</pre>
+    <p>Si ottiene una cartella <code>passenger</code>. Passenger è autonomo: può girare da lì così com’è (<code>./passenger/passenger</code>), senza installare nulla.</p>
+
+    <h2>3. Installa</h2>
+<pre>./passenger/install.sh</pre>
+    <p>Solo per sé, senza bisogno di root. Copia Passenger in <code>~/.local/opt/passenger</code>, collega <code>~/.local/bin/passenger-ide</code> e aggiunge Passenger al menu delle applicazioni con la sua icona, come uno dei programmi che aprono i file <code>.sln</code>, <code>.slnx</code> e <code>.csproj</code>, e le soluzioni e le cartelle aperte si aggiungono ai file recenti del desktop. Se <code>~/.local/bin</code> non è ancora nel PATH, va aggiunto:</p>
+<pre>echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile</pre>
+    <p>Per tutti gli utenti del computer, lo si esegue con <code>sudo ./passenger/install.sh --system</code>, che usa invece <code>/opt/passenger</code>, <code>/usr/local/bin</code> e <code>/usr/share/applications</code>.</p>
+    <p>Poi si apre una cartella o una soluzione dal menu, o da una shell:</p>
+<pre>passenger-ide ~/src/MySolution</pre>
+    <p>Il comando è <code>passenger-ide</code>, come su Windows e macOS, così non incrocia mai il <code>passenger</code> di Phusion Passenger. In un’installazione precedente a questo nome, il collegamento <code>passenger</code> viene spostato sul nuovo nome; qualsiasi altro <code>passenger</code> resta com’è.</p>
+
+    <p>La barra degli strumenti è la barra del titolo della finestra, come su Windows e macOS, con i pulsanti della finestra a destra. Per avere invece la barra del titolo del window manager, si disattiva Impostazioni &rsaquo; Aspetto &rsaquo; Layout &rsaquo; Unisci il menu principale al titolo della finestra. Con WSL e con i window manager a tile resta quella del window manager.</p>
+
+    <p>Con Orca, Passenger legge la riga in cui si trova il cursore nell’editor di codice e nel terminale; <a href="/it/accessibility">Accessibilità</a> dice cosa riceve il lettore di schermo di ogni sistema.</p>
+
+    <h2>Aggiornamenti</h2>
+    <p>Installato con <code>install.sh</code>, Passenger si aggiorna da solo. Scarica una versione più recente in background (Guida &rsaquo; Controlla aggiornamenti chiede subito), la verifica rispetto ai checksum SHA-256 della versione e la mette al suo posto alla chiusura, o subito con Riavvia per aggiornare, mantenendo le impostazioni. Installato per tutti, chiede la password di un amministratore dove il desktop può chiederla, o dà il comando da eseguire. La versione sostituita viene conservata finché non si avvia quella nuova.</p>
+    <p>Avviato da dove è stato estratto il suo archivio, Passenger si limita a segnalare che è uscita una versione più recente e collega l’archivio per il tuo computer: lo si estrae al suo posto, o lo si installa. Una copia installata dal gestore di pacchetti viene aggiornata da quest’ultimo.</p>
+    <p>Per portare Passenger su una chiavetta USB o tenerlo a parte, si crea una cartella chiamata <code>data</code> nella cartella <code>passenger</code> estratta, accanto al suo launcher. Quella copia diventa portatile: conserva impostazioni, layout, cartelle attendibili e cronologia in <code>data</code>, mai nella cartella home, non aggiunge nulla al menu né ai file recenti, e segnala una nuova versione senza sostituirsi da sola.</p>
+
+    <h2>Creare pacchetti di Passenger</h2>
+    <p>Un pacchetto di Passenger (un pacchetto AUR, <code>.deb</code> o <code>.rpm</code>) installa la cartella <code>passenger</code> dell’archivio dove preferisce, con la voce del desktop, le icone e i tipi di file, invece di eseguire <code>install.sh</code>. Scrive anche un file accanto all’app, <code>app/package-manager</code>: una riga con il nome del gestore di pacchetti, come <code>pacman</code>, <code>apt</code> o <code>dnf</code>, e, se si vuole, una seconda riga con il comando che aggiorna Passenger. Passenger lascia allora gli aggiornamenti a quel gestore e lo dice, indicando quel comando, invece di chiedere al database dei pacchetti del sistema a chi appartiene la copia, e non sovrascrive mai i file del pacchetto. Un file con più righe, o che non sia testo, ferma Passenger all’avvio dicendo perché. Il comando va chiamato <code>passenger-ide</code>, come fa <code>install.sh</code>.</p>
+<pre>printf 'AUR\nyay -Syu passenger-ide-bin\n' > "$pkgdir/opt/passenger-ide/app/package-manager"</pre>
+
+    <h2>Disinstallazione</h2>
+<pre>~/.local/opt/passenger/install.sh --uninstall
+<span class="comment"># or, if it was installed for everyone</span>
+sudo /opt/passenger/install.sh --uninstall --system</pre>
+    <p>Impostazioni e layout restano in <code>~/.local/share/Passenger</code>; per rimuovere anche quelli, si elimina quella cartella.</p>
+
+    <h2>Se qualcosa va storto</h2>
+    <ul>
+        <li><strong>La finestra non si apre:</strong> si esegue <code>passenger-ide</code> da una shell per vedere perché, e si controllano le librerie del passo 1; <code>install.sh</code> nomina quelle che trova mancanti.</li>
+        <li><strong>Nessun font installato, o fontconfig non ne elenca nessuno:</strong> <code>install.sh</code> lo dice, con il comando che ne installa uno su Ubuntu, Debian, Fedora, Arch, openSUSE e Alpine, e aggiorna la cache di fontconfig (<code>fc-cache -f</code>) dove non elenca nessuno dei font installati. Lo dice anche Passenger all’avvio, e intanto disegna con i font che include.</li>
+        <li><strong>Il C# è colorato ma senza completamento né errori:</strong> il banner sopra la finestra dice perché, quasi sempre che nessun SDK .NET installato compila il progetto; Installa .NET SDK… ne installa uno.</li>
+        <li><strong>Un file TypeScript o un altro file web è colorato ma senza assistenza:</strong> il banner sopra dice perché, quasi sempre che non è stato trovato Node.js o che è troppo vecchio per il server di linguaggio.</li>
+        <li><strong>Avviato dal menu delle applicazioni, Passenger non trova <code>dotnet</code> o <code>git</code>:</strong> prende il PATH impostato dalla shell di login, come farebbe un terminale, quindi le loro cartelle vanno aggiunte nel profilo della shell (<code>~/.profile</code>, <code>~/.bashrc</code> o <code>~/.zshrc</code>), oppure lì va impostato <code>DOTNET_ROOT</code>.</li>
+        <li><strong>Le modifiche fatte fuori da Passenger passano inosservate:</strong> i watch di inotify condivisi dai programmi sono esauriti. Passenger lo segnala quando succede, con il comando che alza il limite.</li>
+        <li><strong>Connetti a processo viene rifiutato:</strong> la maggior parte delle distribuzioni consente a un debugger di connettersi solo ai propri processi figli. Il debug di un programma avviato da Passenger funziona così com’è; per connettersi a uno che non ha avviato, lo si consente fino al prossimo riavvio con <code>sudo sysctl kernel.yama.ptrace_scope=0</code>.</li>
+        <li><strong>Per segnalare un problema,</strong> Guida &rsaquo; Mostra log in File Manager apre i log di Passenger, in <code>~/.local/share/Passenger/logs</code>; il <code>passenger.log</code> lì dentro dice cosa è andato storto.</li>
+    </ul>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger è gratuito e open source con licenza MIT.</p>
+        <p class="machine-made">Questa pagina è stata tradotta a macchina. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Aiutaci a migliorarla</a>.</p>
+        <nav aria-label="Altro">
+            <a href="/it/">Home</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/it/debugging">Debug</a>
+            <a href="/it/databases">Ponte DB</a>
+            <a href="/it/designers">Progettazione</a>
+            <a href="/it/languages">Lingue</a>
+            <a href="/it/godot">Godot</a>
+            <a href="/it/containers">Contenitori e Aspire</a>
+            <a href="/it/agents">Agenti</a>
+            <a href="/it/linux">Linux</a>
+            <a href="/it/accessibility">Accessibilità</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licenza</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Note di terze parti</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

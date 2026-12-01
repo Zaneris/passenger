@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passenger: IDE gratuito per C# e .NET su Windows, macOS e Linux</title>
+    <meta name="description" content="Un IDE per C# e .NET gratuito e open source per Windows, macOS e Linux: debug a passi indietro, Ricaricamento rapido, un profiler, strumenti per database, una finestra di progettazione Windows Forms e un server MCP per gli agenti.">
+    <link rel="canonical" href="https://passenger-ide.net/it/">
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/">
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/">
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/">
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/">
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/">
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Passenger">
+    <meta property="og:locale" content="it_IT">
+    <meta property="og:url" content="https://passenger-ide.net/it/">
+    <meta property="og:title" content="Passenger: IDE gratuito per C# e .NET su Windows, macOS e Linux">
+    <meta property="og:description" content="Un IDE per C# e .NET gratuito e open source per Windows, macOS e Linux: debug a passi indietro, Ricaricamento rapido, un profiler, strumenti per database, una finestra di progettazione Windows Forms e un server MCP per gli agenti.">
+    <meta property="og:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Step back debugging. The free IDE for C# and .NET.»">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Zaneris">
+    <meta name="twitter:creator" content="@Zaneris">
+    <meta name="twitter:title" content="Passenger: IDE gratuito per C# e .NET su Windows, macOS e Linux">
+    <meta name="twitter:description" content="Un IDE per C# e .NET gratuito e open source per Windows, macOS e Linux: debug a passi indietro, Ricaricamento rapido, un profiler, strumenti per database, una finestra di progettazione Windows Forms e un server MCP per gli agenti.">
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-2ffeb14a.png">
+    <meta name="twitter:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Step back debugging. The free IDE for C# and .NET.»">
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2F6BF2">
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Passenger",
+    "description": "Un IDE per C# e .NET gratuito e open source per Windows, macOS e Linux: debug a passi indietro, Ricaricamento rapido, un profiler, strumenti per database, una finestra di progettazione Windows Forms e un server MCP per gli agenti.",
+    "url": "https://passenger-ide.net/it/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "0.5.0",
+    "downloadUrl": "https://github.com/Zaneris/passenger/releases",
+    "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.0",
+    "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+    },
+    "license": "https://opensource.org/licenses/MIT",
+    "featureList": [
+        "Debugger con Ricaricamento rapido, debug a passi indietro e punti di snapshot",
+        "Ponte DB: strumenti per database per SQL Server, PostgreSQL, MySQL, SQLite, Azure, AWS, MongoDB, Redis, DynamoDB e altri",
+        "Finestra di progettazione Windows Forms, e app WinUI eseguite, sottoposte a debug e ispezionate",
+        "Copertura del codice e test continuo",
+        "L’interfaccia in inglese, tedesco, francese, spagnolo, italiano, portoghese brasiliano, cinese semplificato, hindi e punjabi",
+        "App .NET MAUI, Android e iOS eseguite, sottoposte a debug e aggiornate con il Ricaricamento rapido su dispositivo, emulatore o simulatore",
+        "Profiler di CPU e memoria",
+        "Strumenti XAML per Avalonia e WPF, con anteprime, l’Albero visuale attivo e il Ricaricamento rapido XAML",
+        "Server MCP per gli agenti di programmazione",
+        "Richieste HTTP in tempo reale con il loro SQL, le query N+1 segnalate",
+        "Finestra delle migrazioni EF Core",
+        "Debug e profilazione di servizi .NET in container Docker Compose e Dockerfile",
+        "AppHost Aspire eseguiti, sottoposti a debug e profilati, con le metriche in grafico",
+        "Componenti Blazor WebAssembly sottoposti a debug nel browser",
+        "Giochi Godot 4 in C# e GDScript, eseguiti, sottoposti a debug, profilati e aggiornati con il Ricaricamento rapido",
+        "File di funzionalità Reqnroll e SpecFlow abbinati ai loro passaggi, eseguiti e sottoposti a debug",
+        "Modalità Vim",
+        "L’editor di codice e il terminale letti da VoiceOver, Assistente vocale, NVDA e JAWS"
+    ],
+    "image": "https://passenger-ide.net/images/social-2ffeb14a.png",
+    "screenshot": "https://passenger-ide.net/images/debugger-dark.webp",
+    "author": {
+        "@type": "Person",
+        "name": "Zaneris",
+        "url": "https://github.com/Zaneris",
+        "sameAs": [
+            "https://x.com/Zaneris",
+            "https://github.com/Zaneris"
+        ]
+    },
+    "sameAs": [
+        "https://github.com/Zaneris/passenger"
+    ],
+    "inLanguage": "it"
+}
+    </script>
+    <link rel="stylesheet" href="/style.css">
+    <script type="application/json" id="site-words">{"noRelease": "Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, si può compilare dal codice sorgente.", "howToBuild": "Come compilarlo", "linuxNoRelease": "Non c’è ancora nessuna versione, quindi questi passi valgono per quando uscirà la prima build Linux.", "notReleased": "Non ancora rilasciato", "primaryNoRelease": "Ancora nessuna versione. Passenger si può già compilare dal codice sorgente.", "released": "Passenger {tag}, rilasciato il {date}.", "releaseNotes": "Note di rilascio", "notIn": "Non presente in {tag}", "linuxNotIn": "{tag} non ha una build Linux, quindi questi passi valgono per quando ne uscirà una.", "downloadFor": "Scarica <small>per {label}<\/small>", "linuxNext": "Poi vedi <a href=\"/it/linux\">come installarlo su Linux<\/a>. <a href=\"#download\">Altri sistemi<\/a>.", "otherSystems": "<a href=\"#download\">Altri sistemi e architetture<\/a>", "armOrX64": "Arm64 per un PC con processore Arm, come uno Snapdragon; x64 per uno con Intel o AMD. Impostazioni &rsaquo; Sistema &rsaquo; Informazioni sul sistema lo indica. <a href=\"#download\">Altri sistemi<\/a>", "copy": "Copia", "copied": "Copiato", "selectAndCopy": "Seleziona e copia", "copyCommand": "Copia il comando", "copyPath": "Copia il percorso {label}"}</script>
+    <script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/it/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <nav aria-label="Sezioni">
+            <a class="wide" href="#new">Novità</a>
+            <a class="wide" href="/it/debugging">Debugger</a>
+            <a class="wide" href="/it/databases">Ponte DB</a>
+            <a class="wide" href="/it/designers">Progettazione</a>
+            <a class="wide" href="#mobile">Mobile</a>
+            <a class="wide" href="#agents">Agenti</a>
+            <a class="wide" href="/it/containers">Contenitori</a>
+            <a class="wide" href="/it/languages">Lingue</a>
+            <a class="wide" href="/it/accessibility">Accessibilità</a>
+            <a href="#download">Scarica</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Lingua: </span><span class="name">Italiano</span></summary>
+            <ul>
+                <li><a href="/" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/" hreflang="it" lang="it" aria-current="true">Italiano</a></li>
+                <li><span class="missing"><span lang="pt-BR">Português</span> <small>non ancora tradotta</small></span></li>
+                <li><span class="missing"><span lang="zh-Hans">简体中文</span> <small>non ancora tradotta</small></span></li>
+                <li><span class="missing"><span lang="hi">हिन्दी</span> <small>non ancora tradotta</small></span></li>
+                <li><span class="missing"><span lang="pa">ਪੰਜਾਬੀ</span> <small>non ancora tradotta</small></span></li>
+            </ul>
+        </details>
+    </div>
+</header>
+
+<main id="main">
+    <div class="hero">
+        <div class="wrap">
+            <a class="news" href="#new"><span class="tag">Novità della 0.5.0</span>
+                <span class="what">Debug a passi indietro, Ponte DB, una finestra di progettazione Windows Forms e Passenger in nove lingue</span><span class="short">Novità</span><span class="arrow" aria-hidden="true">&rarr;</span></a>
+            <h1><span class="lead">Debugger, profiler e Ricaricamento&nbsp;rapido, già&nbsp;inclusi.</span> L’IDE gratuito per C# e .NET.</h1>
+            <p class="lede">Si torna indietro in una sessione di debug fino a ciò che ha causato il bug, si vede quale codice una sosta non eseguirà, si cambia il codice mentre gira, sul computer o su un telefono, si scopre dove vanno tempo e memoria, si interrogano e modificano i database e si progettano le finestre mentre si scrive. E il tuo agente di programmazione può usare tutto questo.</p>
+            <div class="actions">
+                <a class="button primary" id="primary-download" href="#download">Scarica</a>
+                <a class="button" href="https://github.com/Zaneris/passenger">Codice sorgente su GitHub</a>
+            </div>
+            <p class="under" id="primary-note">Per Windows, macOS e Linux.</p>
+            <p class="under">Gratuito e open source con licenza MIT: nessun account, nessuna chiave di licenza, nessuna telemetria.</p>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/debug-ahead-light.webp" width="2400" height="1500">
+                    <img src="/images/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high"
+                         alt="Passenger fermo su un punto di interruzione all’inizio di un metodo C#: il return anticipato e il limite a 30 minuti, che secondo i valori della sosta non verranno eseguiti, sono in grigio, e i valori che assumeranno le variabili locali compaiono dopo le righe successive, minutes prima a 1 e poi a 2">
+                </picture>
+            </figure>
+        </div>
+    </div>
+
+    <section id="new">
+        <div class="wrap">
+            <p class="kicker">Novità della 0.5.0</p>
+            <h2>La versione più grande di sempre</h2>
+            <p class="intro">Un debugger che va indietro oltre che avanti, strumenti per database, una finestra di progettazione Windows Forms, test che ripartono mentre si modifica il codice e Passenger in altre otto lingue. Tutto gratis, come tutto in Passenger. <a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Leggi le note di rilascio</a>.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Debug a passi indietro</h3>
+                    <p>Con Registra chiamate attivo, a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, le eccezioni generate e intercettate, i valori accanto al codice com’erano allora.</p>
+                    <h3>Il codice successivo, prima che venga eseguito</h3>
+                    <p>A ogni sosta l’editor rende grigio il codice che i valori attuali non eseguiranno e mostra i valori che assumeranno le variabili locali, calcolati senza eseguire nulla del tuo codice.</p>
+                    <a class="more" href="/it/debugging">Il debug nel dettaglio</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
+                        <img src="/images/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Passenger tornato indietro in una sessione di debug registrata fino al ritorno di una chiamata precedente: l’editor sulla parentesi graffa di chiusura di quella chiamata con i suoi argomenti accanto al codice, e la Sequenza temporale della finestra Debug con le chiamate registrate, i loro argomenti e valori restituiti, MinutesFor() che ha restituito 2 selezionata">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>Ponte DB</h3>
+                    <p>SQLite, PostgreSQL, SQL Server, MySQL, DuckDB, Snowflake, i database di Azure e AWS, MongoDB, Redis, DynamoDB e altri: si sfogliano, si interrogano con il completamento codice e se ne modificano le righe in un’unica transazione.</p>
+                    <a class="more" href="/it/databases">Ponte DB</a>
+                </div>
+                <div class="card">
+                    <h3>Una finestra di progettazione Windows Forms</h3>
+                    <p>Su Windows, un form disegnato da Windows Forms mentre si scrive, controlli trascinati dalla Casella degli strumenti e ogni modifica scritta nel suo <code>.Designer.cs</code> esattamente come la scrive la finestra di progettazione di Windows Forms.</p>
+                    <a class="more" href="/it/designers">La progettazione</a>
+                </div>
+                <div class="card">
+                    <h3>Passenger nella tua lingua</h3>
+                    <p>Tedesco, francese, spagnolo, italiano, portoghese brasiliano, cinese semplificato, hindi e punjabi, secondo la lingua del sistema e con il cambio immediato.</p>
+                    <a class="more" href="/it/languages">Le lingue</a>
+                </div>
+                <div class="card">
+                    <h3>La copertura, mentre si modifica</h3>
+                    <p>Esegui con copertura segna le righe e i rami raggiunti da un’esecuzione, e il test continuo riesegue al salvataggio solo i test toccati dalla modifica.</p>
+                </div>
+                <div class="card">
+                    <h3>Punti di snapshot</h3>
+                    <p>Lo stack e i valori di un programma in esecuzione catturati su una riga senza fermarlo, ogni cattura leggibile in seguito come una sosta.</p>
+                </div>
+                <div class="card">
+                    <h3>App WinUI</h3>
+                    <p>Lo XAML di WinUI completato e verificato, <code>{x:Bind}</code> compreso, le app in pacchetto eseguite e sottoposte a debug, e l’app in esecuzione nell’Albero visuale attivo.</p>
+                </div>
+                <div class="card">
+                    <h3>Il codice, compreso</h3>
+                    <p>Indicatori sopra ogni membro, una mappa delle dipendenze con regole sui livelli, codice duplicato trovato ed estratto, e l’IL prodotto dalla build.</p>
+                </div>
+                <div class="card">
+                    <h3>Git, a fondo</h3>
+                    <p>Un rebase interattivo in anteprima come la cronologia che produrrà, worktree, tag, remote e più repository in un’unica finestra di commit.</p>
+                </div>
+                <div class="card">
+                    <h3>Esecuzioni in più parti</h3>
+                    <p>Una sola configurazione avvia nell’ordine i progetti .NET, gli script di <code>package.json</code> e i servizi Compose, ciascuno nella propria scheda, e Debug esegue il debug di ogni parte .NET.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="included" class="included">
+        <div class="wrap">
+            <p class="kicker">Incluso</p>
+            <h2>Tutto incluso, niente da pagare</h2>
+            <p class="intro">Strumenti come questi si trovano di solito in IDE o componenti aggiuntivi a pagamento. In Passenger fanno parte dell’IDE, gratuiti e open source con licenza MIT, sia per il lavoro sia per i progetti personali.</p>
+            <ul class="checks">
+                <li><a href="/it/debugging"><strong>Debug a passi indietro</strong>
+                    <span>Si ripercorre ciò che ha portato a una sosta e si vede il codice che una sosta non eseguirà.</span></a></li>
+                <li><a href="/it/databases"><strong>Strumenti per database</strong>
+                    <span>Il Ponte DB, per SQL Server, PostgreSQL, MongoDB, Redis e altri, anche su Azure e AWS.</span></a></li>
+                <li><a href="/it/designers"><strong>Una finestra di progettazione Windows Forms</strong>
+                    <span>Disegnato da Windows Forms stesso, scritto come lo scrive la sua finestra di progettazione.</span></a></li>
+                <li><a href="#tests"><strong>Copertura e test continuo</strong>
+                    <span>Le righe coperte da ogni esecuzione, e i test toccati dalla modifica rieseguiti al salvataggio.</span></a></li>
+                <li><a href="#understanding"><strong>Mappe delle dipendenze e cloni</strong>
+                    <span>Regole sui livelli verificate mentre si scrive, e il codice che una soluzione ripete, trovato.</span></a></li>
+                <li><a href="#debugging"><strong>Un debugger con Ricaricamento rapido</strong>
+                    <span>Modifiche applicate al programma in esecuzione, i valori restituiti dai metodi, Esegui istruzione intelligente.</span></a></li>
+                <li><a href="#mobile"><strong>App per dispositivi mobili</strong>
+                    <span>App .NET MAUI, Android e iOS eseguite, sottoposte a debug e aggiornate con il Ricaricamento rapido su dispositivo, emulatore o simulatore.</span></a></li>
+                <li><a href="#profiling"><strong>Profilazione di CPU e memoria</strong>
+                    <span>Alberi delle chiamate, flame graph e snapshot dell’heap a confronto.</span></a></li>
+                <li><a href="#xaml"><strong>Anteprime XAML e alberi attivi</strong>
+                    <span>Avalonia, WPF e MAUI disegnati mentre si scrive, l’albero dell’app in esecuzione, il Ricaricamento rapido XAML.</span></a></li>
+                <li><a href="#agents"><strong>Un agente che guida l’IDE</strong>
+                    <span>Claude Code, Codex o OpenCode compilano, eseguono il debug e provano l’app in esecuzione attraverso di esso.</span></a></li>
+                <li><a href="#web"><strong>Richieste in tempo reale con il loro SQL</strong>
+                    <span>Ogni richiesta servita da un’app in esecuzione, le query che ha eseguito, gli N+1 segnalati.</span></a></li>
+                <li><a href="#migrations"><strong>Migrazioni EF Core</strong>
+                    <span>Elencate, aggiunte e applicate, con ciò che fermerebbe <code>dotnet&nbsp;ef</code> corretto prima.</span></a></li>
+                <li><a href="/it/containers"><strong>Debug nei contenitori</strong>
+                    <span>Ogni servizio .NET di un file Compose o di un Dockerfile, dentro il suo contenitore.</span></a></li>
+                <li><a href="/it/containers#aspire"><strong>Aspire: l’IDE del tuo AppHost</strong>
+                    <span>Ogni risorsa sottoposta a debug, ricaricata e profilata, con le metriche in grafico.</span></a></li>
+                <li><a href="#blazor"><strong>Blazor WebAssembly, in debug</strong>
+                    <span>Componenti fermati nel browser, accanto al codice del server.</span></a></li>
+                <li><a href="#tests"><strong>Test non riusciti, in immagini</strong>
+                    <span>Un test headless Avalonia non riuscito mostra ciascuna delle sue finestre com’era.</span></a></li>
+                <li><a href="#history"><strong>Cronologia locale e merge a tre vie</strong>
+                    <span>Ogni versione dei file vista da Passenger, e i conflitti di Git risolti con un merge.</span></a></li>
+                <li><a href="/it/godot"><strong>Giochi Godot 4</strong>
+                    <span>C# e GDScript eseguiti, sottoposti a debug, profilati e aggiornati con il Ricaricamento rapido, verificati rispetto alle loro scene.</span></a></li>
+                <li><a href="#bdd"><strong>Reqnroll e SpecFlow</strong>
+                    <span>Ogni passaggio abbinato alla sua definizione senza compilare, ogni scenario eseguito o sottoposto a debug.</span></a></li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="mobile">
+        <div class="wrap">
+            <p class="kicker">Mobile</p>
+            <h2>.NET MAUI e app per dispositivi mobili, su dispositivo, emulatore o simulatore</h2>
+            <p class="intro">Da .NET 11, le app .NET MAUI, Android e iOS girano su CoreCLR, il runtime per cui è costruito il debugger di Passenger. Si sceglie dove gira l’app accanto alla configurazione di esecuzione, ed Esegui, Debug e Ricaricamento rapido funzionano lì come sul desktop.</p>
+            <figure class="shot">
+                <picture>
+                    <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
+                    <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                         alt="Lo XAML di una pagina .NET MAUI in Passenger, con accanto l’Anteprima XAML che disegna la pagina sullo schermo di un iPhone: le piante della serra come schede, ciascuna con l’umidità del suo vaso, quelle assetate segnalate e la scheda al cursore evidenziata">
+                </picture>
+            </figure>
+            <div class="grid">
+                <div class="card" id="devices">
+                    <h3>Android, iOS e Mac Catalyst</h3>
+                    <p>Un dispositivo o emulatore Android, un simulatore iOS su Mac, o il Mac stesso per Mac Catalyst: Esegui vi installa e avvia l’app, con il suo log nella finestra Esecuzione, e i test di un progetto di test per dispositivi .NET 11 vengono eseguiti e sottoposti a debug lì, ogni risultato nella finestra Test. Un’app MAUI aperta su Windows esegue la sua destinazione Windows dallo stesso selettore.</p>
+                </div>
+                <div class="card">
+                    <h3>Lo stesso debugger, sul dispositivo</h3>
+                    <p>Punti di interruzione, passi e valori, e il Ricaricamento rapido C# che chiama i gestori di aggiornamento dell’app dopo ogni modifica, per app MAUI, Avalonia e .NET per Android allo stesso modo.</p>
+                </div>
+                <div class="card">
+                    <h3>Lo XAML di MAUI, mentre si scrive</h3>
+                    <p>Completamento codice, Vai a dichiarazione, Trova utilizzi e verifiche in tempo reale, con i binding compilati e le espressioni C# di .NET 11, e gli avvisi del generatore di origine di MAUI sulle loro righe.</p>
+                </div>
+                <div class="card">
+                    <h3>In anteprima prima di eseguirla</h3>
+                    <p>Una pagina, una vista o una shell MAUI 11 si vede in anteprima accanto al suo XAML su Windows, macOS e Linux, come telefono, tablet o desktop, chiara o scura, e un clic su un elemento ne trova il tag. Anche Avalonia si vede in anteprima a misura di telefono o tablet.</p>
+                </div>
+                <div class="card">
+                    <h3>L’app in esecuzione, dal suo XAML</h3>
+                    <p>I controlli di un’app MAUI o Avalonia in esecuzione nell’Albero visuale attivo, ciascuno con le sue proprietà, e il tuo agente di programmazione vede l’app e la tocca dove gira.</p>
+                </div>
+                <div class="card">
+                    <h3>Ciò che manca, segnalato</h3>
+                    <p>Un carico di lavoro, un SDK Android, un JDK o un runtime del simulatore mancante viene segnalato e installato, Nuovo progetto elenca i modelli per dispositivi mobili, e a un’app .NET 10 vengono indicate tutte le modifiche che le servono per .NET 11, fatte in un unico passaggio annullabile.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="dotnet11">
+        <div class="wrap">
+            <p class="kicker">.NET 11</p>
+            <h2>Costruito su .NET 11, pronto per il tuo codice .NET 11</h2>
+            <p class="intro">Passenger gira su una propria copia di .NET 11, inclusa, e comprende ciò che .NET 11 e C# 15 portano al codice nell’editor, nel debugger e nel profiler. I progetti possono avere come destinazione .NET 8 o versioni successive.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Runtime async, passo dopo passo come scritto</h3>
+                    <p>Il codice compilato con il runtime async di .NET 11 si esegue in debug come è stato scritto: Esegui istruzione/routine su un <code>await</code> si ferma alla riga successiva del metodo appena riprende, su qualsiasi thread, ed Esci da istruzione/routine si ferma nel chiamante che lo attendeva, mostrando il valore restituito dal metodo.</p>
+                </div>
+                <div class="card">
+                    <h3>C# 15, letto come C# 15</h3>
+                    <p>Una union viene colorata già mentre la si dichiara, e gli argomenti <code>with(&hellip;)</code> di un’espressione di raccolta si compilano senza errori da anteprima. Nel debugger una union mostra il valore che contiene, con il tipo proprio di quel valore.</p>
+                </div>
+                <div class="card">
+                    <h3>Misurato dal primo istante</h3>
+                    <p>Le metriche in tempo reale, la finestra Richieste e la telemetria dell’agente leggono un programma .NET 11 fin dall’avvio, dove a uno più vecchio si lasciano prima alcuni secondi, e uno snapshot della memoria legge l’heap di un programma .NET 11.</p>
+                </div>
+                <div class="card">
+                    <h3>App web sul nuovo SDK</h3>
+                    <p>Con il Ricaricamento rapido, le pagine aperte di un’app web in debug seguono le modifiche tramite l’aggiornamento del browser dell’SDK .NET 11, come con gli SDK precedenti, e la finestra Migrazioni esegue il <code>dotnet&nbsp;ef</code> di EF Core 11 con le impostazioni predefinite indicate da <code>.config/dotnet-ef.json</code>.</p>
+                </div>
+                <div class="card">
+                    <h3>Più framework, un solo progetto</h3>
+                    <p>Un progetto compilato per .NET 10 e .NET 11 esegue i test con ciascuno, con i risultati di ogni framework mostrati separatamente, e i file di progetto completano <code>net11.0</code> e la <code>LangVersion</code> di C# 15.</p>
+                </div>
+                <div class="card">
+                    <h3>L’SDK quando serve</h3>
+                    <p>Si apre un progetto .NET 11 su un computer senza il suo SDK e Passenger lo segnala e si offre di installarlo in una cartella personale, usato subito da Passenger, dal suo terminale e da ciò che avvia.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="debugging">
+        <div class="wrap">
+            <p class="kicker">Debugger</p>
+            <h2>Si correggono i bug mentre il programma gira</h2>
+            <p class="intro">Il debugger di Passenger, costruito su ICorDebug e sul proxy di debug per browser di .NET, funziona allo stesso modo sul computer, in un contenitore, su un telefono e nel browser. <a href="/it/debugging">Il debug nel dettaglio</a>.</p>
+
+            <div class="grid two">
+                <div class="card">
+                    <h3>Tornare indietro e guardare avanti</h3>
+                    <p>Si registrano le chiamate e si ripercorrono i momenti che hanno portato a una sosta, e si vede il codice che una sosta non eseguirà con i valori che assumeranno le variabili locali.</p>
+                </div>
+                <div class="card">
+                    <h3>I valori dove si legge</h3>
+                    <p>I valori usati da ogni riga, disegnati subito dopo, e i valori restituiti dai metodi, anche async, senza dover impostare espressioni di controllo.</p>
+                </div>
+                <div class="card">
+                    <h3>Ricaricamento rapido durante il debug</h3>
+                    <p>Si modifica il codice, in pausa o in esecuzione, e il Ricaricamento rapido lo applica al programma. Una modifica che non può applicare viene elencata con il motivo e, per impostazione predefinita, il programma si riavvia per accoglierla.</p>
+                </div>
+                <div class="card">
+                    <h3>Punti di interruzione e passi su misura</h3>
+                    <p>Condizioni, numero di passaggi e messaggi di log, punti di interruzione che ne attendono un altro, punti di interruzione temporanei e di metodo, punti di snapshot che non fermano nulla, Esegui istruzione intelligente, Esegui fino al cursore e Imposta istruzione successiva.</p>
+                </div>
+                <div class="card">
+                    <h3>Ci si connette a tutto ciò che gira</h3>
+                    <p>Un programma .NET già in esecuzione, anche in un contenitore, e su Mac senza nulla da configurare. Più programmi in debug contemporaneamente, ciascuno nella sua scheda, anche quelli a 32 bit su Windows, e con Just My Code disattivato si entra nel codice di una libreria, da Source Link o decompilato.</p>
+                </div>
+                <div class="card">
+                    <h3>Fino ai byte</h3>
+                    <p>Contrassegna oggetto, valori fissati nell’editor, il tempo di ogni sosta dalla precedente, una finestra Moduli e una scheda Memoria che mostra i byte a cui punta una variabile.</p>
+                </div>
+            </div>
+
+            <div class="feature flip" id="blazor">
+                <div class="text">
+                    <h3>Blazor, anche nel browser</h3>
+                    <p>Si avvia il debug di una Blazor Web App e il suo server si ferma in una scheda mentre i suoi componenti WebAssembly si fermano nel browser, nella scheda accanto: punti di interruzione, passi, Variabili, espressioni di controllo e la scheda al passaggio del mouse, anche con Aspire e nei contenitori.</p>
+                    <p>Con il Ricaricamento rapido la modifica di un componente si vede subito e un foglio di stile salvato si applica sul posto, senza ricaricare la pagina. La pagina si apre in Chrome, Edge, Chromium o Brave, con un profilo tutto di Passenger.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/blazor-wasm-light.webp" width="2400" height="1500">
+                        <img src="/images/blazor-wasm-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Una Blazor Web App in debug in Passenger: il suo componente WebAssembly fermo su un punto di interruzione nel browser, in una scheda WebAssembly accanto a quella del server, con i campi del componente in Variabili">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="profiling">
+        <div class="wrap">
+            <p class="kicker">Profiler</p>
+            <h2>Dove vanno tempo e memoria</h2>
+            <p class="intro">Un profiler tutto di Passenger, basato sull’EventPipe del runtime, per un programma che si avvia, uno già in esecuzione o un servizio nel suo contenitore.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Dove va il tempo</h3>
+                    <p>Campionamento dalla prima istruzione di un programma o connettendosi a uno già in esecuzione: albero delle chiamate, punti caldi, flame graph, allocazioni e garbage collection, ristretti a qualsiasi tratto della sequenza temporale.</p>
+                    <h3>Cosa occupa la memoria</h3>
+                    <p>Uno snapshot della memoria conta l’heap per tipo, con la dimensione trattenuta di ogni oggetto, e mostra i percorsi più brevi che lo tengono in vita. Due snapshot a confronto dicono quali oggetti sono nuovi, quali sono spariti e quali sono sopravvissuti.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/profiler-light.webp" width="2400" height="1500">
+                        <img src="/images/profiler-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Il profiler prestazioni .NET di Passenger: la sequenza temporale di un’esecuzione sopra il suo albero delle chiamate, con il percorso critico espanso">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="xaml">
+        <div class="wrap" id="avalonia">
+            <p class="kicker">XAML</p>
+            <h2>Lo XAML mentre lo scrivi, e mentre gira</h2>
+            <p class="intro">Passenger è costruito con Avalonia e dà allo XAML lo stesso aiuto che riceve C#, dagli assembly del progetto e dal compilatore e dall’anteprima del framework stesso, per Avalonia, WPF, WinUI e .NET MAUI allo stesso modo, e Windows Forms ha una sua finestra di progettazione. <a href="/it/designers">La progettazione nel dettaglio</a>.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>XAML mentre si scrive</h3>
+                    <p>Completamento di controlli, proprietà, valori, risorse, selettori e percorsi di binding, verificati rispetto a <code>x:DataType</code> o al contesto dati in fase di progettazione di WPF, gli errori del compilatore XAML sulle loro righe, e una proprietà, un comando o un convertitore mancante creato da dove viene usato. Una ridenominazione attraversa C# e XAML, in entrambe le direzioni.</p>
+                    <p>L’Anteprima XAML disegna il file accanto mentre si scrive (quella di WPF su Windows), e lo spazio di lavoro XAML mette fianco a fianco il file, la sua anteprima e l’albero dell’app in esecuzione, con un’unica selezione per tutti e tre.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/xaml-light.webp" width="2400" height="1500">
+                        <img src="/images/xaml-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un file .axaml di Avalonia con il completamento XAML di un percorso di binding, e l’Anteprima XAML che lo disegna accanto all’editor">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>L’app in esecuzione, dal suo XAML</h3>
+                    <p>Si avvia il debug di un’app Avalonia, o di un’app WPF su Windows, e l’Albero visuale attivo ne mostra i controlli così come sono, ogni proprietà con l’origine del suo valore e ogni stile con il motivo per cui si applica o no. In Avalonia lo XAML mostra il valore di ogni binding dopo la sua riga, e un punto di interruzione si mette su un elemento.</p>
+                    <p>Si salva un file XAML e il Ricaricamento rapido XAML lo applica all’app Avalonia, WPF o MAUI in esecuzione. Un binding che non riesce diventa una riga in Problemi con la correzione, e può fermare il debugger come un’eccezione, e un punto di interruzione nello XAML di una pagina MAUI o WPF si ferma dove viene creato il suo elemento.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
+                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Debug di un’app Avalonia: l’Albero visuale attivo con i dettagli di un elemento, e i valori dei binding dopo le righe dello XAML">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="agents">
+        <div class="wrap">
+            <p class="kicker">Agenti</p>
+            <h2>Un agente di programmazione che usa l’IDE e prova l’app</h2>
+            <p class="intro">Passenger è un server MCP. Grazie a esso un agente lavora nell’IDE, non solo nei file: interroga il server di linguaggio invece di indovinare dal testo, e verifica ciò che ha cambiato compilando, testando ed eseguendo. Funziona con Claude Code, Codex, OpenCode e qualsiasi agente MCP.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Prova ciò che costruisce</h3>
+                    <p>Quando il programma è un’app Avalonia, un gioco Godot o un’app WPF su Windows, l’agente lo vede come lo vedrebbe una persona che lo collauda: un’immagine di ogni finestra o fotogramma, l’albero dei suoi controlli o nodi, e clic, digitazione e tasti che non rubano mai lo stato attivo né spostano il puntatore.</p>
+                    <h3>Lavora come te</h3>
+                    <p>Trova dove le cose sono dichiarate e usate, rinomina, corregge e formatta come l’IDE, compila, esegue e testa, esegue il debug e profila, avvia un servizio Compose o una risorsa Aspire, e modifica le scene nell’editor di Godot, ogni modifica un passo dell’Annulla di Godot. Nella tua finestra, prima ti chiede il permesso.</p>
+                    <a class="more" href="/it/agents">Configura il tuo agente</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/agent-light.webp" width="2400" height="1500">
+                        <img src="/images/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un agente di programmazione nel terminale di Passenger che guida via MCP l’app Avalonia che costruisce: la avvia nel debugger, trova il pulsante Water, ci clicca e rilegge l’umidità delle piante, mentre l’Albero visuale attivo mostra il pulsante cliccato">
+                    </picture>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section id="web">
+        <div class="wrap">
+            <p class="kicker">App web e i loro dati</p>
+            <h2>Ogni richiesta servita dall’app, con il suo SQL</h2>
+            <p class="intro">Per ASP.NET Core ed EF Core: ciò che l’app serve e ciò che chiede al database, mentre gira, senza cambiare nulla nell’app.</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>Richieste in tempo reale e le loro query</h3>
+                    <p>La finestra Richieste elenca ogni richiesta servita da un’app in esecuzione e i comandi di database che ha eseguito, con tempi e righe. Un comando ripetuto per ogni riga (un N+1) o lento viene segnalato, e una richiesta si apre sul suo gestore o sull’eccezione che l’ha terminata.</p>
+                    <p>Funziona con Esegui, Debug e Profila, e con i servizi di un’esecuzione Compose o di un AppHost.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
+                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="La finestra Richieste di Passenger che segue un’API ASP.NET Core in esecuzione: ogni richiesta GET /plants/thirsty segnalata come N+1, con la sua query SQL ripetuta segnalata insieme a letture e tempi">
+                    </picture>
+                </figure>
+            </div>
+            <div class="grid">
+                <div class="card" id="databases">
+                    <h3>I tuoi database, nel Ponte DB</h3>
+                    <p>I database che l’app usa, trovati nelle sue impostazioni e nella sua esecuzione Compose o Aspire: si sfoglia lo schema, si esegue SQL con il completamento dal database attivo e si modificano righe da inviare in un’unica transazione.</p>
+                    <a class="more" href="/it/databases">Ponte DB</a>
+                </div>
+                <div class="card" id="migrations">
+                    <h3>Migrazioni EF Core che funzionano</h3>
+                    <p>La finestra Migrazioni elenca le migrazioni di ogni contesto e se il database le contiene: aggiungere, rimuovere, aggiornare, generare script e bundle. Prima che <code>dotnet&nbsp;ef</code> parta, trova ciò che lo fermerebbe (lo strumento mancante o di un’altra versione, il pacchetto Design, un provider rimasto indietro) e propone la correzione. Ogni azione gira nell’ambiente scelto, Staging o Production compresi, e durante un’esecuzione Compose o di un AppHost lavora sul database che quell’esecuzione usa.</p>
+                </div>
+                <div class="card">
+                    <h3>Endpoint dal codice</h3>
+                    <p>Minimal API, controller, Razor Pages e route Blazor, SignalR e gRPC letti dal codice senza compilare, ciascuno inviato all’app in esecuzione dalla sua icona. Il documento OpenAPI di un’app diventa richieste, e ogni risposta viene verificata rispetto a esso.</p>
+                </div>
+                <div class="card">
+                    <h3>Log, tracce e impostazioni</h3>
+                    <p>Attivando Raccogli log e tracce, l’esecuzione di un progetto mostra i log e le tracce OpenTelemetry accanto alla console. <code>appsettings.json</code> e i segreti utente completano le chiavi lette dal codice, e una query EF Core ferma mostra il suo SQL nel debugger.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="services">
+        <div class="wrap">
+            <p class="kicker">Contenitori e Aspire</p>
+            <h2>Debug dei servizi Docker Compose e Aspire</h2>
+            <p class="intro">Passenger esegue un’app fatta di più servizi come se fosse una sola. I file Compose, i Dockerfile e gli AppHost Aspire diventano configurazioni di esecuzione all’apertura della soluzione, e ogni servizio .NET al loro interno gira con il debugger, il Ricaricamento rapido e il profiler di Passenger, ovunque giri.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Ogni servizio nel debugger</h3>
+                    <p>Debug trattiene ogni servizio .NET all’avvio, si connette dentro il suo contenitore e poi lo lascia proseguire, così un punto di interruzione in <code>Main</code> si ferma. Ogni servizio ha una scheda Debug con il suo log come console, e il Ricaricamento rapido li raggiunge tutti. Una modifica al codice non richiede di ricostruire l’immagine, ed Esegui di nuovo riavvia solo i servizi la cui build è cambiata.</p>
+                    <h3>L’IDE di Aspire</h3>
+                    <p>Si esegue o si avvia il debug di un AppHost e Aspire chiede a Passenger di avviare ogni progetto. La finestra Aspire mostra le sue risorse, le loro console, log e tracce, mette in grafico le metriche di ciascuna e disegna l’AppHost come un grafo, e l’assistenza al codice verifica ogni stringa di connessione rispetto all’AppHost.</p>
+                    <a class="more" href="/it/containers">Contenitori e Aspire nel dettaglio</a>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-light.webp" width="2400" height="1500">
+                        <img src="/images/aspire-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un AppHost Aspire in debug in Passenger: il servizio API fermo su un punto di interruzione con i valori dopo le righe, una scheda Debug per ogni servizio e la finestra Aspire con entrambi i servizi in esecuzione e i dettagli dell’API">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>Un servizio alla volta</h3>
+                    <p>Dalla riga di un servizio, o dall’icona di esecuzione accanto a esso nel file Compose: debug, connessione, riavvio o profilazione nel suo contenitore mentre gli altri continuano.</p>
+                </div>
+                <div class="card">
+                    <h3>La finestra Contenitori</h3>
+                    <p>Progetti Compose e i loro servizi, contenitori, immagini, volumi e reti: log, statistiche, file, dettagli e una shell.</p>
+                </div>
+                <div class="card">
+                    <h3>File Compose, compresi</h3>
+                    <p>Ogni <code>${VAR}</code> mostrata come si risolve, i nomi completati, rinominati e verificati, e una stringa di connessione che un servizio non riceve mai segnalata, con la sua correzione.</p>
+                </div>
+                <div class="card">
+                    <h3>Immagini pubblicate e verificate</h3>
+                    <p>Pubblica invia l’immagine container dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</p>
+                </div>
+                <div class="card">
+                    <h3>Il tuo motore, così com’è</h3>
+                    <p>Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman o un motore remoto, tramite il tuo comando <code>docker</code>.</p>
+                </div>
+                <div class="card">
+                    <h3>Niente resta indietro</h3>
+                    <p>Arresta, la chiusura della cartella o un crash smontano ciò che un’esecuzione ha avviato. I tuoi contenitori non vengono mai toccati senza chiedere.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="godot">
+        <div class="wrap">
+            <p class="kicker">Giochi</p>
+            <h2>Giochi Godot 4, in C# e GDScript</h2>
+            <p class="intro">Passenger verifica il C# rispetto alle scene, legge GDScript e gli shader come Godot ed esegue il debug, la profilazione e il Ricaricamento rapido del gioco in esecuzione, accanto all’editor di Godot o come suo editor di script. <a href="/it/godot">Godot nel dettaglio</a>.</p>
+            <div class="grid">
+                <div class="card">
+                    <h3>Un C# che conosce le sue scene</h3>
+                    <p>Percorsi dei nodi, percorsi <code>res://</code>, export, segnali e azioni di input si completano e vengono verificati rispetto alle scene che eseguono lo script.</p>
+                </div>
+                <div class="card">
+                    <h3>Due linguaggi, un debugger</h3>
+                    <p>Un punto di interruzione in C# o GDScript ferma il gioco, e uno script salvato si ricarica al suo interno.</p>
+                </div>
+                <div class="card">
+                    <h3>Il gioco in esecuzione, messo a punto</h3>
+                    <p>I suoi nodi e valori nell’Albero visuale attivo, modificati mentre si gioca e conservati nella scena.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tour">
+        <div class="wrap">
+            <p class="kicker">Il resto</p>
+            <h2>Tutto il resto che ha un IDE .NET completo</h2>
+            <p class="intro">Passenger è .NET dalla finestra al debugger, sulle librerie di cui ha bisogno un IDE C#: Roslyn, MSBuild, ICorDebug, EventPipe, VSTest e Microsoft.Testing.Platform.</p>
+
+            <div class="switch">
+                <p><strong>Arrivi da Visual Studio?</strong> I tasti di Visual Studio sono quelli predefiniti, accordi compresi. Da VS Code, IntelliJ IDEA o Emacs, scegli i loro tasti al primo avvio o nelle Impostazioni; da Vim, attiva la <a href="#vim">modalità Vim</a>. Da Rider, ogni mappa dei tasti corrisponde a quella di Rider con lo stesso nome, così le sue azioni sono dove le mani se le aspettano.</p>
+                <p><strong>Un IDE .NET completo su Mac.</strong> Visual Studio per Mac è stato ritirato ad agosto 2024. Passenger gira in modo nativo sui Mac con Apple Silicon e Intel, e il suo debugger si connette senza nulla da configurare.</p>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>L’editor e C#</h3>
+                    <p>Un controllo di testo tutto suo su una rope immutabile: più cursori, struttura a blocchi, ritorno a capo automatico, modelli live, postfissi e di contorno, suggerimenti inline, e divisioni e schede in finestre proprie. Un tasto costa quello che cambia, non la dimensione del file.</p>
+                    <p>C# viene da Roslyn: diagnostica, completamento, aiuto sulla firma, correzioni rapide e refactoring come Cambia firma, Estrai interfaccia, Sposta ed Eliminazione sicura, Vai a dichiarazione, implementazione e simboli di base, Trova utilizzi, gerarchie e sorgenti di librerie decompilati. Problemi elenca quelli di tutta la soluzione senza compilare, e i file Razor e Blazor ricevono insieme l’aiuto C# e HTML. Una regex, un JSON o un SQL dentro una stringa vengono colorati come il loro linguaggio.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/editor-light.webp" width="2400" height="1500">
+                        <img src="/images/editor-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="L’editor C# di Passenger: completamento aperto dopo un punto, suggerimenti inline e le barre delle modifiche delle righe non ancora in commit">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip" id="git">
+                <div class="text">
+                    <h3>Git</h3>
+                    <p>La finestra di commit con le sue modifiche, dove spuntare le modifiche nel diff di un file esegue il commit solo di quelle, il log con il grafo dei branch e i branch, diff affiancati con le parole cambiate evidenziate, blame, barre delle modifiche nel margine che annullano una modifica, la cronologia di un file, di una cartella o di una selezione, accantonamenti, push, pull e fetch con i commit da ricevere e da inviare nella barra di stato, conflitti risolti con un merge a tre vie, e commit firmati con SSH, GPG o X.509. Un rebase interattivo mostra la cronologia che produrrà prima di partire, e worktree, tag, remote e sottomoduli hanno ciascuno il loro posto, più repository in un’unica finestra di commit.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/git-light.webp" width="2400" height="1500">
+                        <img src="/images/git-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Il log della finestra Git con il grafo dei branch e i dettagli di un commit, accanto alle modifiche della finestra di commit">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Trovare tutto</h3>
+                    <p>Cerca ovunque, Vai a file, Vai a simbolo e Trova azione. Trova e sostituisci nei file della soluzione, di un progetto, di una cartella o di un ambito, con maschera di file e anteprima. Trova utilizzi in una finestra dedicata, file e posizioni recenti, segnalibri e struttura del file.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/find-in-files-light.webp" width="2400" height="1500">
+                        <img src="/images/find-in-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Cerca nei file di una soluzione .NET: ogni corrispondenza con il suo file e la sua riga, quella scelta in anteprima sotto">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Mostra utilizzi</h3>
+                    <p>Ogni utilizzo del simbolo al cursore in un popup sopra il codice, prima quelli del suo file, ciascuno con la sua riga, compresi gli utilizzi di un membro C# nello XAML. Se ne sceglie uno per andarci, o si tengono tutti nella finestra Trova. Un clic con un tasto modificatore, o un pulsante del mouse dedicato, esegue qualsiasi azione associata.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/usages-light.webp" width="2400" height="1500">
+                        <img src="/images/usages-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Mostra utilizzi di una proprietà C#: ogni punto della soluzione che la usa in un popup al cursore, ciascuno con il suo file e la sua riga">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>File di progetto</h3>
+                    <p>In un <code>.csproj</code>, <code>.props</code> o <code>.targets</code>: completamento di elementi, proprietà, item e dei loro valori, e di ID e versioni dei pacchetti dai feed, con la versione che finisce in <code>Directory.Packages.props</code> con la gestione centralizzata dei pacchetti. Passando il mouse su una proprietà se ne vede il valore valutato e dove è stato impostato.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/project-files-light.webp" width="2400" height="1500">
+                        <img src="/images/project-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un file di progetto MSBuild con assistenza al codice: il valore valutato di una proprietà e dove viene impostato">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>I linguaggi web</h3>
+                    <p>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile e YAML tramite i loro server di linguaggio su Node.js o Bun: completamento, verifiche, navigazione e formattazione, TypeScript nella versione del progetto e JSON rispetto al suo schema. ESLint, Oxlint e Biome del progetto mostrano i loro problemi mentre si scrive con le correzioni, Prettier, Oxfmt o Biome formattano con Riformatta codice e al salvataggio, e un attributo class si completa da ogni foglio di stile usato dalla pagina.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/web-light.webp" width="2400" height="1500">
+                        <img src="/images/web-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un file TypeScript con il completamento dal suo server di linguaggio">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>La pagina, mentre la scrivi</h3>
+                    <p>Un file HTML si vede in anteprima accanto al suo markup nella visualizzazione web del sistema, segue ogni modifica e mantiene la posizione mentre si scrive. I file Markdown e SVG si vedono in anteprima allo stesso modo accanto al loro testo, un SVG con le immagini che nomina.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/html-preview-light.webp" width="2400" height="1500">
+                        <img src="/images/html-preview-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Un file HTML in Passenger con l’anteprima dal vivo accanto: una landing page con il suo stile accanto al suo markup">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Risorse e traduzioni</h3>
+                    <p>Un <code>.resx</code> si apre come tabella di chiavi, valori e commenti, con ogni cella modificabile sul posto, e un file XLIFF come origini, destinazioni e stati delle sue unità. Le chiavi di un localizzatore si completano nel C#, e una chiave mancante in una lingua viene segnalata dove il codice la legge, con una correzione che chiede la traduzione.</p>
+                </div>
+                <figure class="shot">
+                    <picture>
+                        <source media="(prefers-color-scheme: light)" srcset="/images/resx-light.webp" width="2400" height="1500">
+                        <img src="/images/resx-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
+                             alt="Le stringhe .resx di un’app come tabella di chiavi, valori e commenti, in Passenger">
+                    </picture>
+                </figure>
+            </div>
+
+            <div class="grid">
+                <div class="card" id="understanding">
+                    <h3>Il codice, compreso</h3>
+                    <p>Indicatori sopra ogni tipo e membro ne contano utilizzi, implementazioni e autori, una mappa delle dipendenze mostra come i progetti dipendono l’uno dall’altro con regole sui livelli verificate mentre si scrive, Trova cloni del codice trova ciò che la soluzione ripete, Metriche del codice lo misura, e le finestre Codice compilato e Albero della sintassi mostrano cosa ne fa il compilatore.</p>
+                </div>
+                <div class="card" id="vim">
+                    <h3>Modalità Vim</h3>
+                    <p>Attivata nelle Impostazioni, al volo, in ogni editor: modalità normale, inserimento, sostituzione e visuale (per caratteri, righe o blocco), contatori, movimenti, segni e ricerca, gli operatori <code>d c y &lt; &gt; = gq gu gU g~</code> con gli oggetti di testo, registri con gli appunti come <code>+</code> e <code>*</code>, <code>.</code>, macro e comandi ex da <code>:s</code> e <code>:g</code> a <code>:normal</code>. <code>=</code> formatta il codice come Riformatta codice, <code>:action</code> esegue qualsiasi azione dell’IDE, e un <code>vimrc</code> accanto alle impostazioni conserva mapping e leader. Completamento, refactoring e più cursori continuano a funzionare, e ogni tasto Ctrl voluto sia da Vim sia dalla mappa dei tasti va a quello che si sceglie.</p>
+                </div>
+                <div class="card">
+                    <h3>Compilare, eseguire e pubblicare</h3>
+                    <p>Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma scelte con gli errori in Problemi, configurazioni di esecuzione dai profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine container o con i passaggi di distribuzione propri di un AppHost.</p>
+                </div>
+                <div class="card" id="tests">
+                    <h3>Unit test</h3>
+                    <p>xUnit, NUnit, MSTest e TUnit, tramite VSTest o Microsoft.Testing.Platform: trovati nel codice prima di qualsiasi build, segni di esecuzione nel margine, qualsiasi test in debug e risultati conservati tra un riavvio e l’altro. La copertura segna le righe e i rami raggiunti da un’esecuzione, il test continuo riesegue al salvataggio ciò che la modifica tocca, le sessioni conservano insiemi di test, e Crea oggetto fittizio scrive un test double. Un test headless Avalonia non riuscito (xUnit v3) porta con sé un’immagine di ogni finestra com’era.</p>
+                </div>
+                <div class="card" id="bdd">
+                    <h3>Reqnroll e SpecFlow</h3>
+                    <p>Un file <code>.feature</code> verificato mentre si scrive, ogni passaggio abbinato alla sua definizione senza compilare, completato, rinominato e trovato ovunque, e un passaggio non definito definito al volo. Si esegue o si avvia il debug di uno scenario dalla sua riga e ogni passaggio mostra com’è andato; una Libreria dei passaggi elenca ogni definizione.</p>
+                </div>
+                <div class="card" id="history">
+                    <h3>Cronologia locale</h3>
+                    <p>Ogni versione dei file vista da Passenger, per cinque giorni di lavoro, qualunque cosa sappia Git: confrontata, etichettata e ripristinata.</p>
+                </div>
+                <div class="card" id="nuget">
+                    <h3>NuGet</h3>
+                    <p>I feed indicati da <code>nuget.config</code>, pacchetti installati, aggiornati e rimossi per progetto o in tutti i progetti insieme, aggiornamenti che rispettano l’intervallo di versioni di ogni riferimento, gestione centralizzata dei pacchetti, ciò che ogni pacchetto porta con sé, e le versioni deprecate o vulnerabili segnalate prima di entrare, con la versione da usare al loro posto.</p>
+                </div>
+                <div class="card">
+                    <h3>Terminale</h3>
+                    <p>Un emulatore di terminale tutto suo con una shell per scheda, dove vim, less e htop girano a schermo intero. Un programma console può girarci ed esservi sottoposto a debug, e uno disegnato con Spectre.Console o Terminal.Gui ci gira fin dall’inizio.</p>
+                </div>
+                <div class="card">
+                    <h3>Anteprime e tabelle</h3>
+                    <p>Le immagini si ingrandiscono, i file SVG e HTML si vedono in anteprima, i font si aprono in anteprima, e i file CSV, TSV e le cartelle di lavoro Excel si aprono come tabelle ordinabili in cui Trova cerca.</p>
+                </div>
+                <div class="card">
+                    <h3>Finestre e layout</h3>
+                    <p>Finestre degli strumenti ancorate, mobili o come schede tra i file, schede con titolo, schede dell’editor divise, su un lato o in finestre proprie, diff accanto ai file, un layout per schermi ultrawide e l’intera interfaccia ingrandita.</p>
+                </div>
+                <div class="card">
+                    <h3>Nuovi progetti</h3>
+                    <p>Nuova soluzione e Nuovo progetto offrono ogni modello di <code>dotnet&nbsp;new</code> con le sue opzioni, quelli per dispositivi mobili con il carico di lavoro che serve, e un gioco Godot 4 tutto di Passenger.</p>
+                </div>
+                <div class="card">
+                    <h3>Aggiornamenti</h3>
+                    <p>Ogni nuova versione si scarica in background e si installa alla chiusura di Passenger, poi ne mostra le novità, su Windows, macOS e Linux.</p>
+                </div>
+                <div class="card">
+                    <h3>Accessibilità</h3>
+                    <p>VoiceOver, Assistente vocale, NVDA e JAWS leggono l’editor di codice e il terminale, Leggi come testo apre il resto come testo semplice, segnali acustici marcano errori e punti di interruzione, e un tema a contrasto elevato si attiva quando il sistema lo chiede.</p>
+                    <a class="more" href="/it/accessibility">Cosa riceve ogni sistema</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="looks" class="looks">
+        <div class="wrap">
+            <p class="kicker">Rendilo tuo</p>
+            <h2>Temi con carattere</h2>
+            <p class="intro">Un tema imposta molto più dei colori: il layout, i font del codice e della finestra, le sue forme, i colori per ogni linguaggio e un’immagine tenue dietro il codice. Passenger include il suo tema e Cubicle, calmo e compatto per le giornate lunghe, e le Impostazioni ne offrono altri undici dal repository dei temi di Passenger, ciascuno con un carattere tutto suo.</p>
+            <figure class="shot cycle">
+                <picture>
+                    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="/images/themes-still-light.webp" width="1864" height="1060">
+                    <source media="(prefers-reduced-motion: reduce)" srcset="/images/themes-still-dark.webp" width="1864" height="1060">
+                    <source media="(prefers-color-scheme: light)" srcset="/images/themes-light.webp" width="1864" height="1060">
+                    <img src="/images/themes-dark.webp" width="1864" height="1060" loading="lazy" decoding="async"
+                         alt="La finestra di Passenger che cambia tema ogni due secondi, ciascuno indicato nella barra del titolo e nella vista Soluzione: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss e Phosphor, con la pagina chiara che salta Nocturne, Slate e Nightjar, solo scuri">
+                </picture>
+            </figure>
+            <div class="grid">
+                <div class="card">
+                    <h3>Immagini, font e layout</h3>
+                    <p>Le linee di marea di Harbour, la falce di luna di Nocturne, la carta millimetrata di Ledger, le felci di Moss e le linee di scansione di Phosphor, ogni tema con font open che gli si addicono e il layout con cui si apre, i suoi colori verificati per il contrasto.</p>
+                </div>
+                <div class="card">
+                    <h3>Temi di VS Code, da Open VSX</h3>
+                    <p>Sfoglia temi di VS Code cerca in Open VSX e disegna subito il tema scelto, e un tema Passenger può posare forme, font e immagini sui colori di un tema VS Code. Un tema viene letto come dati, senza eseguire nulla della sua estensione.</p>
+                </div>
+                <div class="card">
+                    <h3>Da aggiungere a piacere</h3>
+                    <p>I temi arrivano da una cartella, un repository GitHub o un indirizzo aggiunto nelle Impostazioni, conservati una volta scelti, così funzionano anche offline. Ogni file ha la sua icona nei colori di ogni tema, un tema può prenderle da un tema di icone di VS Code come quello di Catppuccin, e i font dell’editor e del terminale sono a scelta.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="teams">
+        <div class="wrap">
+            <p class="kicker">Per i team</p>
+            <h2>Pronto per il codice della tua azienda</h2>
+            <p class="intro">Passenger lavora con ciò che il team ha già nel repository, e non chiede nulla all’azienda.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Feed privati</dt>
+                    <dd>I feed indicati da <code>nuget.config</code>, con le loro credenziali o un provider di credenziali come quello di Azure Artifacts, e il mapping delle origini dei pacchetti, così come li legge il ripristino.</dd>
+                </div>
+                <div>
+                    <dt>Pacchetti vulnerabili e deprecati</dt>
+                    <dd>Le versioni con un avviso di sicurezza noto, o deprecate dal loro proprietario, segnalate in base ai dati dei feed prima di entrare, con la versione da usare al loro posto.</dd>
+                </div>
+                <div>
+                    <dt>Configurazioni di esecuzione condivise</dt>
+                    <dd>Le configurazioni di esecuzione vengono dai profili di avvio, dai file Compose e dagli AppHost del repository, e Scrivi nel profilo di avvio vi riporta una modifica per tutti.</dd>
+                </div>
+                <div>
+                    <dt>Il tuo <code>.editorconfig</code></dt>
+                    <dd>Rientro, fine riga, set di caratteri e Riformatta codice lo seguono, file per file, la barra di stato dice da dove viene il rientro di un file, e le Impostazioni mostrano cosa imposta su ogni opzione.</dd>
+                </div>
+                <div>
+                    <dt>Commit firmati</dt>
+                    <dd>Commit firmati con SSH, GPG o X.509 come chiede la configurazione di Git, la passphrase richiesta in Passenger e la firma di ogni commit mostrata nel log.</dd>
+                </div>
+                <div>
+                    <dt>Credenziali dei database al sicuro</dt>
+                    <dd>Il Ponte DB conserva le password nell’archivio credenziali del sistema, mai in un file, e una connessione di produzione chiede conferma prima di qualsiasi istruzione che modifichi i dati.</dd>
+                </div>
+                <div>
+                    <dt>Agenti per tutto il team</dt>
+                    <dd>Un <code>.mcp.json</code> nel repository dà gli strumenti di Passenger a tutti gli utenti di Claude Code che ci lavorano.</dd>
+                </div>
+                <div>
+                    <dt>Codice che aspetta la tua fiducia</dt>
+                    <dd>Una cartella aperta per la prima volta chiede se è attendibile; finché non lo è, nulla del suo codice viene eseguito, né le build né gli hook di Git.</dd>
+                </div>
+                <div>
+                    <dt>Niente a cui iscriversi</dt>
+                    <dd>Nessun account, nessun server di licenze e nessuna telemetria: niente da approvare oltre alle licenze elencate nelle note, e nulla viene inviato sul tuo codice.</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <section id="faq">
+        <div class="wrap">
+            <h2>Domande</h2>
+            <div class="faq">
+                <details>
+                    <summary>È davvero gratis? Dov’è il trucco?</summary>
+                    <p>È gratuito e open source con licenza MIT, per il lavoro e per i progetti personali, senza edizione a pagamento, senza prova e senza account. Non c’è nessun trucco da trovare nel codice: è tutto <a href="https://github.com/Zaneris/passenger">su GitHub</a>, e le note elencano ogni pacchetto e risorsa inclusi, ciascuno con la sua licenza: due assembly Microsoft dentro il server di Roslyn non sono open source.</p>
+                </details>
+                <details>
+                    <summary>È pronto per il lavoro di tutti i giorni?</summary>
+                    <p>Passenger è giovane (0.5.0), e il suo stesso sviluppo passa ogni giorno da lì: gli agenti di programmazione che ne scrivono buona parte lavorano tramite il suo server MCP. I suoi test guidano l’intero IDE, una finestra con tasti e clic reali, su macOS, Windows e Linux, e una versione esce solo quando i test principali passano su tutti e tre. Le note di ogni versione dicono cosa fa e i suoi limiti noti, così si può giudicare per i propri progetti.</p>
+                </details>
+                <details>
+                    <summary>Su quali sistemi e con quali progetti funziona?</summary>
+                    <p>Windows (x64 e Arm64), macOS (Apple Silicon e Intel) e Linux (x64 e Arm64), con un SDK .NET dalla versione 8 per i progetti. Funziona con il .NET moderno (CoreCLR): progetti console, ASP.NET Core, Blazor, Avalonia, WPF e .NET MAUI, app Windows Forms e WinUI su Windows, app Android e iOS da .NET 11, giochi Godot 4 in C# e GDScript, e i servizi di un file Compose o di un AppHost Aspire. .NET Framework e Mono non sono di competenza di Passenger.</p>
+                </details>
+                <details>
+                    <summary>Serve un account? Invia dati?</summary>
+                    <p>Nessun account, nessun accesso e nessuna telemetria. Passenger va in rete solo per ciò che si usa (i feed dei pacchetti, lo schema di un file JSON, l’immagine di base di un Dockerfile) e una volta al giorno per chiedere a GitHub se è uscita una versione più recente, senza inviare altro che la sua versione, cosa che si può disattivare nelle Impostazioni.</p>
+                </details>
+                <details>
+                    <summary>Come si segnalano e si correggono i bug?</summary>
+                    <p>Nelle <a href="https://github.com/Zaneris/passenger/issues">issue di GitHub</a>: si descrive cosa si è fatto, cosa ci si aspettava e cosa è successo, con il log (Guida, Mostra log). Le correzioni arrivano su <code>main</code> e compaiono nelle note della versione successiva.</p>
+                </details>
+                <details>
+                    <summary>È nella mia lingua?</summary>
+                    <p>Passenger parla inglese, tedesco, francese, spagnolo, italiano, portoghese brasiliano, cinese semplificato, hindi e punjabi, e segue per impostazione predefinita la lingua del sistema. <a href="/it/languages">Le lingue</a>, e come aiutare a migliorare una traduzione.</p>
+                </details>
+                <details>
+                    <summary>Si può usare con un’utilità per la lettura dello schermo?</summary>
+                    <p>Sì, su Windows e macOS: Assistente vocale, NVDA, JAWS e VoiceOver leggono l’editor di codice e il terminale per carattere, parola e riga, e annunciano il completamento, i messaggi di stato e gli alberi. Su Linux, Orca legge la riga in cui si trova il cursore. <a href="/it/accessibility">Cosa riceve ogni sistema</a>, e cosa manca ancora.</p>
+                </details>
+                <details>
+                    <summary>Il mio agente di programmazione può usarlo?</summary>
+                    <p>Sì: Passenger è un server MCP per Claude Code, Codex, OpenCode e qualsiasi agente in grado di aggiungerne uno. <a href="/it/agents">Si configura</a> in un minuto.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section id="download">
+        <div class="wrap">
+            <h2>Scarica</h2>
+            <p class="status" id="release-status"></p>
+            <div class="downloads">
+                <div class="platform" id="macos">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.dmg">Apple Silicon <span class="kind">.dmg</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.dmg">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">Apple Silicon per un Mac con chip M, Intel per uno con processore Intel (Informazioni su questo Mac lo indica). Si trascina Passenger in Applicazioni, poi si sceglie Strumenti &rsaquo; Aggiungi il comando passenger-ide&hellip; per avere il comando <code>passenger-ide</code> in un terminale. Oppure lo si installa con Homebrew, <code>brew install passenger-ide</code>, che mette il comando anche nel PATH. Ogni nuova versione si scarica in background e si installa alla chiusura di Passenger.</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64.exe">x64 <span class="kind">programma di installazione</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64.exe">Arm64 <span class="kind">programma di installazione</span></a></li>
+                    </ul>
+                    <p class="note">Arm64 per un PC con processore Arm, come uno Snapdragon, x64 per uno con Intel o AMD (Impostazioni &rsaquo; Sistema &rsaquo; Informazioni sul sistema lo indica). Si installa solo per l’utente, senza amministratore, e mette il comando <code>passenger-ide</code> nel Path. Ogni nuova versione si scarica in background e si installa alla chiusura di Passenger.</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-x64.tar.gz">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-arm64.tar.gz">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">Si estrae e si esegue il suo <code>install.sh</code>, solo per sé o per tutti, che collega il comando <code>passenger-ide</code>. Installato così, si aggiorna da solo come su macOS e Windows.</p>
+                    <a class="more" href="/it/linux">Come installare su Linux</a>
+                </div>
+                <div class="platform portable" id="portable">
+                    <h3>Portatile</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64-portable.zip">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64-portable.zip">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.zip">macOS, Apple Silicon <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.zip">macOS, Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">Si estrae ovunque, anche su una chiavetta USB, e si crea una cartella chiamata <code>data</code> nella cartella di Passenger ottenuta. Quella copia conserva lì impostazioni, layout, cartelle attendibili e cronologia, mai nelle cartelle personali, e segnala una nuova versione senza sostituirsi da sola. L’archivio Linux è portatile allo stesso modo.</p>
+                </div>
+            </div>
+            <div class="needs">
+                <p>Passenger richiede:</p>
+                <ul>
+                    <li><strong>Un <a href="https://dotnet.microsoft.com/download">SDK .NET</a> per i progetti che si aprono, .NET 8 o successivo.</strong> Li compila e li esegue con esso; se manca, dice cosa manca e ne installa uno in un passaggio, previo consenso. Il suo server di linguaggio, l’host dei progetti e il debugger girano sul .NET che include, qualunque cosa ci sia sul computer.</li>
+                    <li><strong><a href="https://git-scm.com/downloads">Git</a></strong>, per il controllo della versione.</li>
+                    <li><strong><a href="https://nodejs.org/">Node.js</a></strong>, o <a href="https://bun.sh/">Bun</a> per una cartella che lo usa, per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML: Node.js 22.22.2 o successivo per TypeScript, 22.15 o successivo per YAML. C#, XAML, GDScript e gli shader ne fanno a meno.</li>
+                    <li><strong>Chrome, Edge o un altro browser Chromium</strong>, per il debug di Blazor WebAssembly.</li>
+                    <li><strong>Per le app per dispositivi mobili</strong>, il carico di lavoro .NET di ogni piattaforma, con l’SDK Android e un JDK per Android, che Passenger installa previo consenso, e Xcode su un Mac per iOS e Mac Catalyst. Le app Android si compilano su Windows, macOS e Linux x64.</li>
+                    <li><strong>Un motore di contenitori che esegua contenitori Linux</strong> (Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman o un motore remoto), solo per file Compose, Dockerfile e i contenitori di un AppHost.</li>
+                    <li><strong>Godot 4</strong>, per i giochi Godot (la sua build .NET per C#), trovato tramite <code>GODOT</code>, il PATH o le applicazioni, o indicato nelle Impostazioni.</li>
+                </ul>
+                <p>Ogni versione, con le sue note e i suoi <code>SHA256SUMS</code>, è su <a href="https://github.com/Zaneris/passenger/releases">GitHub</a>.</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Passenger è gratuito e open source con licenza MIT. Non è affiliato a JetBrains, Microsoft o alla Godot Foundation.</p>
+        <p class="machine-made">Questa pagina è stata tradotta a macchina. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Aiutaci a migliorarla</a>.</p>
+        <nav aria-label="Altro">
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/it/debugging">Debug</a>
+            <a href="/it/databases">Ponte DB</a>
+            <a href="/it/designers">Progettazione</a>
+            <a href="/it/languages">Lingue</a>
+            <a href="/it/godot">Godot</a>
+            <a href="/it/containers">Contenitori e Aspire</a>
+            <a href="/it/agents">Agenti</a>
+            <a href="/it/linux">Linux</a>
+            <a href="/it/accessibility">Accessibilità</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licenza</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Note di terze parti</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>
