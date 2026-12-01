@@ -612,17 +612,20 @@ internal static class Signatures
             {
                 made = Parse(asked.Modifier, asked.Type, asked.Name, asked.DefaultValue);
             }
-            int at = parameters.Count;
-            made = made.WithLeadingTrivia(at < list.Parameters.Count ? list.Parameters[at].GetLeadingTrivia() : default)
-                .WithTrailingTrivia(at < list.Parameters.Count ? list.Parameters[at].GetTrailingTrivia() : default);
             parameters.Add(made);
         }
-        return list.WithParameters(SyntaxFactory.SeparatedList(parameters, Separators(list.Parameters.GetSeparators().ToList(), parameters.Count)));
+        return list.WithParameters(LaidAs(list.Parameters, parameters));
     }
 
     /// <summary>A parameter as asked, which <see cref="RefactoringChecks.WhyNotSignature"/> read whole before.</summary>
     private static ParameterSyntax Parse(string modifier, string type, string name, string defaultValue) =>
         RefactoringChecks.Declared(modifier, type, name, defaultValue) ?? throw new InvalidOperationException("A parameter is nested too deeply to read");
+
+    /// <summary>A list's items laid where its own stood: each with the trivia of the item at its place before (none past
+    /// their count), between the list's own separators.</summary>
+    private static SeparatedSyntaxList<T> LaidAs<T>(SeparatedSyntaxList<T> was, List<T> items) where T : SyntaxNode =>
+        SyntaxFactory.SeparatedList(items.Select((item, at) => item.WithLeadingTrivia(at < was.Count ? was[at].GetLeadingTrivia() : default)
+            .WithTrailingTrivia(at < was.Count ? was[at].GetTrailingTrivia() : default)), Separators(was.GetSeparators().ToList(), items.Count));
 
     /// <summary>A list's commas: those it had, then new ones followed by a space.</summary>
     private static IEnumerable<SyntaxToken> Separators(List<SyntaxToken> had, int items)
@@ -871,12 +874,9 @@ internal static class Signatures
                 argument = argument.WithNameColon(SyntaxFactory.NameColon(SyntaxFactory.IdentifierName(name)).WithTrailingTrivia(SyntaxFactory.Space))
                     .WithExpression(argument.Expression.WithoutLeadingTrivia());
             }
-            int at = arguments.Count;
-            argument = argument.WithLeadingTrivia(at < list.Arguments.Count ? list.Arguments[at].GetLeadingTrivia() : default)
-                .WithTrailingTrivia(at < list.Arguments.Count ? list.Arguments[at].GetTrailingTrivia() : default);
             arguments.Add(argument);
         }
-        SeparatedSyntaxList<ArgumentSyntax> made = SyntaxFactory.SeparatedList(arguments, Separators(list.Arguments.GetSeparators().ToList(), arguments.Count));
+        SeparatedSyntaxList<ArgumentSyntax> made = LaidAs(list.Arguments, arguments);
         return call switch
         {
             InvocationExpressionSyntax invocation => invocation.WithArgumentList(invocation.ArgumentList.WithArguments(made)),
