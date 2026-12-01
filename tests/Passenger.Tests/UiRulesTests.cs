@@ -4668,12 +4668,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(byHand, "    <Style Selector=\"SelectableTextBlock.mdText\">");
     }
 
-    /// <summary>Words a person reads that wrap are WrappingWords, which break only between words and end a word wider than
-    /// their room in an ellipsis, whole in its tip: Wrap or WrapWithOverflow given in code to any control but a field, words
-    /// to select (SelectableWords) and WrappingWords, or in XAML to any but a field, fails here, naming its line, as Avalonia's
-    /// TextBlock breaks a word wider than its line inside it, under WrapWithOverflow a paragraph's last, and a control's
-    /// wrapping reaches every TextBlock under it (#2470). Code shown to read (the code class) is no words: all of it shows.</summary>
-    [Fact]
+    /// <summary>Words a person reads that wrap are WrappingWords, breaking only between words and ending one wider than their
+    /// room in an ellipsis, whole in its tip, where Avalonia's TextBlock breaks it inside: Wrap or WrapWithOverflow given in
+    /// code to any control but a field, SelectableWords and WrappingWords, or in XAML to any but a field, fails, naming its
+    /// line, as does a control Passenger shows whose template lays the words it is given in a TextBlock that wraps, or a check
+    /// box's or radio button's in any but WrappingWords (#2470, #2472). Code shown to read (the code class) shows whole.</summary>
+    [AvaloniaFact]
     public void Every_wrapping_words_are_WrappingWords()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
@@ -4742,8 +4742,69 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             }
         }
         Assert.True(read > 10, $"Only {read} controls given wrapping were read: the search no longer finds them");
+        string[] laid = TemplatesWords(found);
+        Assert.True(laid.Length > 5, $"Only {laid.Length} of Avalonia's controls laid out words given them ({string.Join(", ", laid)}): the search no longer finds them");
         Assert.True(found.Count == 0, $"{found.Count} controls wrap words as Avalonia's TextBlock does, breaking a word wider than its line inside it: make the words "
             + $"each holds a WrappingWords, which breaks only between words and ends a word too wide in an ellipsis, whole in its tip:\n{string.Join("\n", found)}");
+    }
+
+    /// <summary>Each of Avalonia's controls Passenger's source names that takes words as its content or header, made with
+    /// words wider than a narrow room and laid out as its theme's compiled template lays them; one laying them in a TextBlock
+    /// that wraps is added to <paramref name="found"/>, as is a check box or radio button laying them in any but WrappingWords.
+    /// A tip's words wrap at their parts (TrimmedTip.Parted) and stay a tip's. Answers the controls that laid them out.</summary>
+    private static string[] TemplatesWords(SortedSet<string> found)
+    {
+        const string Said = "Words a person reads, given a control whose template lays them out in a narrow room";
+        string source = UiSource();
+        StackPanel room = new() { Width = 120 };
+        List<(Type Type, Control Made)> made = [];
+        foreach (Type type in typeof(ContentControl).Assembly.GetExportedTypes().Where(t => typeof(TemplatedControl).IsAssignableFrom(t) && !t.IsAbstract
+            && !t.ContainsGenericParameters && !typeof(TopLevel).IsAssignableFrom(t) && t != typeof(ToolTip) && t.GetConstructor(Type.EmptyTypes) is not null
+            && Regex.IsMatch(source, $@"\b{t.Name}\b")).OrderBy(t => t.Name, StringComparer.Ordinal))
+        {
+            AvaloniaProperty[] given = [.. AvaloniaPropertyRegistry.Instance.GetRegistered(type).Where(p => p.Name is "Content" or "Header" && p.PropertyType == typeof(object))];
+            if (given.Length == 0)
+            {
+                continue;
+            }
+            Control control = (Control)Activator.CreateInstance(type)!;
+            foreach (AvaloniaProperty property in given)
+            {
+                control.SetValue(property, Said);
+            }
+            room.Children.Add(control);
+            made.Add((type, control));
+        }
+        Window window = new() { Width = 400, Height = 400, Content = new ScrollViewer { Content = room } };
+        try
+        {
+            window.Show();
+            Ui.Settle();
+            List<string> laid = [];
+            foreach ((Type type, Control control) in made)
+            {
+                TextBlock[] words = [.. control.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Text == Said)];
+                if (words.Length > 0)
+                {
+                    laid.Add(type.Name);
+                }
+                foreach (TextBlock wrapping in words.Where(t => t.TextWrapping != TextWrapping.NoWrap && t is not WrappingWords and not SelectableTextBlock))
+                {
+                    found.Add($"Avalonia's {type.Name} lays the words it is given in a {wrapping.GetType().Name} that wraps ({wrapping.TextWrapping}), as its template's TextWrapping reaches it");
+                }
+                if (control is CheckBox or RadioButton && (words.Length == 0 || words.Any(t => t is not WrappingWords)))
+                {
+                    found.Add($"A {type.Name}'s words are {(words.Length == 0 ? "laid out in no TextBlock" : $"a {words[0].GetType().Name}")}, not WrappingWords");
+                }
+            }
+            Assert.True(made.Any(m => m.Type == typeof(CheckBox)) && made.Any(m => m.Type == typeof(RadioButton)),
+                $"No check box or radio button was given words among {string.Join(", ", made.Select(m => m.Type.Name))}: the search no longer finds them");
+            return [.. laid];
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A tree row's chevron is a RowExpander, one column wide in every tree, turned while its row is open and kept
