@@ -385,10 +385,10 @@ public partial class MainWindow
                     (moving, moved) => FollowMoved([.. moved.Select(m => (m.From, PathNames.Canonical(m.To)))], moving)));
             int files = applied?.Files ?? 0;
             List<string> left = [];
-            Words? ungodot = applied is { Moved.Count: > 0 } done ? await FollowGodotAsync([.. done.Moved.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) : null;
+            Words? enginesUnfollowed = applied is { Moved.Count: > 0 } done ? await FollowEnginesAsync([.. done.Moved.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) : null;
             Explorer.Reveal(PathNames.Canonical(applied?.Moved.Any(m => PathNames.Same(m.From, path)) == true ? target : path));
             await WorkspaceEdits.LandedAsync(recording, waiting => status.Text = waiting);
-            Words? unfollowed = ungodot ?? Joined(Words.Names(left));
+            Words? unfollowed = enginesUnfollowed ?? Joined(Words.Names(left));
             // The code renamed with a file left unmoved is said as made: the box closes, and Undo takes it back whole.
             Words said = applied?.Unmoved is { } unmoved
                 ? WindowWords.RenamedButUnmoved(Refusals.EditedMeanwhile(WindowWords.TypeRenamedIn(type.Name, renamed, files), dropped), dropped.Count > 0 ? "and" : "but", unmoved)
@@ -479,9 +479,9 @@ public partial class MainWindow
             return unmoved is not null && await HeldByAsync(unmoved) is { } holders ? WindowWords.WhyHeld(failed, holders) : failed;
         }
         List<string> left = [];
-        if (await FollowGodotAsync([.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) is { } ungodot)
+        if (await FollowEnginesAsync([.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) is { } enginesUnfollowed)
         {
-            status.Text = ungodot;
+            status.Text = enginesUnfollowed;
         }
         else if (left.Count > 0)
         {

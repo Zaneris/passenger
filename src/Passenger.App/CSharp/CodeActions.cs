@@ -919,11 +919,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         using CommandHistory.Recording recording = context.Editors.Commands.Record(AssistWords.RenameCommand(Words.Verbatim(old), Words.Verbatim(name)));
         TypeRename.Applied applied;
         List<string> left = [];
-        Words? ungodot;
+        Words? enginesUnfollowed;
         try
         {
             applied = TypeRename.Apply(context.Editors, edit, moves, asked, dropped, recording);
-            ungodot = await GodotFollowAsync(edit, applied, recording, left);
+            enginesUnfollowed = await EnginesFollowAsync(edit, applied, recording, left);
             // Written whether or not every file moved: the code is renamed either way.
             await WorkspaceEdits.LandedAsync(recording, context.Say);
         }
@@ -940,9 +940,9 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             said = AssistWords.ButAlso(said, dropped.Count > 0 ? "and" : "but", unmoved);
         }
-        if (ungodot is not null || left.Count > 0)
+        if (enginesUnfollowed is not null || left.Count > 0)
         {
-            said = AssistWords.ThenAlso(said, ungodot ?? Words.Verbatim(string.Join("; ", left)));
+            said = AssistWords.ThenAlso(said, enginesUnfollowed ?? Words.Verbatim(string.Join("; ", left)));
         }
         return new RefactorOutcome(said, null, [.. changed, .. applied.Moved.Select(m => new RefactoredFile(m.From, RefactoredChange.Moved, [], m.To))], dropped) { Unmoved = applied.Unmoved };
     }
@@ -968,12 +968,14 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// <summary>A type's rename's edit with what it takes along (<see cref="TakenAlongAsync"/>), and the files it moves.</summary>
     private sealed record TakenAlong(System.Text.Json.JsonElement Edit, IReadOnlyList<(string From, string To)> Moves);
 
-    /// <summary>A Godot project's files following the files a change moved within its command, those its edit renamed and
-    /// those a type's rename took along (<see cref="CSharpAssist.GodotFollowAsync"/>): null once they follow, else why one
-    /// could not.</summary>
-    private Task<Words?> GodotFollowAsync(System.Text.Json.JsonElement edit, TypeRename.Applied applied, CommandHistory.Recording recording, List<string> left) =>
-        context.Languages.CSharp.GodotFollowAsync([.. WorkspaceEdits.Renames(edit).Where(r => Path.Exists(r.To) && (!Path.Exists(r.From) || PathNames.Same(r.From, r.To)))
-            .Concat(applied.Moved).Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left);
+    /// <summary>The game engines' projects following the files a change moved or deleted within its command: those its edit
+    /// renamed and those a type's rename took along, their companions with them (<see cref="CSharpAssist.MovesFollowAsync"/>),
+    /// and the companions of those its edit deleted (<see cref="CSharpAssist.DeletesFollow"/>). Null once they follow, else
+    /// why one could not.</summary>
+    private async Task<Words?> EnginesFollowAsync(System.Text.Json.JsonElement edit, TypeRename.Applied applied, CommandHistory.Recording recording, List<string> left) =>
+        context.Languages.CSharp.DeletesFollow([.. WorkspaceEdits.Deletes(edit).Where(d => !Path.Exists(d))], recording)
+            ?? await context.Languages.CSharp.MovesFollowAsync([.. WorkspaceEdits.Renames(edit).Where(r => Path.Exists(r.To) && (!Path.Exists(r.From) || PathNames.Same(r.From, r.To)))
+                .Concat(applied.Moved).Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left);
 
     /// <summary>A GDScript's member renamed from where its script declares it, as Rename there renames it: the script lent
     /// with no tab where none shows it, renamed by Passenger's reading, else once Godot's server reads it, within
@@ -1442,7 +1444,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             await context.ChangeFilesAsync([.. WorkspaceEdits.Paths(edit), .. moves.SelectMany(m => new[] { m.From, m.To })], recording,
                 () => applied = TypeRename.Apply(context.Editors, edit, moves, asked, dropped, recording));
-            unfollowed = await GodotFollowAsync(edit, applied, recording, left);
+            unfollowed = await EnginesFollowAsync(edit, applied, recording, left);
             waited = await WorkspaceEdits.LandedAsync(recording, context.Say);
         }
         catch (WorkspaceEditFailed failed)

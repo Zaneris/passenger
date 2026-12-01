@@ -107,9 +107,9 @@ public partial class MainWindow
     public async Task<IReadOnlyList<string>> PutAsync(IReadOnlyList<string> paths, string into, bool copy)
     {
         into = PathNames.Canonical(into);
-        // A Godot file's .uid or .import copied with it is made for its copy as Godot's duplicate makes one.
+        // A companion copied with its file (a Godot .uid, a Unity .meta) is made for its copy as its engine's duplicate makes one.
         HashSet<string> chosen = new(paths, PathNames.Comparer);
-        paths = copy ? [.. paths.Where(p => !GodotUids.IsBeside(p) || !chosen.Contains(GodotUids.BesideOf(p)) || session.GodotOf(p) is null)] : paths;
+        paths = copy ? [.. paths.Where(p => session.CompanionsOf(p)?.BesideOf(p) is not { } file || !chosen.Contains(file))] : paths;
         // A file's dependents go with it, renamed as a copy's name asks; one chosen with its parent goes as the parent's.
         IReadOnlyDictionary<string, IReadOnlyList<string>> following = DependentsOf(paths);
         HashSet<string> dependents = [.. following.Values.SelectMany(d => d)];
@@ -197,7 +197,7 @@ public partial class MainWindow
             }
         }
         // Copies made in a shared project's folder go into its items file in the copy's command, Undo taking back both.
-        Words? unfollowed = !copy ? FollowMoved(moved, recording) ?? await FollowGodotAsync(moved, recording, kept)
+        Words? unfollowed = !copy ? FollowMoved(moved, recording) ?? await FollowEnginesAsync(moved, recording, kept)
             : put.Count > 0 && InShared(put) ? IntoShared([.. put.SelectMany(FilesAt)], recording)
             : null;
         // A folder a project kept empty lets its item go once something came into it, as does one moved out of its project.
@@ -255,7 +255,7 @@ public partial class MainWindow
         {
             return await UncopiedAsync(WindowWords.NotCopied(name, uncopied), [target]);
         }
-        (IReadOnlyList<string> made, string? unfit, IReadOnlyList<string> unchanged) = await assist.Languages.CSharp.GodotCopiedAsync(source, target);
+        (IReadOnlyList<string> made, string? unfit, IReadOnlyList<string> unchanged) = await assist.Languages.CSharp.CompanionsCopiedAsync(source, target);
         if (unfit is not null)
         {
             return await UncopiedAsync(WindowWords.NotCopiedAsGodot(name, unfit), [target, .. made]);
@@ -417,11 +417,11 @@ public partial class MainWindow
         return null;
     }
 
-    /// <summary>The Godot projects' files follow files and folders of theirs moved within the move's command
-    /// (<see cref="CSharpAssist.GodotFollowAsync"/>). Null once they follow, else why one could not; what Passenger cannot
-    /// rewrite said into <paramref name="left"/>.</summary>
-    private async Task<Words?> FollowGodotAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left) =>
-        await assist.Languages.CSharp.GodotFollowAsync(moved, recording, left);
+    /// <summary>The game engines' projects follow files and folders of theirs moved within the move's command, their
+    /// companions going with them (<see cref="CSharpAssist.MovesFollowAsync"/>). Null once they follow, else why one could
+    /// not; what Passenger cannot rewrite said into <paramref name="left"/>.</summary>
+    private async Task<Words?> FollowEnginesAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left) =>
+        await assist.Languages.CSharp.MovesFollowAsync(moved, recording, left);
 
     private static Words? Taken(string into, string name) =>
         File.Exists(Path.Combine(into, name)) || Directory.Exists(Path.Combine(into, name)) ? WindowWords.AlreadyThere(name) : null;

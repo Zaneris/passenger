@@ -1145,7 +1145,7 @@
       <trans-unit id="CouldNotGoWith">
         <source>{file} could not go with {name}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} konnte nicht mit {name} verschoben werden: {why}</target>
-        <note>Why a Godot file beside a moved one stayed where it was: {file} is its name, {name} what it goes with, {why} why.</note>
+        <note>Why a file a game engine keeps beside another (a Godot .uid, a Unity .meta) stayed where it was as the other moved or was deleted: {file} is its name, {name} what it goes with, {why} why.</note>
       </trans-unit>
       <trans-unit id="CouldNotFollow">
         <source>{files} could not follow the files moved: {why}</source>

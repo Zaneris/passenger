@@ -306,18 +306,15 @@ public partial class MainWindow
     }
 
     /// <summary>Files and folders deleted to the Trash with the files nested under each file among them, as those go
-    /// where it is moved, the one question saying how many go with them.</summary>
+    /// where it is moved, the one question saying how many go with them; and with the companions a game engine keeps beside
+    /// each (<see cref="CompanionFiles"/>), unasked, as its own editor's Delete takes them.</summary>
     private async Task DeleteWithNestedAsync(IReadOnlyList<string> paths)
     {
         HashSet<string> chosen = new(paths, PathNames.Comparer);
         string[] nested = [.. DependentsOf(paths).Values.SelectMany(d => d).Where(d => !chosen.Contains(d)).Distinct(PathNames.Comparer)];
-        if (nested.Length == 0)
+        if (await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, nested.Length), VcsWords.DeleteAnswer, null))
         {
-            await DeleteAsync(paths);
-        }
-        else if (await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, nested.Length), VcsWords.DeleteAnswer, null))
-        {
-            await DeleteAsync([.. paths, .. nested], asked: true);
+            await DeleteAsync([.. paths, .. nested, .. CompanionFiles.Of([.. paths, .. nested], session.CompanionsOf)], asked: true);
         }
     }
 

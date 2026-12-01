@@ -632,6 +632,13 @@ public sealed class CodeAssist
         set => context.GodotScenes = value;
     }
 
+    /// <summary>The project of a game engine keeping companions beside its files that a path is of (<see cref="Passenger.Workspace.CompanionFiles"/>).</summary>
+    public Func<string, Passenger.Workspace.CompanionProject?> CompanionsOf
+    {
+        get => context.CompanionsOf;
+        set => context.CompanionsOf = value;
+    }
+
     /// <summary>The solution's projects, which a Dockerfile's project is found among.</summary>
     public Func<IReadOnlyList<ProjectModel>>? Projects
     {

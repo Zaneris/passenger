@@ -383,7 +383,7 @@ internal sealed partial class CSharpAssist
     /// <summary>The edits the scenes take as a C# symbol they name is renamed to <paramref name="name"/>: a connection's method
     /// or signal, an exported member's key where it is set; or why the rename cannot follow them (a <c>[Signal]</c> delegate's
     /// name that would not end with EventHandler, which Godot's source generator needs). None for a script's class, whose
-    /// scenes follow its file instead (<see cref="GodotFollowAsync"/>).</summary>
+    /// scenes follow its file instead (<see cref="MovesFollowAsync"/>).</summary>
     internal async Task<(IReadOnlyList<PlacedEdits> Files, string? Problem)> GodotRenameAsync(NamedSymbol? symbol, string name)
     {
         if (await GodotNamedAsync(symbol) is not { Kind: not GodotKind.Script } named)
@@ -527,27 +527,21 @@ internal sealed partial class CSharpAssist
         return patience?.Behind([file], null, said, said) ?? said;
     }
 
-    /// <summary>The Godot projects' files following files and folders of theirs moved, by the Explorer, a rename or a code
-    /// action, within its command (<paramref name="recording"/>), the moves made: the .uid and .import beside a moved file go
-    /// with it, each res:// path naming one is written anew in the texts and C# strings (<see cref="GodotFollowedAsync"/>),
-    /// and the binary scenes and resources and the uid caches follow (<see cref="GodotRewriteAsync"/>). Null once they
-    /// follow, else why one could not; what Passenger cannot rewrite said into <paramref name="left"/>.</summary>
-    internal async Task<Words?> GodotFollowAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left)
+    /// <summary>The Godot projects' files following files and folders of theirs moved within a command, the moves made, their
+    /// .uid and .import with them (<paramref name="companions"/>, <see cref="MovesFollowAsync"/>): each res:// path naming one
+    /// written anew in the texts and C# strings (<see cref="GodotFollowedAsync"/>), the binary scenes and resources and the uid
+    /// caches following (<see cref="GodotRewriteAsync"/>). Null once they follow, else why one could not; what Passenger
+    /// cannot rewrite said into <paramref name="left"/>.</summary>
+    private async Task<Words?> GodotFollowAsync(IReadOnlyList<(string From, string To)> moved, IReadOnlyList<(string From, string To)> companions,
+        CommandHistory.Recording recording, List<string> left)
     {
         if (moved.Count == 0 || context.GodotScenes?.Invoke() is not { } index || !moved.Any(m => index.GameOf(m.To) is not null))
         {
             return null;
         }
         using Asked asked = WorkspaceEdits.Track(context.Editors);
-        GodotFollowed followed = await GodotFollowedAsync(index, moved);
+        GodotFollowed followed = await GodotFollowedAsync(index, moved, companions);
         left.AddRange(followed.Left);
-        foreach ((string from, string to) in followed.Beside)
-        {
-            if (recording.Move(from, to) is { } refused)
-            {
-                return AssistWords.CouldNotGoWith(Words.Verbatim(Path.GetFileName(from)), Words.Verbatim(Path.GetFileNameWithoutExtension(to)), refused);
-            }
-        }
         if (followed.Files.Count > 0)
         {
             System.Text.Json.JsonElement edit = TypeRename.With(System.Text.Json.JsonSerializer.SerializeToElement(new { changes = new Dictionary<string, object>() }), followed.Files);
@@ -569,27 +563,26 @@ internal sealed partial class CSharpAssist
     }
 
     /// <summary>What the Godot projects' files take once files and folders of theirs moved (<see cref="GodotFollowedAsync"/>):
-    /// the texts' edits by file, the files beside a moved one going with it, the binary files rewritten, each project's
-    /// moves by res:// path, and why a binary file was left as it was.</summary>
-    private sealed record GodotFollowed(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, IReadOnlyList<(string From, string To)> Beside,
+    /// the texts' edits by file, the binary files rewritten, each project's moves by res:// path, and why a binary file was
+    /// left as it was.</summary>
+    private sealed record GodotFollowed(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files,
         IReadOnlyList<GodotRewritten> Binary, IReadOnlyList<(string Folder, IReadOnlyList<(string From, string To)> Paths)> Projects, IReadOnlyList<string> Left);
 
-    /// <summary>The edits the Godot projects' files take once files and folders of theirs have moved (already made): every
-    /// res:// path naming a moved file, or a file inside a moved folder, written anew in each scene, resource, GDScript,
-    /// shader's <c>#include</c> and project.godot and in each C# string, by file at its path now, in the server's places,
-    /// each read as it stands; the .uid and .import beside each moved file, which go with it; and the binary scenes and
-    /// resources rewritten (<see cref="GodotBinaryMoved"/>), and why any was left as it was.</summary>
-    private async Task<GodotFollowed> GodotFollowedAsync(GodotSceneIndex index, IReadOnlyList<(string From, string To)> moved)
+    /// <summary>The edits the Godot projects' files take once files and folders of theirs have moved (already made, the .uid
+    /// and .import beside each moved file with them, <paramref name="companions"/>): every res:// path naming a moved file,
+    /// or a file inside a moved folder, written anew in each scene, resource, GDScript, shader's <c>#include</c>, .import
+    /// moved and project.godot and in each C# string, by file at its path now, in the server's places, each read as it
+    /// stands; and the binary scenes and resources rewritten (<see cref="GodotBinaryMoved"/>), and why any was left as it was.</summary>
+    private async Task<GodotFollowed> GodotFollowedAsync(GodotSceneIndex index, IReadOnlyList<(string From, string To)> moved, IReadOnlyList<(string From, string To)> companions)
     {
         List<(string, IReadOnlyList<LspTextEdit>)> files = [];
-        List<(string, string)> beside = [];
         List<GodotRewritten> binary = [];
         List<(string, IReadOnlyList<(string, string)>)> projects = [];
         List<string> left = [];
         Func<string, string?> godotOf = index.GameOf;
         OpenTexts open = context.Editors.Texts();
         // The index takes the moves in first, so the scenes are read where they are now.
-        index.CameOrWent([.. moved.SelectMany(m => new[] { m.From, m.To })]);
+        index.CameOrWent([.. moved.Concat(companions).SelectMany(m => new[] { m.From, m.To })]);
         foreach (IGrouping<string, (string From, string To)> project in moved.Where(m => godotOf(m.To) is { } folder && PathNames.Same(godotOf(m.From) ?? string.Empty, folder))
             .GroupBy(m => godotOf(m.To)!, PathNames.Comparer))
         {
@@ -602,13 +595,6 @@ internal sealed partial class CSharpAssist
                 {
                     paths.Add(isFolder ? (was + "/", now + "/") : (was, now));
                 }
-                foreach (string kept in isFolder ? [] : new[] { ".uid", ".import" })
-                {
-                    if (File.Exists(from + kept) && !File.Exists(to + kept))
-                    {
-                        beside.Add((from + kept, to + kept));
-                    }
-                }
             }
             if (paths.Count == 0)
             {
@@ -616,9 +602,9 @@ internal sealed partial class CSharpAssist
             }
             projects.Add((folder, paths));
             GodotScenes scenes = await index.ScenesAsync(folder);
-            // Each text the moves reach, where it is read from and its path once every move is made: the scenes, project.godot, the .import files moving.
+            // Each text the moves reach, where it is read from and its path once every move is made: the scenes, project.godot, the .import files moved.
             List<(string Path, string From)> texts = [.. scenes.Files.Keys.Select(scenes.FileOf).OfType<string>().Select(f => (f, f)), (Path.Combine(folder, "project.godot"), Path.Combine(folder, "project.godot")),
-                .. beside.Where(b => b.Item1.EndsWith(".import", StringComparison.OrdinalIgnoreCase)).Select(b => (b.Item2, b.Item1))];
+                .. companions.Where(c => c.To.EndsWith(".import", StringComparison.OrdinalIgnoreCase) && PathNames.IsUnder(c.To, folder)).Select(c => (c.To, c.To))];
             // A script's or shader's text is read at its path now, its paths written from the folder it was in.
             List<(string Path, string Res)> scripts = [.. scenes.Texts.Keys.Where(res => GodotFileKinds.IsScript(res) || GodotFileKinds.IsShader(res))
                 .Select(res => (Path: scenes.FileOf(res), res)).Where(s => s.Path is not null).Select(s => (s.Path!, s.res))];
@@ -657,7 +643,7 @@ internal sealed partial class CSharpAssist
                         GodotScenes.Moved(paths, u.Path)!))])));
             }
         }
-        return new GodotFollowed(files, beside, binary, projects, left);
+        return new GodotFollowed(files, binary, projects, left);
     }
 
     /// <summary>The scenes and resources in Godot's binary format of a project's files (<paramref name="listed"/>, by the index,

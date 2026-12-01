@@ -59,6 +59,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Flow.StepApart<ExplorerFilesTests>("Delete greys on a project chosen with a file saying the project is removed chosen alone", t => t.Delete_greys_on_a_project_chosen_with_a_file_saying_the_project_is_removed_chosen_alone());
         Flow.StepApart<ExplorerFilesTests>("a delete the Trash refuses keeps the open file and its unsaved edit and one it takes goes with them kept in Local History", t => t.A_delete_the_Trash_refuses_keeps_the_open_file_and_its_unsaved_edit_and_one_it_takes_goes_with_them_kept_in_Local_History());
         Flow.StepApart<ExplorerFilesTests>("a file or folder pasted where its name is the folder holding it is refused before any question and nothing moves", t => t.A_file_or_folder_pasted_where_its_name_is_the_folder_holding_it_is_refused_before_any_question_and_nothing_moves());
+        Flow.StepApart<ExplorerFilesTests>("a game engines companion files follow their file renamed moved copied and deleted each one command of Undo", t => t.A_game_engines_companion_files_follow_their_file_renamed_moved_copied_and_deleted_each_one_command_of_Undo());
         Flow.StepApart<ExplorerFilesTests>("the explorers rename delete and reveal run from its menu and from each keymaps keys", t => t.The_explorers_rename_delete_and_reveal_run_from_its_menu_and_from_each_keymaps_keys());
         Flow.StepApart<ExplorerFilesTests>("the explorers keys open and close a folder go up from its file and open a file on enter", t => t.The_explorers_keys_open_and_close_a_folder_go_up_from_its_file_and_open_a_file_on_enter());
         Flow.StepApart<ExplorerFilesTests>("a folder with nothing in it shows no chevron and gets one as a file comes and loses it as the file goes", t => t.A_folder_with_nothing_in_it_shows_no_chevron_and_gets_one_as_a_file_comes_and_loses_it_as_the_file_goes());
@@ -886,6 +887,95 @@ public sealed class ExplorerFilesTests : IDisposable
             window.ExplorerView.Reveal(path);
             Ui.Settle();
             Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == path));
+        }
+    }
+
+    /// <summary>The files a game engine keeps beside one of its project's follow it in the Explorer as the engine's own editor
+    /// takes them, each change one command of Undo: a Unity script's and a folder's .meta renamed and moved with them, its id
+    /// kept; a copy's made with the original's import settings under an id of its own, a folder's copy's each with one; and
+    /// each deleted with its asset under the one question naming the asset, Undo bringing both back. A Godot script's .uid
+    /// goes to the Trash with it.</summary>
+    private void A_game_engines_companion_files_follow_their_file_renamed_moved_copied_and_deleted_each_one_command_of_Undo()
+    {
+        const string Meta = "fileFormatVersion: 2\nguid: 0123456789abcdef0123456789abcdef\nMonoImporter:\n  executionOrder: 7\n";
+        const string FolderMeta = "fileFormatVersion: 2\nguid: 11112222333344445555666677778888\nfolderAsset: yes\n";
+        string unity = PathNames.Canonical(TestFolders.Create("unity-companions-"));
+        string godot = PathNames.Canonical(TestFolders.Create("godot-companions-"));
+        try
+        {
+            TestFolders.Write(unity, "ProjectSettings/ProjectVersion.txt", "m_EditorVersion: 7000.0.0a22\n");
+            string scripts = Path.Combine(unity, "Assets", "Scripts");
+            string mover = TestFolders.Write(unity, "Assets/Scripts/Mover.cs", "public class Mover { }\n");
+            TestFolders.Write(unity, "Assets/Scripts/Mover.cs.meta", Meta);
+            TestFolders.Write(unity, "Assets/Scripts.meta", FolderMeta);
+            string code = Directory.CreateDirectory(Path.Combine(unity, "Assets", "Code")).FullName;
+            MainWindow window = Ui.OpenFolder(unity, languageServer: false);
+            List<string> asked = Questions(window);
+
+            Assert.Null(Ui.Await(EnglishOf(window.RenameAsync(mover, "Walker.cs")), "the rename"));
+            string walker = Path.Combine(scripts, "Walker.cs");
+            Assert.True(File.Exists(walker + ".meta") && File.ReadAllText(walker + ".meta") == Meta && !File.Exists(mover + ".meta"),
+                $"Mover.cs renamed left its .meta behind, so Unity gives Walker.cs a new id and its scenes lose it: [{string.Join(", ", Left(scripts))}]");
+            Undone("Rename");
+            Assert.True(File.ReadAllText(mover + ".meta") == Meta && !File.Exists(walker + ".meta"), $"Undo of the rename left [{string.Join(", ", Left(scripts))}]");
+
+            Assert.Null(Ui.Await(Moved(window.PutAsync([scripts], code, copy: false)), "the move"));
+            Assert.True(File.ReadAllText(Path.Combine(code, "Scripts.meta")) == FolderMeta && !File.Exists(scripts + ".meta"),
+                $"Scripts moved into Code left its .meta behind: [{string.Join(", ", Left(Path.Combine(unity, "Assets")))}]");
+            Undone("Move");
+            Assert.True(File.ReadAllText(scripts + ".meta") == FolderMeta && !File.Exists(Path.Combine(code, "Scripts.meta")), $"Undo of the move left [{string.Join(", ", Left(Path.Combine(unity, "Assets")))}]");
+
+            Assert.Single(Ui.Await(window.PutAsync([mover, mover + ".meta"], code, copy: true), "the copy of the script"));
+            Assert.Single(Ui.Await(window.PutAsync([scripts], code, copy: true), "the copy of the folder"));
+            string[] copies = [Path.Combine(code, "Mover.cs.meta"), Path.Combine(code, "Scripts", "Mover.cs.meta"), Path.Combine(code, "Scripts.meta")];
+            string[] ids = [.. copies.Select(c => File.Exists(c) ? File.ReadAllLines(c)[1] : "none"), "guid: 0123456789abcdef0123456789abcdef", "guid: 11112222333344445555666677778888"];
+            Assert.True(ids.Distinct().Count() == 5 && ids.Take(3).All(i => System.Text.RegularExpressions.Regex.IsMatch(i, "^guid: [0-9a-f]{32}$")),
+                $"A copy kept its original's id, or was given none, so Unity takes the two for one asset: {string.Join(", ", ids)}");
+            Assert.True(File.ReadAllText(copies[0]).Replace(ids[0], "guid: 0123456789abcdef0123456789abcdef", StringComparison.Ordinal) == Meta,
+                $"The script's copy lost its original's import settings: {File.ReadAllText(copies[0])}");
+            Assert.True(File.ReadAllText(mover + ".meta") == Meta && File.ReadAllText(scripts + ".meta") == FolderMeta, "A copy changed its original's .meta");
+
+            asked.Clear();
+            window.ExplorerView.Reveal(mover);
+            Ui.Settle();
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == mover));
+            Ui.Press(window, "DELETE");
+            Ui.WaitFor(() => Finished(window, "Moved"), "Mover.cs to go to the Trash");
+            Assert.True(!File.Exists(mover + ".meta") && asked.Count == 1 && asked[0].Contains("Mover.cs", StringComparison.Ordinal) && !asked[0].Contains(".meta", StringComparison.Ordinal),
+                $"Delete on Mover.cs asked [{string.Join(" | ", asked)}] and left [{string.Join(", ", Left(scripts))}], where its .meta goes with it unasked");
+            Undone("Delete");
+            Assert.True(File.Exists(mover) && File.ReadAllText(mover + ".meta") == Meta, $"Undo of the delete left [{string.Join(", ", Left(scripts))}]");
+            window.Close();
+
+            TestFolders.Write(godot, "project.godot", "config_version=5\n");
+            string player = TestFolders.Write(godot, "player.gd", "extends Node\n");
+            TestFolders.Write(godot, "player.gd.uid", "uid://cplayerscrpt1\n");
+            window = Ui.OpenFolder(godot, languageServer: false);
+            Questions(window);
+            window.ExplorerView.Reveal(player);
+            Ui.Settle();
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == player));
+            Ui.Press(window, "DELETE");
+            Ui.WaitFor(() => Finished(window, "Moved"), "player.gd to go to the Trash");
+            Assert.False(File.Exists(player + ".uid"), $"Delete on player.gd left its .uid, which Godot's own Delete takes: {window.Status}");
+            window.Close();
+
+            // Undo from the Explorer, the Assets folder's row chosen, once the command named so.
+            void Undone(string command)
+            {
+                Assert.StartsWith(command, window.EditorArea.Commands.ToUndo(null)?.Name.English ?? string.Empty, StringComparison.Ordinal);
+                window.ExplorerView.Reveal(code);
+                Ui.Settle();
+                Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == code));
+                Ui.Run(window, EditorActions.Undo);
+                Ui.WaitFor(() => window.Status?.StartsWith("Undone", StringComparison.Ordinal) == true || window.Status?.StartsWith("Cannot", StringComparison.Ordinal) == true,
+                    () => $"Undo of the {command}: {window.Status}");
+            }
+        }
+        finally
+        {
+            TestFolders.Delete(unity);
+            TestFolders.Delete(godot);
         }
     }
 

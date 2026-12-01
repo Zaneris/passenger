@@ -1609,6 +1609,13 @@ public sealed class ProjectSession : IAsyncDisposable
     public string? GodotOf(string path) => ProjectOf(path)?.NamedGodotFolder
         ?? Workspace?.ScriptGames(Projects).Where(g => PathNames.IsUnder(path, g)).MaxBy(g => g.Length);
 
+    /// <summary>The project of a game engine keeping companions beside its files that a path is of (<see cref="CompanionFiles"/>):
+    /// its Godot project, else the folder's Unity project where it lies among its assets or packages; null for none.</summary>
+    public CompanionProject? CompanionsOf(string path) =>
+        GodotOf(path) is { } godot ? new CompanionProject(GameEngine.Godot, godot)
+        : Workspace?.Unity is { } unity && UnityProject.OwnFolders(unity).Any(own => PathNames.IsUnder(path, own)) ? new CompanionProject(GameEngine.Unity, unity)
+        : null;
+
     /// <summary>The folder of the Godot project a C# file's project builds a game for or runs as a host; null for a file of none.</summary>
     private string? BuiltGodotOf(string path) => ProjectOf(path)?.NamedGodotFolder;
 

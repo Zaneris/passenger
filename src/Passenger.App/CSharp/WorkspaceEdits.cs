@@ -500,7 +500,7 @@ public static class WorkspaceEdits
     /// <summary>Moves a file or folder to the Trash, as the Explorer's Delete does, closing the open files that went with it
     /// (saved before, <see cref="Refusal"/>): the recording keeps where it went, which its Undo moves back. A folder holding
     /// anything goes only where the edit asks for it <paramref name="recursive"/>ly.</summary>
-    private static void Delete(EditorArea editors, string path, bool recursive, CommandHistory.Recording recording)
+    internal static void Delete(EditorArea editors, string path, bool recursive, CommandHistory.Recording recording)
     {
         if (!recursive && Directory.Exists(path) && new DirectoryInfo(path).LinkTarget is null && Directory.EnumerateFileSystemEntries(path).Any())
         {
@@ -593,6 +593,10 @@ public static class WorkspaceEdits
     /// <summary>The files and folders an edit's renames move, each where it was and where it goes.</summary>
     public static IReadOnlyList<(string From, string To)> Renames(JsonElement edit) =>
         [.. Shapes.WorkspaceEdit(edit).Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Where(r => r.To is not null).Select(r => (r.Path, r.To!))];
+
+    /// <summary>The files and folders an edit's deletes take.</summary>
+    public static IReadOnlyList<string> Deletes(JsonElement edit) =>
+        [.. Shapes.WorkspaceEdit(edit).Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Where(r => r.Kind == "delete").Select(r => r.Path)];
 
     /// <summary>Whether an edit changes a range of a file already.</summary>
     public static bool Changes(JsonElement edit, string path, LspRange range) =>
