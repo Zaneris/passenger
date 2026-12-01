@@ -193,9 +193,10 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's debug_start with record true runs Twice(1) and stops before Twice(2): debug_step back reads Twice's
-    /// return, 2, beside its argument 1 as it was, Twice on top at its end above the loop's line; back again its call; of
-    /// timeline lists the moments newest first, the breakpoint's first hit going on before them; and debug_step forward twice
-    /// comes back to the live stop.</summary>
+    /// return, 2, beside its argument 1 as it was, Twice on top at its end above the loop's line; back again its call, which
+    /// debug_state names as the window's past stop beside the live one; of timeline lists the moments newest first, the
+    /// breakpoint's first hit going on before them; debug_step to the return's moment by its number reads it again; and
+    /// debug_step forward comes back to the live stop.</summary>
     private async Task An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return()
     {
         await TakeFolderAsync();
@@ -212,14 +213,21 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "back" });
         Assert.True(back.GetProperty("kind").GetString() == DapMomentKinds.Call && back.GetProperty("said").GetString()?.Contains("Twice(1) called", StringComparison.Ordinal) == true
             && Valued(back, "value") == "1", $"debug_step back again answered {back}, where Twice was called with 1");
+        JsonElement live = await Call(client, McpTools.DebugState);
+        Assert.True(live.GetProperty("location").GetString() == "Program.cs:4:5" && live.TryGetProperty("past", out JsonElement past)
+            && past.GetString()?.Contains($"recorded moment {back.GetProperty("moment").GetInt32()} ", StringComparison.Ordinal) == true,
+            $"debug_state with Twice's call shown answered {live}, where it gives the live stop and names the moment the window shows");
         JsonElement timeline = await Call(client, McpTools.DebugState, new() { ["of"] = "timeline" });
         // The breakpoint's first hit went on before Twice(1), its condition false.
         Assert.Equal(["Twice() returned 2", "Twice(1)", "The breakpoint went on: its condition i == 2 was false"],
             timeline.EnumerateArray().Take(3).Select(m => m.GetProperty("said").GetString()));
 
-        await Call(client, McpTools.DebugStep, new() { ["kind"] = "forward" });
+        JsonElement chosen = await Call(client, McpTools.DebugStep, new() { ["moment"] = timeline[0].GetProperty("moment").GetInt32() });
+        Assert.True(chosen.GetProperty("kind").GetString() == DapMomentKinds.Return && Valued(chosen, "Twice() returned") == "2",
+            $"debug_step to the newest moment by its number answered {chosen}, where Twice returned 2");
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "forward" });
-        Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:5" && Local(stop, "i") == "2", $"debug_step forward past the newest moment answered {stop}, where the live stop is");
+        Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:5" && Local(stop, "i") == "2" && !stop.TryGetProperty("past", out _),
+            $"debug_step forward past the newest moment answered {stop}, where the live stop is, no past one shown");
         await Call(client, McpTools.Stop);
 
         static string? Valued(JsonElement moment, string name) => moment.GetProperty("values").EnumerateArray()

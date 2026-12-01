@@ -3154,12 +3154,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
         "Steps (kind) over, into or out of the current line, and waits for the step to stop. back and forward go through the " +
-        "moments the program recorded before the stop (debug_state of timeline), each one's frames and values as they " +
-        "were, forward from the newest to the live stop.")]
-    public async Task<object> DebugStep(string kind = "over", int waitSeconds = 30, string? session = null,
-        CancellationToken cancel = default) => kind switch
+        "moments recorded before the stop, each one's frames and values as they were, forward from the newest to the live " +
+        "stop; moment, a number from debug_state of timeline, goes to one.")]
+    public async Task<object> DebugStep(string kind = "over", int waitSeconds = 30, string? session = null, int? moment = null,
+        CancellationToken cancel = default) => (kind, moment) switch
     {
-        "back" or "forward" => await Recalled(kind == "back", session, cancel),
+        (_, int number) => await Recalled(number, session, cancel),
+        ("back" or "forward", null) => await Recalled(kind == "back", session, cancel),
         _ => await Resume(kind switch
         {
             "over" => s => s.StepOverAsync(),
@@ -3180,6 +3181,20 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             throw new InvalidOperationException(why.English);
         }
         return debugger.MomentShown is { } moment && debugger.ShownPast is { } shown ? MomentOf(shown, moment) : (object)await DebugSnapshotAsync(paused);
+    });
+
+    /// <summary>A recorded moment by its number shown as a past stop, as the Timeline tab shows the one chosen there.</summary>
+    private Task<object> Recalled(int number, string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
+    {
+        DebugSession paused = await Paused(session, choose: true);
+        DebugController debugger = Session.Debug;
+        IReadOnlyList<DapMoment> moments = (await debugger.TimelineAsync(paused)).Moments;
+        DapMoment chosen = moments.FirstOrDefault(m => m.Index == number) ?? throw new ModelContextProtocol.McpException(moments.Count == 0
+            ? $"No moment is recorded before this stop: {McpTools.DebugStart} with record true records them"
+            : $"No moment {number} is kept on the stopped thread: it keeps {moments[0].Index} to {moments[^1].Index} ({McpTools.DebugState} of timeline lists them)");
+        await debugger.ShowMomentAsync(paused, chosen);
+        return debugger.MomentShown is { } shown && debugger.ShownPast is { } past ? MomentOf(past, shown)
+            : throw new ModelContextProtocol.McpException($"Moment {number} was not shown: the program went on as it was read");
     });
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
@@ -3764,6 +3779,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             WontRun = ahead is { WontRun.Count: > 0 } && aheadIn is not null ? LinesOf(aheadIn, ahead.WontRun) : null,
             ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => $"{aheadIn}:{v.Line}: {v.Name} = {v.Value}")] : null,
             Elapsed = session.Ran is { } ran ? DebugController.Elapsed(ran).English : null,
+            Past = shown && debugger.ShownPast is { } past
+                ? $"The window shows {(debugger.MomentShown is null ? "a snapshot" : $"recorded moment {debugger.MomentShown.Index}")} in place of this stop ({past.Said.English}): "
+                    + (debugger.MomentShown is null ? "this stop's own frames and locals are those here" : $"{McpTools.DebugStep} forward goes on through the moments to this stop")
+                : null,
             BindingValues = shown ? await BindingValuesShownAsync() : null,
             Unbound = Unbound(),
         };
@@ -5082,6 +5101,10 @@ public sealed record DebugSnapshot(
 
     /// <summary>At a stop, how long the program ran to it, as its line in the editor says.</summary>
     public string? Elapsed { get; init; }
+
+    /// <summary>At a stop whose window shows a past one (a recorded moment, a snapshot) in its place, which it is: the frames
+    /// and locals here are the live stop's.</summary>
+    public string? Past { get; init; }
 
     /// <summary>At a stop, the lines ahead in its method that the values it stands with say won't run, as the editor fades
     /// them (path:line, path:first-last); none told past a condition only running code could answer.</summary>
