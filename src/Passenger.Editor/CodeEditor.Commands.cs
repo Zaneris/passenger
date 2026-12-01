@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -415,17 +414,14 @@ public sealed partial class CodeEditor
     {
         lineCopy = wholeLines ? copied : null;
         Copied?.Invoke(this, new CopiedText(copied, wholeLines));
-        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-        {
-            UnawaitedWork.Observe(clipboard.SetTextAsync(copied));
-        }
+        UnawaitedWork.Observe(ClipboardText.CopyAsync(this, copied));
     }
 
     /// <summary>The clipboard's text pasted at the carets, whole lines above the caret's line where this IDE copied it as
     /// them; reindented as the language reindents a paste unless <paramref name="plain"/>.</summary>
     private async Task PasteFromClipboardAsync(bool plain)
     {
-        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard || await clipboard.TryGetTextAsync() is not { Length: > 0 } pasted)
+        if (await ClipboardText.ReadAsync(this) is not { Length: > 0 } pasted)
         {
             return;
         }

@@ -5276,12 +5276,13 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>The window's clipboard is written and read through ClipboardText, so every copy lands one way and a control
-    /// shown in no window copies nothing: a clipboard reached anywhere else in the App fails here, naming its line.</summary>
+    /// shown in no window copies nothing: a clipboard reached anywhere else in the App, the editor or the terminal fails here,
+    /// naming its line.</summary>
     [Fact]
     public void Every_copy_and_read_of_the_clipboard_goes_through_ClipboardText()
     {
         Regex byHand = new(@"\.Clipboard\b|\bClipboard\s+is\b|\bClipboardExtensions\b|\bIClipboard\b");
-        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && !f.Path.EndsWith("/ClipboardText.cs", StringComparison.Ordinal))
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/ClipboardText.cs", StringComparison.Ordinal))
             .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
         Assert.True(found.Length == 0, $"{found.Length} places reach the clipboard by hand, so a copy from a control shown in no window throws or is lost "
             + $"unlike every other: copy with ClipboardText.CopyAsync and read with ClipboardText.ReadAsync:\n{string.Join("\n", found)}");

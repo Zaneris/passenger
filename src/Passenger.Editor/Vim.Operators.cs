@@ -103,7 +103,7 @@ public sealed partial class Vim
         {
             Remember(command);
         }
-        return VimRegisters.IsClipboard(command.Register) && op is "d" or "c" or "y" ? result with { Clipboard = taken } : result;
+        return VimRegisters.IsClipboard(command.Register) && op is "d" or "c" or "y" ? result with { ToClipboard = taken } : result;
     }
 
     /// <summary>The marks a mark command sets, which a delete of their line erases.</summary>

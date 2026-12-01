@@ -22,7 +22,7 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     public static readonly VimResult Held = new(true);
 
     /// <summary>Text a yank or delete wrote to + or *, for the editor to put on the system clipboard.</summary>
-    public VimRegister? Clipboard { get; init; }
+    public VimRegister? ToClipboard { get; init; }
 
     /// <summary>A put from + or *: the editor reads the system clipboard and hands it to <see cref="Vim.PutClipboard"/>.</summary>
     public bool ReadsClipboard { get; init; }

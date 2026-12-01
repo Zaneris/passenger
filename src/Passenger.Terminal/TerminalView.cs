@@ -2,7 +2,6 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Media.Fonts.Tables.Cmap;
 using Avalonia.Threading;
@@ -822,16 +821,16 @@ public sealed partial class TerminalView : Control
     /// <summary>Copies the selection to the clipboard.</summary>
     public async Task CopyAsync()
     {
-        if (SelectedText is { Length: > 0 } text && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        if (SelectedText is { Length: > 0 } text)
         {
-            await clipboard.SetTextAsync(text);
+            await ClipboardText.CopyAsync(this, text);
         }
     }
 
     /// <summary>Types the clipboard's text into the shell.</summary>
     public async Task PasteAsync()
     {
-        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard && await clipboard.TryGetTextAsync() is { Length: > 0 } text)
+        if (await ClipboardText.ReadAsync(this) is { Length: > 0 } text)
         {
             Typed();
             session?.Paste(text);
