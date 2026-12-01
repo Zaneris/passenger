@@ -524,7 +524,7 @@ public sealed class DatabaseExplorer : DockPanel
         }
         if (node.Kind is not (DatabaseNodeKind.Note or DatabaseNodeKind.Group))
         {
-            items.Add(ListMenus.Item(DatabaseWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(list, node.Title))));
+            items.Add(ListMenus.Item(DatabaseWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(list, node.Title))));
         }
         return items;
     }

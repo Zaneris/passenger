@@ -467,10 +467,7 @@ public sealed class CellGrid : Control, IOwnKeys
 
     private async Task Copy(string? text = null)
     {
-        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-        {
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, text ?? ChosenText());
-        }
+        await ClipboardText.CopyAsync(this, text ?? ChosenText());
     }
 
     /// <summary>The cells' area: the control less its header, side and scroll bars.</summary>

@@ -168,14 +168,6 @@ public static class ListMenus
         ShownWords.Set(item, ToolTip.TipProperty, whyNot);
     }
 
-    public static async Task CopyAsync(Visual from, string text)
-    {
-        if (TopLevel.GetTopLevel(from)?.Clipboard is { } clipboard)
-        {
-            await clipboard.SetTextAsync(text);
-        }
-    }
-
     private static MenuItem KeysOf(MenuItem item, string action)
     {
         if (AppActions.Keymap().ShortcutsFor(action).FirstOrDefault(s => s.Second is null) is { } keys)

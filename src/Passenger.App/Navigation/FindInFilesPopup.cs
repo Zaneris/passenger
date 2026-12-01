@@ -181,8 +181,8 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         ToolWindows.ListMenus.Attach(results, () => results.SelectedItem is not SearchLine chosen ? [] :
         [
             ToolWindows.ListMenus.Open(NavigationWords.GoTo, Choose),
-            ToolWindows.ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ToolWindows.ListMenus.CopyAsync(this, chosen.Path))),
-            ToolWindows.ListMenus.Item(NavigationWords.CopyLine, () => IdeErrors.Observe(ToolWindows.ListMenus.CopyAsync(this, chosen.LineText.Trim()))),
+            ToolWindows.ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
+            ToolWindows.ListMenus.Item(NavigationWords.CopyLine, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.LineText.Trim()))),
         ]);
         preview = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, Height = PreviewHeight, Focusable = false, Ligatures = ligatures };
         // Clear of the frame's rounded foot, which the editor's square corners would cover.

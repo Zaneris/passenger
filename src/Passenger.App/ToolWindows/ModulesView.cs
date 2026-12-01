@@ -50,8 +50,8 @@ public sealed class ModulesView : DockPanel
         ReusedRows.Use(list, Row);
         ListMenus.Attach(list, () => list.SelectedItem is not DapModule chosen ? [] :
         [
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Name))),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Path!)), chosen.Path is null ? Refusals.ModuleUnplaced : null),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Name))),
+            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path!)), chosen.Path is null ? Refusals.ModuleUnplaced : null),
         ]);
         placeholder = new EmptyState();
         table = new DockPanel { Children = { titles, list } };

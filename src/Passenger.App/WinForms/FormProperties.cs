@@ -100,7 +100,7 @@ public sealed class FormProperties : DockPanel
             ?
             [
                 ListMenus.Item(FormWords.Reset, () => ResetRequested?.Invoke(this, property.Name), property.Set && !property.ReadOnly ? null : Refusals.PropertyAtDefault),
-                ListMenus.Item(FormWords.CopyValue, () => IdeErrors.Observe(ListMenus.CopyAsync(this, property.Text))),
+                ListMenus.Item(FormWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, property.Text))),
             ]
             :
             [

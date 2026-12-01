@@ -224,7 +224,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         ListMenus.Attach(snapshots, () => snapshots.SelectedItem is not TakenSnapshot chosen ? [] :
         [
             ListMenus.Open(ShowAsStop, () => model.Choose(chosen)),
-            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ListMenus.CopyAsync(this, string.Join('\n', chosen.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{f.Line}" : f.Name))))),
+            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, string.Join('\n', chosen.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{f.Line}" : f.Name))))),
         ]);
         noSnapshots = new EmptyState(Refusals.NoSnapshots);
         noSnapshots.Offer(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint);
@@ -712,13 +712,13 @@ public sealed class DebugView : DockPanel, IOwnKeys
         DapStackFrame? chosen = frames.SelectedItem as DapStackFrame;
         return
         [
-            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ListMenus.CopyAsync(this, string.Join('\n', model.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{model.LineOf(f)}" : f.Name))))),
+            ListMenus.Item(ToolWindowWords.CopyStack, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, string.Join('\n', model.Frames.Select(f => f.Source?.Path is { } path ? $"{f.Name} in {path}:{model.LineOf(f)}" : f.Name))))),
             ListMenus.Source(() => model.GoToFrame(chosen!), chosen is null ? Refusals.NoFrameChosen : chosen.Source is null ? Refusals.FrameUnplaced : null),
         ];
     }
 
     private IReadOnlyList<Control> ThreadsMenu() =>
-        threads.SelectedItem is DapThread thread ? [ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, ThreadLabel(thread).Shown)))] : [];
+        threads.SelectedItem is DapThread thread ? [ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, ThreadLabel(thread).Shown)))] : [];
 
     /// <summary>Apply Hot Reload Changes, a flame: shown while the session has Hot Reload.</summary>
     private Button HotReloadTool()

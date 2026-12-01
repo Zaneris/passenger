@@ -94,7 +94,7 @@ public sealed class CoverageView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not CoverageRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node), chosen.Node.Path is null ? Refusals.CoverageUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Name))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
         ]);
         placeholder = new EmptyState();
         table = new DockPanel { Children = { titles, list } };

@@ -5190,6 +5190,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "    private static FilePickerFileType Kind => new FilePickerFileType(\"x\") { Patterns = [\"*.x\"] };");
     }
 
+    /// <summary>The window's clipboard is written and read through ClipboardText, so every copy lands one way and a control
+    /// shown in no window copies nothing: a clipboard reached anywhere else in the App fails here, naming its line. The
+    /// editor's and the terminal's own, below the App, are theirs.</summary>
+    [Fact]
+    public void Every_copy_and_read_of_the_clipboard_goes_through_ClipboardText()
+    {
+        Regex byHand = new(@"\.Clipboard\b|\bClipboard\s+is\b|\bClipboardExtensions\b|\bIClipboard\b");
+        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && !f.Path.EndsWith("/ClipboardText.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places reach the clipboard by hand, so a copy from a control shown in no window throws or is lost "
+            + $"unlike every other: copy with ClipboardText.CopyAsync and read with ClipboardText.ReadAsync:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)");
+        Assert.Matches(byHand, "        if (Clipboard is { } clipboard)");
+    }
+
     /// <summary>A button that copies words for the person to paste elsewhere, then says Copied, is a CopyButton (Copy
     /// Command beside a refusal, each agent's setup in Settings), so every one copies and says so one way: a button worded
     /// Copy, Copy and a name, or Copied by hand fails here, naming its line.</summary>

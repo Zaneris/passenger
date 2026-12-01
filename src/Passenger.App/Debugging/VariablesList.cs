@@ -216,8 +216,8 @@ public sealed class VariablesList : TreeList
         items.AddRange(
         [
             ListMenus.Edit(DebuggingWords.SetValue, () => EditSelectedValue(), node.NoSetting),
-            ListMenus.Item(DebuggingWords.CopyValue, () => IdeErrors.Observe(ListMenus.CopyAsync(this, node.Value))),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, node.Name))),
+            ListMenus.Item(DebuggingWords.CopyValue, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.Value))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, node.Name))),
             new Separator(),
             ListMenus.Item(DebuggingWords.AddToWatches, () => EvaluateRequested?.Invoke(this, (node.Expression!, true)), node.Role == VariableRole.Watch ? Refusals.WatchedAlready : node.NoExpression),
             ListMenus.Item(DebuggingWords.Inspect, () => EvaluateRequested?.Invoke(this, (node.Expression!, false)), node.NoExpression),

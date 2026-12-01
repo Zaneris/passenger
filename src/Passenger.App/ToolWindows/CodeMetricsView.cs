@@ -79,7 +79,7 @@ internal sealed class CodeMetricsView : Panel
         ListMenus.Attach(list, () => list.SelectedItem is not Row chosen ? [] :
         [
             ListMenus.Source(() => Open(chosen), chosen.Source is null ? Refusals.MetricsRowUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Name.Shown))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Name.Shown))),
         ]);
         ScrollViewer table = new()
         {

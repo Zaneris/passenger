@@ -75,7 +75,7 @@ public sealed class ClonesView : DockPanel
                 ListMenus.Keyed(ToolWindowWords.CompareWithFirstClone, AppActions.CompareClones, () => Request(AppActions.CompareClones),
                     ReferenceEquals(clone, chosen.Set.Clones[0]) ? Refusals.FirstClone : null),
                 ListMenus.Keyed(ActionTitles.ExtractClones, AppActions.ExtractClones, () => Request(AppActions.ExtractClones), WhyNotExtracted?.Invoke(chosen.Set)),
-                ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, clone.Path))),
+                ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, clone.Path))),
             ]
             :
             [

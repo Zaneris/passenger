@@ -183,9 +183,9 @@ public partial class MainWindow
         }}"));
         work.Say(GodotWording.ShowingValues);
         bool copy = await ConfirmAsync(GodotWording.ByHandAsked, GodotWording.ByHandQuestion(why), GodotWording.CopyValues, Copyable(paste));
-        if (copy && Clipboard is { } clipboard)
+        if (copy)
         {
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, paste);
+            await ClipboardText.CopyAsync(this, paste);
         }
         Told(work, false, GodotWording.SetByHand(why, copy ? "true" : "false"));
     }

@@ -106,8 +106,8 @@ public sealed class HierarchyView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not HierarchyRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node)),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Item.Name))),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Path))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Item.Name))),
+            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Path))),
         ]);
         placeholder = new EmptyState();
         placeholder.SayWithKeys(keys => ToolWindowWords.HierarchyShowsHere(ActionTips.Named(ActionTitles.CallHierarchy, keys(AppActions.CallHierarchy)),

@@ -127,7 +127,7 @@ public sealed class DependencyMapView : DockPanel
         ListMenus.Attach(tree, () => tree.SelectedItem is not MapRow chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node), chosen.Node.Given.Path is null ? Refusals.MapNodeUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ListMenus.CopyAsync(this, chosen.Node.Name))),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
         ]);
         edgeList = new ListBox { Classes = { StyleClasses.Tree } };
         ReusedRows.Use(edgeList, EdgeRow);

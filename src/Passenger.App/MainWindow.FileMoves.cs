@@ -41,10 +41,7 @@ public partial class MainWindow
         held = (paths, cut, text);
         // What is nested under a file cut goes with it, so it dims with it.
         Explorer.Tree.SetCut(cut ? [.. paths, .. DependentsOf(paths).Values.SelectMany(d => d)] : []);
-        if (Clipboard is { } clipboard)
-        {
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, text);
-        }
+        await ClipboardText.CopyAsync(this, text);
         Words names = Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>()));
         status.Text = (cut ? WindowWords.FilesCut(names) : WindowWords.FilesCopied(names));
     }
@@ -56,7 +53,7 @@ public partial class MainWindow
         {
             return;
         }
-        string? text = Clipboard is { } clipboard ? await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(clipboard) : null;
+        string? text = await ClipboardText.ReadAsync(this);
         if (held is not { } what || text != what.Text)
         {
             Forget();

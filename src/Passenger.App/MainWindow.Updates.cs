@@ -720,10 +720,7 @@ public partial class MainWindow
     /// <summary>The command that installs a release, on the clipboard for the person to paste into a terminal.</summary>
     private async Task CopyCommandAsync(string command, string version)
     {
-        if (Clipboard is { } clipboard)
-        {
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, command);
-        }
+        await ClipboardText.CopyAsync(this, command);
         status.Text = UpdatesWords.CopiedCommand(version);
     }
 
