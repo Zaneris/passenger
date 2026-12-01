@@ -32,7 +32,8 @@ public enum PathEnd
 
 /// <summary>A binding's path read from the type it starts at, as the compiler reads it: each step a property (or a
 /// method) of the one before, an indexer the item its collection holds, and where bindings compile <c>?.</c> a step too
-/// and a cast (<c>((vm:Shop)Item)</c>, or <c>(vm:Shop)</c> of what comes before) the next step's type. The one reading
+/// and a cast (<c>((vm:Shop)Item)</c>, or <c>(vm:Shop)</c> of what comes before) the next step's type. After a
+/// <c>Nullable&lt;T&gt;</c> a step is its own member (<c>Value</c>, <c>HasValue</c>), else <c>T</c>'s. The one reading
 /// of a path for the check, Go to Declaration, a symbol's uses, completion and the types a path gives.</summary>
 public sealed record BindingPath(IReadOnlyList<PathStep> Steps, PathEnd End)
 {
@@ -54,14 +55,19 @@ public sealed record BindingPath(IReadOnlyList<PathStep> Steps, PathEnd End)
     public PathStep? At(int offset) => Steps.FirstOrDefault(s => offset >= s.Range.Start && offset <= s.Range.End);
 
     /// <summary>Reads <paramref name="path"/>, written at <paramref name="at"/>, from <paramref name="start"/>; a cast's
-    /// type is what <paramref name="cast"/> resolves its name to. Leading <c>!</c>s are passed over.</summary>
-    public static BindingPath Read(TypeSystem types, ClrType start, string path, int at, bool compiled, Func<string, ClrType?> cast)
+    /// type is what <paramref name="cast"/> resolves its name to. Leading <c>!</c>s are passed over. A <c>?.</c> after a
+    /// <c>Nullable&lt;T&gt;</c> reads <c>T</c>'s members alone where <paramref name="conditionalReadsValue"/>, as Avalonia's
+    /// compiler does from 12.2.1.</summary>
+    public static BindingPath Read(TypeSystem types, ClrType start, string path, int at, bool compiled, Func<string, ClrType?> cast, bool conditionalReadsValue = true)
     {
         string text = path.TrimStart('!').TrimEnd();
         int offset = at + (path.Length - path.TrimStart('!').Length);
         List<PathStep> steps = [];
         ClrType current = start;
         TypeRef currentRef = TypeRef.Named(start.FullName);
+        // The Nullable<T> the step before gives, and its T, read before T where a step names its own member.
+        (ClrType Type, TypeRef Value)? nullable = null;
+        bool conditional = false;
         if (text.Length == 0 || text == ".")
         {
             return new BindingPath(steps, PathEnd.Whole) { Type = currentRef };
@@ -106,8 +112,9 @@ public sealed record BindingPath(IReadOnlyList<PathStep> Steps, PathEnd End)
             }
             if (step.Length > 0)
             {
-                ClrMember? property = types.MembersOf(current).FirstOrDefault(m => m.Kind is MemberKind.Property or MemberKind.Method && !m.IsStatic && m.Name == step);
-                PathStep written = new(new TextRange(offset + stepAt, step.Length), step, current, property);
+                ClrMember? own = nullable is { } wrapped && !(conditional && conditionalReadsValue) ? MemberOf(types, wrapped.Type, step) : null;
+                ClrMember? property = own ?? MemberOf(types, current, step);
+                PathStep written = new(new TextRange(offset + stepAt, step.Length), step, own is null ? current : nullable!.Value.Type, property);
                 if (property is null)
                 {
                     // An interface's members may come from the interfaces it extends, which only a compiler that reads them judges.
@@ -118,7 +125,7 @@ public sealed record BindingPath(IReadOnlyList<PathStep> Steps, PathEnd End)
                 steps.Add(written);
                 if (castName is null)
                 {
-                    currentRef = property.Type;
+                    currentRef = own is null ? property.Type : Given(own.Type, nullable!.Value.Type.GenericParameters, [nullable.Value.Value]);
                 }
             }
             if (castName is not null)
@@ -149,6 +156,8 @@ public sealed record BindingPath(IReadOnlyList<PathStep> Steps, PathEnd End)
                 return new BindingPath(steps, PathEnd.Unread);
             }
             current = next;
+            nullable = NullableOf(types, currentRef, next);
+            conditional = false;
             if (text[i] == '.')
             {
                 i++;
@@ -156,6 +165,7 @@ public sealed record BindingPath(IReadOnlyList<PathStep> Steps, PathEnd End)
             else if (compiled && text.AsSpan(i).StartsWith("?.", StringComparison.Ordinal))
             {
                 i += 2;
+                conditional = true;
             }
             else if (text[i] != '(')
             {
@@ -166,6 +176,20 @@ public sealed record BindingPath(IReadOnlyList<PathStep> Steps, PathEnd End)
     }
 
     private static ClrType? Resolve(TypeSystem types, TypeRef type) => type.IsArray ? types.Find("System.Array") : types.Resolve(type);
+
+    /// <summary>The instance property or method of a type a step names.</summary>
+    private static ClrMember? MemberOf(TypeSystem types, ClrType on, string step) =>
+        types.MembersOf(on).FirstOrDefault(m => m.Kind is MemberKind.Property or MemberKind.Method && !m.IsStatic && m.Name == step);
+
+    /// <summary><c>Nullable&lt;T&gt;</c> and its <c>T</c> where a type is one (metadata's, or source's <c>T?</c> of a value
+    /// type <paramref name="value"/> resolves to); null for any other.</summary>
+    private static (ClrType Type, TypeRef Value)? NullableOf(TypeSystem types, TypeRef type, ClrType value)
+    {
+        TypeRef? of = type is { IsArray: false, Name: "System.Nullable`1", Arguments: [{ } argument] } ? argument
+            : type is { IsArray: false, Nullable: true } && value.Kind is ClrTypeKind.Struct or ClrTypeKind.Enum ? type with { Nullable = false }
+            : null;
+        return of is not null && types.Find("System.Nullable`1") is { GenericParameters.Count: 1 } nullable ? (nullable, of) : null;
+    }
 
     /// <summary>The type an indexer of a collection gives, as its declared indexer gives it: an array's element, a list's
     /// item, a dictionary's value, found through the bases and interfaces of what the collection is; null where none of

@@ -229,6 +229,12 @@ public sealed class XamlProject
 
     private bool? compiles;
 
+    /// <summary>Whether a compiled binding's <c>?.</c> after a <c>Nullable&lt;T&gt;</c> reads <c>T</c>'s members alone, as
+    /// Avalonia's compiler does from 12.2.1 (an earlier one read the nullable's own); where no Avalonia version is known, as
+    /// the newest reads it.</summary>
+    public bool ConditionalReadsValue => !Inputs.PackageVersions.TryGetValue("Avalonia", out string? version)
+        || !Version.TryParse(new string([.. version.TakeWhile(c => char.IsAsciiDigit(c) || c == '.')]), out Version? read) || read >= new Version(12, 2, 1);
+
     /// <summary>A project with the file of <paramref name="summary"/> summarised afresh (an open file's text as it stands).</summary>
     public XamlProject With(XamlFileSummary summary)
     {

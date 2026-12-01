@@ -322,6 +322,18 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, "Greting", "Greeting");
         Ui.WaitFor(() => document.Markers.Count == 2, "the two put right no longer marked");
         Assert.DoesNotContain(document.Markers, m => m.Message.Contains("Foregrund", StringComparison.Ordinal));
+
+        // Past a Nullable<T>, its own Value and HasValue, else T's members; past ?., T's alone (Avalonia 12.2.1).
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        Ui.Settle();
+        Replace(window.EditorArea.CodeEditor, "public int Count { get; set; }", "public int Count { get; set; }\n\n    public System.DateTime? Due { get; set; }");
+        window.OpenFile(app.PathOf("MainWindow.axaml"));
+        Ui.Settle();
+        editor = window.EditorArea.CodeEditor;
+        Replace(editor, "<TextBlock Text=\"{Binding #Go.Content}\" />", "<TextBlock Text=\"{Binding #Go.Content}\" />\n        <TextBlock Text=\"{Binding Due.Value.Year}\" Tag=\"{Binding Due.HasValue}\" />\n"
+            + "        <TextBlock Text=\"{Binding Due.Month}\" Tag=\"{Binding Due?.HasValue}\" />");
+        Ui.WaitFor(() => document.Markers.Count == 3, () => $"the ?. step to the nullable's own HasValue marked beside the two left: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        Assert.Equal("Cannot resolve property 'HasValue' on DateTime", MarkerOn(editor, document, "HasValue").Message);
         window.Close();
     }
 

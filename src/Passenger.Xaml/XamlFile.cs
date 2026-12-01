@@ -819,7 +819,7 @@ public sealed class XamlFile
     /// <summary>A binding's path, written at <paramref name="at"/>, read from <paramref name="start"/> as this file's
     /// dialect reads it (<see cref="BindingPath"/>), a cast's type named where <paramref name="scope"/> is.</summary>
     public BindingPath Walk(XmlElement scope, ClrType start, string path, int at = 0) =>
-        BindingPath.Read(Types, start, path, at, Dialect.CompilesBindings, cast => ResolveType(scope, cast));
+        BindingPath.Read(Types, start, path, at, Dialect.CompilesBindings, cast => ResolveType(scope, cast), Project.ConditionalReadsValue);
 
     /// <summary>The type a binding's whole path has, read from <paramref name="start"/>; null where it is not read whole
     /// (a negation, an attached property, a step not found).</summary>

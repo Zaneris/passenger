@@ -14,8 +14,10 @@ public enum ClrTypeKind
 
 /// <summary>A type as a member's signature or a base list names it: from metadata by its full metadata name
 /// (<c>System.Collections.Generic.List`1</c>), from source as written (<c>List</c>, with the <see cref="Scope"/> it is read
-/// in) until a type system resolves it. Its arguments are its generic type's.</summary>
-public sealed record TypeRef(string Name, IReadOnlyList<TypeRef> Arguments, bool IsArray = false, SourceScope? Scope = null, bool IsGenericParameter = false)
+/// in) until a type system resolves it. Its arguments are its generic type's. Source's <c>T?</c> is its <c>T</c> marked
+/// <see cref="Nullable"/>, which is a <c>Nullable&lt;T&gt;</c> only where <c>T</c> resolves to a value type.</summary>
+public sealed record TypeRef(string Name, IReadOnlyList<TypeRef> Arguments, bool IsArray = false, SourceScope? Scope = null, bool IsGenericParameter = false,
+    bool Nullable = false)
 {
     public static TypeRef Named(string fullName) => new(fullName, []);
 

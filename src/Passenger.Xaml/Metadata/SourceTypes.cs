@@ -375,7 +375,9 @@ public sealed class SourceTypes
             case PredefinedTypeSyntax predefined:
                 return TypeRef.Named(TypeNames.FromKeyword(predefined.Keyword.Text) ?? "System.Object");
             case NullableTypeSyntax nullable:
-                return Reference(nullable.ElementType, scope, depth + 1);
+                TypeRef element = Reference(nullable.ElementType, scope, depth + 1);
+                // An array's ? is a reference's, never a Nullable<T>'s.
+                return element.IsArray ? element : element with { Nullable = true };
             case ArrayTypeSyntax array:
                 return Reference(array.ElementType, scope, depth + 1) with { IsArray = true };
             case GenericNameSyntax generic:
