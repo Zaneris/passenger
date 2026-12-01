@@ -81,7 +81,7 @@ public partial class MainWindow
             return;
         }
         // The list and its count are one answer: a count of another version of the code is counted again.
-        if (SignpostDeclarations.Usages(places.Count) != press.Word.Text)
+        if (SignpostDeclarations.Usages(places.Count).Shown != press.Word.Text)
         {
             signposts?.Recount();
         }

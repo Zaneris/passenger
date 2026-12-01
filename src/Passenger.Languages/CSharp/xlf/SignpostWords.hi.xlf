@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../SignpostWords.resx">
+    <body>
+      <trans-unit id="Usages">
+        <source>{count, plural, =0 {no usages} one {# usage} other {# usages}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {कोई उपयोग नहीं} one {# उपयोग} other {# उपयोग}}</target>
+        <note>A C# declaration's signpost, the small words above a type or member in the editor: how many places use it; a press shows them. Short, in lower case as a label beside others ("1 usage / 2 implementations").</note>
+      </trans-unit>
+      <trans-unit id="Implementations">
+        <source>{count, plural, =0 {no implementations} one {# implementation} other {# implementations}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {कोई इम्प्लीमेंटेशन नहीं} one {# इम्प्लीमेंटेशन} other {# इम्प्लीमेंटेशन}}</target>
+        <note>A C# interface's or abstract member's signpost, beside its usages above it in the editor: how many types or members implement it; a press goes to them. Short, in lower case as a label.</note>
+      </trans-unit>
+      <trans-unit id="Overrides">
+        <source>{count, plural, =0 {no overrides} one {# override} other {# overrides}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {कोई ओवरराइड नहीं} one {# ओवरराइड} other {# ओवरराइड}}</target>
+        <note>A C# virtual member's signpost, beside its usages above it in the editor: how many members override it; a press goes to them. Short, in lower case as a label.</note>
+      </trans-unit>
+      <trans-unit id="Inheritors">
+        <source>{count, plural, =0 {no inheritors} one {# inheritor} other {# inheritors}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {कोई इनहेरिटर नहीं} one {# इनहेरिटर} other {# इनहेरिटर}}</target>
+        <note>A C# abstract class's signpost, beside its usages above it in the editor: how many classes derive from it; a press goes to them. Short, in lower case as a label.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

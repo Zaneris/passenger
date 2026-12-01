@@ -35,14 +35,15 @@ public partial class MainWindow
         Closed += (_, _) => UiLanguage.Changed -= follow;
     }
 
-    /// <summary>The menu bar and the action buttons' tips said again in the language put in force, as Settings previews
-    /// or applies it.</summary>
+    /// <summary>The menu bar, the action buttons' tips and the signposts said again in the language put in force, as
+    /// Settings previews or applies it.</summary>
     private void FollowLanguage()
     {
         if (menuBar is not null)
         {
             BuildMenuBar();
         }
+        signposts?.FollowLanguage();
         foreach (Visual within in (Visual[])[this, .. OwnedWindows])
         {
             ActionTips.Follow(within);

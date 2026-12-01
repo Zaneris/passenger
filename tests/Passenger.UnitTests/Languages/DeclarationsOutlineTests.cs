@@ -43,9 +43,11 @@ public sealed class DeclarationsOutlineTests
         SignpostDeclaration draw = read.Single(d => d.Name == "Draw");
         Assert.True(draw.LineCode == text.GetLineStart(13) + 4 && (draw.FirstLine, draw.LastLine) == (13, 14),
             $"Draw's signpost stands at {draw.LineCode} over lines {draw.FirstLine + 1} to {draw.LastLine + 1}, not above its attribute's code over its two lines");
-        Assert.Equal("no usages | 1 usage | 12 usages | no implementations | 1 override | 2 inheritors", string.Join(" | ",
+        Assert.Equal("no usages | 1 usage | 12 usages | no implementations | 1 override | 2 inheritors", string.Join(" | ", new[]
+        {
             SignpostDeclarations.Usages(0), SignpostDeclarations.Usages(1), SignpostDeclarations.Usages(12), SignpostDeclarations.Inheriting(Heritage.Implementations, 0),
-            SignpostDeclarations.Inheriting(Heritage.Overrides, 1), SignpostDeclarations.Inheriting(Heritage.Inheritors, 2)));
+            SignpostDeclarations.Inheriting(Heritage.Overrides, 1), SignpostDeclarations.Inheriting(Heritage.Inheritors, 2),
+        }.Select(w => w.English)));
     }
 
     private void A_files_outline_names_each_namespace_type_and_member_nested_with_its_kind_and_line()

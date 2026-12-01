@@ -1664,6 +1664,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.OpenFile(project.PathOf("Shapes.cs"));
         Ui.Settle();
 
+        // Under another language the signposts count in its words, said again as the language changes.
+        UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
+        try
+        {
+            string pseudo = $"{Passenger.Languages.CSharp.SignpostWords.Usages(0).Shown} / {Passenger.Languages.CSharp.SignpostWords.Implementations(1).Shown}";
+            Assert.True(pseudo != "no usages / 1 implementation", $"The signposts' words under the pseudo-locale are the English '{pseudo}'");
+            Ui.WaitFor(() => Said(2) == pseudo, () => $"Sides' signpost under the pseudo-locale says '{Said(2)}', not '{pseudo}' in its words");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
+        Ui.WaitFor(() => Said(2) == "no usages / 1 implementation", () => $"Sides' signpost back in English says '{Said(2)}'");
+
         Assert.True(window.Settings.Signposts, "Signposts are off by default");
         Passenger.App.Settings.SettingsDialog settingsDialog = window.ShowSettings();
         Ui.Settle();

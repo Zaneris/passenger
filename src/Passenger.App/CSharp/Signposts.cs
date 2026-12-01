@@ -144,6 +144,20 @@ internal sealed class Signposts
         pause.Stop();
     }
 
+    /// <summary>Every file's signposts said again in the language put in force, as Settings previews or applies it.</summary>
+    public void FollowLanguage()
+    {
+        UiThread.Check();
+        if (!IsOn)
+        {
+            return;
+        }
+        foreach ((OpenDocument document, Kept known) in kept)
+        {
+            Set(document, known);
+        }
+    }
+
     /// <summary>The counts asked again soon, every one of them: the server loaded projects, or a C# file changed.</summary>
     public void Recount()
     {
@@ -387,11 +401,11 @@ internal sealed class Signposts
             known.Counts.TryGetValue(key, out Counted counted);
             if (settings.SignpostUsages && counted.Usages is int usages)
             {
-                words.Add(new RowAboveWord(SignpostDeclarations.Usages(usages), new SignpostWord(SignpostKind.Usages, declaration.Name, declaration.NameOffset, known.Version)));
+                words.Add(new RowAboveWord(SignpostDeclarations.Usages(usages).Shown, new SignpostWord(SignpostKind.Usages, declaration.Name, declaration.NameOffset, known.Version)));
             }
             if (settings.SignpostInheriting && declaration.Heritage != Heritage.None && counted.Inheriting is int inheriting)
             {
-                words.Add(new RowAboveWord(SignpostDeclarations.Inheriting(declaration.Heritage, inheriting), new SignpostWord(SignpostKind.Inheriting, declaration.Name, declaration.NameOffset, known.Version)));
+                words.Add(new RowAboveWord(SignpostDeclarations.Inheriting(declaration.Heritage, inheriting).Shown, new SignpostWord(SignpostKind.Inheriting, declaration.Name, declaration.NameOffset, known.Version)));
             }
             if (blame is not null && BlameAuthors.Of(blame, declaration.FirstLine, declaration.LastLine) is { } authors)
             {

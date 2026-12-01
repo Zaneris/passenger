@@ -43,19 +43,15 @@ public static class SignpostDeclarations
     }
 
     /// <summary>How many places use a declaration, in words ("1 usage", "no usages").</summary>
-    public static string Usages(int count) => count == 0 ? "no usages" : Plural.Of(count, "usage");
+    public static Words Usages(int count) => SignpostWords.Usages(count);
 
     /// <summary>What implements, overrides or derives from a declaration, in words by what it is ("1 override").</summary>
-    public static string Inheriting(Heritage heritage, int count)
+    public static Words Inheriting(Heritage heritage, int count) => heritage switch
     {
-        string noun = heritage switch
-        {
-            Heritage.Overrides => "override",
-            Heritage.Inheritors => "inheritor",
-            _ => "implementation",
-        };
-        return count == 0 ? $"no {noun}s" : Plural.Of(count, noun);
-    }
+        Heritage.Overrides => SignpostWords.Overrides(count),
+        Heritage.Inheritors => SignpostWords.Inheritors(count),
+        _ => SignpostWords.Implementations(count),
+    };
 
     private static void Collect(SyntaxList<MemberDeclarationSyntax> members, bool inInterface, TextSnapshot text, List<SignpostDeclaration> found, HashSet<int> lines)
     {
