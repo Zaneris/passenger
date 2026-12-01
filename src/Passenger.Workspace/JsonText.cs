@@ -634,15 +634,7 @@ public static partial class JsonText
                 at++;
                 Member member = new(name, start, Value());
                 node.Members.Add(member);
-                Trivia();
-                if (at < text.Length && text[at] == ',')
-                {
-                    member.Comma = at++;
-                }
-                else if (at >= text.Length || text[at] != '}')
-                {
-                    throw new FormatException($"a property is followed by neither ',' nor '}}' at {at}");
-                }
+                member.Comma = Comma('}', "a property");
             }
         }
 
@@ -664,16 +656,24 @@ public static partial class JsonText
                 }
                 Node item = Value();
                 node.Items.Add(item);
-                Trivia();
-                if (at < text.Length && text[at] == ',')
-                {
-                    item.Comma = at++;
-                }
-                else if (at >= text.Length || text[at] != ']')
-                {
-                    throw new FormatException($"an item is followed by neither ',' nor ']' at {at}");
-                }
+                item.Comma = Comma(']', "an item");
             }
+        }
+
+        /// <summary>Where the comma after an object's or an array's entry is, past the white space and comments before it;
+        /// -1 where <paramref name="close"/> ends the collection next instead, which is left to read.</summary>
+        private int Comma(char close, string entry)
+        {
+            Trivia();
+            if (at < text.Length && text[at] == ',')
+            {
+                return at++;
+            }
+            if (at >= text.Length || text[at] != close)
+            {
+                throw new FormatException($"{entry} is followed by neither ',' nor '{close}' at {at}");
+            }
+            return -1;
         }
 
         private Node String()
