@@ -4,11 +4,12 @@ using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger;
 
-/// <summary>An exception the catch the compiler writes around an async method's body takes is not handled there: it faults
-/// the method's task and is thrown again in what awaits it, or, from an async void method, where the method was posted.
-/// Followed up the methods awaiting each other while its throw's frames still stand, it is known to go unhandled where it
-/// reaches the program's async Main, or an async void method, with no catch of the user's on the way, and stops as such an
-/// exception does, at its throw with its locals.</summary>
+/// <summary>An exception the catch the compiler writes around an async method's body takes is not handled there: it
+/// faults the method's task and is thrown again in what awaits it, or, from an async void method, where the method was
+/// posted; nor is one the compiler's other catches take (an await using's), thrown again once their awaits have run.
+/// Followed up the methods awaiting each other while its throw's frames still stand, it is known to go unhandled where
+/// it reaches the program's async Main, or an async void method, with no catch of the user's on the way, and stops as
+/// such an exception does, at its throw with its locals.</summary>
 public partial class ManagedDebugger
 {
     /// <summary>How many methods awaiting each other are followed before the answer is left unknown.</summary>
@@ -18,22 +19,104 @@ public partial class ManagedDebugger
     /// again in each method awaiting it, then by the program's entry point) say nothing new; null when there is none.</summary>
     private ICorDebugHandleValue? _endsUnhandled;
 
-    /// <summary>How an exception caught at <paramref name="handlerOffset"/> in <paramref name="handler"/> goes on when that
-    /// is its async method's own catch and no method awaiting the method catches it: unhandled where it reaches the
-    /// program's async Main, handled outside the user's code where an async void method's catch posts it on. Null where
-    /// anything on the way may catch it, or what takes a task is no method awaiting it (a wait, a fire and forget,
-    /// Task.WhenAll), so it may yet be handled. Known as it is caught, its throw's frames still on the stack.</summary>
+    /// <summary>How many exceptions the compiler's catches took are followed at once, the oldest let go past them.</summary>
+    private const int PassedOnFollowed = 16;
+
+    /// <summary>The exceptions the compiler's catches took, newest last, each by a weak handle with whether it was first
+    /// thrown in the user's code: thrown again (past an await using's awaits, or where an await takes its task), each is
+    /// still the one thrown there, until a catch of the person's or of other code takes it, or it goes unhandled.</summary>
+    private readonly List<(ICorDebugHandleValue Exception, bool InUserCode)> _passedOn = [];
+
+    /// <summary>Whether the catch whose handler starts at an IL offset of a frame's method is one the compiler wrote
+    /// (<see cref="ModuleMetadataReader.IsCompilersCatch"/>), which takes an exception only to pass it on.</summary>
+    private bool IsCompilersCatch(ICorDebugFrame? handler, uint handlerOffset)
+    {
+        try
+        {
+            return handler is ICorDebugILFrame frame && FindModule(frame.Function.Module) is { } module
+                && module.MetadataReader.IsCompilersCatch(frame.Function.Token, (int)handlerOffset, module.MetadataReader.VersionOf(frame));
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Notes the thread's exception as one a compiler's catch took, first thrown where <paramref name="inUserCode"/> says.</summary>
+    private void PassesOn(ICorDebugThread thread, bool inUserCode)
+    {
+        if (PassedOnAt(thread) >= 0 || thread.TryGetCurrentException(out ICorDebugValue? exception) is not Cor.S_OK
+            || exception.UnwrapDebugValue() is not ICorDebugHeapValue2 thrown)
+        {
+            return;
+        }
+        if (_passedOn.Count >= PassedOnFollowed)
+        {
+            _passedOn[0].Exception.TryDispose();
+            _passedOn.RemoveAt(0);
+        }
+        _passedOn.Add((thrown.CreateHandle(CorDebugHandleType.HANDLE_WEAK_TRACK_RESURRECTION), inUserCode));
+    }
+
+    /// <summary>Whether the thread's exception is one a compiler's catch took that was first thrown in the user's code.</summary>
+    private bool PassedOnFromUserCode(ICorDebugThread thread) => PassedOnAt(thread) is >= 0 and var at && _passedOn[at].InUserCode;
+
+    /// <summary>Lets go of the thread's exception as one a compiler's catch took, once another catch takes it or it goes unhandled.</summary>
+    private void TakenOn(ICorDebugThread thread)
+    {
+        if (PassedOnAt(thread) is >= 0 and var at)
+        {
+            _passedOn[at].Exception.TryDispose();
+            _passedOn.RemoveAt(at);
+        }
+    }
+
+    /// <summary>Where the thread's exception stands among those the compiler's catches took; -1 where it is none of them.</summary>
+    private int PassedOnAt(ICorDebugThread thread)
+    {
+        if (_passedOn.Count == 0)
+        {
+            return -1;
+        }
+        try
+        {
+            if (thread.TryGetCurrentException(out ICorDebugValue? exception) is not Cor.S_OK)
+            {
+                return -1;
+            }
+            CORDB_ADDRESS address = exception.UnwrapDebugValue().Address;
+            return _passedOn.FindIndex(each => each.Exception.TryDereference(out ICorDebugValue? held) is Cor.S_OK && held.Address == address);
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _logger?.Invoke($"Whether thread {thread.Id}'s exception is one a compiler's catch took is unknown: {error.Message}");
+            return -1;
+        }
+    }
+
+    /// <summary>How an exception caught at <paramref name="handlerOffset"/> in <paramref name="handler"/> goes on when that is
+    /// its async method's own catch (or another of the compiler's, no catch of the person's after it) and no method awaiting
+    /// the method catches it: unhandled where it reaches the async Main, handled outside the user's code where an async void
+    /// method's catch posts it on. Null where anything on the way may catch it, or what takes a task is no method awaiting
+    /// it (a wait, a fire and forget, Task.WhenAll). Known as it is caught, its throw's frames still on the stack.</summary>
     private ExceptionScenarios? UnhandledThroughAwaits(ICorDebugThread thread, ICorDebugFrame? handler, uint handlerOffset)
     {
         try
         {
-            if (handler is not ICorDebugILFrame frame || FindModule(frame.Function.Module) is not { } module
-                || module.MetadataReader.AsyncCatch(frame.Function.Token, module.MetadataReader.VersionOf(frame)) is not { } caught || caught.Offset != (int)handlerOffset
-                || ThrownTypes(thread) is not { } thrown || frame.TryGetArgument(0, out ICorDebugValue? stateMachine) < 0 || stateMachine is null)
+            if (handler is not ICorDebugILFrame frame || FindModule(frame.Function.Module) is not { } module)
             {
                 return null;
             }
             int moveNext = frame.Function.Token;
+            int? version = module.MetadataReader.VersionOf(frame);
+            if (module.MetadataReader.AsyncCatch(moveNext, version) is not { } caught
+                || caught.Offset != (int)handlerOffset && !module.MetadataReader.IsCompilersCatch(moveNext, (int)handlerOffset, version)
+                || ThrownTypes(thread) is not { } thrown
+                || caught.Offset != (int)handlerOffset && module.MetadataReader.MayCatchAt(moveNext, frame.IP.pnOffset, caught.Offset, thrown, version)
+                || frame.TryGetArgument(0, out ICorDebugValue? stateMachine) < 0 || stateMachine is null)
+            {
+                return null;
+            }
             if (caught.Recorded && !IsAsyncMain(module, moveNext))
             {
                 // Only an async void method's catch is recorded but the async Main's: it hands the exception on to be thrown where the method was posted.

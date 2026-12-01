@@ -1975,6 +1975,7 @@ public partial class ManagedDebugger
         _mainThreadId = null;
         _initialThreadId = null;
         _exceptionStates.Clear();
+        _passedOn.Clear();
         _exceptionBreakModes.Clear();
         _initializedStaticTypes.Clear();
         _suppressFinalizeFunction = null;

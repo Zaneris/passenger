@@ -2434,10 +2434,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     private void An_exception_breakpoints_handler_options_stop_it_where_the_users_code_leaves_the_exception_or_where_it_handles_it()
     {
-        // The first is handled where it is thrown; List.Sort catches the comparer's and throws its own, which the program handles.
+        // Handled where thrown; List.Sort's own, from the comparer's; then where awaited, past the compiler's catches of an await using.
         Write("Program.cs", "try\n{\n    throw new InvalidOperationException(\"caught by the program\");\n}\ncatch (InvalidOperationException)\n{\n}\n"
             + "List<int> numbers = [3, 1, 2];\ntry\n{\n    numbers.Sort((_, _) => throw new InvalidOperationException(\"left to List.Sort\"));\n}\n"
-            + "catch (InvalidOperationException)\n{\n}\nConsole.WriteLine(\"done\");\n");
+            + "catch (InvalidOperationException)\n{\n}\ntry\n{\n    await Use();\n}\ncatch (InvalidOperationException)\n{\n}\nConsole.WriteLine(\"done\");\n"
+            + "async Task Use()\n{\n    await using (Res res = new())\n    {\n        throw new InvalidOperationException(\"through await using\");\n    }\n}\n"
+            + "class Res : IAsyncDisposable\n{\n    public async ValueTask DisposeAsync() => await Task.Yield();\n}\n");
         MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         BreakpointsWindow breakpoints = OpenBreakpoints(window);
@@ -2479,6 +2481,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             "the stop at List.Sort's exception the program catches");
         Assert.True(Thrown(editor) is (10, string said) && said.StartsWith("InvalidOperationException: Failed to compare", StringComparison.Ordinal),
             $"The second stop was not at List.Sort's own exception but {Thrown(editor)}, the session {window.Debugger.Session?.State}");
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => Thrown(editor) is (int line, _) && line != 10 || window.Debugger.Session?.State == DebugState.Ended, "the stop where the program catches what Use threw");
+        Assert.True(Thrown(editor) == (17, "InvalidOperationException: through await using"),
+            $"The third stop was at {Thrown(editor)?.ToString() ?? "none"}, the session {window.Debugger.Session?.State}, where it is once, where the program's own catch takes what Use "
+            + "threw, the catch the compiler wrote for Use's await using no handler of the program's");
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         window.Close();

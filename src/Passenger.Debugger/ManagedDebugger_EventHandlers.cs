@@ -948,7 +948,7 @@ public partial class ManagedDebugger
                     {
                         HasReachedUserCode = inUserCode,
                         AlwaysStopReported = false,
-                        ThrownInUserCode = !_justMyCode || inUserCode,
+                        ThrownInUserCode = !_justMyCode || inUserCode || PassedOnFromUserCode(corThread),
                     };
                     _exceptionStates[threadId] = state;
                     shouldStop = MatchesExceptionBreakpoint(ExceptionBreakpointFilter.All, exceptionType);
@@ -960,12 +960,12 @@ public partial class ManagedDebugger
                 {
                     if (_exceptionStates.TryGetValue(threadId, out ExceptionPropagationState? state) is false)
                     {
-                        // Just My Code tells no first chance outside the user's code: this one was thrown there.
+                        // Just My Code tells no first chance outside the user's code: this one was thrown there, or thrown again there.
                         state = new ExceptionPropagationState
                         {
                             HasReachedUserCode = false,
                             AlwaysStopReported = false,
-                            ThrownInUserCode = false,
+                            ThrownInUserCode = PassedOnFromUserCode(corThread),
                         };
                         _exceptionStates[threadId] = state;
                     }
@@ -995,6 +995,14 @@ public partial class ManagedDebugger
                         breakMode = unhandled ? ExceptionBreakMode.Unhandled : ExceptionBreakMode.UserUnhandled;
                         break;
                     }
+                    if ((handlerIsUserCode || !_justMyCode) && IsCompilersCatch(exceptionEventArgs.Frame, exceptionEventArgs.NOffset))
+                    {
+                        // No handler of the person's: what it takes is thrown again past its awaits, or where its task is awaited, and settled there.
+                        _exceptionStates.Remove(threadId);
+                        PassesOn(corThread, !seen || state!.ThrownInUserCode);
+                        break;
+                    }
+                    TakenOn(corThread);
                     shouldStop = _justMyCode && handlerIsUserCode is false && seen && state!.HasReachedUserCode && MatchesExceptionBreakpoint(ExceptionBreakpointFilter.UserUnhandled, exceptionType);
                     // Without Just My Code every frame is the user's, so an exception is handled in user code or not at all.
                     bool handledInUserCode = !_justMyCode || handlerIsUserCode;
@@ -1020,6 +1028,7 @@ public partial class ManagedDebugger
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_UNHANDLED:
                 {
                     bool seen = _exceptionStates.Remove(threadId, out ExceptionPropagationState? state);
+                    TakenOn(corThread);
                     // One told already where it was thrown, ending through what awaited it, has nothing new to tell.
                     bool told = EndsUnhandledAlready(corThread);
                     // A client that gives no exception breakpoints has every unhandled exception stop; one that does, where they say.

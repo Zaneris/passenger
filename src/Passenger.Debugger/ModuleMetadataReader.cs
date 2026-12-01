@@ -839,7 +839,10 @@ public partial class ModuleMetadataReader : IDisposable
     internal bool IsCompilersCatch(int methodToken, int handlerOffset, int? version = null) =>
         Body(methodToken, version) is { } body
         && body.ExceptionRegions.Any(region => region.Kind == ExceptionRegionKind.Catch && region.HandlerOffset == handlerOffset)
-        && Points(methodToken, version).Any(point => point.Offset == handlerOffset && point.IsHidden);
+        && BeginsHidden(methodToken, handlerOffset, version);
+
+    /// <summary>Whether a method's code at an IL offset begins at a hidden sequence point.</summary>
+    private bool BeginsHidden(int methodToken, int offset, int? version) => Points(methodToken, version).Any(point => point.Offset == offset && point.IsHidden);
 
     /// <summary>A method's body as built, null where it is not read (an update's, or a module's with no image).</summary>
     private MethodBodyBlock? Body(int methodToken, int? version)
@@ -855,10 +858,11 @@ public partial class ModuleMetadataReader : IDisposable
             : null;
     }
 
-    /// <summary>Whether a catch of a method's, but the one whose handler starts at <paramref name="besides"/>, may take an
-    /// exception thrown at an IL offset inside its try, of <paramref name="thrown"/>'s types (full names, the exception's own
-    /// and each it derives from): a catch of one of them, of a type it cannot name (generic), or a filter, which only
-    /// running it would tell. True where the body is not read (an update's, or a module's with no image).</summary>
+    /// <summary>Whether a catch the person wrote in a method may take an exception thrown at an IL offset inside its try, of
+    /// <paramref name="thrown"/>'s types (full names, the exception's own and each it derives from): a catch of one of them,
+    /// of a type it cannot name (generic), or a filter, which only running it would tell. The compiler's catches
+    /// (<see cref="IsCompilersCatch"/>) and the one at <paramref name="besides"/> pass what they take on, so take nothing.
+    /// True where the body is not read (an update's, or a module's with no image).</summary>
     internal bool MayCatchAt(int methodToken, int ilOffset, int besides, IReadOnlySet<string> thrown, int? version = null)
     {
         if (Body(methodToken, version) is not { } body)
@@ -867,7 +871,8 @@ public partial class ModuleMetadataReader : IDisposable
         }
         foreach (ExceptionRegion region in body.ExceptionRegions)
         {
-            if (region.HandlerOffset == besides || ilOffset < region.TryOffset || ilOffset >= region.TryOffset + region.TryLength)
+            if (region.HandlerOffset == besides || ilOffset < region.TryOffset || ilOffset >= region.TryOffset + region.TryLength
+                || region.Kind is ExceptionRegionKind.Catch && BeginsHidden(methodToken, region.HandlerOffset, version))
             {
                 continue;
             }
