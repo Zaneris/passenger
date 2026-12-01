@@ -10,8 +10,9 @@ namespace Passenger.Editor;
 /// hides the lines after its first and shows its placeholder at that line's end, and the gutter's last column has its
 /// chevrons. Everything that turns a line into a height goes through rows (<see cref="Rows"/>): the lines left showing,
 /// looked up in <see cref="FoldLines"/>, made once for each text and set of regions, each one row or as many as soft
-/// wrap makes it. A caret that lands in folded lines unfolds them, and the pointer resting on a placeholder shows the
-/// lines it hides on a card (<see cref="FoldPreviewText"/>).</summary>
+/// wrap makes it. A caret that lands in folded lines unfolds them, but for the place after a placeholder (the end of the
+/// last line it hides), where a click past it, End and the arrows put the caret; the pointer resting on a placeholder
+/// shows the lines it hides on a card (<see cref="FoldPreviewText"/>).</summary>
 public sealed partial class CodeEditor
 {
     /// <summary>The gutter's folding column, at its right edge against the code.</summary>
@@ -65,6 +66,65 @@ public sealed partial class CodeEditor
 
     /// <summary>The folded region whose placeholder ends a line, if any.</summary>
     private FoldRegion? FoldedAt(int line) => Folding.Placeholders.TryGetValue(line, out int index) ? FoldRegions[index] : null;
+
+    /// <summary>The place after a shown line's placeholder: the end of the last line the fold hides, where the next line
+    /// shown begins; null for a line no placeholder ends.</summary>
+    private int? AfterFold(TextSnapshot text, int line)
+    {
+        FoldLines map = Folding;
+        if (!map.Placeholders.ContainsKey(line))
+        {
+            return null;
+        }
+        int k = map.RangeAtOrBefore(line + 1);
+        return k >= 0 && map.Hidden[k].First == line + 1 ? text.GetLine(map.Hidden[k].Last).End : null;
+    }
+
+    /// <summary>The line whose placeholder an offset is the place after (<see cref="AfterFold"/>), else null.</summary>
+    private int? FoldBefore(TextSnapshot text, int offset)
+    {
+        FoldLines map = Folding;
+        if (map.Hidden.Length == 0 || offset > text.Length)
+        {
+            return null;
+        }
+        int line = text.GetLineFromOffset(offset);
+        int k = map.RangeAtOrBefore(line);
+        return k >= 0 && map.Hidden[k].Last == line && text.GetLine(line).End == offset ? map.Hidden[k].First - 1 : null;
+    }
+
+    /// <summary>An offset, or for the place after a placeholder the end of the line it ends: where Home and a word start from.</summary>
+    private int BeforeFold(TextSnapshot text, int offset) => FoldBefore(text, offset) is int line ? text.GetLine(line).End : offset;
+
+    /// <summary>Where a move to the end of a line goes: past the placeholder ending it, if one does.</summary>
+    private int PastFold(TextSnapshot text, int offset)
+    {
+        int line = text.GetLineFromOffset(offset);
+        return offset == text.GetLine(line).End && AfterFold(text, line) is int after ? after : offset;
+    }
+
+    /// <summary>Whether a selection's caret stands after a placeholder, the fold left folded: its other end is not in what
+    /// the fold hides.</summary>
+    private bool StandsAfterFold(TextSnapshot text, Selection selection) =>
+        FoldBefore(text, selection.Caret) is int line && (selection.Anchor <= text.GetLine(line).End || selection.Anchor >= selection.Caret);
+
+    /// <summary>A placeholder's words, formatted as its chip draws them.</summary>
+    private TextLine PlaceholderLabel(FoldRegion region) => labels.TryGet((region.Placeholder, -8), out TextLine? label)
+        ? label
+        : labels.Add((region.Placeholder, -8), Format(region.Placeholder, [], RunWith(palette.Annotation)));
+
+    /// <summary>Where a row's placeholder chip begins, from the text's left edge: a character's width past its code and hints.</summary>
+    private double ChipLeft(RowSpan span, LineView view) => span.Indent + view.CodeWidth + HintsWidth(GapsOn(span)) + metrics.CharWidth;
+
+    /// <summary>How wide a placeholder's chip is: its words and half a character's room either side.</summary>
+    private double ChipWidth(FoldRegion region) => PlaceholderLabel(region).WidthIncludingTrailingWhitespace + metrics.CharWidth;
+
+    /// <summary>Where the place after a line's placeholder is drawn: the line's last row, half a character past the chip.</summary>
+    private (int Row, double X) PastPlaceholder(TextSnapshot text, int line, FoldRegion region)
+    {
+        (RowSpan span, int row) = RowOfOffset(text, text.GetLine(line).End, beforeWrap: false);
+        return (row, ChipLeft(span, ViewOf(text, span)) + ChipWidth(region) + (metrics.CharWidth / 2));
+    }
 
     /// <summary>The innermost region holding a line: its first line through its last.</summary>
     private int RegionAround(int line, Func<FoldRegion, bool> which)
@@ -205,9 +265,9 @@ public sealed partial class CodeEditor
         }
         SetOwnFolds(next);
         TextSnapshot text = document.Snapshot;
-        if (selections.Items.Any(s => IsHidden(text.GetLineFromOffset(s.Caret))))
+        if (selections.Items.Any(s => FoldedAway(text, s)))
         {
-            SetSelections(selections.With(s => IsHidden(text.GetLineFromOffset(s.Caret)) ? Selection.At(HeaderEnd(text, s.Caret)) : s), reveal: true);
+            SetSelections(selections.With(s => FoldedAway(text, s) ? Selection.At(HeaderEnd(text, s.Caret)) : s), reveal: true);
         }
         UpdateScrollBars();
         // A caret left showing moves nothing, so the view may stand below the rows folding left (Collapse All).
@@ -216,6 +276,9 @@ public sealed partial class CodeEditor
         FollowInputMethod();
         FoldsToggled?.Invoke(this, FoldRegions);
     }
+
+    /// <summary>Whether a fold hides a selection's caret, one standing after its placeholder apart.</summary>
+    private bool FoldedAway(TextSnapshot text, Selection selection) => IsHidden(text.GetLineFromOffset(selection.Caret)) && !StandsAfterFold(text, selection);
 
     /// <summary>The end of the line a folded offset's fold starts on, where a caret folded away goes.</summary>
     private int HeaderEnd(TextSnapshot text, int offset)
@@ -248,7 +311,7 @@ public sealed partial class CodeEditor
                 : region with
                 {
                     Start = TextEditing.MapOffset(region.Start, plan.Edits, afterInsertions: true),
-                    End = TextEditing.MapOffset(region.End, plan.Edits, afterInsertions: true),
+                    End = TextEditing.MapOffset(region.End, plan.Edits, afterInsertions: false),
                 };
         }
         SetOwnFolds(carried);
@@ -268,20 +331,86 @@ public sealed partial class CodeEditor
         return null;
     }
 
-    /// <summary>Unfolds whatever hides a caret.</summary>
+    /// <summary>Unfolds whatever hides a caret, but for one standing after a placeholder.</summary>
     private void UnfoldAroundCarets(SelectionSet carets)
     {
-        FoldLines map = Folding;
-        if (map.Hidden.Length == 0)
+        if (Folding.Hidden.Length == 0)
         {
             return;
         }
         TextSnapshot text = document.Snapshot;
-        List<int> lines = [.. carets.Items.Select(s => text.GetLineFromOffset(s.Caret)).Where(IsHidden)];
-        if (lines.Count == 0)
+        Unfold([.. carets.Items.Where(s => FoldedAway(text, s)).Select(s => text.GetLineFromOffset(s.Caret))]);
+    }
+
+    /// <summary>Unfolds what an edit would change the hidden lines of at a caret standing after a placeholder (text typed
+    /// or deleted there), so the change shows; a line break typed there begins a line below what the fold hides, which stays
+    /// folded, and a fold whose lines move whole moves folded (<see cref="FollowMoves"/>).</summary>
+    private void UnfoldEditedAfter(EditPlan plan)
+    {
+        if (plan.Moved.Count > 0 || Folding.Hidden.Length == 0)
         {
             return;
         }
+        TextSnapshot text = document.Snapshot;
+        List<int>? lines = null;
+        foreach (Selection s in selections.Items)
+        {
+            if (FoldBefore(text, s.Caret) is not int line)
+            {
+                continue;
+            }
+            if (ChangesHidden(plan.Edits, text.GetLineStart(line + 1), s.Caret))
+            {
+                (lines ??= []).Add(text.GetLineFromOffset(s.Caret));
+            }
+        }
+        Unfold(lines);
+    }
+
+    /// <summary>Whether edits change the text from <paramref name="hidden"/> to <paramref name="after"/>, the place after
+    /// it, but for a line break put in at that place.</summary>
+    private static bool ChangesHidden(IReadOnlyList<TextEdit> edits, int hidden, int after)
+    {
+        foreach (TextEdit edit in edits)
+        {
+            bool below = edit.Start == after && edit.Length == 0 && edit.Text.Length > 0 && edit.Text[0] is '\n' or '\r';
+            if (edit.Start <= after && edit.End >= hidden && !below)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Carets standing after a placeholder moved before it, for normal mode, whose caret stands on a character shown.</summary>
+    private SelectionSet BeforeFolds(TextSnapshot text, SelectionSet carets)
+    {
+        if (Folding.Hidden.Length == 0)
+        {
+            return carets;
+        }
+        IReadOnlyList<Selection> items = carets.Items;
+        Selection[]? moved = null;
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (items[i].IsEmpty && FoldBefore(text, items[i].Caret) is int line)
+            {
+                int end = text.GetLine(line).End;
+                moved ??= [.. items];
+                moved[i] = new Selection(end, end, items[i].PreferredX);
+            }
+        }
+        return moved is null ? carets : SelectionSet.Create(moved, carets.PrimaryIndex);
+    }
+
+    /// <summary>Unfolds every folded region hiding one of these lines.</summary>
+    private void Unfold(List<int>? lines)
+    {
+        if (lines is not { Count: > 0 })
+        {
+            return;
+        }
+        TextSnapshot text = document.Snapshot;
         SetOwnFolds([.. FoldRegions.Select(r => r.Folded && FoldLines.EndLineOf(text, r) is int end and >= 0 && lines.Any(l => l > FoldLines.StartLineOf(text, r) && l <= end) ? r with { Folded = false } : r)]);
         UpdateScrollBars();
         FoldsToggled?.Invoke(this, FoldRegions);
@@ -373,11 +502,8 @@ public sealed partial class CodeEditor
     private Rect DrawPlaceholder(DrawingContext context, FoldRegion region, double x, double y)
     {
         x += metrics.CharWidth;
-        if (!labels.TryGet((region.Placeholder, -8), out TextLine? label))
-        {
-            label = labels.Add((region.Placeholder, -8), Format(region.Placeholder, [], RunWith(palette.Annotation)));
-        }
-        Rect chip = new(x, y + 2, label.WidthIncludingTrailingWhitespace + metrics.CharWidth, metrics.LineHeight - 4);
+        TextLine label = PlaceholderLabel(region);
+        Rect chip = new(x, y + 2, ChipWidth(region), metrics.LineHeight - 4);
         context.FillRectangle(palette.InlayHintBack, chip, 3);
         label.Draw(context, new Point(x + metrics.CharWidth / 2, y + (metrics.LineHeight - label.Height) / 2));
         return chip;
@@ -583,6 +709,13 @@ public sealed partial class CodeEditor
         {
             int k = RangeAtOrBefore(line);
             return k >= 0 && line <= Hidden[k].Last ? Hidden[k].First - 1 : line;
+        }
+
+        /// <summary>The last line on a line's row: the last its fold hides, for a line a placeholder ends or one folded.</summary>
+        public int LastOnRow(int line)
+        {
+            int k = RangeAtOrBefore(line + 1);
+            return k >= 0 && line + 1 <= Hidden[k].Last ? Hidden[k].Last : line;
         }
 
         /// <summary>The row a line shows on among the lines left showing; a folded line is on its fold's first line's.</summary>

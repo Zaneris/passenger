@@ -25,10 +25,10 @@ public sealed class FoldingTests : IDisposable
     public void Dispose() => TestFolders.Delete(folder);
 
     /// <summary>Folds hide what the person chose and keep it whole: a method folds to its signature, the caret steps
-    /// past it and going into it unfolds it, line commands take a folded method whole, keys among three hundred folded
-    /// methods carry every region to where the parse finds it, a file opens folded as it last closed and as Collapse to
-    /// Definitions folds, collapsing with the view wheeled down draws the rows, and a project file and a JSON file fold
-    /// by their elements and braces as typing goes on.</summary>
+    /// past it, stands after it from a click past its placeholder, and going into it unfolds it, line commands take a
+    /// folded method whole, keys among three hundred folded methods carry every region to where the parse finds it, a file
+    /// opens folded as it last closed and as Collapse to Definitions folds, collapsing with the view wheeled down draws the
+    /// rows, and a project file and a JSON file fold by their elements and braces as typing goes on.</summary>
     [AvaloniaFact]
     public void Folds_hide_what_the_person_chose_and_keep_it_whole_as_they_edit_and_come_back()
     {
@@ -104,6 +104,46 @@ public sealed class FoldingTests : IDisposable
         window.MouseUp(chevron, MouseButton.Left);
         Ui.Settle();
         Assert.Equal(method.Start, Assert.Single(editor.FoldRegions, r => r.Folded && r.Start != editor.FoldRegions[0].Start).Start);
+
+        // A click past the placeholder puts the caret after what the fold hides, drawn past the placeholder on its row.
+        TextPosition after = new(9, "    }".Length);
+        TextPosition signature = new(5, "    int Area(int w, int h)".Length);
+        bool MethodFolded() => editor.FoldRegions.Any(r => r.Folded && r.Start == method.Start);
+        void Stands(string what, TextPosition expected)
+        {
+            Assert.True(expected == editor.CaretPosition && MethodFolded(), $"After {what} the caret is at {editor.CaretPosition} and Area is {(MethodFolded() ? "folded" : "unfolded")}, not at {expected} with Area folded");
+        }
+        Point header = editor.PointOf(method.Start);
+        Point past = editor.TranslatePoint(new Point(header.X + 300, header.Y + (editor.LineHeight / 2)), window)!.Value;
+        window.MouseDown(past, MouseButton.Left);
+        window.MouseUp(past, MouseButton.Left);
+        Ui.Settle();
+        Stands("a click past the placeholder", after);
+        Point drawn = editor.PointOf(Source.IndexOf("return area;\n    }", StringComparison.Ordinal) + "return area;\n    }".Length);
+        Assert.True(drawn.Y == header.Y && drawn.X > header.X, $"The caret after the fold is drawn at {drawn}, not past the signature's end on its row at {header}");
+        Ui.Press(window, "LEFT");
+        Stands("Left", signature);
+        Ui.Press(window, "RIGHT");
+        Stands("Right", after);
+        Ui.Press(window, "HOME");
+        Stands("Home", new TextPosition(5, 4));
+        Ui.Press(window, "END");
+        Stands("End", after);
+        Ui.Press(window, "UP");
+        Ui.Press(window, "DOWN");
+        Stands("Up and Down", after);
+
+        // A line break typed there opens a line below the fold, which stays folded; a key typed there opens it to show it.
+        Ui.Press(window, "ENTER");
+        Assert.True(MethodFolded() && editor.CaretPosition == new TextPosition(10, 4), $"Enter after the fold left the caret at {editor.CaretPosition} with Area {(MethodFolded() ? "folded" : "unfolded")}:\n{editor.Document.Snapshot}");
+        Assert.Equal(Source.Insert(Source.IndexOf("\n\n    int Twice", StringComparison.Ordinal), "\n    "), editor.Document.Snapshot.ToString());
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        Stands("Undo", after);
+        window.KeyTextInput("x");
+        Ui.Settle();
+        Assert.True(!MethodFolded() && editor.Document.Snapshot.GetLineText(9) == "    }x", $"A key typed after the fold left Area {(MethodFolded() ? "folded" : "unfolded")} and its last line '{editor.Document.Snapshot.GetLineText(9)}'");
+        Ui.Run(window, EditorActions.Undo);
         window.Close();
     }
 

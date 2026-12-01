@@ -176,6 +176,11 @@ public sealed partial class CodeEditor
         frameRow = row;
         frameStart = shown.Count > 0 ? lineViews[0].Span.Start : 0;
         frameEnd = shown.Count > 0 ? lineViews[shown.Count - 1].Span.EndIncludingBreak : 0;
+        // A caret after the last row's placeholder stands past the lines its fold hides.
+        if (shown.Count > 0 && shown[^1].IsLast && AfterFold(text, shown[^1].Line) is int past)
+        {
+            frameEnd = Math.Max(frameEnd, past);
+        }
         CaretLines(text, frameStart, frameEnd);
         frameNoneSelected = NoneSelected();
         frameFocused = focused;

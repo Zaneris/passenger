@@ -222,10 +222,11 @@ public sealed partial class CodeEditor
         return leaning.Contains(offset) ? !natural : natural;
     }
 
-    /// <summary>Left or Right over hints and soft wraps: the hints at an offset are one place of their own, and so is
+    /// <summary>Left or Right over hints, soft wraps and folds: the hints at an offset are one place of their own, and so is
     /// the end of a row a line wraps after, so a caret before them steps to after them (Right) and back (Left) without
     /// moving in the text, and one stepping onto such an offset stands on the near side of them. Where a row wraps, the
-    /// end of the row before comes first, then the next row's start, then its hints.</summary>
+    /// end of the row before comes first, then the next row's start, then its hints. A placeholder is stepped over whole,
+    /// from its line's end to the place after it and back, the fold left folded.</summary>
     private void StepHorizontally(TextSnapshot text, bool forward, bool extend)
     {
         document.BreakUndoGroup();
@@ -252,6 +253,17 @@ public sealed partial class CodeEditor
             {
                 to = caret;
                 toAfter = forward;
+            }
+            else if (forward && PastFold(text, caret) is var past && past != caret)
+            {
+                to = past;
+                toAfter = false;
+            }
+            else if (!forward && FoldBefore(text, caret) is int folded)
+            {
+                // Back to the line's end, after any hints there, which the placeholder follows.
+                to = text.GetLine(folded).End;
+                toAfter = true;
             }
             else if (!forward && !beforeWrap && IsWrapAt(text, caret))
             {

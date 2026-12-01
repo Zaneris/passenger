@@ -59,9 +59,9 @@ public sealed class FoldList : IReadOnlyList<FoldRegion>
         return new FoldList(made, all.Length);
     }
 
-    /// <summary>The regions carried through edits (sorted and apart, in this list's offsets), each offset as one after text
-    /// inserted at it is carried: the runs the edits reach moved region by region, those wholly before them kept and those
-    /// wholly after them shifted whole.</summary>
+    /// <summary>The regions carried through edits (sorted and apart, in this list's offsets), a start as one after text
+    /// inserted at it is carried and an end as one before it, so what is typed where a region ends is past it: the runs the
+    /// edits reach moved region by region, those wholly before them kept and those wholly after them shifted whole.</summary>
     public FoldList Through(IReadOnlyList<TextEdit> edits)
     {
         if (edits.Count == 0 || Count == 0)
@@ -202,7 +202,7 @@ public sealed class FoldList : IReadOnlyList<FoldRegion>
                 moved[i] = region with
                 {
                     Start = TextEditing.MapOffset(region.Start, edits, afterInsertions: true),
-                    End = TextEditing.MapOffset(region.End, edits, afterInsertions: true),
+                    End = TextEditing.MapOffset(region.End, edits, afterInsertions: false),
                 };
             }
             return Of(moved);

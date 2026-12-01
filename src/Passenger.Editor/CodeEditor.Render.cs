@@ -79,7 +79,7 @@ public sealed partial class CodeEditor
     /// <summary>The lines with a caret on them on screen, found again for each frame.</summary>
     private readonly HashSet<int> caretLines = [];
 
-    /// <summary>The lines with a caret on them between two offsets: those on screen.</summary>
+    /// <summary>The lines with a caret on them between two offsets: those on screen, a caret after a placeholder on its line.</summary>
     private HashSet<int> CaretLines(TextSnapshot text, int start, int end)
     {
         HashSet<int> lines = caretLines;
@@ -87,7 +87,8 @@ public sealed partial class CodeEditor
         IReadOnlyList<Selection> items = selections.Items;
         for (int i = FirstCaretFrom(start); i < items.Count && items[i].Caret <= end; i++)
         {
-            lines.Add(text.GetLineFromOffset(items[i].Caret));
+            int line = text.GetLineFromOffset(items[i].Caret);
+            lines.Add(IsHidden(line) && FoldBefore(text, items[i].Caret) is int shown ? shown : line);
         }
         return lines;
     }

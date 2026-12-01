@@ -456,8 +456,8 @@ public sealed partial class CodeEditor
     private EditKind StepOf(EditKind kind) => vim is { Mode: VimMode.Insert } ? EditKind.Joined : kind;
 
     /// <summary>Carets as normal mode lets them stand, on a character, wherever they were put (a click, the keymap's End,
-    /// an undo); a selection put there from outside Vim's keys (a drag, Select All) begins visual mode, and visual mode
-    /// ends where its selections went.</summary>
+    /// an undo), one put after a placeholder on the last character shown before it; a selection put there from outside
+    /// Vim's keys (a drag, Select All) begins visual mode, and visual mode ends where its selections went.</summary>
     private SelectionSet VimSettled(SelectionSet carets)
     {
         if (vim is null)
@@ -469,7 +469,7 @@ public sealed partial class CodeEditor
             VimModeChanged?.Invoke(this, EventArgs.Empty);
             FollowVimComposing();
         }
-        return vim.Mode == VimMode.Normal ? Vim.Settled(document.Snapshot, carets, VimView.KeepsFinalLineBreak) : carets;
+        return vim.Mode == VimMode.Normal ? Vim.Settled(document.Snapshot, BeforeFolds(document.Snapshot, carets), VimView.KeepsFinalLineBreak) : carets;
     }
 
     /// <summary>Where visual mode's block carets stand: its cursors, while the selections shown are its own.</summary>

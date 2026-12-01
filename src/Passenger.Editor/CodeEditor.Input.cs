@@ -334,7 +334,8 @@ public sealed partial class CodeEditor
         }
         else if (e.ClickCount == 2)
         {
-            TextRange word = TextNavigation.WordAt(text, offset);
+            // Past a placeholder, the word its line ends with: what the fold hides is no word shown.
+            TextRange word = TextNavigation.WordAt(text, BeforeFold(text, offset));
             drag = new Drag(DragMode.Words, word.Start, point.Position, word.End);
             SetSelections(SelectionSet.Single(new Selection(word.Start, word.End)), reveal: false);
         }
@@ -605,7 +606,8 @@ public sealed partial class CodeEditor
     /// <summary>The offset under a point in the control, its row clamped to the document.</summary>
     private int OffsetAt(Point point) => OffsetAt(point, out _);
 
-    /// <summary>The offset under a point, and whether a caret there stands before a wrap: past a wrapped row's end.</summary>
+    /// <summary>The offset under a point, and whether a caret there stands before a wrap: past a wrapped row's end. Past a
+    /// placeholder's middle, the place after it.</summary>
     private int OffsetAt(Point point, out bool beforeWrap)
     {
         beforeWrap = false;
@@ -619,7 +621,7 @@ public sealed partial class CodeEditor
         {
             return text.Length;
         }
-        return OffsetAtRow(text, row, point.X - TextLeft + scroll.X, out beforeWrap);
+        return OffsetAtRow(text, row, point.X - TextLeft + scroll.X, out beforeWrap, pastFolds: true);
     }
 
     /// <summary>A whole-line selection from the drag's first line to the line under
@@ -628,8 +630,9 @@ public sealed partial class CodeEditor
     {
         int anchorLine = text.GetLineFromOffset(extend ? drag.Anchor : offset);
         int line = text.GetLineFromOffset(offset);
-        LineSpan top = text.GetLine(Math.Min(anchorLine, line));
-        LineSpan bottom = text.GetLine(Math.Max(anchorLine, line));
+        // A folded line is taken with the lines its fold hides, as the row shows them.
+        LineSpan top = text.GetLine(Folding.Shown(Math.Min(anchorLine, line)));
+        LineSpan bottom = text.GetLine(Folding.LastOnRow(Math.Max(anchorLine, line)));
         Selection selection = line >= anchorLine
             ? new Selection(top.Start, bottom.EndIncludingBreak)
             : new Selection(bottom.EndIncludingBreak, top.Start);
