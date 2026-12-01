@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Passenger.App.Godot;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
+using Passenger.App.EditorLinks;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -78,7 +79,7 @@ public partial class MainWindow
             {
                 await editor.RequestAsync("scene_select", new JsonObject { ["scene"] = scene, ["node"] = node, ["front"] = !AgentAsks.Beside }, Waits.Of(TimeSpan.FromSeconds(30)));
             }
-            catch (Exception refused) when (refused is GodotEditorRefused or TimeoutException)
+            catch (Exception refused) when (refused is EditorRefused or TimeoutException)
             {
                 editor.SelectionAsked = null;
                 return (false, GodotWording.EditorDidNotShow(name, place, RefusedException.Of(refused)));

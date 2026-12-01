@@ -2,24 +2,26 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace Passenger.App.Godot;
+namespace Passenger.App.EditorLinks;
 
-/// <summary>What Passenger's addon and the window say to each other before anything else: the listing the addon reads, and
-/// the secret it says first and the one it is answered with.</summary>
-public static class GodotEditorWire
+/// <summary>What a plugin of Passenger's in an engine's editor (Godot's addon, Unity's package) and the window say to each
+/// other before anything else: the listing the plugin reads, and the secret it says first and the one it is answered with.</summary>
+public static class EditorWire
 {
     /// <summary>The longest first line read before it is refused.</summary>
     private const int LongestSecret = 256;
 
     /// <summary>The listing's text: the folders it answers for, its port, the secret an editor says and the one it is answered
-    /// with, and the process listening, by which a listing left by a Passenger gone is told.</summary>
-    public static string ListingText(IReadOnlyList<string> folders, int port, string token, string reply, int process) => new JsonObject
+    /// with, the process listening, by which a listing left by a Passenger gone is told, and its program, which a plugin
+    /// starts to open a file where no window answers.</summary>
+    public static string ListingText(IReadOnlyList<string> folders, int port, string token, string reply, int process, string program) => new JsonObject
     {
         ["folders"] = new JsonArray([.. folders.Distinct(StringComparer.Ordinal).Select(f => (JsonNode?)JsonValue.Create(f))]),
         ["port"] = port,
         ["token"] = token,
         ["reply"] = reply,
         ["process"] = process,
+        ["program"] = program,
     }.ToJsonString();
 
     /// <summary>Whether a connection's first line is the secret, read a byte at a time so nothing after it is read before it

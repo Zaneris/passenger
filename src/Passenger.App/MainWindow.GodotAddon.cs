@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Passenger.App.Debugging;
 using Passenger.App.Godot;
 using Passenger.App.Run;
+using Passenger.App.EditorLinks;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -179,7 +180,7 @@ public partial class MainWindow
                     : GodotWording.EditorLetGo);
             }
         };
-        link.Handle("build", (peer, _) => session == next ? GodotPlayBuildAsync(peer) : throw new GodotEditorRefused(Refusals.SolutionClosed));
+        link.Handle("build", (peer, _) => session == next ? GodotPlayBuildAsync(peer) : throw new EditorRefused(Refusals.SolutionClosed));
         link.Hear("started", (peer, told) =>
         {
             if (session == next && JsonMembers.Number(told, "session") is int id)
