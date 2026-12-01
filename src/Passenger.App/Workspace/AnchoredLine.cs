@@ -2,6 +2,18 @@ using Passenger.Text;
 
 namespace Passenger.App.Workspace;
 
+/// <summary>A mark on a file's line (a step's run, a game's error pin), carried by its text while it is open, which comes off
+/// once that line's text changes (<see cref="AnchoredLine.Edited"/>).</summary>
+public interface ILineMark
+{
+    string Path { get; }
+
+    /// <summary>The line's text as the mark found it.</summary>
+    string LineText { get; }
+
+    AnchoredLine At { get; }
+}
+
 /// <summary>A line (from zero) of a file, or a place on it given its column, carried with the file's text while it is open
 /// (<see cref="Attach"/>) by an anchor there. A line's anchor is at its first character: text inserted before it or at its
 /// very start pushes it along, so a line broken at its start goes down with its code, and a line removed lands where the
@@ -51,6 +63,33 @@ public sealed class AnchoredLine(int line, int? column = null)
         anchor?.Remove();
         anchor = null;
         text = null;
+    }
+
+    /// <summary>An edit of an open file over marks on its lines: those on a line whose text it changed come off, the rest follow
+    /// their lines; whether any moved or came off. A file with none costs a look at each mark's path, and a line still read
+    /// is compared where it stands.</summary>
+    public static bool Edited<T>(List<T> marks, string path, DocumentChangedEventArgs change)
+        where T : ILineMark
+    {
+        bool moved = false;
+        for (int i = marks.Count - 1; i >= 0; i--)
+        {
+            T mark = marks[i];
+            if (!Passenger.Core.PathNames.Same(mark.Path, path))
+            {
+                continue;
+            }
+            bool followed = mark.At.Follow();
+            if (!Reads(change.After, mark.At.Line, mark.LineText))
+            {
+                marks.RemoveAt(i);
+                mark.At.Detach();
+                moved = true;
+                continue;
+            }
+            moved |= followed;
+        }
+        return moved;
     }
 
     /// <summary>Reads the line, and the place's column, from its anchor after a change, a line's anchor put back at the

@@ -13,7 +13,7 @@ public sealed record FeatureRun(string Path, string Project, TextSnapshot Text, 
 /// <summary>How a feature's step went in the last run that took it, on its line: the step's result, the test it ran in (the
 /// scenario's or its example row's), and every other result the run gave the line (a background's step runs in each scenario,
 /// an outline's in each row), the worst of which it shows. Its line is carried by the file's text while it is open.</summary>
-public sealed class StepRun(string path, int line, string lineText, StepResult result, TestOutcome test)
+public sealed class StepRun(string path, int line, string lineText, StepResult result, TestOutcome test) : ILineMark
 {
     public string Path { get; } = path;
 
@@ -28,7 +28,7 @@ public sealed class StepRun(string path, int line, string lineText, StepResult r
     /// <summary>The outcome of the test the shown result ran in, its stack the failure's.</summary>
     public TestOutcome Test { get; private set; } = test;
 
-    internal AnchoredLine At { get; } = new(line);
+    public AnchoredLine At { get; } = new(line);
 
     /// <summary>Takes another result of the same run for the line, shown where it is worse.</summary>
     internal void Add(StepResult other, TestOutcome ran)
@@ -142,25 +142,7 @@ public sealed class StepRuns
     /// A file with none costs a look at each step's path, and a line still read is compared where it stands.</summary>
     public void Edited(string path, DocumentChangedEventArgs change)
     {
-        bool moved = false;
-        for (int i = steps.Count - 1; i >= 0; i--)
-        {
-            StepRun step = steps[i];
-            if (!PathNames.Same(step.Path, path))
-            {
-                continue;
-            }
-            bool followed = step.At.Follow();
-            if (!AnchoredLine.Reads(change.After, step.Line, step.LineText))
-            {
-                steps.RemoveAt(i);
-                step.At.Detach();
-                moved = true;
-                continue;
-            }
-            moved |= followed;
-        }
-        if (moved)
+        if (AnchoredLine.Edited(steps, path, change))
         {
             Changed?.Invoke(this, path);
         }

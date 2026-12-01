@@ -9,7 +9,7 @@ public sealed record GodotOccurrence(long Milliseconds, string Said, bool Warnin
 /// <summary>The errors a game's run raised at one line of a file, pinned there: how many came, the last of them, and each one
 /// kept (the newest <see cref="GodotErrorPins.Kept"/>, the earlier ones only counted). Its line is carried by the file's
 /// text while it is open.</summary>
-public sealed class GodotPin(string path, int line, string lineText)
+public sealed class GodotPin(string path, int line, string lineText) : ILineMark
 {
     private readonly List<GodotOccurrence> occurrences = [];
 
@@ -21,7 +21,7 @@ public sealed class GodotPin(string path, int line, string lineText)
     /// <summary>The line's text as the first error found it, which a file opened later is held to.</summary>
     public string LineText { get; } = lineText;
 
-    internal AnchoredLine At { get; } = new(line);
+    public AnchoredLine At { get; } = new(line);
 
     public int Count { get; private set; }
 
@@ -164,25 +164,7 @@ public sealed class GodotErrorPins
     /// with none costs a look at each pin's path, and a line still read is compared where it stands.</summary>
     public void Edited(string path, DocumentChangedEventArgs change)
     {
-        bool moved = false;
-        for (int i = pins.Count - 1; i >= 0; i--)
-        {
-            GodotPin pin = pins[i];
-            if (!Passenger.Core.PathNames.Same(pin.Path, path))
-            {
-                continue;
-            }
-            bool followed = pin.At.Follow();
-            if (!AnchoredLine.Reads(change.After, pin.Line, pin.LineText))
-            {
-                pins.RemoveAt(i);
-                pin.At.Detach();
-                moved = true;
-                continue;
-            }
-            moved |= followed;
-        }
-        if (moved)
+        if (AnchoredLine.Edited(pins, path, change))
         {
             Changed?.Invoke(this, path);
         }

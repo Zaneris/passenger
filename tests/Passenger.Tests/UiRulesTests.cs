@@ -4394,6 +4394,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"find them with Updater.OthersRunning:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>Marks on a file's lines that come off once a line's text changes follow an edit through AnchoredLine.Edited,
+    /// so each list of them follows and drops one way: a mark's anchor followed and its line read again by hand fails here,
+    /// naming its line.</summary>
+    [Fact]
+    public void Every_line_mark_follows_an_edit_through_AnchoredLine_Edited()
+    {
+        Regex byHand = new(@"\.At\.Follow\(\);\s*if\s*\(\s*!AnchoredLine\.Reads\(");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Workspace/AnchoredLine.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} lists of line marks follow an edit by hand, so one may keep a mark another drops: "
+            + $"follow each with AnchoredLine.Edited:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A name made of another's words with hyphens (an id, a service's name) is Hyphenated's, so every such name is
     /// made one way: a run of hyphens collapsed by hand fails here, naming its line.</summary>
     [Fact]
