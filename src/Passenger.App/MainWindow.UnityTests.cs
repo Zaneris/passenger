@@ -4,6 +4,7 @@ using Passenger.App.EditorLinks;
 using Passenger.App.Testing;
 using Passenger.App.Unity;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App;
 
@@ -23,7 +24,8 @@ public partial class MainWindow
     private async Task<Words?> RunUnityTestsHereAsync(string project, string mode, IReadOnlyList<string> names, Action<UnityTestEnded> ended, bool debug, CancellationToken cancel)
     {
         UiThread.Check();
-        string folder = Path.GetDirectoryName(project)!;
+        // The Unity project whose editor compiles the test project, in either of Unity's ways of writing it.
+        string folder = session.Workspace?.Unity is { } unity && UnityProject.Compiles(unity, project) ? unity : Path.GetDirectoryName(project)!;
         string name = Path.GetFileName(folder);
         if (session.UnityEditors.Editors.FirstOrDefault(e => PathNames.Same(e.Project, folder)) is not { } linked)
         {

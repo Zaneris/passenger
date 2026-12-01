@@ -5,11 +5,15 @@ namespace Passenger.Host;
 
 /// <summary>The assembly definition (.asmdef) a project Unity generated is made from, which the project lists among its
 /// files: a test assembly's names NUnit among its precompiled references, as the Unity Test Framework's own asks, or
-/// TestAssemblies among its optional Unity references, as older ones do.</summary>
+/// TestAssemblies among its optional Unity references, as older ones do. A project of Unity's MSBuild mode says it of
+/// itself instead, its definition listed only in design-time builds.</summary>
 public static class UnityAssemblyDefinitions
 {
     /// <summary>An assembly definition's extension.</summary>
     public const string Extension = ".asmdef";
+
+    /// <summary>The property a project Unity's MSBuild mode writes for a test assembly sets true.</summary>
+    public const string TestAssembly = "IsUnityTestAssembly";
 
     /// <summary>The assembly definition among a project's files, or null.</summary>
     public static string? Of(IEnumerable<EvaluatedItem> items) =>

@@ -177,9 +177,9 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>The Unity project the folder is or lies in (<see cref="UnityProject.Of"/>), or null.</summary>
     public string? Unity { get; init; }
 
-    /// <summary>Whether a project is one Unity generated for its project (<see cref="Unity"/>): its file at that project's
-    /// top, where Unity writes them, Unity compiling its code itself.</summary>
-    public bool IsUnitys(ProjectModel project) => Unity is { } unity && Path.GetDirectoryName(project.Path) is { } folder && PathNames.Same(folder, unity);
+    /// <summary>Whether a project is one Unity compiles itself for its project (<see cref="Unity"/>), in either of Unity's
+    /// ways of writing them (<see cref="UnityProject.Compiles"/>).</summary>
+    public bool IsUnitys(ProjectModel project) => Unity is { } unity && UnityProject.Compiles(unity, project.Path);
 
     /// <summary>The folders of the Godot projects its walk found with no C# project of their own: a project.godot in a
     /// folder holding no project file, none inside another (Godot's editor passes over a folder with a project.godot of its

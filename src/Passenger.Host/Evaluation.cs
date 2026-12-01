@@ -118,8 +118,8 @@ internal static class Evaluation
         Project first = each[0];
         HashSet<string> excluded = OutsideRoots(first);
         List<EvaluatedItem> items = Items(each);
-        string? definition = first.GetItems(MSBuildNames.ProjectCapability).Any(c => c.EvaluatedInclude.Equals(UnityArguments.Capability, StringComparison.OrdinalIgnoreCase))
-            ? UnityAssemblyDefinitions.Of(items) : null;
+        bool unity = first.GetItems(MSBuildNames.ProjectCapability).Any(c => c.EvaluatedInclude.Equals(UnityArguments.Capability, StringComparison.OrdinalIgnoreCase));
+        string? definition = unity ? UnityAssemblyDefinitions.Of(items) : null;
         return new EvaluatedProject
         {
             Path = path,
@@ -127,7 +127,8 @@ internal static class Evaluation
             OutputType = NonEmpty(first.GetPropertyValue(MSBuildNames.OutputType)),
             TargetFrameworks = frameworks,
             IsTestProject = each.Any(p => p.GetPropertyValue(MSBuildNames.IsTestProject).Equals("true", StringComparison.OrdinalIgnoreCase)),
-            UnityTests = definition is not null && UnityAssemblyDefinitions.FileHoldsTests(definition),
+            UnityTests = unity && (first.GetPropertyValue(UnityAssemblyDefinitions.TestAssembly).Equals("true", StringComparison.OrdinalIgnoreCase)
+                || definition is not null && UnityAssemblyDefinitions.FileHoldsTests(definition)),
             IsAspireHost = each.Any(p => AspireHosts.Is(p.GetPropertyValue(AspireHosts.Property), p.GetItems(MSBuildNames.PackageReference).Select(i => i.EvaluatedInclude))),
             IsWeb = each.Any(p => WebSdks.Any(sdk => p.GetPropertyValue(sdk).Equals("true", StringComparison.OrdinalIgnoreCase))),
             Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i]))],

@@ -16,6 +16,9 @@ public static class UnityProject
     /// <summary>The folder of a project's package manifest and embedded packages.</summary>
     public const string Packages = "Packages";
 
+    /// <summary>The folder of what Unity makes of a project, the packages it fetched among them.</summary>
+    public const string Library = "Library";
+
     /// <summary>The line of <see cref="VersionFile"/> naming the version.</summary>
     private const string VersionKey = "m_EditorVersion:";
 
@@ -57,4 +60,11 @@ public static class UnityProject
     /// <summary>The folders of a project whose source its people write: its assets and its embedded packages, never what
     /// Unity fetched into Library.</summary>
     public static IReadOnlyList<string> OwnFolders(string project) => [Path.Combine(project, Assets), Path.Combine(project, Packages)];
+
+    /// <summary>Whether a project file is one Unity compiles itself for a project: at the project's top, where its Visual
+    /// Studio Editor package writes each assembly's and its MSBuild mode its entry point's, or below its assets, its packages
+    /// or its Library, where its MSBuild mode writes each assembly's (.gen.csproj) beside its sources.</summary>
+    public static bool Compiles(string project, string file) =>
+        Path.GetDirectoryName(file) is { } folder && (PathNames.Same(folder, project)
+            || PathNames.IsUnder(file, Path.Combine(project, Assets)) || PathNames.IsUnder(file, Path.Combine(project, Packages)) || PathNames.IsUnder(file, Path.Combine(project, Library)));
 }

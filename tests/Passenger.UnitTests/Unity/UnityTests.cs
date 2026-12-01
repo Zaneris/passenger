@@ -23,6 +23,7 @@ public sealed class UnityTests : IDisposable
     public Task Unity_is_read_from_its_files_alone() => Cases.AllApartAsync<UnityTests>(
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
+        ("The projects Unity compiles are told in both its ways of writing them", test => test.The_projects_Unity_compiles_are_told_in_both_its_ways_of_writing_them()),
         ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
         ("A projects compiler options are the ones Unitys editor last compiled its assembly with", test => test.A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()),
         ("A Unity editors messages are written and read as its Visual Studio Editor package does", test => test.A_Unity_editors_messages_are_written_and_read_as_its_Visual_Studio_Editor_package_does()),
@@ -178,6 +179,23 @@ public sealed class UnityTests : IDisposable
         Assert.True(UnityProject.EditorVersion(project) == "7000.0.0a22", $"{project}'s editor version read as {UnityProject.EditorVersion(project) ?? "none"}, not 7000.0.0a22");
         Assert.True(UnityProject.OwnFolders(project).SequenceEqual([Path.Combine(project, "Assets"), Path.Combine(project, "Packages")]),
             $"{project}'s own folders are {string.Join(", ", UnityProject.OwnFolders(project))}, not its Assets and Packages, so Just My Code takes others' code");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The projects Unity compiles itself are its own in both its ways of writing them, its Visual Studio Editor
+    /// package's at the project's top and its MSBuild mode's beside each assembly's sources with its entry point at the top,
+    /// so Passenger builds none; a project beside them is any project.</summary>
+    private Task The_projects_Unity_compiles_are_told_in_both_its_ways_of_writing_them()
+    {
+        string project = Path.Combine(root, "Probe");
+        static ProjectModel Library(string path) => new(path, Path.GetFileNameWithoutExtension(path), "Library", ["netstandard2.1"], [], [], Exists: true);
+        string[] unitys = ["Assembly-CSharp.csproj", "Main.EntryPoint.csproj", "Assets/Assembly-CSharp.gen.csproj", "Assets/Tests/Probe.Tests.gen.csproj",
+            "Packages/net.passenger-ide.unity/Editor/Passenger.Unity.Editor.gen.csproj", "Library/PackageCache/com.unity.ide.visualstudio@42af3a235209/Editor/Unity.VisualStudio.Editor.gen.csproj"];
+        string[] others = [Path.Combine(project, "Tools", "Tool.csproj"), Path.Combine(root, "Server", "Server.csproj")];
+        WorkspaceModel workspace = new(project, null, [.. unitys.Select(u => Library(Path.Combine(project, u))), .. others.Select(Library)]) { Unity = project };
+        Cases.Each(workspace.Projects, model => Assert.True(workspace.IsUnitys(model) == !others.Contains(model.Path),
+            $"{model.Path} was {(workspace.IsUnitys(model) ? string.Empty : "not ")}told as a project Unity compiles, so Passenger {(workspace.IsUnitys(model) ? "refuses to build it" : "builds it, failing on Unity's SDK")}"),
+            model => PathNames.Relative(model.Path, root) ?? model.Path);
         return Task.CompletedTask;
     }
 
