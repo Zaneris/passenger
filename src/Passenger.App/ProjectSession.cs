@@ -1569,6 +1569,10 @@ public sealed class ProjectSession : IAsyncDisposable
     /// asks and ended with the session.</summary>
     internal Godot.GodotEditorLink GodotEditors { get; } = new();
 
+    /// <summary>The door for Passenger's package in the Unity editors on the folder's Unity project, listening once the window
+    /// asks and ended with the session.</summary>
+    internal Unity.UnityEditorLink UnityEditors { get; } = new();
+
     /// <summary>The open GDScripts' own trees and types.</summary>
     internal Godot.GodotScriptTypes GodotScriptTypes { get; }
 
@@ -2084,7 +2088,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 try
                 {
                     if (walk == reads && !IsEnded && walked.GetAwaiter().GetResult() is { } found
-                        && (!Workspace!.LoadsAs(found) || !Workspace.GodotGames.SequenceEqual(found.GodotGames, PathNames.Comparer)))
+                        && (!Workspace!.LoadsAs(found) || !Workspace.GodotGames.SequenceEqual(found.GodotGames, PathNames.Comparer) || Workspace.Unity != found.Unity))
                     {
                         Reload(found);
                     }
@@ -2356,6 +2360,7 @@ public sealed class ProjectSession : IAsyncDisposable
         GodotShaders.Dispose();
         GodotScriptTypes.Dispose();
         parts.Add(("Godot's editors", GodotEditors.DisposeAsync().AsTask()));
+        parts.Add(("the Unity editors", UnityEditors.DisposeAsync().AsTask()));
         parts.Add(("the Godot editor's IDE messaging connection", GodotIde.DisposeAsync().AsTask()));
         MSBuild.Dispose();
         FileChecks.Dispose();

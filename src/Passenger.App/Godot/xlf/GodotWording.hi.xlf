@@ -1082,16 +1082,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger का ऐडऑन इंस्टॉल करने की अनुमति माँगी जा रही है</target>
         <note>Install Passenger's Godot Addon: its stage while it asks.</note>
       </trans-unit>
-      <trans-unit id="NewFile">
-        <source>{file} (new)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} (नई)</target>
-        <note>Install Passenger's Godot Addon: a file it writes, listed under its question: one it makes.</note>
-      </trans-unit>
-      <trans-unit id="UpdatedFile">
-        <source>{file} (updated)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} (अपडेट की गई)</target>
-        <note>Install Passenger's Godot Addon: a file it writes, listed under its question: one it changes.</note>
-      </trans-unit>
       <trans-unit id="AddonEnabledIn">
         <source>{file} (the addon enabled)</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} (ऐडऑन सक्षम)</target>

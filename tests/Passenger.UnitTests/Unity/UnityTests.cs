@@ -11,8 +11,8 @@ using Passenger.Workspace;
 namespace Passenger.UnitTests.Unity;
 
 /// <summary>Unity as Passenger reads it from its files alone: a running program told as Unity's editor on its project or a
-/// player by the executable's layout, a project by its version file, and Unity's messages, which Unity calls by name, kept
-/// from the language server's findings of unused members and parameters.</summary>
+/// player by the executable's layout, a project by its version file, Unity's messages, which Unity calls by name, kept
+/// from the language server's findings of unused members and parameters, and Passenger's package as an install writes it.</summary>
 public sealed class UnityTests : IDisposable
 {
     private readonly string root = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
@@ -25,7 +25,35 @@ public sealed class UnityTests : IDisposable
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
         ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
         ("A projects compiler options are the ones Unitys editor last compiled its assembly with", test => test.A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()),
-        ("A Unity editors messages are written and read as its Visual Studio Editor package does", test => test.A_Unity_editors_messages_are_written_and_read_as_its_Visual_Studio_Editor_package_does()));
+        ("A Unity editors messages are written and read as its Visual Studio Editor package does", test => test.A_Unity_editors_messages_are_written_and_read_as_its_Visual_Studio_Editor_package_does()),
+        ("Passengers package is written where it differs and a newer copy is left as it is", test => test.Passengers_package_is_written_where_it_differs_and_a_newer_copy_is_left_as_it_is()));
+
+    /// <summary>An install writes each carried file the project lacks or holds otherwise (line breaks aside), under
+    /// Packages/net.passenger-ide.unity, and nothing over a copy of a newer version.</summary>
+    private Task Passengers_package_is_written_where_it_differs_and_a_newer_copy_is_left_as_it_is()
+    {
+        string project = Path.Combine(root, "Probe");
+        string folder = Path.Combine(project, "Packages", UnityPackage.Name);
+        (string Name, string Text)[] carried = [(UnityPackage.Manifest, """{ "name": "net.passenger-ide.unity", "version": "1.2.0" }"""), ("Editor/Link.cs", "class Link {}\n")];
+        Dictionary<string, string> there = [];
+        string? Read(string path) => there.GetValueOrDefault(path);
+
+        UnityPackageInstall first = UnityPackage.Plan(project, carried, Read);
+        Assert.True(first is { Updated: false, Newer: null, Done: false } && PathNames.Same(first.Folder, folder)
+            && first.Files.Select(f => (PathNames.Relative(f.Path, folder), f.Made)).SequenceEqual([(UnityPackage.Manifest, true), ("Editor/Link.cs", true)]),
+            $"A first install was planned as {string.Join(", ", first.Files.Select(f => $"{f.Path} made {f.Made}"))} in {first.Folder}");
+
+        there[Path.Combine(folder, UnityPackage.Manifest)] = """{ "name": "net.passenger-ide.unity", "version": "1.1.0" }""";
+        there[Path.Combine(folder, "Editor", "Link.cs")] = "class Link {}\r\n";
+        UnityPackageInstall update = UnityPackage.Plan(project, carried, Read);
+        Assert.True(update is { Updated: true, Newer: null } && update.Files.Select(f => (PathNames.Relative(f.Path, folder), f.Made)).SequenceEqual([(UnityPackage.Manifest, false)]),
+            $"An update of 1.1.0 was planned as {string.Join(", ", update.Files.Select(f => $"{f.Path} made {f.Made}"))}: only its package.json differs, its script but in line breaks");
+
+        there[Path.Combine(folder, UnityPackage.Manifest)] = """{ "name": "net.passenger-ide.unity", "version": "1.10.0" }""";
+        UnityPackageInstall newer = UnityPackage.Plan(project, carried, Read);
+        Assert.True(newer is { Newer: "1.10.0", Files.Count: 0, Done: false }, $"A newer Passenger's 1.10.0 was not left as it is: {newer}");
+        return Task.CompletedTask;
+    }
 
     private Task A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()
     {

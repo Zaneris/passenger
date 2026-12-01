@@ -1,15 +1,17 @@
 using Passenger.App.Debugging;
+using Passenger.App.EditorLinks;
 using Passenger.App.Unity;
 using Passenger.Core;
 using A = Passenger.App.AppActions;
 
 namespace Passenger.App;
 
-/// <summary>The Unity Editor open on the folder's Unity project, driven from here through the Visual Studio Editor package's
-/// messenger in it (<see cref="UnityEditorLink"/>): Play, Pause, Resume, Stop and Refresh as its own buttons and menu do, and
-/// Debug, which attaches the debugger to the editor first, the project's own code alone the user's, then plays. The editor is
-/// found among the .NET programs running, by its project; one that does not answer says why. Open in Unity Editor starts
-/// the editor of the project's version where Unity Hub installed it.</summary>
+/// <summary>The Unity Editor open on the folder's Unity project, driven from here through Passenger's package linked to the
+/// window (<see cref="UnityEditorLink"/>), else the Visual Studio Editor package's messenger in it (<see cref="UnityMessenger"/>):
+/// Play, Pause, Resume, Stop and Refresh as its own buttons and menu do, and Debug, which attaches the debugger to the editor
+/// first, the project's own code alone the user's, then plays. The editor is found among the .NET programs running, by its
+/// project; one that does not answer says why. Open in Unity Editor starts the editor of the project's version where Unity
+/// Hub installed it.</summary>
 public partial class MainWindow
 {
     private void AddUnity()
@@ -38,30 +40,96 @@ public partial class MainWindow
     private async Task ToUnityEditorAsync(string id, UnityMessageType message, bool debug = false)
     {
         UiThread.Check();
+        if (session.Workspace?.Unity is { } project && BeginWork(id, UnityWording.FindingEditor(Path.GetFileName(project))) is { } working)
+        {
+            using Working held = working;
+            await ToUnityEditorAsync(held, project, message, debug);
+        }
+    }
+
+    /// <summary>The toolbar's Run and Debug of a Unity Editor configuration (<see cref="Run.RunConfiguration.UnityEditor"/>):
+    /// Play in Unity Editor, or Debug in Unity Editor; null once the editor plays, else why not.</summary>
+    private async Task<Words?> PlayInUnityEditorAsync(bool debug)
+    {
+        UiThread.Check();
+        string id = debug ? A.UnityDebug : A.UnityPlay;
+        if (actions![id]!.WhyNot(actions.Context()) is { } why)
+        {
+            return why;
+        }
         if (session.Workspace?.Unity is not { } project || BeginWork(id, UnityWording.FindingEditor(Path.GetFileName(project))) is not { } working)
         {
-            return;
+            return ActionWork.Busy(work.Of(id)!);
         }
         using Working held = working;
+        return await ToUnityEditorAsync(held, project, UnityMessageType.Play, debug);
+    }
+
+    /// <summary>The Unity projects whose editor plays because Passenger asked, kept by project as the editor links again
+    /// after each reload of its scripts (entering Play mode among them), which Stop stops.</summary>
+    private readonly HashSet<string> unityPlays = new(PathNames.Comparer);
+
+    /// <summary>Whether a Unity Editor linked here plays because Passenger asked it to.</summary>
+    private bool PlaysInUnityEditor => session.UnityEditors.Editors.Any(e => unityPlays.Contains(e.Project));
+
+    /// <summary>Stop's end of what the Unity editors linked here play because Passenger asked: each told to stop.</summary>
+    private async Task StopInUnityEditorAsync()
+    {
+        UiThread.Check();
+        List<Task> stopping = [];
+        foreach (UnityEditorPeer peer in session.UnityEditors.Editors.Where(e => unityPlays.Remove(e.Project)))
+        {
+            stopping.Add(peer.AskAsync("stop", [], UnityEditorLink.Answering));
+        }
+        await Task.WhenAll(stopping);
+    }
+
+    /// <summary>Tells the editor on <paramref name="project"/> what <paramref name="message"/> asks, the debugger attached first
+    /// where <paramref name="debug"/>, told to <paramref name="held"/>: null once done, else why not, said.</summary>
+    private async Task<Words?> ToUnityEditorAsync(Working held, string project, UnityMessageType message, bool debug)
+    {
         string name = Path.GetFileName(project);
-        DotnetProcess? editor = await BackgroundWork.Run(() => RunningUnityEditor(project));
-        if (editor is null)
+        // Passenger's package linked here first, else the Visual Studio Editor package's messenger, found by the editor's process.
+        UnityEditorPeer? linked = session.UnityEditors.Editors.FirstOrDefault(e => PathNames.Same(e.Project, project));
+        DotnetProcess? editor = linked is null || debug ? await BackgroundWork.Run(() => RunningUnityEditor(project)) : null;
+        if (editor is null && (linked is null || debug))
         {
-            Told(held, Refusals.NoUnityEditorOn(name));
-            return;
+            return Told(Refusals.NoUnityEditorOn(name));
         }
-        using UnityEditorLink link = new(editor.Id);
-        if (await link.AskAsync(new UnityMessage(UnityMessageType.Ping), UnityMessageType.Pong, UnityEditorLink.Answering, CancellationToken.None) is null)
+        using UnityMessenger? messenger = linked is null ? new(editor!.Id) : null;
+        if (messenger is not null
+            && await messenger.AskAsync(new UnityMessage(UnityMessageType.Ping), UnityMessageType.Pong, UnityMessenger.Answering, CancellationToken.None) is null)
         {
-            Told(held, Refusals.UnityEditorSilent(name));
-            return;
+            return Told(Refusals.UnityEditorSilent(name));
         }
-        if (debug && await AttachAsync(UnityDebugging.Known(editor)) is { } unattached)
+        if (debug && await AttachAsync(UnityDebugging.Known(editor!)) is { } unattached)
         {
-            Told(held, unattached);
-            return;
+            return Told(unattached);
         }
-        await link.SendAsync(new UnityMessage(message), CancellationToken.None);
+        if (linked is not null)
+        {
+            try
+            {
+                await linked.RequestAsync(UnityMethod(message), [], UnityEditorLink.Answering);
+            }
+            catch (Exception refused) when (refused is EditorRefused or EditorUnanswered)
+            {
+                return Told(((IWordedFailure)refused).Why);
+            }
+            if (message == UnityMessageType.Play)
+            {
+                unityPlays.Add(project);
+                buildRun.TakeConsole(UnityConsole(project), UnityWording.ConsoleFollows(name));
+            }
+            else if (message == UnityMessageType.Stop)
+            {
+                unityPlays.Remove(project);
+            }
+        }
+        else
+        {
+            await messenger!.SendAsync(new UnityMessage(message), CancellationToken.None);
+        }
         held.Tell(true, message switch
         {
             UnityMessageType.Play => UnityWording.Plays(name),
@@ -70,11 +138,13 @@ public partial class MainWindow
             UnityMessageType.Stop => UnityWording.Stops(name),
             _ => UnityWording.Refreshes(name),
         });
+        return null;
 
-        void Told(Working working, Words why)
+        Words Told(Words why)
         {
             Refuse(why);
-            working.Tell(false, why);
+            held.Tell(false, why);
+            return why;
         }
     }
 
@@ -107,6 +177,19 @@ public partial class MainWindow
         ChildProcesses.StartApart(ChildProcesses.Command(installed.Executable, [UnityPrograms.ProjectFlag, project]));
         held.Tell(true, UnityWording.Opening(name, installed.Version));
     }
+
+    /// <summary>The name the Run window's console of a Unity project's editor goes by: its Unity Editor configuration's.</summary>
+    private static string UnityConsole(string project) => $"{Path.GetFileName(project)}: {Run.RunConfiguration.UnityEditorName}";
+
+    /// <summary>The method of Passenger's package that asks what a Visual Studio Editor package's message asks.</summary>
+    private static string UnityMethod(UnityMessageType message) => message switch
+    {
+        UnityMessageType.Play => "play",
+        UnityMessageType.Pause => "pause",
+        UnityMessageType.Unpause => "unpause",
+        UnityMessageType.Stop => "stop",
+        _ => "refresh",
+    };
 
     /// <summary>The Unity editor running with the project open, found among the .NET programs by its command line, or null;
     /// it asks the system of each, so off the window's thread.</summary>

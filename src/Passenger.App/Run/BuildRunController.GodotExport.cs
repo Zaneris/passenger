@@ -147,6 +147,7 @@ public sealed partial class BuildRunController
                 return Said(new BuildOutcome(BuildStatus.NotStarted, BuildWords.FolderUnmade(PathNames.Shown(Path.GetDirectoryName(plan.Output)!, session.Folder), RefusedException.Of(unmade))));
             }
             parts.Views.Run.Clear();
+            editorConsole = string.Empty;
             UnfollowWatched();
             parts.Views.Run.Fold = new GodotConsoleFold();
             session.InTerminal = null;

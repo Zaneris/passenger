@@ -1,13 +1,11 @@
 namespace Passenger.Workspace;
 
-/// <summary>A file of Passenger's addon as an install writes it: its path, its text, and whether it is new to the project.</summary>
-public sealed record GodotAddonFile(string Path, string Text, bool Made);
-
-/// <summary>What installing Passenger's addon in a Godot project writes: its files where they differ from Passenger's, in
+/// <summary>What installing Passenger's addon in a Godot project writes: its files where they differ from Passenger's
+/// (<see cref="PluginFiles"/>), in
 /// the folder an earlier copy sits in (else <c>addons/passenger</c>, or a folder beside it where another addon's files hold
 /// that one), and project.godot's text enabling it (null where it is enabled already); none of either where the copy there
 /// is a newer Passenger's (<see cref="Newer"/>).</summary>
-public sealed record GodotAddonInstall(string Folder, string Res, IReadOnlyList<GodotAddonFile> Files, string? Project, bool Updated, string? Newer)
+public sealed record GodotAddonInstall(string Folder, string Res, IReadOnlyList<PluginFile> Files, string? Project, bool Updated, string? Newer)
 {
     /// <summary>Whether the project has the addon as Passenger carries it, enabled.</summary>
     public bool Done => Files.Count == 0 && Project is null;
@@ -47,17 +45,7 @@ public static class GodotAddon
         {
             return new GodotAddonInstall(folder, res, [], null, true, version);
         }
-        List<GodotAddonFile> files = [];
-        foreach ((string name, string text) in carried)
-        {
-            string path = Path.Combine(folder, name);
-            string? now = read(path);
-            if (now is null || Differs(now, text))
-            {
-                files.Add(new GodotAddonFile(path, text, now is null));
-            }
-        }
-        return new GodotAddonInstall(folder, res, files, Enabling(projectText, res), had is not null, null);
+        return new GodotAddonInstall(folder, res, PluginFiles.Differing(folder, carried, read), Enabling(projectText, res), had is not null, null);
     }
 
     /// <summary>The folder under <c>addons/</c> a first copy goes in: <see cref="FolderName"/>, else <c>passenger_2</c> and on,
@@ -65,14 +53,12 @@ public static class GodotAddon
     private static string FreeFolder(string project, IReadOnlyList<(string Name, string Text)> carried, Func<string, string?> read)
     {
         string folder = Path.Combine(project, GodotResPaths.AddonsFolder, FolderName);
-        for (int next = 2; carried.Any(c => read(Path.Combine(folder, c.Name)) is { } now && Differs(now, c.Text)); next++)
+        for (int next = 2; carried.Any(c => read(Path.Combine(folder, c.Name)) is { } now && PluginFiles.Differs(now, c.Text)); next++)
         {
             folder = Path.Combine(project, GodotResPaths.AddonsFolder, $"{FolderName}_{next.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         }
         return folder;
     }
-
-    private static bool Differs(string now, string carried) => now.ReplaceLineEndings("\n") != carried.ReplaceLineEndings("\n");
 
     /// <summary>project.godot's text with the addon's plugin.cfg (<paramref name="res"/>) enabled after the plugins it
     /// enables, or null where it is enabled already.</summary>

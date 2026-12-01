@@ -131,6 +131,7 @@ public sealed partial class BuildRunController
             return Said(unsaved);
         }
         parts.Views.Run.Clear();
+        editorConsole = string.Empty;
         // The configuration's own fault first: a Dockerfile one with none would send the person to start an engine for nothing.
         if (chosen.Kind == RunKind.Dockerfile && chosen.Dockerfile.Length == 0
             && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, chosen.Project)) is { } project

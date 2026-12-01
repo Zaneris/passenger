@@ -3,9 +3,9 @@ using System.Net.Sockets;
 
 namespace Passenger.App.Unity;
 
-/// <summary>A Unity editor's messenger on this machine (<see cref="UnityEditorMessages"/>), asked from a socket of
+/// <summary>The Visual Studio Editor package's messenger in a Unity editor on this machine (<see cref="UnityEditorMessages"/>), asked from a socket of
 /// Passenger's own on the loopback, which the editor answers. Any thread.</summary>
-public sealed class UnityEditorLink : IDisposable
+public sealed class UnityMessenger : IDisposable
 {
     /// <summary>How long an editor has to answer: it reads its messages once an editor frame, which a busy editor draws
     /// seconds apart (an import, a compilation).</summary>
@@ -15,7 +15,7 @@ public sealed class UnityEditorLink : IDisposable
     private readonly IPEndPoint editor;
 
     /// <summary>A link to the messenger of the editor with this process id.</summary>
-    public UnityEditorLink(int editorProcess) => editor = new IPEndPoint(IPAddress.Loopback, UnityEditorMessages.PortOf(editorProcess));
+    public UnityMessenger(int editorProcess) => editor = new IPEndPoint(IPAddress.Loopback, UnityEditorMessages.PortOf(editorProcess));
 
     /// <summary>Sends a message, which the editor takes in its next frame.</summary>
     public async Task SendAsync(UnityMessage message, CancellationToken cancel) =>

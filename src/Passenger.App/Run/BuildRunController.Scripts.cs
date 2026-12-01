@@ -68,6 +68,7 @@ public sealed partial class BuildRunController
             return await RunInTerminalAsync(chosen.Name, start, variables, running, work);
         }
         parts.Views.Run.Clear();
+        editorConsole = string.Empty;
         ShowInRun(null);
         session.InTerminal = null;
         parts.Views.Run.SetRunning(true);

@@ -292,6 +292,10 @@
     <value>Open in Unity Editor</value>
     <comment>The title of the action app.unity.open, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="UnityPackage" xml:space="preserve">
+    <value>Install Passenger's Unity Package…</value>
+    <comment>The title of the action app.unity.package, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="GodotScriptTemplates" xml:space="preserve">
     <value>Write C# Script Templates for Godot…</value>
     <comment>The title of the action app.godot.scriptTemplates, as the menus, Find Action and its tips show it.</comment>

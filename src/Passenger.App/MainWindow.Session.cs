@@ -116,9 +116,9 @@ public partial class MainWindow
         NeedsTerminal = OfferTerminal,
         OfferRebuild = OfferRebuild,
         LandFiles = LandFilesAsync,
-        InGodotEditor = PlayInGodotEditorAsync,
-        StopInGodotEditor = StopInGodotEditorAsync,
-        PlaysInGodotEditor = () => PlaysInGodotEditor,
+        InEditor = (chosen, debug, cancel) => chosen.UnityEditor ? PlayInUnityEditorAsync(debug) : PlayInGodotEditorAsync(chosen, debug, cancel),
+        StopInEditor = () => Task.WhenAll(StopInGodotEditorAsync(), StopInUnityEditorAsync()),
+        PlaysInEditor = () => PlaysInGodotEditor || PlaysInUnityEditor,
     };
 
     /// <summary>Opens a folder, or a solution (.sln, .slnx) or C# project (.csproj) over its folder, as the workspace (a
@@ -454,6 +454,7 @@ public partial class MainWindow
             };
         }
         FollowGodotEditors(next);
+        FollowUnityEditors(next);
         next.Models.SdkChanged += (_, _) =>
         {
             if (session == next)
@@ -490,8 +491,9 @@ public partial class MainWindow
                 // A Godot project of GDScript alone the walk found outlines its open scene from now on.
                 structure?.FollowServer();
                 Editors.OutlinesMayHaveCome();
-                // Each Godot project the walk found has its editors taken from now on.
+                // Each Godot or Unity project the walk found has its editors taken from now on.
                 ListenForGodotEditors();
+                ListenForUnityEditors();
                 // Each file's project, which Problems lists the solution's under, as the projects now are.
                 ShowSolutionProblems();
             }
