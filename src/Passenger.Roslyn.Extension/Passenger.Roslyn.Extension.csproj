@@ -45,6 +45,8 @@
     <Compile Include="../Passenger.Core/Sorted.cs" Link="Sorted.cs" />
     <Compile Include="../Passenger.Text/XmlEntities.cs" Link="XmlEntities.cs" />
     <Compile Include="../Passenger.Lsp/EmbeddedText.cs" Link="EmbeddedText.cs" />
+    <!-- Unity's messages, one list for the suppressor Passenger gives a Unity project and the completion that writes them. -->
+    <Compile Include="../Passenger.Unity.Analyzers/UnityScriptMessages.cs" Link="UnityScriptMessages.cs" />
   </ItemGroup>
 
   <PropertyGroup>

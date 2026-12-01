@@ -25,6 +25,8 @@ public sealed class UnityTests : IDisposable
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
         ("The projects Unity compiles are told in both its ways of writing them", test => test.The_projects_Unity_compiles_are_told_in_both_its_ways_of_writing_them()),
         ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
+        ("Unitys messages are offered where a scripts member begins and written with their types as the file names them",
+            test => test.Unitys_messages_are_offered_where_a_scripts_member_begins_and_written_with_their_types_as_the_file_names_them()),
         ("A projects compiler options are the ones Unitys editor last compiled its assembly with", test => test.A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()),
         ("A Unity editors messages are written and read as its Visual Studio Editor package does", test => test.A_Unity_editors_messages_are_written_and_read_as_its_Visual_Studio_Editor_package_does()),
         ("Passengers package is written where it differs and a newer copy is left as it is", test => test.Passengers_package_is_written_where_it_differs_and_a_newer_copy_is_left_as_it_is()),
@@ -322,6 +324,80 @@ public sealed class UnityTests : IDisposable
             $"[{string.Join(", ", kept)}] were kept, so a method Unity never calls is no longer said unused");
 
         static string Said(Diagnostic diagnostic) => $"{diagnostic.Id} {diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
+    }
+
+    private Task Unitys_messages_are_offered_where_a_scripts_member_begins_and_written_with_their_types_as_the_file_names_them()
+    {
+        const string Engine = """
+            namespace UnityEngine
+            {
+                public class Object { }
+                public class MonoBehaviour : Object { }
+                public class ScriptableObject : Object { }
+                public class Collision { }
+                public class Collider { }
+            }
+            """;
+        const string Scripts = """
+            using UnityEngine;
+
+            public class Mover : MonoBehaviour
+            {
+                public int Frames;
+
+                private void Update()
+                {
+                    int doubled = Frames * 2;
+                }
+
+                protected OnColl
+            }
+
+            public class Settings : ScriptableObject
+            {
+                On
+            }
+
+            public class Plain
+            {
+                Sta
+            }
+            """;
+        const string Unimported = """
+            public class Bumper : UnityEngine.MonoBehaviour
+            {
+                void OnTrig
+            }
+            """;
+        SyntaxTree scripts = CSharpSyntaxTree.ParseText(Scripts);
+        SyntaxTree unimported = CSharpSyntaxTree.ParseText(Unimported);
+        CSharpCompilation compilation = CSharpCompilation.Create("Scripts", [CSharpSyntaxTree.ParseText(Engine), scripts, unimported],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        SemanticModel model = compilation.GetSemanticModel(scripts);
+        SyntaxNode root = scripts.GetRoot(TestContext.Current.CancellationToken);
+        Passenger.Roslyn.Extension.UnityMessagePlace? At(string before) =>
+            Passenger.Roslyn.Extension.UnityMessagePlaces.At(root, model, Scripts.IndexOf(before, StringComparison.Ordinal) + before.Length, TestContext.Current.CancellationToken);
+
+        Passenger.Roslyn.Extension.UnityMessagePlace mover = At("protected OnColl") ?? throw new Xunit.Sdk.XunitException("A message's name typed after protected in a MonoBehaviour was offered nothing");
+        Assert.True(mover.Start == Scripts.IndexOf("protected OnColl", StringComparison.Ordinal) && mover.Modifiers.SequenceEqual(["protected"]),
+            $"A message's name typed after protected in a MonoBehaviour was offered from {mover.Start} with [{string.Join(", ", mover.Modifiers)}], not from protected on");
+        string[] offered = [.. mover.Messages.Select(m => m.Name)];
+        Assert.True(offered.Contains("OnCollisionEnter") && offered.Contains("Start") && !offered.Contains("Update") && !offered.Contains("OnCollisionEnter2D"),
+            $"The Mover was offered [{string.Join(", ", offered)}]: its own Update offered again, or a message whose parameter's type the project lacks (2D physics)");
+        Assert.Equal("protected void OnCollisionEnter(Collision collision)",
+            Passenger.Roslyn.Extension.UnityMessagePlaces.Signature(mover.Messages.First(m => m.Name == "OnCollisionEnter"), mover, "private", model));
+        Assert.True(At("ScriptableObject\n{\n    On") is { Modifiers.Count: 0 } settings && settings.Messages.Select(m => m.Name).Order(StringComparer.Ordinal).SequenceEqual(UnityScriptMessages.Scriptables.Select(m => m.Name).Order(StringComparer.Ordinal)),
+            "A ScriptableObject was not offered its own messages alone");
+        SemanticModel bare = compilation.GetSemanticModel(unimported);
+        int typed = Unimported.IndexOf("void OnTrig", StringComparison.Ordinal);
+        Passenger.Roslyn.Extension.UnityMessagePlace bumper = Passenger.Roslyn.Extension.UnityMessagePlaces.At(unimported.GetRoot(TestContext.Current.CancellationToken), bare,
+            typed + "void OnTrig".Length, TestContext.Current.CancellationToken) ?? throw new Xunit.Sdk.XunitException("A message's name typed after void in a script was offered nothing");
+        Assert.True(bumper.Start == typed, $"A message's name typed after void in a script was offered from {bumper.Start}, not from void on");
+        Assert.Equal("private void OnTriggerEnter(UnityEngine.Collider other)",
+            Passenger.Roslyn.Extension.UnityMessagePlaces.Signature(bumper.Messages.First(m => m.Name == "OnTriggerEnter"), bumper, "private", bare));
+        Assert.True(At("Plain\n{\n    Sta") is null && At("int doubled") is null && At("void Upd") is null,
+            "A message was offered in a class Unity never calls, inside a method's body, or at a declared method's name");
+        return Task.CompletedTask;
     }
 
     private Task A_projects_compiler_options_are_the_ones_Unitys_editor_last_compiled_its_assembly_with()

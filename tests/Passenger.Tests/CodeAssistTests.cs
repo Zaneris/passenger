@@ -65,8 +65,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Completion writes the item chosen as C# needs it: a named argument's colon or an attribute's equals
     /// sign, one separator after a declaration keyword, an extension method's using, a method called with the caret in
     /// its brackets in the name's step of Undo or alone with brackets turned off, the item before a commit character
-    /// with its documentation beside the list, CamelHumps' names, and the members to override after a space; the names
-    /// of the type the place takes listed first, and a list still asked for let go by an Escape.</summary>
+    /// with its documentation beside the list, CamelHumps' names, the members to override after a space, and a Unity
+    /// script's messages; the names of the type the place takes listed first, and a list still asked for let go by an Escape.</summary>
     [AvaloniaFact]
     public void Completion_writes_the_item_chosen_with_its_separator_brackets_using_and_step_of_undo()
     {
@@ -81,6 +81,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("typing after a dot completes, filtered as you type, its item's card asked again where the server cancelled the question, and Enter commits it", () => new CodeAssistTests(project), t => t.Typing_after_a_dot_completes_filtered_as_you_type_and_enter_commits_it_without_the_visual_studio_assemblies_passenger_leaves_out());
         Flow.StepApart("CamelHumps typed offer the names they start after the prefix matches, and Enter writes the one chosen", () => new CodeAssistTests(project), t => t.CamelHumps_typed_offer_the_names_they_start_after_the_prefix_matches_and_enter_writes_the_one_chosen());
         Flow.StepApart("a space after override lists the members to override and no template, and Enter writes one", () => new CodeAssistTests(project), t => t.A_space_after_override_lists_the_members_to_override_and_no_template_and_Enter_writes_one());
+        Flow.StepApart("a Unity message's name typed in a script offers the message, and Enter writes it whole with the caret in its body", () => new CodeAssistTests(project), t => t.A_Unity_messages_name_typed_in_a_script_offers_the_message_and_Enter_writes_it_whole_with_the_caret_in_its_body());
         Flow.StepApart("a list still asked for is let go by an Escape or the caret moved out of its name", () => new CodeAssistTests(project), t => t.A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name());
         Flow.StepApart("a commit character types the chosen item before it, and the item's documentation shows beside the list", () => new CodeAssistTests(project), t => t.A_commit_character_types_the_chosen_item_before_it_and_the_items_documentation_shows_beside_the_list());
     }
@@ -2938,6 +2939,31 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
     }
 
+    /// <summary>A Unity message's name typed where a script's member begins offers the message (Passenger's extension's
+    /// completion), and Enter writes its declaration whole, private as the file's style leaves it, the caret in its body.</summary>
+    private void A_Unity_messages_name_typed_in_a_script_offers_the_message_and_Enter_writes_it_whole_with_the_caret_in_its_body()
+    {
+        MainWindow window = project.Open("Scripts.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "public int Turns;");
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("U");
+        Ui.Settle();
+        window.KeyTextInput("pd");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.FirstOrDefault() == "Update()", () => $"Update offered first once Upd is typed in a MonoBehaviour, where the list shows [{string.Join(", ", window.Assist.CompletionLabels)}]");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("private void Update()", StringComparison.Ordinal), () => $"the message written; the file reads:\n{editor.Document.Snapshot}");
+        string text = editor.Document.Snapshot.ToString();
+        Assert.True(text.Contains("    public int Turns;\n    private void Update()\n    {\n", StringComparison.Ordinal) && !text.Contains("Upd\n", StringComparison.Ordinal),
+            $"Enter on Update wrote:\n{text}");
+        string line = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
+        string above = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line - 1);
+        Assert.True(above.Trim() == "{" && line.Trim().Length == 0 && editor.CaretPosition.Column > above.IndexOf('{', StringComparison.Ordinal),
+            $"The caret stands at {editor.CaretPosition.Line + 1}:{editor.CaretPosition.Column + 1} ('{line}' under '{above}'), not indented in Update's body");
+        window.Close();
+    }
+
     /// <summary>Chooses ToString() from completion on a new line after some text, which overrides it there.</summary>
     private static void OverrideAfter(MainWindow window, CodeEditor editor, string after)
     {
@@ -4663,6 +4689,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             File.WriteAllText(PathOf("Area.cs"), "static class Area\n{\n    public static int Of(int width, int height) => width * height;\n    public static int Room() => Of(3, 4);\n}\n");
             File.WriteAllText(PathOf("Point.cs"), "class Point\n{\n    public int X { get; }\n    public int Y { get; }\n}\n");
             File.WriteAllText(PathOf("Selected.cs"), SelectedLines);
+            // A Unity script, its engine stood in for by the one class its messages are known by.
+            File.WriteAllText(PathOf("Scripts.cs"), "namespace UnityEngine\n{\n    public class MonoBehaviour\n    {\n    }\n}\n\nclass Spinner : UnityEngine.MonoBehaviour\n{\n    public int Turns;\n}\n");
             File.WriteAllText(PathOf("Figures.cs"), "class Figure\n{\n    public virtual double Perimeter() => 0;\n    public virtual string Describe(string prefix) => prefix;\n}\n\n"
                 + "class Disc : Figure\n{\n    public double Radius { get; set; }\n}\n");
             File.WriteAllText(PathOf("Loop.cs"), "static class Loop\n{\n    public static int Sum()\n    {\n        int total = 0;\n        for (int i = 0; i < 10; i++)\n        {\n            total += i * 2;\n        }\n        return total;\n    }\n}\n");
