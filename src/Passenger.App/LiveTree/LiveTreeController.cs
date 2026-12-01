@@ -150,7 +150,7 @@ public sealed partial class LiveTreeController
         made.WhyNotEdit = value => app is ILiveTreeValues values && details.Details is { } shown ? values.WhyNotSet(shown.Id, value) : LiveTreeWords.OnlyGodotSets;
         made.ValueSet += (_, set) => IdeErrors.Observe(SetAsync(set.Value, set.Text));
         made.NotEdited += (_, why) => parts.Say(why);
-        made.PropertiesAlone = app is Godot.GodotGame;
+        made.PropertiesAlone = app is ILiveScene;
         made.Cells = app is Godot.GodotGame tuned ? new Godot.GodotValueCells(tuned, this) : null;
         made.DraggedSplit = splits.SplitOf(app);
         made.SplitDragged += (_, share) => KeepSplit(share);
@@ -322,6 +322,7 @@ public sealed partial class LiveTreeController
     {
         LiveApp live => session?.Debug.SessionOf(live),
         Godot.GodotGame game => game.Debugged,
+        Unity.UnityPlayMode play => session?.Debug.SessionOfProcess(play.ProcessId),
         _ => null,
     };
 
@@ -557,7 +558,7 @@ public sealed partial class LiveTreeController
         pickChosen = false;
         if (view is not null)
         {
-            view.PropertiesAlone = next is Godot.GodotGame;
+            view.PropertiesAlone = next is ILiveScene;
             view.ShowGame(next is Godot.GodotGame, next is Godot.GodotGame { LoopHeld: true });
             view.Cells = next is Godot.GodotGame tuned ? new Godot.GodotValueCells(tuned, this) : null;
             view.DraggedSplit = splits.SplitOf(next);
@@ -626,8 +627,8 @@ public sealed partial class LiveTreeController
         }
     }
 
-    /// <summary>What the details say while no element is chosen: a game's are its nodes, chosen in the tree alone.</summary>
-    private Words? NoneChosen => app is Godot.GodotGame ? LiveTreeWords.ChooseNode : null;
+    /// <summary>What the details say while no element is chosen: a scene's are its nodes, chosen in the tree alone.</summary>
+    private Words? NoneChosen => app is ILiveScene ? LiveTreeWords.ChooseNode : null;
 
     /// <summary>What the window says while it follows nothing.</summary>
     public static Words NothingShown => LiveTreeWords.NothingShown;

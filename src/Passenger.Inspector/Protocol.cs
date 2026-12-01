@@ -418,6 +418,10 @@ public sealed record AppTree(IReadOnlyList<Element> Roots)
     /// types of one name derive from others), as the tree names them, so a query by a type finds what derives from it.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>>? Bases { get; init; }
 
+    /// <summary>A tree carried flat, as <see cref="Walk"/> lists it: its elements in tree order, each without what it holds,
+    /// and how many each holds; a <see cref="JsonException"/> where the counts and the elements disagree.</summary>
+    public static AppTree Flat(IReadOnlyList<Element> elements, IReadOnlyList<int> held) => new(AppTreeJson.Assembled(elements, held));
+
     /// <summary>The elements of <paramref name="level"/> and all they hold, each before what it holds, in tree order, with
     /// its depth (<paramref name="depth"/> for the level's own) and whether what it holds is walked: where it holds any and
     /// <paramref name="into"/>, asked as it is reached, says so (always by default). A walk with its own stack, so no tree
@@ -708,7 +712,7 @@ internal sealed class AppTreeJson : JsonConverter<AppTree>
     }
 
     /// <summary>The trees of elements in tree order, each followed by as many as it holds and all they hold.</summary>
-    private static List<Element> Assembled(List<Element> elements, List<int> held)
+    internal static List<Element> Assembled(IReadOnlyList<Element> elements, IReadOnlyList<int> held)
     {
         if (held.Count != elements.Count)
         {

@@ -1097,8 +1097,23 @@ public sealed class ProjectSession : IAsyncDisposable
     public LiveApp? LiveApp => Aspire.SelectedService is not null ? Aspire.SelectedInspection : Debug.Chosen?.App;
 
     /// <summary>What the Live Visual Tree shows: the inspected app (<see cref="LiveApp"/>), else the Godot game chosen
-    /// (<see cref="Game"/>).</summary>
-    public ILiveTreeSource? LiveSource => (ILiveTreeSource?)LiveApp ?? Game;
+    /// (<see cref="Game"/>), else the Play mode of the Unity Editor linked to the window (<see cref="UnityPlay"/>).</summary>
+    public ILiveTreeSource? LiveSource => (ILiveTreeSource?)LiveApp ?? (ILiveTreeSource?)Game ?? UnityPlay;
+
+    /// <summary>The Play mode of the Unity Editor linked to the window, from its start until another starts, saying it ended
+    /// once it stops; null before the editor first plays.</summary>
+    internal Unity.UnityPlayMode? UnityPlay { get; private set; }
+
+    /// <summary>A Unity Editor linked to the window began to play: its Play mode is what the Live Visual Tree shows where no
+    /// app or game is.</summary>
+    internal void TakeUnityPlay(Unity.UnityPlayMode play)
+    {
+        UiThread.Check();
+        UnityPlay?.End();
+        UnityPlay = play;
+        LiveAppChanged?.Invoke(this, EventArgs.Empty);
+        play.Begin();
+    }
 
     /// <summary>The Godot game chosen among those running (<see cref="Games"/>), the one started last unless another was
     /// chosen, which Passenger is the remote debugger of: its scene tree, errors and monitors; null before one. Once it

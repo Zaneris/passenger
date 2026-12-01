@@ -168,4 +168,16 @@
     <value>The Unity Editor on {project} has no Passenger package linked: its log {log} follows</value>
     <comment>The Run window's first line, and what Show Unity Editor Console came to, where the editor's log file is followed: {project} the Unity project's name, {log} the log file's path.</comment>
   </data>
+  <data name="SceneMisread" xml:space="preserve">
+    <value>{app}'s scenes could not be read: {why}</value>
+    <comment>Why the Live Visual Tree or an agent could not read the scenes a Unity Editor plays: {app} the Unity Editor configuration's name, {why} what was wrong with the package's answer, in English.</comment>
+  </data>
+  <data name="SceneHasNoProperties" xml:space="preserve">
+    <value>A scene has no properties: choose one of its GameObjects</value>
+    <comment>The Live Visual Tree's details, or an agent's app_details, of a scene of a Unity Editor's Play mode rather than one of its GameObjects.</comment>
+  </data>
+  <data name="NoProjectScript" xml:space="preserve">
+    <value>A GameObject with no script of the project's</value>
+    <comment>The Live Visual Tree's details of a GameObject in a Unity Editor's Play mode with no script of the project's.</comment>
+  </data>
 </root>

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Passenger.App.EditorLinks;
+using Passenger.App.LiveTree;
 using Passenger.App.ToolWindows;
 using Passenger.App.Unity;
 using Passenger.Core;
@@ -13,8 +14,8 @@ namespace Passenger.App;
 /// Packages folder as every plugin of Passenger's is installed (<see cref="AskPluginAsync"/>, <see cref="WritePluginAsync"/>),
 /// an earlier Passenger's copy updated where it is and a newer one left as it is. A person's
 /// window on a Unity project listens for it (<see cref="UnityEditorLink"/>); an editor running it links here, opens its
-/// scripts here at their line, takes Play, Pause, Stop and Refresh from here, and once played from here shows its console
-/// in the Run window.</summary>
+/// scripts here at their line, takes Play, Pause, Stop and Refresh from here, once played from here shows its console
+/// in the Run window, and shows its Play mode in the Live Visual Tree (<see cref="UnityPlayMode"/>).</summary>
 public partial class MainWindow
 {
     private void AddUnityPackage()
@@ -99,6 +100,7 @@ public partial class MainWindow
                 status.Text = link.Editors.Count > 0
                     ? UnityWording.Linked(Plural.Listed(Words.Names(link.Editors.Select(e => Path.GetFileName(e.Project)).Distinct(PathNames.Comparer))))
                     : UnityWording.LinkLetGo;
+                FollowUnityPlay(next);
             }
         };
         link.Handle("open", (peer, asked) =>
@@ -132,6 +134,39 @@ public partial class MainWindow
             {
                 unityPlays.Remove(peer.Project);
             }
+            if (session == next)
+            {
+                FollowUnityPlay(next);
+            }
         });
+        link.Hear("hierarchy", (peer, _) =>
+        {
+            if (session == next && next.UnityPlay is { State: LiveAppState.Connected } play && play.Editor == peer)
+            {
+                play.Changed();
+            }
+        });
+    }
+
+    /// <summary>The Live Visual Tree's Play mode follows the editors linked: one begun as an editor plays, read through its
+    /// latest link while it plays on, ended once none plays.</summary>
+    private void FollowUnityPlay(ProjectSession next)
+    {
+        UnityEditorPeer? playing = next.UnityEditors.Editors.FirstOrDefault(e => e.Playing);
+        if (next.UnityPlay is { State: LiveAppState.Connected } play)
+        {
+            if (playing is null)
+            {
+                play.End();
+            }
+            else if (playing != play.Editor)
+            {
+                play.Relinked(playing);
+            }
+        }
+        else if (playing is not null)
+        {
+            next.TakeUnityPlay(new UnityPlayMode(UnityConsole(playing.Project), playing));
+        }
     }
 }

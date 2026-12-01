@@ -17,8 +17,8 @@ namespace Passenger.Tests;
 /// Unity needed): Install Passenger's Unity Package writes the package into the project's Packages folder; the editor links
 /// to the window, which then plays, pauses and stops it from the actions and from the toolbar's Unity Editor configuration,
 /// shows its console in the Run window once it played it and whenever asked, refuses to profile that configuration, builds
-/// and runs the project's player through it, runs the project's tests in it, and opens a script the editor asks it to at
-/// its line.</summary>
+/// and runs the project's player through it, runs the project's tests in it, shows the scenes it plays in the Live Visual
+/// Tree, and opens a script the editor asks it to at its line.</summary>
 public sealed class UnityEditorLinkTests
 {
     [AvaloniaFact]
@@ -65,8 +65,8 @@ public sealed class UnityEditorLinkTests
                 () => $"Install Passenger's Unity Package to write every file it carries into {package}: {Ui.Said(window)}");
             Assert.Contains("PassengerCodeEditor", File.ReadAllText(Path.Combine(package, "Editor", "PassengerCodeEditor.cs")), StringComparison.Ordinal);
 
-            Ui.WaitFor(() => StandIn.ListingOf(project) is not null, () => $"the window to list itself for the Unity project's editors: {Ui.Said(window)}");
-            using StandIn editor = Ui.Await(Waiting.Apart(() => StandIn.ConnectAsync(StandIn.ListingOf(project)!.Value, project)), "the Unity Editor's package to link");
+            Ui.WaitFor(() => UnityEditorStandIn.ListingOf(project) is not null, () => $"the window to list itself for the Unity project's editors: {Ui.Said(window)}");
+            using UnityEditorStandIn editor = Ui.Await(Waiting.Apart(() => UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project)!.Value, project)), "the Unity Editor's package to link");
             Ui.WaitFor(() => window.UnityEditorsLinked == 1, () => $"the Unity Editor to be taken: {Ui.Said(window)}");
 
             Assert.Null(window.Actions.Run(AppActions.UnityPause)?.Shown);
@@ -84,8 +84,30 @@ public sealed class UnityEditorLinkTests
                 "the editor to tell its console's error");
             Ui.WaitFor(() => Output(window).Contains("Mover broke\nMover.Update () (at Assets/Scripts/Mover.cs:6)", StringComparison.Ordinal),
                 () => $"the editor's console error to show in the Run window with its stack: {Output(window)}");
+            // Its Play mode in the Live Visual Tree: the scene's GameObjects, one's properties with its script, and the tree again as it changes.
+            string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
+            editor.Results["scene"] = () => Scene("Mover");
+            editor.Results["object"] = () => new JsonObject
+            {
+                ["name"] = "Mover",
+                ["type"] = "Mover",
+                ["script"] = mover,
+                ["properties"] = new JsonArray(new JsonObject { ["name"] = "Frames", ["owner"] = "Mover", ["type"] = "int", ["value"] = "12" }),
+            };
+            Ui.Await(Waiting.Apart(() => editor.TellAsync("state", new JsonObject { ["playing"] = true, ["paused"] = false })), "the editor to tell it plays");
+            Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveScene { Name: var shown } && shown == configuration && window.LiveTree.Rows.Any(r => r.Element.Name == "Mover"),
+                () => $"the Live Visual Tree to show the scene the editor plays: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}; {window.LiveTree.StatusLine}");
+            window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Mover");
+            Ui.WaitFor(() => window.LiveTree.Details?.Name == "Mover" && window.LiveTree.PropertyRows.Any(p => p.Name == "Frames" && p.Value == "12"),
+                () => $"the Live Visual Tree to show the Mover's Frames: {string.Join(", ", window.LiveTree.PropertyRows.Select(p => $"{p.Name}={p.Value}"))}");
+            Assert.True(window.LiveTree.Details?.Source is { } script && PathNames.Same(script.File, mover), "The Live Visual Tree named no script of the Mover's");
+            editor.Results["scene"] = () => Scene("Spawned");
+            Ui.Await(Waiting.Apart(() => editor.TellAsync("hierarchy", [])), "the editor to tell its hierarchy changed");
+            Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Spawned"), () => $"the Live Visual Tree to follow the hierarchy: {string.Join(", ", window.LiveTree.Rows.Select(r => r.Element.Name))}");
             Assert.Null(window.Actions.Run(AppActions.Stop)?.Shown);
             Ui.WaitFor(() => editor.Asked.Contains("stop"), () => $"Stop to stop the editor's Play; it heard {string.Join(", ", editor.Asked)}: {Ui.Said(window)}");
+            Ui.Await(Waiting.Apart(() => editor.TellAsync("state", new JsonObject { ["playing"] = false, ["paused"] = false })), "the editor to tell it stopped");
+            Ui.WaitFor(() => window.Session.LiveSource is { State: App.LiveTree.LiveAppState.Ended }, () => $"the Live Visual Tree to say the Play mode ended: {window.LiveTree.StatusLine}");
 
             // The editor's console in the Run window whenever asked: its last messages, then each as it comes.
             editor.Results["console"] = () => new JsonObject { ["messages"] = new JsonArray(new JsonObject { ["type"] = "Log", ["message"] = "Mover woke" }) };
@@ -130,7 +152,6 @@ public sealed class UnityEditorLinkTests
             Ui.WaitFor(() => Ui.Said(window).Contains(Refusals.UnityPlayerUndebuggable(players, "IL2CPP").Shown, StringComparison.Ordinal),
                 () => $"Debug of an IL2CPP player to be refused, saying why: {Ui.Said(window)}");
 
-            string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
             JsonElement? taken = Ui.Await(Waiting.Apart(() => editor.AskAsync("open", new JsonObject { ["file"] = mover, ["line"] = 5, ["column"] = 18 })),
                 "the window to answer the editor's open");
             Assert.True(taken is { ValueKind: JsonValueKind.Object }, "The window refused the editor's open of a script");
@@ -145,6 +166,15 @@ public sealed class UnityEditorLinkTests
 
     private static string Output(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
 
+    /// <summary>A scene as the package answers it, flat: the scene, its Mover, and another GameObject beside it.</summary>
+    private static JsonObject Scene(string other) => new()
+    {
+        ["nodes"] = new JsonArray(
+            new JsonObject { ["scene"] = "Assets/Scenes/Main.unity", ["name"] = "Main", ["children"] = 2 },
+            new JsonObject { ["id"] = "4242", ["name"] = "Mover", ["type"] = "Mover", ["components"] = new JsonArray("Transform", "Mover"), ["active"] = true, ["children"] = 0 },
+            new JsonObject { ["id"] = "4243", ["name"] = other, ["type"] = "GameObject", ["components"] = new JsonArray("Transform"), ["active"] = true, ["children"] = 0 }),
+    };
+
     /// <summary>A stand-in for the project's player, which says the arguments it was run with.</summary>
     private static string Player(string project)
     {
@@ -155,144 +185,5 @@ public sealed class UnityEditorLinkTests
         string script = TestFolders.Write(project, "StandIn/player.sh", "#!/bin/sh\necho \"player ran: $*\"\n");
         File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return script;
-    }
-
-    /// <summary>Passenger's package in one Unity Editor as the window hears it: linked by the listing naming its project, its
-    /// secret and hello said, every request of Passenger's recorded and answered, and its own asked.</summary>
-    private sealed class StandIn : IDisposable
-    {
-        private readonly TcpClient client;
-        private readonly StreamReader reader;
-        private readonly StreamWriter writer;
-        private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement?>> answers = new();
-        private readonly Task reading;
-        private int asked = 100;
-
-        private StandIn(TcpClient client)
-        {
-            this.client = client;
-            NetworkStream stream = client.GetStream();
-            reader = new StreamReader(stream, Encoding.UTF8, false, 4096, leaveOpen: true);
-            writer = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: true) { NewLine = "\n", AutoFlush = true };
-            reading = Waiting.Apart(ReadAsync);
-        }
-
-        /// <summary>The methods Passenger asked, in turn.</summary>
-        public ConcurrentQueue<string> Asked { get; } = new();
-
-        /// <summary>What Passenger last asked each method with.</summary>
-        public ConcurrentDictionary<string, JsonElement> Params { get; } = new();
-
-        /// <summary>The result each method is answered with, an empty object by default.</summary>
-        public ConcurrentDictionary<string, Func<JsonObject>> Results { get; } = new();
-
-        /// <summary>What the editor tells after answering a method, in turn, given what it was asked.</summary>
-        public ConcurrentDictionary<string, Func<JsonElement, IReadOnlyList<(string Method, JsonObject Params)>>> Told { get; } = new();
-
-        /// <summary>The listing this process wrote naming the project among its folders; null before there is one.</summary>
-        public static JsonElement? ListingOf(string project)
-        {
-            string listings = Path.Combine(StateStore.DefaultRoot, "unity-editors");
-            if (!Directory.Exists(listings))
-            {
-                return null;
-            }
-            foreach (string file in Directory.EnumerateFiles(listings, "*.json"))
-            {
-                using JsonDocument read = JsonDocument.Parse(File.ReadAllText(file));
-                if (JsonMembers.Number(read.RootElement, "process") == Environment.ProcessId
-                    && JsonMembers.Texts(read.RootElement, "folders").Any(f => PathNames.Same(f, project)))
-                {
-                    return read.RootElement.Clone();
-                }
-            }
-            return null;
-        }
-
-        public static async Task<StandIn> ConnectAsync(JsonElement listing, string project)
-        {
-            TcpClient connected = new();
-            await connected.ConnectAsync(System.Net.IPAddress.Loopback, JsonMembers.Number(listing, "port") ?? 0);
-            NetworkStream stream = connected.GetStream();
-            await stream.WriteAsync(Encoding.UTF8.GetBytes(JsonMembers.Text(listing, "token") + "\n"));
-            List<byte> reply = [];
-            for (int next = stream.ReadByte(); next is not ('\n' or -1); next = stream.ReadByte())
-            {
-                reply.Add((byte)next);
-            }
-            Assert.Equal(JsonMembers.Text(listing, "reply"), Encoding.UTF8.GetString([.. reply]));
-            StandIn standIn = new(connected);
-            JsonElement? hello = await standIn.AskAsync("hello", new JsonObject
-            {
-                ["folder"] = project,
-                ["editor"] = 1,
-                ["unity"] = "7000.0.0a22",
-                ["package"] = 1,
-                ["playing"] = false,
-                ["paused"] = false,
-            });
-            Assert.True(hello is not null, $"The window refused the Unity Editor's hello for {project}");
-            return standIn;
-        }
-
-        /// <summary>Tells the window what needs no answer.</summary>
-        public Task TellAsync(string method, JsonObject parameters) => writer.WriteLineAsync(new JsonObject { ["method"] = method, ["params"] = parameters }.ToJsonString());
-
-        /// <summary>Asks the window: its answer's result, or null where it refused or went.</summary>
-        public async Task<JsonElement?> AskAsync(string method, JsonObject parameters)
-        {
-            int id = Interlocked.Increment(ref asked);
-            TaskCompletionSource<JsonElement?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            answers[id] = answer;
-            await writer.WriteLineAsync(new JsonObject { ["id"] = id, ["method"] = method, ["params"] = parameters }.ToJsonString());
-            return await answer.Task;
-        }
-
-        private async Task ReadAsync()
-        {
-            try
-            {
-                while (await reader.ReadLineAsync() is { } line)
-                {
-                    using JsonDocument read = JsonDocument.Parse(line);
-                    JsonElement message = read.RootElement;
-                    int? id = JsonMembers.Number(message, "id");
-                    if (JsonMembers.Text(message, "method") is { } method)
-                    {
-                        Params[method] = JsonMembers.Object(message, "params")?.Clone() ?? default;
-                        Asked.Enqueue(method);
-                        JsonObject result = Results.TryGetValue(method, out Func<JsonObject>? made) ? made() : new JsonObject();
-                        await writer.WriteLineAsync(new JsonObject { ["id"] = id, ["result"] = result }.ToJsonString());
-                        foreach ((string told, JsonObject parameters) in Told.TryGetValue(method, out Func<JsonElement, IReadOnlyList<(string Method, JsonObject Params)>>? after) ? after(Params[method]) : [])
-                        {
-                            await TellAsync(told, parameters);
-                        }
-                    }
-                    else if (id is int answered && answers.TryRemove(answered, out TaskCompletionSource<JsonElement?>? waiting))
-                    {
-                        waiting.TrySetResult(JsonMembers.Object(message, "result")?.Clone());
-                    }
-                }
-            }
-            catch (Exception ended) when (ended is IOException or ObjectDisposedException)
-            {
-                // The window let go of the link.
-            }
-            finally
-            {
-                foreach (TaskCompletionSource<JsonElement?> waiting in answers.Values)
-                {
-                    waiting.TrySetResult(null);
-                }
-            }
-        }
-
-        public void Dispose()
-        {
-            client.Dispose();
-            reader.Dispose();
-            writer.Dispose();
-            Ui.Await(reading, "the stand-in's reading to end with its link");
-        }
     }
 }

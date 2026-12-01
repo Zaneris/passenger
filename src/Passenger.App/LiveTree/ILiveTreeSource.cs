@@ -4,7 +4,8 @@ using Passenger.Inspector;
 namespace Passenger.App.LiveTree;
 
 /// <summary>What the Live Visual Tree shows a running program's tree from: an Avalonia or WPF app's inspector
-/// (<see cref="LiveApp"/>), or a Godot game's remote debug connection (<see cref="Godot.GodotGame"/>). Its state, name,
+/// (<see cref="LiveApp"/>), a Godot game's remote debug connection (<see cref="Godot.GodotGame"/>), or a Unity Editor's Play
+/// mode through Passenger's package (<see cref="Unity.UnityPlayMode"/>). Its state, name,
 /// framework and process, its tree, and an element's details; events on the UI thread.</summary>
 public interface ILiveTreeSource
 {
@@ -30,6 +31,10 @@ public interface ILiveTreeSource
 
     Task<ElementDetails> DetailsAsync(long element);
 }
+
+/// <summary>A source whose elements are a game engine's scene's nodes (a Godot game's, a Unity Editor's Play mode): each
+/// chosen in the tree alone, with its properties alone shown, never styles or layout.</summary>
+public interface ILiveScene : ILiveTreeSource;
 
 /// <summary>A source whose elements' properties can be set as it runs, from the text the person types.</summary>
 public interface ILiveTreeValues

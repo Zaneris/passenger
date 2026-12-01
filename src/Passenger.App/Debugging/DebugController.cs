@@ -293,6 +293,11 @@ public sealed partial class DebugController : IDisposable
     /// <summary>The session debugging an inspected app, while its tab is there; null for an app Run or Profile started.</summary>
     public DebugSession? SessionOf(LiveApp app) => view.Sessions.FirstOrDefault(t => t.App == app)?.Session;
 
+    /// <summary>The live session debugging the process with this id on this machine, or null.</summary>
+    public DebugSession? SessionOfProcess(int? process) => process is int id
+        ? view.Sessions.FirstOrDefault(t => t.IsLive && t.Session is { IsLocal: true, ProcessStarted: { IsCompletedSuccessfully: true } started } && started.Result == id)?.Session
+        : null;
+
     /// <summary>The apps of the tabs there are, each with its tab, in their order.</summary>
     public IEnumerable<(DebugTab Tab, LiveApp App)> Apps => view.Sessions.Where(t => t.App is not null).Select(t => (t, t.App!));
 
