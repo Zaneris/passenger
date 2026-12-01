@@ -19,6 +19,9 @@ public interface ICheckChoice
     /// <summary>The project it stands for, whose kind its row draws before its name; null for a choice of anything else.</summary>
     ProjectModel? Project => null;
 
+    /// <summary>The file it stands for where that is no project (an assembly), whose icon its row draws before its name.</summary>
+    string? File => null;
+
     Words Detail { get; }
 
     bool CanChoose { get; }
@@ -64,7 +67,7 @@ public sealed class CheckChoice(string name, Words detail, bool chosen, object v
 
 /// <summary>A row a person checks or clears (Add Reference's projects, Add Docker Compose's services, Add Aspire
 /// Orchestration's, a nuget.config's feeds), as tall as every list's row (<see cref="ListRow.Height"/>): its box at its
-/// start, centred in it, then what it names (a project by its <see cref="ProjectLabel"/>), and what it is in the rest of
+/// start, centred in it, then what it names (a project or a file by its <see cref="ProjectLabel"/>), and what it is in the rest of
 /// the row's width, each cut short with an ellipsis where it has no more, what it is first.</summary>
 public static class CheckRows
 {
@@ -120,7 +123,14 @@ public static class CheckRows
             check.IsChecked = choice.IsChosen;
             check.IsEnabled = choice.CanChoose;
             setting = false;
-            name.Show(choice.Project, choice.Name);
+            if (choice.File is { } file)
+            {
+                name.ShowFile(file, choice.Name);
+            }
+            else
+            {
+                name.Show(choice.Project, choice.Name);
+            }
             ShownWords.Set(detail, TextBlock.TextProperty, choice.Detail);
             ListRow.Dim(row, !choice.CanChoose);
         });

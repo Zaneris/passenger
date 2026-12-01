@@ -329,6 +329,13 @@ public sealed record ProjectModel(
     /// <summary>Why MSBuild could not evaluate it, when it could not.</summary>
     public string? Problem => Evaluated?.Problem;
 
+    /// <summary>The assemblies it references by themselves, every framework's, each once by its name, a file's path
+    /// canonical; none before it is evaluated.</summary>
+    public IReadOnlyList<AssemblyDependency> AssemblyReferences => Evaluated is { } evaluated
+        ? [.. evaluated.Dependencies.SelectMany(d => d.Assemblies).DistinctBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(a => a.Path is { } file ? a with { Path = PathNames.Canonical(file) } : a)]
+        : [];
+
     /// <summary>A property its evaluation carries (<see cref="CarriedProperties"/>) as MSBuild evaluated it, wherever it was
     /// set; null when it has no value, or before the project is evaluated.</summary>
     public string? Property(string name) => Evaluated?.Properties?.GetValueOrDefault(name)?.Value;

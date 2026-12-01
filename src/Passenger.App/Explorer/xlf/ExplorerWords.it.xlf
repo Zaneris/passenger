@@ -163,9 +163,9 @@
         <note>Beside a project Add Reference cannot offer, as it references the project already; {where} is where it is.</note>
       </trans-unit>
       <trans-unit id="ReferencedBy">
-        <source>Projects {project} references</source>
-        <target state="translated" state-qualifier="leveraged-mt">Progetti a cui {project} fa riferimento</target>
-        <note>Add Reference's heading; {project} is the project's name.</note>
+        <source>What {project} references</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Progetti a cui {project} fa riferimento</target>
+        <note>Add Reference's heading, over the projects and assemblies it lists; {project} is the project's name.</note>
       </trans-unit>
       <trans-unit id="NestSameNames">
         <source>Show files with the same names as nested</source>

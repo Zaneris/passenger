@@ -39,7 +39,7 @@ public partial class MainWindow
         Row(A.AddExistingItem, ActionTitles.AddExistingItem, row => IdeErrors.Observe(AddExistingItemsAsync(row.SolutionPath!)),
             row => row is { Kind: NodeKind.SolutionFolder, SolutionPath: not null } ? null : WindowWords.ItemGoesInSolutionFolder, _ => WindowWords.ExistingItemInMenu);
         Row(A.AddReference, ActionTitles.AddReference, row => ShowAddReference(Referencing(row)!),
-            row => row.IsShared ? Refusals.SharedProject(row.Name) : Referencing(row) is null ? WindowWords.TakesNoReference(row.Name) : null,
+            row => row.IsShared ? Refusals.SharedProject(row.Name) : Referencing(row) is not { } project ? WindowWords.TakesNoReference(row.Name) : Refusals.ReadOnlyProject(project),
             row => row.Kind == NodeKind.Project ? WindowWords.ReferenceInMenu : ActionTitles.AddReference);
         Row(A.AddDockerSupport, ActionTitles.AddDockerSupport, row => ShowDockerSupport(row.Path!),
             row => row.IsShared ? Refusals.SharedProject(row.Name)
@@ -235,7 +235,7 @@ public partial class MainWindow
         });
 
     private string? PathOnDisk(ActionContext context) => RowOf(context) is { } row
-        ? row.Kind is NodeKind.SolutionFolder or NodeKind.Dependencies or NodeKind.ProjectReference ? null : row.Path
+        ? row.Kind is NodeKind.SolutionFolder or NodeKind.Dependencies or NodeKind.ProjectReference or NodeKind.AssemblyReference ? null : row.Path
         : context.File?.Path;
 
     /// <summary>The Explorer's row an action acts on: the one whose menu it was chosen from, else the one chosen while the
@@ -273,8 +273,8 @@ public partial class MainWindow
     }
 
     /// <summary>Delete on a row: what is the solution's own (a project, a solution folder, a file it lists) and a
-    /// project reference leave it, their files staying on disk; a file or folder goes to the Trash, and so does every one
-    /// chosen with it, asked once, but those inside another, a file with those nested under it.</summary>
+    /// project or assembly reference leave it, their files staying on disk; a file or folder goes to the Trash, and so
+    /// does every one chosen with it, asked once, but those inside another, a file with those nested under it.</summary>
     private async Task DeleteRowAsync(ExplorerNode row)
     {
         if (RowsDeleted(row) is { Count: > 1 } rows)
@@ -292,6 +292,9 @@ public partial class MainWindow
                 break;
             case { Kind: NodeKind.ProjectReference, Owner: { } owner, Referenced: { } referenced }:
                 await RemoveReferenceAsync(owner, referenced);
+                break;
+            case { Kind: NodeKind.AssemblyReference, Owner: { } owner }:
+                await RemoveAssemblyReferenceAsync(owner, row.Name);
                 break;
             case { Kind: NodeKind.SharedProject, Owner: { } owner, Referenced: { } shared }:
                 await RemoveSharedImportAsync(owner, shared);
@@ -322,9 +325,9 @@ public partial class MainWindow
     private IReadOnlyList<ExplorerNode> RowsDeleted(ExplorerNode row) =>
         Explorer.SelectedNodes is { Count: > 1 } chosen && chosen.Contains(row) ? chosen : [row];
 
-    /// <summary>Why Delete cannot take the row, or a row chosen with it: a folder the SDK reads, a row nothing deletes, or
-    /// among several, one that only leaves the solution or its project, which Remove takes chosen alone, its questions
-    /// its own.</summary>
+    /// <summary>Why Delete cannot take the row, or a row chosen with it: a folder the SDK reads, a row nothing deletes, a
+    /// reference of a project whose file is read-only, or among several, one that only leaves the solution or its project,
+    /// which Remove takes chosen alone, its questions its own.</summary>
     private Words? WhyNotDeleted(ExplorerNode row)
     {
         IReadOnlyList<ExplorerNode> rows = RowsDeleted(row);
@@ -338,9 +341,13 @@ public partial class MainWindow
             {
                 return WindowWords.CannotBeDeleted(each.Name);
             }
+            if (each is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: { } project } && Refusals.ReadOnlyProject(project) is { } readOnly)
+            {
+                return readOnly;
+            }
         }
         return rows.Count > 1 && rows.FirstOrDefault(n => n.LeavesFilesBehind) is { } leaving
-            ? leaving is { Kind: NodeKind.ProjectReference or NodeKind.SharedProject, Owner: { } owner } ? Refusals.RemovedAlone(leaving.Name, Path.GetFileNameWithoutExtension(owner))
+            ? leaving is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: { } owner } ? Refusals.RemovedAlone(leaving.Name, Path.GetFileNameWithoutExtension(owner))
                 : Refusals.RemovedAloneFromSolution(leaving.Name)
             : null;
     }
@@ -349,13 +356,13 @@ public partial class MainWindow
     /// the projects chosen, a program's Run and Debug, unit tests where they hold any, a project's packages, file and
     /// unloading, Add where things go (New's kinds first), Edit (the clipboard's actions, Delete or Remove, Rename, Find
     /// and Replace in Files), the path of what is on disk, Open In, Tools' Compare, Local History and Git's history. A
-    /// project's Dependencies add a reference, and a project reference is removed. None for a row with nothing to do.</summary>
+    /// project's Dependencies add a reference, and a project or assembly reference is removed. None with nothing to do.</summary>
     private IReadOnlyList<Control>? ExplorerMenu(ExplorerNode node)
     {
         bool onDisk = node.Kind is NodeKind.File or NodeKind.Folder or NodeKind.Project;
         bool holds = node.Kind is NodeKind.Folder or NodeKind.Project or NodeKind.Solution or NodeKind.File && !node.IsSolutionItem;
         bool solutionFolder = node.Kind == NodeKind.SolutionFolder;
-        bool dependency = node is { Kind: NodeKind.Dependencies or NodeKind.ProjectReference or NodeKind.SharedProject, Owner: not null };
+        bool dependency = node is { Kind: NodeKind.Dependencies or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: not null };
         if (!onDisk && !holds && !solutionFolder && !dependency)
         {
             return null;
@@ -365,7 +372,7 @@ public partial class MainWindow
         {
             return Made([Item(A.AddReference), Item(A.ManageNuGet)]);
         }
-        if (node.Kind is NodeKind.ProjectReference or NodeKind.SharedProject && node.Referenced is not null)
+        if (node.Kind is NodeKind.ProjectReference or NodeKind.SharedProject && node.Referenced is not null || node.Kind == NodeKind.AssemblyReference)
         {
             return Made([Item(E.Delete)]);
         }

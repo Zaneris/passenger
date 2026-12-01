@@ -312,7 +312,16 @@ public sealed record FrameworkDependencies(string? Framework, IReadOnlyList<Pack
 
     /// <summary>The reference pack of each shared framework it references, as the SDK names it for this framework.</summary>
     public IReadOnlyList<TargetingPack> TargetingPacks { get; init; } = [];
+
+    /// <summary>The assemblies it references by themselves (its own Reference items, none the SDK, a package or a
+    /// workload adds), each once.</summary>
+    public IReadOnlyList<AssemblyDependency> Assemblies { get; init; } = [];
 }
+
+/// <summary>An assembly a project references by itself: its name as the Reference names it (a strong name's version and
+/// key aside), and the file its HintPath names, or the item itself where it names a file; null where it names none, an
+/// assembly the build finds by its name alone.</summary>
+public sealed record AssemblyDependency(string Name, string? Path);
 
 /// <summary>A shared framework's reference pack as the SDK's KnownFrameworkReference names it for a target framework: its
 /// name (<c>Microsoft.NETCore.App.Ref</c>, a workload's <c>Microsoft.Android.Ref.37</c>), and its version, null where a

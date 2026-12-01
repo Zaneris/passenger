@@ -347,7 +347,8 @@ internal static class BuildReads
     private static string PathOf(Project project, string property) =>
         project.GetPropertyValue(property) is { Length: > 0 } value ? Path.GetFullPath(Separated(value), project.DirectoryPath) : string.Empty;
 
-    private static string Separated(string path) => Path.DirectorySeparatorChar == '\\' ? path : path.Replace('\\', Path.DirectorySeparatorChar);
+    /// <summary>A path an item or property writes, its separators this system's as MSBuild's tasks take them.</summary>
+    internal static string Separated(string path) => Path.DirectorySeparatorChar == '\\' ? path : path.Replace('\\', Path.DirectorySeparatorChar);
 
     /// <summary>An item's full path, or none for an include that names no path.</summary>
     private static string FullPath(ProjectItem item)

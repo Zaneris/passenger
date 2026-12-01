@@ -24,7 +24,11 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless];
+        ForgetMauiless, ForgetUnassembled];
+
+    /// <summary>Every evaluation, kept before they carried the assemblies a project references by themselves, which its
+    /// Dependencies list and Add Reference offers to take out.</summary>
+    private static void ForgetUnassembled(JsonObject document) => document.Remove("projects");
 
     /// <summary>The evaluations of projects that target a platform, kept before they carried UseMaui, by which a .NET MAUI
     /// app is told from another platform's app, are evaluated again.</summary>

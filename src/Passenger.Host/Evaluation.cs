@@ -131,7 +131,7 @@ internal static class Evaluation
                 || definition is not null && UnityAssemblyDefinitions.FileHoldsTests(definition)),
             IsAspireHost = each.Any(p => AspireHosts.Is(p.GetPropertyValue(AspireHosts.Property), p.GetItems(MSBuildNames.PackageReference).Select(i => i.EvaluatedInclude))),
             IsWeb = each.Any(p => WebSdks.Any(sdk => p.GetPropertyValue(sdk).Equals("true", StringComparison.OrdinalIgnoreCase))),
-            Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i]))],
+            Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i], excluded))],
             Symbols = [.. each.Select(DefinedSymbols.Of).OfType<FrameworkSymbols>()],
             Items = items,
             Properties = Carried(first, excluded),
@@ -217,8 +217,9 @@ internal static class Evaluation
     }
 
     /// <summary>A framework's packages, each with the version restore takes (its own, its VersionOverride, else under
-    /// central package management its PackageVersion's), and the projects it references.</summary>
-    private static FrameworkDependencies Dependencies(Project project, string? framework)
+    /// central package management its PackageVersion's), the projects it references, and the assemblies it references by
+    /// itself, written in its own files (outside <paramref name="excluded"/>, the SDK and package folders).</summary>
+    private static FrameworkDependencies Dependencies(Project project, string? framework, HashSet<string> excluded)
     {
         Dictionary<string, string> central = new(StringComparer.OrdinalIgnoreCase);
         if (project.GetPropertyValue(CarriedProperties.ManagePackageVersionsCentrally).Equals("true", StringComparison.OrdinalIgnoreCase))
@@ -243,7 +244,26 @@ internal static class Evaluation
             TargetingPacks = TargetingPacks(project, shared),
             WindowsTargeting = WindowsTargeting.Given(project),
             TargetPath = NonEmpty(project.GetPropertyValue(CarriedProperties.TargetPath)),
+            Assemblies = [.. project.GetItems(MSBuildNames.Reference)
+                .Where(r => !r.GetMetadataValue(MSBuildNames.IsImplicitlyDefined).Equals("true", StringComparison.OrdinalIgnoreCase)
+                    && r.Xml?.ContainingProject?.FullPath is { Length: > 0 } file && !excluded.Any(root => PathNames.IsUnder(file, root)))
+                .Select(r => AssemblyOf(project, r)).DistinctBy(a => a.Name, StringComparer.OrdinalIgnoreCase)],
         };
+    }
+
+    /// <summary>The assembly a Reference names: by the file its HintPath names, else by its own path where it names a file
+    /// (a .dll or .exe), else by its name alone.</summary>
+    private static AssemblyDependency AssemblyOf(Project project, ProjectItem reference)
+    {
+        string include = reference.EvaluatedInclude.Trim();
+        if (Path.GetExtension(include) is { } extension && (extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) || extension.Equals(".exe", StringComparison.OrdinalIgnoreCase)))
+        {
+            string file = Path.GetFullPath(BuildReads.Separated(include), project.DirectoryPath);
+            return new AssemblyDependency(Path.GetFileNameWithoutExtension(file), file);
+        }
+        string name = include.Split(',', 2)[0].Trim();
+        string hint = reference.GetMetadataValue(MSBuildNames.HintPath).Trim();
+        return new AssemblyDependency(name, hint.Length > 0 ? Path.GetFullPath(BuildReads.Separated(hint), project.DirectoryPath) : null);
     }
 
     /// <summary>The reference pack of each shared framework a project references, as the SDK picks it: the
