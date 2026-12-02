@@ -2413,6 +2413,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(exception.IsException);
         Assert.Equal("System.IndexOutOfRangeException", exception.Type);
         Assert.True(exception.HasChildren, "The exception does not open to its members");
+        // It opens to what it is read for, its fields under Raw View last.
+        Task opened = view.Tree.Expand(exception);
+        Ui.WaitFor(() => opened.IsCompleted, "the exception's rows");
+        Assert.True(exception.Children?.Select(c => c.Name).SequenceEqual(["Message", "InnerException", "StackTrace", "Data", "HResult", "Raw View"]) == true,
+            $"The exception opened to {string.Join(", ", (exception.Children ?? []).Select(c => c.Name))}, where its message, inner exception, stack trace, data and HResult come first and its fields under Raw View");
+        Assert.Equal("\"Index was outside the bounds of the array.\"", exception.Children![0].Value);
         Ui.Run(window, AppActions.Evaluate);
         window.KeyTextInput("$exception.Message");
         Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");

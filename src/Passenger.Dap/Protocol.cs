@@ -147,8 +147,8 @@ public sealed record AttachArguments : SessionArguments
 /// <see cref="Assembly"/>) and of the types deriving from it that carry no [DebuggerDisplay] of their own, as a client
 /// that knows a library tells it. Its value is <see cref="Value"/>, a [DebuggerDisplay] format on it. A value with
 /// <see cref="Rows"/> opens to the members the types deriving from it declare, those carrying the attribute
-/// <see cref="First"/> names first, then its rows, its type's own members and its bases' under Raw View; one without
-/// opens to its members.</summary>
+/// <see cref="First"/> names first, then its rows (or its rows first, <see cref="PublicDeriving"/>), its type's own
+/// members and its bases' under Raw View; one without opens to its members.</summary>
 public sealed record DapTypePresentation
 {
     public required string Type { get; init; }
@@ -163,6 +163,10 @@ public sealed record DapTypePresentation
 
     /// <summary>The full name of an attribute whose members are listed first.</summary>
     public string? First { get; init; }
+
+    /// <summary>Whether it opens to its rows first, then the public members of every type deriving from it, wherever that is
+    /// declared, rather than to the program's own deriving types' members, then its rows.</summary>
+    public bool? PublicDeriving { get; init; }
 }
 
 /// <summary>A row a <see cref="DapTypePresentation"/> opens its value to: its name and the C# on the value it shows.</summary>

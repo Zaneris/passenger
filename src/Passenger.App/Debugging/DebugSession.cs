@@ -573,14 +573,15 @@ public sealed class DebugSession
         }, breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere: false, place: null, engine: engine);
 
     /// <summary>A session's arguments with what Passenger's own adapter is told alike however it starts: Just My Code, the
-    /// symbol servers, Hot Reload, how the App shows a library's types, the assemblies it carries, and the user's own code.</summary>
+    /// symbol servers, Hot Reload, how the App shows .NET's and a library's types, the assemblies it carries, and the user's
+    /// own code.</summary>
     private static SessionArguments Told(SessionArguments arguments, bool justMyCode, IReadOnlyList<string>? symbolServers, bool? hotReload, OwnCode own) =>
         arguments with
         {
             JustMyCode = justMyCode,
             SymbolServers = symbolServers,
             HotReload = hotReload,
-            Presentations = Godot.GodotValues.Presentations,
+            Presentations = [.. DotnetValues.Presentations, .. Godot.GodotValues.Presentations],
             Carried = Carried,
             Own = own.Folders,
             OwnAlone = own.Alone ? true : null,

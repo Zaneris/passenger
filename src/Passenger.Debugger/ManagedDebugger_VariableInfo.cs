@@ -474,7 +474,7 @@ public partial class ManagedDebugger
         {
             taken.UnionWith(result.Skip(first).Select(member => member.Name));
         }
-        return hasStaticMembers | await AddMembers(corDebugValue, baseType, threadId, stackDepth, result, true, below - 1, taken, reach is null ? null : reach with { Below = reach.Below - 1 }, owner, listed,
+        return hasStaticMembers | await AddMembers(corDebugValue, baseType, threadId, stackDepth, result, includeNonPublicMembers, below - 1, taken, reach is null ? null : reach with { Below = reach.Below - 1 }, owner, listed,
             levels - 1);
     }
 
