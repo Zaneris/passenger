@@ -57,8 +57,8 @@ internal sealed partial class PseudoEnglish
         foreach (string token in outside.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {
             string word = token.Trim(Punctuation);
-            // Names: a path, code or a moment (a/b, a_b, 12:30), a word in capitals, words run together (EndOfFileToken).
-            if (word.IndexOfAny(Named) >= 0 || word.Length > 1 && word.All(c => !char.IsLower(c)) || Joined().IsMatch(word))
+            // Names: a path, code or a moment (a/b, a_b, 12:30), a word in capitals, words run together (EndOfFileToken), a hash.
+            if (word.IndexOfAny(Named) >= 0 || word.Length > 1 && word.All(c => !char.IsLower(c)) || Joined().IsMatch(word) || Hash().IsMatch(word))
             {
                 continue;
             }
@@ -163,4 +163,8 @@ internal sealed partial class PseudoEnglish
 
     [GeneratedRegex("^[A-Za-z]*[a-z][A-Z][A-Za-z]*$")]
     private static partial Regex Joined();
+
+    /// <summary>A commit's hash as a window shortens it, hexadecimal with a digit among its letters (778759ef).</summary>
+    [GeneratedRegex("^(?=[0-9a-f]*[0-9])[0-9a-f]{7,40}$")]
+    private static partial Regex Hash();
 }

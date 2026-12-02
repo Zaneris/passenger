@@ -1658,6 +1658,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         const string Held = "/private/tmp/prun-85364/passenger-run-85581.noindex/ui-rules-f7edde24/Program.cs";
         string read = run.English(Held);
         Assert.True(read.Length == 0, $"A tip naming {Held} read as the English \"{read}\": a name inside a longer word or number was taken out of it");
+        // A commit's hash, its letters as random as its digits, is a name wherever it shows (New Tag's commit).
+        run.Name("First");
+        Assert.True(run.English("778759ef First").Length == 0, $"A commit's hash read as the English \"{run.English("778759ef First")}\"");
         // No container engine, so the Containers window lists no machine's containers, which are their own names.
         MainWindow window = Ui.OpenFolder(project.Folder, width: 1400, height: 880, languageServer: false, autosaves: false,
             engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(project.Folder, "no-docker")));
