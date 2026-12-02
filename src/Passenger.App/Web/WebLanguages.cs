@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Passenger.App.Settings;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -81,8 +82,9 @@ public sealed class WebLanguages : IAsyncDisposable
     /// <summary>Whether the folder is trusted as the servers know it, which its trust given or taken back later starts TypeScript's again for.</summary>
     private bool trusted;
 
-    /// <summary>Whether TypeScript's server last started on the project's own TypeScript (<see cref="OwnTsserver"/>).</summary>
-    private bool ownTypeScript;
+    /// <summary>The project's own TypeScript TypeScript's server last started on (<see cref="OwnTypeScript"/>), null for the
+    /// carried one.</summary>
+    private ProjectTypeScript? ownTypeScript;
 
     /// <summary>The variable that shortens how long GDScript's server waits, no GDScript open, before it is let go.</summary>
     [IdentifierHome]
@@ -181,28 +183,32 @@ public sealed class WebLanguages : IAsyncDisposable
         Path.Combine(".pnpm", "sdks", "typescript", "lib"),
     ];
 
-    /// <summary>The project's own tsserver.js, looked for from the folder up as TypeScript's server would, but in the person's
+    /// <summary>The project's own TypeScript, looked for from the folder up as TypeScript's server would, but in the person's
     /// folders alone (<see cref="FoldersUp"/>), and named to it so it looks no further: the nearest folder's TypeScript, where
-    /// it has a tsserver.js and says its version, else the typescript package a Yarn Plug'n'Play project places for the
-    /// folder (in its archive, which the server reads through its .pnp.cjs); null where there is none, which the carried one
-    /// serves.</summary>
-    internal static string? OwnTsserver(string folder)
+    /// it says its version, by its tsserver.js, or from TypeScript 7, which has none, by its own language server
+    /// (<see cref="ProjectTypeScript.Native"/>); else the typescript package a Yarn Plug'n'Play project places for the folder
+    /// (in its archive, which the server reads through its .pnp.cjs); null where there is none, which the carried one serves.</summary>
+    internal static ProjectTypeScript? OwnTypeScript(string folder)
     {
         foreach (string at in FoldersUp.From(folder))
         {
-            if (TypeScriptFolders.FirstOrDefault(f => Directory.Exists(Path.Join(at, f))) is { } lib)
+            if (TypeScriptFolders.FirstOrDefault(f => Directory.Exists(Path.Join(at, f))) is not { } lib)
             {
-                return FoldersUp.Found(at, Path.Combine(lib, "tsserver.js")) is { } server && File.Exists(server)
-                    && FoldersUp.Found(at, Path.Combine(Path.GetDirectoryName(lib)!, "package.json")) is { } package
-                    && ProjectPackages.Version(Path.GetDirectoryName(package)!) is not null
-                    ? server
-                    : null;
+                continue;
             }
+            if (FoldersUp.Found(at, Path.Combine(Path.GetDirectoryName(lib)!, "package.json")) is not { } package
+                || Path.GetDirectoryName(package) is not { } installed || ProjectPackages.Version(installed) is not { } version)
+            {
+                return null;
+            }
+            return FoldersUp.Found(at, Path.Combine(lib, "tsserver.js")) is { } server && File.Exists(server) ? new ProjectTypeScript(server, version, Native: false)
+                : ProjectTypeScript.LanguageServerOf(installed, version) is { } native ? new ProjectTypeScript(native, version, Native: true)
+                : null;
         }
         return YarnPnp.Resolve(Path.Combine(folder, NodeProjects.ManifestName), "typescript") is { } placed
-            && ProjectPackages.Version(placed) is not null
+            && ProjectPackages.Version(placed) is { } pnpVersion
             && YarnPnp.Exists(Path.Combine(placed, "lib", "tsserver.js"))
-            ? Path.Combine(placed, "lib", "tsserver.js")
+            ? new ProjectTypeScript(Path.Combine(placed, "lib", "tsserver.js"), pnpVersion, Native: false)
             : null;
     }
 
@@ -263,7 +269,7 @@ public sealed class WebLanguages : IAsyncDisposable
         NodeServer server = ServerFor(place);
         if (server.Session is { } running)
         {
-            features.Connect(running);
+            features.Connect(running, Tsserver(place));
         }
         else if (server.Problem is not null)
         {
@@ -573,8 +579,10 @@ public sealed class WebLanguages : IAsyncDisposable
     /// <summary>What the status bar says of a file's running server worth saying: for a script, the TypeScript it runs,
     /// the project's own or, marked so, the one Passenger carries; null otherwise.</summary>
     public string? DetailOf(OpenDocument document) =>
-        LanguageOf(document.Path) is { Kind: WebServerKind.TypeScript } && ServerOf(document)?.Session?.Server.TypeScript is { } typescript
-            ? typescript.Source == "bundled" || !trusted || !ownTypeScript ? WebWords.TypeScriptCarried(typescript.Version).Shown : $"TypeScript {typescript.Version}"
+        LanguageOf(document.Path) is not { Kind: WebServerKind.TypeScript } || ServerOf(document)?.Session is not { } running ? null
+        : trusted && ownTypeScript is { Native: true } native ? $"TypeScript {native.Version}"
+        : running.Server.TypeScript is { } typescript
+            ? typescript.Source == "bundled" || !trusted || ownTypeScript is null ? WebWords.TypeScriptCarried(typescript.Version).Shown : $"TypeScript {typescript.Version}"
             : null;
 
     /// <summary>Whether a file's server cannot start (no Node.js, one too old, a server missing), so none will answer for it.</summary>
@@ -779,12 +787,16 @@ public sealed class WebLanguages : IAsyncDisposable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Whether a place's server runs a tsserver (<see cref="WebDocument.Tsserver"/>): TypeScript's, but on a project's
+    /// TypeScript 7, its own server.</summary>
+    private bool Tsserver(ServerPlace place) => place.Kind == WebServerKind.TypeScript && ownTypeScript is not { Native: true };
+
     /// <summary>A place's server started: its files connected to it, their banners said again.</summary>
     private void Started(ServerPlace place, LanguageSession started)
     {
         foreach (WebDocument features in Of(place))
         {
-            features.Connect(started);
+            features.Connect(started, Tsserver(place));
         }
         foreach (OpenDocument open in Open(place))
         {
@@ -867,19 +879,23 @@ public sealed class WebLanguages : IAsyncDisposable
     /// and its preload (<see cref="Preload"/>), TypeScript's in a trusted Plug'n'Play project with its .pnp.cjs. TypeScript's
     /// never installs type packages from npm (automatic type acquisition) behind the person's back, and renames a name where
     /// it is declared and everywhere it is used from any of them (an import's too, else renamed alone, aliased), answering
-    /// from its project once loaded rather than from the open files alone.</summary>
+    /// from its project once loaded rather than from the open files alone; a trusted project's TypeScript 7 is its own server.</summary>
     private ServerStart Starting(WebServerKind kind, NodeRuntime node)
     {
+        ProjectTypeScript? own = kind == WebServerKind.TypeScript && trusted ? OwnTypeScript(folder) : null;
+        if (kind == WebServerKind.TypeScript)
+        {
+            ownTypeScript = own;
+        }
+        if (own is { Native: true } native)
+        {
+            return NativeStarting(native, node);
+        }
         string? pnp = kind == WebServerKind.TypeScript && trusted ? YarnPnp.ManifestFor(folder) : null;
         ProcessStartInfo process = node.Start(Script(kind), ["--stdio"], folder, Preload(kind), pnp);
         if (kind == WebServerKind.Dockerfile && DockerHubTags.Told(asksDockerHub, DockerHub) is { } told)
         {
             process.Environment[DockerHubTags.Variable] = told;
-        }
-        string? own = kind == WebServerKind.TypeScript && trusted ? OwnTsserver(folder) : null;
-        if (kind == WebServerKind.TypeScript)
-        {
-            ownTypeScript = own is not null;
         }
         object? options = kind switch
         {
@@ -888,7 +904,7 @@ public sealed class WebLanguages : IAsyncDisposable
                 hostInfo = "Passenger",
                 disableAutomaticTypingAcquisition = true,
                 // One tsserver (a second would answer from the open files alone), the project's own only in a folder trusted.
-                tsserver = new { logVerbosity = "off", useSyntaxServer = "never", path = own ?? CarriedTsserver },
+                tsserver = new { logVerbosity = "off", useSyntaxServer = "never", path = own?.Path ?? CarriedTsserver },
                 preferences = new { includeCompletionsForModuleExports = true, includeCompletionsForImportStatements = true, providePrefixAndSuffixTextForRename = false },
             },
             WebServerKind.Html => new { provideFormatter = true, embeddedLanguages = new { css = true, javascript = true } },
@@ -912,6 +928,15 @@ public sealed class WebLanguages : IAsyncDisposable
             },
         };
     }
+
+    /// <summary>A project's TypeScript 7 started as its own language server, the script its package runs its compiler by
+    /// given <c>--lsp --stdio</c> on the folder's runtime in the folder: it reads its settings from
+    /// <c>workspace/configuration</c>, left to its defaults, and its diagnostics are asked for (<see cref="WebDocument.Tsserver"/>).</summary>
+    private ServerStart NativeStarting(ProjectTypeScript native, NodeRuntime node) =>
+        new(node.Start(native.Path, ["--lsp", "--stdio"], folder), folder, LogFolder, ClientCapabilities.Web)
+        {
+            Configuration = section => Section(WebServerKind.TypeScript, section),
+        };
 
     /// <summary>What a server's <c>workspace/configuration</c> is answered: the CSS server's validation on for each of its
     /// languages, the HTML server's for its styles and scripts, the YAML server's settings (<see cref="YamlSettings"/>),
@@ -1084,5 +1109,32 @@ public sealed class WebLanguages : IAsyncDisposable
         servers.Clear();
         // Done at once with nothing running, so the folder opened next opens as the call that left this one returns.
         return closing.All(t => t.IsCompleted) ? ValueTask.CompletedTask : new ValueTask(Task.WhenAll(closing));
+    }
+}
+
+/// <summary>A project's own TypeScript (<see cref="WebLanguages.OwnTypeScript"/>): its tsserver.js, which the carried
+/// typescript-language-server runs, or, from TypeScript 7 (<see cref="Native"/>), which carries none, the script its package
+/// runs its compiler by, whose <c>--lsp</c> is its own language server.</summary>
+internal sealed record ProjectTypeScript(string Path, string Version, bool Native)
+{
+    /// <summary>The script a TypeScript package of 7 or later runs its compiler by (its package.json's <c>bin</c>, <c>tsc</c>),
+    /// null for an earlier one or one without it.</summary>
+    public static string? LanguageServerOf(string package, string version)
+    {
+        if (!int.TryParse(version.AsSpan(0, version.IndexOf('.') is var dot and > 0 ? dot : version.Length), out int major) || major < 7)
+        {
+            return null;
+        }
+        try
+        {
+            using JsonDocument read = JsonDocument.Parse(File.ReadAllText(System.IO.Path.Combine(package, "package.json")));
+            JsonElement? bin = JsonMembers.Value(read.RootElement, "bin");
+            string? script = bin is { ValueKind: JsonValueKind.String } named ? named.GetString() : bin is { } listed ? JsonMembers.Text(listed, "tsc") : null;
+            return script is { Length: > 0 } && System.IO.Path.GetFullPath(script, package) is var full && PathNames.IsUnder(full, package) && File.Exists(full) ? full : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
     }
 }

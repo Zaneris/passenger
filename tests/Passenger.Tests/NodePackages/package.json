@@ -2,7 +2,7 @@
   "name": "passenger-test-node-packages",
   "version": "1.0.0",
   "private": true,
-  "description": "The project's own ESLint and Prettier (and Prettier 2, as prettier2), Oxlint, Oxfmt and Biome the tests put in a test folder's node_modules (EslintPrettierTests), Yarn, which lays out a test's Plug'n'Play project with no registry, and xterm.js run without a screen, which TerminalEmulationTests holds the terminal to, fetched at build by tools/Passenger.NodePackages; never carried by the app.",
+  "description": "The project's own ESLint and Prettier (and Prettier 2, as prettier2), Oxlint, Oxfmt and Biome the tests put in a test folder's node_modules (EslintPrettierTests), TypeScript 7 (as typescript7), whose own language server checks a project on it (WebLanguagesTests), Yarn, which lays out a test's Plug'n'Play project with no registry, and xterm.js run without a screen, which TerminalEmulationTests holds the terminal to, fetched at build by tools/Passenger.NodePackages; never carried by the app.",
   "license": "MIT",
   "//": "Oxlint and Oxfmt, each released every week or more often, at their newest release at least a week old.",
   "dependencies": {
@@ -13,6 +13,7 @@
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "prettier": "3.10.1",
-    "prettier2": "npm:prettier@2.8.8"
+    "prettier2": "npm:prettier@2.8.8",
+    "typescript7": "npm:typescript@7.0.2"
   }
 }

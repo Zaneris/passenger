@@ -190,13 +190,19 @@ public sealed class WebDocument : IServerDocument, IDisposable
         return merged;
     }
 
-    internal void Connect(LanguageSession started)
+    /// <summary>Whether the file's server runs a tsserver (TypeScript's server over TypeScript 6 or earlier), which pushes the
+    /// file's diagnostics, is asked through tsserver whether a text is clean and told how the file indents; TypeScript 7's
+    /// own server, as the HTML server, is asked for them.</summary>
+    internal bool Tsserver { get; private set; }
+
+    internal void Connect(LanguageSession started, bool tsserver)
     {
         if (Lsp is not null)
         {
             return;
         }
         session = started;
+        Tsserver = tsserver;
         Lsp = started.Open(document.Path, document.Text, LanguageId);
         Lsp.DiagnosticsPushed += OnPushed;
         TellIndentation();
@@ -208,7 +214,8 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>Holds the file's checks until its server's push for the text as it stands (<see cref="awaitingPush"/>).</summary>
     private void AwaitPush()
     {
-        if (Lsp is null || Kind is not (WebServerKind.Dockerfile or WebServerKind.Yaml or WebServerKind.TypeScript or WebServerKind.GDScript))
+        if (Lsp is null || Kind is not (WebServerKind.Dockerfile or WebServerKind.Yaml or WebServerKind.TypeScript or WebServerKind.GDScript)
+            || Kind == WebServerKind.TypeScript && !Tsserver)
         {
             return;
         }
@@ -310,7 +317,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// new file and every other file it edits) by what it was told of the file, else by its own default of four spaces.</summary>
     private void TellIndentation()
     {
-        if (Kind != WebServerKind.TypeScript || Lsp is not { } lsp || session is not { } running)
+        if (!Tsserver || Lsp is not { } lsp || session is not { } running)
         {
             return;
         }
@@ -365,8 +372,8 @@ public sealed class WebDocument : IServerDocument, IDisposable
         {
             return;
         }
-        // TypeScript's server pushes its diagnostics and finds no colours: it is asked only whether a text is clean.
-        if (Kind == WebServerKind.TypeScript)
+        // A tsserver's server pushes its diagnostics and finds no colours: it is asked only whether a text is clean.
+        if (Tsserver)
         {
             if (awaitingPush is { Lapsed: false })
             {

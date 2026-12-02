@@ -48,6 +48,8 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         OpenWindows.CloseAll();
         app.Reset();
         Flow.Step(nameof(A_project_with_its_own_typescript_is_read_by_it), A_project_with_its_own_typescript_is_read_by_it);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_project_on_TypeScript_7_is_checked_by_its_own_language_server), A_project_on_TypeScript_7_is_checked_by_its_own_language_server);
     }
 
     /// <summary>Stylesheets, SCSS, Less, a component's style and script and JSON files complete, check and rename
@@ -598,6 +600,37 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
             Ui.WaitFor(() => window.LanguageShown is { } shown && System.Text.RegularExpressions.Regex.IsMatch(shown, @"^TypeScript \d"),
                 () => $"the status bar to name the TypeScript in use, saying the language once ({window.LanguageShown})");
             Assert.DoesNotContain("Passenger's", window.LanguageShown, StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A project on TypeScript 7 (the tests' own, installed as npm lays it out, its program for this system beside
+    /// it), which carries no tsserver.js: its own language server checks it, the status bar naming its version, never the
+    /// TypeScript Passenger carries.</summary>
+    private void A_project_on_TypeScript_7_is_checked_by_its_own_language_server()
+    {
+        SkipWithoutNode();
+        string packages = Path.Combine(AppContext.BaseDirectory, "node-packages", "node_modules");
+        string folder = TestFolders.Create("typescript7-");
+        CopyFolder(Path.Combine(packages, "typescript7"), Path.Combine(folder, "node_modules", "typescript"));
+        CopyFolder(Path.Combine(packages, "@typescript"), Path.Combine(folder, "node_modules", "@typescript"));
+        File.WriteAllText(Path.Combine(folder, "tsconfig.json"), "{ \"compilerOptions\": { \"strict\": true } }\n");
+        File.WriteAllText(Path.Combine(folder, "main.ts"), "const label: string = 1;\nconsole.log(label);\n");
+        MainWindow window = Ui.OpenFolder(folder, autosaves: false);
+        try
+        {
+            window.OpenFile(Path.Combine(PathNames.Canonical(folder), "main.ts"));
+            OpenDocument main = window.EditorArea.Active!;
+            Ui.WaitFor(() => window.LanguageShown == "TypeScript 7.0.2",
+                () => $"the status bar to name the project's TypeScript 7 as what checks main.ts ({window.LanguageShown})");
+            Ui.WaitFor(() => main.Markers.Any(m => m.Kind == MarkerKind.Error),
+                () => $"TypeScript 7's own language server to mark the number given to a string ({window.LanguageShown})");
+            Marker error = Assert.Single(main.Markers, m => m.Kind == MarkerKind.Error);
+            Assert.Equal("label", main.Text.Snapshot.GetText(error.Range.Start, error.Range.Length));
+            Assert.StartsWith("TS2322: Type 'number' is not assignable to type 'string'", error.Message, StringComparison.Ordinal);
         }
         finally
         {
