@@ -367,9 +367,7 @@ public static partial class ThemeFiles
             Work("TitleBar.Debug", Given("TitleBar.Icon"));
             // A measure's fine mark on the code in the file's own green.
             Work("Editor.Fine", Given("Test.Passed"));
-            // A byte the debugged program changed in the file's own error colour.
-            Work("Memory.Changed", Given("Error"));
-            // A value the debugged program changed in the file's own warning colour, which it reads where values are.
+            // What the debugged program changed, a value or a byte, in the file's own warning colour, which it reads where values are.
             Work("Debug.Changed", Given("Warning"));
             // A past stop's banner on the file's own banner ground, its history mark still setting it apart.
             Work("Banner.Past", Given("Banner"));

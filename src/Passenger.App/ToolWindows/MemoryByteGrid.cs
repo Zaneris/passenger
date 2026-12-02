@@ -253,7 +253,7 @@ internal sealed class MemoryByteGrid : ScrollViewer
         TextRun run = new(text);
         if (changes[index])
         {
-            run.Bind(TextElement.ForegroundProperty, row.GetResourceObservable(TokenKeys.Memory_Changed));
+            run.Bind(TextElement.ForegroundProperty, row.GetResourceObservable(TokenKeys.Debug_Changed));
         }
         if (index >= selected && index < selected + width)
         {
