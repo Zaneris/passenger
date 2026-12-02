@@ -94,6 +94,8 @@ public sealed class SortedTable(Table source, int by, bool descending, int[] ord
 
     public override bool IsEditable(int row, int column) => source.IsEditable(order[row], column);
 
+    public override Words? WhyNotWritten(int row, int column) => source.WhyNotWritten(order[row], column);
+
     public override bool IsNewRow(int row) => source.IsNewRow(order[row]);
 
     public override bool IsAbsent(int row, int column) => source.IsAbsent(order[row], column);

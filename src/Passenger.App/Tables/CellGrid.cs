@@ -120,8 +120,9 @@ public sealed class CellGrid : Control, IOwnKeys
     /// <summary>Rows asked to be taken out of the file (the cells' menu), by their places in the file's order.</summary>
     public event EventHandler<CellWrite>? RowsDeleted;
 
-    /// <summary>A cell asked to be written (a key, a double-click) that the table does not let be, for its owner to say why.</summary>
-    public event EventHandler? WriteRefused;
+    /// <summary>A cell asked to be written (a key, a double-click) that the table does not let be, for its owner to say why:
+    /// the table's own reason for the cell, where it names one.</summary>
+    public event EventHandler<Words?>? WriteRefused;
 
     /// <summary>The box a cell is being written in, null while none is.</summary>
     public TextBox? Writing => box;
@@ -136,7 +137,7 @@ public sealed class CellGrid : Control, IOwnKeys
         }
         if (!table.IsEditable(caret.Row, caret.Column))
         {
-            WriteRefused?.Invoke(this, EventArgs.Empty);
+            WriteRefused?.Invoke(this, table.WhyNotWritten(caret.Row, caret.Column));
             return false;
         }
         anchor = caret;

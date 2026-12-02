@@ -508,7 +508,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         cancel.Click += (_, _) => operation?.Cancel();
         cells.CellWritten += (_, write) => Write(write);
         cells.RowsDeleted += (_, write) => Delete([.. write.Rows]);
-        cells.WriteRefused += (_, _) => Say(WhyNotEdited ?? Refusals.DatabaseBusy);
+        cells.WriteRefused += (_, why) => Say(WhyNotEdited ?? why ?? Refusals.CellNotWritten);
         cells.SortRequested += (_, wanted) =>
         {
             if (WhyNotLeavePage is { } why)

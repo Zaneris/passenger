@@ -279,11 +279,33 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
 
     public override RowWriter? Inserts(TextWriter into, string lineBreak) => Into is { } target ? new SqlInserts(into, target, lineBreak) : null;
 
-    public override bool IsEditable(int row, int column) => Schema is { } schema && schema.Columns.Any(c => c.Primary)
-        && schema.Columns.Where(c => c.Primary).Select((c, at) => (c, at)).All(k => Array.IndexOf(Columns, k.c.Name) switch { < 0 => false, int key => k.at > 0 || Rows[row][key] is not null })
-        && schema.Columns.FirstOrDefault(c => c.Name == Columns[column]) is { Primary: false, Generated: false }
-        && Rows[row][column] is null or AbsentField or string or long or int or short or byte or double or float or decimal or bool
-            or System.Numerics.BigInteger or MongoDB.Bson.BsonDecimal128;
+    public override bool IsEditable(int row, int column) => WhyNotWritten(row, column) is null;
+
+    /// <summary>Why a cell is not written in place: its row found again by no key, its column in the key or made by the
+    /// database, or its value of a kind no cell writes (bytes, a date, a vector, an array, a document's document), which a
+    /// statement changes; null where a cell writes it.</summary>
+    public override Words? WhyNotWritten(int row, int column)
+    {
+        if (Schema is not { } schema || schema.Columns.FirstOrDefault(c => c.Name == Columns[column]) is not { } shown)
+        {
+            return Refusals.CellNotWritten;
+        }
+        if (!schema.Columns.Any(c => c.Primary))
+        {
+            return Refusals.NoPrimaryKey(schema.Table.ToString());
+        }
+        if (!schema.Columns.Where(c => c.Primary).Select((c, at) => (c, at)).All(k => Array.IndexOf(Columns, k.c.Name) switch { < 0 => false, int key => k.at > 0 || Rows[row][key] is not null }))
+        {
+            return Refusals.CellNotWritten;
+        }
+        if (shown.Primary || shown.Generated)
+        {
+            return shown.Primary ? Refusals.KeyCellNotWritten(shown.Name) : Refusals.GeneratedCellNotWritten(shown.Name);
+        }
+        return Rows[row][column] is null or AbsentField or string or long or int or short or byte or double or float or decimal or bool
+            or System.Numerics.BigInteger or MongoDB.Bson.BsonDecimal128 ? null
+            : TypeOf(column) is { Length: > 0 } type ? Refusals.CellOfTypeNotWritten(type) : Refusals.CellNotWritten;
+    }
 
     public override string Cell(int row, int column) => ContainerSecrets.InSaid(Text(row, column));
 

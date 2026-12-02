@@ -223,17 +223,21 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
     public override bool IsAbsent(int row, int column) => IsRead(row) && Page.IsAbsent(row, column)
         && !(KeyOf(row) is { } key && Edits.Changed.TryGetValue(key, out ChangedRow? changed) && changed.Written.ContainsKey(column));
 
-    public override bool IsEditable(int row, int column)
+    public override bool IsEditable(int row, int column) => Editable && WhyNotWritten(row, column) is null;
+
+    /// <summary>Why a cell is not written: its row marked to be deleted, a new row's column made by the database, or why its
+    /// page's cell is not (<see cref="DatabaseRows.WhyNotWritten"/>); null where it is, once the table takes changes.</summary>
+    public override Words? WhyNotWritten(int row, int column)
     {
-        if (!Editable || Page.Schema is not { } schema || schema.Columns.FirstOrDefault(c => c.Name == Page.Columns[column]) is not { } shown)
+        if (Page.Schema is not { } schema || schema.Columns.FirstOrDefault(c => c.Name == Page.Columns[column]) is not { } shown)
         {
-            return false;
+            return Refusals.CellNotWritten;
         }
         if (!IsRead(row))
         {
-            return !shown.Generated;
+            return shown.Generated ? Refusals.GeneratedCellNotWritten(shown.Name) : null;
         }
-        return KeyOf(row) is { } key && !Edits.Deleted.ContainsKey(key) && Page.IsEditable(row, column);
+        return KeyOf(row) is { } key && Edits.Deleted.ContainsKey(key) ? Refusals.DeletedRowNotWritten : Page.WhyNotWritten(row, column);
     }
 
     /// <summary>What a row is, as its menus name it: a row, a collection's document or DynamoDB's item, the words' choice.</summary>

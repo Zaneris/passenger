@@ -36,6 +36,10 @@ public abstract class Table
     /// <summary>Whether a cell's text may be written over in the table, which changes the file.</summary>
     public virtual bool IsEditable(int row, int column) => false;
 
+    /// <summary>Why a cell may not be written over, in the table's words; null where it may be, or where the table names no
+    /// reason of its own.</summary>
+    public virtual Words? WhyNotWritten(int row, int column) => null;
+
     /// <summary>Whether a row stands empty for a new one, which a cell written in it makes.</summary>
     public virtual bool IsNewRow(int row) => false;
 
