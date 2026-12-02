@@ -1,3 +1,5 @@
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
@@ -55,10 +57,10 @@ public partial class ManagedDebugger
     private int _momentsRecorded;
 
     /// <summary>A method a recording records: its module and token, its label, its frame at its first line and at its last,
-    /// its values' names (this first where it has one) and declared types, and the method its code runs in (an async
-    /// method's state machine's MoveNext, else its own).</summary>
+    /// its values' names (this first where it has one) and declared types, the method its code runs in (an async method's
+    /// state machine's MoveNext, else its own), and whether its this is a closure the compiler made (a lambda's).</summary>
     private sealed record RecordedMethod(ModuleInfo Module, int Token, Core.Words Label, StackFrameInfo Place, StackFrameInfo End,
-        IReadOnlyList<string> Names, IReadOnlyList<RecordedType> Types, RecordedType Returned, int Code);
+        IReadOnlyList<string> Names, IReadOnlyList<RecordedType> Types, RecordedType Returned, int Code, bool InClosure);
 
     /// <summary>A moment kept: what the timeline lists, the frame it was called from and the recorded call that is, its values
     /// by references of its own, its top frame's rows, what it left out, and its run: the thread a run of calls began on.</summary>
@@ -294,8 +296,10 @@ public partial class ManagedDebugger
             DecompiledSourceInfo = null,
         };
         (IReadOnlyList<string> names, IReadOnlyList<RecordedType> types, RecordedType returned) = RecordedTypes.Of(module.MetadataReader, token);
+        MetadataReader reader = module.MetadataReader.PeMetadataReader;
+        bool closure = ModuleMetadataReader.IsClosure(reader, reader.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(token)).GetDeclaringType());
         method = new RecordedMethod(module, token, LabelOf(described), Placed(points.Count > 0 ? points[0] : null), Placed(points.Count > 0 ? points[^1] : null), names, types,
-            returned, code);
+            returned, code, closure);
         _recordedMethods[(module, token)] = method;
         return method;
     }
@@ -314,6 +318,11 @@ public partial class ManagedDebugger
         IReadOnlyList<StackFrameInfo> callers = caller is null ? [] : [CallSite(caller, record.Link) ?? caller.Place];
         Capture capture = NewRecordingCapture(null);
         List<VariableInfo> rows = RecordedRows(capture, method.Names, method.Types, record.Values(region), record.Collections == collections);
+        if (method.InClosure && rows is [{ Name: "this" }, ..])
+        {
+            // The compiler's closure is none of the call's values.
+            rows.RemoveAt(0);
+        }
         int top = capture.Add(rows);
         int index = _momentsRecorded + 1;
         string args = string.Join(", ", rows.Where(row => row.Name != "this").Select(row => Cut(row.Value)));
@@ -441,7 +450,7 @@ public partial class ManagedDebugger
         new(RecordingRunsNoCode, DebuggerWords.RecordingLevels(RecordedLevels), RecordedValues, DebuggerWords.RecordingValues(RecordedValues), seed);
 
     /// <summary>A method's label as a moment says it: a constructor by its type, a property's accessor by the property,
-    /// a top-level program's entry point as Main.</summary>
+    /// a top-level program's entry point as Main, a lambda by the method it is written in.</summary>
     private static Core.Words LabelOf(ModuleMetadataReader.CalledMethod? method) => method?.Name switch
     {
         null => DebuggerWords.AMethod,

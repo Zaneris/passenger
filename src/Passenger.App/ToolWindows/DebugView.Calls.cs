@@ -136,7 +136,7 @@ public sealed partial class DebugView
         Words filtering = listsCalls ? ToolWindowWords.FilterCalls : ToolWindowWords.FilterMoments;
         momentsFilter[ShownWords.PlaceholderTextProperty] = filtering;
         momentsFilter[ShownWords.NameProperty] = filtering;
-        ShownWords.Set(calls, AutomationProperties.NameProperty, model.Subject is { } subject ? ToolWindowWords.CallsOf(Words.Verbatim(subject.Name)) : ToolWindowWords.TimelineTab);
+        ShownWords.Set(calls, AutomationProperties.NameProperty, model.Subject is { } subject ? ToolWindowWords.CallsOf(subject.Said) : ToolWindowWords.TimelineTab);
         // Rows made again only for a new read or plot, so a moment shown moves the overview's mark and nothing else.
         if (!ReferenceEquals(callsShown, model.CallsRead) || plottedShown != model.Plotted)
         {
@@ -159,7 +159,7 @@ public sealed partial class DebugView
         {
             int counted = bins.Calls.Sum();
             overview.NameLanes(model.TimelineShows == TimelineShows.Calls && model.CallsRead?.Method is { } method
-                ? ToolWindowWords.CallsSaid(counted, Words.Verbatim(method.Name)) : ToolWindowWords.LaneCalls(counted),
+                ? ToolWindowWords.CallsSaid(counted, method.Said) : ToolWindowWords.LaneCalls(counted),
                 ToolWindowWords.LanePassed(bins.Passed.Sum()), ToolWindowWords.LaneErrors(bins.Errors.Sum()));
             ShownWords.Set(overview, AutomationProperties.NameProperty, ToolWindowWords.OverviewSaid(counted, bins.Passed.Sum(), bins.Errors.Sum()));
         }

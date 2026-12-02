@@ -316,6 +316,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("this method at a lambda in top-level statements lists the lambda's own calls", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("a long recording's timeline reads what it shows and a step back costs what a short one's does", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does();
@@ -688,6 +694,40 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 + $"{(view.Overview.IsEffectivelyVisible ? "shown" : "hidden")} across {strip.X:0.#} to {strip.Right:0.#}, where the plot stands "
                 + $"{(beside ? "beside" : "over")} the list on the overview's axis");
         }
+    }
+
+    /// <summary>Stopped in a lambda written in top-level statements at its third call: This Method at the lambda lists its own
+    /// three calls, named as its frames name it, never Main's; at the program's statements around it, Main's one call alone.</summary>
+    private void This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls()
+    {
+        Write("Program.cs", "int total = 0;\nFunc<Plant, int> water = plant =>\n{\n    int minutes = (int)(plant.Litres * 4);\n    if (plant.Name == \"Fern\")\n"
+            + "    {\n        Console.WriteLine(minutes);\n    }\n    return minutes;\n};\nFunc<int, int> never = n => n + 1;\n"
+            + "foreach (Plant plant in new Plant[] { new(\"Fig\", 1.5), new(\"Ivy\", 3), new(\"Fern\", 6) })\n{\n    total += water(plant);\n}\n"
+            + "Console.WriteLine($\"{total} {never}\");\nrecord Plant(string Name, double Litres)\n{\n    public int Days => (int)Litres;\n}\n");
+        MainWindow window = Open();
+        window.Debugger.Breakpoints.Toggle(Program, 6);
+        StartDebugging(window);
+        DebugModel debug = window.BottomPanel.Debug;
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 7, "the stop in the lambda's third call");
+        DebugView view = window.DebugWindow;
+        CodeEditor code = window.EditorArea.CodeEditor;
+        List<DapCall> Calls() => [.. view.CallsList.Items.OfType<CallRow>().Select(r => r.Call).OfType<DapCall>()];
+        code.GoTo(new TextPosition(3, 8));
+        Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        Ui.WaitFor(() => Calls().Count == 3 && view.TimelineWords == "3 calls of lambda in top-level statements",
+            () => $"This Method at the lambda to list its three calls under its frames' name for it, where it lists "
+                + $"{string.Join(", ", Calls().Select(c => c.Moment.Said.Format))} under {view.TimelineWords}");
+        Assert.True((string.Join(" ", Calls().Select(c => c.Result)), string.Join(" ", Calls().Select(c => c.Ended)))
+            == ("6 12 ", $"{DapCallEnds.Returned} {DapCallEnds.Returned} {DapCallEnds.Running}"),
+            $"The lambda's calls returned {string.Join(" ", Calls().Select(c => c.Result))} and ended {string.Join(" ", Calls().Select(c => c.Ended))}, "
+            + "where Fig's returned 6, Ivy's 12, and Fern's runs still at the stop");
+        // The program's own statements around the lambda are Main's: its one call, none of the lambda's.
+        code.GoTo(new TextPosition(13, 4));
+        Ui.WaitFor(() => Calls().Count == 1 && view.TimelineWords == "1 call of Main",
+            () => $"This Method at the program's statements to list Main's one call, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))} under {view.TimelineWords}");
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
+        window.Close();
     }
 
     /// <summary>EdgeThread on .NET 10, which makes the entry .NET starts each thread through first in a fresh page of its

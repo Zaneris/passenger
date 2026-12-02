@@ -146,8 +146,13 @@ public enum TimelineShows
     Moments,
 }
 
-/// <summary>The method the Timeline's calls are of: what names it to the debugger, and its name as the code says it.</summary>
-public sealed record CallsSubject(CallsOf Of, string Name);
+/// <summary>The method the Timeline's calls are of: what names it to the debugger, and its name as the Timeline's calls name
+/// it (<see cref="RecordedCalls.NameOf"/>).</summary>
+public sealed record CallsSubject(CallsOf Of, string Name)
+{
+    /// <summary>Its name in the person's language.</summary>
+    public Words Said => RecordedCalls.Said(Name);
+}
 
 /// <summary>What the Debug window shows, kept whether or not its view is built: each program's tab and console, the
 /// chosen one's threads, frames and values, which of its tabs (Debugger or Console) is shown, and what its toolbar can press.

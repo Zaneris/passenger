@@ -66,8 +66,8 @@ public partial class ModuleMetadataReader : IDisposable
     internal bool IsNonUserCode(int methodToken) => NonUserCodeMethodTokens().Contains(methodToken);
 
     /// <summary>The methods whose calls a recording of the user's code takes: those its symbols place in a source file,
-    /// written by the user (no compiler's own: a lambda's, a state machine's, a record's or an auto-property's accessor),
-    /// its own code not saying they are not the user's, nor hidden from debuggers.</summary>
+    /// written by the user (a lambda and a local function among them, but none of the compiler's own: a state machine's, a
+    /// record's or an auto-property's accessor), its own code not saying they are not the user's, nor hidden from debuggers.</summary>
     internal IEnumerable<int> RecordedMethodTokens()
     {
         if (_pdbMetadataReader is not { } pdb)
@@ -89,12 +89,13 @@ public partial class ModuleMetadataReader : IDisposable
         }
     }
 
-    /// <summary>Whether a method is one the user wrote: no compiler's own, but a local function and a top-level program's
-    /// Main, which the compiler names (and marks) as its own.</summary>
+    /// <summary>Whether a method is one the user wrote: no compiler's own, but a lambda, a local function and a top-level
+    /// program's Main, which the compiler names (and marks) as its own.</summary>
     private bool WrittenByUser(MethodDefinition definition)
     {
         string name = _peMetadataReader.GetString(definition.Name);
-        return Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameParser.GetKind(name) is Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameKind.LocalFunction
+        return Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameParser.GetKind(name)
+                is Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameKind.LocalFunction or Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameKind.LambdaMethod
             || name == "<Main>$"
             || (!name.Contains('<', StringComparison.Ordinal) && !_peMetadataReader.GetString(_peMetadataReader.GetTypeDefinition(definition.GetDeclaringType()).Name).Contains('<', StringComparison.Ordinal)
                 && !HasAttribute(_peMetadataReader, definition.GetCustomAttributes(), CompilerGenerated));

@@ -67,6 +67,11 @@ public class RecordedCallsTests
             Assert.Equal([2], Calls.CallsTo(new CallsOf(Moment: 3)));
             Assert.Equal([0], Calls.CallsTo(new CallsOf(Moment: 8)));
         }),
+        ("a place apart in the member's lines, a lambda's or a local function's, is no call of its own", () =>
+        {
+            Assert.Equal([2], Calls.CallsTo(new CallsOf(Shop, 9, 25) { Apart = [new DapSpan(9, 1, 15, 1)] }));
+            Assert.Equal(new CallsOf(Shop, 9, 25) { Apart = [new DapSpan(9, 1, 15, 1)] }, new CallsOf(Shop, 9, 25) { Apart = [new DapSpan(9, 1, 15, 1)] });
+        }),
         ("a call returning nothing ends unrecorded, and lines holding no call name none", () =>
         {
             Assert.Equal(DapCallEnds.Unrecorded, Calls.Page(new CallsArguments(new CallsOf(Moment: 3))).Calls.Single().Ended);
@@ -114,6 +119,14 @@ public class RecordedCallsTests
         {
             Assert.Equal("Price", RecordedCalls.NameOf("Shop.dll!Price(int quantity) in top-level statements"));
             Assert.Equal("Main", RecordedCalls.NameOf("Shop.dll!Program (top-level statements)"));
+        }),
+        ("a lambda by the member it is written in, one in top-level statements said as its frames say it", () =>
+        {
+            Assert.Equal("Close.lambda", RecordedCalls.NameOf("Bank.dll!Bank.Ledger.Close.lambda(int day)"));
+            Assert.Equal("Ledger.lambda", RecordedCalls.NameOf("Bank.dll!Bank.Ledger..ctor.lambda(object sender)"));
+            Assert.Equal("Total.lambda", RecordedCalls.NameOf("Bank.dll!Bank.Ledger.get_Total.lambda(Bank.Entry entry)"));
+            Assert.Equal("lambda", RecordedCalls.NameOf("Bank.dll!lambda(string name) in top-level statements"));
+            Assert.Equal(("lambda in top-level statements", "Close.lambda"), (RecordedCalls.Said("lambda").English, RecordedCalls.Said("Close.lambda").English));
         }));
 
     private static DapMoment Moment(int index, string kind, int depth, string path, int line, string said) =>

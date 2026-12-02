@@ -14,9 +14,6 @@ namespace Passenger.Debugger;
 /// class (Program (top-level statements)), as is what is written in them (Beat(int beat) in top-level statements).</summary>
 internal static class FrameNames
 {
-    /// <summary>What a lambda's frame is called after the method it is written in.</summary>
-    private const string Lambda = "lambda";
-
     /// <summary>The method the compiler makes of a program's top-level statements.</summary>
     private const string TopLevel = "<Main>$";
 
@@ -66,10 +63,15 @@ internal static class FrameNames
             ?? $"{TypeName(reader, declaring, typeArguments)}.{name}{Arguments(methodArguments)}";
     }
 
-    /// <summary>A method's own name as its code writes it: a local function's (<c>&lt;Containing&gt;g__Name|0_0</c>) its own,
-    /// any other's as it stands.</summary>
-    public static string WrittenName(string name) =>
-        GeneratedNameParser.GetKind(name) is GeneratedNameKind.LocalFunction && GeneratedNameParser.TryParseLocalFunctionName(name, out string? local) && local is not null ? local : name;
+    /// <summary>A method's own name as its code writes it: a local function's (<c>&lt;Containing&gt;g__Name|0_0</c>) its own, a
+    /// lambda's by the method it is written in (<see cref="RecordedCalls.LambdaIn"/>), any other's as it stands.</summary>
+    public static string WrittenName(string name) => GeneratedNameParser.GetKind(name) switch
+    {
+        GeneratedNameKind.LocalFunction when GeneratedNameParser.TryParseLocalFunctionName(name, out string? local) && local is not null => local,
+        GeneratedNameKind.LambdaMethod when GeneratedNameParser.TryParseSourceMethodNameFromGeneratedName(name, GeneratedNameKind.LambdaMethod, out string? enclosing)
+            && enclosing is not null => RecordedCalls.LambdaIn(enclosing == TopLevel ? null : enclosing.TrimStart('.')),
+        _ => name,
+    };
 
     /// <summary>A lambda's or a local function's name as its code writes it, whole by the type and method it is written in,
     /// and its own alone ("lambda", "Add"), with whether it is written in top-level statements; null for a method of any
@@ -103,7 +105,7 @@ internal static class FrameNames
         int? arity = Arity(reader, written, enclosing) is { } count && (local is null ? count == rest.Length : count <= rest.Length) ? count : null;
         string type = TypeName(reader, written, typeArguments[..own]);
         string method = arity is { } taken ? $"{enclosing}{Arguments(rest[..taken])}" : enclosing;
-        string named = local is null ? Lambda : $"{local}{(arity is { } split ? Arguments(rest[split..]) : string.Empty)}";
+        string named = local is null ? RecordedCalls.Lambda : $"{local}{(arity is { } split ? Arguments(rest[split..]) : string.Empty)}";
         return ($"{type}.{method}.{named}", named, enclosing == TopLevel);
     }
 

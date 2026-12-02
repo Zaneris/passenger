@@ -84,7 +84,7 @@ public sealed partial class DebugController
         }
         TextSnapshot text = document.Text.Snapshot;
         List<TextRange> ranges = [];
-        foreach (DapAheadSpan span in ahead.Read.WontRun)
+        foreach (DapSpan span in ahead.Read.WontRun)
         {
             int start = Offset(span.Line, span.Column);
             int end = Offset(span.EndLine, span.EndColumn);

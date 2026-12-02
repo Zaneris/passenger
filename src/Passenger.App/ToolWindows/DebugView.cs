@@ -649,8 +649,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         TimelineResponse? read = model.TimelineRead;
         Words? said = model.TimelineShows == TimelineShows.Calls
             ? model.CallsRead is { Method: { } method } calls
-                ? filtered ? ToolWindowWords.CallsFiltered(ToolWindowWords.CallsSaid(calls.Total, Words.Verbatim(method.Name)), callsFitting, calls.Total)
-                : ToolWindowWords.CallsSaid(calls.Total, Words.Verbatim(method.Name))
+                ? filtered ? ToolWindowWords.CallsFiltered(ToolWindowWords.CallsSaid(calls.Total, method.Said), callsFitting, calls.Total)
+                : ToolWindowWords.CallsSaid(calls.Total, method.Said)
                 : null
             : model.TimelineSaid is { } all && filtered ? ToolWindowWords.TimelineFiltered(all, momentsFitting, read?.Total ?? 0) : model.TimelineSaid;
         if (said is not null && model.TimelineShows == TimelineShows.Calls && model.Plotted is not null)
@@ -674,7 +674,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 ? model.Subject is not { } subject ? ToolWindowWords.NoMethodChosen
                 : model.CallsRead is null ? ToolWindowWords.ReadingCalls
                 : model.CallsRead.Total > 0 ? ToolWindowWords.NoCallFits
-                : ToolWindowWords.NoCallsOf(Words.Verbatim(subject.Name))
+                : ToolWindowWords.NoCallsOf(subject.Said)
                 : model.Moments.Count > 0 ? ToolWindowWords.NoMomentFits : model.TimelineEmpty();
             noMoments.Say(why);
             if (why == Refusals.StartedUnrecorded)

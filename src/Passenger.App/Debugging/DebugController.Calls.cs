@@ -9,9 +9,8 @@ namespace Passenger.App.Debugging;
 /// shown as the pane asks, a read landing after the stop moved on let go.</summary>
 public sealed partial class DebugController
 {
-    /// <summary>The member the caret is in, as the window finds it: its file, its lines (from zero, the editor's) and its name;
-    /// null where the caret is in none.</summary>
-    public Func<(string Path, int Line, int EndLine, string Name)?>? MemberAtCaret { get; set; }
+    /// <summary>The member the caret is in, as the window finds it: its file and the member; null where the caret is in none.</summary>
+    public Func<(string Path, CalledMember Member)?>? MemberAtCaret { get; set; }
 
     /// <summary>The newest page of the recorded calls of the member at a line (from zero) of a file, as This Method reads the
     /// caret's, with the member's name; null where no member is there.</summary>
@@ -27,9 +26,14 @@ public sealed partial class DebugController
         {
             return null;
         }
-        CallsOf of = new(path, Built(path, member.Line) + 1, Built(path, member.EndLine) + 1);
-        return (member.Name, await session.CallsAsync(session.StoppedThread, new CallsArguments(of, Count: DebugModel.CallsReadAtOnce)));
+        return (member.Name, await session.CallsAsync(session.StoppedThread, new CallsArguments(MemberCalls(path, member), Count: DebugModel.CallsReadAtOnce)));
     }
+
+    /// <summary>What a member's calls are asked by: its file, its lines and those apart in it as the build has them (from one).</summary>
+    private CallsOf MemberCalls(string path, CalledMember member) => new(path, Built(path, member.Line) + 1, Built(path, member.EndLine) + 1)
+    {
+        Apart = [.. member.Apart.Select(span => new DapSpan(Built(path, span.Line) + 1, span.Column + 1, Built(path, span.EndLine) + 1, span.EndColumn + 1))],
+    };
 
     /// <summary>Whether a session's stop has a recording whose calls the Timeline reads.</summary>
     private static bool ReadsCalls(DebugSession? session) => session is { State: DebugState.Paused, Engine: DebugEngine.Managed, HasRecorded: true };
@@ -39,13 +43,12 @@ public sealed partial class DebugController
     public void FollowCaret()
     {
         UiThread.Check();
-        if (Session is not { } session || !ReadsCalls(session) || MemberAtCaret?.Invoke() is not { } member)
+        if (Session is not { } session || !ReadsCalls(session) || MemberAtCaret?.Invoke() is not ({ } path, { } member))
         {
             return;
         }
-        CallsOf of = new(member.Path, Built(member.Path, member.Line) + 1, Built(member.Path, member.EndLine) + 1);
-        if (view.Subject?.Of == of || view.CallsRead?.Method?.Place is { Source.Path: { } path } place && PathNames.SameFile(path, member.Path)
-            && place.Line >= of.Line && place.Line <= of.EndLine && view.Subject?.Of.Moment is null)
+        CallsOf of = MemberCalls(path, member);
+        if (view.Subject?.Of == of || view.CallsRead?.Method?.Place is { } place && of.Holds(place) && view.Subject?.Of.Moment is null)
         {
             return;
         }
@@ -60,9 +63,9 @@ public sealed partial class DebugController
         {
             return;
         }
-        if (view.Subject is null && MemberAtCaret?.Invoke() is { } member)
+        if (view.Subject is null && MemberAtCaret?.Invoke() is ({ } path, { } member))
         {
-            view.ShowSubject(new CallsSubject(new CallsOf(member.Path, Built(member.Path, member.Line) + 1, Built(member.Path, member.EndLine) + 1), member.Name));
+            view.ShowSubject(new CallsSubject(MemberCalls(path, member), member.Name));
         }
         ReadCalls(session!);
     }

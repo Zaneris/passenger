@@ -205,7 +205,7 @@ public sealed class DebugAdapter
             await Read(() => CallsIn(arguments.ThreadId).Trend(arguments.Of, arguments.Column, arguments.Bins)));
         connection.Handle<AheadArguments, AheadResponse>(DapCommands.Ahead, async arguments =>
             await Read(() => debugger.Ahead(arguments.FrameId)) is { } read
-                ? new AheadResponse([.. read.WontRun.Select(s => new DapAheadSpan(s.Line, s.Column, s.EndLine, s.EndColumn))],
+                ? new AheadResponse([.. read.WontRun.Select(s => new DapSpan(s.Line, s.Column, s.EndLine, s.EndColumn))],
                     [.. read.Values.Select(v => new DapAheadValue(v.Line, v.Name, v.Value))], read.UnsureFrom)
                 : new AheadResponse([], [], null));
         connection.Handle<MomentArguments, SnapshotEvent>(DapCommands.Moment, async arguments =>

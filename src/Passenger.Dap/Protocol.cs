@@ -839,9 +839,23 @@ public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMome
 public sealed record MomentArguments(int Index);
 
 /// <summary>The method whose recorded calls a request asks after: the one recorded first between <see cref="Line"/> and
-/// <see cref="EndLine"/> (from one, the build's) of the file at <see cref="Path"/>, the member a caret is in; or the one the
-/// moment numbered <see cref="Moment"/> is of (its own call's for a call or a return, else the call it ran in).</summary>
-public sealed record CallsOf(string? Path = null, int Line = 0, int EndLine = 0, int? Moment = null);
+/// <see cref="EndLine"/> (from one, the build's) of the file at <see cref="Path"/> outside <see cref="Apart"/>, the member a
+/// caret is in; or the one the moment numbered <see cref="Moment"/> is of (its own call's for a call or a return, else the
+/// call it ran in).</summary>
+public sealed record CallsOf(string? Path = null, int Line = 0, int EndLine = 0, int? Moment = null)
+{
+    /// <summary>The methods written inside the member, each another method's place (its lambdas and local functions).</summary>
+    public IReadOnlyList<DapSpan> Apart { get; init; } = [];
+
+    /// <summary>Whether a method beginning at a place is the member's own: in its file, between its lines, in none apart.</summary>
+    public bool Holds(DapStackFrame place) => Path is { } path && place.Source?.Path is { } file && PathNames.Same(file, path)
+        && place.Line >= Line && place.Line <= Math.Max(Line, EndLine) && !Apart.Any(span => span.Holds(place.Line, place.Column));
+
+    public bool Equals(CallsOf? other) => other is not null && (Path, Line, EndLine, Moment) == (other.Path, other.Line, other.EndLine, other.Moment)
+        && Apart.SequenceEqual(other.Apart);
+
+    public override int GetHashCode() => HashCode.Combine(Path, Line, EndLine, Moment, Apart.Count);
+}
 
 /// <summary>Passenger's own request: the recorded calls of one method in a thread's run, oldest first: all of them, or with
 /// <see cref="Count"/> at most that many, from the one at <see cref="From"/>, round the call whose moment is numbered
@@ -862,8 +876,14 @@ public sealed record CallsResponse(DapCalledMethod? Method, IReadOnlyList<DapCal
     public int Moments { get; init; }
 }
 
-/// <summary>A method recorded: its short name (<c>PriceAsync</c>) and its frame where it begins, which tells it from any other.</summary>
-public sealed record DapCalledMethod(string Name, DapStackFrame Place);
+/// <summary>A method recorded: its short name (<c>PriceAsync</c>, <see cref="RecordedCalls.NameOf"/>) and its frame where it
+/// begins, which tells it from any other.</summary>
+public sealed record DapCalledMethod(string Name, DapStackFrame Place)
+{
+    /// <summary>Its name in the person's language (<see cref="RecordedCalls.Said"/>).</summary>
+    [JsonIgnore]
+    public Words Said => RecordedCalls.Said(Name);
+}
 
 /// <summary>A column of a method's calls: an argument's name, and whether every value it holds reads as a number.</summary>
 public sealed record DapCallColumn(string Name, bool Numeric);
@@ -905,9 +925,14 @@ public sealed record AheadArguments(int FrameId);
 /// <summary>The code a stopped frame's method won't run, from the values it stands with, running none of the program's code
 /// (lines and columns from one); the values its locals will take on the lines ahead; and the line from which it could no
 /// longer tell, none where it read on to the method's end. Empty for a frame not read (not the top one, or without symbols).</summary>
-public sealed record AheadResponse(IReadOnlyList<DapAheadSpan> WontRun, IReadOnlyList<DapAheadValue> Values, int? UnsureFrom);
+public sealed record AheadResponse(IReadOnlyList<DapSpan> WontRun, IReadOnlyList<DapAheadValue> Values, int? UnsureFrom);
 
-public sealed record DapAheadSpan(int Line, int Column, int EndLine, int EndColumn);
+/// <summary>A stretch of a source file: its first line and column and its last (from one).</summary>
+public sealed record DapSpan(int Line, int Column, int EndLine, int EndColumn)
+{
+    /// <summary>Whether a place (from one) lies in it, at either end too.</summary>
+    public bool Holds(int line, int column) => (line, column).CompareTo((Line, Column)) >= 0 && (line, column).CompareTo((EndLine, EndColumn)) <= 0;
+}
 
 public sealed record DapAheadValue(int Line, string Name, string Value);
 

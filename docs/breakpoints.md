@@ -115,7 +115,8 @@ Debug starts it, a run's service through its run; a test host or a game Godot's 
 tests run or the game plays again. Recording turned off while such a program runs costs it a check at each call of its
 code.
 
-Each call of a method the program's symbols place (none the compiler wrote, a lambda's or an auto-property's) is kept as
+Each call of a method the program's symbols place (a lambda's and a local function's too, none the compiler wrote, as an
+auto-property's accessor) is kept as
 it begins, its arguments copied as they stand (a string's characters and an object's first bytes, read later by the
 object's type as a snapshot reads it, running none of the program's code), and again as it returns with the value it
 returned; one that returns nothing is kept as it begins. An async method's call is kept where it begins and where it
@@ -157,7 +158,8 @@ in, with its arguments as they were (actions Find Action and an agent's `ide_act
 
 While a program records, the Debug window's Timeline (Run › Timeline) stands in the Debugger tab beside the frames and
 values, or over them where the tab is narrower than 900 pixels, as a call's columns need the width. This Method lists
-every recorded call of the method the caret is in (a moment's menu has Show Calls of This Method for another's), a row
+every recorded call of the method the caret is in, a lambda's or a local function's own where it is in one, named as its
+frames name it (a moment's menu has Show Calls of This Method for another's), a row
 each: its moment, where it was called from, each argument in a column of its own, what it returned (or the exception that
 went out of it, or that it runs still at the stop) and how long it ran. Over the rows an overview of the run draws the
 method's calls by how dense they are, a lane of the breakpoints passed and one of the exceptions thrown or caught in the

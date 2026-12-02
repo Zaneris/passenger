@@ -3219,7 +3219,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         (string name, CallsResponse read) = await debugger.CallsAtAsync(paused, path, line)
             ?? throw new ModelContextProtocol.McpException($"No method is at {Relative(path)}:{line + 1}");
         return Held([.. read.Calls.Reverse().Select(c => Called(c, read.Columns, paused))], "call", "the newest are listed first", beyond: read.First,
-            note: ToolWindows.ToolWindowWords.CallsSaid(read.Total, Core.Words.Verbatim(name)).English);
+            note: ToolWindows.ToolWindowWords.CallsSaid(read.Total, RecordedCalls.Said(name)).English);
     });
 
     /// <summary>The file and line (from zero) the stop shows, whose method's calls of calls alone reads.</summary>
@@ -3853,7 +3853,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>The lines of code a stop won't run, path:line, a run of lines path:first-last.</summary>
-    private static IReadOnlyList<string> LinesOf(string path, IReadOnlyList<DapAheadSpan> spans)
+    private static IReadOnlyList<string> LinesOf(string path, IReadOnlyList<DapSpan> spans)
     {
         List<int> lines = [.. spans.SelectMany(s => Enumerable.Range(s.Line, Math.Max(1, s.EndLine - s.Line + 1))).Distinct().Order()];
         List<string> said = [];

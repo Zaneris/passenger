@@ -492,7 +492,7 @@ public partial class MainWindow
         BindHotReload(next);
         debugger.MemberAtCaret = () => Editors.Active is { Tool: null, Syntax: { } syntax } document
             && Debugging.CalledMembers.At(syntax.Current, Editors.CodeEditor.Selections.Primary.Caret) is { } member
-            ? (document.Path, member.Line, member.EndLine, member.Name) : null;
+            ? (document.Path, member) : null;
         // Problems' Breakpoints follows what the debuggers say of each breakpoint, and the sessions coming and going.
         void ListBreakpoints()
         {

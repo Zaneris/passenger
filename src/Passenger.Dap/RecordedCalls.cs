@@ -129,8 +129,7 @@ public sealed class RecordedCalls
         for (int at = 0; at < moments.Count; at++)
         {
             DapStackFrame place = moments[at].Place;
-            if (moments[at].Kind == DapMomentKinds.Call && of.Path is { } path && place.Source?.Path is { } file && PathNames.Same(file, path)
-                && place.Line >= of.Line && place.Line <= Math.Max(of.Line, of.EndLine)
+            if (moments[at].Kind == DapMomentKinds.Call && of.Holds(place)
                 && (best < 0 || (place.Line, place.Column).CompareTo((moments[best].Place.Line, moments[best].Place.Column)) < 0))
             {
                 best = at;
@@ -298,8 +297,19 @@ public sealed class RecordedCalls
     /// <summary>The stretch a place among the run's moments falls in.</summary>
     private int BinOf(int at, int bins) => (int)((long)at * bins / Math.Max(1, moments.Count));
 
+    /// <summary>What a frame calls a lambda the compiler made a method of, after the method it is written in.</summary>
+    public const string Lambda = "lambda";
+
+    /// <summary>A lambda's short name: by the method it is written in (<c>Close.lambda</c>), alone for one written in a program's
+    /// top-level statements, whose words say so (<see cref="Said"/>).</summary>
+    public static string LambdaIn(string? method) => method is null ? Lambda : $"{method}.{Lambda}";
+
+    /// <summary>A method's short name in the person's language: a lambda written in top-level statements as the frames say one.</summary>
+    public static Words Said(string name) => name == Lambda ? DebuggerWords.InTopLevelStatements(Lambda) : Words.Verbatim(name);
+
     /// <summary>A method's short name, as a frame names it (<c>Shop.Pricing.PriceAsync(Shop.Catalog catalog, …)</c>, a module first);
-    /// a program's top-level statements, named by their class and words after it, its Main.</summary>
+    /// a program's top-level statements, named by their class and words after it, its Main; a lambda by the method it is
+    /// written in (<see cref="LambdaIn"/>), a constructor's by its type, an accessor's by its property.</summary>
     public static string NameOf(string frame)
     {
         string name = frame[(frame.IndexOf('!', StringComparison.Ordinal) + 1)..];
@@ -310,18 +320,34 @@ public sealed class RecordedCalls
         }
         name = open >= 0 ? name[..open] : name;
         // A generic type's or method's arguments hold dots of their own.
-        (int dot, int nested) = (-1, 0);
+        List<string> parts = [];
+        (int from, int nested) = (0, 0);
         for (int i = 0; i < name.Length; i++)
         {
-            (nested, dot) = name[i] switch
+            nested = name[i] switch
             {
-                '<' => (nested + 1, dot),
-                '>' => (Math.Max(0, nested - 1), dot),
-                '.' when nested == 0 && i < name.Length - 1 => (nested, i),
-                _ => (nested, dot),
+                '<' => nested + 1,
+                '>' => Math.Max(0, nested - 1),
+                _ => nested,
             };
+            if (name[i] == '.' && nested == 0 && i < name.Length - 1)
+            {
+                parts.Add(name[from..i]);
+                from = i + 1;
+            }
         }
-        return name[(dot + 1)..];
+        parts.Add(name[from..]);
+        if (parts[^1] != Lambda)
+        {
+            return parts[^1];
+        }
+        if (parts.Count < 2)
+        {
+            return Lambda;
+        }
+        // A constructor's name (.ctor) leaves an empty part before it.
+        string method = parts[^2] is "ctor" or "cctor" && parts.Count >= 4 && parts[^3].Length == 0 ? parts[^4] : parts[^2];
+        return LambdaIn(method.StartsWith("get_", StringComparison.Ordinal) || method.StartsWith("set_", StringComparison.Ordinal) ? method[4..] : method);
     }
 
     /// <summary>Whether a value's type is one of .NET's numbers, as the debugger names it.</summary>
