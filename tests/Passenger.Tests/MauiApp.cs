@@ -159,6 +159,9 @@ internal static class MauiApp
         window.Debugger.Breakpoints.Remove(onAnnounce);
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => tapped.IsCompleted, "the tap on the button to end once its handler went on", limit);
+        // Read here, so a tap unanswered past the inspector's limit leaves no fault for the IDE to catch as it is collected.
+        Assert.True(tapped.IsCompletedSuccessfully || tapped.Exception?.InnerException is LiveAppException,
+            $"The tap on the button ended in {tapped.Exception?.InnerException}, neither answered nor unanswered past the inspector's limit");
         string? shown = null;
         Ui.WaitFor(() => (shown = AppTree.Walk(Ui.AwaitPumped(app.AgentTreeAsync([]), "the app's tree with what each element shows", TimeSpan.FromMinutes(1)).Roots)
                 .Select(e => e.Element).FirstOrDefault(e => e is { Type: "Button", Name: "CounterBtn" })?.Text)?.EndsWith(" (edited)", StringComparison.Ordinal) == true,
