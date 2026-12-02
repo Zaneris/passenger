@@ -2,7 +2,7 @@
 """The site in every language Passenger carries. Each English page, site/<page>.html, and the share card,
 tools/social-card.html, hold their words; each language's are tools/site-words/site.<lang>.xlf (XLIFF 1.2 as the app's), a
 unit for each text keyed by its English, with the words no page holds (tools/site-words/words.json). From them come
-site/<lang>/<page>.html, each page's switch, hreflang and Open Graph alternates, sitemap.xml and each language's card.
+site/<lang>/<page>.html, each page's switch and alternates, an English page's offers, sitemap.xml and each language's card.
     just site-words                 # each translation in step with its English; every page and the sitemap written
     just site-words --check         # nothing written: fails naming each page or unit untranslated and each file out of step
     just site-words todo LANG       # the units LANG has left to translate, numbered, one English a line
@@ -158,10 +158,11 @@ def classes(element):
 
 
 def generated(element):
-    """What this tool writes into a page, read again from no page: the switch, the alternates, site.js's words."""
+    """What this tool writes into a page, read again from no page: the switch, the alternates, site.js's words and an
+    English page's offers."""
     return ((element.tag == "details" and "languages" in classes(element))
             or (element.tag == "link" and element.attributes.get("rel") == "alternate" and "hreflang" in element.attributes)
-            or (element.tag == "script" and element.attributes.get("id") == "site-words")
+            or (element.tag == "script" and element.attributes.get("id") in ("site-words", "site-languages"))
             or (element.tag == "p" and "machine-made" in classes(element)))
 
 
@@ -312,7 +313,8 @@ def read_xliff(path):
 
 
 def script_words():
-    """The words no page holds, by key: the language switch's and site.js's, each with where it shows."""
+    """The words no page holds, by key: the language switch's and site.js's, each with where it shows; those marked
+    "script" are site.js's in the page's language, those marked "offer" its bar's in each language an English page is in."""
     with open(os.path.join(WORDS, "words.json"), encoding="utf-8") as file:
         return json.load(file)
 
@@ -411,6 +413,26 @@ def word(units, key, language):
     return unit.target
 
 
+def offers(page, all_units, have):
+    """An English page's offer of itself in every language the site carries, for site.js: each language's name, and
+    where the page is in it, its address there and the bar's words in it where they are translated (a bar in English
+    would offer nothing)."""
+    if page == "404":
+        return ""
+    found = {}
+    for language in LANGUAGES:
+        offer = {"lang": language.lang, "name": language.name}
+        if page in have[language.tag]:
+            offer["href"] = address(page, language)
+            units = all_units[language.tag]
+            words = {key: units.get(f"script.{key}") for key, entry in script_words().items() if entry.get("offer")}
+            if all(unit is not None and unit.state != "new" for unit in words.values()):
+                offer.update({key: unit.target for key, unit in words.items()})
+        found[language.tag] = offer
+    text = json.dumps(found, ensure_ascii=False).replace("</", "<\\/")
+    return f'    <script type="application/json" id="site-languages">{text}</script>\n'
+
+
 def translated_pages(all_units, by_page):
     """For each language, the pages it has: each with a text no other page says translated, so a page added in English
     is missing from a language, its switch saying so, until its own words are translated."""
@@ -427,9 +449,9 @@ def translated_pages(all_units, by_page):
     return have
 
 
-def written_page(page, language, source, found, units, have):
+def written_page(page, language, source, found, units, have, offered=""):
     """A page in a language: its words translated (an untranslated one in English, marked so), its links and pictures
-    the language's, with the generated parts every page has."""
+    the language's, with the generated parts every page has, and an English page's offers."""
     edits = []
     json_edits = {}
     for segment in found:
@@ -464,7 +486,7 @@ def written_page(page, language, source, found, units, have):
         card = card_of(language)
         if card:
             text = re.sub(re.escape(ORIGIN) + r"/images/social-[0-9a-f]+\.png", ORIGIN + card, text)
-    return with_generated(page, language, text, units, have)
+    return with_generated(page, language, text, units, have, offered)
 
 
 def localized_links(text, language, have):
@@ -541,9 +563,10 @@ def script_block(language, units, have):
     return f'    <script type="application/json" id="site-words">{text}</script>\n'
 
 
-def with_generated(page, language, text, units, have):
+def with_generated(page, language, text, units, have, offered=""):
     """A page with what every page has from this tool, written again where it stands: the hreflang alternates after
-    its canonical link, the other languages' Open Graph locales after its own, the switch in its header, site.js's words before site.js, and a translated page's note."""
+    its canonical link, the other languages' Open Graph locales after its own, the switch in its header, site.js's words
+    and an English page's offers before site.js, and a translated page's note."""
     text = re.sub(r'    <link rel="alternate" hreflang="[^"]*" href="[^"]*">\n', "", text)
     text = re.sub(r'    <meta property="og:locale:alternate" content="[^"]*">\n', "", text)
     locale = re.search(r'    <meta property="og:locale" content="[^"]*">\n', text)
@@ -551,15 +574,15 @@ def with_generated(page, language, text, units, have):
         others = "".join(f'    <meta property="og:locale:alternate" content="{other.locale}">\n'
                          for other in [ENGLISH, *LANGUAGES] if other is not language and page in have[other.tag])
         text = text[:locale.end()] + others + text[locale.end():]
-    text = re.sub(r'    <script type="application/json" id="site-words">.*?</script>\n', "", text)
+    text = re.sub(r'    <script type="application/json" id="site-(?:words|languages)">.*?</script>\n', "", text)
     text = re.sub(r"\n        <details class=\"languages\">.*?</details>", "", text, flags=re.S)
     text = re.sub(r'\n        <p class="machine-made">.*?</p>', "", text, flags=re.S)
     canonical = re.search(r'    <link rel="canonical" href="[^"]*">\n', text)
     if canonical:
         text = text[:canonical.end()] + alternates(page, have) + text[canonical.end():]
-    script = text.find('    <script src="/site.js" defer></script>\n')
+    script = text.find('    <script src="/site.js"></script>\n')
     if script >= 0:
-        text = text[:script] + script_block(language, units, have) + text[script:]
+        text = text[:script] + script_block(language, units, have) + offered + text[script:]
     header = re.search(r'<header class="top">\n    <div class="wrap">\n(.*?)\n    </div>\n</header>', text, re.S)
     if header:
         text = text[:header.end(1)] + "\n" + switch(page, language, units, have) + text[header.end(1):]
@@ -613,7 +636,8 @@ def everything():
             if page not in have[language.tag]:
                 continue
             folder = SITE if language is ENGLISH else os.path.join(SITE, language.tag)
-            files[os.path.join(folder, f"{page}.html")] = written_page(page, language, source, found, units, have)
+            offered = offers(page, all_units, have) if language is ENGLISH else ""
+            files[os.path.join(folder, f"{page}.html")] = written_page(page, language, source, found, units, have, offered)
         if language is not ENGLISH:
             left = [(key, unit) for key, unit in units.items() if unit.state == "new"]
             review = [(key, unit) for key, unit in units.items() if unit.state == REVIEW]

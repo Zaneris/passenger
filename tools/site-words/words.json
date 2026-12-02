@@ -19,5 +19,7 @@
  "copied": {"en": "Copied", "note": "site.js: the Copy button for a moment once it copied", "script": true},
  "selectAndCopy": {"en": "Select and copy", "note": "site.js: the Copy button where the browser refused to copy", "script": true},
  "copyCommand": {"en": "Copy the command", "note": "site.js: a Copy button's name for a screen reader, beside a setup command", "script": true},
- "copyPath": {"en": "Copy the {label} path", "note": "site.js: a Copy button's name for a screen reader, beside a path; {label} what the path is, as the page names it", "script": true}
+ "copyPath": {"en": "Copy the {label} path", "note": "site.js: a Copy button's name for a screen reader, beside a path; {label} what the path is, as the page names it", "script": true},
+ "offer": {"en": "This page is also in English", "note": "site.js: the bar at the top of an English page whose visitor's browser asks for this language, a link to the page in it; said in this language and naming it where the English names English (Diese Seite gibt es auch auf Deutsch)", "offer": true},
+ "offerClose": {"en": "Close", "note": "site.js: the close button of the bar offering a page in this language, its name for a screen reader and its tip", "offer": true}
 }

@@ -4187,6 +4187,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Copia il percorso {label}</target>
         <note>words.json: site.js: a Copy button's name for a screen reader, beside a path; {label} what the path is, as the page names it</note>
       </trans-unit>
+      <trans-unit id="script.offer">
+        <source>This page is also in English</source>
+        <target state="translated" state-qualifier="leveraged-mt">Questa pagina è disponibile anche in italiano</target>
+        <note>words.json: site.js: the bar at the top of an English page whose visitor's browser asks for this language, a link to the page in it; said in this language and naming it where the English names English (Diese Seite gibt es auch auf Deutsch)</note>
+      </trans-unit>
+      <trans-unit id="script.offerClose">
+        <source>Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chiudi</target>
+        <note>words.json: site.js: the close button of the bar offering a page in this language, its name for a screen reader and its tip</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

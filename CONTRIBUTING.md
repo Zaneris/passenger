@@ -111,7 +111,12 @@ translation tool reads. The languages besides English were first translated by m
   changed in English is marked for review, or untranslated where it is new, and `just site-words --check` names each; a
   page added in English shows in each language's switch as not translated yet until its words are. Each page's main
   picture shows the window in the page's language (`just site-shots --language <language>`, into
-  `site/images/<language>/`); the others are shared.
+  `site/images/<language>/`); the others are shared. A visitor whose browser asks for one of the site's languages
+  before English sees a bar at the top of an English page, in that language, linking to the page in it (its words are
+  the `offer` entries of `tools/site-words/words.json`); a language picked from that bar or the switch, English too, is
+  kept in the browser's local storage, its code alone, and from then on English pages open in it, or stay English with
+  no bar once English is picked. Nothing is kept just for showing the bar, and search engines see every page as
+  written.
 
 ## Pull requests
 
