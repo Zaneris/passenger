@@ -461,7 +461,7 @@ while it is the stand-in, and before any build while a word under `src/` is unfi
 `just words --check`) call `test.yml`: the gate on every system in two shards, and for CI the report lane too.
 A published release is told to Homebrew, WinGet and the AUR by `release.yml`'s last job, their files written only by
 `tools/package-managers.sh` from the release's sums (#1457).
-`site/` is passenger-ide.net, plain HTML and CSS loading only its own files (CSP 'self'), deployed by the owner by hand:
+`site/` is passenger-ide.net, plain HTML and CSS loading only its own files (CSP 'self') and carrying no font for a language's script (each page's `lang` picks the system's own), deployed by the owner by hand:
 each page has its own title, description, canonical, Open Graph tags and `sitemap.xml` entry, a changed share card takes
 a new name, and `just site-shots` retakes its images.
 
