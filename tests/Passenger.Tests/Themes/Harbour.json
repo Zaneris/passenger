@@ -348,7 +348,7 @@
     "Test.Skipped": "#8C8273",
     "Test.Running": "#0F766E",
     "Test.NotRun": "#948978",
-    "Debug.Changed": "#AE500A",
+    "Debug.Changed": "#A44D13",
     "Vcs.Added": "#4E9E6E",
     "Vcs.Modified": "#2F8AA0",
     "Vcs.Deleted": "#9C9180",

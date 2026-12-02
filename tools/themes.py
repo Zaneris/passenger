@@ -513,8 +513,8 @@ def variant(theme, p, dark):
     t["Passenger.LinkHover"] = legible(shift(link, 0.06 if dark else -0.06), [panel], T, dark)
     t["Passenger.AccentText"] = accent_text
     t["Passenger.BadgeText"] = field if dark else "#FFFFFF"
-    t["Passenger.Error"] = legible(hue("red"), marks, T, dark)
-    t["Passenger.Warning"] = legible(hue("yellow") if dark else hue("orange"), marks, T, dark)
+    t["Passenger.Error"] = legible(hue("red"), marks + [row], T, dark)
+    t["Passenger.Warning"] = legible(hue("yellow") if dark else hue("orange"), marks + [row], T, dark)
     selection = mix(editor, hue("blue"), 0.3 if dark else 0.22)
     t["Passenger.TextSelection"] = legible(selection, [t["Passenger.Text"]], T, not dark)
 
@@ -672,7 +672,7 @@ def variant(theme, p, dark):
     t["Passenger.Editor.ExecutionPoint"] = legible(glance, [editor], M, dark)
     t["Passenger.Editor.ExceptionBack"] = mix(editor, hue("red"), 0.18)
     t["Passenger.Editor.InlineValue"] = legible(muted, [editor, execution], T, dark)
-    t["Passenger.Debug.Changed"] = legible(hue("orange"), [panel, popup, editor, execution], T, dark)
+    t["Passenger.Debug.Changed"] = legible(hue("orange"), [panel, popup, editor, execution, row], T, dark)
     hint_back = mix(editor, text, 0.06)
     t["Passenger.Editor.InlayHint"] = legible(muted, [hint_back], T, dark)
     t["Passenger.Editor.InlayHintBack"] = hint_back

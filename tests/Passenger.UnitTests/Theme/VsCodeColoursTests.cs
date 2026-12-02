@@ -202,6 +202,11 @@ public class VsCodeColoursTests
             yield return ("Focus", ground, 3);
             yield return ("Icon", ground, 3);
         }
+        // A state's words on a chosen row: a value a step changed, an error or a warning in a list.
+        foreach (string state in (string[])["Error", "Warning", "Debug.Changed"])
+        {
+            yield return (state, "RowSelected", 4.5);
+        }
         yield return ("AccentText", "Accent", 4.5);
         yield return ("AccentText", "AccentHover", 4.5);
         yield return ("AccentText", "AccentPressed", 4.5);

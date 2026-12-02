@@ -113,8 +113,8 @@ public static class ThemePalettes
         t["LinkHover"] = L("LinkHover", Shift(link, dark ? 0.06 : -0.06), [panel], Text, dark);
         t["AccentText"] = accentText;
         t["BadgeText"] = dark ? field : 0xFFFFFFFF;
-        t["Error"] = L("Error", p.Red, marks, Text, dark);
-        t["Warning"] = L("Warning", dark ? p.Yellow : p.Orange, marks, Text, dark);
+        t["Error"] = L("Error", p.Red, [.. marks, row], Text, dark);
+        t["Warning"] = L("Warning", dark ? p.Yellow : p.Orange, [.. marks, row], Text, dark);
         uint selection = Over(G("Editor.Selection", Mix(editor, p.Blue, dark ? 0.3 : 0.22)), editor);
         t["TextSelection"] = Legible(Over(G("TextSelection", selection), field), [t["Text"]], Text, !dark);
 
@@ -274,7 +274,7 @@ public static class ThemePalettes
         t["Editor.ExecutionPoint"] = Legible(glance, [gutterGround], Mark, dark);
         t["Editor.ExceptionBack"] = Mix(editor, p.Red, 0.18);
         t["Editor.InlineValue"] = Legible(muted, [editor, execution], Text, dark);
-        t["Debug.Changed"] = Legible(p.Orange, [panel, popup, editor, execution], Text, dark);
+        t["Debug.Changed"] = Legible(p.Orange, [panel, popup, editor, execution, row], Text, dark);
         uint hintBack = Over(G("Editor.InlayHintBack", Mix(editor, text, 0.06)), editor);
         t["Editor.InlayHint"] = L("Editor.InlayHint", muted, [hintBack], Text, dark);
         t["Editor.InlayHintBack"] = hintBack;
