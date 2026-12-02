@@ -68,11 +68,22 @@ public sealed class ColumnTitles : Border
     /// <summary>The titles' words, in their columns' order.</summary>
     public IReadOnlyList<TextBlock> Titles => titles;
 
+    /// <summary>The rows' column widths, as their grid has them.</summary>
+    public string Columns => columns;
+
     /// <summary>Each title a button that sorts the table by its column, its tip (<see cref="Tips"/>) going with it.</summary>
-    public ColumnTitles Sorting(Action<int> sort)
+    public ColumnTitles Sorting(Action<int> sort) => Pressing(sort);
+
+    /// <summary>Each title <paramref name="pressable"/> takes (every one without it) a button that does what its column
+    /// offers (sorts by it, plots it), its tip (<see cref="Tips"/>) going with it.</summary>
+    public ColumnTitles Pressing(Action<int> press, Func<int, bool>? pressable = null)
     {
         for (int i = 0; i < titles.Length; i++)
         {
+            if (pressable?.Invoke(i) is false)
+            {
+                continue;
+            }
             TextBlock title = titles[i];
             int column = i;
             grid.Children.Remove(title);
@@ -80,7 +91,7 @@ public sealed class ColumnTitles : Border
                 VerticalAlignment = VerticalAlignment.Center };
             button.Margin = title.Margin;
             title.Margin = default;
-            button.Click += (_, _) => sort(column);
+            button.Click += (_, _) => press(column);
             Grid.SetColumn(button, column);
             grid.Children.Add(button);
             if (ShownWords.Of(title, ToolTip.TipProperty) is { } tip)

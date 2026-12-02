@@ -119,7 +119,8 @@
                     <h3>Back and forward through what ran</h3>
                     <p>At a stop, Step Back and Step Forward walk the recorded moments as past stops: each call your code made
                         with its arguments and the value it returned, with the frames below it and the values beside the code
-                        as they were. The Timeline tab lists every moment.</p>
+                        as they were. The Timeline lists every call of the method you're in, each argument in a column of
+                        its own, over an overview of the whole run, and plots any number across the calls.</p>
                     <h3>The moments that matter</h3>
                     <p>Async methods are followed across the threads they run on, so stepping back from a stop after an
                         <code>await</code> goes through everything that led to it. Exceptions thrown and caught, and the

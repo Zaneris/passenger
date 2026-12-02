@@ -48,6 +48,7 @@ public partial class MainWindow : IdeWindow
     /// <summary>The status bar's caret and Vim mode words following a key in a frame after its rows', where the frame of
     /// both would draw every row between the caret and the window's foot again.</summary>
     private readonly FrameApart caretWords;
+    private readonly FrameApart timelineMethod;
 
     /// <summary>What the window tells the person, heard by a screen reader.</summary>
     private readonly Announcer announcer;
@@ -164,6 +165,9 @@ public partial class MainWindow : IdeWindow
         };
         caretWords = new FrameApart(this, UpdateCaret);
         Editors.CaretMoved += (_, _) => caretWords.Ask();
+        // The Debug window's Timeline lists the calls of the method the caret is in, a frame after it moved.
+        timelineMethod = new FrameApart(this, () => Debugger.FollowCaret());
+        Editors.CaretMoved += (_, _) => timelineMethod.Ask();
         // The command line at once, which the input method's window follows.
         Editors.ForEachEditor(editor => editor.VimModeChanged += (_, _) =>
         {

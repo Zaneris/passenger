@@ -126,8 +126,13 @@ public static class ListKeys
 
     /// <summary>Gives a tool window's filter's Down to the list it narrows, as Tab would: the row chosen, else the one
     /// <paramref name="first"/> gives where it gives one, else the first, takes the keys.</summary>
-    public static void Below(TextBox filter, ListBox list, Func<object?>? first = null) => filter.KeyDown += (_, e) =>
+    public static void Below(TextBox filter, ListBox list, Func<object?>? first = null) => Below(filter, () => list, first);
+
+    /// <summary>As <see cref="Below(TextBox, ListBox, Func{object?}?)"/>, for a filter over whichever of several lists
+    /// <paramref name="shown"/> says it filters now.</summary>
+    public static void Below(TextBox filter, Func<ListBox> shown, Func<object?>? first = null) => filter.KeyDown += (_, e) =>
     {
+        ListBox list = shown();
         if (e.Key == Key.Down && list.ItemCount > 0)
         {
             if (list.SelectedItem is null && first?.Invoke() is { } row)

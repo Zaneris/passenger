@@ -672,6 +672,122 @@
     <value>−{time}</value>
     <comment>How long before the program's stop a moment was recorded, in a Timeline row: {time} the while (600 ms), with a minus sign before it.</comment>
   </data>
+  <data name="ThisMethod" xml:space="preserve">
+    <value>This Method</value>
+    <comment>The Debug window's Timeline's segment listing the recorded calls of one method, the one the caret is in.</comment>
+  </data>
+  <data name="AllMoments" xml:space="preserve">
+    <value>All Moments</value>
+    <comment>The Debug window's Timeline's segment listing every moment recorded before the stop.</comment>
+  </data>
+  <data name="FilterCalls" xml:space="preserve">
+    <value>Filter calls</value>
+    <comment>The name of the Debug window's Timeline's search field while it lists one method's calls.</comment>
+  </data>
+  <data name="CallsSaid" xml:space="preserve">
+    <value>{calls, plural, one {# call} other {# calls}} of {method}</value>
+    <comment>What the Debug window's Timeline says beside its filter of one method's calls recorded in the run, {method} its name (PriceAsync), a clause.</comment>
+  </data>
+  <data name="CallsFiltered" xml:space="preserve">
+    <value>{said}. The filter shows {shown, number, integer} of {all, number, integer}.</value>
+    <comment>What the Timeline says over a method's calls while its filter has words: what it says of them all ({said}, CallsSaid), then how many of them the filter shows.</comment>
+  </data>
+  <data name="Plotting" xml:space="preserve">
+    <value>{said} · plotting {column}</value>
+    <comment>What the Timeline says over a method's calls while one of their columns is plotted: {said} (CallsSaid), then the column's name ({column}: an argument's, or Result).</comment>
+  </data>
+  <data name="NoMethodChosen" xml:space="preserve">
+    <value>Put the caret in a method to list its recorded calls</value>
+    <comment>The Debug window's Timeline's words where it lists one method's calls and the caret is in no method.</comment>
+  </data>
+  <data name="ReadingCalls" xml:space="preserve">
+    <value>Reading the recorded calls…</value>
+    <comment>The Debug window's Timeline's words while it reads one method's recorded calls.</comment>
+  </data>
+  <data name="NoCallFits" xml:space="preserve">
+    <value>No recorded call fits the filter</value>
+    <comment>The Debug window's Timeline's words when its filter hides every call of its method.</comment>
+  </data>
+  <data name="NoCallsOf" xml:space="preserve">
+    <value>No call of {method} was recorded in this run</value>
+    <comment>The Debug window's Timeline's words where it lists one method's calls and none was recorded, {method} its name (PriceAsync).</comment>
+  </data>
+  <data name="MomentColumn" xml:space="preserve">
+    <value>Moment</value>
+    <comment>The title of the Debug window's Timeline's column of each call's moment number (#37).</comment>
+  </data>
+  <data name="CalledFromColumn" xml:space="preserve">
+    <value>Called from</value>
+    <comment>The title of the Debug window's Timeline's column of where each call was made (Program.cs:13).</comment>
+  </data>
+  <data name="ResultColumn" xml:space="preserve">
+    <value>Result</value>
+    <comment>The title of the Debug window's Timeline's column of what each call returned or threw, or that it runs still.</comment>
+  </data>
+  <data name="TookColumn" xml:space="preserve">
+    <value>Took</value>
+    <comment>The title of the Debug window's Timeline's column of how long each call ran (6.1 ms).</comment>
+  </data>
+  <data name="CallThrew" xml:space="preserve">
+    <value>threw</value>
+    <comment>In the Debug window's Timeline's Result column: the call ended by an exception that went out of it, its words not read.</comment>
+  </data>
+  <data name="CallRunning" xml:space="preserve">
+    <value>running at the stop</value>
+    <comment>In the Debug window's Timeline's Result column: the call has not ended, the stopped thread is inside it.</comment>
+  </data>
+  <data name="EarlierCalls" xml:space="preserve">
+    <value>{count, plural, one {# earlier call} other {# earlier calls}}</value>
+    <comment>A row at the top of the Debug window's Timeline's calls standing for the calls recorded before those it lists, which choosing it lists.</comment>
+  </data>
+  <data name="LaterCalls" xml:space="preserve">
+    <value>{count, plural, one {# later call} other {# later calls}}</value>
+    <comment>A row at the bottom of the Debug window's Timeline's calls standing for the calls recorded after those it lists, which choosing it lists.</comment>
+  </data>
+  <data name="CallSaid" xml:space="preserve">
+    <value>Moment {number, number, integer}, called from {caller}: {values}; {result}; took {took}</value>
+    <comment>As a screen reader names a row of the Debug window's Timeline's calls: its moment number, where it was called from (Program.cs:13), its arguments (order = O-3), what it returned or threw, how long it ran.</comment>
+  </data>
+  <data name="PlotColumn" xml:space="preserve">
+    <value>Plot {column}</value>
+    <comment>The tip of a numeric column's title in the Debug window's Timeline's calls, and its menu item: draws the column ({column}, an argument's name or Result) across the calls under the overview.</comment>
+  </data>
+  <data name="PlottedTitle" xml:space="preserve">
+    <value>{title} · plotted</value>
+    <comment>The title of the column the Debug window's Timeline plots, {title} its own (quantity).</comment>
+  </data>
+  <data name="StopPlotting" xml:space="preserve">
+    <value>Stop Plotting</value>
+    <comment>The tip of the plotted column's title in the Debug window's Timeline, and its menu item: the plot goes.</comment>
+  </data>
+  <data name="ShowCallsOfMethod" xml:space="preserve">
+    <value>Show Calls of This Method</value>
+    <comment>A menu item on a moment of the Debug window's Timeline: lists every recorded call of the method it ran in.</comment>
+  </data>
+  <data name="OverviewSaid" xml:space="preserve">
+    <value>Overview of the run: {calls, plural, one {# call} other {# calls}}, {passed, plural, one {# breakpoint passed} other {# breakpoints passed}}, {errors, plural, one {# exception} other {# exceptions}}</value>
+    <comment>As a screen reader names the strip over the Debug window's Timeline: how many calls it shows, breakpoints passed and exceptions thrown or caught along the run.</comment>
+  </data>
+  <data name="TrendSaid" xml:space="preserve">
+    <value>{column} across the calls, from {least} to {greatest}</value>
+    <comment>As a screen reader names the Debug window's Timeline's plot of a column ({column}) across a method's calls, with its least and greatest values.</comment>
+  </data>
+  <data name="NothingPlotted" xml:space="preserve">
+    <value>{column} across the calls: no value of it reads as a number</value>
+    <comment>As a screen reader names the Debug window's Timeline's plot when the column it plots holds no number.</comment>
+  </data>
+  <data name="LaneCalls" xml:space="preserve">
+    <value>{calls, plural, one {# call} other {# calls}} in the run</value>
+    <comment>The tip of the top lane's swatch in the Debug window's Timeline's overview while it lists every moment: every recorded call of the run.</comment>
+  </data>
+  <data name="LanePassed" xml:space="preserve">
+    <value>{passed, plural, one {# breakpoint passed} other {# breakpoints passed}}</value>
+    <comment>The tip of the middle lane's swatch in the Debug window's Timeline's overview: the breakpoints the run went past without stopping.</comment>
+  </data>
+  <data name="LaneErrors" xml:space="preserve">
+    <value>{errors, plural, one {# exception thrown or caught} other {# exceptions thrown or caught}}</value>
+    <comment>The tip of the bottom lane's swatch in the Debug window's Timeline's overview: the exceptions thrown or caught in the run.</comment>
+  </data>
   <data name="RecordCallsCost" xml:space="preserve">
     <value>Records each call of your own code inside the program, from its start, adding under a microsecond to each: a program started without it records nothing until it starts again</value>
     <comment>Under Record Calls' name in its tip on the Debug window's toolbar: what recording costs a program (step back debugging).</comment>

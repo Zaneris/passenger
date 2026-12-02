@@ -125,6 +125,16 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
     public bool IsLive => !HasEnded && Session is not { State: DebugState.Ended };
 }
 
+/// <summary>What the Debug window's Timeline pane lists: one method's recorded calls, a row each, or every moment of the run.</summary>
+public enum TimelineShows
+{
+    Calls,
+    Moments,
+}
+
+/// <summary>The method the Timeline's calls are of: what names it to the debugger, and its name as the code says it.</summary>
+public sealed record CallsSubject(CallsOf Of, string Name);
+
 /// <summary>What the Debug window shows, kept whether or not its view is built: each program's tab and console, the
 /// chosen one's threads, frames and values, which of its tabs (Debugger or Console) is shown, and what its toolbar can press.
 /// The debugger writes and reads it; <see cref="DebugView"/> shows it once the window is first shown, and what is done there
@@ -232,6 +242,26 @@ public sealed class DebugModel
     /// step went to, or all of them for its filter (<see cref="TimelineArguments.Count"/> null).</summary>
     public event EventHandler<TimelineArguments>? TimelineWanted;
 
+    /// <summary>The Timeline pane asks for calls of its method it has not read: those before or after its page, those round a
+    /// call's moment, or all of them for its filter (<see cref="CallsArguments.Count"/> null); the debugger fills in which
+    /// method (<see cref="CallsArguments.Of"/>).</summary>
+    public event EventHandler<CallsArguments>? CallsWanted;
+
+    /// <summary>The Timeline's overview asks for the run counted in this many stretches, its width changed.</summary>
+    public event EventHandler<int>? BinsWanted;
+
+    /// <summary>The Timeline asks for a column of its method's calls (-1 for what they returned) along the run, or none (null).</summary>
+    public event EventHandler<int?>? PlotWanted;
+
+    /// <summary>The Timeline asks to list one method's calls or every moment, the debugger reading what it lists.</summary>
+    public event EventHandler<TimelineShows>? TimelineShowsWanted;
+
+    /// <summary>A moment's method asked for as the one whose calls the Timeline lists (Show Calls of This Method).</summary>
+    public event EventHandler<DapMoment>? MethodOfMomentWanted;
+
+    /// <summary>The Timeline's method, its calls read, its overview or its plot changed.</summary>
+    internal event EventHandler? CallsChanged;
+
     /// <summary>The Timeline pane asked for as its action shows it, the keys put in its list.</summary>
     internal event EventHandler? TimelineFocused;
 
@@ -328,6 +358,32 @@ public sealed class DebugModel
 
     /// <summary>Where the live stop stands ("Program.cs:13"), as its Timeline row says it; null where it is not read.</summary>
     public string? LivePlace { get; private set; }
+
+    /// <summary>What the Timeline pane lists: its method's calls (as it opens) or every moment.</summary>
+    public TimelineShows TimelineShows { get; private set; } = TimelineShows.Calls;
+
+    /// <summary>The method the Timeline's calls are of: the member the caret is in, or one chosen; null while none is.</summary>
+    public CallsSubject? Subject { get; private set; }
+
+    /// <summary>The Timeline method's calls as last read at the stop shown: a page of them (<see cref="CallsResponse.First"/> of
+    /// <see cref="CallsResponse.Total"/>), or all of them for its filter; null while none is read.</summary>
+    public CallsResponse? CallsRead { get; private set; }
+
+    /// <summary>How many calls the Timeline reads at a time, as it does moments.</summary>
+    public const int CallsReadAtOnce = MomentsRead;
+
+    /// <summary>The run counted by stretch for the Timeline's overview, as last read; null while none is.</summary>
+    public TimelineBinsResponse? BinsRead { get; private set; }
+
+    /// <summary>How many stretches the overview last asked the run counted in.</summary>
+    public int Bins { get; private set; } = 120;
+
+    /// <summary>The column of the calls plotted along the run (its place among their columns, -1 for what they returned);
+    /// null while none is.</summary>
+    public int? Plotted { get; private set; }
+
+    /// <summary>The plotted column along the run as last read; null while none is.</summary>
+    public TrendResponse? TrendRead { get; private set; }
 
     /// <summary>Whether the chosen program records or recorded, so the Debugger tab has its Timeline pane.</summary>
     public bool HasRecorded { get; private set; }
@@ -539,8 +595,85 @@ public sealed class DebugModel
     {
         TimelineRead = null;
         MomentShown = null;
+        CallsRead = null;
+        BinsRead = null;
+        TrendRead = null;
         TimelineChanged?.Invoke(this, EventArgs.Empty);
+        CallsChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>What the Timeline lists, its method's calls or every moment.</summary>
+    public void ShowTimelineOf(TimelineShows shows)
+    {
+        if (TimelineShows != shows)
+        {
+            TimelineShows = shows;
+            CallsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The method the Timeline's calls are of, its calls, overview and plot let go until read for it.</summary>
+    public void ShowSubject(CallsSubject? subject)
+    {
+        if (Subject != subject)
+        {
+            Subject = subject;
+            CallsRead = null;
+            TrendRead = null;
+            CallsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The Timeline method's calls read at the stop shown.</summary>
+    public void ShowCalls(CallsResponse read)
+    {
+        CallsRead = read;
+        CallsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The run counted by stretch for the overview.</summary>
+    public void ShowBins(TimelineBinsResponse read)
+    {
+        BinsRead = read;
+        CallsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The column plotted along the run, or none (null), what was read of it let go.</summary>
+    public void ShowPlotted(int? column)
+    {
+        if (Plotted != column)
+        {
+            Plotted = column;
+            TrendRead = null;
+            CallsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The plotted column along the run as read.</summary>
+    public void ShowTrend(TrendResponse read)
+    {
+        TrendRead = read;
+        CallsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Asks for calls of the Timeline's method it has not read.</summary>
+    internal void Want(CallsArguments page) => CallsWanted?.Invoke(this, page);
+
+    /// <summary>Asks for the run counted in <paramref name="bins"/> stretches, where that is not how it was last asked.</summary>
+    internal void WantBins(int bins)
+    {
+        if (bins != Bins)
+        {
+            Bins = bins;
+            BinsWanted?.Invoke(this, bins);
+        }
+    }
+
+    internal void WantPlot(int? column) => PlotWanted?.Invoke(this, column);
+
+    internal void WantTimelineOf(TimelineShows shows) => TimelineShowsWanted?.Invoke(this, shows);
+
+    internal void WantMethodOf(DapMoment moment) => MethodOfMomentWanted?.Invoke(this, moment);
 
     /// <summary>Asks for moments the Timeline pane has not read.</summary>
     internal void Want(TimelineArguments window) => TimelineWanted?.Invoke(this, window);

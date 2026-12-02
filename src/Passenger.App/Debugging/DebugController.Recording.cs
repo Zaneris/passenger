@@ -184,6 +184,7 @@ public sealed partial class DebugController
             && windowAtStop is { } kept && kept.Session == session && kept.Stop == session.Stops)
         {
             view.ShowMoment(null);
+            MarkShown();
             return;
         }
         windowAtStop = null;
@@ -193,6 +194,7 @@ public sealed partial class DebugController
             Task<TimelineResponse?> read = ReadWindowAsync(session, new TimelineArguments(Count: DebugModel.MomentsRead));
             windowAtStop = (session, session.Stops, read);
             IdeErrors.Observe(read);
+            FollowCalls(session);
         }
     }
 
@@ -376,6 +378,7 @@ public sealed partial class DebugController
         });
         MomentShown = moment;
         view.ShowMoment(moment);
+        MarkShown();
     }
 
     /// <summary>The live stop shown again in place of a recorded moment.</summary>

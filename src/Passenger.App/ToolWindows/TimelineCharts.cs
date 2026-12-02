@@ -1,0 +1,368 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Dap;
+using Passenger.Editor;
+
+namespace Passenger.App.ToolWindows;
+
+/// <summary>The axis the Timeline's overview and plot share: a run's kept moments, oldest at the left, each moment's place
+/// the middle of its share of the width, and the live stop past the newest in a slot of its own at the right edge, which a
+/// click reaches however many moments there are; the lanes' marks beside it.</summary>
+public static class TimelineAxis
+{
+    /// <summary>How wide the column before each chart is (its lanes' swatches, its values' range), so the two charts' moments line up.</summary>
+    public const double LabelsWidth = 56;
+
+    /// <summary>How wide the live stop's slot is, at the chart's right edge.</summary>
+    public const double LiveSlot = 8;
+
+    /// <summary>A chart's columns: the margin before it, then the chart across the rest.</summary>
+    public static ColumnDefinitions Columns() => [new ColumnDefinition(LabelsWidth, GridUnitType.Pixel), new ColumnDefinition(1, GridUnitType.Star)];
+
+    /// <summary>Where a place among <paramref name="moments"/> stands across <paramref name="width"/>, the live stop's at
+    /// <paramref name="moments"/> the middle of its slot.</summary>
+    public static double X(int at, int moments, double width) =>
+        at >= moments ? width - LiveSlot / 2 : (at + 0.5) * Spread(width) / Math.Max(1, moments);
+
+    /// <summary>The place among <paramref name="moments"/> at a point across <paramref name="width"/>, the live stop's
+    /// (<paramref name="moments"/>) in its slot.</summary>
+    public static int At(double x, int moments, double width) =>
+        x >= Spread(width) ? moments : Math.Clamp((int)(x / Spread(width) * moments), 0, Math.Max(0, moments - 1));
+
+    /// <summary>Where a stretch of <paramref name="bins"/> begins and ends across <paramref name="width"/>.</summary>
+    public static (double Left, double Right) Stretch(int bin, int bins, int moments, double width)
+    {
+        int first = (int)Math.Ceiling((double)bin * moments / bins);
+        int last = Math.Max(first, (int)Math.Ceiling((double)(bin + 1) * moments / bins) - 1);
+        double each = Spread(width) / Math.Max(1, moments);
+        return (first * each, (last + 1) * each);
+    }
+
+    /// <summary>How wide the moments' part of a chart is, the live stop's slot past it.</summary>
+    private static double Spread(double width) => Math.Max(1, width - LiveSlot);
+}
+
+/// <summary>The Timeline's overview of a run: a lane of its method's calls (every call's while every moment is listed) as
+/// bars as tall as the stretch is dense, one of the breakpoints passed, one of the exceptions thrown or caught in the error's
+/// colour, each after its mark as the Timeline's rows mark them; the live stop's line at the right and the chosen moment's.
+/// Drawn again only as what it shows changes; a click picks the place it is at, and Left, Right, Home and End step along
+/// the method's calls from the one chosen.</summary>
+public sealed class TimelineOverview : Grid
+{
+    /// <summary>How tall a lane is: the three with the gaps between them about a list row's height.</summary>
+    private const double LaneHeight = 6;
+    private const double LaneGap = Gaps.Hair;
+
+    private readonly Chart chart;
+
+    /// <summary>The lanes' swatches, calls, breakpoints passed and exceptions, each named by its tip.</summary>
+    private readonly List<Border> lanes = [];
+
+    public TimelineOverview()
+    {
+        ColumnDefinitions = TimelineAxis.Columns();
+        Height = 3 * LaneHeight + 2 * LaneGap;
+        StackPanel marks = new() { Spacing = LaneGap, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+        foreach (string colour in new[] { TokenKeys.Accent, TokenKeys.Editor_Breakpoint, TokenKeys.Error })
+        {
+            // Each lane's swatch, in its colour, names it in its tip.
+            Border swatch = new() { Width = 2 * LaneHeight, Height = LaneHeight, Margin = new Thickness(0, 0, Gaps.Small, 0) };
+            swatch.Bind(Border.BackgroundProperty, swatch.GetResourceObservable(colour));
+            lanes.Add(swatch);
+            marks.Children.Add(swatch);
+        }
+        chart = new Chart(this) { [ColumnProperty] = 1 };
+        Children.Add(marks);
+        Children.Add(chart);
+        Focusable = true;
+        Cursor = new Cursor(StandardCursorType.Hand);
+    }
+
+    /// <summary>A place among the run's moments picked by a click.</summary>
+    public event EventHandler<int>? Picked;
+
+    /// <summary>A step along the method's calls by the keys: -1 or 1, or to the first (<see cref="int.MinValue"/>) or the last
+    /// (<see cref="int.MaxValue"/>).</summary>
+    public event EventHandler<int>? Stepped;
+
+    /// <summary>The overview's width changed: how many stretches it has room for, one each two pixels.</summary>
+    public event EventHandler<int>? Widened;
+
+    /// <summary>What each lane is, said in its swatch's tip and to a screen reader: its calls (whose, where it is one method's),
+    /// breakpoints passed and exceptions thrown or caught, each with how many the run holds.</summary>
+    public void NameLanes(Words calls, Words passed, Words errors)
+    {
+        Words[] named = [calls, passed, errors];
+        for (int i = 0; i < lanes.Count; i++)
+        {
+            ShownWords.Set(lanes[i], ToolTip.TipProperty, named[i]);
+            ShownWords.Set(lanes[i], Avalonia.Automation.AutomationProperties.NameProperty, named[i]);
+        }
+    }
+
+    /// <summary>What it draws: the run counted by stretch, and where the chosen moment stands (null for the live stop).</summary>
+    public void Show(TimelineBinsResponse? read, int? chosenAt)
+    {
+        if (!ReferenceEquals(read, chart.Read) || chosenAt != chart.ChosenAt)
+        {
+            chart.Read = read;
+            chart.ChosenAt = chosenAt;
+            chart.InvalidateVisual();
+        }
+    }
+
+    /// <summary>How many stretches its width holds.</summary>
+    public int BinsWide => Math.Clamp((int)(chart.Bounds.Width / 2), 1, 1000);
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        int? step = e.Key switch
+        {
+            Key.Left => -1,
+            Key.Right => 1,
+            Key.Home => int.MinValue,
+            Key.End => int.MaxValue,
+            _ => null,
+        };
+        if (step is int by && e.KeyModifiers == KeyModifiers.None)
+        {
+            Stepped?.Invoke(this, by);
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus(NavigationMethod.Pointer);
+        if (chart.Read is { } read && e.GetCurrentPoint(chart).Properties.IsLeftButtonPressed && e.GetPosition(chart) is { X: >= 0 } point)
+        {
+            Picked?.Invoke(this, TimelineAxis.At(point.X, read.Moments, chart.Bounds.Width));
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>The lanes and the marks, drawn on the theme's tokens.</summary>
+    private sealed class Chart(TimelineOverview owner) : Control
+    {
+        public TimelineBinsResponse? Read { get; set; }
+
+        public int? ChosenAt { get; set; }
+
+        private double widthTold;
+
+        protected override void OnSizeChanged(SizeChangedEventArgs e)
+        {
+            base.OnSizeChanged(e);
+            if (Math.Abs(e.NewSize.Width - widthTold) >= 8)
+            {
+                widthTold = e.NewSize.Width;
+                owner.Widened?.Invoke(owner, owner.BinsWide);
+            }
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ThemeVariantScope.ActualThemeVariantProperty)
+            {
+                InvalidateVisual();
+            }
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            double width = Bounds.Width;
+            // A ground to take clicks between the marks.
+            context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+            if (Read is not { Moments: > 0 } read || width <= 0)
+            {
+                return;
+            }
+            int bins = read.Calls.Count;
+            int most = Math.Max(1, read.Calls.Max());
+            IBrush calls = Tokens.Brush(this, TokenKeys.Accent);
+            IBrush passed = Tokens.Brush(this, TokenKeys.Editor_Breakpoint);
+            IBrush errors = Tokens.Brush(this, TokenKeys.Error);
+            for (int bin = 0; bin < bins; bin++)
+            {
+                if (read.Calls[bin] == 0 && read.Passed[bin] == 0 && read.Errors[bin] == 0)
+                {
+                    continue;
+                }
+                (double left, double right) = TimelineAxis.Stretch(bin, bins, read.Moments, width);
+                double wide = Math.Max(2, right - left);
+                if (read.Calls[bin] > 0)
+                {
+                    // At least a third of the lane, so a lone call stands out among dense stretches.
+                    double tall = LaneHeight * Math.Max(1 / 3d, (double)read.Calls[bin] / most);
+                    context.FillRectangle(calls, new Rect(left, LaneHeight - tall, wide, tall));
+                }
+                if (read.Passed[bin] > 0)
+                {
+                    context.FillRectangle(passed, new Rect(left, LaneGap + LaneHeight, wide, LaneHeight));
+                }
+                if (read.Errors[bin] > 0)
+                {
+                    context.FillRectangle(errors, new Rect(left, 2 * (LaneGap + LaneHeight), wide, LaneHeight));
+                }
+            }
+            double live = TimelineAxis.X(read.Moments, read.Moments, width);
+            context.FillRectangle(Tokens.Brush(this, TokenKeys.Icon), new Rect(live - 1, 0, 2, Bounds.Height));
+            if (ChosenAt is int chosen)
+            {
+                double x = TimelineAxis.X(chosen, read.Moments, width);
+                context.FillRectangle(Tokens.Brush(this, TokenKeys.ChosenMark), new Rect(x - 1, 0, 2, Bounds.Height));
+            }
+        }
+    }
+}
+
+/// <summary>The Timeline's plot of one numeric column of its method's calls along the run, on the overview's axis: each
+/// stretch's values as a point, or a bar from its lowest to its highest where it holds several, the chosen call's ringed;
+/// the column's range beside it. Drawn again only as what it shows changes; a click picks the call nearest it, and Left,
+/// Right, Home and End step along the calls.</summary>
+public sealed class TimelineTrend : Grid
+{
+    /// <summary>How tall it is over the calls' list.</summary>
+    public const double Tall = 40;
+
+    /// <summary>How wide it is at least beside the calls' list.</summary>
+    public const double BesideWidth = 200;
+    private const double Dot = 3;
+
+    private readonly Chart chart;
+    private readonly TextBlock greatest = MutedText.Caption(Words.Verbatim(string.Empty));
+    private readonly TextBlock least = MutedText.Caption(Words.Verbatim(string.Empty));
+
+    public TimelineTrend()
+    {
+        ColumnDefinitions = TimelineAxis.Columns();
+        Height = Tall;
+        greatest.VerticalAlignment = VerticalAlignment.Top;
+        least.VerticalAlignment = VerticalAlignment.Bottom;
+        foreach (TextBlock range in new[] { greatest, least })
+        {
+            range.HorizontalAlignment = HorizontalAlignment.Right;
+            range.Margin = new Thickness(0, 0, Gaps.Small, 0);
+            range.TextTrimming = TextTrimming.CharacterEllipsis;
+            Children.Add(range);
+        }
+        chart = new Chart { [ColumnProperty] = 1, Margin = new Thickness(0, Gaps.Tight) };
+        Children.Add(chart);
+        Focusable = true;
+        Cursor = new Cursor(StandardCursorType.Hand);
+    }
+
+    /// <summary>A call picked by a click, by its moment's number.</summary>
+    public event EventHandler<int>? Picked;
+
+    /// <summary>A step along the calls by the keys, as the overview's (<see cref="TimelineOverview.Stepped"/>).</summary>
+    public event EventHandler<int>? Stepped;
+
+    /// <summary>What it draws: the column along the run, and the chosen call's place and value (null for none).</summary>
+    public void Show(TrendResponse? read, (int At, double Value)? chosen)
+    {
+        if (!ReferenceEquals(read, chart.Read) || chosen != chart.Chosen)
+        {
+            chart.Read = read;
+            chart.Chosen = chosen;
+            ShownWords.Set(greatest, TextBlock.TextProperty, Words.Verbatim(read is { Bins.Count: > 0 } ? Numbers.Said(read.Greatest, 2) : string.Empty));
+            ShownWords.Set(least, TextBlock.TextProperty, Words.Verbatim(read is { Bins.Count: > 0 } && read.Least != read.Greatest ? Numbers.Said(read.Least, 2) : string.Empty));
+            chart.InvalidateVisual();
+        }
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        int? step = e.Key switch
+        {
+            Key.Left => -1,
+            Key.Right => 1,
+            Key.Home => int.MinValue,
+            Key.End => int.MaxValue,
+            _ => null,
+        };
+        if (step is int by && e.KeyModifiers == KeyModifiers.None)
+        {
+            Stepped?.Invoke(this, by);
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus(NavigationMethod.Pointer);
+        if (chart.Read is { Bins.Count: > 0 } read && e.GetCurrentPoint(chart).Properties.IsLeftButtonPressed)
+        {
+            Point point = e.GetPosition(chart);
+            DapTrendBin nearest = read.Bins.MinBy(bin => Math.Abs(chart.XOf(read, bin) - point.X))!;
+            bool low = Math.Abs(chart.YOf(read, nearest.Low) - point.Y) < Math.Abs(chart.YOf(read, nearest.High) - point.Y);
+            Picked?.Invoke(this, low ? nearest.LowMoment : nearest.HighMoment);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>The points and bars, drawn on the theme's tokens.</summary>
+    private sealed class Chart : Control
+    {
+        public TrendResponse? Read { get; set; }
+
+        public (int At, double Value)? Chosen { get; set; }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ThemeVariantScope.ActualThemeVariantProperty)
+            {
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>Where a stretch's points stand across: the middle of its first and last moments.</summary>
+        public double XOf(TrendResponse read, DapTrendBin bin) =>
+            (TimelineAxis.X(bin.LowPosition, read.Moments, Bounds.Width) + TimelineAxis.X(bin.HighPosition, read.Moments, Bounds.Width)) / 2;
+
+        /// <summary>Where a value stands up the chart, the greatest at its top, a column of one value across its middle.</summary>
+        public double YOf(TrendResponse read, double value) =>
+            read.Greatest > read.Least ? Dot + (read.Greatest - value) / (read.Greatest - read.Least) * (Bounds.Height - 2 * Dot) : Bounds.Height / 2;
+
+        public override void Render(DrawingContext context)
+        {
+            context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+            Pen axis = new(Tokens.Brush(this, TokenKeys.Separator), 1);
+            context.DrawLine(axis, new Point(0, Bounds.Height - 0.5), new Point(Bounds.Width, Bounds.Height - 0.5));
+            if (Read is not { Bins.Count: > 0 } read)
+            {
+                return;
+            }
+            IBrush points = Tokens.Brush(this, TokenKeys.Accent);
+            // The live stop's slot, as the overview marks it, where the plot stands in its place.
+            context.FillRectangle(Tokens.Brush(this, TokenKeys.Icon), new Rect(TimelineAxis.X(read.Moments, read.Moments, Bounds.Width) - 1, 0, 2, Bounds.Height));
+            foreach (DapTrendBin bin in read.Bins)
+            {
+                double x = XOf(read, bin);
+                double top = YOf(read, bin.High);
+                double bottom = YOf(read, bin.Low);
+                if (bin.Count > 1 && bottom - top >= 1)
+                {
+                    context.FillRectangle(points, new Rect(x - 1, top, 2, bottom - top));
+                }
+                context.DrawEllipse(points, null, new Point(x, top), Dot, Dot);
+                context.DrawEllipse(points, null, new Point(x, bottom), Dot, Dot);
+            }
+            if (Chosen is { } chosen)
+            {
+                Pen ring = new(Tokens.Brush(this, TokenKeys.ChosenMark), 2);
+                context.DrawEllipse(null, ring, new Point(TimelineAxis.X(chosen.At, read.Moments, Bounds.Width), YOf(read, chosen.Value)), Dot + 2, Dot + 2);
+            }
+        }
+    }
+}

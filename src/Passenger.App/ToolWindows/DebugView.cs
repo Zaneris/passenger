@@ -64,9 +64,9 @@ public sealed class TimelineRow(DapMoment? moment, int depth, TimelinePlace plac
 /// (rerun, resume, pause, stop, detach, then View Breakpoints and Mute Breakpoints), the stepping actions (Smart Step Into
 /// after Step Into) across the top beside the Debugger and Console tabs, and under Debugger the frames of the chosen
 /// thread on the left with the variables of the chosen frame on the right, an expression to evaluate or watch above
-/// them. Each program debugged has a tab in the window's header (<see cref="DebugModel.Sessions"/>), whose frames,
-/// values, console and toolbar the window shows while it is chosen.</summary>
-public sealed class DebugView : DockPanel, IOwnKeys
+/// them, and while a program records its Timeline across them all. Each program debugged has a tab in the window's header
+/// (<see cref="DebugModel.Sessions"/>), whose frames, values, console and toolbar the window shows while it is chosen.</summary>
+public sealed partial class DebugView : DockPanel, IOwnKeys
 {
     private readonly DebugModel model;
     private readonly ComboBox threads;
@@ -117,6 +117,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
     private int momentsFitting;
     private readonly EmptyState noMoments;
     private readonly TextBlock timelineSaid;
+    private readonly Border timelineBar;
     private readonly DockPanel timelinePane;
     private readonly PaneSplit framesColumn;
     private readonly ToggleButton record;
@@ -243,7 +244,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
 
         // Enter or a double click shows a moment as a past stop, as choosing it does.
         moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
-        ListKeys.Below(momentsFilter, moments);
+        ListKeys.Below(momentsFilter, () => model.TimelineShows == TimelineShows.Calls ? calls : moments);
         ShownWords.Set(moments, Avalonia.Automation.AutomationProperties.NameProperty, ToolWindowWords.TimelineTab);
         ReusedRows.Use(moments, MomentRow);
         TreeKeys.Attach<TimelineRow>(moments, ToggleMoment, row =>
@@ -258,29 +259,57 @@ public sealed class DebugView : DockPanel, IOwnKeys
                 Take(row);
             }
         };
-        ListMenus.Attach(moments, () => moments.SelectedItem is not TimelineRow { Moment: not null } chosen ? [] : [ListMenus.Open(ShowAsStop, () => Take(chosen))]);
+        ListMenus.Attach(moments, () => moments.SelectedItem is not TimelineRow { Moment: not null } chosen ? [] :
+        [
+            ListMenus.Open(ShowAsStop, () => Take(chosen)),
+            ListMenus.Item(ToolWindowWords.ShowCallsOfMethod, () => model.WantMethodOf(chosen.Moment!)),
+        ]);
         noMoments = new EmptyState();
         noMoments.ActionRequested += (_, action) => model.Request(action);
-        TypedText.Hear(momentsFilter, ShowTimeline);
-        momentsFilter.Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0);
-        Border filterBar = ToolBars.Top(momentsFilter);
-        // One line, its whole words and what recording cost in its tip.
-        timelineSaid = new TextBlock { [DockProperty] = Dock.Top, Margin = new Thickness(Gaps.Normal, Gaps.Small), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+        TypedText.Hear(momentsFilter, () =>
+        {
+            ShowTimeline();
+            FilterCalls();
+            ShowTimelineSaid();
+        });
+        momentsFilter.Margin = new Thickness(0, 0, Gaps.Tight, 0);
+        HearCalls();
+        // What it lists and how many beside the filter, on one line, so a docked window's rows go to the list.
+        timelineSaid = new TextBlock
+        {
+            [Grid.ColumnProperty] = 1,
+            Margin = new Thickness(0, 0, Gaps.Normal, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
+        };
         timelineSaid.Classes.Add(StyleClasses.Caption);
         timelineSaid.Classes.Add(StyleClasses.Muted);
-        timelinePane = new DockPanel { Children = { filterBar, timelineSaid, new Panel { Children = { moments, noMoments } } } };
+        momentsFilter[Grid.ColumnProperty] = 2;
+        timelineBar = ToolBars.Top(new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,*"), Margin = new Thickness(Gaps.Small, 0, 0, 0),
+            Children = { timelineViews, timelineSaid, momentsFilter } });
+        timelinePane = new DockPanel { Children = { timelineBar, overview, trend, new Panel { Children = { callsTable, moments, noMoments } } } };
+        // Where its height changes, the charts it has room for.
+        timelinePane.SizeChanged += (_, e) =>
+        {
+            if (e.HeightChanged || e.WidthChanged)
+            {
+                ShowOverview();
+            }
+        };
         model.TimelineChanged += (_, _) =>
         {
             FollowTimeline();
+            ChooseShownCall();
+            ShowOverview();
             ShowStepsInTime();
         };
-        model.TimelineFocused += (_, _) => ListKeys.Hold(moments, chooseFirst: false, NavigationMethod.Tab);
+        model.TimelineFocused += (_, _) => ListKeys.Hold(model.TimelineShows == TimelineShows.Calls ? calls : moments, chooseFirst: false, NavigationMethod.Tab);
 
-        // While a program records, its Timeline over the frames: beside them neither has room, across the tab it takes the values'.
-        framesColumn = new PaneSplit(timelinePane, framesPane, "*,1,*", "3*,1,2*");
-        framesColumn.SetPresentation(stack: true, onlySecond: !model.HasTimeline);
-        // The frames a third of the window and the variables the rest, so a narrow window narrows both.
-        PaneSplit split = new(framesColumn, variablesPane, "*,1,2*");
+        // The frames a third of the width and the variables the rest, so a narrow window narrows both.
+        PaneSplit values = new(framesPane, variablesPane, "*,1,2*");
+        // While a program records, its Timeline first, the frames and values in sight beside it (LaysTimeline).
+        framesColumn = new PaneSplit(timelinePane, values, "3*,1,2*");
+        LaysTimeline();
         placeholder = new EmptyState(ToolWindowWords.NotDebugging);
         placeholder.Offer(AppActions.Debug, ActionTitles.Debug);
         placeholder.ActionRequested += (_, action) => model.Request(action);
@@ -290,7 +319,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         Banner busy = Banner.Wrapping();
         busy.Say(model.EngineWork);
         model.EngineWorkChanged += (_, _) => busy.Say(model.EngineWork);
-        debugger = new DockPanel { Children = { offer, busy, new Panel { Children = { split, placeholder } } } };
+        debugger = new DockPanel { Children = { offer, busy, new Panel { Children = { framesColumn, placeholder } } } };
+        debugger.SizeChanged += (_, _) => LaysTimeline();
 
         // The folder's snapshots, the newest first: Enter or a double click shows one as a past stop.
         snapshots = new ListBox { Classes = { StyleClasses.Tree }, ItemsSource = model.Snapshots };
@@ -573,11 +603,8 @@ public sealed class DebugView : DockPanel, IOwnKeys
         }
         momentRows.Show([.. TreeRows<TimelineRow>.Shown(momentsTop.Where(row => row.Fits), row => row.Below.Where(below => below.Fits))]);
         moments.Retell();
-        Words? said = model.TimelineSaid is { } all && words.Length > 0 ? ToolWindowWords.TimelineFiltered(all, fitting, read?.Total ?? 0) : model.TimelineSaid;
-        ShownWords.Set(timelineSaid, TextBlock.TextProperty, said);
-        ShownWords.Set(timelineSaid, ToolTip.TipProperty, said);
-        timelineSaid.IsVisible = said is not null;
         momentsFitting = fitting;
+        ShowTimelineSaid();
         ShowWhyNoMoments();
         if (choiceAfterRead is int place && read is not null && place >= read.First && place < read.First + read.Moments.Count)
         {
@@ -588,14 +615,41 @@ public sealed class DebugView : DockPanel, IOwnKeys
         ChooseShown();
     }
 
-    /// <summary>Why the Timeline lists no moment, where it lists none: Record Calls offered where it would record, Restart to
-    /// Record where the run started before it, Debug where nothing is debugged.</summary>
+    /// <summary>What the Timeline says beside its filter: how many moments led to the stop, or how many calls of its method
+    /// the run recorded, and how many the filter leaves, its whole words in its tip.</summary>
+    private void ShowTimelineSaid()
+    {
+        bool filtered = MomentsFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length > 0;
+        TimelineResponse? read = model.TimelineRead;
+        Words? said = model.TimelineShows == TimelineShows.Calls
+            ? model.CallsRead is { Method: { } method } calls
+                ? filtered ? ToolWindowWords.CallsFiltered(ToolWindowWords.CallsSaid(calls.Total, Words.Verbatim(method.Name)), callsFitting, calls.Total)
+                : ToolWindowWords.CallsSaid(calls.Total, Words.Verbatim(method.Name))
+                : null
+            : model.TimelineSaid is { } all && filtered ? ToolWindowWords.TimelineFiltered(all, momentsFitting, read?.Total ?? 0) : model.TimelineSaid;
+        if (said is not null && model.TimelineShows == TimelineShows.Calls && model.Plotted is not null)
+        {
+            said = ToolWindowWords.Plotting(said, PlottedName());
+        }
+        ShownWords.Set(timelineSaid, TextBlock.TextProperty, said);
+        ShownWords.Set(timelineSaid, ToolTip.TipProperty, said);
+        timelineSaid.IsVisible = said is not null;
+    }
+
+    /// <summary>Why the Timeline lists no moment, or no call of its method, where it lists none: Record Calls offered where it
+    /// would record, Restart to Record where the run started before it, Debug where nothing is debugged.</summary>
     private void ShowWhyNoMoments()
     {
-        noMoments.IsVisible = momentsFitting == 0;
+        bool listsCalls = model.TimelineShows == TimelineShows.Calls;
+        noMoments.IsVisible = listsCalls ? callsFitting == 0 : momentsFitting == 0;
         if (noMoments.IsVisible)
         {
-            Words why = model.Moments.Count > 0 ? ToolWindowWords.NoMomentFits : model.TimelineEmpty();
+            Words why = listsCalls && model.Moments.Count > 0
+                ? model.Subject is not { } subject ? ToolWindowWords.NoMethodChosen
+                : model.CallsRead is null ? ToolWindowWords.ReadingCalls
+                : model.CallsRead.Total > 0 ? ToolWindowWords.NoCallFits
+                : ToolWindowWords.NoCallsOf(Words.Verbatim(subject.Name))
+                : model.Moments.Count > 0 ? ToolWindowWords.NoMomentFits : model.TimelineEmpty();
             noMoments.Say(why);
             if (why == Refusals.StartedUnrecorded)
             {
@@ -841,6 +895,15 @@ public sealed class DebugView : DockPanel, IOwnKeys
         }
     }
 
+    /// <summary>How wide the Debugger tab is at least where its Timeline stands beside the frames and values.</summary>
+    private const double TimelineBeside = 900;
+
+    /// <summary>The Timeline beside the frames and values where the tab is wide, as a docked window's few rows of height
+    /// leave a call's rows no room under the values; over them where it is narrow (a 640-wide window's), as its columns need
+    /// the width; none where the program neither records nor recorded.</summary>
+    private void LaysTimeline() =>
+        framesColumn.SetPresentation(stack: debugger is null || debugger.Bounds.Width < TimelineBeside, onlySecond: !model.HasTimeline);
+
     /// <summary>What can be pressed in the state the model shows.</summary>
     private void ShowTools()
     {
@@ -861,7 +924,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         record.IsChecked = model.ShowsRecording;
         justMyCode.IsChecked = model.ShowsJustMyCode;
         evaluate.IsEnabled = paused && model.ShownSnapshot is null;
-        framesColumn.SetPresentation(stack: true, onlySecond: !model.HasTimeline);
+        LaysTimeline();
         placeholder.IsVisible = state == DebugState.Ended && model.Frames.Count == 0 && model.ShownSnapshot is null;
     }
 
@@ -895,7 +958,7 @@ public sealed class DebugView : DockPanel, IOwnKeys
         debugger.IsVisible = !memory && !console && !records && !taken;
         Memory.IsVisible = memory;
         Memory.UpdateStop();
-        framesColumn.SetPresentation(stack: true, onlySecond: !model.HasTimeline);
+        LaysTimeline();
         consolePane.IsVisible = console;
         telemetry.IsVisible = records;
         snapshotsPane.IsVisible = taken;

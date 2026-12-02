@@ -311,12 +311,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 2, "the stop after Add's call");
-        // The stop says it holds a recording, whose Timeline stands over the frames in the Debugger tab, its live stop's row chosen.
+        // The stop says it holds a recording, its Timeline listing the calls of the caret's method, Main's one, still running.
         DebugView view = window.DebugWindow;
         Ui.WaitFor(() => window.Debugger.Summary?.English.EndsWith(" moments recorded", StringComparison.Ordinal) == true && view.ShowsTimeline
-            && view.MomentsList.SelectedItem is TimelineRow { Place: TimelinePlace.Live, Where: "Program.cs:2" },
-            () => $"the stop to say how many moments it recorded and the Timeline over the frames to choose its live stop, where it says {window.Debugger.Summary} "
-                + $"and the Timeline {(view.ShowsTimeline ? "shows" : "is hidden")} with {(view.MomentsList.SelectedItem as TimelineRow)?.Place} chosen");
+            && view.TimelineViews.Choice == TimelineShows.Calls && view.CallsList.Items.OfType<CallRow>().SingleOrDefault()?.Call?.Ended == DapCallEnds.Running,
+            () => $"the stop to say how many moments it recorded and the Timeline to list Main's one call running still, where it says {window.Debugger.Summary} "
+                + $"and the Timeline {(view.ShowsTimeline ? "shows" : "is hidden")} listing {string.Join(", ", view.CallsList.Items.OfType<CallRow>().Select(r => r.Call?.Moment.Said.Format))}");
+        Assert.Equal("1 call of Main", view.TimelineWords);
+        // All Moments lists every moment, its live stop's row chosen.
+        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
+        Ui.WaitFor(() => view.MomentsList.IsEffectivelyVisible && view.MomentsList.SelectedItem is TimelineRow { Place: TimelinePlace.Live, Where: "Program.cs:2" },
+            () => $"All Moments to list every moment with its live stop's row chosen, where {(view.MomentsList.SelectedItem as TimelineRow)?.Place} is chosen");
         Assert.Matches(@"^\d+ moments led to this stop \(\d+ recorded in all\)\.$", view.TimelineWords ?? string.Empty);
 
         Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
@@ -470,6 +475,44 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"Step Out from Price's return to show the live stop after the loop, where it {Ui.Said(window)}");
         Assert.True((session.Stops, session.State, Value(window, "total")) == (stops, DebugState.Paused, "93"),
             $"Steps through the recording ran the program ({session.Stops - stops} stops, {session.State}, total {Value(window, "total")}), where they ran nothing");
+        // This Method lists the caret's method's calls, Price's four, each argument in a column, what it returned after them.
+        CodeEditor code = window.EditorArea.CodeEditor;
+        code.GoTo(new TextPosition(12, 6));
+        Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+        List<DapCall> Calls() => [.. view.CallsList.Items.OfType<CallRow>().Select(r => r.Call).OfType<DapCall>()];
+        Ui.WaitFor(() => Calls().Count == 4 && view.Overview.IsEffectivelyVisible,
+            () => $"This Method to list Price's four calls under the overview, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))}");
+        Assert.True((string.Join(" ", Calls().Select(c => c.Values.Single())), string.Join(" ", Calls().Select(c => c.Result)), view.TimelineWords)
+            == ("1 2 3 4", "10 20 27 36", "4 calls of Price"),
+            $"Price's calls read {string.Join(" ", Calls().Select(c => c.Values.Single()))} returning {string.Join(" ", Calls().Select(c => c.Result))} under {view.TimelineWords}, "
+            + "where it was called with 1 to 4, returned 10, 20, 27 and 36, and the Timeline says so");
+        // At the docked window's own height the rows come first: room for five under their titles, the overview over them.
+        Assert.True(view.CallsList.Bounds.Height >= DebugView.RowsKept * ListRow.Height && view.Overview.IsEffectivelyVisible,
+            $"The calls list is {view.CallsList.Bounds.Height} high with the overview {(view.Overview.IsEffectivelyVisible ? "shown" : "hidden")}, "
+            + $"where it keeps room for {DebugView.RowsKept} rows of {ListRow.Height} under the overview");
+        // A row chosen shows its call; the overview's keys walk on, a numeric column's title plots it, the plot's keys walk too.
+        Ui.Click(Ui.Row(view.CallsList, view.CallsList.Items.OfType<CallRow>().Single(r => r.Call?.Values.Single() == "3")));
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format == "Price(3)" && Value(window, "quantity") == "3" && view.Overview.IsEffectivelyVisible,
+            () => $"the third call chosen to show it, where it shows {window.Debugger.MomentShown?.Said.Format}");
+        view.Overview.Focus();
+        Ui.Press(window, "right");
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format == "Price(4)" && (view.CallsList.SelectedItem as CallRow)?.Call?.Values.Single() == "4",
+            () => $"Right on the overview to walk on to the fourth call, where it shows {window.Debugger.MomentShown?.Said.Format}");
+        Ui.Click(view.GetVisualDescendants().OfType<Button>().Single(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "quantity")));
+        Ui.WaitFor(() => view.Trend.IsEffectivelyVisible && debug.TrendRead is { Bins.Count: 4 } plotted && (plotted.Least, plotted.Greatest) == (1, 4),
+            () => $"quantity plotted across Price's calls, where it plots {debug.TrendRead?.Bins.Count} points from {debug.TrendRead?.Least} to {debug.TrendRead?.Greatest}");
+        Assert.EndsWith(" · plotting quantity", view.TimelineWords, StringComparison.Ordinal);
+        Assert.True(view.CallsList.Bounds.Height >= DebugView.RowsKept * ListRow.Height,
+            $"The calls list is {view.CallsList.Bounds.Height} high with quantity plotted, where the plot leaves room for {DebugView.RowsKept} rows");
+        // The plot's keys walk the calls as the overview's do: Home to the first, its quantity the least.
+        view.Trend.Focus();
+        Ui.Press(window, "home");
+        Ui.WaitFor(() => window.Debugger.MomentShown?.Index == debug.TrendRead!.Bins[0].LowMoment && Value(window, "quantity") == "1",
+            () => $"Home on the plot to show the first call, where it shows {window.Debugger.MomentShown?.Said.Format}");
+        Ui.Click(view.GetVisualDescendants().OfType<Button>().Single(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "quantity · plotted")));
+        Ui.WaitFor(() => !view.Trend.IsVisible && debug.Plotted is null && view.Overview.IsEffectivelyVisible, "the plotted title pressed again to stop plotting");
+        Ui.Click(view.Overview, new Point(view.Overview.Bounds.Width - 2, view.Overview.Bounds.Height / 2));
+        Ui.WaitFor(() => window.Debugger.MomentShown is null && debug.Frames.FirstOrDefault()?.Line == 12, "the overview's right edge to show the live stop again");
         ShownAfter(AppActions.StepBackOut, "Main(", "the call holding the live stop");
         // Resume, its title saying so, goes on from the live stop, which it says as it goes.
         Assert.Equal(ActionTitles.ResumeFromLiveStop.English, window.Actions[AppActions.Resume]!.TitleWhere(window.Actions.Context()).English);
@@ -531,7 +574,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A stop after thousands of recorded calls: its Timeline reads only its newest moments, an earlier row standing
     /// for the rest, which choosing reads and walks into, and says how many calls Tick left out past the 2,000 a second each
     /// method records; and a step back there allocates on the window's thread what one after two calls does, the rows kept
-    /// and the choice moved.</summary>
+    /// and the choice moved, every moment listed or one method's calls with their overview and a column plotted.</summary>
     private void A_long_recordings_timeline_reads_what_it_shows_and_a_step_back_costs_what_a_short_ones_does()
     {
         Write("Program.cs", "int total = 0;\nfor (int i = 0; i < 2; i++) { total += Tick(i); }\nConsole.WriteLine(total);\n"
@@ -545,7 +588,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         DebugModel debug = window.BottomPanel.Debug;
         DebugView view = window.DebugWindow;
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 3, "the stop after two calls");
+        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
         long few = StepBackCost();
+        long fewCalls = CallsStepBackCost(2);
+        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 5 && debug.TimelineRead is { Total: > 2000 },
             "the stop after thousands of calls, its timeline read");
@@ -559,6 +605,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         long many = StepBackCost();
         Assert.True(many < few + (256 << 10),
             $"A step back among {read.Total} moments allocated {many >> 10} KB on the window's thread, where one among a few allocated {few >> 10} KB: the Timeline made its rows again");
+        long manyCalls = CallsStepBackCost(2000);
+        Assert.True(manyCalls < fewCalls + (256 << 10),
+            $"A step back among {debug.CallsRead?.Total} calls of Tick allocated {manyCalls >> 10} KB on the window's thread, where one among two allocated {fewCalls >> 10} KB: "
+            + "the calls, their overview or their plot were made again");
+        Ui.Click(view.TimelineViews[TimelineShows.Moments]);
         // The earlier row, chosen, reads on and walks into the moment before those it had.
         int first = read.Moments[0].Index;
         Ui.Click(Ui.Row(view.MomentsList, view.MomentsList.Items.OfType<TimelineRow>().First()));
@@ -568,6 +619,34 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.ApplySettings(window.Settings with { RecordCalls = false, RecordedCallsASecond = AppSettings.DefaultRecordedCallsASecond });
         window.Close();
+
+        // Tick's calls listed with i plotted, from the live stop: the least a step back allocates as they follow it.
+        long CallsStepBackCost(int calls)
+        {
+            Ui.Click(view.Overview, new Point(view.Overview.Bounds.Width - 2, view.Overview.Bounds.Height / 2));
+            Ui.WaitFor(() => window.Debugger.MomentShown is null, "the overview's right edge to show the live stop again");
+            window.EditorArea.CodeEditor.GoTo(new TextPosition(5, 6));
+            Ui.Click(view.TimelineViews[TimelineShows.Calls]);
+            Ui.WaitFor(() => debug.CallsRead is { Method.Name: "Tick" } read && read.Total >= calls && debug.BinsRead is not null,
+                () => $"This Method to read at least {calls} calls of Tick, where it read {debug.CallsRead?.Total} of {debug.CallsRead?.Method?.Name}");
+            if (debug.Plotted is null)
+            {
+                Ui.Click(view.GetVisualDescendants().OfType<Button>().Single(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "i")));
+            }
+            Ui.WaitFor(() => view.Trend.IsEffectivelyVisible && debug.TrendRead is { Bins.Count: > 0 }, "i plotted across Tick's calls");
+            Ui.Settle();
+            long least = long.MaxValue;
+            for (int i = 0; i < 3; i++)
+            {
+                DapMoment? before = window.Debugger.MomentShown;
+                long allocated = GC.GetAllocatedBytesForCurrentThread();
+                Assert.True(window.Perform(AppActions.StepBackInto), $"Step Back Into did not run: {Ui.Said(window)}");
+                Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index && debug.BinsRead?.MarkedAt is not null, "the moment before marked on the overview");
+                Ui.Settle();
+                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - allocated);
+            }
+            return least;
+        }
 
         long StepBackCost()
         {

@@ -190,8 +190,18 @@ public sealed partial class DebugController : IDisposable
         view.MomentChosen += momentChosen;
         view.LiveStopRequested += liveAgain;
         view.TimelineWanted += timelineAsked;
+        view.CallsWanted += OnCallsWanted;
+        view.BinsWanted += OnBinsWanted;
+        view.PlotWanted += OnPlotWanted;
+        view.TimelineShowsWanted += OnTimelineShowsWanted;
+        view.MethodOfMomentWanted += OnMethodOfMomentWanted;
         letGo = () =>
         {
+            view.CallsWanted -= OnCallsWanted;
+            view.BinsWanted -= OnBinsWanted;
+            view.PlotWanted -= OnPlotWanted;
+            view.TimelineShowsWanted -= OnTimelineShowsWanted;
+            view.MethodOfMomentWanted -= OnMethodOfMomentWanted;
             view.SnapshotChosen -= snapshotChosen;
             view.MomentChosen -= momentChosen;
             view.LiveStopRequested -= liveAgain;

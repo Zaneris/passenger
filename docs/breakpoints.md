@@ -124,14 +124,23 @@ in every keymap:
 | Step Back Out, Step Forward Out | Ctrl+Alt+;, Ctrl+Alt+' | Ctrl+Option+Cmd+[, Ctrl+Option+Cmd+] |
 | Record Calls | Alt+Shift+R (Ctrl+Alt+Shift+R in VS Code's keymap) | Ctrl+Shift+Cmd+R |
 
-While a program records, the Debug window's Timeline (Run › Timeline) stands over the frames in the Debugger tab, the
-values beside it: the moments that led to the stop, each under the call it ran in (which Left closes over them and Right
-opens), marked by its kind, with where it ran and how long before the stop, the live stop last. The row chosen is the
-moment shown: choosing one shows it, and Up and Down walk the moments, Variables and the editor following, as each step
-back or forward chooses its row. It reads the newest 200 at a stop, an earlier row standing for the rest, which choosing
-reads; its filter leaves the moments whose words or place fit, with the calls they ran in. A stop of a recording says how
-many moments it holds, a moment shown says which of them it is and how long before the stop it was, and a return's moment
-shows what it returned on its line. An agent lists them with `debug_state` of `timeline`.
+While a program records, the Debug window's Timeline (Run › Timeline) stands in the Debugger tab beside the frames and
+values, or over them where the tab is narrower than 900 pixels, as a call's columns need the width. This Method lists
+every recorded call of the method the caret is in (a moment's menu has Show Calls of This Method for another's), a row
+each: its moment, where it was called from, each argument in a column of its own, what it returned (or the exception that
+went out of it, or that it runs still at the stop) and how long it ran. Over the rows an overview of the run draws the
+method's calls by how dense they are, a lane of the breakpoints passed and one of the exceptions thrown or caught in the
+error's color, the moment shown and the live stop marked: a click there shows the call nearest it (the live stop at its
+right edge), and Left, Right, Home and End walk the calls. A numeric column's title, or a row's menu, plots that column
+across the calls on the overview's axis, its range beside it; a point clicked shows its call, and the plot's keys walk them
+as the overview's do. All Moments lists the moments that led to the stop, each under the call it ran in (which Left closes
+over them and Right opens), marked by its kind, with where it ran and how long before the stop, the live stop last. In
+either the row chosen is the moment shown, a return's or a throw's choosing its call's row: choosing one shows it, and Up
+and Down walk them, Variables and the editor following, as each step back or forward chooses its row. Each reads 200 rows
+at a time round the moment shown, an earlier or later row standing for the rest, which choosing reads; its filter leaves
+the calls or moments whose words or place fit. A stop of a recording says how many moments it holds, a moment shown says
+which of them it is and how long before the stop it was, and a return's moment shows what it returned on its line. An
+agent lists them with `debug_state` of `timeline`.
 
 ## The code ahead of a stop
 
