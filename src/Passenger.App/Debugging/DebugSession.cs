@@ -1277,6 +1277,18 @@ public sealed class DebugSession
     public Task<TimelineResponse> TimelineAsync(int? threadId, TimelineArguments? window = null) =>
         connection.RequestAsync<TimelineResponse>(DapCommands.Timeline, (window ?? new()) with { ThreadId = threadId });
 
+    /// <summary>One method's recorded calls in a thread's run, those <paramref name="asked"/> pages (its thread the one given).</summary>
+    public Task<CallsResponse> CallsAsync(int? threadId, CallsArguments asked) =>
+        connection.RequestAsync<CallsResponse>(DapCommands.Calls, asked with { ThreadId = threadId });
+
+    /// <summary>A thread's run's moments counted by stretch for its overview (its thread the one given).</summary>
+    public Task<TimelineBinsResponse> TimelineBinsAsync(int? threadId, TimelineBinsArguments asked) =>
+        connection.RequestAsync<TimelineBinsResponse>(DapCommands.TimelineBins, asked with { ThreadId = threadId });
+
+    /// <summary>One numeric column of a method's calls along a thread's run (its thread the one given).</summary>
+    public Task<TrendResponse> TrendAsync(int? threadId, TrendArguments asked) =>
+        connection.RequestAsync<TrendResponse>(DapCommands.Trend, asked with { ThreadId = threadId });
+
     /// <summary>What a stopped frame's method will do from where it stands: the code it won't run and the values ahead.</summary>
     public Task<AheadResponse> AheadAsync(int frameId) =>
         connection.RequestAsync<AheadResponse>(DapCommands.Ahead, new AheadArguments(frameId));

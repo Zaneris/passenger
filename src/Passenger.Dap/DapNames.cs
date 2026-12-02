@@ -4,7 +4,8 @@ namespace Passenger.Dap;
 /// for both ends, so a name one end misspells is a build error rather than a request the other never answers. Passenger's
 /// own extend the protocol: <see cref="ResolveStackFrame"/>, <see cref="HotReloadState"/>, <see cref="ApplyChanges"/>,
 /// <see cref="HotReloadRelease"/>, <see cref="Input"/>, <see cref="MarkObject"/>, <see cref="UnmarkObject"/>, <see cref="Record"/>,
-/// <see cref="Timeline"/>, <see cref="Moment"/>, <see cref="Ahead"/> and <see cref="JustMyCode"/>.</summary>
+/// <see cref="Timeline"/>, <see cref="Moment"/>, <see cref="Calls"/>, <see cref="TimelineBins"/>, <see cref="Trend"/>, <see cref="Ahead"/> and
+/// <see cref="JustMyCode"/>.</summary>
 [IdentifierHome]
 public static class DapCommands
 {
@@ -75,6 +76,15 @@ public static class DapCommands
 
     /// <summary>Passenger's own: a recorded moment as a past stop, its frames and values (<see cref="SnapshotEvent"/>'s).</summary>
     public const string Moment = "moment";
+
+    /// <summary>Passenger's own: one method's recorded calls, a row each (<see cref="CallsResponse"/>).</summary>
+    public const string Calls = "calls";
+
+    /// <summary>Passenger's own: a run's moments counted by stretch, for its overview (<see cref="TimelineBinsResponse"/>).</summary>
+    public const string TimelineBins = "timelineBins";
+
+    /// <summary>Passenger's own: one numeric column of a method's calls along a run (<see cref="TrendResponse"/>).</summary>
+    public const string Trend = "trend";
 
     /// <summary>Passenger's own: the code a stop's frame won't run and the values ahead, from its values (<see cref="AheadResponse"/>).</summary>
     public const string Ahead = "ahead";
@@ -344,4 +354,21 @@ public static class DapMomentKinds
     /// <summary>One of the person's breakpoints passed by: its condition false, its hit count not reached, a tracepoint's
     /// message logged, a snapshot taken.</summary>
     public const string Passed = "passed";
+}
+
+/// <summary>How a recorded call ended (<see cref="DapCall.Ended"/>), written once for both ends.</summary>
+[IdentifierHome]
+public static class DapCallEnds
+{
+    /// <summary>It returned, its return recorded.</summary>
+    public const string Returned = "returned";
+
+    /// <summary>An exception thrown inside it went out of it.</summary>
+    public const string Threw = "threw";
+
+    /// <summary>It runs still at the stop, the stopped thread inside it.</summary>
+    public const string Running = "running";
+
+    /// <summary>It ended with no end recorded (a method returning nothing, or one whose return the recording let go).</summary>
+    public const string Unrecorded = "unrecorded";
 }

@@ -785,6 +785,67 @@ public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMome
 /// <summary>Passenger's own request: a recorded moment, by its number, as a past stop.</summary>
 public sealed record MomentArguments(int Index);
 
+/// <summary>The method whose recorded calls a request asks after: the one recorded first between <see cref="Line"/> and
+/// <see cref="EndLine"/> (from one, the build's) of the file at <see cref="Path"/>, the member a caret is in; or the one the
+/// moment numbered <see cref="Moment"/> is of (its own call's for a call or a return, else the call it ran in).</summary>
+public sealed record CallsOf(string? Path = null, int Line = 0, int EndLine = 0, int? Moment = null);
+
+/// <summary>Passenger's own request: the recorded calls of one method in a thread's run, oldest first: all of them, or with
+/// <see cref="Count"/> at most that many, from the one at <see cref="From"/>, round the call whose moment is numbered
+/// <see cref="Around"/>, else the newest (<see cref="TimelineArguments.WindowOf"/>).</summary>
+public sealed record CallsArguments(CallsOf Of, int? ThreadId = null, int? Count = null, int? From = null, int? Around = null);
+
+/// <summary>A method's recorded calls: the method (none where nothing recorded is of it), its values' columns (its arguments
+/// in order, <c>this</c> left out), whether what it returned reads as numbers, and the calls asked for.</summary>
+public sealed record CallsResponse(DapCalledMethod? Method, IReadOnlyList<DapCallColumn> Columns, bool ReturnsNumbers, IReadOnlyList<DapCall> Calls)
+{
+    /// <summary>Where <see cref="Calls"/> begin among the method's calls in the run, from the oldest (0).</summary>
+    public int First { get; init; }
+
+    /// <summary>How many calls of it the run keeps.</summary>
+    public int Total { get; init; }
+
+    /// <summary>How many moments the run keeps, the axis a call's <see cref="DapCall.Position"/> stands on.</summary>
+    public int Moments { get; init; }
+}
+
+/// <summary>A method recorded: its short name (<c>PriceAsync</c>) and its frame where it begins, which tells it from any other.</summary>
+public sealed record DapCalledMethod(string Name, DapStackFrame Place);
+
+/// <summary>A column of a method's calls: an argument's name, and whether every value it holds reads as a number.</summary>
+public sealed record DapCallColumn(string Name, bool Numeric);
+
+/// <summary>A recorded call: its moment, its place among the run's moments (from the oldest, 0), the frame it was called from
+/// (none where not read), its arguments as their columns order them (null where one was not read), how it ended
+/// (<see cref="DapCallEnds"/>), what it returned or the words of what it threw, the moment of that end, and how long it ran
+/// in milliseconds (none where its end was not recorded).</summary>
+public sealed record DapCall(DapMoment Moment, int Position, DapStackFrame? Caller, IReadOnlyList<string?> Values, [property: IdentifierOf(typeof(DapCallEnds))] string Ended,
+    string? Result, DapMessage? Threw, int? EndMoment, double? Milliseconds);
+
+/// <summary>Passenger's own request: a thread's run's moments counted in <see cref="Bins"/> even stretches, oldest first: the
+/// calls of the method <see cref="Of"/> names (every call's without it), the breakpoints passed, the exceptions thrown or
+/// caught; and where the moment numbered <see cref="Marked"/> stands.</summary>
+public sealed record TimelineBinsArguments(int Bins, CallsOf? Of = null, int? ThreadId = null, int? Marked = null);
+
+/// <summary>A run's moments counted by stretch (<see cref="TimelineBinsArguments"/>): how many it keeps, each lane's counts,
+/// the number of each stretch's first call counted (0 for none), and the marked moment's place among them (none where it is
+/// not kept there).</summary>
+public sealed record TimelineBinsResponse(int Moments, IReadOnlyList<int> Calls, IReadOnlyList<int> Passed, IReadOnlyList<int> Errors, IReadOnlyList<int> FirstCalls,
+    int? MarkedAt);
+
+/// <summary>Passenger's own request: one numeric column of a method's calls (<see cref="Column"/> among its
+/// <see cref="CallsResponse.Columns"/>, -1 for what it returned) along a thread's run's moments in <see cref="Bins"/> even
+/// stretches, as <see cref="TimelineBinsArguments"/> counts them.</summary>
+public sealed record TrendArguments(CallsOf Of, int Column, int Bins, int? ThreadId = null);
+
+/// <summary>A column's values along the run (<see cref="TrendArguments"/>): how many moments the run keeps, the least and
+/// greatest value, and each stretch holding any.</summary>
+public sealed record TrendResponse(int Moments, double Least, double Greatest, IReadOnlyList<DapTrendBin> Bins);
+
+/// <summary>The calls of one stretch of a trend: which stretch, how many, and its lowest and highest value with each one's
+/// call's moment and place among the run's moments.</summary>
+public sealed record DapTrendBin(int Bin, int Count, double Low, int LowMoment, int LowPosition, double High, int HighMoment, int HighPosition);
+
 /// <summary>Passenger's own request: what a stopped frame's method will do from where it stands.</summary>
 public sealed record AheadArguments(int FrameId);
 

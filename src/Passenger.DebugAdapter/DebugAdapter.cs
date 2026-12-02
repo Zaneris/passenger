@@ -183,15 +183,8 @@ public sealed class DebugAdapter
         {
             RecordedTimeline timeline = await Read(() => debugger.Timeline(arguments.ThreadId));
             (int first, int count) = arguments.WindowOf(timeline.Moments.Count, at => timeline.Moments[at].Index);
-            return new TimelineResponse(timeline.Recording, [.. timeline.Moments.Skip(first).Take(count).Select(m => new DapMoment(m.Index, m.Kind switch
-                {
-                    MomentKind.Call => DapMomentKinds.Call,
-                    MomentKind.Return => DapMomentKinds.Return,
-                    MomentKind.Thrown => DapMomentKinds.Thrown,
-                    MomentKind.Caught => DapMomentKinds.Caught,
-                    _ => DapMomentKinds.Passed,
-                },
-                m.ThreadId, m.At, ToProtocol(m.Place), m.Depth, m.Said))], timeline.Dropped, timeline.Recorded, timeline.MostMoments, timeline.MostBytes, timeline.StopDepth)
+            return new TimelineResponse(timeline.Recording, [.. timeline.Moments.Skip(first).Take(count).Select(ToProtocol)], timeline.Dropped, timeline.Recorded,
+                timeline.MostMoments, timeline.MostBytes, timeline.StopDepth)
             {
                 First = first,
                 Total = timeline.Moments.Count,
@@ -203,6 +196,13 @@ public sealed class DebugAdapter
                 DeepestFollowed = timeline.LeftOut.Depth,
             };
         });
+        // One method's calls, the run counted by stretch, and one column of the calls along it, read under the stop's lock.
+        connection.Handle<CallsArguments, CallsResponse>(DapCommands.Calls, async arguments =>
+            await Read(() => CallsIn(arguments.ThreadId).Page(arguments)));
+        connection.Handle<TimelineBinsArguments, TimelineBinsResponse>(DapCommands.TimelineBins, async arguments =>
+            await Read(() => CallsIn(arguments.ThreadId).Bins(arguments.Bins, arguments.Of, arguments.Marked)));
+        connection.Handle<TrendArguments, TrendResponse>(DapCommands.Trend, async arguments =>
+            await Read(() => CallsIn(arguments.ThreadId).Trend(arguments.Of, arguments.Column, arguments.Bins)));
         connection.Handle<AheadArguments, AheadResponse>(DapCommands.Ahead, async arguments =>
             await Read(() => debugger.Ahead(arguments.FrameId)) is { } read
                 ? new AheadResponse([.. read.WontRun.Select(s => new DapAheadSpan(s.Line, s.Column, s.EndLine, s.EndColumn))],
@@ -815,6 +815,25 @@ public sealed class DebugAdapter
             Reason = breakpoint.Refused || breakpoint.Unbindable ? BreakpointReasons.Failed : breakpoint.Verified ? null : BreakpointReasons.Pending,
             Source = source,
         };
+    }
+
+    /// <summary>A recorded moment as the protocol says it.</summary>
+    private DapMoment ToProtocol(RecordedMoment moment) => new(moment.Index, moment.Kind switch
+    {
+        MomentKind.Call => DapMomentKinds.Call,
+        MomentKind.Return => DapMomentKinds.Return,
+        MomentKind.Thrown => DapMomentKinds.Thrown,
+        MomentKind.Caught => DapMomentKinds.Caught,
+        _ => DapMomentKinds.Passed,
+    }, moment.ThreadId, moment.At, ToProtocol(moment.Place), moment.Depth, moment.Said);
+
+    /// <summary>The recorded calls of a thread's run (every run's without one), each moment's values read as asked.</summary>
+    private RecordedCalls CallsIn(int? threadId)
+    {
+        RecordedTimeline timeline = debugger.Timeline(threadId);
+        return new RecordedCalls([.. timeline.Moments.Select(ToProtocol)], timeline.StopDepth, index => debugger.ValuesAt(index) is { } read
+            ? new KeptCall([.. read.Rows.Select(row => new KeptValue(row.Name, row.Value, row.Type))], read.Caller is { } caller ? ToProtocol(caller) : null)
+            : null);
     }
 
     private DapStackFrame ToProtocol(StackFrameInfo frame) => new()
