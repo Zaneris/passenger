@@ -2932,14 +2932,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Les valeurs sont lues comme le débogueur lit celles d’un arrêt, sans exécuter le moindre code de votre programme : l’enregistrement ne change donc jamais ce que fait le programme.</target>
         <note>debugging: p 6</note>
       </trans-unit>
-      <trans-unit id="b816cde6e359">
-        <source>Off until you ask</source>
-        <target state="translated" state-qualifier="leveraged-mt">Désactivé jusqu’à ce que vous le demandiez</target>
+      <trans-unit id="2371199cb48b">
+        <source>Fast enough for a game</source>
+        <target state="translated" state-qualifier="leveraged-mt">Assez rapide pour un jeu</target>
         <note>debugging: h3 4</note>
       </trans-unit>
-      <trans-unit id="7e321723d9d2">
-        <source>Recording holds your program about a millisecond for each call of your code it keeps, so a tight loop or a game's frame slows to a crawl while it is on. It stays off until you turn it on, from the Run menu or the Debug window's toolbar, and turning it off gives the program its speed back at once.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement retient votre programme environ une milliseconde pour chaque appel de votre code qu’il conserve : une boucle serrée ou l’image d’un jeu se traîne donc tant qu’il est actif. Il reste désactivé jusqu’à ce que vous l’activiez, depuis le menu Exécution ou la barre d’outils de la fenêtre Débogage, et le désactiver rend aussitôt au programme toute sa vitesse.</target>
+      <trans-unit id="868298d9d9a1">
+        <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request through five recorded methods takes 0.07 ms. Turn it on from the Run menu or the Debug window's toolbar, and the program records from its next start.</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’un jeu Godot de 100 objets en mouvement garde sa fréquence d’images et qu’une requête web passant par cinq méthodes enregistrées prend 0,07&amp;nbsp;ms. Activez-le depuis le menu Exécution ou la barre d’outils de la fenêtre Débogage, et le programme enregistre dès son prochain démarrage.</target>
         <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
@@ -2947,9 +2947,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Dans des limites</target>
         <note>debugging: h3 5</note>
       </trans-unit>
-      <trans-unit id="73d8246eb0ed">
-        <source>A recording keeps the newest 10,000 moments and 32&amp;nbsp;MB of values, so a long session never fills the machine.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un enregistrement garde les 10&amp;nbsp;000 moments les plus récents et 32&amp;nbsp;Mo de valeurs, pour qu’une longue session ne remplisse jamais la machine.</target>
+      <trans-unit id="291409a6cffd">
+        <source>A recording keeps the newest 10,000 moments and 64&amp;nbsp;MB of calls, and a method called more than 10,000 times a second records no more until the next, so a long session never fills the machine.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un enregistrement garde les 10&amp;nbsp;000 moments les plus récents et 64&amp;nbsp;Mo d’appels, et une méthode appelée plus de 10&amp;nbsp;000 fois par seconde n’enregistre plus rien jusqu’à la seconde suivante, pour qu’une longue session ne remplisse jamais la machine.</target>
         <note>debugging: p 8</note>
       </trans-unit>
       <trans-unit id="ebbc2d60296c">

@@ -122,12 +122,12 @@
                     <p>Werte werden so gelesen, wie der Debugger die eines Halts liest, ohne Code Ihres Programms auszuführen – die Aufzeichnung ändert also nie, was das Programm tut.</p>
                 </div>
                 <div class="card">
-                    <h3>Aus, bis Sie es wollen</h3>
-                    <p>Die Aufzeichnung hält Ihr Programm für jeden Aufruf Ihres Codes, den sie festhält, etwa eine Millisekunde an, sodass eine enge Schleife oder der Frame eines Spiels zur Zeitlupe wird, solange sie an ist. Sie bleibt aus, bis Sie sie einschalten, über das Menü „Ausführen“ oder die Symbolleiste des Fensters „Debuggen“, und ausgeschaltet läuft das Programm sofort wieder in seinem Tempo.</p>
+                    <h3>Schnell genug für ein Spiel</h3>
+                    <p>Die Aufzeichnung läuft in Ihrem Programm und hält es nie an: Jeder Aufruf Ihres Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde, sodass ein Godot-Spiel mit 100 bewegten Objekten seine Bildrate hält und eine Webanfrage durch fünf aufgezeichnete Methoden 0,07&nbsp;ms dauert. Schalten Sie sie über das Menü „Ausführen“ oder die Symbolleiste des Fensters „Debuggen“ ein, und das Programm zeichnet ab seinem nächsten Start auf.</p>
                 </div>
                 <div class="card">
                     <h3>In Grenzen</h3>
-                    <p>Eine Aufzeichnung bewahrt die neuesten 10.000 Momente und 32&nbsp;MB an Werten auf, sodass auch eine lange Sitzung den Rechner nie füllt.</p>
+                    <p>Eine Aufzeichnung bewahrt die neuesten 10.000 Momente und 64&nbsp;MB an Aufrufen auf, und eine Methode, die öfter als 10.000-mal pro Sekunde aufgerufen wird, zeichnet bis zur nächsten Sekunde nichts mehr auf, sodass auch eine lange Sitzung den Rechner nie füllt.</p>
                 </div>
             </div>
         </section>

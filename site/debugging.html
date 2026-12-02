@@ -135,15 +135,16 @@
                         never changes what the program does.</p>
                 </div>
                 <div class="card">
-                    <h3>Off until you ask</h3>
-                    <p>Recording holds your program about a millisecond for each call of your code it keeps, so a tight
-                        loop or a game's frame slows to a crawl while it is on. It stays off until you turn it on, from the
-                        Run menu or the Debug window's toolbar, and turning it off gives the program its speed back at once.</p>
+                    <h3>Fast enough for a game</h3>
+                    <p>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to
+                        each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request
+                        through five recorded methods takes 0.07 ms. Turn it on from the Run menu or the Debug window's
+                        toolbar, and the program records from its next start.</p>
                 </div>
                 <div class="card">
                     <h3>Within bounds</h3>
-                    <p>A recording keeps the newest 10,000 moments and 32&nbsp;MB of values, so a long session never fills
-                        the machine.</p>
+                    <p>A recording keeps the newest 10,000 moments and 64&nbsp;MB of calls, and a method called more than
+                        10,000 times a second records no more until the next, so a long session never fills the machine.</p>
                 </div>
             </div>
         </section>

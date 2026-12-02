@@ -80,8 +80,12 @@ has each program Passenger's own .NET debugger starts record the calls of its ow
 kept as the window's debugging settings are (Settings › Build, Run and Debug › Debugger, off at first), and a program
 takes it as it starts: the program loads Passenger's recorder (`src/Passenger.Recorder`, a profiler written in Rust,
 carried under `debugger/recorder/`), which copies each call of the person's code into memory the debugger shares with
-it, inside the program and with no stop, adding on an M2 Max about 0.2 µs to each call it records. A program started
-without it records nothing until it starts again: the Timeline offers Restart to Record.
+it, inside the program and with no stop. Measured in a two-processor Arm Linux VM, a recorded call costs about 0.27 µs
+(0.5 µs where it copies an object it was given or returns, 0.9 µs for an async method's call and its runs), a web
+request through five recorded methods took 0.07 ms where it took 0.04 ms unrecorded, and a Godot game of 100 movers kept
+its 145 frames a second; a method past Settings' limit still costs about 0.23 µs a call, and a program whose recording
+was turned off as it ran about 0.15 µs, for the hooks it started with. A program started without it records nothing
+until it starts again: the Timeline offers Restart to Record.
 
 Only a program Passenger starts on this machine for its .NET debugger records, and only where nothing else profiles it:
 one Debug launches, a Godot game among them, and one started held at its start until the debugger attaches to it, a

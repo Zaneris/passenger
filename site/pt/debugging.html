@@ -122,12 +122,12 @@
                     <p>Os valores são lidos como o depurador lê os de uma parada, sem executar código do seu programa, então a gravação nunca muda o que o programa faz.</p>
                 </div>
                 <div class="card">
-                    <h3>Desligado até você pedir</h3>
-                    <p>Gravar segura o seu programa cerca de um milissegundo a cada chamada do seu código que guarda, então um loop apertado ou o quadro de um jogo fica lento demais enquanto está ligado. Fica desligado até você ativar, pelo menu Execução ou pela barra de ferramentas da janela Depuração, e desligar devolve na hora a velocidade do programa.</p>
+                    <h3>Rápido o bastante para um jogo</h3>
+                    <p>Gravar roda dentro do seu programa e nunca o para: acrescenta cerca de um quarto de microssegundo a cada chamada do seu código que guarda, então um jogo Godot com 100 objetos em movimento mantém sua taxa de quadros e uma requisição web que passa por cinco métodos gravados leva 0,07&nbsp;ms. Ative pelo menu Execução ou pela barra de ferramentas da janela Depuração, e o programa grava a partir do próximo início.</p>
                 </div>
                 <div class="card">
                     <h3>Dentro dos limites</h3>
-                    <p>Uma gravação guarda os 10.000 momentos mais recentes e 32&nbsp;MB de valores, então uma sessão longa nunca enche a máquina.</p>
+                    <p>Uma gravação guarda os 10.000 momentos mais recentes e 64&nbsp;MB de chamadas, e um método chamado mais de 10.000 vezes por segundo para de gravar até o segundo seguinte, então uma sessão longa nunca enche a máquina.</p>
                 </div>
             </div>
         </section>

@@ -122,12 +122,12 @@
                     <p>Les valeurs sont lues comme le débogueur lit celles d’un arrêt, sans exécuter le moindre code de votre programme : l’enregistrement ne change donc jamais ce que fait le programme.</p>
                 </div>
                 <div class="card">
-                    <h3>Désactivé jusqu’à ce que vous le demandiez</h3>
-                    <p>L’enregistrement retient votre programme environ une milliseconde pour chaque appel de votre code qu’il conserve : une boucle serrée ou l’image d’un jeu se traîne donc tant qu’il est actif. Il reste désactivé jusqu’à ce que vous l’activiez, depuis le menu Exécution ou la barre d’outils de la fenêtre Débogage, et le désactiver rend aussitôt au programme toute sa vitesse.</p>
+                    <h3>Assez rapide pour un jeu</h3>
+                    <p>L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’un jeu Godot de 100 objets en mouvement garde sa fréquence d’images et qu’une requête web passant par cinq méthodes enregistrées prend 0,07&nbsp;ms. Activez-le depuis le menu Exécution ou la barre d’outils de la fenêtre Débogage, et le programme enregistre dès son prochain démarrage.</p>
                 </div>
                 <div class="card">
                     <h3>Dans des limites</h3>
-                    <p>Un enregistrement garde les 10&nbsp;000 moments les plus récents et 32&nbsp;Mo de valeurs, pour qu’une longue session ne remplisse jamais la machine.</p>
+                    <p>Un enregistrement garde les 10&nbsp;000 moments les plus récents et 64&nbsp;Mo d’appels, et une méthode appelée plus de 10&nbsp;000 fois par seconde n’enregistre plus rien jusqu’à la seconde suivante, pour qu’une longue session ne remplisse jamais la machine.</p>
                 </div>
             </div>
         </section>

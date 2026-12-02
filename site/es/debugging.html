@@ -122,12 +122,12 @@
                     <p>Los valores se leen como el depurador lee los de una detención, sin ejecutar nada del código de su programa, así que la grabación nunca cambia lo que hace el programa.</p>
                 </div>
                 <div class="card">
-                    <h3>Desactivado hasta que lo pida</h3>
-                    <p>Grabar detiene su programa alrededor de un milisegundo por cada llamada de su código que guarda, así que un bucle ajustado o el fotograma de un juego avanzan a paso de tortuga mientras está activado. Permanece desactivado hasta que lo active, desde el menú Ejecución o la barra de herramientas de la ventana Depuración, y al desactivarlo el programa recupera su velocidad al instante.</p>
+                    <h3>Lo bastante rápido para un juego</h3>
+                    <p>Grabar se ejecuta dentro de su programa y nunca lo detiene: añade alrededor de un cuarto de microsegundo a cada llamada de su código que guarda, así que un juego de Godot con 100 objetos en movimiento mantiene su velocidad de fotogramas y una solicitud web que pasa por cinco métodos grabados tarda 0,07&nbsp;ms. Actívelo desde el menú Ejecución o la barra de herramientas de la ventana Depuración, y el programa graba desde su próximo inicio.</p>
                 </div>
                 <div class="card">
                     <h3>Dentro de unos límites</h3>
-                    <p>Una grabación conserva los 10&nbsp;000 momentos más recientes y 32&nbsp;MB de valores, así que una sesión larga nunca llena el equipo.</p>
+                    <p>Una grabación conserva los 10&nbsp;000 momentos más recientes y 64&nbsp;MB de llamadas, y un método al que se llama más de 10&nbsp;000 veces por segundo deja de grabar hasta el segundo siguiente, así que una sesión larga nunca llena el equipo.</p>
                 </div>
             </div>
         </section>

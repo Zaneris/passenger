@@ -122,12 +122,12 @@
                     <p>I valori vengono letti come il debugger legge quelli di una sosta, senza eseguire codice del programma, quindi la registrazione non cambia mai ciò che il programma fa.</p>
                 </div>
                 <div class="card">
-                    <h3>Spento finché non lo chiedi</h3>
-                    <p>La registrazione trattiene il programma circa un millisecondo per ogni chiamata del codice che conserva, quindi un ciclo stretto o il frame di un gioco rallentano fino quasi a fermarsi finché è attiva. Resta spenta finché non la si attiva, dal menu Esecuzione o dalla barra degli strumenti della finestra Debug, e spegnerla restituisce subito al programma la sua velocità.</p>
+                    <h3>Abbastanza veloce per un gioco</h3>
+                    <p>La registrazione avviene dentro il programma e non lo ferma mai: aggiunge circa un quarto di microsecondo a ogni chiamata del codice che conserva, così un gioco Godot con 100 oggetti in movimento mantiene la sua frequenza di fotogrammi e una richiesta web che passa per cinque metodi registrati impiega 0,07&nbsp;ms. Si attiva dal menu Esecuzione o dalla barra degli strumenti della finestra Debug, e il programma registra dal suo avvio successivo.</p>
                 </div>
                 <div class="card">
                     <h3>Entro i limiti</h3>
-                    <p>Una registrazione conserva i 10.000 momenti più recenti e 32&nbsp;MB di valori, così una sessione lunga non riempie mai il computer.</p>
+                    <p>Una registrazione conserva i 10.000 momenti più recenti e 64&nbsp;MB di chiamate, e un metodo chiamato più di 10.000 volte al secondo smette di registrare fino al secondo successivo, così una sessione lunga non riempie mai il computer.</p>
                 </div>
             </div>
         </section>
