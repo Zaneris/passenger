@@ -218,6 +218,8 @@
        the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Debugging/WebAssemblyValues.cs" Link="App/WebAssemblyValues.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/WebAssemblyModules.cs" Link="App/WebAssemblyModules.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/OwnCode.cs" Link="App/OwnCode.cs" />
   </ItemGroup>
 
   <!-- What a web app's build says it serves while it is developed, read as JSON alone, which of its files its pages have

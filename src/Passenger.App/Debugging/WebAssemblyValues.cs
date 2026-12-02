@@ -7,8 +7,9 @@ using Passenger.Dap;
 namespace Passenger.App.Debugging;
 
 /// <summary>A .NET frame of a stop in the browser, as .NET's debug proxy gives it: its id for the proxy, its method, its
-/// file and its place there (lines and columns from zero), and the object its locals are read from.</summary>
-public sealed record WebAssemblyFrame(string Id, string Method, string? Path, int Line, int Column, string? Locals);
+/// file and its place there (lines and columns from zero), the object its locals are read from, and the script id of its
+/// source, by which the proxy told its module (<see cref="WebAssemblyModules"/>).</summary>
+public sealed record WebAssemblyFrame(string Id, string Method, string? Path, int Line, int Column, string? Locals, string? Script);
 
 /// <summary>A member of an object as the proxy reads it, by its name and what the proxy says of it; or, where the proxy
 /// lifted the elements of a RootHidden array or collection into the object's members, that member's name and its
@@ -27,13 +28,32 @@ public static class WebAssemblyValues
     /// <summary>How the proxy's ids of a .NET frame, scope, object or method begin.</summary>
     private const string DotnetId = "dotnet:";
 
+    /// <summary>How the proxy's address of a .NET source begins, its module after it ("dotnet://Wasm.dll/…").</summary>
+    private const string DotnetSource = "dotnet://";
+
     /// <summary>A stop's .NET frames, the innermost first.</summary>
     public static IReadOnlyList<WebAssemblyFrame> Frames(JsonElement paused) =>
         [.. JsonMembers.Items(paused, "callFrames").Where(f => JsonMembers.Text(f, "callFrameId")?.StartsWith(DotnetId, StringComparison.Ordinal) == true)
             .Select(f => new WebAssemblyFrame(JsonMembers.Text(f, "callFrameId")!, JsonMembers.Text(f, "functionName") ?? string.Empty,
                 PathOf(JsonMembers.Text(f, "url")), JsonMembers.Number(JsonMembers.Object(f, "location"), "lineNumber") ?? 0,
                 JsonMembers.Number(JsonMembers.Object(f, "location"), "columnNumber") ?? 0,
-                JsonMembers.Items(f, "scopeChain").Select(s => JsonMembers.Text(JsonMembers.Object(s, "object"), "objectId")).FirstOrDefault(id => id is not null)))];
+                JsonMembers.Items(f, "scopeChain").Select(s => JsonMembers.Text(JsonMembers.Object(s, "object"), "objectId")).FirstOrDefault(id => id is not null),
+                JsonMembers.Text(JsonMembers.Object(f, "location"), "scriptId")))];
+
+    /// <summary>A .NET source the proxy told of (a scriptParsed): the script id a frame of it names, its module as the
+    /// proxy names it ("Wasm.dll"), and its address, a file's where this machine has it (<see cref="PathOf"/>); null for
+    /// the browser's own scripts, which name no module.</summary>
+    public static (string Script, string Module, string? Url)? SourceOf(JsonElement parsed)
+    {
+        if (JsonMembers.Text(parsed, "scriptId") is not { } script || JsonMembers.Text(parsed, "dotNetUrl") is not { } address
+            || !address.StartsWith(DotnetSource, StringComparison.Ordinal))
+        {
+            return null;
+        }
+        int end = address.IndexOf('/', DotnetSource.Length);
+        string module = end < 0 ? address[DotnetSource.Length..] : address[DotnetSource.Length..end];
+        return module.Length == 0 ? null : (script, module, JsonMembers.Text(parsed, "url"));
+    }
 
     /// <summary>The file a proxy's URL of a source names, canonical; null for one of no file (a <c>dotnet://</c> source
     /// the machine does not have) or another host's, a share's or a device's, never asked (<see cref="FoundPaths"/>).</summary>

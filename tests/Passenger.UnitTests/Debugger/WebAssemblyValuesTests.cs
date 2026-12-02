@@ -28,7 +28,41 @@ public sealed class WebAssemblyValuesTests
                  "reason":"other","hitBreakpoints":["br:1:17:0"]}
                 """);
             WebAssemblyFrame frame = Assert.Single(WebAssemblyValues.Frames(paused));
-            Assert.Equal(new WebAssemblyFrame("dotnet:scope:1", "App.Pages.Counter.OnInitialized", file, 17, 8, "dotnet:scope:1"), frame);
+            Assert.Equal(new WebAssemblyFrame("dotnet:scope:1", "App.Pages.Counter.OnInitialized", file, 17, 8, "dotnet:scope:1", "dotnet://197_0"), frame);
+        }),
+        ("a frame's module is the one the proxy told its source of, the user's where its symbols name a file of theirs or it was built unoptimized", () =>
+        {
+            string root = OperatingSystem.IsWindows() ? @"C:\" : "/";
+            string app = Path.Combine(root, "app"), library = Path.Combine(root, "library");
+            // A source this machine has is told by its file's address, one it has not by the proxy's own.
+            JsonElement Parsed(string script, string module, string path, bool here)
+            {
+                string written = path.Replace('\\', '/').TrimStart('/');
+                string url = here ? new Uri(path).AbsoluteUri : $"dotnet://{module}/{written}";
+                return Json($$"""{"scriptId":"{{script}}","url":"{{url}}","dotNetUrl":"dotnet://{{module}}/{{written}}"}""");
+            }
+            static WebAssemblyFrame Frame(string script, string? path) => new("dotnet:scope:1", "M", path, 0, 0, null, script);
+            void Tell(WebAssemblyModules modules)
+            {
+                modules.Heard(Parsed("dotnet://1_0", "App.dll", Path.Combine(app, "Pages", "Counter.razor"), here: true));
+                modules.Heard(Parsed("dotnet://2_0", "Library.dll", Path.Combine(library, "Twice.cs"), here: true));
+                modules.Heard(Parsed("dotnet://3_0", "Debug.dll", Path.Combine(root, "elsewhere", "Steps.cs"), here: false));
+                modules.Heard(Parsed("dotnet://4_0", "Made.dll", Path.Combine(app, "generated", "Made.cs"), here: true));
+                modules.Heard(Json("""{"scriptId":"15","url":"http://localhost/_framework/dotnet.js"}"""));
+            }
+            HashSet<string> unoptimized = ["Debug.dll"];
+            WebAssemblyModules modules = new(new OwnCode([app], Apart: [Path.Combine(app, "generated")]), unoptimized.Contains);
+            Tell(modules);
+            Assert.Equal(("App.dll", "Library.dll", (string?)null), (modules.ModuleOf(Frame("dotnet://1_0", null)), modules.ModuleOf(Frame("dotnet://2_0", null)), modules.ModuleOf(Frame("15", null))));
+            Assert.True(modules.IsOwn(Frame("dotnet://1_0", Path.Combine(app, "Pages", "Counter.razor"))) && modules.IsOwn(Frame("dotnet://3_0", null)),
+                "The app's module, or one built unoptimized, was judged outside the user's code");
+            Assert.False(modules.IsOwn(Frame("dotnet://2_0", Path.Combine(library, "Twice.cs"))) || modules.IsOwn(Frame("dotnet://4_0", Path.Combine(app, "generated", "Made.cs"))),
+                "A library built optimized whose sources are elsewhere, or set apart, was judged the user's code");
+            Assert.True(modules.IsOwn(Frame("dotnet://9_9", Path.Combine(app, "Told.cs"))) && !modules.IsOwn(Frame("dotnet://9_9", Path.Combine(library, "Told.cs"))),
+                "A frame of a module the proxy told nothing of was not judged by its own file");
+            WebAssemblyModules alone = new(new OwnCode([app], Alone: true), unoptimized.Contains);
+            Tell(alone);
+            Assert.False(alone.IsOwn(Frame("dotnet://3_0", null)), "A module built unoptimized was the user's where their files alone make code theirs");
         }),
         ("values show as C# writes them with C#'s type names and only objects open", () =>
         {

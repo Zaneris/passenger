@@ -8,7 +8,8 @@ namespace Passenger.App.Debugging;
 /// <summary>A Blazor app's WebAssembly half's debugger: a debug adapter inside the IDE speaking Passenger's protocol to its
 /// session (over an <see cref="InProcessEnd"/>) and the Chrome DevTools Protocol to the app's page in a Chromium browser,
 /// through .NET's browser debug proxy (<see cref="BrowserRun"/>), so the Debug window, Variables, the gutter and agents'
-/// debug tools show a stop in the browser as they show any. Breakpoints go by file and line, their conditions, hit counts
+/// debug tools show a stop in the browser as they show any, a frame outside the user's code marked so as every debugger
+/// marks one (<see cref="WebAssemblyModules"/>). Breakpoints go by file and line, their conditions, hit counts
 /// and messages read here at each hit, as every debugger reads them (<see cref="BreakpointHits"/>). Beside a Blazor Web
 /// App's server it attaches once the server listens; for a standalone app it launches the development server itself, its
 /// output the session's. Requests and the page's events are taken one at a time.</summary>
@@ -33,6 +34,9 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     /// <summary>What ends the program a Stop of this session ends: the server's session beside it; null where this adapter
     /// launched the development server, which it ends itself.</summary>
     private readonly Func<Task>? terminate;
+
+    /// <summary>The modules of the page's .NET code, each the user's or not, as the proxy tells their sources.</summary>
+    private readonly WebAssemblyModules modules;
 
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly CancellationTokenSource ending = new();
@@ -74,14 +78,15 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     }
 
     /// <summary>The adapter of a WebAssembly app's page over <paramref name="end"/>, its browser's profile kept under
-    /// <paramref name="profiles"/>; <paramref name="terminate"/> ends the app's server, as a Stop of this session asks, null
-    /// where the session launches the development server itself.</summary>
-    public WebAssemblyAdapter(BrowserDebugging debugging, string profiles, string name, InProcessEnd end, Func<Task>? terminate) : base(end)
+    /// <paramref name="profiles"/>, <paramref name="own"/> the user's code; <paramref name="terminate"/> ends the app's
+    /// server, as a Stop of this session asks, null where the session launches the development server itself.</summary>
+    public WebAssemblyAdapter(BrowserDebugging debugging, string profiles, string name, InProcessEnd end, OwnCode own, Func<Task>? terminate) : base(end)
     {
         this.debugging = debugging;
         this.profiles = profiles;
         this.name = name;
         this.terminate = terminate;
+        modules = new WebAssemblyModules(own, module => WebAssemblyModules.BuiltUnoptimized(debugging.Built, module));
         Register();
     }
 
@@ -356,10 +361,11 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         : new StackTraceResponse([.. frames.Select((f, level) => new DapStackFrame
         {
             Id = FrameId(level),
-            Name = f.Method,
+            Name = modules.ModuleOf(f) is { } module ? $"{module}!{f.Method}" : f.Method,
             Source = f.Path is { } path ? new DapSource { Path = path, Name = Path.GetFileName(path) } : null,
             Line = f.Line + 1,
             Column = f.Column + 1,
+            PresentationHint = modules.IsOwn(f) ? null : FrameHints.Subtle,
         })]);
 
     /// <summary>A frame's id at this stop: its level, and the stop it is of, so a frame of a stop gone is told apart.</summary>
@@ -539,6 +545,12 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
                 return Held(() => Task.FromResult(OnResumed()));
             case CdpEvents.BreakpointResolved:
                 return Held(() => Task.FromResult(Resolved(parameters)));
+            case CdpEvents.ScriptParsed:
+                return Held(() =>
+                {
+                    modules.Heard(parameters);
+                    return Task.FromResult(true);
+                });
             case CdpEvents.RuntimeReady:
                 runtimeReady = true;
                 break;

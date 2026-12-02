@@ -12,7 +12,8 @@ namespace Passenger.Tests;
 /// <summary>A Blazor app's WebAssembly components debugged in a headless Chromium browser through .NET's browser debug
 /// proxy: a Blazor Web App debugs its server on Passenger's engine and its client in a WebAssembly tab beside it, a
 /// standalone app in its WebAssembly tab alone; a component's breakpoint stops as the page renders it, Step Over goes
-/// to the next line and Variables shows its field; a server component's breakpoint stops in the same run; a page whose
+/// to the next line and Variables shows its field, and a library's frames fold as a desktop program's do; a server
+/// component's breakpoint stops in the same run; a page whose
 /// browser's network service ended as it loaded is loaded again. A browser that ends as it starts ends its session
 /// within seconds. The apps are the SDK's templates, restored from the package cache tests/BlazorGraphs fills. Skipped
 /// without a Chromium browser. Debugged through the window, so run alone.</summary>
@@ -68,8 +69,8 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
         Flow.StepApart(nameof(A_Blazor_Web_Apps_server_and_its_WebAssembly_component_both_stop_in_one_run_each_in_its_own_tab), () => new BlazorBrowserDebuggingTests(appHost),
             test => test.A_Blazor_Web_Apps_server_and_its_WebAssembly_component_both_stop_in_one_run_each_in_its_own_tab());
         OpenWindows.CloseAll();
-        Flow.StepApart(nameof(A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_and_shows_its_field), () => new BlazorBrowserDebuggingTests(appHost),
-            test => test.A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_and_shows_its_field());
+        Flow.StepApart(nameof(A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_shows_its_field_and_folds_a_librarys_frames), () => new BlazorBrowserDebuggingTests(appHost),
+            test => test.A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_shows_its_field_and_folds_a_librarys_frames());
         OpenWindows.CloseAll();
         Flow.StepApart(nameof(The_browser_a_page_is_debugged_in_starts_no_updater_as_it_runs), () => new BlazorBrowserDebuggingTests(appHost),
             test => test.The_browser_a_page_is_debugged_in_starts_no_updater_as_it_runs());
@@ -279,13 +280,18 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
 
     /// <summary>A standalone Blazor WebAssembly app debugs in its WebAssembly tab alone, which runs its development server:
     /// its component stops as the page renders it, Step Over goes to the next line, and Variables shows its field, and its
-    /// property read by its getter through the proxy once its row is opened.</summary>
-    private void A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_and_shows_its_field()
+    /// property read by its getter through the proxy once its row is opened. Stopped in a callback a library calls, the
+    /// library built for release outside the folder with its sources on this machine, as a package's may be, its frames are
+    /// one folded row, as a desktop program's are, and an agent's answer folds them alike.</summary>
+    private void A_standalone_WebAssembly_apps_component_stops_in_the_browser_steps_shows_its_field_and_folds_a_librarys_frames()
     {
         SkipWithoutBrowser();
         Make("blazorwasm", "Wasm");
         string counter = Path.Combine(folder, "Pages", "Counter.razor");
-        File.WriteAllText(counter, Counter.Replace("@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))\n", string.Empty, StringComparison.Ordinal));
+        File.WriteAllText(counter, Counter.Replace("@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))\n", string.Empty, StringComparison.Ordinal)
+            .Replace(Initialized, Initialized + CallingBack, StringComparison.Ordinal));
+        string library = PathNames.Canonical(TestFolders.Create("blazor-library-"));
+        Library(library, Path.Combine(folder, "Wasm.csproj"));
         // The development server has no code of the test's to wait at a gate: its port is held until Debug begins its build.
         using HeldPort port = new();
         Profile(Path.Combine(folder, "Properties", "launchSettings.json"), port.Port);
@@ -309,10 +315,18 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
             Assert.Equal(["Wasm: http"], window.Debugger.Tabs.Select(t => t.Name));
             Assert.Equal("bound", BreakpointStates.StateOf(breakpoint, window.Debugger.IsDebugging, muted: false));
             SteppedWithItsField(window, counter, set);
+
+            int calledBack = LineOf(counter, "greeting = greeting + \"!\";");
+            window.Debugger.Breakpoints.Set(counter, calledBack, null);
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } && Stopped(window, counter) == calledBack,
+                () => $"the callback the library calls to stop ({Sessions(window)}, the editor at {Stopped(window, counter) + 1})", TimeSpan.FromMinutes(1));
+            LibrarysFramesFolded(window);
         }
         finally
         {
             End(window);
+            TestFolders.Delete(library);
         }
         // Its own log of every connection it made: to this machine alone (the app, the debug proxy, the test run's dead proxy).
         Ui.WaitFor(() => File.Exists(netLog), "the browser's network log");
@@ -460,6 +474,69 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost) : IDispo
         File.WriteAllText(program, $"#!/bin/sh\necho '{words}' >&2\nexit 3\n");
         File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return program;
+    }
+
+    /// <summary>The last line of the component's OnInitialized, after which the standalone app calls the library.</summary>
+    private const string Initialized = "        greeting = greeting + \" world\";\n";
+
+    /// <summary>The standalone app's call of the library, its callback a line of its own.</summary>
+    private const string CallingBack = "        Library.Twice.Call(() =>\n        {\n            greeting = greeting + \"!\";\n        });\n";
+
+    /// <summary>A library of the test's in <paramref name="library"/>, outside the app's folder, whose Twice.Call calls its
+    /// callback twice through a method of its own; <paramref name="project"/> references it built for release, as a package
+    /// is, so its module is neither the folder's nor built for debugging.</summary>
+    private static void Library(string library, string project)
+    {
+        TestFolders.Write(library, "Library.csproj",
+            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+        TestFolders.Write(library, "Twice.cs", """
+            using System;
+            using System.Runtime.CompilerServices;
+
+            namespace Library;
+
+            public static class Twice
+            {
+                [MethodImpl(MethodImplOptions.NoInlining)]
+                public static void Call(Action action)
+                {
+                    Again(action);
+                    Again(action);
+                }
+
+                [MethodImpl(MethodImplOptions.NoInlining)]
+                private static void Again(Action action)
+                {
+                    action();
+                }
+            }
+
+            """);
+        string text = File.ReadAllText(project);
+        Assert.Contains("</Project>", text, StringComparison.Ordinal);
+        File.WriteAllText(project, text.Replace("</Project>", $"  <ItemGroup>\n    <ProjectReference Include=\"{Path.Combine(library, "Library.csproj")}\" "
+            + "SetConfiguration=\"Configuration=Release\" />\n  </ItemGroup>\n</Project>", StringComparison.Ordinal));
+    }
+
+    /// <summary>At a stop in the callback the library calls: the library's two frames between the callback and the
+    /// component's method that called it are one closed row of the library's, and an agent's answer at the stop lists the
+    /// rows alike, the run one line of its indexes and the row's words.</summary>
+    private static void LibrarysFramesFolded(MainWindow window)
+    {
+        window.ShowToolWindow(ToolWindowIds.Debug);
+        DebugModel debug = window.BottomPanel.Debug;
+        string Rows() => string.Join(" | ", debug.FrameRows.Select(r => r.Frame?.Name ?? $"[{r.Said(debug.Frames).English}]"));
+        Ui.WaitFor(() => debug.Frames.Count == 4 && debug.FrameRows.Count > 0,
+            () => $"the stop's frames, the callback, the library's two and the component's, where the frames list shows {Rows()}");
+        Assert.True(debug.FrameRows.Count == 3 && debug.FrameRows[0].Frame?.Source?.Name == "Counter.razor"
+            && debug.FrameRows[1] is { Frame: null, IsExpanded: false } run && run.Said(debug.Frames).English == "2 frames of Library"
+            && debug.FrameRows[2].Frame?.Name.EndsWith("Counter.OnInitialized", StringComparison.Ordinal) == true,
+            $"The frames list shows {Rows()}, where it shows the callback, the library's frames as one closed row of the library's, and the component's OnInitialized");
+        Passenger.App.Mcp.DebugSnapshot answer = Assert.IsType<Passenger.App.Mcp.DebugSnapshot>(
+            Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetDebugState(), "an agent's answer at the stop", TimeSpan.FromMinutes(1)));
+        Assert.True(answer.Frames.Count == 3 && answer.Frames[1] == "1-2: 2 frames of Library"
+            && answer.Frames[0].StartsWith("0: Wasm.dll!", StringComparison.Ordinal) && answer.Frames[2].StartsWith("3: Wasm.dll!Wasm.Pages.Counter.OnInitialized at ", StringComparison.Ordinal),
+            $"An agent's answer lists the frames as\n{string.Join('\n', answer.Frames)}\nwhere the Debug window folds them as {Rows()}");
     }
 
     /// <summary>Step Over from the component's first line goes to the next, and Variables shows the field it set under this,
