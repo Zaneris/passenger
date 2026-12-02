@@ -580,7 +580,7 @@ def with_generated(page, language, text, units, have, offered=""):
     canonical = re.search(r'    <link rel="canonical" href="[^"]*">\n', text)
     if canonical:
         text = text[:canonical.end()] + alternates(page, have) + text[canonical.end():]
-    script = text.find('    <script src="/site.js" defer></script>\n')
+    script = text.find('    <script src="/site.js"></script>\n')
     if script >= 0:
         text = text[:script] + script_block(language, units, have) + offered + text[script:]
     header = re.search(r'<header class="top">\n    <div class="wrap">\n(.*?)\n    </div>\n</header>', text, re.S)
