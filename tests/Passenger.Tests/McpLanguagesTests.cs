@@ -89,7 +89,8 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
     /// <summary>Avalonia's XAML, and a library type it names: with no language server, decompiled by Passenger once across
     /// sessions, another version's decompiled files unused for months pruned; with one, the server's code of it as from C#,
     /// and from the code-behind's C# too, on from a type that code names to that type's own decompiled file, with what it
-    /// is, and from the library's code, C# and XAML the gallery's own uses of it, its XAML among them.</summary>
+    /// is, from the library's code, C# and XAML the gallery's own uses of it, its XAML among them, and from a call in that
+    /// code on to what it calls, and a member's uses in it.</summary>
     private async Task An_agent_reads_navigates_renames_and_refactors_avalonia_xaml_through_passengers_own_xaml_and_a_library_type_decompiled_once()
     {
         string gallery = await Taken("mcpaxaml-");
@@ -107,6 +108,8 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         Assert.EndsWith("Avalonia.Controls.StackPanel.cs", decompiled, StringComparison.Ordinal);
         Assert.False(Directory.Exists(stale), $"The decompiled files of a version unused for two months were kept: {stale}");
         DateTime written = File.GetLastWriteTimeUtc(decompiled);
+        const string Starting = "using Avalonia;\n\nnamespace Gallery;\n\npublic static class Program\n{\n    public static void Main(string[] args) => AppBuilder.Configure<App>().StartWithClassicDesktopLifetime(args);\n}\n";
+        File.WriteAllText(Path.Combine(gallery, "Program.cs"), Starting);
 
         McpClient client = await Start(["--mcp", gallery]);
         string panel = Assert.Single((await Call(client, McpTools.Definition, At(window, "MainWindow.axaml", "<StackPan"))).EnumerateArray()).GetProperty("path").GetString()!;
@@ -136,6 +139,17 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
                 && used.Any(u => u.Path == "MainWindow.axaml" && u.Line == 1) && Declared(used) == library,
                 $"usages of the decompiled Window from {asked["path"]} did not list the gallery's MainWindow deriving from it, its XAML's root and its declaration in {library}: {windowUses.GetRawText()}");
         }
+        // From a call in the library's code as from the gallery's own: on to what it calls, and the uses of a member only it calls.
+        string lifetime = Assert.Single((await Call(client, McpTools.Definition, At(Starting, "Program.cs", "StartWithClassicDesktopLif"))).EnumerateArray()).GetProperty("path").GetString()!;
+        string lifetimeCode = File.ReadAllText(lifetime);
+        JsonElement setUp = Assert.Single((await Call(client, McpTools.Definition, At(lifetimeCode, lifetime, "builder.SetupWithLif"))).EnumerateArray());
+        Assert.True(setUp.GetProperty("path").GetString()!.EndsWith($"{Path.DirectorySeparatorChar}AppBuilder.cs", StringComparison.Ordinal)
+            && setUp.GetProperty("text").GetString()!.Contains("SetupWithLifetime", StringComparison.Ordinal),
+            $"definition of the call the decompiled {lifetime} makes of SetupWithLifetime answered {setUp.GetRawText()}, so an agent can't follow a library's code on from a call in it");
+        int[] creating = [.. lifetimeCode.Split('\n').Select((text, i) => (Text: text, Line: i + 1)).Where(l => l.Text.Contains("CreateLifetime(", StringComparison.Ordinal)).Select(l => l.Line)];
+        JsonElement created = await Call(client, McpTools.Usages, At(lifetimeCode, lifetime, "= CreateLif"));
+        Assert.True(Used(created).Where(u => u.Path == lifetime).Select(u => u.Line).Order().SequenceEqual(creating),
+            $"usages of the library's own CreateLifetime from a call of it in {lifetime} did not list its declaration and each call there once, lines {string.Join(", ", creating)}: {created.GetRawText()}");
         JsonElement buttonUses = await Call(client, McpTools.Usages, At(window, "MainWindow.axaml", "<Butt"));
         string button = Declared(Used(buttonUses)) ?? string.Empty;
         JsonElement goneTo = await Call(client, McpTools.Definition, At(window, "MainWindow.axaml", "<Butt"));

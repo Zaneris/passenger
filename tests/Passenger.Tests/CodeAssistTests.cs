@@ -2525,8 +2525,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>Go to Declaration opens the other file at the method, and Forward after Back goes there again when the caret
-    /// moved in between; Back lands on the call it left after a line is added above it; and Go to Declaration on a library
-    /// type opens its decompiled source, read-only.</summary>
+    /// moved in between; Back lands on the call it left after a line is added above it; Go to Declaration on a library type
+    /// opens its decompiled source, read-only, from which Go to Declaration goes on to the next library type's, and Find
+    /// Usages of the type lists the project's own uses of it.</summary>
     private void Go_to_declaration_back_and_forward_land_where_the_code_is_and_a_library_type_opens_its_decompiled_source_read_only()
     {
         MainWindow window = project.Open("Program.cs");
@@ -2580,6 +2581,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Settle();
         Assert.Equal(before, decompiled.Text.Snapshot.ToString());
         Assert.True(editor.IsReadOnly);
+
+        // From inside the decompiled code as from the person's own.
+        Ui.PlaceAfter(editor, "public TypeCo");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => window.EditorArea.Active is { Name: "TypeCode.cs", IsDecompiled: true },
+            () => $"Go to Declaration from Int32's decompiled source to open TypeCode's, where the window shows {window.EditorArea.Active?.Path}, saying {window.Status}");
+        Assert.Contains("enum TypeCode", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line), StringComparison.Ordinal);
+        Ui.Press(window, Ui.Shortcut(AppActions.Back));
+        Assert.Equal("Int32.cs", window.EditorArea.Active?.Name);
+        Ui.PlaceAfter(editor, "struct In");
+        Ui.Run(window, AppActions.FindUsages);
+        string program = PathNames.Canonical(project.PathOf("Program.cs"));
+        Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == program),
+            () => $"Find Usages of Int32 in its decompiled source to list Program.cs's int, where it lists {string.Join(", ", window.Find.Rows.Select(r => r.Usage?.Path).OfType<string>().Distinct().Select(p => Path.GetFileName(p)))}, saying {window.Status}");
         window.Close();
     }
 

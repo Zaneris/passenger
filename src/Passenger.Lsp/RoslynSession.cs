@@ -996,11 +996,18 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>Every place the symbol at a place of a document is used (<see cref="ReferencesAsync(int, CancellationToken)"/>),
     /// a partial member's two halves among them, of which the server names only one as its declaration, and a library's
-    /// symbol declared where Go to Declaration goes (<see cref="LibraryDeclaredAsync"/>).</summary>
+    /// symbol declared where Go to Declaration goes (<see cref="LibraryDeclaredAsync"/>); asked in a library's code, where that
+    /// code declares and uses it and the solution uses it too (<see cref="Roslyn.Extension.Handlers.LibraryUsages"/>).</summary>
     internal static async Task<IReadOnlyList<LspLocation>> ReferencesAsync(LanguageServer server, TextDocumentIdentifier document, LspPosition at, CancellationToken cancel)
     {
         IReadOnlyList<LspLocation> served = Shapes.Locations(await Read(server.RequestAsync<JsonElement>(LspMethods.References,
             new ReferenceParams(document, at, new ReferenceContext(true)), cancel)));
+        if (MetadataAsSource.HoldsDocument(document.Uri) && server.ExtensionProblem is null)
+        {
+            served = [.. served, .. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryUsages,
+                new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places
+                .Select(p => new LspLocation(p.Uri, new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character))))];
+        }
         served = await LibraryDeclaredAsync(server, document, at, served, cancel);
         return [.. served.Concat(await HalvesAsync(server, document, at, cancel)).DistinctBy(place => (place.Uri, place.Range.Start))];
     }

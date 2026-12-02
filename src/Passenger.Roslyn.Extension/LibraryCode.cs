@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.FindSymbols;
@@ -5,6 +6,7 @@ using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.MetadataAsSource;
 using Microsoft.CodeAnalysis.Options;
 using Microsoft.CodeAnalysis.SymbolMapping;
+using Microsoft.CodeAnalysis.Text;
 using Roslyn.LanguageServer.Protocol;
 using LspLocation = Roslyn.LanguageServer.Protocol.Location;
 
@@ -92,6 +94,45 @@ public sealed class LibraryDeclaredHere : IExtensionWorkspaceMessageHandler<Libr
         }
         return new LibraryDeclared([.. symbol.Locations.Where(l => l.SourceTree == tree).Select(l => l.GetLineSpan().Span)
             .Select(span => new UriSpan(message.Uri, new Place(span.Start.Line, span.Start.Character), new Place(span.End.Line, span.End.Character)))]);
+    }
+}
+
+/// <summary>Every place the symbol at a caret in a library's code the server wrote is declared and used in that file, and every
+/// place the solution's own code uses it, the symbol as the project the code was written for knows it (<see cref="LibrarySymbolAt"/>):
+/// what Find Usages finds of it from one of those uses, which the server's own answer there, from the code's workspace apart
+/// from the solution, never holds. None where the file is no such code, or the place no symbol.</summary>
+public sealed class LibraryUsages : IExtensionWorkspaceMessageHandler<LibraryCaret, LibraryDeclared>
+{
+    public async Task<LibraryDeclared> ExecuteAsync(LibraryCaret message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        if (await LibraryCode.DocumentAsync(context.Solution, message.Uri, cancellationToken).ConfigureAwait(false) is not { } document
+            || await SymbolNames.AtAsync(document, message.At, cancellationToken).ConfigureAwait(false) is not { } symbol
+            || await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is not { } tree)
+        {
+            return new LibraryDeclared([]);
+        }
+        // By the server's own URI of the file, as its answer names the places it finds there.
+        string uri = document.GetURI().UriString;
+        List<UriSpan> places = [.. symbol.Locations.Where(l => l.SourceTree == tree).Select(l => SpanOf(uri, l))];
+        foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(symbol, document.Project.Solution, ImmutableHashSet.Create(document), cancellationToken).ConfigureAwait(false))
+        {
+            places.AddRange(referenced.Locations.Where(l => !l.IsImplicit).Select(l => SpanOf(uri, l.Location)));
+        }
+        if (document.Project.Solution.Services.GetService<ISymbolMappingService>() is { } mapping
+            && await mapping.MapSymbolAsync(document, symbol, cancellationToken).ConfigureAwait(false) is { } mapped)
+        {
+            foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(mapped.Symbol, mapped.Solution, cancellationToken).ConfigureAwait(false))
+            {
+                places.AddRange(referenced.Locations.Where(l => !l.IsImplicit && l.Location.IsInSource).Select(l => SpanOf(l.Document.GetURI().UriString, l.Location)));
+            }
+        }
+        return new LibraryDeclared(places);
+    }
+
+    private static UriSpan SpanOf(string uri, Microsoft.CodeAnalysis.Location location)
+    {
+        LinePositionSpan span = location.GetLineSpan().Span;
+        return new UriSpan(uri, new Place(span.Start.Line, span.Start.Character), new Place(span.End.Line, span.End.Character));
     }
 }
 
