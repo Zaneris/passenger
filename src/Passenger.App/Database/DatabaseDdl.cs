@@ -391,6 +391,7 @@ internal static class DatabaseDdl
         {
             return [];
         }
+        Dictionary<(string Table, string Column), string> vectors = await SqlServerVectorsAsync(connection, [.. columns.Rows.Select(r => Text(r[1]))], target.Schema, table, cancel);
         List<string> lines = [.. columns.Rows.Select(r =>
         {
             string column = DatabaseClient.Quote(DatabaseKind.SqlServer, Text(r[0]));
@@ -398,7 +399,9 @@ internal static class DatabaseDdl
             {
                 return $"{column} AS {Text(r[9])}{(r[10] is true ? " PERSISTED" : string.Empty)}";
             }
-            string line = $"{column} {SqlServerType(Text(r[1]), Convert.ToInt32(r[2], CultureInfo.InvariantCulture), Convert.ToInt32(r[3], CultureInfo.InvariantCulture), Convert.ToInt32(r[4], CultureInfo.InvariantCulture))}";
+            string type = vectors.TryGetValue((table, Text(r[0])), out string? vector) ? vector
+                : SqlServerType(Text(r[1]), Convert.ToInt32(r[2], CultureInfo.InvariantCulture), Convert.ToInt32(r[3], CultureInfo.InvariantCulture), Convert.ToInt32(r[4], CultureInfo.InvariantCulture));
+            string line = $"{column} {type}";
             line += r[6] is true ? $" IDENTITY({Text(r[7])}, {Text(r[8])})" : string.Empty;
             line += r[5] is true ? " NULL" : " NOT NULL";
             return line + (r[11] is null ? string.Empty : $" CONSTRAINT {DatabaseClient.Quote(DatabaseKind.SqlServer, Text(r[11]))} DEFAULT {Text(r[12])}");
@@ -433,6 +436,31 @@ internal static class DatabaseDdl
         "datetime2" or "time" or "datetimeoffset" => $"{type}({scale.ToString(CultureInfo.InvariantCulture)})",
         _ => type,
     };
+
+    /// <summary>The full type of each of a schema's vector columns (of <paramref name="table"/> alone where one is named), by
+    /// its table and name, as SQL Server declares it (vector(3, float16)): read from sys.columns only where
+    /// <paramref name="types"/>, the types read, hold a vector, as a server before SQL Server 2025 has neither the type nor
+    /// the columns telling its dimensions and base type.</summary>
+    internal static async Task<Dictionary<(string Table, string Column), string>> SqlServerVectorsAsync(DbConnection connection, IEnumerable<string> types, string schema,
+        string? table, CancellationToken cancel)
+    {
+        if (!types.Contains(VectorType, StringComparer.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+        List<(string Name, object? Value)> named = [("@schema", schema)];
+        if (table is not null)
+        {
+            named.Add(("@table", table));
+        }
+        DatabaseRows read = await DatabaseClient.ReadAsync(connection, "SELECT o.name, c.name, c.vector_dimensions, c.vector_base_type_desc FROM sys.columns c "
+            + "JOIN sys.objects o ON o.object_id=c.object_id JOIN sys.schemas s ON s.schema_id=o.schema_id "
+            + $"WHERE s.name=@schema AND TYPE_NAME(c.user_type_id)='{VectorType}'" + (table is null ? string.Empty : " AND o.name=@table"), named, cancel, limit: 100_000);
+        return read.Rows.ToDictionary(r => (Text(r[0]), Text(r[1])), r => DatabaseVector.TypeOf(Convert.ToInt32(r[2], CultureInfo.InvariantCulture), Text(r[3])));
+    }
+
+    /// <summary>SQL Server's vector type as its catalog names it, without its dimensions and base type.</summary>
+    private const string VectorType = "vector";
 
     /// <summary>A read of the catalog given only the parameters its SQL names, as a driver may refuse one it does not.</summary>
     private static Task<DatabaseRows> Read(DbConnection connection, string sql, (string Name, object? Value)[] parameters, CancellationToken cancel) =>

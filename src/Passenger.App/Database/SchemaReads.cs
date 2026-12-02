@@ -91,10 +91,12 @@ internal static class SchemaReads
         List<object?[]> keyRows = kind == DatabaseKind.Sqlite ? await SqliteKeysAsync(connection, cancel) : [.. (await DatabaseClient.ReadAsync(connection, sql.Keys, named, cancel, limit: 100_000)).Rows];
         DatabaseRows indexRows = await DatabaseClient.ReadAsync(connection, sql.Indexes, named, cancel, limit: 100_000);
         DatabaseRows viewRows = await DatabaseClient.ReadAsync(connection, sql.Views, named, cancel, limit: 10_000);
+        Dictionary<(string Table, string Column), string> vectors = kind == DatabaseKind.SqlServer
+            ? await DatabaseDdl.SqlServerVectorsAsync(connection, columnRows.Rows.Select(r => Text(r[2])), schema, null, cancel) : [];
         List<TableShape> tables = [];
         foreach (IGrouping<string, object?[]> table in columnRows.Rows.GroupBy(r => Text(r[0])))
         {
-            List<ColumnShape> columns = [.. table.Select(r => new ColumnShape(Text(r[1]), Text(r[2]), Truth(r[3]), Default(kind, r[4])))];
+            List<ColumnShape> columns = [.. table.Select(r => new ColumnShape(Text(r[1]), vectors.GetValueOrDefault((table.Key, Text(r[1])), Text(r[2])), Truth(r[3]), Default(kind, r[4])))];
             IEnumerable<object?[]> keys = keyRows.Where(k => Text(k[0]) == table.Key);
             tables.Add(new TableShape(table.Key, columns,
                 keys.Where(k => Text(k[2]) == "p").Select(k => Listed(k[3])).FirstOrDefault() ?? [],

@@ -325,9 +325,11 @@ internal static partial class DatabaseClient
             DatabaseRows constraints = await ReadAsync(connection,
                 "SELECT tc.constraint_type, kcu.column_name, tc.constraint_name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.table_schema=@schema AND tc.table_name=@table ORDER BY tc.constraint_name,kcu.ordinal_position", parameters, cancel);
             keys.AddRange(constraints.Rows.Select(r => $"{r[2]} · {r[0]} · {r[1]}"));
+            Dictionary<(string Table, string Column), string> vectors = source.Kind == DatabaseKind.SqlServer
+                ? await DatabaseDdl.SqlServerVectorsAsync(connection, info.Rows.Select(r => (string)r[1]!), table.Schema, table.Name, cancel) : [];
             foreach (object?[] row in info.Rows)
             {
-                columns.Add(new DatabaseColumn((string)row[0]!, (string)row[1]!, (string)row[2]! == "YES",
+                columns.Add(new DatabaseColumn((string)row[0]!, vectors.GetValueOrDefault((table.Name, (string)row[0]!), (string)row[1]!), (string)row[2]! == "YES",
                     constraints.Rows.Any(k => (string)k[0]! == "PRIMARY KEY" && Equals(k[1], row[0])), Convert.ToInt32(row[3], CultureInfo.InvariantCulture) != 0));
             }
             if (source.Kind == DatabaseKind.Redshift)
