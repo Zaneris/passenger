@@ -11,6 +11,7 @@ public static class Durations
     private const double Hour = 60 * Minute;
 
     /// <summary>The while in words, its sign kept.</summary>
+    [EnglishOnly("Durations.Words")]
     public static string Said(TimeSpan time)
     {
         (double shown, string unit) = Measured(time);

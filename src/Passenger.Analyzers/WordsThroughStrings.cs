@@ -7,13 +7,14 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Passenger.Analyzers;
 
 /// <summary>PSG0017: words a person reads written in the code as a string that reaches their words by way of strings: a
-/// literal or interpolation with a sentence in it kept in a string-typed member, variable, parameter, return or tuple element
-/// whose value, however many such steps on, is made Words or given to a control's words, where PSG0012 sees only the
-/// string itself. Followed through the compilation by assignment, initializer, argument, return, out parameter, a positional
-/// record's property and a pattern's or deconstruction's variable, never into another assembly, through an exception's
-/// message or into a delegate, nor into a place marked [VerbatimWords], whose words are another program's own, said as
-/// written. Text with no space (a name, a path, an identifier) is not words here. Off until .editorconfig turns it on, as
-/// PSG0012 is.</summary>
+/// literal or interpolation with a sentence in it, English a member marked [EnglishOnly] writes, an enum's value named or a
+/// type's own ToString, kept in a member, variable, parameter, return, tuple element, list or what a delegate returns,
+/// whose value, however many such steps on, is made Words, given to a control's words or listed by a control, where
+/// PSG0012 sees only the value itself. Followed through the compilation by assignment, initializer, argument, return, out
+/// parameter, a list's items, a lambda or method given as a delegate, a positional record's property and a pattern's or
+/// deconstruction's variable, never into another assembly, through an exception's message, nor into a place marked
+/// [VerbatimWords], whose words are another program's own, said as written. Text with no space (a name, a path, an
+/// identifier) is not words here. Off until .editorconfig turns it on, as PSG0012 is.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WordsThroughStrings : DiagnosticAnalyzer
 {
@@ -54,10 +55,13 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
         return null;
     }
 
-    /// <summary>A place a string is kept: a member, variable or parameter, a method's return, or one element of a method's
-    /// returned tuple (<see cref="Element"/> from 0; -1 for the symbol itself).</summary>
+    /// <summary>A place a string is kept: a member, variable or parameter, a method's return, one element of a method's
+    /// returned tuple (<see cref="Element"/> from 0; -1 for the symbol itself), or what the delegate a place holds returns
+    /// (<see cref="Called"/>).</summary>
     private readonly struct Node(ISymbol symbol, int element) : IEquatable<Node>
     {
+        public const int Called = -2;
+
         public ISymbol Symbol { get; } = symbol;
 
         public int Element { get; } = element;
@@ -68,8 +72,9 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
 
         public override int GetHashCode() => SymbolEqualityComparer.Default.GetHashCode(Symbol) * 31 + Element;
 
-        public string Shown => (Symbol is IMethodSymbol or IPropertySymbol or IFieldSymbol ? $"{Symbol.ContainingType?.Name}.{Symbol.Name}" : Symbol.Name)
-            + (Element >= 0 ? $"'s element {Element + 1}" : Symbol is IMethodSymbol ? "'s return" : string.Empty);
+        public string Shown => Symbol is IMethodSymbol { MethodKind: MethodKind.AnonymousFunction } lambda ? $"a lambda in {lambda.ContainingSymbol?.Name}"
+            : (Symbol is IMethodSymbol or IPropertySymbol or IFieldSymbol ? $"{Symbol.ContainingType?.Name}.{Symbol.Name}" : Symbol.Name)
+            + (Element >= 0 ? $"'s element {Element + 1}" : Element == Called ? "'s call" : Symbol is IMethodSymbol ? "'s return" : string.Empty);
     }
 
     /// <summary>What a compilation's strings carry where: each place's places its value goes on to, the written words kept
@@ -78,27 +83,41 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
     {
         private static readonly string[] ControlWords = ["Text", "Content", "Header", "Title", "PlaceholderText"];
 
+        /// <summary>What a sentence written in the code is told to become.</summary>
+        private const string Resourced = "say it through a resource's Words (a .resx beside its home class), kept as Words on the way; another "
+            + "program's own words, said as written, are kept in a place marked [VerbatimWords]";
+
         private readonly ConcurrentDictionary<Node, ConcurrentDictionary<Node, byte>> onward = new();
-        private readonly ConcurrentBag<(Node Into, Location At, string Text)> written = [];
+        private readonly ConcurrentBag<(Node Into, Location At, string Text, string Advice)> written = [];
         private readonly ConcurrentDictionary<Node, byte> said = new();
 
         public void Hear(IOperation operation, ISymbol? within)
         {
+            // Words given where the rule is off, or in code marked [VerbatimWords], are an agent's or another program's.
+            bool person = !WordsAttributes.InVerbatim(within) && On(operation.Syntax.SyntaxTree, CancellationToken.None);
             switch (operation)
             {
                 case IConversionOperation { OperatorMethod.ContainingType: { } type, Operand: { Type.SpecialType: SpecialType.System_String } from } when Symbols.Same(type, words):
-                    Said(from);
+                    Said(from, person);
                     break;
                 case IInvocationOperation { TargetMethod: { Name: "Verbatim", ContainingType: { } type } } verbatim when Symbols.Same(type, words) && verbatim.Arguments.Length == 1:
-                    Said(verbatim.Arguments[0].Value);
+                    Said(verbatim.Arguments[0].Value, person);
                     break;
                 case IInvocationOperation { TargetMethod: { Name: "SetTip" or "SetName" or "SetHelpText" } method } given
                     when method.ContainingType.Name is "ToolTip" or "AutomationProperties" && given.Arguments.Length > 1:
-                    Said(given.Arguments[1].Value);
+                    Said(given.Arguments[1].Value, person);
                     break;
                 case ISimpleAssignmentOperation { Target: IPropertyReferenceOperation { Property: { } property }, Value: { } value }
-                    when control is not null && ControlWords.Contains(property.Name) && Derives(property.ContainingType, control):
-                    Said(value);
+                    when control is not null && (ControlWords.Contains(property.Name) || property.Name == "ItemsSource") && Derives(property.ContainingType, control):
+                    Said(value, person);
+                    break;
+                case IInvocationOperation { TargetMethod.Name: "Add" or "Insert", Instance: IPropertyReferenceOperation { Property: { Name: "Items" } items } } listed
+                    when control is not null && Derives(items.ContainingType, control) && listed.Arguments.Length > 0:
+                    Said(listed.Arguments[listed.Arguments.Length - 1].Value, person);
+                    break;
+                case IInvocationOperation { TargetMethod.Name: "Add" or "Insert" or "AddRange", Instance: { } list } added
+                    when Carries(list.Type) && list.Type?.SpecialType != SpecialType.System_String && added.Arguments.Length > 0:
+                    Into(NodeOf(list), added.Arguments[added.Arguments.Length - 1].Value);
                     break;
                 case IAssignmentOperation { Target: { } target, Value: { } value } when operation is ISimpleAssignmentOperation or ICoalesceAssignmentOperation:
                     Into(NodeOf(target), value);
@@ -164,9 +183,13 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
             {
                 foreach (IParameterSymbol parameter in constructor.Parameters)
                 {
-                    if (type.GetMembers(parameter.Name).OfType<IPropertySymbol>().FirstOrDefault() is { } property && property.Type.SpecialType == SpecialType.System_String)
+                    if (type.GetMembers(parameter.Name).OfType<IPropertySymbol>().FirstOrDefault() is { } property && Carries(property.Type))
                     {
                         Onward(new Node(parameter.OriginalDefinition, -1), new Node(property.OriginalDefinition, -1));
+                    }
+                    else if (type.GetMembers(parameter.Name).OfType<IPropertySymbol>().FirstOrDefault() is { } called && Returns(called.Type))
+                    {
+                        Onward(new Node(parameter.OriginalDefinition, Node.Called), new Node(called.OriginalDefinition, Node.Called));
                     }
                 }
             }
@@ -211,11 +234,11 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                     }
                 }
             }
-            foreach ((Node into, Location at, string text) in written.Distinct())
+            foreach ((Node into, Location at, string text, string advice) in written.Distinct())
             {
                 if (reaching.ContainsKey(into) && On(at.SourceTree, context.CancellationToken))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(Rules.WordsThroughString, at, text.Length > 60 ? text.Substring(0, 60) + "…" : text, Way(into, reaching)));
+                    context.ReportDiagnostic(Diagnostic.Create(Rules.WordsThroughString, at, text, Way(into, reaching), advice));
                 }
             }
         }
@@ -257,28 +280,124 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
             return string.Join(" → ", way);
         }
 
-        private void Said(IOperation value)
+        /// <summary>A value that becomes a person's words, where <paramref name="person"/> says a person reads them there.</summary>
+        private void Said(IOperation value, bool person)
         {
+            if (!person)
+            {
+                return;
+            }
             foreach (Node node in Sources(value).Nodes)
             {
                 said.TryAdd(node, 0);
             }
+            // An object a control shows, or lists, is shown by its ToString.
+            if ((Unwrapped(value).Type is INamedTypeSymbol { SpecialType: SpecialType.None } shown ? OwnToString(shown) ?? OwnToString(ItemOf(shown)) : null) is { } own)
+            {
+                said.TryAdd(own, 0);
+            }
         }
+
+        /// <summary>The ToString a type of this compilation writes itself, or a base of it does; null where it is .NET's own or
+        /// one the compiler makes (a record's).</summary>
+        private Node? OwnToString(INamedTypeSymbol? type)
+        {
+            for (INamedTypeSymbol? at = type; at is not null && at.SpecialType != SpecialType.System_Object; at = at.BaseType)
+            {
+                if (at.GetMembers("ToString").OfType<IMethodSymbol>().FirstOrDefault(m => m.IsOverride && m.Parameters.Length == 0 && !m.IsImplicitlyDeclared) is { } written)
+                {
+                    Node node = new(written.OriginalDefinition, -1);
+                    return Kept(node) ? node : null;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>The type of a list's items, where a type is one (an array, or what IEnumerable of a type it is).</summary>
+        private static INamedTypeSymbol? ItemOf(ITypeSymbol? type) => type switch
+        {
+            IArrayTypeSymbol array => array.ElementType as INamedTypeSymbol,
+            INamedTypeSymbol named => (named.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T ? named : named.AllInterfaces
+                .FirstOrDefault(i => i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T))?.TypeArguments[0] as INamedTypeSymbol,
+            _ => null,
+        };
+
+        /// <summary>Whether a type keeps strings: a string, or a list of them (an array, or an IEnumerable of strings).</summary>
+        private static bool Carries(ITypeSymbol? type) => type?.SpecialType == SpecialType.System_String || ItemOf(type)?.SpecialType == SpecialType.System_String;
+
+        /// <summary>Whether a type is a delegate that returns a string.</summary>
+        private static bool Returns(ITypeSymbol? type) => type is INamedTypeSymbol { TypeKind: TypeKind.Delegate, DelegateInvokeMethod.ReturnType.SpecialType: SpecialType.System_String };
+
+        private static string Quoted(string text) => $"\"{(text.Length > 60 ? text.Substring(0, 60) + "…" : text).Replace('\n', ' ')}\"";
+
+        /// <summary>What an enum's value named is told to become.</summary>
+        private const string Enumerated = "say each value through a resource's Words (a word for each, or a message choosing by the value)";
 
         private void Into(Node? target, IOperation value)
         {
-            if (target is not { } into || value.Type?.SpecialType != SpecialType.System_String || !Kept(into))
+            if (target is not { } into || !Kept(into))
             {
                 return;
             }
-            (List<Node> nodes, List<(Location, string)> texts) = Sources(value);
+            if (Returns(value.Type) && into.Element == -1)
+            {
+                foreach (Node called in CalledSources(value))
+                {
+                    Onward(called, new Node(into.Symbol, Node.Called));
+                }
+                return;
+            }
+            if (!Carries(value.Type))
+            {
+                return;
+            }
+            (List<Node> nodes, List<(Location, string, string)> texts) = Sources(value);
             foreach (Node node in nodes)
             {
                 Onward(node, into);
             }
-            foreach ((Location at, string text) in texts)
+            foreach ((Location at, string text, string advice) in texts)
             {
-                written.Add((into, at, text));
+                written.Add((into, at, text, advice));
+            }
+        }
+
+        /// <summary>What a delegate value returns when called: a lambda's or a method's returns, or what the delegate a place
+        /// holds returns, through a choice or a conversion.</summary>
+        private IEnumerable<Node> CalledSources(IOperation value)
+        {
+            switch (value)
+            {
+                case IDelegateCreationOperation { Target: IAnonymousFunctionOperation { Symbol: { } lambda } }:
+                    yield return new Node(lambda, -1);
+                    break;
+                case IDelegateCreationOperation { Target: IMethodReferenceOperation { Method: { } method } }:
+                    yield return new Node(method.OriginalDefinition, -1);
+                    break;
+                case IConversionOperation { OperatorMethod: null, Operand: { } operand }:
+                    foreach (Node node in CalledSources(operand))
+                    {
+                        yield return node;
+                    }
+                    break;
+                case IConditionalOperation chosen:
+                    foreach (Node node in CalledSources(chosen.WhenTrue).Concat(chosen.WhenFalse is { } otherwise ? CalledSources(otherwise) : []))
+                    {
+                        yield return node;
+                    }
+                    break;
+                case ICoalesceOperation coalesced:
+                    foreach (Node node in CalledSources(coalesced.Value).Concat(CalledSources(coalesced.WhenNull)))
+                    {
+                        yield return node;
+                    }
+                    break;
+                default:
+                    if (NodeOf(value) is { Element: -1 } place && Kept(place))
+                    {
+                        yield return new Node(place.Symbol, Node.Called);
+                    }
+                    break;
             }
         }
 
@@ -293,12 +412,14 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
         /// <summary>Whether a place is this compilation's own, where a string kept is followed.</summary>
         private bool Kept(Node node) => node.Symbol.Locations.Any(l => l.IsInSource) && SymbolEqualityComparer.Default.Equals(node.Symbol.ContainingAssembly, compilation.Assembly);
 
-        /// <summary>The places and written words a value is made of: a literal's or interpolation's words where they hold a
-        /// sentence, the places read, through a choice, a join, an await or a conversion.</summary>
-        private (List<Node> Nodes, List<(Location, string)> Texts) Sources(IOperation value)
+        /// <summary>The places and written words a value is made of, each with what it is told to become: a literal's or
+        /// interpolation's words where they hold a sentence, English a member marked [EnglishOnly] writes, an enum's value
+        /// named, a type's own ToString, the places read and what the delegates they hold return, through a choice, a join,
+        /// an await, a conversion, a list's items or a query of them.</summary>
+        private (List<Node> Nodes, List<(Location, string, string)> Texts) Sources(IOperation value)
         {
             List<Node> nodes = [];
-            List<(Location, string)> texts = [];
+            List<(Location, string, string)> texts = [];
             Add(value);
             return (nodes, texts);
 
@@ -308,21 +429,68 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                 {
                     case null:
                         return;
-                    case ILiteralOperation { ConstantValue: { HasValue: true, Value: string text } }:
+                    case { ConstantValue: { HasValue: true, Value: string text } } when operation is ILiteralOperation or IBinaryOperation:
+                        // A constant, however many literals are joined to make it, is one text.
                         if (Sentence(text))
                         {
-                            texts.Add((operation.Syntax.GetLocation(), text));
+                            texts.Add((operation.Syntax.GetLocation(), Quoted(text), Resourced));
                         }
                         return;
                     case IInterpolatedStringOperation interpolated:
                         string shown = string.Concat(interpolated.Parts.Select(p => p is IInterpolatedStringTextOperation { Text.ConstantValue.Value: string t } ? t : "{}"));
                         if (Sentence(shown.Replace("{}", string.Empty)))
                         {
-                            texts.Add((operation.Syntax.GetLocation(), shown));
+                            texts.Add((operation.Syntax.GetLocation(), Quoted(shown), Resourced));
                         }
                         foreach (IInterpolationOperation hole in interpolated.Parts.OfType<IInterpolationOperation>())
                         {
-                            Add(hole.Expression);
+                            if (hole.FormatString is null && Unwrapped(hole.Expression) is { Type.TypeKind: TypeKind.Enum } named)
+                            {
+                                texts.Add((hole.Syntax.GetLocation(), $"{{{named.Syntax}}}, an enum's value named in English,", Enumerated));
+                            }
+                            else if (Unwrapped(hole.Expression) is { Type: INamedTypeSymbol { SpecialType: SpecialType.None } of } && OwnToString(of) is { } own)
+                            {
+                                nodes.Add(own);
+                            }
+                            else
+                            {
+                                Add(hole.Expression);
+                            }
+                        }
+                        return;
+                    case IInvocationOperation { TargetMethod: { } english } call when UnextractedWords.EnglishOnly(english) is { } instead:
+                        texts.Add((call.Syntax.GetLocation(), $"{english.ContainingType.Name}.{english.Name}'s English for agents and logs",
+                            $"say it through {instead}, in each reader's language"));
+                        return;
+                    case IInvocationOperation { TargetMethod.Name: "ToString", Instance.Type.TypeKind: TypeKind.Enum, Arguments.Length: 0 } or IInvocationOperation { TargetMethod: { Name: "GetName", ContainingType.SpecialType: SpecialType.System_Enum } }:
+                        texts.Add((operation.Syntax.GetLocation(), $"{operation.Syntax}, an enum's value named in English,", Enumerated));
+                        return;
+                    case IInvocationOperation { TargetMethod.MethodKind: MethodKind.DelegateInvoke, Instance: { } held } when NodeOf(held) is { Element: -1 } place && Kept(place):
+                        nodes.Add(new Node(place.Symbol, Node.Called));
+                        return;
+                    case IInvocationOperation { TargetMethod: { ContainingType: { Name: "Enumerable", ContainingNamespace.Name: "Linq" } } } query:
+                        foreach (IArgumentOperation argument in query.Arguments)
+                        {
+                            if (Returns(argument.Value.Type))
+                            {
+                                nodes.AddRange(CalledSources(argument.Value));
+                            }
+                            else
+                            {
+                                Add(argument.Value);
+                            }
+                        }
+                        return;
+                    case ICollectionExpressionOperation collected:
+                        foreach (IOperation element in collected.Elements)
+                        {
+                            Add(element is ISpreadOperation spread ? spread.Operand : element);
+                        }
+                        return;
+                    case IArrayCreationOperation { Initializer: { } initializer }:
+                        foreach (IOperation element in initializer.ElementValues)
+                        {
+                            Add(element);
                         }
                         return;
                     case IConversionOperation conversion when conversion.OperatorMethod is null:
@@ -343,8 +511,13 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                         }
                         return;
                     case IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } joined:
-                        Add(joined.LeftOperand);
-                        Add(joined.RightOperand);
+                        // Down a long join's left side in a loop, so its length is no depth.
+                        IOperation first = joined;
+                        for (; first is IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } chain; first = chain.LeftOperand)
+                        {
+                            Add(chain.RightOperand);
+                        }
+                        Add(first);
                         return;
                     case IAwaitOperation awaited:
                         Add(awaited.Operation);
@@ -352,11 +525,11 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                     case IConditionalAccessOperation access:
                         Add(access.WhenNotNull);
                         return;
-                    case IInvocationOperation { Type.SpecialType: SpecialType.System_String, TargetMethod: { } method } when Kept(new Node(method.OriginalDefinition, -1)):
+                    case IInvocationOperation { TargetMethod: { } method } when Carries(operation.Type) && Kept(new Node(method.OriginalDefinition, -1)):
                         nodes.Add(new Node(method.OriginalDefinition, -1));
                         return;
                     default:
-                        if (operation.Type?.SpecialType == SpecialType.System_String && NodeOf(operation) is { } read && Kept(read))
+                        if (Carries(operation.Type) && NodeOf(operation) is { } read && Kept(read))
                         {
                             nodes.Add(read);
                         }
