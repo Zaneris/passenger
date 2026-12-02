@@ -42,7 +42,8 @@ just notices               # fail naming any carried package the notices miss
 just mcp [FOLDER]          # Passenger as an MCP server over a folder, from a clone of the last build
 just mcp-call FOLDER TOOL [JSON]  # one MCP tool over a folder (a worktree) from the shell, its server kept
 just site-shots [SCENE...] # site/images/<scene>-<dark|light>.webp retaken (macOS, cwebp)
-just words [--check]       # translations brought in step (DesktopWords.resx into tools/linux and tools/mac too); --check, a release's gate, fails on any unfinished
+just words [--check]       # translations brought in step (DesktopWords.resx into tools/linux and tools/mac too); --check, a release's gate, fails on any unfinished,
+                           # and on a unit an agent's commit marked as a person's review (tools/words.py's AGENT)
 just xlf status|export|import|check  # a translator's units by area (docs/translating/)
 just godot-sweep [NAME...] # tools/godot-projects.json's Godot projects swept by a headless Passenger (report.md),
                            # cloned outside any repository, whose Directory.*.props MSBuild would take in
@@ -114,14 +115,14 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
   every theme (dark and light; the others live in Zaneris/passenger-themes, the tests' copy in
   `tests/Passenger.Tests/Themes`, Harbour's and Reef by hand, the rest by `just themes FOLDER`; Cubicle, carried in `Theme/BuiltIn`, by
   `tools/themes.py`'s `BUILT_IN`, the themes' pictures by `tools/theme-pictures.py`, `ThemeSource.Carried` naming what is carried); a theme file is read
-  only through `ThemeFiles` (format 1, `docs/themes.md`; its JSON `ThemeJson.Read`; one kept over a VS Code theme through `KeptThemes.KeepOver`, its base, by id or by file, kept under `vscode/` (`KeptThemes.BaseBeside`), its name `ThemeFiles.NameOf`) and laid through `ThemeResources`, so a token added to
+  only through `ThemeFiles` (format 1, `docs/themes.md`; its JSON `ThemeJson.Read`; one kept over a VS Code theme through `KeptThemes.KeepOver`, its base, by id or by file, kept under `vscode/` (`KeptThemes.BaseBeside`), its name `ThemeFiles.NameOf`, its description in a language `ThemeFile.DescribedIn`, a carried theme's from `ThemeDescriptions.resx`, written in by `just words`) and laid through `ThemeResources`, so a token added to
   Tokens.axaml is one a theme may give. A theme is a `SourcedTheme`; a source is read only through `ThemeSourceReads` and
   `ThemeListing`, never at a start whose themes are kept (`KeptThemes`); `PASSENGER_THEMES` names the repository's place; a theme's picture is drawn only through `ThemeBackdrop`
   (`ThemeBackdrops`), its colours by language reach an editor only through `ThemeLanguages.Follow`, the colour-blind palette laid over it only through `StateColours`; a VS Code colour theme is read as data only (`VsCodeThemes`, a `.vsix` as a zip, nothing of it run), mapped by `VsCodeColours`, a theme's base by `VsCodeBases`, and Open VSX reached only through `OpenVsx` while the explorer is open or a theme is picked, never Microsoft's Marketplace; a token a theme may leave out is in `ThemeFiles.Optional`; the code's size in force
   is `AppSettings.CodeSize()`, never `EditorFontSize`, the person's own and null until set;
   Fluent's keys are mapped once in `Theme/FluentKeys.axaml`. The window's typeface
   is the resource `WindowFonts.Key` (macOS tracking `WindowTracking`), the code's `CodeFonts.Key`; a control drawing its
-  own words takes `TextElement.GetFontFamily`, never a named family. UiRulesTests fails on a colour or non-zero
+  own words takes `TextElement.GetFontFamily`, never a named family. Passenger carries no font for a language's script (Inter and JetBrains Mono are its own design): a language no installed face draws says so through `ScriptFonts.Lacking`, naming its distribution's package in `LinuxFonts`, each package checked in that distribution's own index. AppKit's language is set only through `AppKitLanguage`, before Avalonia starts; the language Settings keeps, read at a start, is `LanguageSetting.Kept`. UiRulesTests fails on a colour or non-zero
   CornerRadius written outside `Theme/` (but the content's own) and on an unmapped Fluent key, and holds every colour to WCAG AA by what Tokens.axaml declares it is read on (`read:Text`, `Mark`, `Edge`, `None`), as `tools/themes.py` writes by. No access keys:
   `Shell.axaml`'s ContentPresenter style shows words as written, a native menu item's through `MainWindow.NativeWords`.
 - **Words a person reads come from resources**: a `.resx` beside its home class makes them `Words` (`.Shown` for the
@@ -537,6 +538,7 @@ a new name, and `just site-shots` retakes its images.
   `thread.ActiveFrame` may be hidden code (#1503) or an evaluation's left running (`StoppedFrame`). Without Just My Code the runtime's stepper loses a frame's return into
   native code (a static constructor, .NET 11's CallClassConstructor): its step goes out of the hidden frame above the
   next shown one, which guards its other steps (`AboveShownCaller`, #1511). An async method's task completing runs what awaits it on the method's thread above its frame, where a web server may take its next request: a frame past its last line is no user code a step goes back to (`PastItsLastLine`). Only an evaluation the debugger stopped or holds unfinished turns implicit evaluation off (`EvaluationRunning`). An evaluation holds every thread but the runtime's tiering worker, known by its name, on macOS by the routine it started at (`RuntimeThreads`), which held may stand partway through a type's load the evaluation needs; a thread held at its first managed instruction stands where no collection may run, so one in that evaluation never ends: such threads run past their start once the evaluation is let go, then are held (`LetPastThenHoldAsync`), never before, as any Continue makes ICorDebug forget a thread's exception.
+- **.NET 9 and 10's debugger reads the bytes before Thread.StartCallback's precode as it traces each new thread's start** (`PrecodeStubManager::DoTraceStub`), a bus error where that precode is first in a fresh reservation, which recording (ReadyToRun off) makes likelier: every program recorded or run with Hot Reload on this machine carries Passenger's startup hook first (`ThreadStartEntry`, `UpdateHandlerHook.Placing`), and a program no hook of Passenger's reaches is never recorded (`DebugSession.FunctionsWorker`).
 - **Hot Reload**: the server's `EditAndContinueService` from the extension; update handlers through Passenger's hook
   (`UpdateHandlerHook`), never the runtime's agent, which refuses under a debugger; the hook connects by the system's
   socket calls, never .NET's Socket (whose first use starts a thread of .NET's on macOS and Linux), and makes its own
