@@ -495,7 +495,7 @@ public sealed class ContainerEngine
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return new EngineState(EngineStatus.NotRunning, cli, ContainerWords.EngineDidNotAnswer(failed.Message), null, null, null, null, null, null);
+            return new EngineState(EngineStatus.NotRunning, cli, ContainerWords.EngineDidNotAnswer(RefusedException.Of(failed)), null, null, null, null, null, null);
         }
         (string? serverVersion, string? serverOs, string? serverArch, string? context, bool podmanCli, bool podman, string? platform) = (null, null, null, null, false, false, null);
         foreach (JsonElement read in JsonLines(version.Output))
@@ -688,7 +688,7 @@ public sealed class ContainerEngine
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return new EngineState(EngineStatus.NotRunning, cli, ContainerWords.WslcDidNotAnswer(WslContainers, failed.Message), null, null, null, null, null, null) { IsWslc = true };
+            return new EngineState(EngineStatus.NotRunning, cli, ContainerWords.WslcDidNotAnswer(WslContainers, RefusedException.Of(failed)), null, null, null, null, null, null) { IsWslc = true };
         }
         (string? version, string? manager) = (null, null);
         if (info.Succeeded)

@@ -408,7 +408,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     public static Words WhyNotStarted(ProcessStartInfo start, Exception error)
     {
         string file = Path.GetFileName(start.FileName);
-        return Directory.Exists(start.WorkingDirectory) ? LaunchWords.CouldNotStartProgram(file, error.Message) : LaunchWords.ProgramFolderGone(file, start.WorkingDirectory);
+        return Directory.Exists(start.WorkingDirectory) ? LaunchWords.CouldNotStartProgram(file, RefusedException.Of(error)) : LaunchWords.ProgramFolderGone(file, start.WorkingDirectory);
     }
 
     /// <summary>A program started in this console: its output read into it, its input the console's, its end landed.</summary>

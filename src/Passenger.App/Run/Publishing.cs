@@ -345,7 +345,7 @@ public static partial class PublishProfiles
         }
         catch (Exception error) when (error is XmlException or IOException or UnauthorizedAccessException)
         {
-            return (null, LaunchWords.PublishProfileUnread(request.Name, request.Profile ?? string.Empty, error.Message));
+            return (null, LaunchWords.PublishProfileUnread(request.Name, request.Profile ?? string.Empty, RefusedException.Of(error)));
         }
     }
 

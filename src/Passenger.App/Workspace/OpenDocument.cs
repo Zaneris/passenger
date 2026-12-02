@@ -1036,7 +1036,7 @@ public sealed class OpenDocument : Observable
     public Words? WhyNotConverted(bool toTabs) =>
         ReadOnlyWhy is { } readOnly ? readOnly
         : toTabs && Language.IndentsWithSpacesAlone ? Refusals.SpacesAlone(Name, Language.Name)
-        : parser is TextMateHighlighter { Failure: { } failure } ? Refusals.GrammarFailed(Name, Language.Name, failure.Message)
+        : parser is TextMateHighlighter { Failure: { } failure } ? Refusals.GrammarFailed(Name, Language.Name, RefusedException.Of(failure))
         : parser is TextMateHighlighter grammar && !grammar.HasRead(Text.Snapshot) ? Refusals.ReadingStrings(Name)
         : parser is null && !Language.HoldsNoStrings(Path) ? Refusals.UnreadStrings(Name)
         : Language.BlockWords is { } words && FirstBlockAtRisk(toTabs, words) is { } line ? Refusals.BlockAtRisk(Name, Language.Name, line + 1)

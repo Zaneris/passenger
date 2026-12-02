@@ -92,11 +92,11 @@ public static class AzureSignIn
         }
         catch (MsalException refused) when (refused is not MsalClientException { ErrorCode: MsalError.AuthenticationCanceledError })
         {
-            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTheSignIn, refused.Message), refused);
+            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTheSignIn, RefusedException.Of(refused)), refused);
         }
         catch (HttpRequestException unreached)
         {
-            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTheSignIn, unreached.Message), unreached);
+            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTheSignIn, RefusedException.Of(unreached)), unreached);
         }
     }
 
@@ -150,11 +150,11 @@ public static class AzureSignIn
         }
         catch (MsalException refused)
         {
-            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTokenFor(account), refused.Message), refused);
+            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTokenFor(account), RefusedException.Of(refused)), refused);
         }
         catch (HttpRequestException unreached)
         {
-            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTokenFor(account), unreached.Message), unreached);
+            throw new DatabaseClientException(Refusals.AzureRefused(DatabaseWords.AzureTokenFor(account), RefusedException.Of(unreached)), unreached);
         }
     }
 

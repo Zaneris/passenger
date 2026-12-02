@@ -92,7 +92,7 @@ public static class AppHostSteps
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new AppHostStepsRead([], AspireWords.StepsNotAsked(error.Message));
+            return new AppHostStepsRead([], AspireWords.StepsNotAsked(RefusedException.Of(error)));
         }
         if (!SocketFolders.Fits(socket))
         {
@@ -132,7 +132,7 @@ public static class AppHostSteps
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            return new AppHostStepsRead([], AspireWords.StepsHostNotStarted(error.Message));
+            return new AppHostStepsRead([], AspireWords.StepsHostNotStarted(RefusedException.Of(error)));
         }
         ChildProcesses.HoldFamily(host);
         Task heard = ChildProcesses.Hear(host, Heard, Heard, longest: 2000);
@@ -161,7 +161,7 @@ public static class AppHostSteps
         }
         catch (JsonRpcFailed failed)
         {
-            return new AppHostStepsRead([], AspireWords.StepsBackchannelSaid(failed.Message));
+            return new AppHostStepsRead([], AspireWords.StepsBackchannelSaid(RefusedException.Of(failed)));
         }
         catch (AppHostEnded)
         {
@@ -170,7 +170,7 @@ public static class AppHostSteps
         }
         catch (Exception error) when (error is SocketException or IOException)
         {
-            return new AppHostStepsRead([], AspireWords.StepsBackchannelFailed(error.Message));
+            return new AppHostStepsRead([], AspireWords.StepsBackchannelFailed(RefusedException.Of(error)));
         }
         finally
         {

@@ -40,9 +40,12 @@ generated_code = true
 # Words a person reads come from resources everywhere: written in the code they are refused (PSG0012), and kept first
 # in a string they are followed to where they become words (PSG0017) (#2122, #2495). Code whose words are English by
 # design says so where it is: a place marked [VerbatimWords], or a folder's section below with its reason.
+# An exception's message made Words is said through SystemFailures.Of, or RefusedException.Of in the App, so
+# .NET's common failures read in the person's language (#2494).
 [src/**.cs]
 dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0017.severity = warning
+passenger_words_sweep = messages
 
 # The code answering agents, whose words are English whatever language the window is in, by design (#2122, #2495): what
 # it writes, keeps in strings and fails with is an agent's English, and Words it makes a string must be their English

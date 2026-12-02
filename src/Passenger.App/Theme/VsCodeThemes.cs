@@ -272,7 +272,7 @@ public static partial class VsCodeThemes
         }
         catch (InvalidDataException error)
         {
-            why = ThemeWords.VsixNoZip(error.Message);
+            why = ThemeWords.VsixNoZip(SystemFailures.Of(error));
             return null;
         }
         if (!entries.ContainsKey(Manifest))
@@ -307,7 +307,7 @@ public static partial class VsCodeThemes
             }
             catch (InvalidDataException error)
             {
-                return (null, ThemeWords.VsixFileUnread(path, error.Message));
+                return (null, ThemeWords.VsixFileUnread(path, SystemFailures.Of(error)));
             }
         };
     }

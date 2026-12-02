@@ -100,7 +100,7 @@ public static class SolutionLaunch
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            return new FileRead([], RunFileWords.FileUnread(Path.GetFileName(file), unread.Message));
+            return new FileRead([], RunFileWords.FileUnread(Path.GetFileName(file), SystemFailures.Of(unread)));
         }
         if (text is null)
         {
@@ -123,7 +123,7 @@ public static class SolutionLaunch
         }
         catch (JsonException unreadable)
         {
-            return ([], RunFileWords.FileNotJson(fileName, unreadable.Message));
+            return ([], RunFileWords.FileNotJson(fileName, SystemFailures.Of(unreadable)));
         }
         if (root is not JsonArray items)
         {

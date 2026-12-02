@@ -32,7 +32,7 @@ internal static class CarriedIn
         }
         catch (Exception unmade) when (unmade is IOException or UnauthorizedAccessException)
         {
-            return unmade.Message;
+            return RefusedException.Of(unmade);
         }
     }
 
@@ -53,7 +53,7 @@ internal static class CarriedIn
         }
         catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
         {
-            return unwritten.Message;
+            return RefusedException.Of(unwritten);
         }
     }
 

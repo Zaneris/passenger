@@ -223,7 +223,7 @@ public sealed class GameProfile
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or FormatException)
         {
-            return new GameProfile("Godot", string.Empty, false, null, [], []) { Why = ProfilerWords.GameFramesUnread(Path.GetFileName(path), unread.Message) };
+            return new GameProfile("Godot", string.Empty, false, null, [], []) { Why = ProfilerWords.GameFramesUnread(Path.GetFileName(path), SystemFailures.Of(unread)) };
         }
     }
 

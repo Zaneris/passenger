@@ -206,7 +206,7 @@ public partial class MainWindow
         }
         else if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unwritten, Exception notLanded), ..])
         {
-            refused.Add(copy ? WindowWords.CouldNotFollowCopied(Path.GetFileName(unwritten), notLanded.Message) : WindowWords.CouldNotFollowMoved(Path.GetFileName(unwritten), notLanded.Message));
+            refused.Add(copy ? WindowWords.CouldNotFollowCopied(Path.GetFileName(unwritten), RefusedException.Of(notLanded)) : WindowWords.CouldNotFollowMoved(Path.GetFileName(unwritten), RefusedException.Of(notLanded)));
         }
         if (came.Count > 0 || put.Count > 0)
         {
@@ -404,7 +404,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Xml.XmlException)
             {
-                return WindowWords.CouldNotFollowMoved(Path.GetFileName(path), error.Message);
+                return WindowWords.CouldNotFollowMoved(Path.GetFileName(path), RefusedException.Of(error));
             }
         }
         if (reread)

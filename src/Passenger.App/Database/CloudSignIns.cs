@@ -132,7 +132,7 @@ internal static class CloudSignIns
         }
         catch (AmazonServiceException refused)
         {
-            throw new DatabaseClientException(Refusals.SecretUnread(signIn.Secret, refused.Message), refused);
+            throw new DatabaseClientException(Refusals.SecretUnread(signIn.Secret, RefusedException.Of(refused)), refused);
         }
         try
         {
@@ -180,7 +180,7 @@ internal static class CloudSignIns
         }
         catch (AmazonServiceException refused)
         {
-            throw new DatabaseClientException(Refusals.RedshiftRefusedIam(named, refused.Message), refused);
+            throw new DatabaseClientException(Refusals.RedshiftRefusedIam(named, RefusedException.Of(refused)), refused);
         }
     }
 

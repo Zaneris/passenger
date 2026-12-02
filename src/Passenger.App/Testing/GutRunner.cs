@@ -83,7 +83,7 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or XmlException)
         {
-            Words said = TestingWords.GutResultsUnread(unread.Message);
+            Words said = TestingWords.GutResultsUnread(RefusedException.Of(unread));
             log?.Invoke(said);
             return new RunSummary(Stopwatch.GetElapsedTime(began), false, true, said);
         }

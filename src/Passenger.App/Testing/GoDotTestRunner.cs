@@ -122,7 +122,7 @@ public sealed class GoDotTestRunner(Func<string, IReadOnlyList<TestItem>> declar
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            Words unsaid = TestingWords.GoDotTestResultsUnread(unread.Message);
+            Words unsaid = TestingWords.GoDotTestResultsUnread(RefusedException.Of(unread));
             log?.Invoke(unsaid);
             return new RunSummary(Stopwatch.GetElapsedTime(began), false, true, unsaid);
         }

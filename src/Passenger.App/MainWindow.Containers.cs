@@ -251,7 +251,7 @@ public partial class MainWindow
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            status.Text = ContainerWords.DockerDesktopDidNotStart(failed.Message);
+            status.Text = ContainerWords.DockerDesktopDidNotStart(RefusedException.Of(failed));
         }
     }
 

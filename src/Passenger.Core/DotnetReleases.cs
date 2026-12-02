@@ -282,11 +282,11 @@ public static partial class DotnetReleases
         }
         catch (Exception error) when (error is HttpRequestException or IOException)
         {
-            throw new DotnetInstallFailed(Unreadable(uri.ToString(), error.Message), error);
+            throw new DotnetInstallFailed(Unreadable(uri.ToString(), SystemFailures.Of(error)), error);
         }
         catch (JsonException error)
         {
-            throw new DotnetInstallFailed(NotMetadata(uri.ToString(), error.Message), error);
+            throw new DotnetInstallFailed(NotMetadata(uri.ToString(), SystemFailures.Of(error)), error);
         }
     }
 }

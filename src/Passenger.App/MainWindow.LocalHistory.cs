@@ -261,7 +261,7 @@ public partial class MainWindow
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    refused.Add(WindowWords.FileWithWhy(Path.GetFileName(path), error.Message));
+                    refused.Add(WindowWords.FileWithWhy(Path.GetFileName(path), RefusedException.Of(error)));
                     continue;
                 }
                 if (open.IsModified && !Editors.Save(open))
@@ -297,7 +297,7 @@ public partial class MainWindow
                     FollowDisk(tab);
                 }
             }
-            refused.AddRange((await recording.LandedAsync(waiting => status.Text = waiting)).Select(u => WindowWords.FileWithWhy(Path.GetFileName(u.Path), u.Refused.Message)));
+            refused.AddRange((await recording.LandedAsync(waiting => status.Text = waiting)).Select(u => WindowWords.FileWithWhy(Path.GetFileName(u.Path), RefusedException.Of(u.Refused))));
         }
         Followed(stood, [], written);
         Words? problem = refused.Count == 0 ? null : WindowWords.RevertNotWritten(refused.Aggregate(Clauses.Beside));
@@ -325,7 +325,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new Restored(path, null, null, false, WindowWords.FileWithWhy(name, error.Message));
+            return new Restored(path, null, null, false, WindowWords.FileWithWhy(name, RefusedException.Of(error)));
         }
     }
 

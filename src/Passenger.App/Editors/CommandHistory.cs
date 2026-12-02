@@ -767,7 +767,7 @@ public sealed class CommandHistory
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return (EditorWords.CouldNotBeRead(name, error.Message), looks);
+                return (EditorWords.CouldNotBeRead(name, RefusedException.Of(error)), looks);
             }
         }
         return (null, looks);
@@ -805,7 +805,7 @@ public sealed class CommandHistory
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return EditorWords.CouldNotBePutBack(name, error.Message);
+            return EditorWords.CouldNotBePutBack(name, RefusedException.Of(error));
         }
     }
 
@@ -819,7 +819,7 @@ public sealed class CommandHistory
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return EditorWords.CouldNotGoToTrash(Path.GetFileName(item.Path), error.Message);
+            return EditorWords.CouldNotGoToTrash(Path.GetFileName(item.Path), RefusedException.Of(error));
         }
         foreach (OpenDocument document in editors.Documents.Where(d => PathNames.Within(d.Path, item.Path)).ToList())
         {
@@ -838,7 +838,7 @@ public sealed class CommandHistory
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return deleted ? EditorWords.CouldNotBeDeleted(Path.GetFileName(path), error.Message) : EditorWords.CouldNotBeWritten(Path.GetFileName(path), error.Message);
+            return deleted ? EditorWords.CouldNotBeDeleted(Path.GetFileName(path), RefusedException.Of(error)) : EditorWords.CouldNotBeWritten(Path.GetFileName(path), RefusedException.Of(error));
         }
     }
 
@@ -900,7 +900,7 @@ public sealed class CommandHistory
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return EditorWords.CouldNotBeDeleted(Path.GetFileName(made.Path), error.Message);
+            return EditorWords.CouldNotBeDeleted(Path.GetFileName(made.Path), RefusedException.Of(error));
         }
         foreach (OpenDocument document in editors.Documents.Where(d => d.Path == made.Path).ToList())
         {
@@ -1607,7 +1607,7 @@ public sealed class CommandHistory
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    left.Add(EditorWords.CouldNotBePutBack(name, error.Message));
+                    left.Add(EditorWords.CouldNotBePutBack(name, RefusedException.Of(error)));
                 }
             }
             return left;

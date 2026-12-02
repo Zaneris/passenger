@@ -213,7 +213,7 @@ public sealed class ContainerStatsPane : DockPanel
         }
         catch (FileNotFoundException failed)
         {
-            Ended(from, failed.Message);
+            Ended(from, RefusedException.Of(failed));
             return;
         }
         streaming = null;

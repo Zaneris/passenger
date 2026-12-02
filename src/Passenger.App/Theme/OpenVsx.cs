@@ -114,7 +114,7 @@ public static class OpenVsx
         }
         catch (JsonException error)
         {
-            why = ThemeWords.OpenVsxNotJson(error.Message);
+            why = ThemeWords.OpenVsxNotJson(SystemFailures.Of(error));
             return null;
         }
     }
@@ -135,7 +135,7 @@ public static class OpenVsx
         }
         catch (JsonException error)
         {
-            why = ThemeWords.OpenVsxNotJson(error.Message);
+            why = ThemeWords.OpenVsxNotJson(SystemFailures.Of(error));
             return null;
         }
     }

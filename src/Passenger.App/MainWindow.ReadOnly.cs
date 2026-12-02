@@ -75,7 +75,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                status.Text = WindowWords.NotMadeWritable(document.Name, error.Message);
+                status.Text = WindowWords.NotMadeWritable(document.Name, RefusedException.Of(error));
                 return false;
             }
         }

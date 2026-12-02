@@ -693,7 +693,7 @@ public sealed class ProfilerCommands
         }
         catch (Exception refused) when (refused is ProfilingException or System.ComponentModel.Win32Exception || DiagnosticsFailures.Of(refused))
         {
-            Words why = ProfilingWords.CouldNotProfile(service.Name, refused.Message);
+            Words why = ProfilingWords.CouldNotProfile(service.Name, RefusedException.Of(refused));
             if (profiled == Session && !profiled.IsEnded)
             {
                 View.Stopped(why);
@@ -1084,7 +1084,7 @@ public sealed class ProfilerCommands
         }
         catch (Exception error) when (error is InvalidOperationException or TimeoutException || TraceFailures.Of(error))
         {
-            Words unread = TraceFailures.Broken(error) && Ended(run) ? ProfilingWords.EndedBeforeWhole(name, error.Message) : ProfilingWords.SnapshotUnread(error.Message);
+            Words unread = TraceFailures.Broken(error) && Ended(run) ? ProfilingWords.EndedBeforeWhole(name, RefusedException.Of(error)) : ProfilingWords.SnapshotUnread(RefusedException.Of(error));
             if (!closing.IsCancellationRequested)
             {
                 try
@@ -1247,7 +1247,7 @@ public sealed class ProfilerCommands
         }
         catch (Exception error) when (error is InvalidOperationException || TraceFailures.Of(error))
         {
-            parts.Say(ProfilingWords.NotASnapshot(Path.GetFileName(path), error.Message));
+            parts.Say(ProfilingWords.NotASnapshot(Path.GetFileName(path), RefusedException.Of(error)));
             return null;
         }
     }

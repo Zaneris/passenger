@@ -73,11 +73,11 @@ public sealed class SvgPicture : IImage
         }
         catch (XmlException error)
         {
-            return (null, EditorWords.SvgXmlUnread(error.Message));
+            return (null, EditorWords.SvgXmlUnread(RefusedException.Of(error)));
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or FormatException)
         {
-            return (null, EditorWords.SvgUndrawn(error.Message));
+            return (null, EditorWords.SvgUndrawn(RefusedException.Of(error)));
         }
         if (svg.Picture is not { } drawn || drawn.CullRect.Width <= 0 || drawn.CullRect.Height <= 0 || drawn.CullRect.Width > Largest || drawn.CullRect.Height > Largest)
         {

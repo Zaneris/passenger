@@ -174,7 +174,7 @@ internal static partial class DatabaseClient
             }
             catch (CryptographicException unread)
             {
-                throw new DatabaseClientException(DatabaseWords.ClientCertificateUnread(Path.GetFileName(my.SslCert), unread.Message), unread);
+                throw new DatabaseClientException(DatabaseWords.ClientCertificateUnread(Path.GetFileName(my.SslCert), RefusedException.Of(unread)), unread);
             }
             my.SslCert = string.Empty;
             my.SslKey = string.Empty;

@@ -80,7 +80,7 @@ public static class KeptThemes
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ThemeWords.NotKept(name, Path.GetDirectoryName(path)!, error.Message);
+            return ThemeWords.NotKept(name, Path.GetDirectoryName(path)!, RefusedException.Of(error));
         }
     }
 
@@ -136,7 +136,7 @@ public static class KeptThemes
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return (null, ThemeWords.KeptUnread(file, error.Message));
+                return (null, ThemeWords.KeptUnread(file, RefusedException.Of(error)));
             }
         };
     }
@@ -171,7 +171,7 @@ public static class KeptThemes
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ThemeWords.BaseNotKeptIn(name, folder, error.Message);
+            return ThemeWords.BaseNotKeptIn(name, folder, RefusedException.Of(error));
         }
     }
 

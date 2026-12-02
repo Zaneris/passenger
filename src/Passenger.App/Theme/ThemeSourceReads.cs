@@ -124,7 +124,7 @@ public static class ThemeSourceReads
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return (null, ThemeWords.Unread(file, error.Message));
+            return (null, ThemeWords.Unread(file, RefusedException.Of(error)));
         }
     }
 

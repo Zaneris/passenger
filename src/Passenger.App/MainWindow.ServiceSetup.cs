@@ -237,7 +237,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return redo ? Containers.ContainerWords.FolderNotPutBack(name, error.Message) : Containers.ContainerWords.FolderNotSetAside(name, error.Message);
+            return redo ? Containers.ContainerWords.FolderNotPutBack(name, RefusedException.Of(error)) : Containers.ContainerWords.FolderNotSetAside(name, RefusedException.Of(error));
         }
         finally
         {

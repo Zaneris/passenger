@@ -77,7 +77,7 @@ public static class AzureServers
             }
             catch (Exception unread) when (unread is HttpRequestException or JsonException or UriFormatException)
             {
-                throw new DatabaseClientException(Refusals.AzureRefused(asked, unread.Message), unread);
+                throw new DatabaseClientException(Refusals.AzureRefused(asked, RefusedException.Of(unread)), unread);
             }
         }
         return items;

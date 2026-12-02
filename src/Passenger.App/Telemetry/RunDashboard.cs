@@ -171,7 +171,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         }
         catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
         {
-            return (null, TelemetryWords.DashboardComposeUnwritten(unwritten.Message));
+            return (null, TelemetryWords.DashboardComposeUnwritten(RefusedException.Of(unwritten)));
         }
         RunDashboard dashboard = new(name, project, ["compose", "-p", project, "-f", file, "--project-directory", runsIn], engine, containers, folder)
         {
@@ -226,7 +226,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return await dashboard.GoneAsync(TelemetryWords.DashboardDidNotComeUp(failed.Message));
+            return await dashboard.GoneAsync(TelemetryWords.DashboardDidNotComeUp(RefusedException.Of(failed)));
         }
     }
 

@@ -53,7 +53,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return WindowWords.FilesNotFollowed(Path.GetFileName(items), error.Message);
+                return WindowWords.FilesNotFollowed(Path.GetFileName(items), RefusedException.Of(error));
             }
         }
         return null;

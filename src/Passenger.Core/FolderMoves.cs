@@ -83,7 +83,7 @@ public static partial class FolderMoves
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new FolderNotCarriedException(NotPutBack(why, error.Message, beside, copy), refused);
+            return new FolderNotCarriedException(NotPutBack(why, SystemFailures.Of(error), beside, copy), refused);
         }
         try
         {
@@ -94,7 +94,7 @@ public static partial class FolderMoves
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new FolderNotCarriedException(CopyLeft(why, copy, error.Message), refused);
+            return new FolderNotCarriedException(CopyLeft(why, copy, SystemFailures.Of(error)), refused);
         }
         return new IOException(why, refused);
     }

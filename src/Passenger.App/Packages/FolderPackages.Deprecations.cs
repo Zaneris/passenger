@@ -69,7 +69,7 @@ public sealed partial class FolderPackages
         }
         catch (Exception failed) when (FeedSet.IsFeedFailure(failed))
         {
-            return FeedDeprecations.None with { Failed = [(feed.Name, failed.Message)] };
+            return FeedDeprecations.None with { Failed = [(feed.Name, RefusedException.Of(failed))] };
         }
         finally
         {

@@ -486,7 +486,7 @@ public sealed class PublishDialog : IdeWindow
         }
         catch (Exception error) when (error is System.Xml.XmlException or IOException or UnauthorizedAccessException)
         {
-            Landed(LaunchWords.ProfileDoesNotRead(profile!.Name, error.Message));
+            Landed(LaunchWords.ProfileDoesNotRead(profile!.Name, RefusedException.Of(error)));
             return;
         }
         catch (OperationCanceledException)

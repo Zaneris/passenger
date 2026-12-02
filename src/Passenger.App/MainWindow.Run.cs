@@ -422,7 +422,7 @@ public partial class MainWindow
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    return Task.FromResult<Words?>(LaunchWords.PropertiesFolderUndeleted(error.Message));
+                    return Task.FromResult<Words?>(LaunchWords.PropertiesFolderUndeleted(RefusedException.Of(error)));
                 }
             }));
         }

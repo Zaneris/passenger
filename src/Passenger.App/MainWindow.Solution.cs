@@ -222,7 +222,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Xml.XmlException)
         {
-            return WindowWords.SolutionNotChanged(solution, error.Message);
+            return WindowWords.SolutionNotChanged(solution, RefusedException.Of(error));
         }
     }
 

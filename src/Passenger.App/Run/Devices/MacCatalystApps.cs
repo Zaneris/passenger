@@ -54,7 +54,7 @@ public static partial class MacCatalystApps
         }
         catch (Exception unowned) when (unowned is IOException or UnauthorizedAccessException)
         {
-            return (null, DeviceWords.NoOwnFolder(name, unowned.Message));
+            return (null, DeviceWords.NoOwnFolder(name, RefusedException.Of(unowned)));
         }
         app = app with { Carried = into, Pipes = pipes, InSandbox = sandboxed };
         IReadOnlyList<string> opening = Opening(app, plan.Unseen, [.. plan.OwnArguments]);

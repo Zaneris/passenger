@@ -142,7 +142,7 @@ public static class RunsFile
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            return new FileRead([], RunFileWords.FileUnread(FileName, unread.Message));
+            return new FileRead([], RunFileWords.FileUnread(FileName, SystemFailures.Of(unread)));
         }
         if (text is null)
         {
@@ -185,7 +185,7 @@ public static class RunsFile
         }
         catch (JsonException unreadable)
         {
-            return ([], RunFileWords.FileNotJson(FileName, unreadable.Message));
+            return ([], RunFileWords.FileNotJson(FileName, SystemFailures.Of(unreadable)));
         }
     }
 

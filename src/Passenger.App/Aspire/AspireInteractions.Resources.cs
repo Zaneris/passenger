@@ -384,8 +384,8 @@ public sealed partial class AspireInteractions
             {
                 if (!cancel.IsCancellationRequested)
                 {
-                    Failure = failure.Message;
-                    Failed?.Invoke(this, failure.Message);
+                    Failure = RefusedException.Of(failure);
+                    Failed?.Invoke(this, RefusedException.Of(failure));
                 }
                 return true;
             }).WaitAsync(cancel).ConfigureAwait(false);

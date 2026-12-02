@@ -513,7 +513,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is HttpRequestException or IOException or System.Xml.XmlException or TaskCanceledException)
             {
-                Told(installing, false, MobileWords.LicencesUnread(error.Message));
+                Told(installing, false, MobileWords.LicencesUnread(RefusedException.Of(error)));
                 return;
             }
             Words what = Plural.Listed([.. (want.NoAndroidSdk ? [MobileWords.LacksAndroidSdk] : Array.Empty<Words>()), .. Words.Names(packages),

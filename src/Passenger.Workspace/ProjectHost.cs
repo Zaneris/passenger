@@ -132,7 +132,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (FileNotFoundException missing)
         {
-            throw new ProjectHostFailed(missing is IWordedFailure worded ? worded.Why : missing.Message, missing) { MissingSdk = MissingSdk.NoDotnet(missing.Message) };
+            throw new ProjectHostFailed(missing is IWordedFailure worded ? worded.Why : SystemFailures.Of(missing), missing) { MissingSdk = MissingSdk.NoDotnet(missing.Message) };
         }
         // Translated, the host is x64 code, and an Arm64 SDK's MSBuild would end it as it loads.
         if (Dotnet.Translated && !Dotnet.IsX64(dotnet))
@@ -156,7 +156,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (FileNotFoundException missing)
         {
-            throw new ProjectHostFailed(ProjectHostWords.CouldNotStart(missing.Message), missing);
+            throw new ProjectHostFailed(ProjectHostWords.CouldNotStart(SystemFailures.Of(missing)), missing);
         }
         // The installation MSBuild's SDK resolvers and tools take, which the helper host is no part of.
         ChildProcesses.NamingDotnet(start, folder);
@@ -179,7 +179,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            throw new ProjectHostFailed(ProjectHostWords.CouldNotStart(error.Message), error);
+            throw new ProjectHostFailed(ProjectHostWords.CouldNotStart(SystemFailures.Of(error)), error);
         }
         ProjectHost? started = null;
         int id = process.Id;
@@ -507,7 +507,7 @@ public sealed class ProjectHost : IAsyncDisposable
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException or InvalidOperationException)
         {
-            Fail(ProjectHostWords.CouldNotBeAsked(error.Message));
+            Fail(ProjectHostWords.CouldNotBeAsked(SystemFailures.Of(error)));
         }
     }
 

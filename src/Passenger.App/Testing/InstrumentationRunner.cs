@@ -104,7 +104,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
             }
             catch (InvalidOperationException undebugged)
             {
-                return Refused(TestingWords.TestsNotDebugged(name, undebugged.Message), log);
+                return Refused(TestingWords.TestsNotDebugged(name, RefusedException.Of(undebugged)), log);
             }
         }
         else if (await RanAsync(plan, app, assembly, telling, errors, cancel) is { } unstarted)
@@ -160,7 +160,7 @@ public sealed class InstrumentationRunner(Func<string, IReadOnlyList<TestItem>> 
         catch (Exception unstarted) when (unstarted is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
         {
             start.Dispose();
-            return new RunSummary(TimeSpan.Zero, false, true, TestingWords.TestsNotStarted(Path.GetFileNameWithoutExtension(assembly.Path), assembly.Framework, unstarted.Message));
+            return new RunSummary(TimeSpan.Zero, false, true, TestingWords.TestsNotStarted(Path.GetFileNameWithoutExtension(assembly.Path), assembly.Framework, RefusedException.Of(unstarted)));
         }
         Task heard = ChildProcesses.Hear(process, telling.Heard, line =>
         {

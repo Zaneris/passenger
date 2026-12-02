@@ -392,7 +392,7 @@ public sealed class BindingValuesController
         }
         catch (JsonException error)
         {
-            why = LiveTreeWords.ValuesAnswerUnread(error.Message);
+            why = LiveTreeWords.ValuesAnswerUnread(RefusedException.Of(error));
         }
         why ??= LiveTreeWords.ValuesNoThread;
         return elsewhere

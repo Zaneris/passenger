@@ -493,7 +493,7 @@ internal static class SshTunnels
             {
                 if (named)
                 {
-                    throw new DatabaseClientException(Refusals.SshUnreachable(hop.HostName, DatabaseWords.SshKeyFileUnread(Path.GetFileName(file), unread.Message)), unread);
+                    throw new DatabaseClientException(Refusals.SshUnreachable(hop.HostName, DatabaseWords.SshKeyFileUnread(Path.GetFileName(file), RefusedException.Of(unread))), unread);
                 }
                 IdeLog.Write(IdeLog.Ide, $"SSH: {file} passed over for {hop.HostName}: {unread.Message}");
             }

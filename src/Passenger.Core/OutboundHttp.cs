@@ -101,7 +101,7 @@ public static partial class OutboundHttp
         }
         catch (Exception error) when (error is HttpRequestException or IOException || (error is TaskCanceledException && !cancel.IsCancellationRequested))
         {
-            return (null, error is TaskCanceledException ? NoAnswerIn(address.ToString(), Durations.Words(client.Timeout)) : Unread(address.ToString(), error.Message));
+            return (null, error is TaskCanceledException ? NoAnswerIn(address.ToString(), Durations.Words(client.Timeout)) : Unread(address.ToString(), SystemFailures.Of(error)));
         }
     }
 

@@ -72,7 +72,7 @@ public static partial class DotnetInstall
         if (left.Count > 0)
         {
             string named = string.Join(", ", left.Select(path => PathNames.Shown(path, null)));
-            throw new DotnetInstallFailed(LeftToDelete(ended is IWordedFailure worded ? worded.Why : ended.Message, named), ended);
+            throw new DotnetInstallFailed(LeftToDelete(SystemFailures.Of(ended), named), ended);
         }
     }
 
@@ -106,7 +106,7 @@ public static partial class DotnetInstall
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            throw new DotnetInstallFailed(NotInstalledInto(sdk.Version, PathNames.Shown(into, null), error.Message), error);
+            throw new DotnetInstallFailed(NotInstalledInto(sdk.Version, PathNames.Shown(into, null), SystemFailures.Of(error)), error);
         }
     }
 
@@ -147,7 +147,7 @@ public static partial class DotnetInstall
         }
         catch (HttpRequestException error)
         {
-            throw new DotnetInstallFailed(NotDownloaded(sdk.Version, error.Message), error);
+            throw new DotnetInstallFailed(NotDownloaded(sdk.Version, SystemFailures.Of(error)), error);
         }
         return Convert.ToHexStringLower(sha512.GetHashAndReset());
     }

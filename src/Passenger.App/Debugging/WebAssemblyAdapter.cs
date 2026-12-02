@@ -157,7 +157,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            throw new DapException(DapCommands.Launch, DebuggerWords.CouldNotStart(Path.GetFileName(start.FileName), error.Message));
+            throw new DapException(DapCommands.Launch, DebuggerWords.CouldNotStart(Path.GetFileName(start.FileName), RefusedException.Of(error)));
         }
         Launched = process;
         Tell(DapEvents.Process, new ProcessEvent(name, process.Id, IsLocalProcess: true, StartMethod: DapCommands.Launch));
@@ -196,7 +196,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         }
         catch (InvalidOperationException failed)
         {
-            throw new DapException(command, failed.Message);
+            throw new DapException(command, RefusedException.Of(failed));
         }
         browser = run;
         run.Page.Events = HeardAsync;

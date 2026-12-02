@@ -42,7 +42,7 @@ public static class LayersFile
         }
         catch (JsonException misread)
         {
-            return (null, MapWords.LayersUnread(LayerRules.FileName, misread.Message));
+            return (null, MapWords.LayersUnread(LayerRules.FileName, RefusedException.Of(misread)));
         }
     }
 

@@ -84,7 +84,7 @@ public static class BreakpointFiles
         }
         catch (JsonException error)
         {
-            throw new MalformedException(DebuggingWords.BreakpointsNotJson(error.Message));
+            throw new MalformedException(DebuggingWords.BreakpointsNotJson(RefusedException.Of(error)));
         }
         if (root.ValueKind != JsonValueKind.Object || JsonMembers.Number(root, FormatName) is not int format)
         {
@@ -145,7 +145,7 @@ public static class BreakpointFiles
             }
             catch (ArgumentException unknown)
             {
-                throw new MalformedException(DebuggingWords.ExceptionBreakpointScenarios(type, unknown.Message));
+                throw new MalformedException(DebuggingWords.ExceptionBreakpointScenarios(type, RefusedException.Of(unknown)));
             }
             exceptions.Add(new KeptExceptionBreakpoint(any ? null : type)
             {

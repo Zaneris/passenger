@@ -377,7 +377,7 @@ internal static partial class DocumentShell
         }
         catch (Exception unread) when (unread is FormatException or BsonException or EndOfStreamException or ArgumentException)
         {
-            throw new StatementRefusedException(DatabaseWords.ShellNotAValue(written.Trim(), unread.Message), unread);
+            throw new StatementRefusedException(DatabaseWords.ShellNotAValue(written.Trim(), RefusedException.Of(unread)), unread);
         }
     }
 }

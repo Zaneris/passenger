@@ -263,14 +263,14 @@ public static class RowImport
                 {
                     if (refused.BatchCommand is { } named && batch.BatchCommands.IndexOf(named) is >= 0 and int at)
                     {
-                        throw new ImportRefused(pending[at].Row, refused.Message);
+                        throw new ImportRefused(pending[at].Row, RefusedException.Of(refused));
                     }
                     await transaction.RollbackAsync(Savepoint, cancel);
                     foreach ((long again, Cell[] values) in pending)
                     {
                         await OneAsync(again, values);
                     }
-                    throw new ImportRefused(pending[0].Row, refused.Message);
+                    throw new ImportRefused(pending[0].Row, RefusedException.Of(refused));
                 }
                 await ReleaseAsync();
                 pending.Clear();
@@ -288,7 +288,7 @@ public static class RowImport
                 }
                 catch (DbException refused) when (!cancel.IsCancellationRequested)
                 {
-                    throw new ImportRefused(at, refused.Message);
+                    throw new ImportRefused(at, RefusedException.Of(refused));
                 }
             }
 

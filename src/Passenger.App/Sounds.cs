@@ -176,7 +176,7 @@ public static partial class Sounds
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return WindowWords.SoundPlayerUnstarted(failed.Message);
+            return WindowWords.SoundPlayerUnstarted(RefusedException.Of(failed));
         }
     }
 

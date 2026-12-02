@@ -105,7 +105,7 @@ public sealed class TestingPlatformRunner : ITestRunner
         catch (TestHostFailed failed) when (!cancel.IsCancellationRequested)
         {
             IdeLog.Write(IdeLog.Tests, $"Discovery failed: {failed.Message}");
-            log?.Invoke(failed.Message);
+            log?.Invoke(RefusedException.Of(failed));
             return (assembly, [], failed);
         }
         lock (nodes)
@@ -181,7 +181,7 @@ public sealed class TestingPlatformRunner : ITestRunner
             }
             catch (TestHostFailed failed)
             {
-                log?.Invoke(failed.Message);
+                log?.Invoke(RefusedException.Of(failed));
                 part = Ended(cancel.IsCancellationRequested, failed.Why);
             }
             summary = summary.And(part);
@@ -282,7 +282,7 @@ public sealed class TestingPlatformRunner : ITestRunner
         }
         catch (TestHostFailed failed)
         {
-            log?.Invoke(failed.Message);
+            log?.Invoke(RefusedException.Of(failed));
             return Summary(cancel.IsCancellationRequested, failed.Why);
         }
 
@@ -634,7 +634,7 @@ public sealed class TestingPlatformRunner : ITestRunner
             }
             catch (JsonRpcFailed failed)
             {
-                throw await FailedAsync(failed.Refused ? TestingWords.HostRefused(name, method, failed.Message) : TestingWords.HostEndedUnanswered(name, method));
+                throw await FailedAsync(failed.Refused ? TestingWords.HostRefused(name, method, RefusedException.Of(failed)) : TestingWords.HostEndedUnanswered(name, method));
             }
         }
 

@@ -351,7 +351,7 @@ public partial class MainWindow
         }
         catch (XmlException error)
         {
-            return LaunchWords.ProfileXmlUnread(shownName, error.Message);
+            return LaunchWords.ProfileXmlUnread(shownName, RefusedException.Of(error));
         }
         if (had is not null && had.Text == text)
         {

@@ -269,7 +269,7 @@ public sealed class ContainerFilesPane : DockPanel
             {
                 ChildProcesses.Kill(process);
                 // A copy that ended inside the archive says why in its errors.
-                return !DotnetProcesses.Runs(process) && process.ExitCode != 0 ? Said(await errors) : ContainerWords.NotCopiedBecause(path, failed.Message);
+                return !DotnetProcesses.Runs(process) && process.ExitCode != 0 ? Said(await errors) : ContainerWords.NotCopiedBecause(path, RefusedException.Of(failed));
             }
         }
 

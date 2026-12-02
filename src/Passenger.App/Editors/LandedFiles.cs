@@ -92,7 +92,7 @@ public sealed class LandedFiles(string kept)
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return EditorWords.CouldNotBeRead(name, error.Message);
+                return EditorWords.CouldNotBeRead(name, SystemFailures.Of(error));
             }
         }
         return null;
@@ -142,8 +142,8 @@ public sealed class LandedFiles(string kept)
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return held is null ? EditorWords.CouldNotBeDeleted(Path.GetFileName(file.Path), error.Message)
-                : EditorWords.CouldNotBeWritten(Path.GetFileName(file.Path), error.Message);
+            return held is null ? EditorWords.CouldNotBeDeleted(Path.GetFileName(file.Path), SystemFailures.Of(error))
+                : EditorWords.CouldNotBeWritten(Path.GetFileName(file.Path), SystemFailures.Of(error));
         }
     }
 }

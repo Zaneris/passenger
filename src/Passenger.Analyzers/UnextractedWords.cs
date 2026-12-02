@@ -82,7 +82,7 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
                 return null;
             }
             string written = operand.Syntax.ToString() is { Length: > 60 } text ? text.Substring(0, 60) + "…" : operand.Syntax.ToString();
-            return message && sweeps.Contains("messages") ? [$"{written}, an exception's message, is made Words", ", or a refusal's words through RefusedException.Of"]
+            return message && sweeps.Contains("messages") ? [$"{written}, an exception's message, is made Words", ", or say the failure through SystemFailures.Of (RefusedException.Of in the App)"]
                 : !message && sweeps.Contains("verbatim") ? [$"{written} is made Words as it is", ", or Words.Verbatim where it is a name, said as written in every language"]
                 : null;
         };

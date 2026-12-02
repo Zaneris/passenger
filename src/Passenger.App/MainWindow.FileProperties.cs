@@ -215,7 +215,7 @@ public partial class MainWindow
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             // Nothing changed: the file could not be read again, or written.
-            status.Text = WindowWords.StillEncoding(document.Name, from, error.Message);
+            status.Text = WindowWords.StillEncoding(document.Name, from, RefusedException.Of(error));
         }
     }
 
@@ -234,7 +234,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            status.Text = WindowWords.NotSaved(document.Name, error.Message);
+            status.Text = WindowWords.NotSaved(document.Name, RefusedException.Of(error));
             return;
         }
         status.Text = WindowWords.LineSeparatorsChanged(Words.Named(from), Words.Named(to));

@@ -474,7 +474,7 @@ public partial class MainWindow
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            status.Text = WindowWords.NotOpened(what, error.Message);
+            status.Text = WindowWords.NotOpened(what, RefusedException.Of(error));
             return;
         }
         OpenFile(path);

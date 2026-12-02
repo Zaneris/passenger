@@ -152,7 +152,7 @@ public sealed partial class BrowserRun : IAsyncDisposable
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            throw new RefusedException(DebuggingWords.BrowserNotStarted(found.Name, found.Program, error.Message));
+            throw new RefusedException(DebuggingWords.BrowserNotStarted(found.Name, found.Program, RefusedException.Of(error)));
         }
         TaskCompletionSource refused = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Queue<string> last = new();

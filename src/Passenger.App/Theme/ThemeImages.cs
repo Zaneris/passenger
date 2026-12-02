@@ -88,7 +88,7 @@ public static class ThemeImages
         }
         catch (XmlException error)
         {
-            return ThemeWords.NoSvg(name, error.Message);
+            return ThemeWords.NoSvg(name, SystemFailures.Of(error));
         }
     }
 

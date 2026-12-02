@@ -234,7 +234,7 @@ public partial class MainWindow
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            status.Text = PageBrowsers.NotOpened(address, LaunchWords.BrowserDidNotStart(browser.Where, browser.Line, failed.Message));
+            status.Text = PageBrowsers.NotOpened(address, LaunchWords.BrowserDidNotStart(browser.Where, browser.Line, RefusedException.Of(failed)));
         }
     }
 

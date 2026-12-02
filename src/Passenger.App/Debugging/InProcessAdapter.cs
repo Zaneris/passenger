@@ -74,7 +74,7 @@ public abstract class InProcessAdapter
         }
         catch (Exception gone) when (gone is IOException or InvalidOperationException or ObjectDisposedException)
         {
-            throw new DapException(DapCommands.Input, InputEnded(gone.Message));
+            throw new DapException(DapCommands.Input, InputEnded(RefusedException.Of(gone)));
         }
         return true;
     }

@@ -90,7 +90,7 @@ public partial class MainWindow
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return SecretsSaid(WindowWords.SecretsUnmade(name, error.Message));
+                return SecretsSaid(WindowWords.SecretsUnmade(name, RefusedException.Of(error)));
             }
             if (await Assist.ApplyFileChangesAsync(ActionTitles.ManageUserSecrets, changes) is { } refused)
             {

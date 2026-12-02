@@ -41,7 +41,7 @@ public static class ThemeJson
         }
         catch (JsonException e)
         {
-            return new ThemeRead<T>(null, ThemeWords.NotJson(file, readAs, e.Message), []);
+            return new ThemeRead<T>(null, ThemeWords.NotJson(file, readAs, SystemFailures.Of(e)), []);
         }
         catch (FormatException e)
         {
