@@ -3567,26 +3567,35 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         Passenger.App.ToolWindows.DebugModel view = window.BottomPanel.Debug;
         WaitDebugging(window, () => Value(window, "probe") == "probe 1", "the first stop's probe, its ToString evaluated there");
-        Ui.WaitFor(() => view.Threads.Any(t => t.Name == hook), () => $"the hook's thread among the program's: {string.Join(", ", view.Threads.Select(t => t.Name))}");
+        DebugSession session = window.Debugger.Session!;
+        IReadOnlyList<DapThread> all = Ui.Await(session.ThreadsAsync(), "the program's threads");
+        DapThread hooked = all.FirstOrDefault(t => t.Name == hook)
+            ?? throw new Xunit.Sdk.XunitException($"The hook's thread is not among the program's: {string.Join(", ", all.Select(t => t.Name))}");
+        // The Debug window lists the program's threads but Passenger's own, the one stopped on marked and named alone, its id unsaid.
         ComboBox threads = window.DebugWindow.GetVisualDescendants().OfType<ComboBox>().First(c => ReferenceEquals(c.ItemsSource, view.Threads));
-        threads.SelectedItem = view.Threads.First(t => t.Name == hook);
-        Ui.WaitFor(() => view.Frames.Any(f => f.Name.StartsWith("Passenger.UpdateHandlers.dll!", StringComparison.Ordinal)), () => $"the hook's thread's frames: {Frames()}");
+        Ui.WaitFor(() => view.Threads.Count > 0 && view.StoppedThread == session.StoppedThread && threads.SelectedItem is DapThread, "the threads listed at the stop");
+        string[] shown = [.. threads.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
+        Assert.True(view.Threads.All(t => t.Name != hook) && shown.Contains(DebuggerWords.MainThread.Shown)
+            && threads.GetVisualDescendants().OfType<RowIcon>().Any(i => i.DataKey == IconKeys.Pause && i.IsEffectivelyVisible),
+            $"The threads list holds {string.Join(", ", view.Threads.Select(t => t.Name))} and shows [{string.Join(", ", shown)}] at the stop, where it leaves out {hook}, "
+            + "names the main thread alone and marks it as the thread stopped on");
+        IReadOnlyList<DapStackFrame> frames = Ui.Await(session.StackTraceAsync(hooked.Id), "the hook's thread's frames");
         // The topmost managed frame is the call into the system: what is above it, if shown, is the system's own.
-        string called = view.Frames.First(f => f.Name.Contains('!', StringComparison.Ordinal)).Name;
+        string called = frames.First(f => f.Name.Contains('!', StringComparison.Ordinal)).Name;
         string method = called[called.IndexOf('!', StringComparison.Ordinal)..];
         Assert.True(method.Contains("Receive", StringComparison.Ordinal) || method.Contains("recv", StringComparison.Ordinal),
             $"At a stop as Main began the hook's thread was not in its call of the system's receive, so a stop there catches it partway through what an evaluation may need: {Frames()}");
 
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => editor.LineMarks.Contains(new LineMark(3, LineMarkKind.ExecutionPoint)), "the stop after the program slept");
-        Ui.WaitFor(() => view.Threads.Any(t => t.Name == hook), "the threads at the second stop");
-        Assert.False(!OperatingSystem.IsWindows() && view.Threads.Any(t => t.Name == ".NET Sockets"),
-            $".NET's socket thread runs in a program that made no socket, started by the hook, where a stop can catch it starting: {string.Join(", ", view.Threads.Select(t => t.Name))}");
+        all = Ui.Await(session.ThreadsAsync(), "the threads at the second stop");
+        Assert.False(!OperatingSystem.IsWindows() && all.Any(t => t.Name == ".NET Sockets"),
+            $".NET's socket thread runs in a program that made no socket, started by the hook, where a stop can catch it starting: {string.Join(", ", all.Select(t => t.Name))}");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
 
-        string Frames() => string.Join("; ", view.Frames.Select(f => f.Name));
+        string Frames() => string.Join("; ", frames.Select(f => f.Name));
     }
 
     private void A_value_from_the_stop_before_a_step_opens_to_an_error_never_to_another_values_members()

@@ -148,10 +148,19 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             ItemsSource = model.Threads,
         };
         ShownWords.Set(threads, Avalonia.Automation.AutomationProperties.NameProperty, ToolWindowWords.Threads);
+        // The thread the program stopped on marked, as the Timeline marks the live stop; the others keep the mark's room.
         ReusedRows.Use(threads, () =>
         {
-            TextBlock label = new();
-            return label.Showing<DapThread>(thread => ShownWords.Set(label, TextBlock.TextProperty, ThreadLabel(thread)));
+            RowIcon mark = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
+            TextBlock label = new() { VerticalAlignment = VerticalAlignment.Center };
+            ShrinkingRow row = new() { Children = { mark, label } };
+            return row.Showing<DapThread>(thread =>
+            {
+                bool stopped = thread.Id == model.StoppedThread;
+                mark.DataKey = stopped ? IconKeys.Pause : null;
+                ShownWords.Set(label, TextBlock.TextProperty, ThreadLabel(thread));
+                ShownWords.Set(row, Avalonia.Automation.AutomationProperties.NameProperty, stopped ? ToolWindowWords.StoppedThread(ThreadLabel(thread)) : ThreadLabel(thread));
+            });
         });
         threads.SelectionChanged += (_, _) =>
         {
@@ -1069,10 +1078,16 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     private Button Tool(string action, string icon, Words tip) => tools[action] = ToolButtons.Of(action, icon, tip, model.Request);
 
-    private static Words ThreadLabel(DapThread thread) =>
-        thread.NameWords is { } named ? DebuggingWords.ThreadNamed(named.Said, Id(thread.Id))
-            : string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>" ? DebuggingWords.ThreadNumbered(Id(thread.Id)).Capitalized()
-            : DebuggingWords.ThreadNamed(thread.Name, Id(thread.Id));
+    /// <summary>A thread by its name, its id after only where another thread shown has the same name; one unnamed by its id.</summary>
+    private Words ThreadLabel(DapThread thread)
+    {
+        if (string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>")
+        {
+            return DebuggingWords.ThreadNumbered(Id(thread.Id)).Capitalized();
+        }
+        Words name = thread.NameWords?.Said ?? Words.Verbatim(thread.Name);
+        return model.Threads.Any(other => other.Id != thread.Id && other.Name == thread.Name) ? DebuggingWords.ThreadNamed(name, Id(thread.Id)) : name;
+    }
 
     private static string Id(int id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 

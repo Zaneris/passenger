@@ -3509,7 +3509,7 @@ public sealed partial class DebugController : IDisposable
         view.Tree.Load = reference => Task.FromResult(snapshot.Values(reference));
         DapThread thread = snapshot.Thread;
         DapStackFrame? top = snapshot.Top;
-        view.ShowFrames([thread], thread, snapshot.Frames, top);
+        view.ShowFrames([thread], thread, snapshot.Frames, top, thread.Id);
         if (top is not null)
         {
             ShowSnapshotFrame(snapshot, top, navigate: true);
@@ -4178,7 +4178,7 @@ public sealed partial class DebugController : IDisposable
     /// <summary>The live stop's frames listed in the window, as of the stop shown now; none, as of no stop.</summary>
     private void ListFrames(IReadOnlyList<DapThread> threads, DapThread? thread, IReadOnlyList<DapStackFrame> stack, DapStackFrame? top)
     {
-        view.ShowFrames(threads, thread, stack, top);
+        view.ShowFrames(threads, thread, stack, top, Session?.StoppedThread);
         framesListed = stack.Count == 0 ? -1 : shown;
     }
 

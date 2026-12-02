@@ -422,6 +422,9 @@ public sealed class DebugModel
     /// <summary>Whether the frames list shows every frame a row of its own (Show All Frames, its menu's).</summary>
     public bool ShowsAllFrames { get; private set; }
 
+    /// <summary>The thread the program stopped on, which the threads list marks; null while none is.</summary>
+    public int? StoppedThread { get; private set; }
+
     /// <summary>The thread whose frames are shown.</summary>
     internal DapThread? SelectedThread { get; private set; }
 
@@ -508,11 +511,13 @@ public sealed class DebugModel
     /// <summary>The console a new session writes to when no other is live and so its tab replaces the rest: the first.</summary>
     public OutputView FirstConsole => first;
 
-    /// <summary>Shows a thread's frames, one of them chosen, without raising the choice back.</summary>
-    public void ShowFrames(IReadOnlyList<DapThread> all, DapThread? thread, IReadOnlyList<DapStackFrame> stack, DapStackFrame? chosen)
+    /// <summary>Shows a thread's frames, one of them chosen, without raising the choice back, among the program's threads
+    /// but Passenger's own (its update handlers' hook's) unless it is the one shown, the one the program stopped on marked.</summary>
+    public void ShowFrames(IReadOnlyList<DapThread> all, DapThread? thread, IReadOnlyList<DapStackFrame> stack, DapStackFrame? chosen, int? stopped = null)
     {
+        StoppedThread = stopped;
         Threads.Clear();
-        foreach (DapThread each in all)
+        foreach (DapThread each in all.Where(t => t.Name != Passenger.UpdateHandlers.Wire.ThreadName || t.Id == thread?.Id))
         {
             Threads.Add(each);
         }

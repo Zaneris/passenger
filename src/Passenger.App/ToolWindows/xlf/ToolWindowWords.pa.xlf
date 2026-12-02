@@ -705,6 +705,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਥ੍ਰੈੱਡ</target>
         <note>The name of the Debug window's list of the paused program's threads, for a screen reader.</note>
       </trans-unit>
+      <trans-unit id="StoppedThread">
+        <source>{thread}, stopped here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{thread}, ਇੱਥੇ ਰੁਕਿਆ</target>
+        <note>A row of the Debug window's list of threads, as a screen reader names it, for the thread the program stopped on, which the row marks; {thread} its name (Main Thread).</note>
+      </trans-unit>
       <trans-unit id="Frames">
         <source>Frames</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਲ ਸਟੈਕ</target>
