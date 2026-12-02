@@ -1,0 +1,12 @@
+---
+// The site's pages in each language it is translated into, under the language's folder.
+import Page from "../../layouts/Page.astro";
+import { languageOf } from "../../site/languages.js";
+import { ENGLISH, everyPage } from "../../site/pages.js";
+
+export function getStaticPaths() {
+    return everyPage().filter(({ language, page }) => language !== ENGLISH && page !== "index")
+        .map(({ language, page }) => ({ params: { lang: language.tag, page } }));
+}
+---
+<Page page={Astro.params.page} language={languageOf(Astro.currentLocale)} />

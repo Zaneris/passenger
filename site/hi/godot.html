@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="hi">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Godot 4 के लिए Passenger: एक मुफ़्त C# और GDScript IDE</title>
-    <meta name="description" content="C# और GDScript में Godot 4 गेम के लिए एक मुफ़्त, ओपन-सोर्स IDE: आपके सीन के सामने जाँचा गया C#, Godot की तरह पढ़ा गया GDScript, और आपके कोड में चलता गेम।">
-    <link rel="canonical" href="https://passenger-ide.net/hi/godot">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/godot">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/godot">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/godot">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="hi_IN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/hi/godot">
-    <meta property="og:title" content="Godot 4 के लिए Passenger: एक मुफ़्त C# और GDScript IDE">
-    <meta property="og:description" content="C# और GDScript में Godot 4 गेम के लिए एक मुफ़्त, ओपन-सोर्स IDE: आपके सीन के सामने जाँचा गया C#, Godot की तरह पढ़ा गया GDScript, और आपके कोड में चलता गेम।">
-    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-ae6c493b.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Godot 4 के लिए Passenger: एक मुफ़्त C# और GDScript IDE">
-    <meta name="twitter:description" content="C# और GDScript में Godot 4 गेम के लिए एक मुफ़्त, ओपन-सोर्स IDE: आपके सीन के सामने जाँचा गया C#, Godot की तरह पढ़ा गया GDScript, और आपके कोड में चलता गेम।">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-ae6c493b.png">
-    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।", "howToBuild": "इसे कैसे बिल्ड करें", "linuxNoRelease": "अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।", "notReleased": "अभी रिलीज़ नहीं हुआ", "primaryNoRelease": "अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।", "released": "Passenger {tag}, {date} को रिलीज़ हुआ।", "releaseNotes": "रिलीज़ नोट्स", "notIn": "{tag} में नहीं", "linuxNotIn": "{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।", "downloadFor": "डाउनलोड करें <small>{label} के लिए<\/small>", "linuxNext": "फिर देखें <a href=\"/hi/linux\">Linux पर कैसे इंस्टॉल करें<\/a>। <a href=\"#download\">दूसरे सिस्टम<\/a>।", "otherSystems": "<a href=\"#download\">दूसरे सिस्टम और आर्किटेक्चर<\/a>", "armOrX64": "Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href=\"#download\">दूसरे सिस्टम<\/a>", "copy": "कॉपी करें", "copied": "कॉपी हो गया", "selectAndCopy": "चुनें और कॉपी करें", "copyCommand": "कमांड कॉपी करें", "copyPath": "{label} पाथ कॉपी करें"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="C# और GDScript में Godot 4 गेम के लिए एक मुफ़्त, ओपन-सोर्स IDE: आपके सीन के सामने जाँचा गया C#, Godot की तरह पढ़ा गया GDScript, और आपके कोड में चलता गेम।"/>
+    <link rel="canonical" href="https://passenger-ide.net/hi/godot"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/godot"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/godot"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/godot"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/hi/godot"/>
+    <meta property="og:title" content="Godot 4 के लिए Passenger: एक मुफ़्त C# और GDScript IDE"/>
+    <meta property="og:description" content="C# और GDScript में Godot 4 गेम के लिए एक मुफ़्त, ओपन-सोर्स IDE: आपके सीन के सामने जाँचा गया C#, Godot की तरह पढ़ा गया GDScript, और आपके कोड में चलता गेम।"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-ae6c493b.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Godot 4 के लिए Passenger: एक मुफ़्त C# और GDScript IDE"/>
+    <meta name="twitter:description" content="C# और GDScript में Godot 4 गेम के लिए एक मुफ़्त, ओपन-सोर्स IDE: आपके सीन के सामने जाँचा गया C#, Godot की तरह पढ़ा गया GDScript, और आपके कोड में चलता गेम।"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-ae6c493b.png"/>
+    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।</span>
+        <span data-word="howToBuild">इसे कैसे बिल्ड करें</span>
+        <span data-word="linuxNoRelease">अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।</span>
+        <span data-word="notReleased">अभी रिलीज़ नहीं हुआ</span>
+        <span data-word="primaryNoRelease">अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।</span>
+        <span data-word="released">Passenger {tag}, {date} को रिलीज़ हुआ।</span>
+        <span data-word="releaseNotes">रिलीज़ नोट्स</span>
+        <span data-word="notIn">{tag} में नहीं</span>
+        <span data-word="linuxNotIn">{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।</span>
+        <span data-word="downloadFor">डाउनलोड करें <small>{label} के लिए</small></span>
+        <span data-word="linuxNext">फिर देखें <a href="/hi/linux">Linux पर कैसे इंस्टॉल करें</a>। <a href="#download">दूसरे सिस्टम</a>।</span>
+        <span data-word="otherSystems"><a href="#download">दूसरे सिस्टम और आर्किटेक्चर</a></span>
+        <span data-word="armOrX64">Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href="#download">दूसरे सिस्टम</a></span>
+        <span data-word="copy">कॉपी करें</span>
+        <span data-word="copied">कॉपी हो गया</span>
+        <span data-word="selectAndCopy">चुनें और कॉपी करें</span>
+        <span data-word="copyCommand">कमांड कॉपी करें</span>
+        <span data-word="copyPath">{label} पाथ कॉपी करें</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">कंटेंट पर जाएँ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="पेज">
             <a class="wide" href="/hi/">होम</a>
             <a class="wide" href="#run">रन और डीबग</a>
@@ -67,7 +88,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
             <ul>
                 <li><a href="/godot" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/godot" hreflang="de" lang="de">Deutsch</a></li>
@@ -80,8 +101,13 @@
                 <li><a href="/pa/godot" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -98,50 +124,62 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/hi/godot-values-light.webp" width="2400" height="1500">
-                <img src="/images/hi/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger से चलता एक Godot 4 गेम: उसकी C# स्क्रिप्ट की प्रॉपर्टी और फ़ील्ड, हर एक की मौजूदा वैल्यू उसकी पंक्ति के बाद, खेल चलने के साथ टंकी के लीटर और दिन बदलते हुए">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/hi/godot-values-light.webp" width="2400" height="1500"/>
+        <img src="/images/hi/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger से चलता एक Godot 4 गेम: उसकी C# स्क्रिप्ट की प्रॉपर्टी और फ़ील्ड, हर एक की मौजूदा वैल्यू उसकी पंक्ति के बाद, खेल चलने के साथ टंकी के लीटर और दिन बदलते हुए"/>
+    </picture>
+</figure>
+
 
         <section id="run">
             <h2>गेम चलाएँ, डीबग और Hot Reload करें</h2>
             <p class="intro">रन और डीबग गेम को उस Godot पर शुरू करते हैं जिसे सेटिंग्स बताती हैं या जो मिल जाए, सिर्फ़ GDScript वाला गेम भी। Passenger उसका रिमोट डीबगर है, जैसे Godot एडिटर है: उसका C# Passenger के डीबगर के तहत और उसका GDScript Passenger के GDScript डीबगर के तहत, दोनों एक साथ।</p>
             <div class="grid">
                 <div class="card">
-                    <h3>दोनों भाषाएँ, एक स्टॉप</h3>
+    <h3>दोनों भाषाएँ, एक स्टॉप</h3>
                     <p>C# या GDScript में ब्रेकपॉइंट गेम को रोकता है। Godot के टाइप वेरिएबल और होवर में वैसे पढ़े जाते हैं जैसे आप उन्हें सोचते हैं, Vector3, Transform2D और Color समेत।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>चलते-चलते बदला गया</h3>
+    <h3>चलते-चलते बदला गया</h3>
                     <p>Hot Reload आपके C# एडिट चलते गेम में डालता है, रन के तहत भी, और सेव की गई GDScript उसमें दोबारा लोड होती है।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>पेन में गेम</h3>
+    <h3>पेन में गेम</h3>
                     <p>Windows, macOS और X11 वाले Linux पर गेम Passenger की गेम विंडो में अपने कोड के बगल में बन सकता है। क्लिक करने पर वह कुंजियाँ ले लेता है, और Ctrl+F11 उन्हें वापस लाता है।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>एक सीन, या कई कॉपी</h3>
+    <h3>एक सीन, या कई कॉपी</h3>
                     <p>मौजूदा सीन चलाएँ एडिटर में खुला सीन चलाता है। एक और कॉपी चलाएँ मल्टीप्लेयर गेम के लिए 16 कॉपी तक चलाता है, हर एक अपने रन टैब में जो उसे अकेले दोबारा शुरू या बंद करता है, एक समूह के रूप में डीबग, जिसे एक ही रोकें ख़त्म कर देता है।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>नए गेम से एक्सपोर्ट तक</h3>
+    <h3>नए गेम से एक्सपोर्ट तक</h3>
                     <p>नया सॉल्यूशन और नया प्रोजेक्ट चलने को तैयार Godot 4 गेम बनाते हैं, C# या GDScript, C# गेम उस .NET पर जिससे आपका Godot बिल्ड करता और चलता है। पब्लिश उसे आपकी <code>export_presets.cfg</code> के प्रीसेट से एक्सपोर्ट करता है।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>प्रोजेक्ट एक नज़र में</h3>
+    <h3>प्रोजेक्ट एक नज़र में</h3>
                     <p><code>project.godot</code> उसके मुख्य सीन, ऑटोलोड, इनपुट मैप, एक्सपोर्ट प्रीसेट और प्लगइन वाले पेज के रूप में खुलता है। प्रोजेक्ट की लॉन्च प्रोफ़ाइल कॉन्फ़िगरेशन के रूप में चलती हैं, Chickensoft की <code>%GODOT%</code> वाली भी, और F1 क्लास या मेंबर पर Godot का दस्तावेज़ खोलता है।</p>
-                </div>
+                
+</div>
+
             </div>
             <figure class="shot">
-                <picture>
-                    <source media="(prefers-color-scheme: light)" srcset="/images/godot-game-light.webp" width="2400" height="1543">
-                    <img src="/images/godot-game-dark.webp" width="2400" height="1543" loading="lazy" decoding="async"
-                         alt="Passenger की गेम विंडो में अपनी C# स्क्रिप्ट के बगल में चलता एक Godot गेम, जिसके मेंबर अपनी पंक्तियों पर चलती वैल्यू दिखाते हैं, गेम के नीचे लाइव विज़ुअल ट्री के साथ।">
-                </picture>
-                <figcaption>C# के साथ Squash the Creeps (3D), Godot के डेमो प्रोजेक्ट से, © Godot Engine contributors, MIT लाइसेंस।</figcaption>
-            </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-game-light.webp" width="2400" height="1543"/>
+        <img src="/images/godot-game-dark.webp" width="2400" height="1543" loading="lazy" decoding="async" alt="Passenger की गेम विंडो में अपनी C# स्क्रिप्ट के बगल में चलता एक Godot गेम, जिसके मेंबर अपनी पंक्तियों पर चलती वैल्यू दिखाते हैं, गेम के नीचे लाइव विज़ुअल ट्री के साथ।"/>
+    </picture>
+    <figcaption>C# के साथ Squash the Creeps (3D), Godot के डेमो प्रोजेक्ट से, © Godot Engine contributors, MIT लाइसेंस।</figcaption>
+</figure>
+
         </section>
 
         <section id="scenes">
@@ -154,23 +192,27 @@
                     <p>किसी स्क्रिप्ट का C# उसे चलाने वाले हर सीन के सामने जाँचा जाता है। <code>GetNode&lt;T&gt;</code> के पाथ और टाइप, <code>res://</code> और <code>uid://</code> पाथ और <code>[Export]</code> वैल्यू पूरे होते और जाँचे जाते हैं, और Godot जो भी स्ट्रिंग लेता है (इनपुट एक्शन, ग्रुप, एनिमेशन, ऑटोलोड, शेडर पैरामीटर, अनुवाद, लेयर और थीम आइटम) वह पूरी, जाँची और नाम बदली जाती है। सिग्नल और उनके हैंडलर एक-दूसरे तक ले जाते हैं, और नाम बदलना सीन तक पहुँचता है।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-scene-light.webp" width="2400" height="1500">
-                        <img src="/images/godot-scene-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Godot गेम की C# स्क्रिप्ट अपने सीन के बगल में, जिसका ट्री संरचना दिखाती है: ग्रीनहाउस की बेंच, पौधे, स्प्रिंकलर और टंकी, हर एक अपने टाइप और स्क्रिप्ट के साथ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-scene-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-scene-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Godot गेम की C# स्क्रिप्ट अपने सीन के बगल में, जिसका ट्री संरचना दिखाती है: ग्रीनहाउस की बेंच, पौधे, स्प्रिंकलर और टंकी, हर एक अपने टाइप और स्क्रिप्ट के साथ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="grid two">
                 <div class="card">
-                    <h3>C# और GDScript, साथ-साथ</h3>
+    <h3>C# और GDScript, साथ-साथ</h3>
                     <p>कॉल, कनेक्शन, उपयोग और नाम बदलना दोनों भाषाओं के आर-पार जाते हैं, इसलिए किसी C# मेंबर को GDScript से कॉल करने वाले मिल जाते हैं और उसके साथ उनका नाम बदलता है।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>आपके Godot एडिटर का काम सुरक्षित</h3>
+    <h3>आपके Godot एडिटर का काम सुरक्षित</h3>
                     <p>आपका Godot एडिटर जो कुछ बिना सेव किए रखता है वह सुरक्षित है: Passenger उस पर लिखने से पहले पूछता है, और GDScript के लैंग्वेज सर्वर के पीछे का headless Godot आपका प्रोजेक्ट कभी नहीं बदलता।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -183,12 +225,12 @@
                     <p>नाम बदलें, सिग्नेचर बदलें और ले जाएँ हर कॉलर तक पहुँचते हैं, सीन के कनेक्शन और C# स्ट्रिंग के ज़रिए। कोड फिर से फ़ॉर्मेट करें Godot की स्टाइल गाइड का पालन करता है, और स्क्रिप्ट के हिस्से क्रम में लगाएँ स्क्रिप्ट को उसके क्रम में रखता है।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/gdscript-light.webp" width="2400" height="1500">
-                        <img src="/images/gdscript-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger में एक GDScript, उसकी कोड मदद खुली हुई और Godot की एक चेतावनी Godot के अपने शब्दों में चिह्नित, कोई Godot एडिटर चलाए बिना">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/gdscript-light.webp" width="2400" height="1500"/>
+        <img src="/images/gdscript-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger में एक GDScript, उसकी कोड मदद खुली हुई और Godot की एक चेतावनी Godot के अपने शब्दों में चिह्नित, कोई Godot एडिटर चलाए बिना"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature">
@@ -197,12 +239,12 @@
                     <p><code>.gdshader</code> हर त्रुटि और चेतावनी एक साथ दिखाती है, Godot चलाए बिना, उसके बिल्ट-इन पूरे होते हैं और होवर पर समझाए जाते हैं। सीन का शेडर भी जाँचा जाता है, और <code>.tres</code>, uid और <code>res://</code> पाथ पढ़े और जाँचे जाते हैं।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-shader-light.webp" width="2400" height="1500">
-                        <img src="/images/godot-shader-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger में Godot की एक .gdshader: Godot के शब्दों में उसके निशान, और एक पूरा किया गया बिल्ट-इन">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-shader-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-shader-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger में Godot की एक .gdshader: Godot के शब्दों में उसके निशान, और एक पूरा किया गया बिल्ट-इन"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -217,23 +259,27 @@
                     <p>खेल चलते समय स्क्रिप्ट के मेंबर की वैल्यू उनकी पंक्तियों के बाद दिखती हैं, बिना ब्रेकपॉइंट के। गेम जिस त्रुटि से टकराता है वह रन के बाद भी अपनी पंक्ति पर पिन रहती है, और फ़्रेम टाइम और आपके अपने मॉनिटर का लाइव चार्ट बनता है।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-live-tree-light.webp" width="2400" height="1500">
-                        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger में एक चलते Godot गेम का लाइव विज़ुअल ट्री: उसके सीन के नोड जैसे वे हैं, एक पौधा अपनी प्रॉपर्टी और वैल्यू के साथ चुना हुआ, पौधे के GDScript के बगल में जिसमें हर मेंबर की वैल्यू उसकी पंक्ति के बाद है">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger में एक चलते Godot गेम का लाइव विज़ुअल ट्री: उसके सीन के नोड जैसे वे हैं, एक पौधा अपनी प्रॉपर्टी और वैल्यू के साथ चुना हुआ, पौधे के GDScript के बगल में जिसमें हर मेंबर की वैल्यू उसकी पंक्ति के बाद है"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="grid two">
                 <div class="card">
-                    <h3>Godot एडिटर के साथ</h3>
+    <h3>Godot एडिटर के साथ</h3>
                     <p>टूल &rsaquo; Passenger को Godot का स्क्रिप्ट एडिटर बनाएँ&hellip; से Godot हर स्क्रिप्ट को Passenger में उसकी पंक्ति पर खोलता है, और Godot एडिटर में खोलें उल्टी दिशा में ले जाता है। Passenger के ऐड-ऑन से Godot का Play जो गेम शुरू करता है वह Passenger में डीबग होता है, और Passenger आपके एडिटर में गेम चला और रोक सकता है।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>आपके कोडिंग एजेंट के लिए</h3>
+    <h3>आपके कोडिंग एजेंट के लिए</h3>
                     <p>एजेंट Passenger के MCP सर्वर के ज़रिए गेम खेलता और डीबग करता है: उसका ट्री, वैल्यू, क्लिक और कुंजियाँ, आपकी स्क्रीन पर कोई विंडो खोले बिना उसके फ़्रेम की तस्वीर, और आपके खुले Godot एडिटर के सीन में बदलाव, हर बदलाव Godot के पूर्ववत का एक चरण।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -244,12 +290,12 @@
                     <p>GdUnit4, GUT और GoDotTest के टेस्ट यूनिट टेस्ट विंडो में मिलते हैं, और वहाँ किसी भी दूसरे टेस्ट की तरह चलते और डीबग होते हैं।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-tests-light.webp" width="2400" height="1500">
-                        <img src="/images/godot-tests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger में एक Godot गेम के टेस्ट वाली यूनिट टेस्ट विंडो, एक टेस्ट अपनी पंक्ति के साथ फ़ेल, टेस्ट के कोड के बगल में">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-tests-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-tests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger में एक Godot गेम के टेस्ट वाली यूनिट टेस्ट विंडो, एक टेस्ट अपनी पंक्ति के साथ फ़ेल, टेस्ट के कोड के बगल में"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -261,12 +307,12 @@
                     <a class="more" href="/hi/#profiling">प्रोफ़ाइलर</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/godot-profile-light.webp" width="2400" height="1500">
-                        <img src="/images/godot-profile-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger में प्रोफ़ाइल किया गया एक Godot गेम: एक ही कॉल ट्री जिसमें ग्रीनहाउस का C# मेथड Forecast और उसकी कॉल पौधों के GDScript फ़ंक्शन _process और grow के ऊपर हैं, हर एक अपने समय के साथ, GDScript अपनी पंक्ति पर खुला हुआ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-profile-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-profile-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger में प्रोफ़ाइल किया गया एक Godot गेम: एक ही कॉल ट्री जिसमें ग्रीनहाउस का C# मेथड Forecast और उसकी कॉल पौधों के GDScript फ़ंक्शन _process और grow के ऊपर हैं, हर एक अपने समय के साथ, GDScript अपनी पंक्ति पर खुला हुआ"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -281,7 +327,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है। यह Godot Foundation से संबद्ध नहीं है।</p>
@@ -304,5 +349,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

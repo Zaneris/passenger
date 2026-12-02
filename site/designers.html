@@ -1,63 +1,96 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: Windows Forms designer and XAML previews, free</title>
-    <meta name="description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.">
-    <link rel="canonical" href="https://passenger-ide.net/designers">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/designers">
-    <meta property="og:title" content="Passenger: Windows Forms designer and XAML previews, free">
-    <meta property="og:description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.">
-    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: Windows Forms designer and XAML previews, free">
-    <meta name="twitter:description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "There is no release yet: Passenger is in early development. Until the first one, it can be built from source.", "howToBuild": "How to build it", "linuxNoRelease": "There is no release yet, so these steps are for when the first Linux build is out.", "notReleased": "Not released yet", "primaryNoRelease": "No release yet. Passenger can be built from source today.", "released": "Passenger {tag}, released {date}.", "releaseNotes": "Release notes", "notIn": "Not in {tag}", "linuxNotIn": "{tag} has no Linux build, so these steps are for when one is out.", "downloadFor": "Download <small>for {label}<\/small>", "linuxNext": "Then see <a href=\"/linux\">how to install on Linux<\/a>. <a href=\"#download\">Other systems<\/a>.", "otherSystems": "<a href=\"#download\">Other systems and architectures<\/a>", "armOrX64": "Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href=\"#download\">Other systems<\/a>", "copy": "Copy", "copied": "Copied", "selectAndCopy": "Select and copy", "copyCommand": "Copy the command", "copyPath": "Copy the {label} path"}</script>
-    <script type="application/json" id="site-languages">{"de": {"lang": "de", "name": "Deutsch", "href": "/de/designers", "offer": "Diese Seite gibt es auch auf Deutsch", "offerClose": "Schließen"}, "fr": {"lang": "fr", "name": "Français", "href": "/fr/designers", "offer": "Cette page existe aussi en français", "offerClose": "Fermer"}, "es": {"lang": "es", "name": "Español", "href": "/es/designers", "offer": "Esta página también está en español", "offerClose": "Cerrar"}, "it": {"lang": "it", "name": "Italiano", "href": "/it/designers", "offer": "Questa pagina è disponibile anche in italiano", "offerClose": "Chiudi"}, "pt": {"lang": "pt-BR", "name": "Português", "href": "/pt/designers", "offer": "Esta página também está em português", "offerClose": "Fechar"}, "zh-Hans": {"lang": "zh-Hans", "name": "简体中文", "href": "/zh-Hans/designers", "offer": "本页也有简体中文版", "offerClose": "关闭"}, "hi": {"lang": "hi", "name": "हिन्दी", "href": "/hi/designers", "offer": "यह पेज हिन्दी में भी है", "offerClose": "बंद करें"}, "pa": {"lang": "pa", "name": "ਪੰਜਾਬੀ", "href": "/pa/designers", "offer": "ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ", "offerClose": "ਬੰਦ ਕਰੋ"}}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE."/>
+    <link rel="canonical" href="https://passenger-ide.net/designers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/designers"/>
+    <meta property="og:title" content="Passenger: Windows Forms designer and XAML previews, free"/>
+    <meta property="og:description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Windows Forms designer and XAML previews, free"/>
+    <meta name="twitter:description" content="A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">There is no release yet: Passenger is in early development. Until the first one, it can be built from source.</span>
+        <span data-word="howToBuild">How to build it</span>
+        <span data-word="linuxNoRelease">There is no release yet, so these steps are for when the first Linux build is out.</span>
+        <span data-word="notReleased">Not released yet</span>
+        <span data-word="primaryNoRelease">No release yet. Passenger can be built from source today.</span>
+        <span data-word="released">Passenger {tag}, released {date}.</span>
+        <span data-word="releaseNotes">Release notes</span>
+        <span data-word="notIn">Not in {tag}</span>
+        <span data-word="linuxNotIn">{tag} has no Linux build, so these steps are for when one is out.</span>
+        <span data-word="downloadFor">Download <small>for {label}</small></span>
+        <span data-word="linuxNext">Then see <a href="/linux">how to install on Linux</a>. <a href="#download">Other systems</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Other systems and architectures</a></span>
+        <span data-word="armOrX64">Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href="#download">Other systems</a></span>
+        <span data-word="copy">Copy</span>
+        <span data-word="copied">Copied</span>
+        <span data-word="selectAndCopy">Select and copy</span>
+        <span data-word="copyCommand">Copy the command</span>
+        <span data-word="copyPath">Copy the {label} path</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<aside class="offer" data-languages="de fr es it pt zh-Hans hi pa" hidden>
+    <div class="wrap">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg>
+        <a href="/de/designers" hreflang="de" lang="de" data-name="Deutsch" data-close="Schließen" hidden>Diese Seite gibt es auch auf Deutsch<span aria-hidden="true"> →</span></a>
+        <a href="/fr/designers" hreflang="fr" lang="fr" data-name="Français" data-close="Fermer" hidden>Cette page existe aussi en français<span aria-hidden="true"> →</span></a>
+        <a href="/es/designers" hreflang="es" lang="es" data-name="Español" data-close="Cerrar" hidden>Esta página también está en español<span aria-hidden="true"> →</span></a>
+        <a href="/it/designers" hreflang="it" lang="it" data-name="Italiano" data-close="Chiudi" hidden>Questa pagina è disponibile anche in italiano<span aria-hidden="true"> →</span></a>
+        <a href="/pt/designers" hreflang="pt" lang="pt-BR" data-name="Português" data-close="Fechar" hidden>Esta página também está em português<span aria-hidden="true"> →</span></a>
+        <a href="/zh-Hans/designers" hreflang="zh-Hans" lang="zh-Hans" data-name="简体中文" data-close="关闭" hidden>本页也有简体中文版<span aria-hidden="true"> →</span></a>
+        <a href="/hi/designers" hreflang="hi" lang="hi" data-name="हिन्दी" data-close="बंद करें" hidden>यह पेज हिन्दी में भी है<span aria-hidden="true"> →</span></a>
+        <a href="/pa/designers" hreflang="pa" lang="pa" data-name="ਪੰਜਾਬੀ" data-close="ਬੰਦ ਕਰੋ" hidden>ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ<span aria-hidden="true"> →</span></a>
+        <button type="button" class="close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"></path></svg></button>
+    </div>
+</aside><script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Pages">
             <a class="wide" href="/">Home</a>
             <a class="wide" href="#winforms">Windows Forms</a>
@@ -68,7 +101,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Language: </span><span class="name">English</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Language: </span><span class="name">English</span></summary>
             <ul>
                 <li><a href="/designers" hreflang="en" lang="en" aria-current="true">English</a></li>
                 <li><a href="/de/designers" hreflang="de" lang="de">Deutsch</a></li>
@@ -81,8 +114,13 @@
                 <li><a href="/pa/designers" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -101,12 +139,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/xaml-light.webp" width="2400" height="1500">
-                <img src="/images/xaml-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="An Avalonia .axaml file with XAML completion of a binding path, and XAML Preview drawing it beside the editor">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/xaml-dark.webp" width="2400" height="1500" fetchpriority="high" alt="An Avalonia .axaml file with XAML completion of a binding path, and XAML Preview drawing it beside the editor"/>
+    </picture>
+</figure>
+
 
         <section id="winforms">
             <h2>Windows Forms, designed as it draws</h2>
@@ -114,37 +152,49 @@
                 all, drawn by Windows Forms from the designer code as you type, so what you see is what runs.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Drag, place and dock</h3>
+    <h3>Drag, place and dock</h3>
                     <p>Controls come in from the Toolbox, Windows Forms' own, your project's and its packages'. Place, size,
                         anchor and dock them, moves snapping to Windows Forms' lines, and drop them into panels, split
                         containers and tab pages.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Written as the SDK's designer writes it</h3>
+    <h3>Written as the SDK's designer writes it</h3>
                     <p>Every change goes into the form's <code>.Designer.cs</code> as Windows Forms' own serializers write
                         it, touching nothing else, one step of Undo. A hand edit of the code draws back at once.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Properties and events</h3>
+    <h3>Properties and events</h3>
                     <p>A Properties grid with an editor fitting each value, from colors and flags to a menu's items and a
                         list's columns, what the code sets in bold. A double-click writes an event's handler and goes
                         there, and <code>(Name)</code> renames through C#.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Resources and languages</h3>
+    <h3>Resources and languages</h3>
                     <p>Pictures and a form's localizable values are kept in its <code>.resx</code>, made where it had none,
                         and designing in another language writes that language's file alone.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Into the running app</h3>
+    <h3>Into the running app</h3>
                     <p>Run or debug the app and its forms show in the Live Visual Tree, each value's line in the designer
                         code beside it. Hot Reload takes a design's edits without remaking the form.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>From the keyboard</h3>
+    <h3>From the keyboard</h3>
                     <p>Everything the designer does can be done from the keyboard, Tab through the components, the arrows to
                         move and size, and is told to a screen reader.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -154,28 +204,36 @@
                 assemblies and each framework's own compiler and previewer.</p>
             <div class="grid two">
                 <div class="card">
-                    <h3>Previewed as you type</h3>
+    <h3>Previewed as you type</h3>
                     <p>XAML Preview draws an Avalonia or .NET MAUI file beside it on Windows, macOS and Linux, and a WPF
                         file on Windows. A MAUI page shows as a phone, tablet or desktop, light or dark, and an Avalonia view
                         in a shared library previews in the app that runs it.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Completed and checked</h3>
+    <h3>Completed and checked</h3>
                     <p>Controls, properties, resources, selectors and binding paths complete and are checked against
                         <code>x:DataType</code>, and types a source generator makes resolve as they change. A rename reaches
                         across XAML and C#, either way.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>C# in your XAML</h3>
+    <h3>C# in your XAML</h3>
                     <p>.NET MAUI's C# expressions and the C# in an <code>x:Code</code> block get C#'s completion, checks and
                         Go to Declaration, mapped to their places in the XAML, and a rename from the code-behind reaches the
                         block.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Moving around a file</h3>
+    <h3>Moving around a file</h3>
                     <p>File Structure outlines a XAML file as its element tree, Extend Selection grows by XAML's own steps,
                         and Enter between an attribute's empty quotes makes it a property element.</p>
-                </div>
+                
+</div>
+
             </div>
             <div class="feature">
                 <div class="text">
@@ -185,12 +243,12 @@
                         expressions included, the page keeping its state where MAUI can patch it in place.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
-                        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="A .NET MAUI page's XAML in Passenger, and XAML Preview beside it drawing the page on an iOS phone's screen: the greenhouse's plants as cards, each with how wet its pot is, the thirsty ones marked, the card at the caret outlined">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="A .NET MAUI page's XAML in Passenger, and XAML Preview beside it drawing the page on an iOS phone's screen: the greenhouse's plants as cards, each with how wet its pot is, the thirsty ones marked, the card at the caret outlined"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -198,20 +256,26 @@
             <h2>WinUI apps</h2>
             <div class="grid">
                 <div class="card">
-                    <h3>WinUI's XAML</h3>
+    <h3>WinUI's XAML</h3>
                     <p>Completion and checks for WinUI's controls, properties, events and theme resources, and
                         <code>{x:Bind}</code> completed and checked against the page's code, as its compiler checks it.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Packaged or not</h3>
+    <h3>Packaged or not</h3>
                     <p>Unpackaged and packaged apps run and debug with Hot Reload, a packaged app registered and started as
                         Windows starts it. New Project offers a WinUI App either way.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>The running app</h3>
+    <h3>The running app</h3>
                     <p>Its elements in the Live Visual Tree with the XAML line each came from, and its failed bindings in
                         Problems, through WinUI's own XAML diagnostics.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -227,12 +291,12 @@
                         server</a>.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
-                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Debugging an Avalonia app: the Live Visual Tree with an element's details, and binding values after the XAML's lines">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Debugging an Avalonia app: the Live Visual Tree with an element's details, and binding values after the XAML's lines"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -250,7 +314,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger is free and open source under the MIT license. It is not affiliated with Microsoft.</p>
@@ -272,5 +335,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

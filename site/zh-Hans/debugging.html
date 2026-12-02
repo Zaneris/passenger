@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hans">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger：免费的 .NET 后退调试</title>
-    <meta name="description" content="在一款免费开源的 C# IDE 中，于 .NET 调试会话中后退，看清某次中断不会运行的代码，并在不停止程序的情况下捕获快照。">
-    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/debugging">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="zh_CN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/debugging">
-    <meta property="og:title" content="Passenger：免费的 .NET 后退调试">
-    <meta property="og:description" content="在一款免费开源的 C# IDE 中，于 .NET 调试会话中后退，看清某次中断不会运行的代码，并在不停止程序的情况下捕获快照。">
-    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger：免费的 .NET 后退调试">
-    <meta name="twitter:description" content="在一款免费开源的 C# IDE 中，于 .NET 调试会话中后退，看清某次中断不会运行的代码，并在不停止程序的情况下捕获快照。">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png">
-    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="在一款免费开源的 C# IDE 中，于 .NET 调试会话中后退，看清某次中断不会运行的代码，并在不停止程序的情况下捕获快照。"/>
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/debugging"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/debugging"/>
+    <meta property="og:title" content="Passenger：免费的 .NET 后退调试"/>
+    <meta property="og:description" content="在一款免费开源的 C# IDE 中，于 .NET 调试会话中后退，看清某次中断不会运行的代码，并在不停止程序的情况下捕获快照。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger：免费的 .NET 后退调试"/>
+    <meta name="twitter:description" content="在一款免费开源的 C# IDE 中，于 .NET 调试会话中后退，看清某次中断不会运行的代码，并在不停止程序的情况下捕获快照。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png"/>
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。</span>
+        <span data-word="howToBuild">如何生成</span>
+        <span data-word="linuxNoRelease">尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。</span>
+        <span data-word="notReleased">尚未发布</span>
+        <span data-word="primaryNoRelease">尚无版本。现在就可以从源代码生成 Passenger。</span>
+        <span data-word="released">Passenger {tag}，发布于 {date}。</span>
+        <span data-word="releaseNotes">发行说明</span>
+        <span data-word="notIn">{tag} 中没有</span>
+        <span data-word="linuxNotIn">{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。</span>
+        <span data-word="downloadFor">下载 <small>适用于 {label}</small></span>
+        <span data-word="linuxNext">然后查看<a href="/zh-Hans/linux">如何在 Linux 上安装</a>。<a href="#download">其他系统</a>。</span>
+        <span data-word="otherSystems"><a href="#download">其他系统和架构</a></span>
+        <span data-word="armOrX64">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href="#download">其他系统</a></span>
+        <span data-word="copy">复制</span>
+        <span data-word="copied">已复制</span>
+        <span data-word="selectAndCopy">选择并复制</span>
+        <span data-word="copyCommand">复制命令</span>
+        <span data-word="copyPath">复制 {label} 路径</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="页面">
             <a class="wide" href="/zh-Hans/">首页</a>
             <a class="wide" href="#step-back">后退</a>
@@ -67,7 +88,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
             <ul>
                 <li><a href="/debugging" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/debugging" hreflang="de" lang="de">Deutsch</a></li>
@@ -80,8 +101,13 @@
                 <li><a href="/pa/debugging" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -98,12 +124,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/step-back-light.webp" width="2400" height="1500">
-                <img src="/images/zh-Hans/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger 中断在一个 C# 方法中未处理的异常上：引发异常的那一行下方是异常卡片，显示消息、“后退到引发处”“后退到引发它的调用”和堆栈跟踪；下方“调试”窗口的“时间线”列出该方法录制的三次调用及其参数和结果，旁边是帧和各个值">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/zh-Hans/step-back-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger 中断在一个 C# 方法中未处理的异常上：引发异常的那一行下方是异常卡片，显示消息、“后退到引发处”“后退到引发它的调用”和堆栈跟踪；下方“调试”窗口的“时间线”列出该方法录制的三次调用及其参数和结果，旁边是帧和各个值"/>
+    </picture>
+</figure>
+
 
         <section id="step-back">
             <h2>后退调试</h2>
@@ -120,17 +146,23 @@
             </div>
             <div class="grid">
                 <div class="card">
-                    <h3>录制不运行你的任何代码</h3>
+    <h3>录制不运行你的任何代码</h3>
                     <p>值的读取方式与调试器读取中断时的值相同，不运行程序中的任何代码，因此录制绝不会改变程序的行为。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>快到足以用于游戏</h3>
+    <h3>快到足以用于游戏</h3>
                     <p>录制在你的程序内部进行，从不让它停下：它保留的每次代码调用只增加约四分之一微秒，因此一个有 100 个移动对象的 Godot 游戏能保持帧率，一次经过五个被录制方法的 Web 请求只需 0.07&nbsp;ms。程序的启动会慢一些，因为录制期间 .NET 不运行它的任何预编译代码：一个 Web API 在 0.84&nbsp;s 后才响应第一个请求，不录制时为 0.52&nbsp;s。在连这点开销都重要的地方，可以在“设置”中关闭录制。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>有边界</h3>
+    <h3>有边界</h3>
                     <p>一次录制保留最近的 10,000 个时刻和 64&nbsp;MB 的调用，每秒被调用超过 10,000 次的方法在下一秒之前不再录制，再长的会话也不会占满电脑。</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -142,12 +174,12 @@
                     <p>调试器根据方法的编译代码和帧中的值推算出这些，不运行你的任何代码。当条件调用了它无法读取的方法时，它会停在那里，其余部分保持原样，而不是去猜测。此功能默认开启，可在设置中关闭。</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/debug-ahead-light.webp" width="2400" height="1500">
-                        <img src="/images/zh-Hans/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger 停在一个 C# 方法开头的断点处：中断时的值表明不会运行的提前返回和 30 分钟上限显示为灰色，局部变量将要取到的值显示在后续各行之后，minutes 先为 1，再为 2">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/zh-Hans/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger 停在一个 C# 方法开头的断点处：中断时的值表明不会运行的提前返回和 30 分钟上限显示为灰色，局部变量将要取到的值显示在后续各行之后，minutes 先为 1，再为 2"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -156,17 +188,23 @@
             <p class="intro">适用于不能暂停的程序，例如正在响应请求的 Web 应用：在快照点处，调试器捕获堆栈以及代码顶部几帧的值，然后让程序继续运行。</p>
             <div class="grid">
                 <div class="card">
-                    <h3>稍后再看，就像一次中断</h3>
+    <h3>稍后再看，就像一次中断</h3>
                     <p>“快照”选项卡列出每次捕获，最新的在前，在会话期间和结束后都会保留。打开其中一个，就能像查看过去的中断一样在“帧”和“变量”中查看，列表、字典和记录也都能显示。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>只在复制时暂停</h3>
+    <h3>只在复制时暂停</h3>
                     <p>程序只在复制值时被暂停，每次捕获都会说明暂停了多久：某个 Web 应用的第一次捕获暂停了 168&nbsp;ms。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>防止泛滥</h3>
+    <h3>防止泛滥</h3>
                     <p>条件和命中次数的用法与断点相同，另有上限（默认每个会话 100 次）防止频繁执行的行刷屏。适用于本地程序、容器中的程序，或你附加到的程序。</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -174,21 +212,29 @@
             <h2>为眼前的 bug 准备的断点</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>每种断点，在每个调试器中</h3>
+    <h3>每种断点，在每个调试器中</h3>
                     <p>条件、命中次数和日志消息，等待另一个断点先命中的断点，命中一次即消失的临时断点，以及可设在任意重载或构造函数上的方法断点（在声明处或按名称设置）。可以把它们导出到文件，在另一台电脑上导入。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>在 XAML 中</h3>
+    <h3>在 XAML 中</h3>
                     <p>在 .NET MAUI 或 WPF 页面 XAML 的某一行或某个属性上设置的断点，会在该元素被创建或该属性被设置时中断，新元素显示在“变量”中。在 Avalonia 中，也可以在元素上设置断点。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>心想事成的单步</h3>
+    <h3>心想事成的单步</h3>
                     <p>智能逐语句、“运行到光标处”和“设置下一语句”，以及可越过断点和“仅我的代码”的“强制逐语句”“强制逐过程”和“强制运行到光标处”。单步时，只要所在行还在屏幕上，视图就保持不动。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>进入库代码</h3>
+    <h3>进入库代码</h3>
                     <p>关闭“仅我的代码”后，单步会进入库，显示其嵌入的源代码、Source Link 源代码或反编译结果，断点也能在那里绑定。符号从你允许的符号服务器下载，默认关闭。</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -196,21 +242,29 @@
             <h2>可追踪的值</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>就在你阅读的地方</h3>
+    <h3>就在你阅读的地方</h3>
                     <p>每一行用到的值紧跟在该行之后显示，单步改变过的值以单独的颜色标出，还有方法的返回值以及每次中断距上一次的时间，无需设置监视。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>你身在何处</h3>
+    <h3>你身在何处</h3>
                     <p>你代码之外的帧会折叠成一行，中断所在的线程会被标出，每个程序的选项卡会显示它正在运行还是已暂停。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>标记和固定</h3>
+    <h3>标记和固定</h3>
                     <p>“标记对象”会给值一个 ID，跨中断和帧一路跟随；在编辑器中固定的值会在每次中断时更新。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>深入到字节</h3>
+    <h3>深入到字节</h3>
                     <p>“内存”选项卡显示某个地址或变量所指位置的字节，更改处会被标出，旁边还有数据检查器。“模块”窗口列出已加载的内容及其符号和版本。</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -219,29 +273,41 @@
             <p class="intro">Passenger 的调试器是自研的，基于运行时的 ICorDebug 和 .NET 的浏览器调试代理，在下列每种场景中表现一致。</p>
             <div class="grid">
                 <div class="card">
-                    <h3>调试时热重载</h3>
+    <h3>调试时热重载</h3>
                     <p>无论程序暂停还是运行，修改代码后热重载都会把更改放进程序，在修改后的代码中，中断和局部变量都准确无误。无法应用的编辑会连同原因一起列出。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>容器与 Aspire</h3>
+    <h3>容器与 Aspire</h3>
                     <p>Compose 文件、Dockerfile 或 Aspire AppHost 中的每个 .NET 服务，都在其容器内调试，每个一个选项卡。<a href="/zh-Hans/containers">容器与 Aspire</a>。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>手机与 Mac</h3>
+    <h3>手机与 Mac</h3>
                     <p>从 .NET 11 起的 .NET MAUI、Android 和 iOS 应用，可在设备、模拟器、iOS 模拟器或 Mac 本身上运行，那里同样支持热重载。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>浏览器</h3>
+    <h3>浏览器</h3>
                     <p>Blazor WebAssembly 组件在浏览器中中断，显示在服务器代码旁的选项卡中。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>32 位程序</h3>
+    <h3>32 位程序</h3>
                     <p>在 Windows x64 和 Arm64 上，x86 程序可以像其他程序一样调试，断点、单步、局部变量和热重载一应俱全。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>你的编码代理</h3>
+    <h3>你的编码代理</h3>
                     <p>代理可以通过 Passenger 的 <a href="/zh-Hans/agents">MCP 服务器</a>设置断点、前进和后退、读取某次中断不会运行的代码以及已捕获的快照。</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -256,7 +322,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger 基于 MIT 许可证免费开源。</p>
@@ -279,5 +344,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

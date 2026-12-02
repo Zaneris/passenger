@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: diseñador de Windows Forms y vistas previas de XAML, gratis</title>
-    <meta name="description" content="Un diseñador de Windows Forms, vistas previas de XAML para Avalonia, WPF y .NET MAUI, aplicaciones WinUI y el árbol dinámico de la aplicación en ejecución, en un IDE de C# gratuito y de código abierto.">
-    <link rel="canonical" href="https://passenger-ide.net/es/designers">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="es_ES">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/es/designers">
-    <meta property="og:title" content="Passenger: diseñador de Windows Forms y vistas previas de XAML, gratis">
-    <meta property="og:description" content="Un diseñador de Windows Forms, vistas previas de XAML para Avalonia, WPF y .NET MAUI, aplicaciones WinUI y el árbol dinámico de la aplicación en ejecución, en un IDE de C# gratuito y de código abierto.">
-    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: diseñador de Windows Forms y vistas previas de XAML, gratis">
-    <meta name="twitter:description" content="Un diseñador de Windows Forms, vistas previas de XAML para Avalonia, WPF y .NET MAUI, aplicaciones WinUI y el árbol dinámico de la aplicación en ejecución, en un IDE de C# gratuito y de código abierto.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.", "howToBuild": "Cómo compilarlo", "linuxNoRelease": "Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.", "notReleased": "Aún no publicado", "primaryNoRelease": "Aún no hay versión. Passenger ya se puede compilar desde el código fuente.", "released": "Passenger {tag}, publicado el {date}.", "releaseNotes": "Notas de la versión", "notIn": "No está en {tag}", "linuxNotIn": "{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.", "downloadFor": "Descargar <small>para {label}<\/small>", "linuxNext": "Después consulte <a href=\"/es/linux\">cómo instalar en Linux<\/a>. <a href=\"#download\">Otros sistemas<\/a>.", "otherSystems": "<a href=\"#download\">Otros sistemas y arquitecturas<\/a>", "armOrX64": "Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href=\"#download\">Otros sistemas<\/a>", "copy": "Copiar", "copied": "Copiado", "selectAndCopy": "Seleccionar y copiar", "copyCommand": "Copiar el comando", "copyPath": "Copiar la ruta de {label}"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Un diseñador de Windows Forms, vistas previas de XAML para Avalonia, WPF y .NET MAUI, aplicaciones WinUI y el árbol dinámico de la aplicación en ejecución, en un IDE de C# gratuito y de código abierto."/>
+    <link rel="canonical" href="https://passenger-ide.net/es/designers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="es_ES"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/es/designers"/>
+    <meta property="og:title" content="Passenger: diseñador de Windows Forms y vistas previas de XAML, gratis"/>
+    <meta property="og:description" content="Un diseñador de Windows Forms, vistas previas de XAML para Avalonia, WPF y .NET MAUI, aplicaciones WinUI y el árbol dinámico de la aplicación en ejecución, en un IDE de C# gratuito y de código abierto."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: diseñador de Windows Forms y vistas previas de XAML, gratis"/>
+    <meta name="twitter:description" content="Un diseñador de Windows Forms, vistas previas de XAML para Avalonia, WPF y .NET MAUI, aplicaciones WinUI y el árbol dinámico de la aplicación en ejecución, en un IDE de C# gratuito y de código abierto."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.</span>
+        <span data-word="howToBuild">Cómo compilarlo</span>
+        <span data-word="linuxNoRelease">Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.</span>
+        <span data-word="notReleased">Aún no publicado</span>
+        <span data-word="primaryNoRelease">Aún no hay versión. Passenger ya se puede compilar desde el código fuente.</span>
+        <span data-word="released">Passenger {tag}, publicado el {date}.</span>
+        <span data-word="releaseNotes">Notas de la versión</span>
+        <span data-word="notIn">No está en {tag}</span>
+        <span data-word="linuxNotIn">{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.</span>
+        <span data-word="downloadFor">Descargar <small>para {label}</small></span>
+        <span data-word="linuxNext">Después consulte <a href="/es/linux">cómo instalar en Linux</a>. <a href="#download">Otros sistemas</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Otros sistemas y arquitecturas</a></span>
+        <span data-word="armOrX64">Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href="#download">Otros sistemas</a></span>
+        <span data-word="copy">Copiar</span>
+        <span data-word="copied">Copiado</span>
+        <span data-word="selectAndCopy">Seleccionar y copiar</span>
+        <span data-word="copyCommand">Copiar el comando</span>
+        <span data-word="copyPath">Copiar la ruta de {label}</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Páginas">
             <a class="wide" href="/es/">Inicio</a>
             <a class="wide" href="#winforms">Windows Forms</a>
@@ -67,7 +88,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
             <ul>
                 <li><a href="/designers" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/designers" hreflang="de" lang="de">Deutsch</a></li>
@@ -80,8 +101,13 @@
                 <li><a href="/pa/designers" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -98,41 +124,53 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/es/xaml-light.webp" width="2400" height="1500">
-                <img src="/images/es/xaml-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Un archivo .axaml de Avalonia con el autocompletado de XAML de una ruta de enlace, y la Vista previa de XAML dibujándolo junto al editor">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/es/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/es/xaml-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Un archivo .axaml de Avalonia con el autocompletado de XAML de una ruta de enlace, y la Vista previa de XAML dibujándolo junto al editor"/>
+    </picture>
+</figure>
+
 
         <section id="winforms">
             <h2>Windows Forms, diseñado tal como dibuja</h2>
             <p class="intro">En Windows, el diseño de un formulario o control de usuario aparece junto a su código, en su lugar o no aparece, dibujado por Windows Forms a partir del código del diseñador mientras escribe, así que lo que ve es lo que se ejecuta.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Arrastrar, colocar y acoplar</h3>
+    <h3>Arrastrar, colocar y acoplar</h3>
                     <p>Los controles llegan desde el Cuadro de herramientas, el de Windows Forms, el de su proyecto y el de sus paquetes. Colóquelos, cambie su tamaño, ánclelos y acóplelos, con movimientos que se ajustan a las guías de Windows Forms, y suéltelos en paneles, contenedores divididos y páginas de pestañas.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Escrito como lo escribe el diseñador del SDK</h3>
+    <h3>Escrito como lo escribe el diseñador del SDK</h3>
                     <p>Cada cambio va al <code>.Designer.cs</code> del formulario tal como lo escriben los serializadores del propio Windows Forms, sin tocar nada más, en un solo paso de Deshacer. Un cambio del código a mano se vuelve a dibujar al instante.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Propiedades y eventos</h3>
+    <h3>Propiedades y eventos</h3>
                     <p>Una cuadrícula de propiedades con un editor adecuado para cada valor, desde colores y marcas hasta los elementos de un menú y las columnas de una lista, con lo que establece el código en negrita. Un doble clic escribe el controlador de un evento y va hasta él, y <code>(Name)</code> cambia el nombre mediante C#.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Recursos e idiomas</h3>
+    <h3>Recursos e idiomas</h3>
                     <p>Las imágenes y los valores localizables de un formulario se guardan en su <code>.resx</code>, creado si no lo tenía, y diseñar en otro idioma escribe solo el archivo de ese idioma.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dentro de la aplicación en ejecución</h3>
+    <h3>Dentro de la aplicación en ejecución</h3>
                     <p>Ejecute o depure la aplicación y sus formularios aparecen en el Árbol visual dinámico, cada valor junto a su línea en el código del diseñador. La Recarga activa aplica los cambios de un diseño sin volver a crear el formulario.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Desde el teclado</h3>
+    <h3>Desde el teclado</h3>
                     <p>Todo lo que hace el diseñador se puede hacer desde el teclado, con Tab para recorrer los componentes y las flechas para mover y cambiar el tamaño, y se comunica a un lector de pantalla.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -141,21 +179,29 @@
             <p class="intro">Passenger está hecho con Avalonia y le da al XAML la ayuda que recibe C#, desde los propios ensamblados de su proyecto y el compilador y la vista previa de cada framework.</p>
             <div class="grid two">
                 <div class="card">
-                    <h3>Vista previa mientras escribe</h3>
+    <h3>Vista previa mientras escribe</h3>
                     <p>La Vista previa de XAML dibuja al lado un archivo de Avalonia o .NET MAUI en Windows, macOS y Linux, y un archivo de WPF en Windows. Una página MAUI se muestra como teléfono, tableta o escritorio, clara u oscura, y una vista de Avalonia de una biblioteca compartida se previsualiza en la aplicación que la ejecuta.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Completado y comprobado</h3>
+    <h3>Completado y comprobado</h3>
                     <p>Los controles, propiedades, recursos, selectores y rutas de enlace se completan y se comprueban frente a <code>x:DataType</code>, y los tipos que crea un generador de código fuente se resuelven según cambian. Un cambio de nombre llega a XAML y C#, en ambos sentidos.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>C# en su XAML</h3>
+    <h3>C# en su XAML</h3>
                     <p>Las expresiones de C# de .NET MAUI y el C# de un bloque <code>x:Code</code> reciben el autocompletado, las comprobaciones e Ir a la declaración de C#, ubicados en su lugar en el XAML, y un cambio de nombre desde el código subyacente llega al bloque.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Moverse por un archivo</h3>
+    <h3>Moverse por un archivo</h3>
                     <p>Estructura del archivo resume un archivo XAML como su árbol de elementos, Expandir selección crece según los propios pasos de XAML, y Entrar entre las comillas vacías de un atributo lo convierte en un elemento de propiedad.</p>
-                </div>
+                
+</div>
+
             </div>
             <div class="feature">
                 <div class="text">
@@ -163,12 +209,12 @@
                     <p>Una página MAUI se previsualiza como teléfono, tableta o escritorio. Ejecútela en un dispositivo o emulador Android, un simulador de iOS o el Mac, y la Recarga activa de XAML aplica cada cambio guardado o escrito a la aplicación en ejecución, expresiones de C# incluidas, y la página conserva su estado allí donde MAUI puede actualizarla en el sitio.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
-                        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="El XAML de una página .NET MAUI en Passenger, y al lado la Vista previa de XAML dibujando la página en la pantalla de un iPhone: las plantas del invernadero como tarjetas, cada una con la humedad de su maceta, las sedientas marcadas y la tarjeta del cursor resaltada">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="El XAML de una página .NET MAUI en Passenger, y al lado la Vista previa de XAML dibujando la página en la pantalla de un iPhone: las plantas del invernadero como tarjetas, cada una con la humedad de su maceta, las sedientas marcadas y la tarjeta del cursor resaltada"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -176,17 +222,23 @@
             <h2>Aplicaciones WinUI</h2>
             <div class="grid">
                 <div class="card">
-                    <h3>El XAML de WinUI</h3>
+    <h3>El XAML de WinUI</h3>
                     <p>Autocompletado y comprobaciones para los controles, propiedades, eventos y recursos de tema de WinUI, y <code>{x:Bind}</code> completado y comprobado frente al código de la página, como lo comprueba su compilador.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Empaquetada o no</h3>
+    <h3>Empaquetada o no</h3>
                     <p>Las aplicaciones sin empaquetar y empaquetadas se ejecutan y depuran con Recarga activa, y una aplicación empaquetada se registra e inicia como la inicia Windows. Nuevo proyecto ofrece una aplicación WinUI de las dos formas.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>La aplicación en ejecución</h3>
+    <h3>La aplicación en ejecución</h3>
                     <p>Sus elementos en el Árbol visual dinámico con la línea de XAML de la que vino cada uno, y sus enlaces con errores en Problemas, mediante los propios diagnósticos de XAML de WinUI.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -198,12 +250,12 @@
                     <p>Un punto de interrupción en una línea o un atributo del XAML de una página MAUI o WPF se detiene donde se crea ese elemento o se establece esa propiedad, y un enlace de Avalonia, WPF o WinUI que falla es una fila en Problemas. Su agente de programación ve y usa la aplicación como una persona que la prueba, a través del <a href="/es/agents">servidor MCP</a> de Passenger.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
-                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Depurando una aplicación Avalonia: el Árbol visual dinámico con los detalles de un elemento, y los valores de los enlaces tras las líneas del XAML">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Depurando una aplicación Avalonia: el Árbol visual dinámico con los detalles de un elemento, y los valores de los enlaces tras las líneas del XAML"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -217,7 +269,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger es gratuito y de código abierto con licencia MIT. No está afiliado a Microsoft.</p>
@@ -240,5 +291,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

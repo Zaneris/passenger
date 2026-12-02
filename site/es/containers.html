@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: depure .NET en Docker Compose y Aspire, gratis</title>
-    <meta name="description" content="Depure, aplique Recarga activa y genere perfiles de cada servicio .NET de un archivo de Docker Compose, un Dockerfile o un AppHost de Aspire, en un IDE gratuito y de código abierto.">
-    <link rel="canonical" href="https://passenger-ide.net/es/containers">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/containers">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/containers">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/containers">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="es_ES">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/es/containers">
-    <meta property="og:title" content="Passenger: depure .NET en Docker Compose y Aspire, gratis">
-    <meta property="og:description" content="Depure, aplique Recarga activa y genere perfiles de cada servicio .NET de un archivo de Docker Compose, un Dockerfile o un AppHost de Aspire, en un IDE gratuito y de código abierto.">
-    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: depure .NET en Docker Compose y Aspire, gratis">
-    <meta name="twitter:description" content="Depure, aplique Recarga activa y genere perfiles de cada servicio .NET de un archivo de Docker Compose, un Dockerfile o un AppHost de Aspire, en un IDE gratuito y de código abierto.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.", "howToBuild": "Cómo compilarlo", "linuxNoRelease": "Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.", "notReleased": "Aún no publicado", "primaryNoRelease": "Aún no hay versión. Passenger ya se puede compilar desde el código fuente.", "released": "Passenger {tag}, publicado el {date}.", "releaseNotes": "Notas de la versión", "notIn": "No está en {tag}", "linuxNotIn": "{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.", "downloadFor": "Descargar <small>para {label}<\/small>", "linuxNext": "Después consulte <a href=\"/es/linux\">cómo instalar en Linux<\/a>. <a href=\"#download\">Otros sistemas<\/a>.", "otherSystems": "<a href=\"#download\">Otros sistemas y arquitecturas<\/a>", "armOrX64": "Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href=\"#download\">Otros sistemas<\/a>", "copy": "Copiar", "copied": "Copiado", "selectAndCopy": "Seleccionar y copiar", "copyCommand": "Copiar el comando", "copyPath": "Copiar la ruta de {label}"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Depure, aplique Recarga activa y genere perfiles de cada servicio .NET de un archivo de Docker Compose, un Dockerfile o un AppHost de Aspire, en un IDE gratuito y de código abierto."/>
+    <link rel="canonical" href="https://passenger-ide.net/es/containers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/containers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/containers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/containers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="es_ES"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/es/containers"/>
+    <meta property="og:title" content="Passenger: depure .NET en Docker Compose y Aspire, gratis"/>
+    <meta property="og:description" content="Depure, aplique Recarga activa y genere perfiles de cada servicio .NET de un archivo de Docker Compose, un Dockerfile o un AppHost de Aspire, en un IDE gratuito y de código abierto."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: depure .NET en Docker Compose y Aspire, gratis"/>
+    <meta name="twitter:description" content="Depure, aplique Recarga activa y genere perfiles de cada servicio .NET de un archivo de Docker Compose, un Dockerfile o un AppHost de Aspire, en un IDE gratuito y de código abierto."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.</span>
+        <span data-word="howToBuild">Cómo compilarlo</span>
+        <span data-word="linuxNoRelease">Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.</span>
+        <span data-word="notReleased">Aún no publicado</span>
+        <span data-word="primaryNoRelease">Aún no hay versión. Passenger ya se puede compilar desde el código fuente.</span>
+        <span data-word="released">Passenger {tag}, publicado el {date}.</span>
+        <span data-word="releaseNotes">Notas de la versión</span>
+        <span data-word="notIn">No está en {tag}</span>
+        <span data-word="linuxNotIn">{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.</span>
+        <span data-word="downloadFor">Descargar <small>para {label}</small></span>
+        <span data-word="linuxNext">Después consulte <a href="/es/linux">cómo instalar en Linux</a>. <a href="#download">Otros sistemas</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Otros sistemas y arquitecturas</a></span>
+        <span data-word="armOrX64">Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href="#download">Otros sistemas</a></span>
+        <span data-word="copy">Copiar</span>
+        <span data-word="copied">Copiado</span>
+        <span data-word="selectAndCopy">Seleccionar y copiar</span>
+        <span data-word="copyCommand">Copiar el comando</span>
+        <span data-word="copyPath">Copiar la ruta de {label}</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Páginas">
             <a class="wide" href="/es/">Inicio</a>
             <a class="wide" href="#compose">Compose</a>
@@ -66,7 +87,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
             <ul>
                 <li><a href="/containers" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/containers" hreflang="de" lang="de">Deutsch</a></li>
@@ -79,8 +100,13 @@
                 <li><a href="/pa/containers" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -97,57 +123,77 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/es/aspire-light.webp" width="2400" height="1500">
-                <img src="/images/es/aspire-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Un AppHost de Aspire depurado en Passenger: el servicio de API detenido en un punto de interrupción con sus valores tras las líneas, una pestaña de depuración por servicio y la ventana Aspire con ambos servicios en ejecución y los detalles de la API">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/es/aspire-light.webp" width="2400" height="1500"/>
+        <img src="/images/es/aspire-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Un AppHost de Aspire depurado en Passenger: el servicio de API detenido en un punto de interrupción con sus valores tras las líneas, una pestaña de depuración por servicio y la ventana Aspire con ambos servicios en ejecución y los detalles de la API"/>
+    </picture>
+</figure>
+
 
         <section id="compose">
             <h2>Docker Compose y Dockerfiles</h2>
             <p class="intro">Passenger trabaja mediante su propio comando <code>docker</code> y todo lo que alcanza su contexto: Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman o un motor remoto.</p>
             <div class="grid two">
                 <div class="card">
-                    <h3>Los contenedores son configuraciones de ejecución</h3>
+    <h3>Los contenedores son configuraciones de ejecución</h3>
                     <p>Cada archivo de Compose con su invalidación, cada proyecto con un Dockerfile, cada proyecto que pide su imagen al SDK de .NET y cada proyecto de Docker Compose (<code>.dcproj</code>) se encuentra al abrir la solución. Se ejecutan los perfiles de inicio <code>Docker</code>, <code>DockerCompose</code> y <code>SdkContainer</code>. Editar configuraciones elige Ejecutar, Depurar o No iniciar para cada servicio .NET.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Rápido, o como en producción</h3>
+    <h3>Rápido, o como en producción</h3>
                     <p>De forma predeterminada, Passenger compila él mismo los servicios .NET y ejecuta cada uno desde su compilación, montada en la fase de runtime de su imagen: un cambio de código no necesita reconstruir la imagen, y Volver a ejecutar reinicia solo los servicios cuya compilación cambió, en los mismos puertos. O ejecute las imágenes tal como las compila Compose.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Todos los servicios depurados a la vez</h3>
+    <h3>Todos los servicios depurados a la vez</h3>
                     <p>Depurar retiene cada servicio .NET al iniciarse, asocia el depurador de Passenger dentro de su contenedor y lo deja continuar, de modo que un punto de interrupción en <code>Main</code> se detiene. Cada uno tiene una pestaña de depuración con el registro de su contenedor como consola. Ejecutar con Recarga activa aplica sus cambios a cada servicio en ejecución, y un cambio que no puede aplicar recompila y reinicia solo el servicio que lo contiene.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Un servicio a la vez</h3>
+    <h3>Un servicio a la vez</h3>
                     <p>Desde la fila de un servicio en la ventana Contenedores, o el icono de ejecución junto a él en el archivo de Compose: depúrelo, asóciese a él, ejecútelo sin el depurador, reinícielo o genere su perfil mientras los demás siguen. Un servicio marcado como No iniciar puede iniciarse más tarde en la misma ejecución.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Asociar al proceso, dentro de contenedores</h3>
+    <h3>Asociar al proceso, dentro de contenedores</h3>
                     <p>Asociar al proceso enumera los programas .NET de cada contenedor en ejecución, también los que no inició Passenger, filtrados a este equipo, a todos los contenedores o a uno, y depura allí el que elija.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Perfilado donde se ejecuta</h3>
+    <h3>Perfilado donde se ejecuta</h3>
                     <p>Los seguimientos de CPU y las instantáneas de memoria se toman en el contenedor y se muestran como cualquier otro: puntos calientes en sus líneas, instantáneas comparadas. Generar perfiles graba un servicio desde su primera instrucción, Asociar el generador de perfiles uno que ya se ejecuta.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>La ventana Contenedores</h3>
+    <h3>La ventana Contenedores</h3>
                     <p>Proyectos de Compose con sus servicios, luego todos los demás contenedores, imágenes, volúmenes y redes, cada uno con su estado, mantenimiento y puertos como vínculos: iniciar, detener, reiniciar, extraer, escalar, limpiar e inspeccionar, el registro de un contenedor con Buscar, sus estadísticas, archivos y detalles, y un shell en una pestaña del Terminal.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Registros y seguimientos de una aplicación de Compose</h3>
+    <h3>Registros y seguimientos de una aplicación de Compose</h3>
                     <p>Active Recopilar registros y seguimientos y el panel de Aspire se ejecuta junto a sus servicios: sus registros estructurados y seguimientos aparecen en la pestaña Telemetría de la ventana Contenedores, con los intervalos de una solicitud reunidos entre servicios. La ejecución de un proyecto normal admite la misma opción, con sus registros junto a su consola.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Ayuda de código en Dockerfiles y archivos de Compose</h3>
+    <h3>Ayuda de código en Dockerfiles y archivos de Compose</h3>
                     <p>Servidores de lenguaje para ambos, las comprobaciones propias de BuildKit y la lectura del propio Compose mientras escribe: errores en sus líneas, cada <code>${VAR}</code> seguida de su valor (un secreto como puntos), Ir a la declaración, Cambiar nombre y autocompletado de servicios, volúmenes y redes, y correcciones para un nombre que nada declara. Se avisa de una cadena de conexión que un servicio lee pero nunca recibe, con su corrección.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Agregar compatibilidad con Docker y Compose</h3>
+    <h3>Agregar compatibilidad con Docker y Compose</h3>
                     <p>Un Dockerfile y un <code>.dockerignore</code> para un proyecto, o las propiedades de contenedor del SDK, y un <code>compose.yaml</code> con los servicios de respaldo que piden sus paquetes (Postgres, SQL Server, MongoDB, Redis, RabbitMQ), cada uno con su comprobación de estado y su cadena de conexión. Deshacer revierte cualquiera de los dos.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -160,35 +206,45 @@
                     <p>La ventana Aspire pone en gráficos las métricas que envía cada recurso, leídas solo mientras usted mira, muestra a qué hace referencia y qué espera, en ambos sentidos, y dibuja el AppHost como un grafo.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-metrics-light.webp" width="2400" height="1500">
-                        <img src="/images/aspire-metrics-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="La pestaña Estadísticas de la ventana Aspire de Passenger, con las métricas de un recurso en ejecución en gráficos">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-metrics-light.webp" width="2400" height="1500"/>
+        <img src="/images/aspire-metrics-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="La pestaña Estadísticas de la ventana Aspire de Passenger, con las métricas de un recurso en ejecución en gráficos"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="grid two">
                 <div class="card">
-                    <h3>Ejecute, depure, recargue y genere perfiles de toda la aplicación</h3>
+    <h3>Ejecute, depure, recargue y genere perfiles de toda la aplicación</h3>
                     <p>Depurar depura todos los servicios a la vez, cada uno en su pestaña de depuración, o los que marque. La Recarga activa llega a cada uno; Generar perfiles graba el servicio que elija desde su primera instrucción. Volver a ejecutar compila y reinicia solo lo que cambió, también el AppHost cuando cambió su propio código. Las aplicaciones de Azure Functions que agrega un AppHost se depuran con él.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>La ventana Aspire</h3>
+    <h3>La ventana Aspire</h3>
                     <p>Los recursos del AppHost con su estado, mantenimiento y direcciones, sus detalles con los secretos enmascarados, sus consolas unidas en un registro con Buscar, los registros estructurados y seguimientos que envían, y el propio registro del AppHost. Los comandos de un recurso se ejecutan desde su fila, y las preguntas del AppHost aparecen como cuadros de diálogo.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Ayuda de código en todo el AppHost</h3>
+    <h3>Ayuda de código en todo el AppHost</h3>
                     <p>Los nombres de recursos se completan, <code>AddDotnetProject</code> y <code>AddProject</code> llevan a su proyecto, y el nombre de una cadena de conexión en un servicio lleva a la línea del AppHost que la declara. Un servicio que lee una cadena de conexión que su AppHost nunca le da se marca con una corrección que agrega el <code>WithReference</code>, y Cambiar nombre renombra un recurso en todas partes donde se lee.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Aspire 17</h3>
+    <h3>Aspire 17</h3>
                     <p>Asociarse a un recurso que ya se ejecuta sin reiniciarlo, secretos para cada entorno y parámetros sin establecer, el grafo del AppHost como Mermaid, y AppHosts escritos en Go, TypeScript o Python ejecutados mediante <code>aspire run</code>, con sus servicios .NET depurados y con Recarga activa como los de un AppHost de C#.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Sus contenedores se van con él</h3>
+    <h3>Sus contenedores se van con él</h3>
                     <p>Los contenedores que crea un AppHost aparecen bajo él en la ventana Contenedores y se eliminan con la ejecución, termine como termine. Un contenedor que usted hizo persistente sigue siendo suyo. Agregar &rsaquo; Orquestación de Aspire agrega un AppHost a una solución que no tiene ninguno.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -197,17 +253,23 @@
             <p class="intro">Publicar lleva un servicio, o un AppHost entero, a donde se ejecuta, y la ventana Contenedores dice lo que lleva una imagen.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Imágenes de contenedor</h3>
+    <h3>Imágenes de contenedor</h3>
                     <p>Publicar compila la imagen de contenedor del SDK con varias etiquetas y plataformas, en su motor o enviada a un registro en el que su <code>docker</code> ha iniciado sesión.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>La implementación de un AppHost</h3>
+    <h3>La implementación de un AppHost</h3>
                     <p>Publicar pasa un AppHost de Aspire por sus propios publicadores a una carpeta, o por sus pasos de implementación tal como los declara el AppHost, y cada uno indica dónde falta su inicio de sesión en la nube.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Vulnerabilidades conocidas</h3>
+    <h3>Vulnerabilidades conocidas</h3>
                     <p>Las vulnerabilidades conocidas de una imagen en la ventana Contenedores y en el <code>FROM</code> de un Dockerfile, mediante su propio Docker Scout, solo cuando lo pide.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -219,12 +281,12 @@
                     <a class="more" href="/es/#web">Solicitudes, SQL y migraciones</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
-                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="La ventana Solicitudes de Passenger siguiendo la API de ASP.NET Core de una aplicación Aspire en ejecución, bajo el controlador de minimal API que recorre las plantas: cada solicitud GET /plants/thirsty marcada como N+1, su consulta SQL repetida marcada ×6 con sus lecturas y tiempos">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="La ventana Solicitudes de Passenger siguiendo la API de ASP.NET Core de una aplicación Aspire en ejecución, bajo el controlador de minimal API que recorre las plantas: cada solicitud GET /plants/thirsty marcada como N+1, su consulta SQL repetida marcada ×6 con sus lecturas y tiempos"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -240,7 +302,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger es gratuito y de código abierto con licencia MIT. Docker es una marca comercial de Docker, Inc.</p>
@@ -263,5 +324,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

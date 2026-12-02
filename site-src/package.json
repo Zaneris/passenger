@@ -1,0 +1,17 @@
+{
+  "name": "passenger-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "passenger-ide.net, built by Astro from Svelte components into ../site (just site).",
+  "license": "MIT",
+  "dependencies": {
+    "@astrojs/svelte": "9.1.6",
+    "astro": "7.4.14",
+    "svelte": "5.60.0",
+    "sharp": "file:stubs/sharp"
+  },
+  "overrides": {
+    "sharp": "$sharp"
+  }
+}

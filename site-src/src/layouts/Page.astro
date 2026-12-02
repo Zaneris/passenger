@@ -1,0 +1,25 @@
+---
+// A page of the site in a language: its head, the offer of it in the visitor's language, the top bar, its own content
+// written once in English, and its foot. Its words are put in the language by the site's middleware.
+import Footer from "../components/Footer.svelte";
+import Head from "../components/Head.svelte";
+import Header from "../components/Header.svelte";
+import LanguageOffer from "../components/LanguageOffer.astro";
+import { PAGES } from "../site/pages.js";
+
+const { page, language } = Astro.props;
+const { default: Content, title, description, jsonLd, nav, footer } = PAGES[page];
+---
+<!doctype html>
+<html lang={language.lang}>
+<head>
+<Head {page} {language} {title} {description} {jsonLd} />
+</head>
+<body>
+{page !== "404" && <a class="skip" href="#main">Skip to the content</a>}
+<LanguageOffer {page} {language} />
+<Header {page} {language} {nav} />
+<Content />
+{page !== "404" && <Footer {page} {language} note={footer} />}
+</body>
+</html>

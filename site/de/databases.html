@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>DB-Deck: kostenlose Datenbanktools in Passenger, der C#-IDE</title>
-    <meta name="description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB und mehr durchsuchen, abfragen und bearbeiten, auch bei Azure und AWS, in einer kostenlosen Open-Source-IDE für .NET.">
-    <link rel="canonical" href="https://passenger-ide.net/de/databases">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/databases">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/databases">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="de_DE">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/de/databases">
-    <meta property="og:title" content="DB-Deck: kostenlose Datenbanktools in Passenger, der C#-IDE">
-    <meta property="og:description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB und mehr durchsuchen, abfragen und bearbeiten, auch bei Azure und AWS, in einer kostenlosen Open-Source-IDE für .NET.">
-    <meta property="og:image" content="https://passenger-ide.net/images/de/social-3b0df21f.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="DB-Deck: kostenlose Datenbanktools in Passenger, der C#-IDE">
-    <meta name="twitter:description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB und mehr durchsuchen, abfragen und bearbeiten, auch bei Azure und AWS, in einer kostenlosen Open-Source-IDE für .NET.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-3b0df21f.png">
-    <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Es gibt noch kein Release: Passenger ist in früher Entwicklung. Bis zum ersten lässt es sich aus dem Quellcode erstellen.", "howToBuild": "So erstellen Sie es", "linuxNoRelease": "Es gibt noch kein Release, diese Schritte gelten also, sobald der erste Linux-Build erscheint.", "notReleased": "Noch nicht veröffentlicht", "primaryNoRelease": "Noch kein Release. Passenger lässt sich schon heute aus dem Quellcode erstellen.", "released": "Passenger {tag}, veröffentlicht am {date}.", "releaseNotes": "Versionshinweise", "notIn": "Nicht in {tag}", "linuxNotIn": "{tag} hat keinen Linux-Build, diese Schritte gelten also, sobald einer erscheint.", "downloadFor": "Download <small>für {label}<\/small>", "linuxNext": "Dann lesen Sie, <a href=\"/de/linux\">wie Sie unter Linux installieren<\/a>. <a href=\"#download\">Andere Systeme<\/a>.", "otherSystems": "<a href=\"#download\">Andere Systeme und Architekturen<\/a>", "armOrX64": "Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen &rsaquo; System &rsaquo; Info sagt es Ihnen. <a href=\"#download\">Andere Systeme<\/a>", "copy": "Kopieren", "copied": "Kopiert", "selectAndCopy": "Markieren und kopieren", "copyCommand": "Befehl kopieren", "copyPath": "Pfad {label} kopieren"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB und mehr durchsuchen, abfragen und bearbeiten, auch bei Azure und AWS, in einer kostenlosen Open-Source-IDE für .NET."/>
+    <link rel="canonical" href="https://passenger-ide.net/de/databases"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/databases"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/databases"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="de_DE"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/de/databases"/>
+    <meta property="og:title" content="DB-Deck: kostenlose Datenbanktools in Passenger, der C#-IDE"/>
+    <meta property="og:description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB und mehr durchsuchen, abfragen und bearbeiten, auch bei Azure und AWS, in einer kostenlosen Open-Source-IDE für .NET."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/de/social-3b0df21f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="DB-Deck: kostenlose Datenbanktools in Passenger, der C#-IDE"/>
+    <meta name="twitter:description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB und mehr durchsuchen, abfragen und bearbeiten, auch bei Azure und AWS, in einer kostenlosen Open-Source-IDE für .NET."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-3b0df21f.png"/>
+    <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Es gibt noch kein Release: Passenger ist in früher Entwicklung. Bis zum ersten lässt es sich aus dem Quellcode erstellen.</span>
+        <span data-word="howToBuild">So erstellen Sie es</span>
+        <span data-word="linuxNoRelease">Es gibt noch kein Release, diese Schritte gelten also, sobald der erste Linux-Build erscheint.</span>
+        <span data-word="notReleased">Noch nicht veröffentlicht</span>
+        <span data-word="primaryNoRelease">Noch kein Release. Passenger lässt sich schon heute aus dem Quellcode erstellen.</span>
+        <span data-word="released">Passenger {tag}, veröffentlicht am {date}.</span>
+        <span data-word="releaseNotes">Versionshinweise</span>
+        <span data-word="notIn">Nicht in {tag}</span>
+        <span data-word="linuxNotIn">{tag} hat keinen Linux-Build, diese Schritte gelten also, sobald einer erscheint.</span>
+        <span data-word="downloadFor">Download <small>für {label}</small></span>
+        <span data-word="linuxNext">Dann lesen Sie, <a href="/de/linux">wie Sie unter Linux installieren</a>. <a href="#download">Andere Systeme</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Andere Systeme und Architekturen</a></span>
+        <span data-word="armOrX64">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen &rsaquo; System &rsaquo; Info sagt es Ihnen. <a href="#download">Andere Systeme</a></span>
+        <span data-word="copy">Kopieren</span>
+        <span data-word="copied">Kopiert</span>
+        <span data-word="selectAndCopy">Markieren und kopieren</span>
+        <span data-word="copyCommand">Befehl kopieren</span>
+        <span data-word="copyPath">Pfad {label} kopieren</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Seiten">
             <a class="wide" href="/de/">Startseite</a>
             <a class="wide" href="#databases">Datenbanken</a>
@@ -66,7 +87,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Sprache: </span><span class="name">Deutsch</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Sprache: </span><span class="name">Deutsch</span></summary>
             <ul>
                 <li><a href="/databases" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/databases" hreflang="de" lang="de" aria-current="true">Deutsch</a></li>
@@ -79,8 +100,13 @@
                 <li><a href="/pa/databases" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -97,41 +123,53 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/de/db-deck-light.webp" width="2400" height="1500">
-                <img src="/images/de/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="DB-Deck in Passenger: die SQLite-Datenbank der API, gefunden über die Verbindungszeichenfolge in ihrer appsettings.json, rechts in der Struktur geöffnet mit ihren Tabellen Plants und Waterings, und die Zeilen der Tabelle Plants in einem Raster zwischen den Registerkarten des Editors, mit den Werkzeugen des Rasters zum Hinzufügen, Löschen, Filtern und Übermitteln">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/de/db-deck-light.webp" width="2400" height="1500"/>
+        <img src="/images/de/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high" alt="DB-Deck in Passenger: die SQLite-Datenbank der API, gefunden über die Verbindungszeichenfolge in ihrer appsettings.json, rechts in der Struktur geöffnet mit ihren Tabellen Plants und Waterings, und die Zeilen der Tabelle Plants in einem Raster zwischen den Registerkarten des Editors, mit den Werkzeugen des Rasters zum Hinzufügen, Löschen, Filtern und Übermitteln"/>
+    </picture>
+</figure>
+
 
         <section id="databases">
             <h2>Jede gängige Datenbank</h2>
             <p class="intro">Jede über einen Open-Source-Treiber, den Passenger mitbringt, nichts zu installieren. Nichts verbindet sich, bevor Sie es wünschen, und Kennwörter bleiben im Anmeldeinformationsspeicher Ihres Systems, nie in einer Datei.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Relational</h3>
+    <h3>Relational</h3>
                     <p>SQLite, PostgreSQL, SQL Server, MySQL und MariaDB, jede mit Farben, Vervollständigung und Prüfungen für ihren eigenen Dialekt.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Analytics</h3>
+    <h3>Analytics</h3>
                     <p>DuckDB, das eine Datenbankdatei oder die Parquet- und CSV-Dateien in Ihrem Ordner öffnet, ClickHouse, Snowflake und Amazon Redshift.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Azure</h3>
+    <h3>Azure</h3>
                     <p>Azure SQL Database und Managed Instance sowie Azure Database for PostgreSQL und MySQL, gefunden über die Abonnements, bei denen Sie angemeldet sind, und verbunden mit Entra ID.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>AWS</h3>
+    <h3>AWS</h3>
                     <p>RDS und Aurora, PostgreSQL, MySQL oder SQL Server, mit IAM-Authentifizierung oder einem Secrets Manager-Geheimnis aus Ihrem AWS-Profil.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dokumente und Schlüssel</h3>
+    <h3>Dokumente und Schlüssel</h3>
                     <p>Die Dokumente von Cosmos DB und MongoDB als JSON-Baum neben einem Raster, die Schlüssel von Redis nach Typ mit ihrer Gültigkeitsdauer, DynamoDB über PartiQL und Cassandra über CQL.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Sichere Verbindungswege</h3>
+    <h3>Sichere Verbindungswege</h3>
                     <p>SSL mit Clientzertifikaten und SSH-Tunnel über einen Bastion-Host, die Ihren <code>ssh-agent</code> und Ihre <code>~/.ssh/config</code> so lesen wie ssh.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -139,29 +177,41 @@
             <h2>SQL und Daten, richtig gemacht</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Eine Konsole, die das Schema kennt</h3>
+    <h3>Eine Konsole, die das Schema kennt</h3>
                     <p>Eine Konsole pro Verbindung, beim Tippen gegen das Live-Schema vervollständigt und geprüft, formatiert nach Ihrer <code>.editorconfig</code>, Parameter abgefragt, mehrere Ergebnismengen und ein durchsuchbarer Verlauf. Eine <code>.sql</code>-Datei läuft direkt aus dem Explorer.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Änderungen, die Sie übermitteln</h3>
+    <h3>Änderungen, die Sie übermitteln</h3>
                     <p>Die Zeilen einer Tabelle öffnen sich zwischen Ihren Dateien, sortiert, gefiltert und seitenweise. Bearbeitete, hinzugefügte und gelöschte Zeilen warten, bis Sie sie in einer Transaktion übermitteln, und eine Konsole committet manuell oder automatisch.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Pläne und Schemas</h3>
+    <h3>Pläne und Schemas</h3>
                     <p>Ausführungspläne als Baum gezeichnet, die DDL jedes Objekts angezeigt und geschrieben, Trigger in der Struktur, ein Schemavergleich, der die Anweisungen schreibt, die ein Schema in das andere überführen, und ein Entity-Relationship-Diagramm zum Zoomen, Verschieben und Anordnen.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Produktion, abgesichert</h3>
+    <h3>Produktion, abgesichert</h3>
                     <p>Markieren Sie eine Verbindung als schreibgeschützt oder als Produktion – dann fragt sie vor jeder Anweisung nach, die Daten ändert. Die Lesezugriffe von SQL Server hält auch der Server selbst schreibgeschützt, wo er kann.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Daten rein und raus</h3>
+    <h3>Daten rein und raus</h3>
                     <p>Ein Ergebnis oder eine Tabelle als CSV, JSON oder SQL-INSERTs exportiert, eine CSV- oder JSON-Datei mit zugeordneten Spalten in eine Tabelle importiert, und alles davon kopierbar.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Ihr Agent, schreibgeschützt</h3>
+    <h3>Ihr Agent, schreibgeschützt</h3>
                     <p>Über den <a href="/de/agents">MCP-Server</a> von Passenger listet ein Coding-Agent die Verbindungen auf, liest ein Schema und führt eine Abfrage aus – und jede Anweisung, die Daten ändern würde, wird ihm verweigert.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -174,12 +224,12 @@
                     <a class="more" href="/de/#web">Anforderungen, SQL und Migrationen</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
-                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Das Fenster „Anforderungen“ von Passenger begleitet eine laufende ASP.NET Core-API: jede Anforderung GET /plants/thirsty als N+1 markiert, ihre wiederholte SQL-Abfrage mit Lesevorgängen und Zeiten">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Das Fenster „Anforderungen“ von Passenger begleitet eine laufende ASP.NET Core-API: jede Anforderung GET /plants/thirsty als N+1 markiert, ihre wiederholte SQL-Abfrage mit Lesevorgängen und Zeiten"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -192,7 +242,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger ist kostenlos und Open Source unter der MIT-Lizenz.</p>
@@ -215,5 +264,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

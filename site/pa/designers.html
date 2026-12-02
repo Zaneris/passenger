@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pa">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ XAML ਪੂਰਵਦਰਸ਼ਨ, ਮੁਫ਼ਤ</title>
-    <meta name="description" content="Windows Forms ਡਿਜ਼ਾਈਨਰ, Avalonia, WPF ਅਤੇ .NET MAUI ਲਈ XAML ਪੂਰਵਦਰਸ਼ਨ, WinUI ਐਪਾਂ ਅਤੇ ਚੱਲਦੀ ਐਪ ਦਾ ਲਾਈਵ ਟ੍ਰੀ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।">
-    <link rel="canonical" href="https://passenger-ide.net/pa/designers">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="pa_IN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:url" content="https://passenger-ide.net/pa/designers">
-    <meta property="og:title" content="Passenger: Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ XAML ਪੂਰਵਦਰਸ਼ਨ, ਮੁਫ਼ਤ">
-    <meta property="og:description" content="Windows Forms ਡਿਜ਼ਾਈਨਰ, Avalonia, WPF ਅਤੇ .NET MAUI ਲਈ XAML ਪੂਰਵਦਰਸ਼ਨ, WinUI ਐਪਾਂ ਅਤੇ ਚੱਲਦੀ ਐਪ ਦਾ ਲਾਈਵ ਟ੍ਰੀ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।">
-    <meta property="og:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ XAML ਪੂਰਵਦਰਸ਼ਨ, ਮੁਫ਼ਤ">
-    <meta name="twitter:description" content="Windows Forms ਡਿਜ਼ਾਈਨਰ, Avalonia, WPF ਅਤੇ .NET MAUI ਲਈ XAML ਪੂਰਵਦਰਸ਼ਨ, WinUI ਐਪਾਂ ਅਤੇ ਚੱਲਦੀ ਐਪ ਦਾ ਲਾਈਵ ਟ੍ਰੀ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png">
-    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "howToBuild": "ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ", "linuxNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।", "notReleased": "ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ", "primaryNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "released": "Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।", "releaseNotes": "ਰਿਲੀਜ਼ ਨੋਟਸ", "notIn": "{tag} ਵਿੱਚ ਨਹੀਂ", "linuxNotIn": "{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।", "downloadFor": "ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ<\/small>", "linuxNext": "ਫਿਰ ਦੇਖੋ <a href=\"/pa/linux\">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ<\/a>। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>।", "otherSystems": "<a href=\"#download\">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ<\/a>", "armOrX64": "Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>", "copy": "ਕਾਪੀ ਕਰੋ", "copied": "ਕਾਪੀ ਹੋ ਗਿਆ", "selectAndCopy": "ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ", "copyCommand": "ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ", "copyPath": "{label} ਪਾਥ ਕਾਪੀ ਕਰੋ"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Windows Forms ਡਿਜ਼ਾਈਨਰ, Avalonia, WPF ਅਤੇ .NET MAUI ਲਈ XAML ਪੂਰਵਦਰਸ਼ਨ, WinUI ਐਪਾਂ ਅਤੇ ਚੱਲਦੀ ਐਪ ਦਾ ਲਾਈਵ ਟ੍ਰੀ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।"/>
+    <link rel="canonical" href="https://passenger-ide.net/pa/designers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="pa_IN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/pa/designers"/>
+    <meta property="og:title" content="Passenger: Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ XAML ਪੂਰਵਦਰਸ਼ਨ, ਮੁਫ਼ਤ"/>
+    <meta property="og:description" content="Windows Forms ਡਿਜ਼ਾਈਨਰ, Avalonia, WPF ਅਤੇ .NET MAUI ਲਈ XAML ਪੂਰਵਦਰਸ਼ਨ, WinUI ਐਪਾਂ ਅਤੇ ਚੱਲਦੀ ਐਪ ਦਾ ਲਾਈਵ ਟ੍ਰੀ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ XAML ਪੂਰਵਦਰਸ਼ਨ, ਮੁਫ਼ਤ"/>
+    <meta name="twitter:description" content="Windows Forms ਡਿਜ਼ਾਈਨਰ, Avalonia, WPF ਅਤੇ .NET MAUI ਲਈ XAML ਪੂਰਵਦਰਸ਼ਨ, WinUI ਐਪਾਂ ਅਤੇ ਚੱਲਦੀ ਐਪ ਦਾ ਲਾਈਵ ਟ੍ਰੀ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# IDE ਵਿੱਚ।"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png"/>
+    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</span>
+        <span data-word="howToBuild">ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ</span>
+        <span data-word="linuxNoRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।</span>
+        <span data-word="notReleased">ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ</span>
+        <span data-word="primaryNoRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</span>
+        <span data-word="released">Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।</span>
+        <span data-word="releaseNotes">ਰਿਲੀਜ਼ ਨੋਟਸ</span>
+        <span data-word="notIn">{tag} ਵਿੱਚ ਨਹੀਂ</span>
+        <span data-word="linuxNotIn">{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।</span>
+        <span data-word="downloadFor">ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ</small></span>
+        <span data-word="linuxNext">ਫਿਰ ਦੇਖੋ <a href="/pa/linux">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ</a>। <a href="#download">ਹੋਰ ਸਿਸਟਮ</a>।</span>
+        <span data-word="otherSystems"><a href="#download">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ</a></span>
+        <span data-word="armOrX64">Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href="#download">ਹੋਰ ਸਿਸਟਮ</a></span>
+        <span data-word="copy">ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copied">ਕਾਪੀ ਹੋ ਗਿਆ</span>
+        <span data-word="selectAndCopy">ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copyCommand">ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copyPath">{label} ਪਾਥ ਕਾਪੀ ਕਰੋ</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="ਪੇਜ">
             <a class="wide" href="/pa/">ਹੋਮ</a>
             <a class="wide" href="#winforms">Windows Forms</a>
@@ -67,7 +88,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
             <ul>
                 <li><a href="/designers" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/designers" hreflang="de" lang="de">Deutsch</a></li>
@@ -80,8 +101,13 @@
                 <li><a href="/pa/designers" hreflang="pa" lang="pa" aria-current="true">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -98,41 +124,53 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/pa/xaml-light.webp" width="2400" height="1500">
-                <img src="/images/pa/xaml-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Avalonia ਦੀ ਇੱਕ .axaml ਫ਼ਾਈਲ ਜਿਸ ਵਿੱਚ ਬਾਈਂਡਿੰਗ ਪਾਥ ਦਾ XAML ਕੰਪਲੀਸ਼ਨ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੇ ਨਾਲ ਉਸਨੂੰ ਬਣਾਉਂਦਾ XAML ਪੂਰਵਦਰਸ਼ਨ">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/pa/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/pa/xaml-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Avalonia ਦੀ ਇੱਕ .axaml ਫ਼ਾਈਲ ਜਿਸ ਵਿੱਚ ਬਾਈਂਡਿੰਗ ਪਾਥ ਦਾ XAML ਕੰਪਲੀਸ਼ਨ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੇ ਨਾਲ ਉਸਨੂੰ ਬਣਾਉਂਦਾ XAML ਪੂਰਵਦਰਸ਼ਨ"/>
+    </picture>
+</figure>
+
 
         <section id="winforms">
             <h2>Windows Forms, ਜਿਵੇਂ ਬਣਦਾ ਹੈ ਉਵੇਂ ਡਿਜ਼ਾਈਨ</h2>
             <p class="intro">Windows 'ਤੇ ਫਾਰਮ ਜਾਂ ਯੂਜ਼ਰ ਕੰਟਰੋਲ ਦਾ ਡਿਜ਼ਾਈਨ ਉਸਦੇ ਕੋਡ ਦੇ ਨਾਲ, ਉਸਦੀ ਥਾਂ, ਜਾਂ ਬਿਲਕੁਲ ਨਹੀਂ ਦਿਸਦਾ, ਜਿਸਨੂੰ Windows Forms ਡਿਜ਼ਾਈਨਰ ਕੋਡ ਤੋਂ ਤੁਹਾਡੇ ਟਾਈਪ ਕਰਦੇ-ਕਰਦੇ ਬਣਾਉਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਜੋ ਦਿਸੇ ਉਹੀ ਚੱਲੇ।</p>
             <div class="grid">
                 <div class="card">
-                    <h3>ਖਿੱਚੋ, ਰੱਖੋ ਅਤੇ ਡੌਕ ਕਰੋ</h3>
+    <h3>ਖਿੱਚੋ, ਰੱਖੋ ਅਤੇ ਡੌਕ ਕਰੋ</h3>
                     <p>ਕੰਟਰੋਲ ਟੂਲਬਾਕਸ ਤੋਂ ਆਉਂਦੇ ਹਨ, Windows Forms ਦੇ ਆਪਣੇ, ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅਤੇ ਉਸਦੇ ਪੈਕੇਜਾਂ ਦੇ। ਉਹਨਾਂ ਨੂੰ ਰੱਖੋ, ਆਕਾਰ ਦਿਓ, ਐਂਕਰ ਅਤੇ ਡੌਕ ਕਰੋ, ਖਿਸਕਾਉਣ 'ਤੇ ਉਹ Windows Forms ਦੀਆਂ ਲਕੀਰਾਂ 'ਤੇ ਬੈਠ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਪੈਨਲਾਂ, ਸਪਲਿਟ ਕੰਟੇਨਰਾਂ ਅਤੇ ਟੈਬ ਪੇਜਾਂ ਵਿੱਚ ਛੱਡੋ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਜਿਵੇਂ SDK ਦਾ ਡਿਜ਼ਾਈਨਰ ਲਿਖਦਾ ਹੈ, ਉਵੇਂ ਲਿਖਿਆ</h3>
+    <h3>ਜਿਵੇਂ SDK ਦਾ ਡਿਜ਼ਾਈਨਰ ਲਿਖਦਾ ਹੈ, ਉਵੇਂ ਲਿਖਿਆ</h3>
                     <p>ਹਰ ਬਦਲਾਅ ਫਾਰਮ ਦੀ <code>.Designer.cs</code> ਵਿੱਚ ਉਵੇਂ ਜਾਂਦਾ ਹੈ ਜਿਵੇਂ Windows Forms ਦੇ ਆਪਣੇ ਸੀਰੀਅਲਾਈਜ਼ਰ ਲਿਖਦੇ ਹਨ, ਹੋਰ ਕੁਝ ਨਹੀਂ ਛੂਹਦਾ, ਅਣਕੀਤਾ ਕਰੋ ਦਾ ਇੱਕ ਕਦਮ। ਕੋਡ ਵਿੱਚ ਹੱਥੀਂ ਕੀਤੀ ਸੋਧ ਤੁਰੰਤ ਮੁੜ ਬਣ ਜਾਂਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪ੍ਰਾਪਰਟੀਆਂ ਅਤੇ ਈਵੈਂਟ</h3>
+    <h3>ਪ੍ਰਾਪਰਟੀਆਂ ਅਤੇ ਈਵੈਂਟ</h3>
                     <p>ਹਰ ਵੈਲਿਊ ਲਈ ਸਹੀ ਐਡੀਟਰ ਵਾਲੀ ਪ੍ਰਾਪਰਟੀ ਗ੍ਰਿੱਡ, ਰੰਗਾਂ ਅਤੇ ਫਲੈਗਾਂ ਤੋਂ ਲੈ ਕੇ ਮੀਨੂ ਦੀਆਂ ਆਈਟਮਾਂ ਅਤੇ ਸੂਚੀ ਦੇ ਕਾਲਮਾਂ ਤੱਕ, ਕੋਡ ਜੋ ਸੈੱਟ ਕਰਦਾ ਹੈ ਉਹ ਬੋਲਡ ਵਿੱਚ। ਡਬਲ-ਕਲਿੱਕ ਈਵੈਂਟ ਦਾ ਹੈਂਡਲਰ ਲਿਖ ਕੇ ਉੱਥੇ ਲੈ ਜਾਂਦਾ ਹੈ, ਅਤੇ <code>(Name)</code> C# ਰਾਹੀਂ ਨਾਮ ਬਦਲਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਰਿਸੋਰਸ ਅਤੇ ਭਾਸ਼ਾਵਾਂ</h3>
+    <h3>ਰਿਸੋਰਸ ਅਤੇ ਭਾਸ਼ਾਵਾਂ</h3>
                     <p>ਫਾਰਮ ਦੀਆਂ ਤਸਵੀਰਾਂ ਅਤੇ ਲੋਕਲਾਈਜ਼ ਕਰਨਯੋਗ ਵੈਲਿਊ ਉਸਦੀ <code>.resx</code> ਵਿੱਚ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਜਿੱਥੇ ਨਾ ਹੋਵੇ ਉੱਥੇ ਬਣਾਈ ਜਾਂਦੀ ਹੈ, ਅਤੇ ਕਿਸੇ ਹੋਰ ਭਾਸ਼ਾ ਵਿੱਚ ਡਿਜ਼ਾਈਨ ਕਰਨ 'ਤੇ ਸਿਰਫ਼ ਉਸ ਭਾਸ਼ਾ ਦੀ ਫ਼ਾਈਲ ਲਿਖੀ ਜਾਂਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਚੱਲਦੀ ਐਪ ਦੇ ਅੰਦਰ</h3>
+    <h3>ਚੱਲਦੀ ਐਪ ਦੇ ਅੰਦਰ</h3>
                     <p>ਐਪ ਚਲਾਓ ਜਾਂ ਡੀਬੱਗ ਕਰੋ ਅਤੇ ਉਸਦੇ ਫਾਰਮ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ ਦਿਸਦੇ ਹਨ, ਹਰ ਵੈਲਿਊ ਦੇ ਨਾਲ ਡਿਜ਼ਾਈਨਰ ਕੋਡ ਦੀ ਉਸਦੀ ਲਾਈਨ। Hot Reload ਫਾਰਮ ਨੂੰ ਮੁੜ ਬਣਾਏ ਬਿਨਾਂ ਡਿਜ਼ਾਈਨ ਦੀਆਂ ਸੋਧਾਂ ਲੈਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਕੀਬੋਰਡ ਨਾਲ</h3>
+    <h3>ਕੀਬੋਰਡ ਨਾਲ</h3>
                     <p>ਡਿਜ਼ਾਈਨਰ ਜੋ ਕੁਝ ਕਰਦਾ ਹੈ ਉਹ ਸਭ ਕੀਬੋਰਡ ਨਾਲ ਹੋ ਸਕਦਾ ਹੈ, ਕੰਪੋਨੈਂਟਾਂ ਵਿੱਚ Tab ਨਾਲ, ਖਿਸਕਾਉਣ ਅਤੇ ਆਕਾਰ ਦੇਣ ਲਈ ਤੀਰ ਕੁੰਜੀਆਂ, ਅਤੇ ਇਹ ਸਕ੍ਰੀਨ ਰੀਡਰ ਨੂੰ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -141,21 +179,29 @@
             <p class="intro">Passenger, Avalonia ਨਾਲ ਬਣਿਆ ਹੈ, ਅਤੇ XAML ਨੂੰ ਉਹੀ ਮਦਦ ਦਿੰਦਾ ਹੈ ਜੋ C# ਨੂੰ ਮਿਲਦੀ ਹੈ, ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਦੀਆਂ ਆਪਣੀਆਂ ਅਸੈਂਬਲੀਆਂ ਅਤੇ ਹਰ ਫ੍ਰੇਮਵਰਕ ਦੇ ਆਪਣੇ ਕੰਪਾਈਲਰ ਅਤੇ ਪ੍ਰੀਵਿਊਅਰ ਤੋਂ।</p>
             <div class="grid two">
                 <div class="card">
-                    <h3>ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਪੂਰਵਦਰਸ਼ਨ</h3>
+    <h3>ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਪੂਰਵਦਰਸ਼ਨ</h3>
                     <p>XAML ਪੂਰਵਦਰਸ਼ਨ Avalonia ਜਾਂ .NET MAUI ਫ਼ਾਈਲ ਨੂੰ Windows, macOS ਅਤੇ Linux 'ਤੇ ਨਾਲ ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ WPF ਫ਼ਾਈਲ ਨੂੰ Windows 'ਤੇ। MAUI ਪੇਜ ਫ਼ੋਨ, ਟੈਬਲੈੱਟ ਜਾਂ ਡੈਸਕਟਾਪ ਵਜੋਂ, ਲਾਈਟ ਜਾਂ ਡਾਰਕ ਦਿਸਦਾ ਹੈ, ਅਤੇ ਸਾਂਝੀ ਲਾਇਬ੍ਰੇਰੀ ਦਾ Avalonia ਵਿਊ ਉਸ ਐਪ ਵਿੱਚ ਪੂਰਵਦਰਸ਼ਨ ਹੁੰਦਾ ਹੈ ਜੋ ਉਸਨੂੰ ਚਲਾਉਂਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪੂਰਾ ਅਤੇ ਜਾਂਚਿਆ</h3>
+    <h3>ਪੂਰਾ ਅਤੇ ਜਾਂਚਿਆ</h3>
                     <p>ਕੰਟਰੋਲ, ਪ੍ਰਾਪਰਟੀਆਂ, ਰਿਸੋਰਸ, ਸਿਲੈਕਟਰ ਅਤੇ ਬਾਈਂਡਿੰਗ ਪਾਥ ਪੂਰੇ ਹੁੰਦੇ ਹਨ ਅਤੇ <code>x:DataType</code> ਦੇ ਸਾਹਮਣੇ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਸੋਰਸ ਜਨਰੇਟਰ ਦੀਆਂ ਬਣਾਈਆਂ ਟਾਈਪਾਂ ਬਦਲਣ ਦੇ ਨਾਲ ਰਿਜ਼ੌਲਵ ਹੁੰਦੀਆਂ ਹਨ। ਨਾਮ ਬਦਲਣਾ XAML ਅਤੇ C# ਵਿਚਕਾਰ ਦੋਵਾਂ ਪਾਸਿਆਂ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਤੁਹਾਡੇ XAML ਵਿੱਚ C#</h3>
+    <h3>ਤੁਹਾਡੇ XAML ਵਿੱਚ C#</h3>
                     <p>.NET MAUI ਦੇ C# ਐਕਸਪ੍ਰੈਸ਼ਨ ਅਤੇ <code>x:Code</code> ਬਲਾਕ ਦਾ C#, C# ਵਰਗਾ ਕੰਪਲੀਸ਼ਨ, ਜਾਂਚ ਅਤੇ ਡਿਕਲੇਰੇਸ਼ਨ 'ਤੇ ਜਾਓ ਪਾਉਂਦੇ ਹਨ, XAML ਵਿੱਚ ਆਪਣੀ ਥਾਂ ਨਾਲ ਜੁੜੇ, ਅਤੇ ਕੋਡ-ਬਿਹਾਈਂਡ ਤੋਂ ਨਾਮ ਬਦਲਣਾ ਬਲਾਕ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਫ਼ਾਈਲ ਵਿੱਚ ਘੁੰਮਣਾ</h3>
+    <h3>ਫ਼ਾਈਲ ਵਿੱਚ ਘੁੰਮਣਾ</h3>
                     <p>ਫ਼ਾਈਲ ਢਾਂਚਾ XAML ਫ਼ਾਈਲ ਨੂੰ ਉਸਦੇ ਐਲੀਮੈਂਟ ਟ੍ਰੀ ਵਜੋਂ ਦਿਖਾਉਂਦਾ ਹੈ, ਚੋਣ ਵਧਾਓ XAML ਦੇ ਆਪਣੇ ਕਦਮਾਂ ਨਾਲ ਵਧਦਾ ਹੈ, ਅਤੇ ਕਿਸੇ ਐਟਰੀਬਿਊਟ ਦੇ ਖਾਲੀ ਕੋਟੇਸ਼ਨ ਚਿੰਨ੍ਹਾਂ ਵਿਚਕਾਰ Enter ਉਸਨੂੰ ਪ੍ਰਾਪਰਟੀ ਐਲੀਮੈਂਟ ਬਣਾ ਦਿੰਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
             </div>
             <div class="feature">
                 <div class="text">
@@ -163,12 +209,12 @@
                     <p>MAUI ਪੇਜ ਫ਼ੋਨ, ਟੈਬਲੈੱਟ ਜਾਂ ਡੈਸਕਟਾਪ ਵਜੋਂ ਪੂਰਵਦਰਸ਼ਨ ਹੁੰਦਾ ਹੈ। ਇਸਨੂੰ Android ਡਿਵਾਈਸ ਜਾਂ ਇਮੂਲੇਟਰ, iOS ਸਿਮੂਲੇਟਰ ਜਾਂ Mac 'ਤੇ ਚਲਾਓ, ਅਤੇ XAML Hot Reload ਹਰ ਸੰਭਾਲੀ ਜਾਂ ਟਾਈਪ ਕੀਤੀ ਸੋਧ ਚੱਲਦੀ ਐਪ ਵਿੱਚ ਪਾਉਂਦਾ ਹੈ, C# ਐਕਸਪ੍ਰੈਸ਼ਨਾਂ ਸਮੇਤ, ਅਤੇ ਜਿੱਥੇ MAUI ਪੇਜ ਨੂੰ ਉੱਥੇ ਹੀ ਪੈਚ ਕਰ ਸਕਦਾ ਹੈ ਉੱਥੇ ਪੇਜ ਆਪਣੀ ਸਥਿਤੀ ਬਣਾਈ ਰੱਖਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
-                        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਵਿੱਚ ਇੱਕ .NET MAUI ਪੇਜ ਦਾ XAML, ਅਤੇ ਨਾਲ XAML ਪੂਰਵਦਰਸ਼ਨ ਜੋ ਪੇਜ ਨੂੰ iPhone ਦੀ ਸਕ੍ਰੀਨ 'ਤੇ ਬਣਾ ਰਿਹਾ ਹੈ: ਗ੍ਰੀਨਹਾਊਸ ਦੇ ਪੌਦੇ ਕਾਰਡਾਂ ਵਜੋਂ, ਹਰ ਇੱਕ ਆਪਣੇ ਗਮਲੇ ਦੀ ਨਮੀ ਨਾਲ, ਪਿਆਸੇ ਪੌਦੇ ਚਿੰਨ੍ਹਿਤ, ਅਤੇ ਕਰਸਰ ਵਾਲਾ ਕਾਰਡ ਘੇਰਿਆ ਹੋਇਆ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਵਿੱਚ ਇੱਕ .NET MAUI ਪੇਜ ਦਾ XAML, ਅਤੇ ਨਾਲ XAML ਪੂਰਵਦਰਸ਼ਨ ਜੋ ਪੇਜ ਨੂੰ iPhone ਦੀ ਸਕ੍ਰੀਨ 'ਤੇ ਬਣਾ ਰਿਹਾ ਹੈ: ਗ੍ਰੀਨਹਾਊਸ ਦੇ ਪੌਦੇ ਕਾਰਡਾਂ ਵਜੋਂ, ਹਰ ਇੱਕ ਆਪਣੇ ਗਮਲੇ ਦੀ ਨਮੀ ਨਾਲ, ਪਿਆਸੇ ਪੌਦੇ ਚਿੰਨ੍ਹਿਤ, ਅਤੇ ਕਰਸਰ ਵਾਲਾ ਕਾਰਡ ਘੇਰਿਆ ਹੋਇਆ"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -176,17 +222,23 @@
             <h2>WinUI ਐਪਾਂ</h2>
             <div class="grid">
                 <div class="card">
-                    <h3>WinUI ਦਾ XAML</h3>
+    <h3>WinUI ਦਾ XAML</h3>
                     <p>WinUI ਦੇ ਕੰਟਰੋਲਾਂ, ਪ੍ਰਾਪਰਟੀਆਂ, ਈਵੈਂਟਾਂ ਅਤੇ ਥੀਮ ਰਿਸੋਰਸਾਂ ਲਈ ਕੰਪਲੀਸ਼ਨ ਅਤੇ ਜਾਂਚ, ਅਤੇ <code>{x:Bind}</code> ਪੇਜ ਦੇ ਕੋਡ ਦੇ ਸਾਹਮਣੇ ਪੂਰਾ ਅਤੇ ਜਾਂਚਿਆ, ਜਿਵੇਂ ਉਸਦਾ ਕੰਪਾਈਲਰ ਜਾਂਚਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪੈਕੇਜ ਕੀਤੀ ਜਾਂ ਨਹੀਂ</h3>
+    <h3>ਪੈਕੇਜ ਕੀਤੀ ਜਾਂ ਨਹੀਂ</h3>
                     <p>ਬਿਨਾਂ ਪੈਕੇਜ ਵਾਲੀਆਂ ਅਤੇ ਪੈਕੇਜ ਵਾਲੀਆਂ ਐਪਾਂ Hot Reload ਨਾਲ ਚੱਲਦੀਆਂ ਅਤੇ ਡੀਬੱਗ ਹੁੰਦੀਆਂ ਹਨ, ਪੈਕੇਜ ਵਾਲੀ ਐਪ ਉਵੇਂ ਰਜਿਸਟਰ ਅਤੇ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ ਜਿਵੇਂ Windows ਉਸਨੂੰ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ। ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ ਦੋਵਾਂ ਤਰ੍ਹਾਂ ਦੀ WinUI ਐਪ ਦਿੰਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਚੱਲਦੀ ਐਪ</h3>
+    <h3>ਚੱਲਦੀ ਐਪ</h3>
                     <p>ਉਸਦੇ ਐਲੀਮੈਂਟ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ ਉਸ XAML ਲਾਈਨ ਨਾਲ ਜਿੱਥੋਂ ਹਰ ਇੱਕ ਆਇਆ, ਅਤੇ ਉਸਦੀਆਂ ਫੇਲ੍ਹ ਬਾਈਂਡਿੰਗਾਂ ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ, WinUI ਦੇ ਆਪਣੇ XAML ਡਾਇਗਨੌਸਟਿਕਸ ਰਾਹੀਂ।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -198,12 +250,12 @@
                     <p>MAUI ਜਾਂ WPF ਪੇਜ ਦੇ XAML ਦੀ ਕਿਸੇ ਲਾਈਨ ਜਾਂ ਐਟਰੀਬਿਊਟ 'ਤੇ ਲੱਗਾ ਬ੍ਰੇਕਪੁਆਇੰਟ ਉੱਥੇ ਰੁਕਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਐਲੀਮੈਂਟ ਬਣਦਾ ਹੈ ਜਾਂ ਉਹ ਪ੍ਰਾਪਰਟੀ ਸੈੱਟ ਹੁੰਦੀ ਹੈ, ਅਤੇ ਫੇਲ੍ਹ ਹੋਣ ਵਾਲੀ Avalonia, WPF ਜਾਂ WinUI ਬਾਈਂਡਿੰਗ ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ ਇੱਕ ਕਤਾਰ ਬਣਦੀ ਹੈ। ਤੁਹਾਡਾ ਕੋਡਿੰਗ ਏਜੰਟ Passenger ਦੇ <a href="/pa/agents">MCP ਸਰਵਰ</a> ਰਾਹੀਂ ਐਪ ਨੂੰ ਉਵੇਂ ਦੇਖਦਾ ਅਤੇ ਵਰਤਦਾ ਹੈ ਜਿਵੇਂ ਉਸਨੂੰ ਟੈਸਟ ਕਰਨ ਵਾਲਾ ਇਨਸਾਨ ਕਰੇਗਾ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
-                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Avalonia ਐਪ ਡੀਬੱਗ ਕਰਦੇ ਹੋਏ: ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ ਇੱਕ ਐਲੀਮੈਂਟ ਦਾ ਵੇਰਵਾ, ਅਤੇ XAML ਦੀਆਂ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ ਬਾਈਂਡਿੰਗ ਦੀਆਂ ਵੈਲਿਊ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Avalonia ਐਪ ਡੀਬੱਗ ਕਰਦੇ ਹੋਏ: ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ ਇੱਕ ਐਲੀਮੈਂਟ ਦਾ ਵੇਰਵਾ, ਅਤੇ XAML ਦੀਆਂ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ ਬਾਈਂਡਿੰਗ ਦੀਆਂ ਵੈਲਿਊ"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -217,7 +269,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger, MIT ਲਾਇਸੈਂਸ ਅਧੀਨ ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ ਹੈ। ਇਹ Microsoft ਨਾਲ ਸੰਬੰਧਿਤ ਨਹੀਂ ਹੈ।</p>
@@ -240,5 +291,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

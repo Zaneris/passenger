@@ -1,0 +1,21 @@
+---
+// The first visit's offer of an English page in the visitor's own language: its bar written in hidden, a link to the
+// page in each language it is in, said in that language, which the site's script shows for the language the browser asks
+// for, laid over the top of the page; and that script, for every page, from a file of the site's own.
+import siteScript from "../scripts/site.js?url";
+import Globe from "./Globe.svelte";
+import { ENGLISH, TRANSLATIONS, address } from "../site/languages.js";
+import { has } from "../site/pages.js";
+import { offered, word } from "../site/words.js";
+
+const { page, language } = Astro.props;
+const offers = language === ENGLISH && page !== "404" ? TRANSLATIONS.filter(other => has(other, page)) : [];
+---
+{offers.length > 0 && <aside class="offer" data-languages={TRANSLATIONS.map(other => other.tag).join(" ")} hidden>
+    <div class="wrap">
+        <Globe />
+{offers.map(other => <Fragment>        <a href={address(page, other)} hreflang={other.tag} lang={other.lang} data-name={other.name} data-close={word("offerClose", other)} hidden>{offered(other) && <Fragment>{word("offer", other)}<span aria-hidden="true"> →</span></Fragment>}</a>
+</Fragment>)}        <button type="button" class="close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+</aside>
+}<script is:inline src={siteScript}></script>

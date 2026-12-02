@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hans">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger：面向编码代理的 C# 与 .NET MCP 服务器</title>
-    <meta name="description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。">
-    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/agents">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/agents">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="zh_CN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/agents">
-    <meta property="og:title" content="Passenger：面向编码代理的 C# 与 .NET MCP 服务器">
-    <meta property="og:description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。">
-    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger：面向编码代理的 C# 与 .NET MCP 服务器">
-    <meta name="twitter:description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png">
-    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。"/>
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/agents"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/agents"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/agents"/>
+    <meta property="og:title" content="Passenger：面向编码代理的 C# 与 .NET MCP 服务器"/>
+    <meta property="og:description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger：面向编码代理的 C# 与 .NET MCP 服务器"/>
+    <meta name="twitter:description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png"/>
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。</span>
+        <span data-word="howToBuild">如何生成</span>
+        <span data-word="linuxNoRelease">尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。</span>
+        <span data-word="notReleased">尚未发布</span>
+        <span data-word="primaryNoRelease">尚无版本。现在就可以从源代码生成 Passenger。</span>
+        <span data-word="released">Passenger {tag}，发布于 {date}。</span>
+        <span data-word="releaseNotes">发行说明</span>
+        <span data-word="notIn">{tag} 中没有</span>
+        <span data-word="linuxNotIn">{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。</span>
+        <span data-word="downloadFor">下载 <small>适用于 {label}</small></span>
+        <span data-word="linuxNext">然后查看<a href="/zh-Hans/linux">如何在 Linux 上安装</a>。<a href="#download">其他系统</a>。</span>
+        <span data-word="otherSystems"><a href="#download">其他系统和架构</a></span>
+        <span data-word="armOrX64">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href="#download">其他系统</a></span>
+        <span data-word="copy">复制</span>
+        <span data-word="copied">已复制</span>
+        <span data-word="selectAndCopy">选择并复制</span>
+        <span data-word="copyCommand">复制命令</span>
+        <span data-word="copyPath">复制 {label} 路径</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="页面">
             <a class="wide" href="/zh-Hans/">首页</a>
             <a class="wide" href="/zh-Hans/containers">容器</a>
@@ -65,7 +86,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
             <ul>
                 <li><a href="/agents" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/agents" hreflang="de" lang="de">Deutsch</a></li>
@@ -78,8 +99,13 @@
                 <li><a href="/pa/agents" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -96,12 +122,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/agent-light.webp" width="2400" height="1500">
-                <img src="/images/zh-Hans/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                     alt="Passenger 终端中的编码代理通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/agent-light.webp" width="2400" height="1500"/>
+        <img src="/images/zh-Hans/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger 终端中的编码代理通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮"/>
+    </picture>
+</figure>
+
 
         <section>
             <h2>它能做什么</h2>
@@ -188,7 +214,7 @@
                 <p>在 Linux 上为所有人安装时，路径是 <code>/usr/local/bin/passenger-ide</code>。任何其他能添加 MCP 服务器的代理都以同样方式连接：先写命令，再写 <code>--mcp-attach</code>。</p>
             </div>
             <div>
-                <details class="client" open>
+                <details class="client" open="">
                     <summary>Claude Code</summary>
 <pre>claude mcp add passenger -- \
     /Applications/Passenger.app/Contents/MacOS/Passenger \
@@ -264,7 +290,6 @@ args = ["--mcp-attach"]</pre>
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger 基于 MIT 许可证免费开源。</p>
@@ -287,5 +312,6 @@ args = ["--mcp-attach"]</pre>
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

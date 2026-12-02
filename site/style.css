@@ -136,8 +136,9 @@ html:not([lang="en"]) .top nav { gap: 16px; }
     .top nav { gap: 14px; }
 }
 
-/* An English page's offer of itself in the visitor's language (site.js): a bar above the top bar, scrolled away with the page. */
-.offer { background: var(--surface); border-bottom: 1px solid var(--border); font-size: 15px; }
+/* An English page's offer of itself in the visitor's language (the site's script): a bar laid over the page just below the
+   top bar (60px and its border), moving nothing, scrolled away under it with the page. */
+.offer { position: absolute; top: 61px; left: 0; right: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 15px; }
 .offer .wrap { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .offer .wrap > svg { flex: none; color: var(--muted); }
 .offer a { min-width: 0; padding: 8px 0; font-weight: 600; line-height: 1.4; }
@@ -319,7 +320,7 @@ h3 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; font-weight: 650; }
 .paths span { color: var(--muted); font-size: 13px; }
 .paths code { font-size: 0.8em; white-space: nowrap; }
 
-/* Copy buttons on the agent section's commands and paths (site.js adds them). */
+/* Copy buttons on the agent section's commands and paths (the site's script adds them). */
 .copyable { position: relative; margin: 0 0 20px; }
 .client > .copyable { margin: 12px 14px; }
 .copyable > pre { margin: 0; padding-right: 72px; }

@@ -1,53 +1,53 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pa">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: Windows, macOS ਅਤੇ Linux ਲਈ ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE</title>
-    <meta name="description" content="Windows, macOS ਅਤੇ Linux ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# ਅਤੇ .NET IDE: ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, Hot Reload, ਪ੍ਰੋਫਾਈਲਰ, ਡਾਟਾਬੇਸ ਟੂਲ, Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ ਏਜੰਟਾਂ ਲਈ MCP ਸਰਵਰ।">
-    <link rel="canonical" href="https://passenger-ide.net/pa/">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="pa_IN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:url" content="https://passenger-ide.net/pa/">
-    <meta property="og:title" content="Passenger: Windows, macOS ਅਤੇ Linux ਲਈ ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE">
-    <meta property="og:description" content="Windows, macOS ਅਤੇ Linux ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# ਅਤੇ .NET IDE: ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, Hot Reload, ਪ੍ਰੋਫਾਈਲਰ, ਡਾਟਾਬੇਸ ਟੂਲ, Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ ਏਜੰਟਾਂ ਲਈ MCP ਸਰਵਰ।">
-    <meta property="og:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: Windows, macOS ਅਤੇ Linux ਲਈ ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE">
-    <meta name="twitter:description" content="Windows, macOS ਅਤੇ Linux ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# ਅਤੇ .NET IDE: ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, Hot Reload, ਪ੍ਰੋਫਾਈਲਰ, ਡਾਟਾਬੇਸ ਟੂਲ, Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ ਏਜੰਟਾਂ ਲਈ MCP ਸਰਵਰ।">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png">
-    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
+    <meta name="description" content="Windows, macOS ਅਤੇ Linux ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# ਅਤੇ .NET IDE: ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, Hot Reload, ਪ੍ਰੋਫਾਈਲਰ, ਡਾਟਾਬੇਸ ਟੂਲ, Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ ਏਜੰਟਾਂ ਲਈ MCP ਸਰਵਰ।"/>
+    <link rel="canonical" href="https://passenger-ide.net/pa/"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="pa_IN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/pa/"/>
+    <meta property="og:title" content="Passenger: Windows, macOS ਅਤੇ Linux ਲਈ ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE"/>
+    <meta property="og:description" content="Windows, macOS ਅਤੇ Linux ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# ਅਤੇ .NET IDE: ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, Hot Reload, ਪ੍ਰੋਫਾਈਲਰ, ਡਾਟਾਬੇਸ ਟੂਲ, Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ ਏਜੰਟਾਂ ਲਈ MCP ਸਰਵਰ।"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Windows, macOS ਅਤੇ Linux ਲਈ ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE"/>
+    <meta name="twitter:description" content="Windows, macOS ਅਤੇ Linux ਲਈ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ C# ਅਤੇ .NET IDE: ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, Hot Reload, ਪ੍ਰੋਫਾਈਲਰ, ਡਾਟਾਬੇਸ ਟੂਲ, Windows Forms ਡਿਜ਼ਾਈਨਰ ਅਤੇ ਏਜੰਟਾਂ ਲਈ MCP ਸਰਵਰ।"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png"/>
+    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
     <script type="application/ld+json">
 {
     "@context": "https://schema.org",
@@ -103,15 +103,36 @@
     "inLanguage": "pa"
 }
     </script>
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "howToBuild": "ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ", "linuxNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।", "notReleased": "ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ", "primaryNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "released": "Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।", "releaseNotes": "ਰਿਲੀਜ਼ ਨੋਟਸ", "notIn": "{tag} ਵਿੱਚ ਨਹੀਂ", "linuxNotIn": "{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।", "downloadFor": "ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ<\/small>", "linuxNext": "ਫਿਰ ਦੇਖੋ <a href=\"/pa/linux\">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ<\/a>। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>।", "otherSystems": "<a href=\"#download\">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ<\/a>", "armOrX64": "Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>", "copy": "ਕਾਪੀ ਕਰੋ", "copied": "ਕਾਪੀ ਹੋ ਗਿਆ", "selectAndCopy": "ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ", "copyCommand": "ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ", "copyPath": "{label} ਪਾਥ ਕਾਪੀ ਕਰੋ"}</script>
-    <script src="/site.js"></script>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</span>
+        <span data-word="howToBuild">ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ</span>
+        <span data-word="linuxNoRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।</span>
+        <span data-word="notReleased">ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ</span>
+        <span data-word="primaryNoRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</span>
+        <span data-word="released">Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।</span>
+        <span data-word="releaseNotes">ਰਿਲੀਜ਼ ਨੋਟਸ</span>
+        <span data-word="notIn">{tag} ਵਿੱਚ ਨਹੀਂ</span>
+        <span data-word="linuxNotIn">{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।</span>
+        <span data-word="downloadFor">ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ</small></span>
+        <span data-word="linuxNext">ਫਿਰ ਦੇਖੋ <a href="/pa/linux">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ</a>। <a href="#download">ਹੋਰ ਸਿਸਟਮ</a>।</span>
+        <span data-word="otherSystems"><a href="#download">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ</a></span>
+        <span data-word="armOrX64">Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href="#download">ਹੋਰ ਸਿਸਟਮ</a></span>
+        <span data-word="copy">ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copied">ਕਾਪੀ ਹੋ ਗਿਆ</span>
+        <span data-word="selectAndCopy">ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copyCommand">ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copyPath">{label} ਪਾਥ ਕਾਪੀ ਕਰੋ</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="ਸੈਕਸ਼ਨ">
             <a class="wide" href="#new">ਨਵਾਂ</a>
             <a class="wide" href="/pa/debugging">ਡੀਬੱਗਰ</a>
@@ -126,7 +147,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
             <ul>
                 <li><a href="/" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li>
@@ -139,14 +160,19 @@
                 <li><a href="/pa/" hreflang="pa" lang="pa" aria-current="true">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero">
         <div class="wrap">
             <a class="news" href="#new"><span class="tag">0.5.0 ਵਿੱਚ ਨਵਾਂ</span>
-                <span class="what">ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, DB ਡੈੱਕ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਅਤੇ ਨੌਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ Passenger</span><span class="short">ਨਵਾਂ ਕੀ ਹੈ</span><span class="arrow" aria-hidden="true">&rarr;</span></a>
+                <span class="what">ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ, DB ਡੈੱਕ, Windows Forms ਡਿਜ਼ਾਈਨਰ, ਅਤੇ ਨੌਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ Passenger</span><span class="short">ਨਵਾਂ ਕੀ ਹੈ</span><span class="arrow" aria-hidden="true">→</span></a>
             <h1><span class="lead">ਡੀਬੱਗਰ, ਪ੍ਰੋਫਾਈਲਰ ਅਤੇ Hot&nbsp;Reload, ਸਭ&nbsp;ਅੰਦਰ&nbsp;ਹੀ।</span> C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।</h1>
             <p class="lede">ਡੀਬੱਗ ਸੈਸ਼ਨ ਵਿੱਚ ਪਿੱਛੇ ਜਾ ਕੇ ਦੇਖੋ ਕਿ ਬੱਗ ਕਿਉਂ ਆਇਆ, ਦੇਖੋ ਕਿ ਰੁਕਣ 'ਤੇ ਕਿਹੜਾ ਕੋਡ ਨਹੀਂ ਚੱਲੇਗਾ, ਕੋਡ ਚੱਲਦੇ-ਚੱਲਦੇ ਬਦਲੋ, ਆਪਣੀ ਮਸ਼ੀਨ 'ਤੇ ਜਾਂ ਫ਼ੋਨ 'ਤੇ, ਦੇਖੋ ਕਿ ਸਮਾਂ ਅਤੇ ਮੈਮਰੀ ਕਿੱਥੇ ਜਾ ਰਹੇ ਹਨ, ਆਪਣੇ ਡਾਟਾਬੇਸਾਂ ਤੋਂ ਕੁਐਰੀ ਕਰੋ ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਸੋਧੋ, ਅਤੇ ਟਾਈਪ ਕਰਦੇ-ਕਰਦੇ ਆਪਣੀਆਂ ਵਿੰਡੋਆਂ ਡਿਜ਼ਾਈਨ ਕਰੋ। ਤੁਹਾਡਾ ਕੋਡਿੰਗ ਏਜੰਟ ਵੀ ਇਹ ਸਭ ਵਰਤ ਸਕਦਾ ਹੈ।</p>
             <div class="actions">
@@ -156,12 +182,12 @@
             <p class="under" id="primary-note">Windows, macOS ਅਤੇ Linux ਲਈ।</p>
             <p class="under">MIT ਲਾਇਸੈਂਸ ਅਧੀਨ ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ: ਨਾ ਖਾਤਾ, ਨਾ ਲਾਇਸੈਂਸ ਕੁੰਜੀ, ਨਾ ਟੈਲੀਮੈਟਰੀ।</p>
             <figure class="shot">
-                <picture>
-                    <source media="(prefers-color-scheme: light)" srcset="/images/pa/debug-ahead-light.webp" width="2400" height="1500">
-                    <img src="/images/pa/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high"
-                         alt="Passenger ਇੱਕ C# ਮੈਥਡ ਦੀ ਸ਼ੁਰੂਆਤ ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਲਦੀ ਰਿਟਰਨ ਅਤੇ 30 ਮਿੰਟ ਦੀ ਹੱਦ, ਜੋ ਰੁਕਣ ਦੀਆਂ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲਣਗੀਆਂ, ਧੁੰਦਲੀਆਂ ਹਨ, ਅਤੇ ਲੋਕਲ ਵੇਰੀਏਬਲ ਜੋ ਵੈਲਿਊ ਲੈਣਗੇ ਉਹ ਅਗਲੀਆਂ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ ਦਿਸਦੀਆਂ ਹਨ, minutes ਪਹਿਲਾਂ 1 ਅਤੇ ਫਿਰ 2">
-                </picture>
-            </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/pa/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/pa/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger ਇੱਕ C# ਮੈਥਡ ਦੀ ਸ਼ੁਰੂਆਤ ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਲਦੀ ਰਿਟਰਨ ਅਤੇ 30 ਮਿੰਟ ਦੀ ਹੱਦ, ਜੋ ਰੁਕਣ ਦੀਆਂ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲਣਗੀਆਂ, ਧੁੰਦਲੀਆਂ ਹਨ, ਅਤੇ ਲੋਕਲ ਵੇਰੀਏਬਲ ਜੋ ਵੈਲਿਊ ਲੈਣਗੇ ਉਹ ਅਗਲੀਆਂ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ ਦਿਸਦੀਆਂ ਹਨ, minutes ਪਹਿਲਾਂ 1 ਅਤੇ ਫਿਰ 2"/>
+    </picture>
+</figure>
+
         </div>
     </div>
 
@@ -180,54 +206,72 @@
                     <a class="more" href="/pa/debugging">ਡੀਬੱਗਿੰਗ ਵਿਸਥਾਰ ਨਾਲ</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/pa/step-back-light.webp" width="2400" height="1500">
-                        <img src="/images/pa/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="C# ਮੈਥਡ ਵਿੱਚ ਇੱਕ ਅਨਹੈਂਡਲਡ ਐਕਸੈਪਸ਼ਨ 'ਤੇ ਰੁਕਿਆ Passenger: ਐਕਸੈਪਸ਼ਨ ਨੂੰ ਥ੍ਰੋ ਕਰਨ ਵਾਲੀ ਲਾਈਨ ਦੇ ਹੇਠਾਂ ਉਸਦਾ ਕਾਰਡ, ਉਸਦੇ ਮੈਸੇਜ, throw ਤੱਕ ਸਟੈੱਪ ਬੈਕ, throw ਕਰਨ ਵਾਲੀ ਕਾਲ ਤੱਕ ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈਕ ਟ੍ਰੇਸ ਨਾਲ, ਅਤੇ ਉਸਦੇ ਹੇਠਾਂ ਡੀਬੱਗ ਵਿੰਡੋ ਦੀ ਟਾਈਮਲਾਈਨ, ਜੋ ਮੈਥਡ ਦੀਆਂ ਤਿੰਨ ਰਿਕਾਰਡ ਕੀਤੀਆਂ ਕਾਲਾਂ ਨੂੰ ਉਹਨਾਂ ਦੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਨਤੀਜਿਆਂ ਨਾਲ ਦਿਖਾ ਰਹੀ ਹੈ, ਫਰੇਮਾਂ ਅਤੇ ਵੈਲਿਊ ਦੇ ਨਾਲ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/pa/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/pa/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="C# ਮੈਥਡ ਵਿੱਚ ਇੱਕ ਅਨਹੈਂਡਲਡ ਐਕਸੈਪਸ਼ਨ 'ਤੇ ਰੁਕਿਆ Passenger: ਐਕਸੈਪਸ਼ਨ ਨੂੰ ਥ੍ਰੋ ਕਰਨ ਵਾਲੀ ਲਾਈਨ ਦੇ ਹੇਠਾਂ ਉਸਦਾ ਕਾਰਡ, ਉਸਦੇ ਮੈਸੇਜ, throw ਤੱਕ ਸਟੈੱਪ ਬੈਕ, throw ਕਰਨ ਵਾਲੀ ਕਾਲ ਤੱਕ ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈਕ ਟ੍ਰੇਸ ਨਾਲ, ਅਤੇ ਉਸਦੇ ਹੇਠਾਂ ਡੀਬੱਗ ਵਿੰਡੋ ਦੀ ਟਾਈਮਲਾਈਨ, ਜੋ ਮੈਥਡ ਦੀਆਂ ਤਿੰਨ ਰਿਕਾਰਡ ਕੀਤੀਆਂ ਕਾਲਾਂ ਨੂੰ ਉਹਨਾਂ ਦੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਨਤੀਜਿਆਂ ਨਾਲ ਦਿਖਾ ਰਹੀ ਹੈ, ਫਰੇਮਾਂ ਅਤੇ ਵੈਲਿਊ ਦੇ ਨਾਲ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="grid">
                 <div class="card">
-                    <h3>DB ਡੈੱਕ</h3>
+    <h3>DB ਡੈੱਕ</h3>
                     <p>SQLite, PostgreSQL, SQL Server, MySQL, DuckDB, Snowflake, Azure ਅਤੇ AWS ਦੇ ਡਾਟਾਬੇਸ, MongoDB, Redis, DynamoDB ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰੇ: ਬ੍ਰਾਊਜ਼ ਕਰੋ, ਕੰਪਲੀਸ਼ਨ ਨਾਲ ਕੁਐਰੀ ਕਰੋ, ਅਤੇ ਇੱਕੋ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਵਿੱਚ ਕਤਾਰਾਂ ਸੋਧੋ।</p>
-                    <a class="more" href="/pa/databases">DB ਡੈੱਕ</a>
-                </div>
+                
+    <a class="more" href="/pa/databases">DB ਡੈੱਕ</a>
+</div>
+
                 <div class="card">
-                    <h3>Windows Forms ਡਿਜ਼ਾਈਨਰ</h3>
+    <h3>Windows Forms ਡਿਜ਼ਾਈਨਰ</h3>
                     <p>Windows 'ਤੇ, ਤੁਸੀਂ ਟਾਈਪ ਕਰਦੇ ਹੋ ਅਤੇ Windows Forms ਫਾਰਮ ਬਣਾਉਂਦਾ ਜਾਂਦਾ ਹੈ, ਕੰਟਰੋਲ ਟੂਲਬਾਕਸ ਤੋਂ ਖਿੱਚ ਕੇ ਲਿਆਂਦੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਹਰ ਬਦਲਾਅ ਉਸਦੀ <code>.Designer.cs</code> ਵਿੱਚ ਬਿਲਕੁਲ ਉਵੇਂ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ ਜਿਵੇਂ Windows Forms ਦਾ ਆਪਣਾ ਡਿਜ਼ਾਈਨਰ ਲਿਖਦਾ ਹੈ।</p>
-                    <a class="more" href="/pa/designers">ਡਿਜ਼ਾਈਨਰ</a>
-                </div>
+                
+    <a class="more" href="/pa/designers">ਡਿਜ਼ਾਈਨਰ</a>
+</div>
+
                 <div class="card">
-                    <h3>ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ Passenger</h3>
+    <h3>ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ Passenger</h3>
                     <p>ਜਰਮਨ, ਫ਼ਰਾਂਸੀਸੀ, ਸਪੇਨੀ, ਇਤਾਲਵੀ, ਬ੍ਰਾਜ਼ੀਲੀ ਪੁਰਤਗਾਲੀ, ਸਰਲ ਚੀਨੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ, ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀ ਭਾਸ਼ਾ ਮੁਤਾਬਕ, ਤੁਰੰਤ ਬਦਲਣ ਵਾਲੀਆਂ।</p>
-                    <a class="more" href="/pa/languages">ਭਾਸ਼ਾਵਾਂ</a>
-                </div>
+                
+    <a class="more" href="/pa/languages">ਭਾਸ਼ਾਵਾਂ</a>
+</div>
+
                 <div class="card">
-                    <h3>ਕਵਰੇਜ, ਸੋਧਦੇ ਸਮੇਂ</h3>
+    <h3>ਕਵਰੇਜ, ਸੋਧਦੇ ਸਮੇਂ</h3>
                     <p>ਕਵਰੇਜ ਨਾਲ ਚਲਾਓ ਉਹਨਾਂ ਲਾਈਨਾਂ ਅਤੇ ਬ੍ਰਾਂਚਾਂ ਨੂੰ ਚਿੰਨ੍ਹਿਤ ਕਰਦਾ ਹੈ ਜਿੱਥੇ ਤੱਕ ਕੋਈ ਰਨ ਪਹੁੰਚਿਆ, ਅਤੇ ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਸੰਭਾਲਣ 'ਤੇ ਸਿਰਫ਼ ਉਹ ਟੈਸਟ ਮੁੜ ਚਲਾਉਂਦੀ ਹੈ ਜਿੱਥੇ ਤੱਕ ਤੁਹਾਡਾ ਬਦਲਾਅ ਪਹੁੰਚਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਸਨੈਪਸ਼ਾਟ ਪੁਆਇੰਟ</h3>
+    <h3>ਸਨੈਪਸ਼ਾਟ ਪੁਆਇੰਟ</h3>
                     <p>ਚੱਲਦੇ ਪ੍ਰੋਗਰਾਮ ਦਾ ਸਟੈਕ ਅਤੇ ਵੈਲਿਊ ਕਿਸੇ ਲਾਈਨ 'ਤੇ ਉਸਨੂੰ ਰੋਕੇ ਬਿਨਾਂ ਕੈਪਚਰ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਅਤੇ ਹਰ ਕੈਪਚਰ ਬਾਅਦ ਵਿੱਚ ਸਟਾਪ ਵਾਂਗ ਪੜ੍ਹਿਆ ਜਾ ਸਕਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>WinUI ਐਪਾਂ</h3>
+    <h3>WinUI ਐਪਾਂ</h3>
                     <p>WinUI ਦਾ XAML ਕੰਪਲੀਸ਼ਨ ਅਤੇ ਜਾਂਚ ਨਾਲ, <code>{x:Bind}</code> ਵੀ, ਪੈਕੇਜ ਕੀਤੀਆਂ ਐਪਾਂ ਚਲਾਈਆਂ ਅਤੇ ਡੀਬੱਗ ਕੀਤੀਆਂ, ਅਤੇ ਚੱਲਦੀ ਐਪ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਕੋਡ, ਸਮਝਿਆ ਹੋਇਆ</h3>
+    <h3>ਕੋਡ, ਸਮਝਿਆ ਹੋਇਆ</h3>
                     <p>ਹਰ ਮੈਂਬਰ ਦੇ ਉੱਪਰ ਸਾਈਨਪੋਸਟ, ਲੇਅਰ ਨਿਯਮਾਂ ਵਾਲਾ ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ, ਦੁਹਰਾਇਆ ਕੋਡ ਲੱਭ ਕੇ ਕੱਢਿਆ ਗਿਆ, ਅਤੇ ਤੁਹਾਡੇ ਬਿਲਡ ਦਾ ਬਣਾਇਆ IL।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Git, ਡੂੰਘਾਈ ਨਾਲ</h3>
+    <h3>Git, ਡੂੰਘਾਈ ਨਾਲ</h3>
                     <p>ਇੰਟਰੈਕਟਿਵ ਰੀਬੇਸ ਉਸ ਹਿਸਟਰੀ ਵਜੋਂ ਪਹਿਲਾਂ ਹੀ ਦਿਸਦਾ ਹੈ ਜੋ ਉਹ ਬਣਾਏਗਾ, ਨਾਲ ਵਰਕਟ੍ਰੀ, ਟੈਗ, ਰਿਮੋਟ ਅਤੇ ਇੱਕੋ ਕਮਿਟ ਵਿੰਡੋ ਵਿੱਚ ਕਈ ਰਿਪੋਜ਼ਟਰੀਆਂ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਕਈ ਹਿੱਸਿਆਂ ਵਾਲੇ ਰਨ</h3>
+    <h3>ਕਈ ਹਿੱਸਿਆਂ ਵਾਲੇ ਰਨ</h3>
                     <p>ਇੱਕ ਕੌਨਫਿਗਰੇਸ਼ਨ ਤੁਹਾਡੇ .NET ਪ੍ਰੋਜੈਕਟ, <code>package.json</code> ਸਕ੍ਰਿਪਟਾਂ ਅਤੇ Compose ਸੇਵਾਵਾਂ ਨੂੰ ਕ੍ਰਮ ਨਾਲ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ, ਹਰ ਇੱਕ ਆਪਣੀ ਟੈਬ ਵਿੱਚ, ਅਤੇ ਡੀਬੱਗ ਹਰ .NET ਹਿੱਸੇ ਨੂੰ ਡੀਬੱਗ ਕਰਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
             </div>
         </div>
     </section>
@@ -286,37 +330,49 @@
             <h2>.NET MAUI ਅਤੇ ਮੋਬਾਈਲ ਐਪਾਂ, ਡਿਵਾਈਸ, ਇਮੂਲੇਟਰ ਜਾਂ ਸਿਮੂਲੇਟਰ 'ਤੇ</h2>
             <p class="intro">.NET 11 ਤੋਂ .NET MAUI, Android ਅਤੇ iOS ਐਪਾਂ CoreCLR 'ਤੇ ਚੱਲਦੀਆਂ ਹਨ, ਉਹੀ ਰਨਟਾਈਮ ਜਿਸ ਲਈ Passenger ਦਾ ਆਪਣਾ ਡੀਬੱਗਰ ਬਣਿਆ ਹੈ। ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨ ਦੇ ਨਾਲ ਚੁਣੋ ਕਿ ਐਪ ਕਿੱਥੇ ਚੱਲੇ, ਅਤੇ ਚਲਾਓ, ਡੀਬੱਗ ਅਤੇ Hot Reload ਉੱਥੇ ਉਵੇਂ ਹੀ ਕੰਮ ਕਰਦੇ ਹਨ ਜਿਵੇਂ ਡੈਸਕਟਾਪ 'ਤੇ।</p>
             <figure class="shot">
-                <picture>
-                    <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
-                    <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                         alt="Passenger ਵਿੱਚ ਇੱਕ .NET MAUI ਪੇਜ ਦਾ XAML, ਅਤੇ ਨਾਲ XAML ਪੂਰਵਦਰਸ਼ਨ ਜੋ ਪੇਜ ਨੂੰ iPhone ਦੀ ਸਕ੍ਰੀਨ 'ਤੇ ਬਣਾ ਰਿਹਾ ਹੈ: ਗ੍ਰੀਨਹਾਊਸ ਦੇ ਪੌਦੇ ਕਾਰਡਾਂ ਵਜੋਂ, ਹਰ ਇੱਕ ਆਪਣੇ ਗਮਲੇ ਦੀ ਨਮੀ ਨਾਲ, ਪਿਆਸੇ ਪੌਦੇ ਚਿੰਨ੍ਹਿਤ, ਅਤੇ ਕਰਸਰ ਵਾਲਾ ਕਾਰਡ ਘੇਰਿਆ ਹੋਇਆ">
-                </picture>
-            </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਵਿੱਚ ਇੱਕ .NET MAUI ਪੇਜ ਦਾ XAML, ਅਤੇ ਨਾਲ XAML ਪੂਰਵਦਰਸ਼ਨ ਜੋ ਪੇਜ ਨੂੰ iPhone ਦੀ ਸਕ੍ਰੀਨ 'ਤੇ ਬਣਾ ਰਿਹਾ ਹੈ: ਗ੍ਰੀਨਹਾਊਸ ਦੇ ਪੌਦੇ ਕਾਰਡਾਂ ਵਜੋਂ, ਹਰ ਇੱਕ ਆਪਣੇ ਗਮਲੇ ਦੀ ਨਮੀ ਨਾਲ, ਪਿਆਸੇ ਪੌਦੇ ਚਿੰਨ੍ਹਿਤ, ਅਤੇ ਕਰਸਰ ਵਾਲਾ ਕਾਰਡ ਘੇਰਿਆ ਹੋਇਆ"/>
+    </picture>
+</figure>
+
             <div class="grid">
                 <div class="card" id="devices">
-                    <h3>Android, iOS ਅਤੇ Mac Catalyst</h3>
+    <h3>Android, iOS ਅਤੇ Mac Catalyst</h3>
                     <p>Android ਡਿਵਾਈਸ ਜਾਂ ਇਮੂਲੇਟਰ, Mac 'ਤੇ iOS ਸਿਮੂਲੇਟਰ, ਜਾਂ Mac Catalyst ਲਈ ਖ਼ੁਦ Mac: ਚਲਾਓ ਉੱਥੇ ਐਪ ਇੰਸਟਾਲ ਕਰ ਕੇ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਉਸਦਾ ਲੌਗ ਰਨ ਵਿੰਡੋ ਵਿੱਚ, ਅਤੇ .NET 11 ਡਿਵਾਈਸ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟ ਦੇ ਟੈਸਟ ਉੱਥੇ ਹੀ ਚੱਲਦੇ ਅਤੇ ਡੀਬੱਗ ਹੁੰਦੇ ਹਨ, ਹਰ ਨਤੀਜਾ ਟੈਸਟ ਵਿੰਡੋ ਵਿੱਚ। Windows 'ਤੇ ਖੋਲ੍ਹੀ MAUI ਐਪ ਉਸੇ ਚੋਣਕਾਰ ਤੋਂ ਆਪਣਾ Windows ਟਾਰਗੇਟ ਚਲਾਉਂਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਉਹੀ ਡੀਬੱਗਰ, ਡਿਵਾਈਸ 'ਤੇ</h3>
+    <h3>ਉਹੀ ਡੀਬੱਗਰ, ਡਿਵਾਈਸ 'ਤੇ</h3>
                     <p>ਬ੍ਰੇਕਪੁਆਇੰਟ, ਸਟੈੱਪ ਅਤੇ ਵੈਲਿਊ, ਅਤੇ C# Hot Reload ਜੋ ਹਰ ਸੋਧ ਤੋਂ ਬਾਅਦ ਤੁਹਾਡੀ ਐਪ ਦੇ ਅੱਪਡੇਟ ਹੈਂਡਲਰ ਕਾਲ ਕਰਦਾ ਹੈ, MAUI, Avalonia ਅਤੇ .NET for Android ਐਪਾਂ, ਸਭ ਲਈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>MAUI ਦਾ XAML, ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ</h3>
+    <h3>MAUI ਦਾ XAML, ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ</h3>
                     <p>ਕੰਪਲੀਸ਼ਨ, ਡਿਕਲੇਰੇਸ਼ਨ 'ਤੇ ਜਾਓ, ਵਰਤੋਂ ਲੱਭੋ ਅਤੇ ਲਾਈਵ ਜਾਂਚ, ਕੰਪਾਈਲ ਕੀਤੀਆਂ ਬਾਈਂਡਿੰਗਾਂ ਅਤੇ .NET 11 ਦੇ C# ਐਕਸਪ੍ਰੈਸ਼ਨਾਂ ਸਮੇਤ, ਅਤੇ MAUI ਦੇ ਆਪਣੇ ਸੋਰਸ ਜਨਰੇਟਰ ਦੀਆਂ ਚਿਤਾਵਨੀਆਂ ਉਹਨਾਂ ਦੀਆਂ ਲਾਈਨਾਂ 'ਤੇ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ ਪੂਰਵਦਰਸ਼ਨ</h3>
+    <h3>ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ ਪੂਰਵਦਰਸ਼ਨ</h3>
                     <p>MAUI 11 ਦਾ ਪੇਜ, ਵਿਊ ਜਾਂ ਸ਼ੈੱਲ Windows, macOS ਅਤੇ Linux 'ਤੇ ਆਪਣੇ XAML ਦੇ ਨਾਲ ਪੂਰਵਦਰਸ਼ਨ ਵਿੱਚ ਦਿਸਦਾ ਹੈ, ਫ਼ੋਨ, ਟੈਬਲੈੱਟ ਜਾਂ ਡੈਸਕਟਾਪ ਵਜੋਂ, ਲਾਈਟ ਜਾਂ ਡਾਰਕ, ਅਤੇ ਕਿਸੇ ਐਲੀਮੈਂਟ 'ਤੇ ਕਲਿੱਕ ਕਰਨ ਨਾਲ ਉਸਦਾ ਟੈਗ ਲੱਭ ਜਾਂਦਾ ਹੈ। Avalonia ਵੀ ਫ਼ੋਨ ਜਾਂ ਟੈਬਲੈੱਟ ਦੇ ਆਕਾਰ ਵਿੱਚ ਪੂਰਵਦਰਸ਼ਨ ਹੁੰਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਚੱਲਦੀ ਐਪ, ਉਸਦੇ XAML ਤੋਂ</h3>
+    <h3>ਚੱਲਦੀ ਐਪ, ਉਸਦੇ XAML ਤੋਂ</h3>
                     <p>ਚੱਲਦੀ MAUI ਜਾਂ Avalonia ਐਪ ਦੇ ਕੰਟਰੋਲ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ, ਹਰ ਇੱਕ ਆਪਣੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ ਨਾਲ, ਅਤੇ ਤੁਹਾਡਾ ਕੋਡਿੰਗ ਏਜੰਟ ਐਪ ਨੂੰ ਉੱਥੇ ਹੀ ਦੇਖਦਾ ਅਤੇ ਟੈਪ ਕਰਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਚੱਲਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਜੋ ਘਾਟ ਹੈ, ਉਹ ਦੱਸੀ ਜਾਂਦੀ ਹੈ</h3>
+    <h3>ਜੋ ਘਾਟ ਹੈ, ਉਹ ਦੱਸੀ ਜਾਂਦੀ ਹੈ</h3>
                     <p>ਕੋਈ ਵਰਕਲੋਡ, Android SDK, JDK ਜਾਂ ਸਿਮੂਲੇਟਰ ਰਨਟਾਈਮ ਨਾ ਹੋਵੇ ਤਾਂ ਦੱਸਿਆ ਅਤੇ ਇੰਸਟਾਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ ਮੋਬਾਈਲ ਟੈਂਪਲੇਟ ਦਿਖਾਉਂਦਾ ਹੈ, ਅਤੇ .NET 10 ਐਪ ਨੂੰ .NET 11 ਲਈ ਲੋੜੀਂਦੀ ਹਰ ਸੋਧ ਦੱਸੀ ਜਾਂਦੀ ਹੈ, ਜੋ ਇੱਕ ਅਜਿਹੇ ਕਦਮ ਵਿੱਚ ਹੁੰਦੀ ਹੈ ਜਿਸਨੂੰ ਤੁਸੀਂ ਅਣਕੀਤਾ ਕਰ ਸਕਦੇ ਹੋ।</p>
-                </div>
+                
+</div>
+
             </div>
         </div>
     </section>
@@ -328,29 +384,41 @@
             <p class="intro">Passenger ਆਪਣੇ ਨਾਲ ਆਉਣ ਵਾਲੀ .NET 11 ਦੀ ਆਪਣੀ ਕਾਪੀ 'ਤੇ ਚੱਲਦਾ ਹੈ, ਅਤੇ ਐਡੀਟਰ, ਡੀਬੱਗਰ ਅਤੇ ਪ੍ਰੋਫਾਈਲਰ ਵਿੱਚ ਸਮਝਦਾ ਹੈ ਕਿ .NET 11 ਅਤੇ C# 15 ਤੁਹਾਡੇ ਕੋਡ ਵਿੱਚ ਕੀ ਲਿਆਉਂਦੇ ਹਨ। ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲੇ ਵਰਜ਼ਨ ਨੂੰ ਟਾਰਗੇਟ ਕਰ ਸਕਦੇ ਹਨ।</p>
             <div class="grid">
                 <div class="card">
-                    <h3>ਰਨਟਾਈਮ async, ਜਿਵੇਂ ਲਿਖਿਆ ਉਵੇਂ ਸਟੈੱਪ</h3>
+    <h3>ਰਨਟਾਈਮ async, ਜਿਵੇਂ ਲਿਖਿਆ ਉਵੇਂ ਸਟੈੱਪ</h3>
                     <p>.NET 11 ਦੇ ਰਨਟਾਈਮ async ਨਾਲ ਕੰਪਾਈਲ ਕੀਤਾ ਕੋਡ ਉਵੇਂ ਹੀ ਡੀਬੱਗ ਹੁੰਦਾ ਹੈ ਜਿਵੇਂ ਤੁਸੀਂ ਲਿਖਿਆ: <code>await</code> 'ਤੇ ਸਟੈੱਪ ਓਵਰ ਮੈਥਡ ਦੇ ਅੱਗੇ ਵਧਦੇ ਹੀ ਉਸਦੀ ਅਗਲੀ ਲਾਈਨ 'ਤੇ ਰੁਕਦਾ ਹੈ, ਚਾਹੇ ਉਹ ਕਿਸੇ ਵੀ ਥ੍ਰੈੱਡ 'ਤੇ ਅੱਗੇ ਵਧੇ, ਅਤੇ ਸਟੈੱਪ ਆਊਟ ਉਸ ਕਾਲਰ ਵਿੱਚ ਰੁਕਦਾ ਹੈ ਜੋ ਉਸਦੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਸੀ, ਮੈਥਡ ਦੀ ਰਿਟਰਨ ਵੈਲਿਊ ਦਿਖਾਉਂਦੇ ਹੋਏ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>C# 15, C# 15 ਵਾਂਗ ਪੜ੍ਹਿਆ</h3>
+    <h3>C# 15, C# 15 ਵਾਂਗ ਪੜ੍ਹਿਆ</h3>
                     <p>union ਐਲਾਨ ਕਰਦੇ ਹੀ ਰੰਗਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਕਲੈਕਸ਼ਨ ਐਕਸਪ੍ਰੈਸ਼ਨ ਦੇ <code>with(&hellip;)</code> ਆਰਗੂਮੈਂਟ ਬਿਨਾਂ ਪ੍ਰੀਵਿਊ ਗਲਤੀ ਦੇ ਬਿਲਡ ਹੁੰਦੇ ਹਨ। ਡੀਬੱਗਰ ਵਿੱਚ union ਆਪਣੀ ਰੱਖੀ ਵੈਲਿਊ ਉਸੇ ਵੈਲਿਊ ਦੀ ਆਪਣੀ ਟਾਈਪ ਵਜੋਂ ਦਿਖਾਉਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪਹਿਲੇ ਪਲ ਤੋਂ ਮਾਪਿਆ</h3>
+    <h3>ਪਹਿਲੇ ਪਲ ਤੋਂ ਮਾਪਿਆ</h3>
                     <p>ਲਾਈਵ ਮੈਟ੍ਰਿਕਸ, ਬੇਨਤੀਆਂ ਵਿੰਡੋ ਅਤੇ ਤੁਹਾਡੇ ਏਜੰਟ ਦੀ ਟੈਲੀਮੈਟਰੀ .NET 11 ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਉਸਦੀ ਸ਼ੁਰੂਆਤ ਤੋਂ ਪੜ੍ਹਦੀ ਹੈ, ਜਿੱਥੇ ਪੁਰਾਣੇ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਪਹਿਲਾਂ ਕੁਝ ਸਕਿੰਟ ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਮੈਮਰੀ ਸਨੈਪਸ਼ਾਟ .NET 11 ਪ੍ਰੋਗਰਾਮ ਦਾ ਹੀਪ ਪੜ੍ਹਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਨਵੇਂ SDK 'ਤੇ ਵੈੱਬ ਐਪਾਂ</h3>
+    <h3>ਨਵੇਂ SDK 'ਤੇ ਵੈੱਬ ਐਪਾਂ</h3>
                     <p>Hot Reload ਅਧੀਨ ਡੀਬੱਗ ਹੋ ਰਹੀ ਵੈੱਬ ਐਪ ਦੇ ਖੁੱਲ੍ਹੇ ਪੇਜ .NET 11 SDK ਦੇ ਬ੍ਰਾਊਜ਼ਰ ਰਿਫ੍ਰੈਸ਼ ਰਾਹੀਂ ਤੁਹਾਡੀਆਂ ਸੋਧਾਂ ਨਾਲ ਚੱਲਦੇ ਹਨ, ਜਿਵੇਂ ਪੁਰਾਣੇ SDK ਵਿੱਚ, ਅਤੇ ਮਾਈਗ੍ਰੇਸ਼ਨ ਵਿੰਡੋ EF Core 11 ਦਾ <code>dotnet&nbsp;ef</code> ਉਹਨਾਂ ਡਿਫਾਲਟਾਂ ਨਾਲ ਚਲਾਉਂਦੀ ਹੈ ਜੋ ਤੁਹਾਡੀ <code>.config/dotnet-ef.json</code> ਦੱਸਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਕਈ ਫ੍ਰੇਮਵਰਕ, ਇੱਕ ਪ੍ਰੋਜੈਕਟ</h3>
+    <h3>ਕਈ ਫ੍ਰੇਮਵਰਕ, ਇੱਕ ਪ੍ਰੋਜੈਕਟ</h3>
                     <p>.NET 10 ਅਤੇ .NET 11 ਲਈ ਬਿਲਡ ਕੀਤਾ ਪ੍ਰੋਜੈਕਟ ਆਪਣੇ ਟੈਸਟ ਦੋਵਾਂ ਅਧੀਨ ਚਲਾਉਂਦਾ ਹੈ, ਹਰ ਫ੍ਰੇਮਵਰਕ ਦੇ ਨਤੀਜੇ ਵੱਖਰੇ ਦਿਸਦੇ ਹਨ, ਅਤੇ ਪ੍ਰੋਜੈਕਟ ਫ਼ਾਈਲਾਂ <code>net11.0</code> ਅਤੇ C# 15 ਦਾ <code>LangVersion</code> ਪੂਰਾ ਕਰਦੀਆਂ ਹਨ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਜਦੋਂ ਲੋੜ ਹੋਵੇ, SDK ਹਾਜ਼ਰ</h3>
+    <h3>ਜਦੋਂ ਲੋੜ ਹੋਵੇ, SDK ਹਾਜ਼ਰ</h3>
                     <p>ਅਜਿਹੀ ਮਸ਼ੀਨ 'ਤੇ .NET 11 ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹੋ ਜਿਸ ਵਿੱਚ ਉਸਦਾ SDK ਨਹੀਂ ਹੈ, ਤਾਂ Passenger ਦੱਸਦਾ ਹੈ ਅਤੇ ਉਸਨੂੰ ਤੁਹਾਡੇ ਆਪਣੇ ਫੋਲਡਰ ਵਿੱਚ ਇੰਸਟਾਲ ਕਰਨ ਦੀ ਪੇਸ਼ਕਸ਼ ਕਰਦਾ ਹੈ, ਜਿਸਨੂੰ Passenger, ਉਸਦਾ ਟਰਮੀਨਲ ਅਤੇ ਉਹ ਜੋ ਕੁਝ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਤੁਰੰਤ ਵਰਤਦੇ ਹਨ।</p>
-                </div>
+                
+</div>
+
             </div>
         </div>
     </section>
@@ -363,29 +431,41 @@
 
             <div class="grid two">
                 <div class="card">
-                    <h3>ਪਿੱਛੇ ਜਾਓ, ਅਤੇ ਅੱਗੇ ਦੇਖੋ</h3>
+    <h3>ਪਿੱਛੇ ਜਾਓ, ਅਤੇ ਅੱਗੇ ਦੇਖੋ</h3>
                     <p>ਸਟਾਪ ਤੱਕ ਲੈ ਜਾਣ ਵਾਲੇ ਪਲਾਂ ਵਿੱਚ ਪਿੱਛੇ ਚੱਲੋ, ਜੋ ਤੁਹਾਡੇ ਡੀਬੱਗ ਕੀਤੇ ਹਰ ਪ੍ਰੋਗਰਾਮ ਦੇ ਚੱਲਦਿਆਂ ਰਿਕਾਰਡ ਹੁੰਦੇ ਹਨ, ਅਤੇ ਉਹ ਕੋਡ ਦੇਖੋ ਜੋ ਸਟਾਪ 'ਤੇ ਨਹੀਂ ਚੱਲੇਗਾ, ਨਾਲ ਉਹ ਵੈਲਿਊ ਜੋ ਲੋਕਲ ਵੇਰੀਏਬਲ ਲੈਣਗੇ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਵੈਲਿਊ ਉੱਥੇ ਹੀ, ਜਿੱਥੇ ਤੁਸੀਂ ਪੜ੍ਹਦੇ ਹੋ</h3>
+    <h3>ਵੈਲਿਊ ਉੱਥੇ ਹੀ, ਜਿੱਥੇ ਤੁਸੀਂ ਪੜ੍ਹਦੇ ਹੋ</h3>
                     <p>ਹਰ ਲਾਈਨ ਨੇ ਜੋ ਵੈਲਿਊ ਵਰਤੀਆਂ, ਉਹ ਉਸਦੇ ਠੀਕ ਬਾਅਦ ਦਿਸਦੀਆਂ ਹਨ, ਅਤੇ ਮੈਥਡਾਂ ਦੀਆਂ ਰਿਟਰਨ ਵੈਲਿਊ ਵੀ, async ਮੈਥਡਾਂ ਦੀਆਂ ਵੀ, ਬਿਨਾਂ ਕੋਈ ਵਾਚ ਸੈੱਟ ਕੀਤੇ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਡੀਬੱਗ ਕਰਦੇ ਸਮੇਂ Hot Reload</h3>
+    <h3>ਡੀਬੱਗ ਕਰਦੇ ਸਮੇਂ Hot Reload</h3>
                     <p>ਰੁਕਿਆ ਹੋਵੇ ਜਾਂ ਚੱਲ ਰਿਹਾ ਹੋਵੇ, ਕੋਡ ਸੋਧੋ ਅਤੇ Hot Reload ਉਸਨੂੰ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਪਾ ਦਿੰਦਾ ਹੈ। ਜੋ ਸੋਧ ਲਾਗੂ ਨਹੀਂ ਹੋ ਸਕਦੀ ਉਹ ਕਾਰਨ ਸਮੇਤ ਸੂਚੀ ਵਿੱਚ ਆਉਂਦੀ ਹੈ, ਅਤੇ ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਪ੍ਰੋਗਰਾਮ ਉਸਨੂੰ ਲੈਣ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਲੋੜ ਮੁਤਾਬਕ ਬ੍ਰੇਕਪੁਆਇੰਟ ਅਤੇ ਸਟੈੱਪ</h3>
+    <h3>ਲੋੜ ਮੁਤਾਬਕ ਬ੍ਰੇਕਪੁਆਇੰਟ ਅਤੇ ਸਟੈੱਪ</h3>
                     <p>ਸ਼ਰਤਾਂ, ਹਿੱਟ ਗਿਣਤੀ ਅਤੇ ਲੌਗ ਸੁਨੇਹੇ, ਕਿਸੇ ਹੋਰ ਬ੍ਰੇਕਪੁਆਇੰਟ ਦੀ ਉਡੀਕ ਕਰਨ ਵਾਲੇ ਬ੍ਰੇਕਪੁਆਇੰਟ, ਆਰਜ਼ੀ ਅਤੇ ਮੈਥਡ ਬ੍ਰੇਕਪੁਆਇੰਟ, ਨਾ ਰੋਕਣ ਵਾਲੇ ਸਨੈਪਸ਼ਾਟ ਪੁਆਇੰਟ, ਸਮਾਰਟ ਸਟੈੱਪ ਇਨਟੂ, ਕਰਸਰ ਤੱਕ ਚਲਾਓ ਅਤੇ ਅਗਲੀ ਸਟੇਟਮੈਂਟ ਸੈੱਟ ਕਰੋ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਜੋ ਵੀ ਚੱਲ ਰਿਹਾ ਹੈ, ਉਸ ਨਾਲ ਅਟੈਚ ਕਰੋ</h3>
+    <h3>ਜੋ ਵੀ ਚੱਲ ਰਿਹਾ ਹੈ, ਉਸ ਨਾਲ ਅਟੈਚ ਕਰੋ</h3>
                     <p>ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਿਹਾ .NET ਪ੍ਰੋਗਰਾਮ, ਕੰਟੇਨਰ ਵਿੱਚ ਵੀ, ਅਤੇ Mac 'ਤੇ ਬਿਨਾਂ ਕਿਸੇ ਸੈੱਟਅੱਪ ਦੇ। ਕਈ ਪ੍ਰੋਗਰਾਮ ਇੱਕੋ ਸਮੇਂ ਡੀਬੱਗ ਹੁੰਦੇ ਹਨ, ਹਰ ਇੱਕ ਦੀ ਆਪਣੀ ਟੈਬ, Windows 'ਤੇ 32-ਬਿੱਟ ਵਾਲੇ ਵੀ, ਅਤੇ Just My Code ਬੰਦ ਕਰਨ 'ਤੇ ਤੁਸੀਂ ਲਾਇਬ੍ਰੇਰੀ ਦੇ ਕੋਡ ਵਿੱਚ ਜਾ ਸਕਦੇ ਹੋ, Source Link ਤੋਂ ਜਾਂ ਡੀਕੰਪਾਈਲ ਕਰ ਕੇ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਬਾਈਟਾਂ ਤੱਕ</h3>
+    <h3>ਬਾਈਟਾਂ ਤੱਕ</h3>
                     <p>ਆਬਜੈਕਟ ਮਾਰਕ ਕਰੋ, ਐਡੀਟਰ ਵਿੱਚ ਪਿੰਨ ਕੀਤੀਆਂ ਵੈਲਿਊ, ਹਰ ਸਟਾਪ 'ਤੇ ਪਿਛਲੇ ਸਟਾਪ ਤੋਂ ਲੰਘਿਆ ਸਮਾਂ, ਮੋਡੀਊਲ ਵਿੰਡੋ, ਅਤੇ ਮੈਮਰੀ ਟੈਬ ਜੋ ਦਿਖਾਉਂਦੀ ਹੈ ਕਿ ਵੇਰੀਏਬਲ ਕਿਹੜੀਆਂ ਬਾਈਟਾਂ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
             </div>
 
             <div class="feature flip" id="blazor">
@@ -395,12 +475,12 @@
                     <p>Hot Reload ਨਾਲ ਕੰਪੋਨੈਂਟ ਦੀ ਸੋਧ ਤੁਰੰਤ ਦਿਸਦੀ ਹੈ ਅਤੇ ਸੰਭਾਲੀ ਸਟਾਈਲਸ਼ੀਟ ਉੱਥੇ ਹੀ ਲਾਗੂ ਹੋ ਜਾਂਦੀ ਹੈ, ਪੇਜ ਬਣਿਆ ਰਹਿੰਦਾ ਹੈ। ਪੇਜ Chrome, Edge, Chromium ਜਾਂ Brave ਵਿੱਚ Passenger ਦੀ ਆਪਣੀ ਪ੍ਰੋਫਾਈਲ 'ਤੇ ਖੁੱਲ੍ਹਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/blazor-wasm-light.webp" width="2400" height="1500">
-                        <img src="/images/blazor-wasm-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਵਿੱਚ ਡੀਬੱਗ ਕੀਤੀ ਇੱਕ Blazor Web App: ਉਸਦਾ WebAssembly ਕੰਪੋਨੈਂਟ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ, ਸਰਵਰ ਵਾਲੀ ਟੈਬ ਦੇ ਨਾਲ WebAssembly ਟੈਬ ਵਿੱਚ, ਕੰਪੋਨੈਂਟ ਦੇ ਫ਼ੀਲਡ ਵੇਰੀਏਬਲ ਵਿੱਚ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/blazor-wasm-light.webp" width="2400" height="1500"/>
+        <img src="/images/blazor-wasm-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਵਿੱਚ ਡੀਬੱਗ ਕੀਤੀ ਇੱਕ Blazor Web App: ਉਸਦਾ WebAssembly ਕੰਪੋਨੈਂਟ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ, ਸਰਵਰ ਵਾਲੀ ਟੈਬ ਦੇ ਨਾਲ WebAssembly ਟੈਬ ਵਿੱਚ, ਕੰਪੋਨੈਂਟ ਦੇ ਫ਼ੀਲਡ ਵੇਰੀਏਬਲ ਵਿੱਚ"/>
+    </picture>
+</figure>
+
             </div>
         </div>
     </section>
@@ -419,12 +499,12 @@
                     <p>ਮੈਮਰੀ ਸਨੈਪਸ਼ਾਟ ਹੀਪ ਨੂੰ ਟਾਈਪ ਮੁਤਾਬਕ ਗਿਣਦਾ ਹੈ, ਹਰ ਆਬਜੈਕਟ ਦੇ ਰਿਟੇਨਡ ਸਾਈਜ਼ ਨਾਲ, ਅਤੇ ਉਹ ਸਭ ਤੋਂ ਛੋਟੇ ਰਾਹ ਦਿਖਾਉਂਦਾ ਹੈ ਜੋ ਉਸਨੂੰ ਜਿਊਂਦਾ ਰੱਖਦੇ ਹਨ। ਦੋ ਸਨੈਪਸ਼ਾਟਾਂ ਦੀ ਤੁਲਨਾ ਦੱਸਦੀ ਹੈ ਕਿ ਕਿਹੜੇ ਆਬਜੈਕਟ ਨਵੇਂ ਹਨ, ਕਿਹੜੇ ਖ਼ਤਮ ਹੋਏ ਅਤੇ ਕਿਹੜੇ ਬਚੇ ਰਹੇ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/profiler-light.webp" width="2400" height="1500">
-                        <img src="/images/profiler-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਦਾ .NET ਪਰਫਾਰਮੈਂਸ ਪ੍ਰੋਫਾਈਲਰ: ਇੱਕ ਰਨ ਦੀ ਟਾਈਮਲਾਈਨ ਉਸਦੇ ਕਾਲ ਟ੍ਰੀ ਦੇ ਉੱਪਰ, ਹੌਟ ਪਾਥ ਖੁੱਲ੍ਹਿਆ ਹੋਇਆ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/profiler-light.webp" width="2400" height="1500"/>
+        <img src="/images/profiler-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਦਾ .NET ਪਰਫਾਰਮੈਂਸ ਪ੍ਰੋਫਾਈਲਰ: ਇੱਕ ਰਨ ਦੀ ਟਾਈਮਲਾਈਨ ਉਸਦੇ ਕਾਲ ਟ੍ਰੀ ਦੇ ਉੱਪਰ, ਹੌਟ ਪਾਥ ਖੁੱਲ੍ਹਿਆ ਹੋਇਆ"/>
+    </picture>
+</figure>
+
             </div>
         </div>
     </section>
@@ -442,12 +522,12 @@
                     <p>XAML ਪੂਰਵਦਰਸ਼ਨ ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਫ਼ਾਈਲ ਨੂੰ ਨਾਲ ਬਣਾਉਂਦਾ ਹੈ (WPF ਦਾ Windows 'ਤੇ), ਅਤੇ XAML ਵਰਕਸਪੇਸ ਫ਼ਾਈਲ, ਉਸਦਾ ਪੂਰਵਦਰਸ਼ਨ ਅਤੇ ਚੱਲਦੀ ਐਪ ਦਾ ਟ੍ਰੀ ਨਾਲ-ਨਾਲ ਰੱਖਦਾ ਹੈ, ਤਿੰਨਾਂ ਵਿੱਚ ਇੱਕੋ ਚੋਣ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/pa/xaml-light.webp" width="2400" height="1500">
-                        <img src="/images/pa/xaml-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Avalonia ਦੀ ਇੱਕ .axaml ਫ਼ਾਈਲ ਜਿਸ ਵਿੱਚ ਬਾਈਂਡਿੰਗ ਪਾਥ ਦਾ XAML ਕੰਪਲੀਸ਼ਨ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੇ ਨਾਲ ਉਸਨੂੰ ਬਣਾਉਂਦਾ XAML ਪੂਰਵਦਰਸ਼ਨ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/pa/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/pa/xaml-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Avalonia ਦੀ ਇੱਕ .axaml ਫ਼ਾਈਲ ਜਿਸ ਵਿੱਚ ਬਾਈਂਡਿੰਗ ਪਾਥ ਦਾ XAML ਕੰਪਲੀਸ਼ਨ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੇ ਨਾਲ ਉਸਨੂੰ ਬਣਾਉਂਦਾ XAML ਪੂਰਵਦਰਸ਼ਨ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature flip">
@@ -457,12 +537,12 @@
                     <p>XAML ਫ਼ਾਈਲ ਸੰਭਾਲੋ ਅਤੇ XAML Hot Reload ਉਸਨੂੰ ਚੱਲਦੀ Avalonia, WPF ਜਾਂ MAUI ਐਪ ਵਿੱਚ ਪਾ ਦਿੰਦਾ ਹੈ। ਫੇਲ੍ਹ ਹੋਣ ਵਾਲੀ ਬਾਈਂਡਿੰਗ ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ ਸੁਧਾਰ ਸਮੇਤ ਇੱਕ ਕਤਾਰ ਬਣਦੀ ਹੈ, ਅਤੇ ਐਕਸੈਪਸ਼ਨ ਵਾਂਗ ਡੀਬੱਗਰ ਨੂੰ ਰੋਕ ਸਕਦੀ ਹੈ, ਅਤੇ MAUI ਜਾਂ WPF ਪੇਜ ਦੇ XAML ਵਿੱਚ ਲੱਗਾ ਬ੍ਰੇਕਪੁਆਇੰਟ ਉੱਥੇ ਰੁਕਦਾ ਹੈ ਜਿੱਥੇ ਉਸਦਾ ਐਲੀਮੈਂਟ ਬਣਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
-                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Avalonia ਐਪ ਡੀਬੱਗ ਕਰਦੇ ਹੋਏ: ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ ਇੱਕ ਐਲੀਮੈਂਟ ਦਾ ਵੇਰਵਾ, ਅਤੇ XAML ਦੀਆਂ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ ਬਾਈਂਡਿੰਗ ਦੀਆਂ ਵੈਲਿਊ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Avalonia ਐਪ ਡੀਬੱਗ ਕਰਦੇ ਹੋਏ: ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ ਇੱਕ ਐਲੀਮੈਂਟ ਦਾ ਵੇਰਵਾ, ਅਤੇ XAML ਦੀਆਂ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ ਬਾਈਂਡਿੰਗ ਦੀਆਂ ਵੈਲਿਊ"/>
+    </picture>
+</figure>
+
             </div>
         </div>
     </section>
@@ -482,12 +562,12 @@
                     <a class="more" href="/pa/agents">ਆਪਣਾ ਏਜੰਟ ਸੈੱਟ ਕਰੋ</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/pa/agent-light.webp" width="2400" height="1500">
-                        <img src="/images/pa/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਦੇ ਟਰਮੀਨਲ ਵਿੱਚ ਇੱਕ ਕੋਡਿੰਗ ਏਜੰਟ MCP ਰਾਹੀਂ ਆਪਣੀ ਬਣਾਈ Avalonia ਐਪ ਚਲਾ ਰਿਹਾ ਹੈ: ਉਹ ਐਪ ਨੂੰ ਡੀਬੱਗਰ ਅਧੀਨ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਉਸਦਾ Water ਬਟਨ ਲੱਭਦਾ ਹੈ, ਉਸ 'ਤੇ ਕਲਿੱਕ ਕਰਦਾ ਹੈ ਅਤੇ ਪੌਦਿਆਂ ਦੀ ਨਮੀ ਵਾਪਸ ਪੜ੍ਹਦਾ ਹੈ, ਜਦਕਿ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਉਹ ਬਟਨ ਦਿਖਾਉਂਦਾ ਹੈ ਜਿਸ 'ਤੇ ਉਸਨੇ ਕਲਿੱਕ ਕੀਤਾ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/pa/agent-light.webp" width="2400" height="1500"/>
+        <img src="/images/pa/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਦੇ ਟਰਮੀਨਲ ਵਿੱਚ ਇੱਕ ਕੋਡਿੰਗ ਏਜੰਟ MCP ਰਾਹੀਂ ਆਪਣੀ ਬਣਾਈ Avalonia ਐਪ ਚਲਾ ਰਿਹਾ ਹੈ: ਉਹ ਐਪ ਨੂੰ ਡੀਬੱਗਰ ਅਧੀਨ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਉਸਦਾ Water ਬਟਨ ਲੱਭਦਾ ਹੈ, ਉਸ 'ਤੇ ਕਲਿੱਕ ਕਰਦਾ ਹੈ ਅਤੇ ਪੌਦਿਆਂ ਦੀ ਨਮੀ ਵਾਪਸ ਪੜ੍ਹਦਾ ਹੈ, ਜਦਕਿ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਉਹ ਬਟਨ ਦਿਖਾਉਂਦਾ ਹੈ ਜਿਸ 'ਤੇ ਉਸਨੇ ਕਲਿੱਕ ਕੀਤਾ"/>
+    </picture>
+</figure>
+
             </div>
         </div>
     </section>
@@ -504,31 +584,39 @@
                     <p>ਇਹ ਚਲਾਓ, ਡੀਬੱਗ ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਲਈ ਕੰਮ ਕਰਦਾ ਹੈ, ਅਤੇ Compose ਰਨ ਜਾਂ AppHost ਦੀਆਂ ਸੇਵਾਵਾਂ ਲਈ ਵੀ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
-                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਦੀ ਬੇਨਤੀਆਂ ਵਿੰਡੋ ਚੱਲਦੀ ASP.NET Core API ਨੂੰ ਫੋਲੋ ਕਰਦੀ ਹੋਈ: ਹਰ GET /plants/thirsty ਬੇਨਤੀ N+1 ਚਿੰਨ੍ਹਿਤ, ਉਸਦੀ ਦੁਹਰਾਈ SQL ਕੁਐਰੀ ਪੜ੍ਹਨ ਅਤੇ ਸਮੇਂ ਨਾਲ ਚਿੰਨ੍ਹਿਤ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਦੀ ਬੇਨਤੀਆਂ ਵਿੰਡੋ ਚੱਲਦੀ ASP.NET Core API ਨੂੰ ਫੋਲੋ ਕਰਦੀ ਹੋਈ: ਹਰ GET /plants/thirsty ਬੇਨਤੀ N+1 ਚਿੰਨ੍ਹਿਤ, ਉਸਦੀ ਦੁਹਰਾਈ SQL ਕੁਐਰੀ ਪੜ੍ਹਨ ਅਤੇ ਸਮੇਂ ਨਾਲ ਚਿੰਨ੍ਹਿਤ"/>
+    </picture>
+</figure>
+
             </div>
             <div class="grid">
                 <div class="card" id="databases">
-                    <h3>ਤੁਹਾਡੇ ਡਾਟਾਬੇਸ, DB ਡੈੱਕ ਵਿੱਚ</h3>
+    <h3>ਤੁਹਾਡੇ ਡਾਟਾਬੇਸ, DB ਡੈੱਕ ਵਿੱਚ</h3>
                     <p>ਤੁਹਾਡੀ ਐਪ ਜੋ ਡਾਟਾਬੇਸ ਵਰਤਦੀ ਹੈ, ਉਹ ਉਸਦੀਆਂ ਸੈਟਿੰਗਾਂ ਅਤੇ ਉਸਦੇ Compose ਜਾਂ Aspire ਰਨ ਵਿੱਚ ਮਿਲਦੇ ਹਨ: ਉਹਨਾਂ ਦਾ ਸਕੀਮਾ ਬ੍ਰਾਊਜ਼ ਕਰੋ, ਲਾਈਵ ਡਾਟਾਬੇਸ ਤੋਂ ਕੰਪਲੀਸ਼ਨ ਨਾਲ SQL ਚਲਾਓ, ਅਤੇ ਕਤਾਰਾਂ ਸੋਧੋ ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਵਿੱਚ ਸਬਮਿਟ ਕਰਦੇ ਹੋ।</p>
-                    <a class="more" href="/pa/databases">DB ਡੈੱਕ</a>
-                </div>
+                
+    <a class="more" href="/pa/databases">DB ਡੈੱਕ</a>
+</div>
+
                 <div class="card" id="migrations">
-                    <h3>EF Core ਮਾਈਗ੍ਰੇਸ਼ਨ ਜੋ ਚੱਲਦੇ ਹਨ</h3>
+    <h3>EF Core ਮਾਈਗ੍ਰੇਸ਼ਨ ਜੋ ਚੱਲਦੇ ਹਨ</h3>
                     <p>ਮਾਈਗ੍ਰੇਸ਼ਨ ਵਿੰਡੋ ਹਰ ਕੰਟੈਕਸਟ ਦੇ ਮਾਈਗ੍ਰੇਸ਼ਨਾਂ ਦੀ ਸੂਚੀ ਦਿੰਦੀ ਹੈ ਅਤੇ ਦੱਸਦੀ ਹੈ ਕਿ ਡਾਟਾਬੇਸ ਵਿੱਚ ਉਹ ਹਨ ਜਾਂ ਨਹੀਂ: ਜੋੜੋ, ਹਟਾਓ, ਅੱਪਡੇਟ ਕਰੋ, ਸਕ੍ਰਿਪਟ ਬਣਾਓ ਅਤੇ ਬੰਡਲ ਕਰੋ। <code>dotnet&nbsp;ef</code> ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ ਇਹ ਲੱਭ ਲੈਂਦੀ ਹੈ ਕਿ ਉਸਨੂੰ ਕੀ ਰੋਕੇਗਾ (ਟੂਲ ਨਾ ਹੋਣਾ ਜਾਂ ਕੋਈ ਹੋਰ ਵਰਜ਼ਨ, Design ਪੈਕੇਜ, ਪਿੱਛੇ ਰਹਿ ਗਿਆ ਪ੍ਰੋਵਾਈਡਰ) ਅਤੇ ਸੁਧਾਰ ਪੇਸ਼ ਕਰਦੀ ਹੈ। ਹਰ ਐਕਸ਼ਨ ਤੁਹਾਡੇ ਚੁਣੇ ਇਨਵਾਇਰਨਮੈਂਟ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, Staging ਜਾਂ Production ਵੀ, ਅਤੇ Compose ਰਨ ਜਾਂ AppHost ਦੌਰਾਨ ਇਹ ਉਸ ਡਾਟਾਬੇਸ 'ਤੇ ਕੰਮ ਕਰਦੀ ਹੈ ਜਿਸਨੂੰ ਉਹ ਰਨ ਵਰਤਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਤੁਹਾਡੇ ਕੋਡ ਤੋਂ ਐਂਡਪੁਆਇੰਟ</h3>
+    <h3>ਤੁਹਾਡੇ ਕੋਡ ਤੋਂ ਐਂਡਪੁਆਇੰਟ</h3>
                     <p>Minimal API, ਕੰਟਰੋਲਰ, Razor Pages, ਅਤੇ Blazor, SignalR ਅਤੇ gRPC ਰੂਟ ਬਿਨਾਂ ਬਿਲਡ ਦੇ ਕੋਡ ਤੋਂ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ, ਹਰ ਇੱਕ ਆਪਣੇ ਆਈਕਨ ਤੋਂ ਚੱਲਦੀ ਐਪ ਨੂੰ ਭੇਜਿਆ ਜਾ ਸਕਦਾ ਹੈ। ਐਪ ਦਾ OpenAPI ਦਸਤਾਵੇਜ਼ ਬੇਨਤੀਆਂ ਵਿੱਚ ਬਦਲ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਹਰ ਜਵਾਬ ਉਸਦੇ ਸਾਹਮਣੇ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਲੌਗ, ਟ੍ਰੇਸ ਅਤੇ ਸੈਟਿੰਗਾਂ</h3>
+    <h3>ਲੌਗ, ਟ੍ਰੇਸ ਅਤੇ ਸੈਟਿੰਗਾਂ</h3>
                     <p>ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ ਇਕੱਠੇ ਕਰੋ ਚਾਲੂ ਕਰੋ ਅਤੇ ਪ੍ਰੋਜੈਕਟ ਦਾ ਰਨ ਆਪਣੇ OpenTelemetry ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ ਆਪਣੇ ਕੰਸੋਲ ਦੇ ਨਾਲ ਦਿਖਾਉਂਦਾ ਹੈ। <code>appsettings.json</code> ਅਤੇ ਯੂਜ਼ਰ ਸੀਕ੍ਰੇਟ ਤੁਹਾਡੇ ਕੋਡ ਵੱਲੋਂ ਪੜ੍ਹੀਆਂ ਜਾਣ ਵਾਲੀਆਂ ਕੁੰਜੀਆਂ ਪੂਰੀਆਂ ਕਰਦੇ ਹਨ, ਅਤੇ ਰੁਕੀ ਹੋਈ EF Core ਕੁਐਰੀ ਡੀਬੱਗਰ ਵਿੱਚ ਆਪਣਾ SQL ਦਿਖਾਉਂਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
             </div>
         </div>
     </section>
@@ -548,39 +636,51 @@
                     <a class="more" href="/pa/containers">ਕੰਟੇਨਰ ਅਤੇ Aspire ਵਿਸਥਾਰ ਨਾਲ</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/pa/aspire-light.webp" width="2400" height="1500">
-                        <img src="/images/pa/aspire-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਵਿੱਚ ਡੀਬੱਗ ਕੀਤਾ ਇੱਕ Aspire AppHost: API ਸੇਵਾ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕੀ ਹੋਈ ਅਤੇ ਉਸਦੀਆਂ ਵੈਲਿਊ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ, ਹਰ ਸੇਵਾ ਦੀ ਇੱਕ ਡੀਬੱਗ ਟੈਬ, ਅਤੇ Aspire ਵਿੰਡੋ ਜੋ ਦੋਵਾਂ ਚੱਲਦੀਆਂ ਸੇਵਾਵਾਂ ਨੂੰ API ਦੇ ਵੇਰਵੇ ਨਾਲ ਦਿਖਾ ਰਹੀ ਹੈ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/pa/aspire-light.webp" width="2400" height="1500"/>
+        <img src="/images/pa/aspire-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਵਿੱਚ ਡੀਬੱਗ ਕੀਤਾ ਇੱਕ Aspire AppHost: API ਸੇਵਾ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕੀ ਹੋਈ ਅਤੇ ਉਸਦੀਆਂ ਵੈਲਿਊ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ, ਹਰ ਸੇਵਾ ਦੀ ਇੱਕ ਡੀਬੱਗ ਟੈਬ, ਅਤੇ Aspire ਵਿੰਡੋ ਜੋ ਦੋਵਾਂ ਚੱਲਦੀਆਂ ਸੇਵਾਵਾਂ ਨੂੰ API ਦੇ ਵੇਰਵੇ ਨਾਲ ਦਿਖਾ ਰਹੀ ਹੈ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="grid">
                 <div class="card">
-                    <h3>ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਸੇਵਾ</h3>
+    <h3>ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਸੇਵਾ</h3>
                     <p>ਕਿਸੇ ਸੇਵਾ ਦੀ ਕਤਾਰ ਤੋਂ, ਜਾਂ Compose ਫ਼ਾਈਲ ਵਿੱਚ ਉਸਦੇ ਨਾਲ ਵਾਲੇ ਰਨ ਆਈਕਨ ਤੋਂ: ਉਸਨੂੰ ਉਸਦੇ ਕੰਟੇਨਰ ਵਿੱਚ ਡੀਬੱਗ ਕਰੋ, ਉਸ ਨਾਲ ਅਟੈਚ ਕਰੋ, ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ ਜਾਂ ਪ੍ਰੋਫਾਈਲ ਕਰੋ, ਜਦਕਿ ਬਾਕੀ ਚੱਲਦੀਆਂ ਰਹਿਣ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਕੰਟੇਨਰ ਵਿੰਡੋ</h3>
+    <h3>ਕੰਟੇਨਰ ਵਿੰਡੋ</h3>
                     <p>Compose ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਉਹਨਾਂ ਦੀਆਂ ਸੇਵਾਵਾਂ, ਕੰਟੇਨਰ, ਇਮੇਜ, ਵੌਲਿਊਮ ਅਤੇ ਨੈੱਟਵਰਕ: ਲੌਗ, ਅੰਕੜੇ, ਫ਼ਾਈਲਾਂ, ਵੇਰਵੇ ਅਤੇ ਇੱਕ ਸ਼ੈੱਲ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Compose ਫ਼ਾਈਲਾਂ, ਸਮਝੀਆਂ ਹੋਈਆਂ</h3>
+    <h3>Compose ਫ਼ਾਈਲਾਂ, ਸਮਝੀਆਂ ਹੋਈਆਂ</h3>
                     <p>ਹਰ <code>${VAR}</code> ਜਿਵੇਂ ਬਣਦਾ ਹੈ ਉਵੇਂ ਦਿਸਦਾ ਹੈ, ਨਾਮ ਪੂਰੇ, ਬਦਲੇ ਅਤੇ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਜੋ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਕਿਸੇ ਸੇਵਾ ਨੂੰ ਕਦੇ ਮਿਲਦੀ ਹੀ ਨਹੀਂ, ਉਸਦੀ ਚਿਤਾਵਨੀ ਸੁਧਾਰ ਸਮੇਤ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਇਮੇਜ ਪਬਲਿਸ਼ ਅਤੇ ਜਾਂਚੀਆਂ ਹੋਈਆਂ</h3>
+    <h3>ਇਮੇਜ ਪਬਲਿਸ਼ ਅਤੇ ਜਾਂਚੀਆਂ ਹੋਈਆਂ</h3>
                     <p>ਪਬਲਿਸ਼ SDK ਦੀ ਕੰਟੇਨਰ ਇਮੇਜ ਨੂੰ ਕਈ ਟੈਗਾਂ ਅਤੇ ਪਲੇਟਫਾਰਮਾਂ ਨਾਲ ਤੁਹਾਡੀ ਰਜਿਸਟਰੀ ਤੱਕ ਭੇਜਦਾ ਹੈ। ਇਮੇਜ ਦੀਆਂ ਜਾਣੀਆਂ ਕਮਜ਼ੋਰੀਆਂ ਤੁਹਾਡੇ ਆਪਣੇ Docker Scout ਰਾਹੀਂ, ਤੁਹਾਡੇ ਕਹਿਣ 'ਤੇ ਦਿਸਦੀਆਂ ਹਨ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਤੁਹਾਡਾ ਇੰਜਣ, ਜਿਵੇਂ ਹੈ ਉਵੇਂ</h3>
+    <h3>ਤੁਹਾਡਾ ਇੰਜਣ, ਜਿਵੇਂ ਹੈ ਉਵੇਂ</h3>
                     <p>Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman ਜਾਂ ਰਿਮੋਟ ਇੰਜਣ, ਤੁਹਾਡੀ ਆਪਣੀ <code>docker</code> ਕਮਾਂਡ ਰਾਹੀਂ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪਿੱਛੇ ਕੁਝ ਨਹੀਂ ਛੁੱਟਦਾ</h3>
+    <h3>ਪਿੱਛੇ ਕੁਝ ਨਹੀਂ ਛੁੱਟਦਾ</h3>
                     <p>ਰੋਕਣਾ, ਫੋਲਡਰ ਬੰਦ ਕਰਨਾ ਜਾਂ ਕ੍ਰੈਸ਼, ਰਨ ਨੇ ਜੋ ਕੁਝ ਸ਼ੁਰੂ ਕੀਤਾ ਉਹ ਸਭ ਹਟਾ ਦਿੰਦੇ ਹਨ। ਤੁਹਾਡੇ ਆਪਣੇ ਕੰਟੇਨਰ ਬਿਨਾਂ ਪੁੱਛੇ ਕਦੇ ਨਹੀਂ ਛੂਹੇ ਜਾਂਦੇ।</p>
-                </div>
+                
+</div>
+
             </div>
         </div>
     </section>
@@ -592,17 +692,23 @@
             <p class="intro">Passenger ਤੁਹਾਡੇ C# ਨੂੰ ਤੁਹਾਡੇ ਸੀਨਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚਦਾ ਹੈ, GDScript ਅਤੇ ਸ਼ੇਡਰ ਉਵੇਂ ਪੜ੍ਹਦਾ ਹੈ ਜਿਵੇਂ Godot ਪੜ੍ਹਦਾ ਹੈ, ਅਤੇ ਚੱਲਦੀ ਗੇਮ ਨੂੰ ਡੀਬੱਗ, ਪ੍ਰੋਫਾਈਲ ਅਤੇ Hot Reload ਕਰਦਾ ਹੈ, Godot ਐਡੀਟਰ ਦੇ ਨਾਲ ਜਾਂ ਉਸਦੇ ਸਕ੍ਰਿਪਟ ਐਡੀਟਰ ਵਜੋਂ। <a href="/pa/godot">Godot ਵਿਸਥਾਰ ਨਾਲ</a>।</p>
             <div class="grid">
                 <div class="card">
-                    <h3>ਅਜਿਹਾ C# ਜੋ ਆਪਣੇ ਸੀਨ ਜਾਣਦਾ ਹੈ</h3>
+    <h3>ਅਜਿਹਾ C# ਜੋ ਆਪਣੇ ਸੀਨ ਜਾਣਦਾ ਹੈ</h3>
                     <p>ਨੋਡ ਪਾਥ, <code>res://</code> ਪਾਥ, ਐਕਸਪੋਰਟ, ਸਿਗਨਲ ਅਤੇ ਇਨਪੁੱਟ ਐਕਸ਼ਨ ਪੂਰੇ ਹੁੰਦੇ ਹਨ ਅਤੇ ਉਹਨਾਂ ਸੀਨਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ ਜੋ ਸਕ੍ਰਿਪਟ ਚਲਾਉਂਦੇ ਹਨ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਦੋਵੇਂ ਭਾਸ਼ਾਵਾਂ, ਇੱਕ ਡੀਬੱਗਰ</h3>
+    <h3>ਦੋਵੇਂ ਭਾਸ਼ਾਵਾਂ, ਇੱਕ ਡੀਬੱਗਰ</h3>
                     <p>C# ਜਾਂ GDScript ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ ਗੇਮ ਨੂੰ ਰੋਕਦਾ ਹੈ, ਅਤੇ ਸੰਭਾਲੀ ਸਕ੍ਰਿਪਟ ਉਸ ਵਿੱਚ ਮੁੜ ਲੋਡ ਹੁੰਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਚੱਲਦੀ ਗੇਮ, ਬਾਰੀਕੀ ਨਾਲ ਟਿਊਨ</h3>
+    <h3>ਚੱਲਦੀ ਗੇਮ, ਬਾਰੀਕੀ ਨਾਲ ਟਿਊਨ</h3>
                     <p>ਉਸਦੇ ਨੋਡ ਅਤੇ ਵੈਲਿਊ ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਵਿੱਚ, ਖੇਡਦੇ ਸਮੇਂ ਬਦਲੇ ਅਤੇ ਸੀਨ ਵਿੱਚ ਰੱਖੇ।</p>
-                </div>
+                
+</div>
+
             </div>
         </div>
     </section>
@@ -625,12 +731,12 @@
                     <p>C# Roslyn ਤੋਂ ਆਉਂਦਾ ਹੈ: ਡਾਇਗਨੌਸਟਿਕਸ, ਕੰਪਲੀਸ਼ਨ, ਸਿਗਨੇਚਰ ਮਦਦ, ਕੁਇੱਕ ਫਿਕਸ ਅਤੇ ਸਿਗਨੇਚਰ ਬਦਲੋ, ਇੰਟਰਫੇਸ ਐਕਸਟ੍ਰੈਕਟ ਕਰੋ, ਭੇਜੋ ਅਤੇ ਸੁਰੱਖਿਅਤ ਮਿਟਾਓ ਵਰਗੀ ਰੀਫੈਕਟਰਿੰਗ, ਡਿਕਲੇਰੇਸ਼ਨ, ਇੰਪਲੀਮੈਂਟੇਸ਼ਨ ਅਤੇ ਬੇਸ ਸਿੰਬਲ 'ਤੇ ਜਾਣਾ, ਵਰਤੋਂ ਲੱਭੋ, ਹਾਇਰਾਰਕੀ ਅਤੇ ਡੀਕੰਪਾਈਲ ਕੀਤੇ ਲਾਇਬ੍ਰੇਰੀ ਸੋਰਸ। ਸਮੱਸਿਆਵਾਂ ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਬਿਨਾਂ ਬਿਲਡ ਦੇ ਦਿਖਾਉਂਦੀ ਹੈ, ਅਤੇ Razor ਅਤੇ Blazor ਫ਼ਾਈਲਾਂ ਨੂੰ C# ਅਤੇ HTML ਦੋਵਾਂ ਦੀ ਮਦਦ ਇਕੱਠੀ ਮਿਲਦੀ ਹੈ। ਸਟ੍ਰਿੰਗ ਦੇ ਅੰਦਰ regex, JSON ਜਾਂ SQL ਆਪਣੀ ਭਾਸ਼ਾ ਦੇ ਰੰਗ ਵਿੱਚ ਦਿਸਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/editor-light.webp" width="2400" height="1500">
-                        <img src="/images/editor-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਦਾ C# ਐਡੀਟਰ: ਡੌਟ ਤੋਂ ਬਾਅਦ ਖੁੱਲ੍ਹਿਆ ਕੰਪਲੀਸ਼ਨ, ਇਨਲੇ ਹਿੰਟ, ਅਤੇ ਬਿਨਾਂ ਕਮਿਟ ਕੀਤੀਆਂ ਲਾਈਨਾਂ ਦੀਆਂ ਚੇਂਜ ਬਾਰਾਂ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/editor-light.webp" width="2400" height="1500"/>
+        <img src="/images/editor-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਦਾ C# ਐਡੀਟਰ: ਡੌਟ ਤੋਂ ਬਾਅਦ ਖੁੱਲ੍ਹਿਆ ਕੰਪਲੀਸ਼ਨ, ਇਨਲੇ ਹਿੰਟ, ਅਤੇ ਬਿਨਾਂ ਕਮਿਟ ਕੀਤੀਆਂ ਲਾਈਨਾਂ ਦੀਆਂ ਚੇਂਜ ਬਾਰਾਂ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature flip" id="git">
@@ -639,12 +745,12 @@
                     <p>ਕਮਿਟ ਵਿੰਡੋ ਆਪਣੇ ਬਦਲਾਵਾਂ ਨਾਲ, ਜਿੱਥੇ ਕਿਸੇ ਫ਼ਾਈਲ ਦੇ ਡਿਫ ਵਿੱਚ ਬਦਲਾਵਾਂ 'ਤੇ ਟਿੱਕ ਕਰਨ ਨਾਲ ਸਿਰਫ਼ ਉਹੀ ਕਮਿਟ ਹੁੰਦੇ ਹਨ, ਬ੍ਰਾਂਚ ਗ੍ਰਾਫ਼ ਅਤੇ ਬ੍ਰਾਂਚਾਂ ਨਾਲ ਲੌਗ, ਬਦਲੇ ਸ਼ਬਦ ਚਿੰਨ੍ਹਿਤ ਕਰਦੇ ਨਾਲ-ਨਾਲ ਡਿਫ, ਬਲੇਮ, ਗਟਰ ਵਿੱਚ ਚੇਂਜ ਬਾਰਾਂ ਜੋ ਬਦਲਾਅ ਵਾਪਸ ਲੈਂਦੀਆਂ ਹਨ, ਕਿਸੇ ਫ਼ਾਈਲ, ਫੋਲਡਰ ਜਾਂ ਚੋਣ ਦਾ ਇਤਿਹਾਸ, ਸਟੈਸ਼, ਪੁਸ਼, ਪੁੱਲ ਅਤੇ ਫੈਚ, ਸਟੇਟਸ ਬਾਰ ਵਿੱਚ ਖਿੱਚਣ ਅਤੇ ਭੇਜਣ ਵਾਲੇ ਕਮਿਟਾਂ ਨਾਲ, ਥ੍ਰੀ-ਵੇ ਮਰਜ ਵਿੱਚ ਸੁਲਝਾਏ ਕਨਫਲਿਕਟ, ਅਤੇ SSH, GPG ਜਾਂ X.509 ਨਾਲ ਸਾਈਨ ਕੀਤੇ ਕਮਿਟ। ਇੰਟਰੈਕਟਿਵ ਰੀਬੇਸ ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ ਉਹ ਹਿਸਟਰੀ ਦਿਖਾਉਂਦਾ ਹੈ ਜੋ ਉਹ ਬਣਾਏਗਾ, ਅਤੇ ਵਰਕਟ੍ਰੀ, ਟੈਗ, ਰਿਮੋਟ ਅਤੇ ਸਬਮੋਡੀਊਲ ਸਭ ਦੀ ਆਪਣੀ ਥਾਂ ਹੈ, ਇੱਕ ਕਮਿਟ ਵਿੰਡੋ ਵਿੱਚ ਕਈ ਰਿਪੋਜ਼ਟਰੀਆਂ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/git-light.webp" width="2400" height="1500">
-                        <img src="/images/git-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Git ਵਿੰਡੋ ਦਾ ਲੌਗ ਉਸਦੇ ਬ੍ਰਾਂਚ ਗ੍ਰਾਫ਼ ਅਤੇ ਇੱਕ ਕਮਿਟ ਦੇ ਵੇਰਵੇ ਨਾਲ, ਕਮਿਟ ਵਿੰਡੋ ਦੇ ਬਦਲਾਵਾਂ ਦੇ ਨਾਲ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/git-light.webp" width="2400" height="1500"/>
+        <img src="/images/git-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Git ਵਿੰਡੋ ਦਾ ਲੌਗ ਉਸਦੇ ਬ੍ਰਾਂਚ ਗ੍ਰਾਫ਼ ਅਤੇ ਇੱਕ ਕਮਿਟ ਦੇ ਵੇਰਵੇ ਨਾਲ, ਕਮਿਟ ਵਿੰਡੋ ਦੇ ਬਦਲਾਵਾਂ ਦੇ ਨਾਲ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature">
@@ -653,12 +759,12 @@
                     <p>ਹਰ ਥਾਂ ਖੋਜੋ, ਫ਼ਾਈਲ 'ਤੇ ਜਾਓ, ਸਿੰਬਲ 'ਤੇ ਜਾਓ ਅਤੇ ਐਕਸ਼ਨ ਲੱਭੋ। ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ, ਕਿਸੇ ਪ੍ਰੋਜੈਕਟ, ਫੋਲਡਰ ਜਾਂ ਸਕੋਪ ਵਿੱਚ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਲੱਭੋ ਅਤੇ ਬਦਲੋ, ਫ਼ਾਈਲ ਮਾਸਕ ਅਤੇ ਪੂਰਵਦਰਸ਼ਨ ਨਾਲ। ਆਪਣੀ ਵੱਖਰੀ ਵਿੰਡੋ ਵਿੱਚ ਵਰਤੋਂ ਲੱਭੋ, ਹਾਲੀਆ ਫ਼ਾਈਲਾਂ ਅਤੇ ਹਾਲੀਆ ਟਿਕਾਣੇ, ਬੁੱਕਮਾਰਕ ਅਤੇ ਫ਼ਾਈਲ ਢਾਂਚਾ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/find-in-files-light.webp" width="2400" height="1500">
-                        <img src="/images/find-in-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt=".NET ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਲੱਭੋ: ਹਰ ਮੇਲ ਆਪਣੀ ਫ਼ਾਈਲ ਅਤੇ ਲਾਈਨ ਨਾਲ, ਚੁਣਿਆ ਹੋਇਆ ਹੇਠਾਂ ਪੂਰਵਦਰਸ਼ਨ ਵਿੱਚ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/find-in-files-light.webp" width="2400" height="1500"/>
+        <img src="/images/find-in-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt=".NET ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਲੱਭੋ: ਹਰ ਮੇਲ ਆਪਣੀ ਫ਼ਾਈਲ ਅਤੇ ਲਾਈਨ ਨਾਲ, ਚੁਣਿਆ ਹੋਇਆ ਹੇਠਾਂ ਪੂਰਵਦਰਸ਼ਨ ਵਿੱਚ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature flip">
@@ -667,12 +773,12 @@
                     <p>ਕਰਸਰ ਵਾਲੇ ਸਿੰਬਲ ਦੀ ਹਰ ਵਰਤੋਂ ਕੋਡ ਦੇ ਉੱਪਰ ਇੱਕ ਪੌਪਅੱਪ ਵਿੱਚ, ਪਹਿਲਾਂ ਉਸੇ ਫ਼ਾਈਲ ਵਾਲੀਆਂ, ਹਰ ਇੱਕ ਆਪਣੀ ਲਾਈਨ ਨਾਲ, XAML ਵਿੱਚ C# ਮੈਂਬਰ ਦੀਆਂ ਵਰਤੋਂਆਂ ਵੀ। ਉੱਥੇ ਜਾਣ ਲਈ ਇੱਕ ਚੁਣੋ, ਜਾਂ ਸਭ ਨੂੰ ਲੱਭੋ ਵਿੰਡੋ ਵਿੱਚ ਰੱਖੋ। ਮੋਡੀਫਾਇਰ ਨਾਲ ਕਲਿੱਕ, ਜਾਂ ਵੱਖਰਾ ਮਾਊਸ ਬਟਨ, ਤੁਹਾਡੇ ਵੱਲੋਂ ਬੰਨ੍ਹਿਆ ਕੋਈ ਵੀ ਐਕਸ਼ਨ ਚਲਾਉਂਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/usages-light.webp" width="2400" height="1500">
-                        <img src="/images/usages-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="C# ਪ੍ਰਾਪਰਟੀ ਲਈ ਵਰਤੋਂ ਦਿਖਾਓ: ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਹਰ ਉਹ ਥਾਂ ਜੋ ਉਸਨੂੰ ਵਰਤਦੀ ਹੈ, ਕਰਸਰ 'ਤੇ ਪੌਪਅੱਪ ਵਿੱਚ, ਹਰ ਇੱਕ ਆਪਣੀ ਫ਼ਾਈਲ ਅਤੇ ਲਾਈਨ ਨਾਲ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/usages-light.webp" width="2400" height="1500"/>
+        <img src="/images/usages-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="C# ਪ੍ਰਾਪਰਟੀ ਲਈ ਵਰਤੋਂ ਦਿਖਾਓ: ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਹਰ ਉਹ ਥਾਂ ਜੋ ਉਸਨੂੰ ਵਰਤਦੀ ਹੈ, ਕਰਸਰ 'ਤੇ ਪੌਪਅੱਪ ਵਿੱਚ, ਹਰ ਇੱਕ ਆਪਣੀ ਫ਼ਾਈਲ ਅਤੇ ਲਾਈਨ ਨਾਲ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature">
@@ -681,12 +787,12 @@
                     <p><code>.csproj</code>, <code>.props</code> ਜਾਂ <code>.targets</code> ਵਿੱਚ: ਐਲੀਮੈਂਟਾਂ, ਪ੍ਰਾਪਰਟੀਆਂ, ਆਈਟਮਾਂ ਅਤੇ ਉਹਨਾਂ ਦੀਆਂ ਵੈਲਿਊ ਦਾ ਕੰਪਲੀਸ਼ਨ, ਅਤੇ ਤੁਹਾਡੀਆਂ ਫੀਡਾਂ ਤੋਂ ਪੈਕੇਜ ID ਅਤੇ ਵਰਜ਼ਨਾਂ ਦਾ ਵੀ, ਸੈਂਟਰਲ ਪੈਕੇਜ ਮੈਨੇਜਮੈਂਟ ਵਿੱਚ ਵਰਜ਼ਨ <code>Directory.Packages.props</code> ਵਿੱਚ ਜਾਂਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ 'ਤੇ ਹੋਵਰ ਕਰਨ ਨਾਲ ਉਸਦੀ ਮੁਲਾਂਕਣ ਕੀਤੀ ਵੈਲਿਊ ਅਤੇ ਉਹ ਕਿੱਥੇ ਸੈੱਟ ਹੋਈ, ਦਿਸਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/project-files-light.webp" width="2400" height="1500">
-                        <img src="/images/project-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="ਕੋਡ ਮਦਦ ਵਾਲੀ MSBuild ਪ੍ਰੋਜੈਕਟ ਫ਼ਾਈਲ: ਇੱਕ ਪ੍ਰਾਪਰਟੀ ਦੀ ਮੁਲਾਂਕਣ ਕੀਤੀ ਵੈਲਿਊ ਅਤੇ ਉਹ ਕਿੱਥੇ ਸੈੱਟ ਹੁੰਦੀ ਹੈ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/project-files-light.webp" width="2400" height="1500"/>
+        <img src="/images/project-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="ਕੋਡ ਮਦਦ ਵਾਲੀ MSBuild ਪ੍ਰੋਜੈਕਟ ਫ਼ਾਈਲ: ਇੱਕ ਪ੍ਰਾਪਰਟੀ ਦੀ ਮੁਲਾਂਕਣ ਕੀਤੀ ਵੈਲਿਊ ਅਤੇ ਉਹ ਕਿੱਥੇ ਸੈੱਟ ਹੁੰਦੀ ਹੈ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature flip">
@@ -695,12 +801,12 @@
                     <p>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile ਅਤੇ YAML, Node.js ਜਾਂ Bun 'ਤੇ ਚੱਲਣ ਵਾਲੇ ਉਹਨਾਂ ਦੇ ਲੈਂਗੂਏਜ ਸਰਵਰਾਂ ਰਾਹੀਂ: ਕੰਪਲੀਸ਼ਨ, ਜਾਂਚ, ਨੈਵੀਗੇਸ਼ਨ ਅਤੇ ਫਾਰਮੈਟਿੰਗ, TypeScript ਪ੍ਰੋਜੈਕਟ ਦੇ ਆਪਣੇ ਵਰਜ਼ਨ 'ਤੇ ਅਤੇ JSON ਉਸਦੇ ਸਕੀਮਾ ਦੇ ਸਾਹਮਣੇ। ਪ੍ਰੋਜੈਕਟ ਦੇ ਆਪਣੇ ESLint, Oxlint ਅਤੇ Biome ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਆਪਣੀਆਂ ਸਮੱਸਿਆਵਾਂ ਸੁਧਾਰਾਂ ਸਮੇਤ ਦਿਖਾਉਂਦੇ ਹਨ, ਉਸਦਾ Prettier, Oxfmt ਜਾਂ Biome ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ 'ਤੇ ਅਤੇ ਸੰਭਾਲਣ 'ਤੇ ਫਾਰਮੈਟ ਕਰਦਾ ਹੈ, ਅਤੇ class ਐਟਰੀਬਿਊਟ ਪੇਜ ਦੀ ਹਰ ਸਟਾਈਲਸ਼ੀਟ ਤੋਂ ਪੂਰਾ ਹੁੰਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/web-light.webp" width="2400" height="1500">
-                        <img src="/images/web-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="ਆਪਣੇ ਲੈਂਗੂਏਜ ਸਰਵਰ ਤੋਂ ਕੰਪਲੀਸ਼ਨ ਵਾਲੀ ਇੱਕ TypeScript ਫ਼ਾਈਲ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/web-light.webp" width="2400" height="1500"/>
+        <img src="/images/web-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="ਆਪਣੇ ਲੈਂਗੂਏਜ ਸਰਵਰ ਤੋਂ ਕੰਪਲੀਸ਼ਨ ਵਾਲੀ ਇੱਕ TypeScript ਫ਼ਾਈਲ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature">
@@ -709,12 +815,12 @@
                     <p>HTML ਫ਼ਾਈਲ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੇ ਆਪਣੇ ਵੈੱਬ ਵਿਊ ਵਿੱਚ ਆਪਣੇ ਮਾਰਕਅੱਪ ਦੇ ਨਾਲ ਪੂਰਵਦਰਸ਼ਨ ਹੁੰਦੀ ਹੈ, ਹਰ ਸੋਧ ਨਾਲ ਚੱਲਦੀ ਹੈ ਅਤੇ ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਤੁਹਾਡੀ ਥਾਂ ਬਣਾਈ ਰੱਖਦੀ ਹੈ। Markdown ਅਤੇ SVG ਫ਼ਾਈਲਾਂ ਵੀ ਉਸੇ ਤਰ੍ਹਾਂ ਆਪਣੇ ਟੈਕਸਟ ਦੇ ਨਾਲ ਪੂਰਵਦਰਸ਼ਨ ਹੁੰਦੀਆਂ ਹਨ, SVG ਉਹਨਾਂ ਤਸਵੀਰਾਂ ਨਾਲ ਜਿਨ੍ਹਾਂ ਦਾ ਉਹ ਨਾਮ ਲੈਂਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/html-preview-light.webp" width="2400" height="1500">
-                        <img src="/images/html-preview-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਵਿੱਚ ਇੱਕ HTML ਫ਼ਾਈਲ ਅਤੇ ਨਾਲ ਉਸਦਾ ਲਾਈਵ ਪੂਰਵਦਰਸ਼ਨ: ਸਟਾਈਲ ਕੀਤਾ ਲੈਂਡਿੰਗ ਪੇਜ ਉਸਦੇ ਮਾਰਕਅੱਪ ਦੇ ਨਾਲ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/html-preview-light.webp" width="2400" height="1500"/>
+        <img src="/images/html-preview-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਵਿੱਚ ਇੱਕ HTML ਫ਼ਾਈਲ ਅਤੇ ਨਾਲ ਉਸਦਾ ਲਾਈਵ ਪੂਰਵਦਰਸ਼ਨ: ਸਟਾਈਲ ਕੀਤਾ ਲੈਂਡਿੰਗ ਪੇਜ ਉਸਦੇ ਮਾਰਕਅੱਪ ਦੇ ਨਾਲ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="feature flip">
@@ -723,68 +829,94 @@
                     <p><code>.resx</code> ਆਪਣੀਆਂ ਕੁੰਜੀਆਂ, ਵੈਲਿਊ ਅਤੇ ਟਿੱਪਣੀਆਂ ਦੀ ਸਾਰਣੀ ਵਜੋਂ ਖੁੱਲ੍ਹਦੀ ਹੈ, ਹਰ ਸੈੱਲ ਉੱਥੇ ਹੀ ਸੋਧਿਆ ਜਾ ਸਕਦਾ ਹੈ, ਅਤੇ XLIFF ਫ਼ਾਈਲ ਆਪਣੀਆਂ ਇਕਾਈਆਂ ਦੇ ਸੋਰਸ, ਟਾਰਗੇਟ ਅਤੇ ਸਥਿਤੀ ਵਜੋਂ। ਲੋਕਲਾਈਜ਼ਰ ਦੀਆਂ ਕੁੰਜੀਆਂ ਤੁਹਾਡੇ C# ਵਿੱਚ ਪੂਰੀਆਂ ਹੁੰਦੀਆਂ ਹਨ, ਅਤੇ ਜਿਸ ਕੁੰਜੀ ਦਾ ਕਿਸੇ ਭਾਸ਼ਾ ਵਿੱਚ ਅਨੁਵਾਦ ਨਹੀਂ, ਉਸਦੀ ਚਿਤਾਵਨੀ ਉੱਥੇ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ ਜਿੱਥੇ ਕੋਡ ਉਸਨੂੰ ਪੜ੍ਹਦਾ ਹੈ, ਉਸਦਾ ਸੁਧਾਰ ਅਨੁਵਾਦ ਮੰਗਦਾ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/resx-light.webp" width="2400" height="1500">
-                        <img src="/images/resx-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਵਿੱਚ ਕਿਸੇ ਐਪ ਦੀਆਂ .resx ਸਟ੍ਰਿੰਗਾਂ, ਕੁੰਜੀਆਂ, ਵੈਲਿਊ ਅਤੇ ਟਿੱਪਣੀਆਂ ਦੀ ਸਾਰਣੀ ਵਜੋਂ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/resx-light.webp" width="2400" height="1500"/>
+        <img src="/images/resx-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਵਿੱਚ ਕਿਸੇ ਐਪ ਦੀਆਂ .resx ਸਟ੍ਰਿੰਗਾਂ, ਕੁੰਜੀਆਂ, ਵੈਲਿਊ ਅਤੇ ਟਿੱਪਣੀਆਂ ਦੀ ਸਾਰਣੀ ਵਜੋਂ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="grid">
                 <div class="card" id="understanding">
-                    <h3>ਕੋਡ, ਸਮਝਿਆ ਹੋਇਆ</h3>
+    <h3>ਕੋਡ, ਸਮਝਿਆ ਹੋਇਆ</h3>
                     <p>ਹਰ ਟਾਈਪ ਅਤੇ ਮੈਂਬਰ ਦੇ ਉੱਪਰ ਸਾਈਨਪੋਸਟ ਉਸਦੀਆਂ ਵਰਤੋਂਆਂ, ਇੰਪਲੀਮੈਂਟੇਸ਼ਨਾਂ ਅਤੇ ਲੇਖਕ ਗਿਣਦੇ ਹਨ, ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਇੱਕ-ਦੂਜੇ 'ਤੇ ਕਿਵੇਂ ਨਿਰਭਰ ਹਨ, ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਲੇਅਰ ਨਿਯਮਾਂ ਦੀ ਜਾਂਚ ਨਾਲ, ਕੋਡ ਕਲੋਨ ਲੱਭੋ ਦੱਸਦਾ ਹੈ ਕਿ ਸੋਲਿਊਸ਼ਨ ਕੀ ਦੁਹਰਾਉਂਦਾ ਹੈ, ਕੋਡ ਮੈਟ੍ਰਿਕਸ ਉਸਨੂੰ ਮਾਪਦਾ ਹੈ, ਅਤੇ ਕੰਪਾਈਲ ਕੀਤਾ ਕੋਡ ਅਤੇ ਸਿੰਟੈਕਸ ਟ੍ਰੀ ਵਿੰਡੋਆਂ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਕਿ ਕੰਪਾਈਲਰ ਉਸ ਤੋਂ ਕੀ ਬਣਾਉਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card" id="vim">
-                    <h3>Vim ਮੋਡ</h3>
+    <h3>Vim ਮੋਡ</h3>
                     <p>ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਚਾਲੂ, ਲਾਈਵ, ਹਰ ਐਡੀਟਰ ਵਿੱਚ: ਨਾਰਮਲ, ਇਨਸਰਟ, ਰਿਪਲੇਸ ਅਤੇ ਵਿਜ਼ੂਅਲ ਮੋਡ (ਅੱਖਰ, ਲਾਈਨ ਜਾਂ ਬਲਾਕ ਮੁਤਾਬਕ), ਕਾਊਂਟ, ਮੋਸ਼ਨ, ਮਾਰਕ ਅਤੇ ਖੋਜ, ਟੈਕਸਟ ਆਬਜੈਕਟਾਂ ਨਾਲ ਆਪਰੇਟਰ <code>d c y &lt; &gt; = gq gu gU g~</code>, ਕਲਿੱਪਬੋਰਡ ਨੂੰ <code>+</code> ਅਤੇ <code>*</code> ਵਜੋਂ ਰੱਖਣ ਵਾਲੇ ਰਜਿਸਟਰ, <code>.</code>, ਮੈਕਰੋ, ਅਤੇ <code>:s</code> ਅਤੇ <code>:g</code> ਤੋਂ <code>:normal</code> ਤੱਕ ex ਕਮਾਂਡਾਂ। <code>=</code> ਕੋਡ ਨੂੰ ਉਵੇਂ ਹੀ ਸਜਾਉਂਦਾ ਹੈ ਜਿਵੇਂ ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ, <code>:action</code> IDE ਦਾ ਕੋਈ ਵੀ ਐਕਸ਼ਨ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਸੈਟਿੰਗਾਂ ਦੇ ਨਾਲ ਰੱਖੀ <code>vimrc</code> ਤੁਹਾਡੀਆਂ ਮੈਪਿੰਗਾਂ ਅਤੇ ਲੀਡਰ ਸੰਭਾਲਦੀ ਹੈ। ਕੰਪਲੀਸ਼ਨ, ਰੀਫੈਕਟਰਿੰਗ ਅਤੇ ਕਈ ਕਰਸਰ ਕੰਮ ਕਰਦੇ ਰਹਿੰਦੇ ਹਨ, ਅਤੇ ਜੋ Ctrl ਕੁੰਜੀ Vim ਅਤੇ ਤੁਹਾਡਾ ਕੀਮੈਪ ਦੋਵੇਂ ਚਾਹੁੰਦੇ ਹਨ, ਉਹ ਉਸੇ ਨੂੰ ਜਾਂਦੀ ਹੈ ਜਿਸਨੂੰ ਤੁਸੀਂ ਚੁਣੋ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਬਿਲਡ, ਰਨ ਅਤੇ ਪਬਲਿਸ਼</h3>
+    <h3>ਬਿਲਡ, ਰਨ ਅਤੇ ਪਬਲਿਸ਼</h3>
                     <p>MSBuild ਜਿਵੇਂ ਮੁਲਾਂਕਣ ਕਰਦਾ ਹੈ ਉਵੇਂ ਦਾ ਸੋਲਿਊਸ਼ਨ ਵਿਊ, ਸਾਂਝੇ ਪ੍ਰੋਜੈਕਟਾਂ ਅਤੇ ਸੋਰਸ ਜਨਰੇਟਰਾਂ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਸਮੇਤ, ਤੁਹਾਡੀ ਚੁਣੀ ਕੌਨਫਿਗਰੇਸ਼ਨ ਅਤੇ ਪਲੇਟਫਾਰਮ ਵਿੱਚ ਬਿਲਡ ਜਿਨ੍ਹਾਂ ਦੀਆਂ ਗਲਤੀਆਂ ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ ਆਉਂਦੀਆਂ ਹਨ, ਤੁਹਾਡੀਆਂ ਲਾਂਚ ਪ੍ਰੋਫਾਈਲਾਂ ਅਤੇ Node ਪੈਕੇਜ ਦੀਆਂ ਸਕ੍ਰਿਪਟਾਂ ਤੋਂ ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨ, ਕ੍ਰਮ ਨਾਲ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲੇ ਕਈ ਹਿੱਸਿਆਂ ਵਾਲੇ ਰਨ, ਦੋ ਵਾਰ Ctrl ਦੱਬਣ 'ਤੇ ਕੁਝ ਵੀ ਚਲਾਓ, ਅਜਿਹੇ ਕੰਸੋਲ ਜਿਨ੍ਹਾਂ ਦੇ ਸਟੈਕ ਫਰੇਮ ਆਪਣੀਆਂ ਲਾਈਨਾਂ ਨਾਲ ਜੁੜੇ ਹੁੰਦੇ ਹਨ, ਅਤੇ ਫੋਲਡਰ, ਕੰਟੇਨਰ ਇਮੇਜ ਜਾਂ AppHost ਦੇ ਆਪਣੇ ਡਿਪਲੌਏ ਕਦਮਾਂ 'ਤੇ ਪਬਲਿਸ਼।</p>
-                </div>
+                
+</div>
+
                 <div class="card" id="tests">
-                    <h3>ਯੂਨਿਟ ਟੈਸਟ</h3>
+    <h3>ਯੂਨਿਟ ਟੈਸਟ</h3>
                     <p>xUnit, NUnit, MSTest ਅਤੇ TUnit, VSTest ਜਾਂ Microsoft.Testing.Platform ਰਾਹੀਂ: ਕਿਸੇ ਵੀ ਬਿਲਡ ਤੋਂ ਪਹਿਲਾਂ ਕੋਡ ਤੋਂ ਲੱਭੇ, ਗਟਰ ਵਿੱਚ ਰਨ ਨਿਸ਼ਾਨ, ਕੋਈ ਵੀ ਟੈਸਟ ਡੀਬੱਗ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ, ਅਤੇ ਨਤੀਜੇ ਰੀਸਟਾਰਟ ਤੋਂ ਬਾਅਦ ਵੀ ਬਣੇ ਰਹਿੰਦੇ ਹਨ। ਕਵਰੇਜ ਉਹਨਾਂ ਲਾਈਨਾਂ ਅਤੇ ਬ੍ਰਾਂਚਾਂ ਨੂੰ ਚਿੰਨ੍ਹਿਤ ਕਰਦੀ ਹੈ ਜਿੱਥੇ ਤੱਕ ਕੋਈ ਰਨ ਪਹੁੰਚਿਆ, ਕੰਟੀਨਿਊਅਸ ਟੈਸਟਿੰਗ ਸੰਭਾਲਣ 'ਤੇ ਉਹ ਮੁੜ ਚਲਾਉਂਦੀ ਹੈ ਜਿੱਥੇ ਤੱਕ ਤੁਹਾਡੀ ਸੋਧ ਪਹੁੰਚਦੀ ਹੈ, ਸੈਸ਼ਨ ਟੈਸਟਾਂ ਦੇ ਸੈੱਟ ਰੱਖਦੇ ਹਨ, ਅਤੇ ਫੇਕ ਬਣਾਓ ਇੱਕ ਟੈਸਟ ਡਬਲ ਲਿਖਦਾ ਹੈ। ਫੇਲ੍ਹ ਹੋਇਆ Avalonia headless ਟੈਸਟ (xUnit v3) ਹਰ ਵਿੰਡੋ ਦੀ ਉਸ ਵੇਲੇ ਦੀ ਤਸਵੀਰ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card" id="bdd">
-                    <h3>Reqnroll ਅਤੇ SpecFlow</h3>
+    <h3>Reqnroll ਅਤੇ SpecFlow</h3>
                     <p><code>.feature</code> ਫ਼ਾਈਲ ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ, ਹਰ ਸਟੈੱਪ ਬਿਨਾਂ ਬਿਲਡ ਦੇ ਆਪਣੀ ਡੈਫ਼ੀਨੇਸ਼ਨ ਨਾਲ ਮਿਲਾਇਆ, ਪੂਰਾ ਕੀਤਾ, ਨਾਮ ਬਦਲਿਆ ਅਤੇ ਹਰ ਥਾਂ ਲੱਭਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਬਿਨਾਂ ਡੈਫ਼ੀਨੇਸ਼ਨ ਵਾਲਾ ਸਟੈੱਪ ਇੱਕੋ ਵਾਰ ਵਿੱਚ ਡੈਫ਼ਾਈਨ ਹੁੰਦਾ ਹੈ। ਕਿਸੇ ਸੀਨੇਰੀਓ ਨੂੰ ਉਸਦੀ ਲਾਈਨ ਤੋਂ ਚਲਾਓ ਜਾਂ ਡੀਬੱਗ ਕਰੋ, ਅਤੇ ਹਰ ਸਟੈੱਪ ਦੱਸਦਾ ਹੈ ਕਿ ਉਹ ਕਿਵੇਂ ਗਿਆ; ਸਟੈੱਪ ਲਾਇਬ੍ਰੇਰੀ ਹਰ ਡੈਫ਼ੀਨੇਸ਼ਨ ਦਿਖਾਉਂਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card" id="history">
-                    <h3>ਸਥਾਨਕ ਇਤਿਹਾਸ</h3>
+    <h3>ਸਥਾਨਕ ਇਤਿਹਾਸ</h3>
                     <p>Passenger ਨੇ ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਦਾ ਜੋ ਵੀ ਵਰਜ਼ਨ ਦੇਖਿਆ, ਪੰਜ ਦਿਨਾਂ ਦੇ ਕੰਮ ਤੱਕ, Git ਭਾਵੇਂ ਕੁਝ ਵੀ ਜਾਣਦਾ ਹੋਵੇ: ਤੁਲਨਾ ਕਰੋ, ਲੇਬਲ ਦਿਓ ਅਤੇ ਵਾਪਸ ਲਿਆਓ।</p>
-                </div>
+                
+</div>
+
                 <div class="card" id="nuget">
-                    <h3>NuGet</h3>
+    <h3>NuGet</h3>
                     <p>ਤੁਹਾਡੀ <code>nuget.config</code> ਵਿੱਚ ਦੱਸੀਆਂ ਫੀਡਾਂ, ਹਰ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਜਾਂ ਸਾਰੇ ਪ੍ਰੋਜੈਕਟਾਂ ਵਿੱਚ ਇੱਕੋ ਵਾਰ ਪੈਕੇਜ ਇੰਸਟਾਲ, ਅੱਪਡੇਟ ਅਤੇ ਹਟਾਉਣਾ, ਅਜਿਹੇ ਅੱਪਡੇਟ ਜੋ ਹਰ ਰੈਫਰੈਂਸ ਦੀ ਵਰਜ਼ਨ ਰੇਂਜ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ, ਸੈਂਟਰਲ ਪੈਕੇਜ ਮੈਨੇਜਮੈਂਟ, ਹਰ ਪੈਕੇਜ ਕੀ-ਕੀ ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਅਤੇ ਪੁਰਾਣੇ ਹੋ ਚੁੱਕੇ ਜਾਂ ਕਮਜ਼ੋਰ ਵਰਜ਼ਨ ਅੰਦਰ ਆਉਣ ਤੋਂ ਪਹਿਲਾਂ ਚਿੰਨ੍ਹਿਤ, ਬਦਲੇ ਵਿੱਚ ਵਰਤਣ ਵਾਲੇ ਵਰਜ਼ਨ ਨਾਲ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਟਰਮੀਨਲ</h3>
+    <h3>ਟਰਮੀਨਲ</h3>
                     <p>ਆਪਣਾ ਟਰਮੀਨਲ ਇਮੂਲੇਟਰ, ਹਰ ਟੈਬ ਵਿੱਚ ਇੱਕ ਸ਼ੈੱਲ, ਜਿੱਥੇ vim, less ਅਤੇ htop ਫੁੱਲ-ਸਕ੍ਰੀਨ ਚੱਲਦੇ ਹਨ। ਕੰਸੋਲ ਪ੍ਰੋਗਰਾਮ ਇਸ ਵਿੱਚ ਚੱਲ ਅਤੇ ਡੀਬੱਗ ਹੋ ਸਕਦਾ ਹੈ, ਅਤੇ Spectre.Console ਜਾਂ Terminal.Gui ਨਾਲ ਬਣਿਆ ਪ੍ਰੋਗਰਾਮ ਸ਼ੁਰੂ ਤੋਂ ਇਸੇ ਵਿੱਚ ਚੱਲਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪੂਰਵਦਰਸ਼ਨ ਅਤੇ ਸਾਰਣੀਆਂ</h3>
+    <h3>ਪੂਰਵਦਰਸ਼ਨ ਅਤੇ ਸਾਰਣੀਆਂ</h3>
                     <p>ਤਸਵੀਰਾਂ ਜ਼ੂਮ ਹੁੰਦੀਆਂ ਹਨ, SVG ਅਤੇ HTML ਫ਼ਾਈਲਾਂ ਪੂਰਵਦਰਸ਼ਨ ਹੁੰਦੀਆਂ ਹਨ, ਫੌਂਟ ਪੂਰਵਦਰਸ਼ਨ ਵਜੋਂ ਖੁੱਲ੍ਹਦੇ ਹਨ, ਅਤੇ CSV, TSV ਅਤੇ Excel ਵਰਕਬੁੱਕਾਂ ਅਜਿਹੀਆਂ ਸਾਰਣੀਆਂ ਵਜੋਂ ਖੁੱਲ੍ਹਦੀਆਂ ਹਨ ਜਿਨ੍ਹਾਂ ਨੂੰ ਛਾਂਟਿਆ ਜਾ ਸਕੇ ਅਤੇ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਲੱਭਿਆ ਜਾ ਸਕੇ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਵਿੰਡੋਆਂ ਅਤੇ ਲੇਆਉਟ</h3>
+    <h3>ਵਿੰਡੋਆਂ ਅਤੇ ਲੇਆਉਟ</h3>
                     <p>ਟੂਲ ਵਿੰਡੋਆਂ ਡੌਕ ਕੀਤੀਆਂ, ਤੈਰਦੀਆਂ ਜਾਂ ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿਚਕਾਰ ਟੈਬਾਂ ਵਜੋਂ, ਸਿਰਲੇਖ ਵਾਲੀਆਂ ਟੈਬਾਂ, ਵੰਡੀਆਂ ਐਡੀਟਰ ਟੈਬਾਂ, ਇੱਕ ਪਾਸੇ ਜਾਂ ਆਪਣੀਆਂ ਵਿੰਡੋਆਂ ਵਿੱਚ, ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਦੇ ਨਾਲ ਡਿਫ, ਅਲਟ੍ਰਾਵਾਈਡ ਸਕ੍ਰੀਨਾਂ ਲਈ ਲੇਆਉਟ, ਅਤੇ ਪੂਰਾ ਇੰਟਰਫੇਸ ਵੱਡਾ ਕੀਤਾ ਹੋਇਆ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਨਵੇਂ ਪ੍ਰੋਜੈਕਟ</h3>
+    <h3>ਨਵੇਂ ਪ੍ਰੋਜੈਕਟ</h3>
                     <p>ਨਵਾਂ ਸੋਲਿਊਸ਼ਨ ਅਤੇ ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ <code>dotnet&nbsp;new</code> ਦਾ ਹਰ ਟੈਂਪਲੇਟ ਉਸਦੇ ਵਿਕਲਪਾਂ ਨਾਲ ਦਿੰਦੇ ਹਨ, ਮੋਬਾਈਲ ਵਾਲੇ ਉਹਨਾਂ ਦੇ ਲੋੜੀਂਦੇ ਵਰਕਲੋਡ ਨਾਲ, ਅਤੇ Passenger ਦੀ ਆਪਣੀ Godot 4 ਗੇਮ ਵੀ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਅੱਪਡੇਟ</h3>
+    <h3>ਅੱਪਡੇਟ</h3>
                     <p>ਹਰ ਨਵੀਂ ਰਿਲੀਜ਼ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਡਾਊਨਲੋਡ ਹੁੰਦੀ ਹੈ ਅਤੇ Passenger ਬੰਦ ਹੋਣ 'ਤੇ ਇੰਸਟਾਲ ਹੁੰਦੀ ਹੈ, ਫਿਰ ਦਿਖਾਉਂਦੀ ਹੈ ਕਿ ਨਵਾਂ ਕੀ ਹੈ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪਹੁੰਚਯੋਗਤਾ</h3>
+    <h3>ਪਹੁੰਚਯੋਗਤਾ</h3>
                     <p>VoiceOver, ਨੈਰੇਟਰ, NVDA ਅਤੇ JAWS ਕੋਡ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਪੜ੍ਹਦੇ ਹਨ, ਟੈਕਸਟ ਵਜੋਂ ਪੜ੍ਹੋ ਬਾਕੀ ਚੀਜ਼ਾਂ ਨੂੰ ਸਾਦੇ ਟੈਕਸਟ ਵਿੱਚ ਖੋਲ੍ਹਦਾ ਹੈ, ਸਾਊਂਡ ਕਿਊ ਗਲਤੀਆਂ ਅਤੇ ਬ੍ਰੇਕਪੁਆਇੰਟ ਦੱਸਦੇ ਹਨ, ਅਤੇ ਜਦੋਂ ਸਿਸਟਮ ਮੰਗੇ ਤਾਂ ਹਾਈ ਕੰਟ੍ਰਾਸਟ ਥੀਮ ਚਾਲੂ ਹੋ ਜਾਂਦੀ ਹੈ।</p>
-                    <a class="more" href="/pa/accessibility">ਹਰ ਸਿਸਟਮ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ</a>
-                </div>
+                
+    <a class="more" href="/pa/accessibility">ਹਰ ਸਿਸਟਮ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ</a>
+</div>
+
             </div>
         </div>
     </section>
@@ -795,27 +927,33 @@
             <h2>ਕਿਰਦਾਰ ਵਾਲੀਆਂ ਥੀਮਾਂ</h2>
             <p class="intro">ਥੀਮ ਸਿਰਫ਼ ਰੰਗ ਤੈਅ ਨਹੀਂ ਕਰਦੀ: ਲੇਆਉਟ, ਕੋਡ ਅਤੇ ਵਿੰਡੋ ਦੇ ਫੌਂਟ, ਆਕਾਰ, ਹਰ ਭਾਸ਼ਾ ਦੇ ਰੰਗ ਅਤੇ ਤੁਹਾਡੇ ਕੋਡ ਦੇ ਪਿੱਛੇ ਇੱਕ ਹਲਕੀ ਤਸਵੀਰ ਵੀ। Passenger ਆਪਣੀ ਥੀਮ ਅਤੇ Cubicle ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਜੋ ਲੰਮੇ ਦਿਨਾਂ ਲਈ ਸ਼ਾਂਤ ਅਤੇ ਸੰਘਣੀ ਹੈ, ਅਤੇ ਸੈਟਿੰਗਾਂ Passenger ਦੀ ਥੀਮ ਰਿਪੋਜ਼ਟਰੀ ਤੋਂ ਗਿਆਰਾਂ ਹੋਰ ਦਿੰਦੀਆਂ ਹਨ, ਹਰ ਇੱਕ ਦਾ ਆਪਣਾ ਕਿਰਦਾਰ।</p>
             <figure class="shot cycle">
-                <picture>
-                    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="/images/themes-still-light.webp" width="1864" height="1060">
-                    <source media="(prefers-reduced-motion: reduce)" srcset="/images/themes-still-dark.webp" width="1864" height="1060">
-                    <source media="(prefers-color-scheme: light)" srcset="/images/themes-light.webp" width="1864" height="1060">
-                    <img src="/images/themes-dark.webp" width="1864" height="1060" loading="lazy" decoding="async"
-                         alt="Passenger ਦੀ ਵਿੰਡੋ ਹਰ ਦੋ ਸਕਿੰਟਾਂ ਵਿੱਚ ਥੀਮ ਬਦਲਦੀ ਹੋਈ, ਹਰ ਥੀਮ ਦਾ ਨਾਮ ਉਸਦੀ ਟਾਈਟਲ ਬਾਰ ਅਤੇ ਸੋਲਿਊਸ਼ਨ ਵਿਊ ਵਿੱਚ: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss ਅਤੇ Phosphor, ਲਾਈਟ ਪੇਜ Nocturne, Slate ਅਤੇ Nightjar ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ, ਜੋ ਸਿਰਫ਼ ਡਾਰਕ ਹਨ">
-                </picture>
-            </figure>
+    <picture>
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="/images/themes-still-light.webp" width="1864" height="1060"/>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/images/themes-still-dark.webp" width="1864" height="1060"/>
+        <source media="(prefers-color-scheme: light)" srcset="/images/themes-light.webp" width="1864" height="1060"/>
+        <img src="/images/themes-dark.webp" width="1864" height="1060" loading="lazy" decoding="async" alt="Passenger ਦੀ ਵਿੰਡੋ ਹਰ ਦੋ ਸਕਿੰਟਾਂ ਵਿੱਚ ਥੀਮ ਬਦਲਦੀ ਹੋਈ, ਹਰ ਥੀਮ ਦਾ ਨਾਮ ਉਸਦੀ ਟਾਈਟਲ ਬਾਰ ਅਤੇ ਸੋਲਿਊਸ਼ਨ ਵਿਊ ਵਿੱਚ: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss ਅਤੇ Phosphor, ਲਾਈਟ ਪੇਜ Nocturne, Slate ਅਤੇ Nightjar ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ, ਜੋ ਸਿਰਫ਼ ਡਾਰਕ ਹਨ"/>
+    </picture>
+</figure>
+
             <div class="grid">
                 <div class="card">
-                    <h3>ਤਸਵੀਰਾਂ, ਫੌਂਟ ਅਤੇ ਲੇਆਉਟ</h3>
+    <h3>ਤਸਵੀਰਾਂ, ਫੌਂਟ ਅਤੇ ਲੇਆਉਟ</h3>
                     <p>Harbour ਦੀਆਂ ਜਵਾਰ ਦੀਆਂ ਲਕੀਰਾਂ, Nocturne ਦਾ ਅੱਧਾ ਚੰਨ, Ledger ਦਾ ਗ੍ਰਾਫ਼ ਪੇਪਰ, Moss ਦੇ ਫਰਨ ਅਤੇ Phosphor ਦੀਆਂ ਸਕੈਨਲਾਈਨਾਂ, ਹਰ ਥੀਮ ਆਪਣੇ ਨਾਲ ਮੇਲ ਖਾਂਦੇ ਓਪਨ ਫੌਂਟਾਂ ਅਤੇ ਉਸ ਲੇਆਉਟ ਨਾਲ ਜਿਸ 'ਤੇ ਉਹ ਖੁੱਲ੍ਹਦੀ ਹੈ, ਉਸਦੇ ਰੰਗ ਕੰਟ੍ਰਾਸਟ ਲਈ ਜਾਂਚੇ ਹੋਏ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>VS Code ਥੀਮਾਂ, Open VSX ਤੋਂ</h3>
+    <h3>VS Code ਥੀਮਾਂ, Open VSX ਤੋਂ</h3>
                     <p>VS Code ਥੀਮਾਂ ਬ੍ਰਾਊਜ਼ ਕਰੋ Open VSX ਵਿੱਚ ਖੋਜਦਾ ਹੈ ਅਤੇ ਤੁਹਾਡੀ ਚੁਣੀ ਥੀਮ ਤੁਰੰਤ ਦਿਖਾਉਂਦਾ ਹੈ, ਅਤੇ Passenger ਥੀਮ ਆਪਣੇ ਆਕਾਰ, ਫੌਂਟ ਅਤੇ ਤਸਵੀਰਾਂ ਕਿਸੇ VS Code ਥੀਮ ਦੇ ਰੰਗਾਂ 'ਤੇ ਰੱਖ ਸਕਦੀ ਹੈ। ਥੀਮ ਨੂੰ ਡਾਟਾ ਵਾਂਗ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, ਉਸਦੇ ਐਕਸਟੈਂਸ਼ਨ ਦਾ ਕੁਝ ਵੀ ਨਹੀਂ ਚੱਲਦਾ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਤੁਸੀਂ ਵੀ ਜੋੜੋ</h3>
+    <h3>ਤੁਸੀਂ ਵੀ ਜੋੜੋ</h3>
                     <p>ਥੀਮਾਂ ਕਿਸੇ ਫੋਲਡਰ, GitHub ਰਿਪੋਜ਼ਟਰੀ ਜਾਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਜੋੜੇ ਪਤੇ ਤੋਂ ਆਉਂਦੀਆਂ ਹਨ, ਚੁਣੇ ਜਾਣ ਤੋਂ ਬਾਅਦ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਤਾਂ ਜੋ ਔਫਲਾਈਨ ਵੀ ਦਿਸਣ। ਹਰ ਫ਼ਾਈਲ ਦਾ ਹਰ ਥੀਮ ਦੇ ਰੰਗਾਂ ਵਿੱਚ ਆਪਣਾ ਆਈਕਨ ਹੈ, ਥੀਮ ਉਹਨਾਂ ਨੂੰ Catppuccin ਵਰਗੀ ਕਿਸੇ VS Code ਆਈਕਨ ਥੀਮ ਤੋਂ ਲੈ ਸਕਦੀ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਦੇ ਫੌਂਟ ਤੁਹਾਡੀ ਪਸੰਦ ਦੇ ਹਨ।</p>
-                </div>
+                
+</div>
+
             </div>
         </div>
     </section>
@@ -963,7 +1101,6 @@
         </div>
     </section>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger, MIT ਲਾਇਸੈਂਸ ਅਧੀਨ ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ ਹੈ। ਇਹ JetBrains, Microsoft ਜਾਂ Godot Foundation ਨਾਲ ਸੰਬੰਧਿਤ ਨਹੀਂ ਹੈ।</p>
@@ -985,5 +1122,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

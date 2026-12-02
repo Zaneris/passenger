@@ -1,63 +1,96 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: a C# and .NET MCP server for coding agents</title>
-    <meta name="description" content="Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.">
-    <link rel="canonical" href="https://passenger-ide.net/agents">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/agents">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/agents">
-    <meta property="og:title" content="Passenger: a C# and .NET MCP server for coding agents">
-    <meta property="og:description" content="Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.">
-    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: a C# and .NET MCP server for coding agents">
-    <meta name="twitter:description" content="Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "There is no release yet: Passenger is in early development. Until the first one, it can be built from source.", "howToBuild": "How to build it", "linuxNoRelease": "There is no release yet, so these steps are for when the first Linux build is out.", "notReleased": "Not released yet", "primaryNoRelease": "No release yet. Passenger can be built from source today.", "released": "Passenger {tag}, released {date}.", "releaseNotes": "Release notes", "notIn": "Not in {tag}", "linuxNotIn": "{tag} has no Linux build, so these steps are for when one is out.", "downloadFor": "Download <small>for {label}<\/small>", "linuxNext": "Then see <a href=\"/linux\">how to install on Linux<\/a>. <a href=\"#download\">Other systems<\/a>.", "otherSystems": "<a href=\"#download\">Other systems and architectures<\/a>", "armOrX64": "Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href=\"#download\">Other systems<\/a>", "copy": "Copy", "copied": "Copied", "selectAndCopy": "Select and copy", "copyCommand": "Copy the command", "copyPath": "Copy the {label} path"}</script>
-    <script type="application/json" id="site-languages">{"de": {"lang": "de", "name": "Deutsch", "href": "/de/agents", "offer": "Diese Seite gibt es auch auf Deutsch", "offerClose": "Schließen"}, "fr": {"lang": "fr", "name": "Français", "href": "/fr/agents", "offer": "Cette page existe aussi en français", "offerClose": "Fermer"}, "es": {"lang": "es", "name": "Español", "href": "/es/agents", "offer": "Esta página también está en español", "offerClose": "Cerrar"}, "it": {"lang": "it", "name": "Italiano", "href": "/it/agents", "offer": "Questa pagina è disponibile anche in italiano", "offerClose": "Chiudi"}, "pt": {"lang": "pt-BR", "name": "Português", "href": "/pt/agents", "offer": "Esta página também está em português", "offerClose": "Fechar"}, "zh-Hans": {"lang": "zh-Hans", "name": "简体中文", "href": "/zh-Hans/agents", "offer": "本页也有简体中文版", "offerClose": "关闭"}, "hi": {"lang": "hi", "name": "हिन्दी", "href": "/hi/agents", "offer": "यह पेज हिन्दी में भी है", "offerClose": "बंद करें"}, "pa": {"lang": "pa", "name": "ਪੰਜਾਬੀ", "href": "/pa/agents", "offer": "ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ", "offerClose": "ਬੰਦ ਕਰੋ"}}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up."/>
+    <link rel="canonical" href="https://passenger-ide.net/agents"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/agents"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/agents"/>
+    <meta property="og:title" content="Passenger: a C# and .NET MCP server for coding agents"/>
+    <meta property="og:description" content="Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: a C# and .NET MCP server for coding agents"/>
+    <meta name="twitter:description" content="Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">There is no release yet: Passenger is in early development. Until the first one, it can be built from source.</span>
+        <span data-word="howToBuild">How to build it</span>
+        <span data-word="linuxNoRelease">There is no release yet, so these steps are for when the first Linux build is out.</span>
+        <span data-word="notReleased">Not released yet</span>
+        <span data-word="primaryNoRelease">No release yet. Passenger can be built from source today.</span>
+        <span data-word="released">Passenger {tag}, released {date}.</span>
+        <span data-word="releaseNotes">Release notes</span>
+        <span data-word="notIn">Not in {tag}</span>
+        <span data-word="linuxNotIn">{tag} has no Linux build, so these steps are for when one is out.</span>
+        <span data-word="downloadFor">Download <small>for {label}</small></span>
+        <span data-word="linuxNext">Then see <a href="/linux">how to install on Linux</a>. <a href="#download">Other systems</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Other systems and architectures</a></span>
+        <span data-word="armOrX64">Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href="#download">Other systems</a></span>
+        <span data-word="copy">Copy</span>
+        <span data-word="copied">Copied</span>
+        <span data-word="selectAndCopy">Select and copy</span>
+        <span data-word="copyCommand">Copy the command</span>
+        <span data-word="copyPath">Copy the {label} path</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<aside class="offer" data-languages="de fr es it pt zh-Hans hi pa" hidden>
+    <div class="wrap">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg>
+        <a href="/de/agents" hreflang="de" lang="de" data-name="Deutsch" data-close="Schließen" hidden>Diese Seite gibt es auch auf Deutsch<span aria-hidden="true"> →</span></a>
+        <a href="/fr/agents" hreflang="fr" lang="fr" data-name="Français" data-close="Fermer" hidden>Cette page existe aussi en français<span aria-hidden="true"> →</span></a>
+        <a href="/es/agents" hreflang="es" lang="es" data-name="Español" data-close="Cerrar" hidden>Esta página también está en español<span aria-hidden="true"> →</span></a>
+        <a href="/it/agents" hreflang="it" lang="it" data-name="Italiano" data-close="Chiudi" hidden>Questa pagina è disponibile anche in italiano<span aria-hidden="true"> →</span></a>
+        <a href="/pt/agents" hreflang="pt" lang="pt-BR" data-name="Português" data-close="Fechar" hidden>Esta página também está em português<span aria-hidden="true"> →</span></a>
+        <a href="/zh-Hans/agents" hreflang="zh-Hans" lang="zh-Hans" data-name="简体中文" data-close="关闭" hidden>本页也有简体中文版<span aria-hidden="true"> →</span></a>
+        <a href="/hi/agents" hreflang="hi" lang="hi" data-name="हिन्दी" data-close="बंद करें" hidden>यह पेज हिन्दी में भी है<span aria-hidden="true"> →</span></a>
+        <a href="/pa/agents" hreflang="pa" lang="pa" data-name="ਪੰਜਾਬੀ" data-close="ਬੰਦ ਕਰੋ" hidden>ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ<span aria-hidden="true"> →</span></a>
+        <button type="button" class="close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"></path></svg></button>
+    </div>
+</aside><script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Pages">
             <a class="wide" href="/">Home</a>
             <a class="wide" href="/containers">Containers</a>
@@ -66,7 +99,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Language: </span><span class="name">English</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Language: </span><span class="name">English</span></summary>
             <ul>
                 <li><a href="/agents" hreflang="en" lang="en" aria-current="true">English</a></li>
                 <li><a href="/de/agents" hreflang="de" lang="de">Deutsch</a></li>
@@ -79,8 +112,13 @@
                 <li><a href="/pa/agents" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -99,12 +137,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/agent-light.webp" width="2400" height="1500">
-                <img src="/images/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                     alt="A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/agent-light.webp" width="2400" height="1500"/>
+        <img src="/images/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked"/>
+    </picture>
+</figure>
+
 
         <section>
             <h2>What it can do</h2>
@@ -195,7 +233,7 @@
                         and its tools reach only the folder you have open and, once you trust it, the projects its solution
                         names beside it.</p>
                     <p>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't
-                        allow, or Always for this folder (or turn on Settings &rsaquo; Agents &rsaquo; Enable MCP
+                        allow, or Always for this folder (or turn on Settings › Agents › Enable MCP
                         Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code
                         in a paused program or opens another folder in your window, showing what the agent gave it: Allow
                         Once for that call, or Allow for This Session for every call of that tool until the agent
@@ -221,7 +259,7 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>Set it up</h2>
-                <p>The quickest way in: Passenger's Settings &rsaquo; Agents shows each agent's setup with your copy's own
+                <p>The quickest way in: Passenger's Settings › Agents shows each agent's setup with your copy's own
                     path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
@@ -232,7 +270,7 @@
                     an MCP server connects the same way: the command, then <code>--mcp-attach</code>.</p>
             </div>
             <div>
-                <details class="client" open>
+                <details class="client" open="">
                     <summary>Claude Code</summary>
 <pre>claude mcp add passenger -- \
     /Applications/Passenger.app/Contents/MacOS/Passenger \
@@ -249,7 +287,7 @@
                 </details>
                 <details class="client">
                     <summary>Claude Desktop</summary>
-                    <p>In Settings &rsaquo; Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop
+                    <p>In Settings › Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop
                         starts it in no folder of yours, so name the one to work in after <code>--mcp-attach</code>:</p>
 <pre>{
   "mcpServers": {
@@ -273,7 +311,7 @@ args = ["--mcp-attach"]</pre>
                 </details>
                 <details class="client">
                     <summary>Codex desktop app</summary>
-                    <p>In Settings &rsaquo; MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
+                    <p>In Settings › MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
                         Passenger's path as the command and <code>--mcp-attach</code> as its argument, then save and choose
                         Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</p>
                 </details>
@@ -314,7 +352,6 @@ args = ["--mcp-attach"]</pre>
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger is free and open source under the MIT license.</p>
@@ -336,5 +373,6 @@ args = ["--mcp-attach"]</pre>
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

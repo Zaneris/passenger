@@ -642,8 +642,8 @@
         <target state="translated" state-qualifier="leveraged-mt">C# 15, C# 15 की तरह पढ़ा गया</target>
         <note>index: h3 19</note>
       </trans-unit>
-      <trans-unit id="491d64c89fef">
-        <source>A union is colored as you declare it, and a collection expression's &lt;code&gt;with(&amp;hellip;)&lt;/code&gt; arguments build with no preview error. In the debugger a union shows the value it holds, as that value's own type.</source>
+      <trans-unit id="3e149e8c9c39">
+        <source>A union is colored as you declare it, and a collection expression's &lt;code&gt;with(…)&lt;/code&gt; arguments build with no preview error. In the debugger a union shows the value it holds, as that value's own type.</source>
         <target state="translated" state-qualifier="leveraged-mt">union घोषित करते ही रंगा जाता है, और कलेक्शन एक्सप्रेशन के &lt;code&gt;with(&amp;hellip;)&lt;/code&gt; आर्ग्युमेंट बिना प्रीव्यू एरर के बिल्ड होते हैं। डीबगर में union अपनी रखी वैल्यू उसी वैल्यू के अपने टाइप के रूप में दिखाता है।</target>
         <note>index: p 29</note>
       </trans-unit>
@@ -1277,8 +1277,8 @@
         <target state="translated" state-qualifier="leveraged-mt">हर टाइप और मेंबर के ऊपर साइनपोस्ट उसके उपयोग, इम्प्लीमेंटेशन और लेखक गिनते हैं, डिपेंडेंसी मैप दिखाता है कि आपके प्रोजेक्ट एक-दूसरे पर कैसे निर्भर हैं, टाइप करते समय लेयर नियमों की जाँच के साथ, कोड क्लोन ढूँढें बताता है कि सॉल्यूशन क्या दोहराता है, कोड मेट्रिक्स उसे मापता है, और कंपाइल किया गया कोड और सिंटैक्स ट्री विंडो दिखाती हैं कि कंपाइलर उससे क्या बनाता है।</target>
         <note>index: p 93</note>
       </trans-unit>
-      <trans-unit id="174e3577b887">
-        <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
+      <trans-unit id="c67a784ee20f">
+        <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
         <target state="translated" state-qualifier="leveraged-mt">सेटिंग्स में चालू, लाइव, हर एडिटर में: नॉर्मल, इंसर्ट, रिप्लेस और विज़ुअल मोड (कैरेक्टर, पंक्ति या ब्लॉक के हिसाब से), काउंट, मोशन, मार्क और खोज, टेक्स्ट ऑब्जेक्ट के साथ ऑपरेटर &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt;, क्लिपबोर्ड को &lt;code&gt;+&lt;/code&gt; और &lt;code&gt;*&lt;/code&gt; की तरह रखने वाले रजिस्टर, &lt;code&gt;.&lt;/code&gt;, मैक्रो, और &lt;code&gt;:s&lt;/code&gt; और &lt;code&gt;:g&lt;/code&gt; से &lt;code&gt;:normal&lt;/code&gt; तक ex कमांड। &lt;code&gt;=&lt;/code&gt; कोड को वैसे ही सजाता है जैसे कोड फिर से फ़ॉर्मेट करें, &lt;code&gt;:action&lt;/code&gt; IDE की कोई भी एक्शन चलाता है, और सेटिंग्स के बगल में रखी &lt;code&gt;vimrc&lt;/code&gt; आपकी मैपिंग और लीडर संभालती है। कंप्लीशन, रीफ़ैक्टरिंग और कई कर्सर काम करते रहते हैं, और जो Ctrl कुंजी Vim और आपका कीमैप दोनों चाहते हैं, वह उसी को जाती है जिसे आप चुनें।</target>
         <note>index: p 94</note>
       </trans-unit>
@@ -1632,8 +1632,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
         <note>index: a 23</note>
       </trans-unit>
-      <trans-unit id="bf2431f618ae">
-        <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools &amp;rsaquo; Add the passenger-ide Command&amp;hellip; for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
+      <trans-unit id="dc702cdb560a">
+        <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools › Add the passenger-ide Command… for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
         <target state="translated" state-qualifier="leveraged-mt">M चिप वाले Mac के लिए Apple Silicon, Intel प्रोसेसर वाले के लिए Intel (इस Mac के बारे में बताता है कि कौन-सा)। Passenger को ऐप्लिकेशन में खींचें, फिर टर्मिनल में उसका &lt;code&gt;passenger-ide&lt;/code&gt; कमांड पाने के लिए टूल &amp;rsaquo; passenger-ide कमांड जोड़ें&amp;hellip; चुनें। या इसे Homebrew से इंस्टॉल करें, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, जो कमांड को आपके PATH में भी डाल देता है। हर नया रिलीज़ बैकग्राउंड में डाउनलोड होता है और Passenger बंद होने पर इंस्टॉल होता है।</target>
         <note>index: p 121</note>
       </trans-unit>
@@ -1647,8 +1647,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;इंस्टॉलर&lt;/span&gt;</target>
         <note>index: a 25</note>
       </trans-unit>
-      <trans-unit id="ee80a2a4d712">
-        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings &amp;rsaquo; System &amp;rsaquo; About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
+      <trans-unit id="49b995b5ac99">
+        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings › System › About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64, Intel या AMD वाले के लिए x64 (सेटिंग्स &amp;rsaquo; सिस्टम &amp;rsaquo; के बारे में बताता है कि कौन-सा)। सिर्फ़ आपके लिए इंस्टॉल होता है, बिना एडमिनिस्ट्रेटर के, और &lt;code&gt;passenger-ide&lt;/code&gt; कमांड को आपके Path में डाल देता है। हर नया रिलीज़ बैकग्राउंड में डाउनलोड होता है और Passenger बंद होने पर इंस्टॉल होता है।</target>
         <note>index: p 122</note>
       </trans-unit>
@@ -1902,8 +1902,8 @@
         <target state="translated" state-qualifier="leveraged-mt">कंप्लीशन</target>
         <note>accessibility: dt 2</note>
       </trans-unit>
-      <trans-unit id="639013fd636f">
-        <source>The item chosen as the list opens, narrows and moves (&amp;ldquo;Completion, Equals, method, item 1 of 4&amp;rdquo;), and that it closed. Quick Documentation with the list open reads the chosen item's documentation.</source>
+      <trans-unit id="831b4fbc18ad">
+        <source>The item chosen as the list opens, narrows and moves (“Completion, Equals, method, item 1 of 4”), and that it closed. Quick Documentation with the list open reads the chosen item's documentation.</source>
         <target state="translated" state-qualifier="leveraged-mt">सूची खुलने, छँटने और खिसकने पर चुना गया आइटम (“कंप्लीशन, Equals, मेथड, 4 में से आइटम 1”), और यह कि वह बंद हो गई। सूची खुली होने पर त्वरित दस्तावेज़ीकरण चुने गए आइटम का दस्तावेज़ पढ़ता है।</target>
         <note>accessibility: dd 2</note>
       </trans-unit>
@@ -1952,8 +1952,8 @@
         <target state="translated" state-qualifier="leveraged-mt">साउंड क्यू</target>
         <note>accessibility: dt 7</note>
       </trans-unit>
-      <trans-unit id="712e18a7a855">
-        <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings &amp;rsaquo; Accessibility turns each on or off.</source>
+      <trans-unit id="863b139b58fe">
+        <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings › Accessibility turns each on or off.</source>
         <target state="translated" state-qualifier="leveraged-mt">जब कर्सर किसी त्रुटि, चेतावनी, ब्रेकपॉइंट, फ़ोल्ड या बदलाव वाली पंक्ति पर पहुँचे, और जब कोई बिल्ड या टेस्ट रन पास या फ़ेल हो, डीबगर आपका प्रोग्राम रोके, टर्मिनल में कोई कमांड फ़ेल हो या सेव करने से इनकार हो, तो एक छोटी-सी ध्वनि। ये स्क्रीन रीडर चलते समय बजती हैं, या हमेशा, और सेटिंग्स &amp;rsaquo; सुलभता हर एक को चालू या बंद करती है।</target>
         <note>accessibility: dd 7</note>
       </trans-unit>
@@ -1972,8 +1972,8 @@
         <target state="translated" state-qualifier="leveraged-mt">क्षेत्र</target>
         <note>accessibility: dt 8</note>
       </trans-unit>
-      <trans-unit id="ee1a6fa134ab">
-        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: &amp;ldquo;Explorer, tool window&amp;rdquo;, &amp;ldquo;Notes.txt, editor&amp;rdquo;.</source>
+      <trans-unit id="b33440cfd3a0">
+        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
         <target state="translated" state-qualifier="leveraged-mt">अगला क्षेत्र (Windows और Linux पर Ctrl+Alt+`, Mac पर Ctrl+Cmd+`) और पिछला क्षेत्र, वही Shift के साथ, टूलबार, टूल विंडो, एडिटर और स्टेटस बार में उसी क्रम में घूमते हैं जिसमें वे हैं, हर एक में जाते समय उसका नाम बताया जाता है: “एक्सप्लोरर, टूल विंडो”, “Notes.txt, एडिटर”।</target>
         <note>accessibility: dd 8</note>
       </trans-unit>
@@ -2042,8 +2042,8 @@
         <target state="translated" state-qualifier="leveraged-mt">सिर्फ़ रंग से नहीं</target>
         <note>accessibility: dt 14</note>
       </trans-unit>
-      <trans-unit id="b6f3d182ec25">
-        <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings &amp;rsaquo; Accessibility &amp;rsaquo; Colors of states lays a color-blind safe palette over any theme.</source>
+      <trans-unit id="cd91b3568b68">
+        <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings › Accessibility › Colors of states lays a color-blind safe palette over any theme.</source>
         <target state="translated" state-qualifier="leveraged-mt">त्रुटियों, चेतावनियों और सुझावों के नीचे अलग-अलग आकार की रेखाएँ, जोड़ी, बदली और कॉन्फ़्लिक्ट वाली पंक्तियाँ अलग-अलग आकारों से चिह्नित, डिफ़ अपनी पंक्तियों पर चिह्न लगाता है और बदली हुई फ़ाइल अपना अक्षर दिखाती है। सेटिंग्स &amp;rsaquo; सुलभता &amp;rsaquo; स्थितियों के रंग किसी भी थीम पर रंग-अंधता के लिए सुरक्षित पैलेट रखता है।</target>
         <note>accessibility: dd 14</note>
       </trans-unit>
@@ -2062,8 +2062,8 @@
         <target state="translated" state-qualifier="leveraged-mt">बड़ा</target>
         <note>accessibility: dt 16</note>
       </trans-unit>
-      <trans-unit id="bfb0fd000260">
-        <source>Settings &amp;rsaquo; Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose.</source>
+      <trans-unit id="300a1ebabae5">
+        <source>Settings › Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose.</source>
         <target state="translated" state-qualifier="leveraged-mt">सेटिंग्स &amp;rsaquo; रूप का डिस्प्ले स्केल आपके सिस्टम की स्केलिंग के ऊपर पूरा इंटरफ़ेस बड़ा दिखाता है, और कोड का आकार और फ़ॉन्ट आपकी पसंद के हैं।</target>
         <note>accessibility: dd 16</note>
       </trans-unit>
@@ -2267,8 +2267,8 @@
         <target state="translated" state-qualifier="leveraged-mt">एजेंट उस Passenger विंडो में शामिल होता है जो आपने उस फ़ोल्डर पर खोली है जिसमें वह काम करता है। उसके ब्रेकपॉइंट और स्टॉप आपके एडिटर में दिखते हैं, उसके रन आपकी रन विंडो में, और स्टेटस बार बताता है कि वह क्या कर रहा है। Passenger चलने से पहले ही इसे सेट करें: एजेंट के पास शुरू से अपने टूल होते हैं, और उसकी पहली कॉल Passenger में फ़ोल्डर खोलती है, ज़रूरत हो तो Passenger शुरू करके। वह किसी दूसरे फ़ोल्डर वाली विंडो में कभी शामिल नहीं होता, और उसके टूल सिर्फ़ आपके खोले फ़ोल्डर तक पहुँचते हैं और, आपके भरोसा करने के बाद, उन प्रोजेक्ट तक जिन्हें उसका सॉल्यूशन बगल में बताता है।</target>
         <note>agents: p 7</note>
       </trans-unit>
-      <trans-unit id="d5339ccac411">
-        <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings &amp;rsaquo; Agents &amp;rsaquo; Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
+      <trans-unit id="9b5dc868c8b1">
+        <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings › Agents › Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
         <target state="translated" state-qualifier="leveraged-mt">विंडो किसी एजेंट को अंदर आने देने से पहले पूछती है, आपके अपने यूज़र फ़ोल्डर के सॉकेट के ज़रिए: अनुमति दें, अनुमति न दें, या इस फ़ोल्डर के लिए हमेशा (या सेटिंग्स &amp;rsaquo; एजेंट &amp;rsaquo; MCP सर्वर सक्षम करें चालू करें)। दोनों तरह, कुछ भी बदलने वाले, रुके हुए प्रोग्राम में कोड चलाने वाले या आपकी विंडो में दूसरा फ़ोल्डर खोलने वाले टूल की हर कॉल से पहले Passenger आपसे पूछता है, और दिखाता है कि एजेंट ने क्या दिया: उस कॉल के लिए एक बार अनुमति दें, या एजेंट के डिस्कनेक्ट होने तक उस टूल की हर कॉल के लिए इस सेशन के लिए अनुमति दें। कई बदलाव करने वाला एजेंट एक बार में सभी टूल माँग सकता है, जिन्हें इस सेशन के लिए अनुमति दें डिस्कनेक्ट होने तक बिना पूछे इस्तेमाल करने देता है; अस्वीकार करें हर टूल को पूछते रहने देता है। जिस सवाल का कोई जवाब न दे, वह दो मिनट बाद बंद हो जाता है, और एजेंट को बताया जाता है।</target>
         <note>agents: p 8</note>
       </trans-unit>
@@ -2302,8 +2302,8 @@
         <target state="translated" state-qualifier="leveraged-mt">आपकी रिपॉज़िटरी में कमिट की गई &lt;code&gt;.mcp.json&lt;/code&gt; वहाँ Claude Code के साथ काम करने वाले हर व्यक्ति को Passenger के टूल देती है।</target>
         <note>agents: p 11</note>
       </trans-unit>
-      <trans-unit id="f84d09083514">
-        <source>The quickest way in: Passenger's Settings &amp;rsaquo; Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
+      <trans-unit id="34abea8433ad">
+        <source>The quickest way in: Passenger's Settings › Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
         <target state="translated" state-qualifier="leveraged-mt">सबसे तेज़ तरीका: Passenger की सेटिंग्स &amp;rsaquo; एजेंट हर एजेंट का सेटअप आपकी कॉपी के अपने पाथ के साथ भरा हुआ दिखाती है, हर एक के साथ कॉपी बटन। एजेंट Passenger को वहीं से शुरू करता है जहाँ वह इंस्टॉल है:</target>
         <note>agents: p 12</note>
       </trans-unit>
@@ -2322,8 +2322,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Claude Desktop</target>
         <note>agents: summary 1</note>
       </trans-unit>
-      <trans-unit id="fb90d80c7fdb">
-        <source>In Settings &amp;rsaquo; Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
+      <trans-unit id="476d537244a6">
+        <source>In Settings › Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
         <target state="translated" state-qualifier="leveraged-mt">Settings &amp;rsaquo; Developer में Edit Config चुनें, Passenger जोड़ें, फिर Claude को दोबारा शुरू करें। Claude Desktop इसे आपके किसी फ़ोल्डर में शुरू नहीं करता, इसलिए &lt;code&gt;--mcp-attach&lt;/code&gt; के बाद काम वाला फ़ोल्डर बताएँ:</target>
         <note>agents: p 15</note>
       </trans-unit>
@@ -2347,8 +2347,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Codex डेस्कटॉप ऐप</target>
         <note>agents: summary 3</note>
       </trans-unit>
-      <trans-unit id="0b2028d36cdd">
-        <source>In Settings &amp;rsaquo; MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
+      <trans-unit id="38d237b180bf">
+        <source>In Settings › MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
         <target state="translated" state-qualifier="leveraged-mt">Settings &amp;rsaquo; MCP servers में Add server चुनें, उसका नाम &lt;code&gt;passenger&lt;/code&gt; रखें, STDIO चुनें, कमांड के रूप में Passenger का पाथ और आर्ग्युमेंट के रूप में &lt;code&gt;--mcp-attach&lt;/code&gt; दें, फिर सेव करके Restart चुनें। ऐप और Codex CLI अपनी सेटिंग्स साझा करते हैं, इसलिए एक में जोड़ने से दोनों में जुड़ जाता है।</target>
         <note>agents: p 18</note>
       </trans-unit>
@@ -2557,8 +2557,8 @@
         <target state="translated" state-qualifier="leveraged-mt">उसके कंटेनर उसी के साथ जाते हैं</target>
         <note>containers: h3 15</note>
       </trans-unit>
-      <trans-unit id="29d5c048dd11">
-        <source>The containers an AppHost makes are listed under it in the Containers window and removed with the run, however it ends. A container you made Persistent stays yours. Add &amp;rsaquo; Aspire Orchestration adds an AppHost to a solution that has none.</source>
+      <trans-unit id="35e832ae69d9">
+        <source>The containers an AppHost makes are listed under it in the Containers window and removed with the run, however it ends. A container you made Persistent stays yours. Add › Aspire Orchestration adds an AppHost to a solution that has none.</source>
         <target state="translated" state-qualifier="leveraged-mt">AppHost जो कंटेनर बनाता है वे कंटेनर विंडो में उसके नीचे दिखते हैं और रन के साथ हटा दिए जाते हैं, रन चाहे जैसे ख़त्म हो। जिस कंटेनर को आपने परसिस्टेंट बनाया, वह आपका ही रहता है। जोड़ें &amp;rsaquo; Aspire ऑर्केस्ट्रेशन ऐसे सॉल्यूशन में AppHost जोड़ता है जिसमें कोई नहीं है।</target>
         <note>containers: p 20</note>
       </trans-unit>
@@ -3532,8 +3532,8 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;.tscn&lt;/code&gt; संरचना में अपने नोड के ट्री के रूप में खुलती है, हर नोड अपने टाइप और स्क्रिप्ट के साथ, उसकी प्रॉपर्टी वहीं एडिट होती हैं। सीन में जहाँ Godot वह लोड नहीं करेगा जो सीन कहता है, वहाँ सुधारों के साथ निशान लगता है, और स्क्रिप्ट दिखाती है कि वह किन सीन में चलती है।</target>
         <note>godot: p 9</note>
       </trans-unit>
-      <trans-unit id="e4ab87b4f669">
-        <source>The C# of a script is checked against every scene that runs it. &lt;code&gt;GetNode&amp;lt;T&amp;gt;&lt;/code&gt; paths and types, &lt;code&gt;res://&lt;/code&gt; and &lt;code&gt;uid://&lt;/code&gt; paths and &lt;code&gt;[Export]&lt;/code&gt; values complete and are checked, and every string Godot takes (input actions, groups, animations, autoloads, shader parameters, translations, layers and theme items) completes, is checked and renames. Signals and their handlers lead to each other, and a rename reaches the scenes.</source>
+      <trans-unit id="e4bd12044f7e">
+        <source>The C# of a script is checked against every scene that runs it. &lt;code&gt;GetNode&amp;lt;T&gt;&lt;/code&gt; paths and types, &lt;code&gt;res://&lt;/code&gt; and &lt;code&gt;uid://&lt;/code&gt; paths and &lt;code&gt;[Export]&lt;/code&gt; values complete and are checked, and every string Godot takes (input actions, groups, animations, autoloads, shader parameters, translations, layers and theme items) completes, is checked and renames. Signals and their handlers lead to each other, and a rename reaches the scenes.</source>
         <target state="translated" state-qualifier="leveraged-mt">किसी स्क्रिप्ट का C# उसे चलाने वाले हर सीन के सामने जाँचा जाता है। &lt;code&gt;GetNode&amp;lt;T&amp;gt;&lt;/code&gt; के पाथ और टाइप, &lt;code&gt;res://&lt;/code&gt; और &lt;code&gt;uid://&lt;/code&gt; पाथ और &lt;code&gt;[Export]&lt;/code&gt; वैल्यू पूरे होते और जाँचे जाते हैं, और Godot जो भी स्ट्रिंग लेता है (इनपुट एक्शन, ग्रुप, एनिमेशन, ऑटोलोड, शेडर पैरामीटर, अनुवाद, लेयर और थीम आइटम) वह पूरी, जाँची और नाम बदली जाती है। सिग्नल और उनके हैंडलर एक-दूसरे तक ले जाते हैं, और नाम बदलना सीन तक पहुँचता है।</target>
         <note>godot: p 10</note>
       </trans-unit>
@@ -3642,8 +3642,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Godot एडिटर के साथ</target>
         <note>godot: h3 15</note>
       </trans-unit>
-      <trans-unit id="60def71d8763">
-        <source>Tools &amp;rsaquo; Make Passenger Godot's Script Editor&amp;hellip; has Godot open each script in Passenger at its line, and Open in Godot Editor goes the other way. Passenger's addon has a game Godot's Play starts debugged in Passenger, and lets Passenger play and stop the game in your editor.</source>
+      <trans-unit id="d2827896ac3b">
+        <source>Tools › Make Passenger Godot's Script Editor… has Godot open each script in Passenger at its line, and Open in Godot Editor goes the other way. Passenger's addon has a game Godot's Play starts debugged in Passenger, and lets Passenger play and stop the game in your editor.</source>
         <target state="translated" state-qualifier="leveraged-mt">टूल &amp;rsaquo; Passenger को Godot का स्क्रिप्ट एडिटर बनाएँ&amp;hellip; से Godot हर स्क्रिप्ट को Passenger में उसकी पंक्ति पर खोलता है, और Godot एडिटर में खोलें उल्टी दिशा में ले जाता है। Passenger के ऐड-ऑन से Godot का Play जो गेम शुरू करता है वह Passenger में डीबग होता है, और Passenger आपके एडिटर में गेम चला और रोक सकता है।</target>
         <note>godot: p 19</note>
       </trans-unit>
@@ -3692,8 +3692,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger में प्रोफ़ाइल किया गया एक Godot गेम: एक ही कॉल ट्री जिसमें ग्रीनहाउस का C# मेथड Forecast और उसकी कॉल पौधों के GDScript फ़ंक्शन _process और grow के ऊपर हैं, हर एक अपने समय के साथ, GDScript अपनी पंक्ति पर खुला हुआ</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="3af9b411b0bc">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings &amp;rsaquo; Languages and Frameworks &amp;rsaquo; Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
+      <trans-unit id="106a7229c589">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings › Languages and Frameworks › Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4।&lt;/strong&gt; GDScript किसी भी Godot 4 के साथ काम करता है; C# को Godot का .NET बिल्ड चाहिए। Passenger उसे &lt;code&gt;GODOT&lt;/code&gt;, PATH या आपके ऐप्लिकेशन से ढूँढता है, या वहाँ जहाँ सेटिंग्स &amp;rsaquo; भाषाएँ और फ़्रेमवर्क &amp;rsaquo; Godot उसे बताती है, और Godot 4.7 और 4.8 के रिलीज़ कैंडिडेट पर टेस्ट किया गया है।</target>
         <note>godot: li 1</note>
       </trans-unit>
@@ -3827,8 +3827,8 @@
         <target state="translated" state-qualifier="leveraged-mt">या वह जो आप चुनें</target>
         <note>languages: h3 2</note>
       </trans-unit>
-      <trans-unit id="29624cae1942">
-        <source>Settings &amp;rsaquo; General &amp;rsaquo; Language lists each language named in itself and in yours, and a change shows at once in every window, with no restart.</source>
+      <trans-unit id="a7c78a6e417d">
+        <source>Settings › General › Language lists each language named in itself and in yours, and a change shows at once in every window, with no restart.</source>
         <target state="translated" state-qualifier="leveraged-mt">सेटिंग्स &amp;rsaquo; सामान्य &amp;rsaquo; भाषा हर भाषा को उसके अपने नाम से और आपकी भाषा में दिखाती है, और बदलाव हर विंडो में तुरंत दिखता है, बिना रीस्टार्ट के।</target>
         <note>languages: p 5</note>
       </trans-unit>
@@ -3977,8 +3977,8 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, X11 और fontconfig लाइब्रेरी, और एक फ़ॉन्ट, जो ज़्यादातर डेस्कटॉप में पहले से होते हैं। Passenger अपने फ़ॉन्ट साथ लाता है, विंडो के लिए Inter और कोड के लिए JetBrains Mono, और जो अक्षर उनमें नहीं हैं (दूसरी लिपियाँ, कई चिह्न, इमोजी) उन्हें fontconfig के बताए फ़ॉन्ट में बनाता है। Wayland डेस्कटॉप पर Passenger, XWayland से चलता है।</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="4ca985ece7c8">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; has current ones, and Settings &amp;rsaquo; Languages and Frameworks &amp;rsaquo; Web can name the one to use.</source>
+      <trans-unit id="68a36e772116">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; has current ones, and Settings › Languages and Frameworks › Web can name the one to use.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, या उसे इस्तेमाल करने वाले फ़ोल्डर के लिए &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt;, सिर्फ़ JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile और YAML के लिए (TypeScript के लिए 22.22.2 या बाद का, YAML के लिए 22.15 या बाद का)। आपके डिस्ट्रीब्यूशन का पैकेज पुराना हो सकता है; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; पर मौजूदा वर्ज़न हैं, और सेटिंग्स &amp;rsaquo; भाषाएँ और फ़्रेमवर्क &amp;rsaquo; वेब इस्तेमाल करने वाला बता सकती है।</target>
         <note>linux: li 3</note>
       </trans-unit>
@@ -4027,8 +4027,8 @@
         <target state="translated" state-qualifier="leveraged-mt">कमांड &lt;code&gt;passenger-ide&lt;/code&gt; है, जैसे Windows और macOS पर, ताकि यह Phusion Passenger के &lt;code&gt;passenger&lt;/code&gt; से कभी न टकराए। इस नाम से पहले के इंस्टॉल का &lt;code&gt;passenger&lt;/code&gt; लिंक नए नाम पर ले जाया जाता है; कोई भी दूसरा &lt;code&gt;passenger&lt;/code&gt; जैसा है वैसा छोड़ दिया जाता है।</target>
         <note>linux: p 7</note>
       </trans-unit>
-      <trans-unit id="517102d0129c">
-        <source>The toolbar is the window's title bar, as on Windows and macOS, with the window's buttons at its right. To have your window manager's own title bar instead, turn off Settings &amp;rsaquo; Appearance &amp;rsaquo; Layout &amp;rsaquo; Merge main menu with window title. Under WSL and tiling window managers, the window manager's stays.</source>
+      <trans-unit id="4eca0d709f09">
+        <source>The toolbar is the window's title bar, as on Windows and macOS, with the window's buttons at its right. To have your window manager's own title bar instead, turn off Settings › Appearance › Layout › Merge main menu with window title. Under WSL and tiling window managers, the window manager's stays.</source>
         <target state="translated" state-qualifier="leveraged-mt">टूलबार ही विंडो का टाइटल बार है, जैसे Windows और macOS पर, दाईं ओर विंडो के बटन के साथ। अपने विंडो मैनेजर का अपना टाइटल बार पाने के लिए सेटिंग्स &amp;rsaquo; रूप &amp;rsaquo; लेआउट &amp;rsaquo; मुख्य मेनू को विंडो शीर्षक के साथ मिलाएँ बंद करें। WSL और टाइलिंग विंडो मैनेजर में विंडो मैनेजर वाला ही रहता है।</target>
         <note>linux: p 8</note>
       </trans-unit>
@@ -4042,8 +4042,8 @@
         <target state="translated" state-qualifier="leveraged-mt">अपडेट करना</target>
         <note>linux: h2 4</note>
       </trans-unit>
-      <trans-unit id="5765db2f3930">
-        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help &amp;rsaquo; Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
+      <trans-unit id="23ba38685a95">
+        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help › Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;install.sh&lt;/code&gt; से इंस्टॉल होने पर Passenger ख़ुद अपडेट होता है। यह बैकग्राउंड में नया रिलीज़ डाउनलोड करता है (सहायता &amp;rsaquo; अपडेट जाँचें तुरंत पूछता है), उसे रिलीज़ के SHA-256 सम के सामने जाँचता है, और बंद होते समय, या पुनरारंभ करके अपडेट करें से तुरंत, उसे जगह पर लगाता है, आपकी सेटिंग्स बनाए रखते हुए। सबके लिए इंस्टॉल होने पर, जहाँ आपका डेस्कटॉप पूछ सकता है वहाँ यह एडमिनिस्ट्रेटर का पासवर्ड माँगता है, या चलाने के लिए कमांड देता है। बदला गया रिलीज़ नया शुरू होने तक रखा जाता है।</target>
         <note>linux: p 10</note>
       </trans-unit>
@@ -4092,8 +4092,8 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;कोई फ़ॉन्ट इंस्टॉल नहीं है, या fontconfig कोई नहीं दिखाता:&lt;/strong&gt; &lt;code&gt;install.sh&lt;/code&gt; यह बताती है, Ubuntu, Debian, Fedora, Arch, openSUSE और Alpine पर फ़ॉन्ट इंस्टॉल करने वाले कमांड के साथ, और जहाँ fontconfig इंस्टॉल किए गए किसी फ़ॉन्ट को नहीं दिखाता वहाँ उसका कैश ताज़ा करती है (&lt;code&gt;fc-cache -f&lt;/code&gt;)। Passenger भी शुरू होते समय यह बताता है, और तब तक अपने साथ आए फ़ॉन्ट से बनाता है।</target>
         <note>linux: li 7</note>
       </trans-unit>
-      <trans-unit id="1044ee52ae5d">
-        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK&amp;hellip; installs one.</source>
+      <trans-unit id="06f6a2581ef4">
+        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# में रंग है पर कंप्लीशन या त्रुटियाँ नहीं:&lt;/strong&gt; विंडो के ऊपर का बैनर कारण बताता है, अक्सर यह कि कोई भी इंस्टॉल किया .NET SDK प्रोजेक्ट बिल्ड नहीं करता; .NET SDK इंस्टॉल करें… एक इंस्टॉल कर देता है।</target>
         <note>linux: li 8</note>
       </trans-unit>
@@ -4117,8 +4117,8 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;प्रोसेस से अटैच करें मना हो जाता है:&lt;/strong&gt; ज़्यादातर डिस्ट्रीब्यूशन डीबगर को सिर्फ़ उसकी अपनी चाइल्ड प्रोसेस से अटैच होने देते हैं। Passenger जो प्रोग्राम शुरू करता है उसे डीबग करना वैसे ही काम करता है; जिसे उसने शुरू नहीं किया उससे अटैच होने के लिए, अगले रीस्टार्ट तक &lt;code&gt;sudo sysctl kernel.yama.ptrace_scope=0&lt;/code&gt; से इसकी अनुमति दें।</target>
         <note>linux: li 12</note>
       </trans-unit>
-      <trans-unit id="36b2e7470c8f">
-        <source>&lt;strong&gt;To report a problem,&lt;/strong&gt; Help &amp;rsaquo; Show Log in File Manager opens Passenger's logs, in &lt;code&gt;~/.local/share/Passenger/logs&lt;/code&gt;; &lt;code&gt;passenger.log&lt;/code&gt; there says what went wrong.</source>
+      <trans-unit id="fcd0a5f7365e">
+        <source>&lt;strong&gt;To report a problem,&lt;/strong&gt; Help › Show Log in File Manager opens Passenger's logs, in &lt;code&gt;~/.local/share/Passenger/logs&lt;/code&gt;; &lt;code&gt;passenger.log&lt;/code&gt; there says what went wrong.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;कोई समस्या रिपोर्ट करने के लिए,&lt;/strong&gt; सहायता &amp;rsaquo; फ़ाइल मैनेजर में लॉग दिखाएँ Passenger के लॉग खोलता है, &lt;code&gt;~/.local/share/Passenger/logs&lt;/code&gt; में; वहाँ की &lt;code&gt;passenger.log&lt;/code&gt; बताती है कि क्या गड़बड़ हुई।</target>
         <note>linux: li 13</note>
       </trans-unit>

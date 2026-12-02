@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pa">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: Docker Compose ਅਤੇ Aspire ਵਿੱਚ .NET ਡੀਬੱਗ ਕਰੋ, ਮੁਫ਼ਤ</title>
-    <meta name="description" content="Docker Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire AppHost ਦੀ ਹਰ .NET ਸੇਵਾ ਨੂੰ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE ਵਿੱਚ ਡੀਬੱਗ, Hot Reload ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰੋ।">
-    <link rel="canonical" href="https://passenger-ide.net/pa/containers">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/containers">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/containers">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/containers">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="pa_IN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:url" content="https://passenger-ide.net/pa/containers">
-    <meta property="og:title" content="Passenger: Docker Compose ਅਤੇ Aspire ਵਿੱਚ .NET ਡੀਬੱਗ ਕਰੋ, ਮੁਫ਼ਤ">
-    <meta property="og:description" content="Docker Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire AppHost ਦੀ ਹਰ .NET ਸੇਵਾ ਨੂੰ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE ਵਿੱਚ ਡੀਬੱਗ, Hot Reload ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰੋ।">
-    <meta property="og:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: Docker Compose ਅਤੇ Aspire ਵਿੱਚ .NET ਡੀਬੱਗ ਕਰੋ, ਮੁਫ਼ਤ">
-    <meta name="twitter:description" content="Docker Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire AppHost ਦੀ ਹਰ .NET ਸੇਵਾ ਨੂੰ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE ਵਿੱਚ ਡੀਬੱਗ, Hot Reload ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰੋ।">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png">
-    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "howToBuild": "ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ", "linuxNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।", "notReleased": "ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ", "primaryNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "released": "Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।", "releaseNotes": "ਰਿਲੀਜ਼ ਨੋਟਸ", "notIn": "{tag} ਵਿੱਚ ਨਹੀਂ", "linuxNotIn": "{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।", "downloadFor": "ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ<\/small>", "linuxNext": "ਫਿਰ ਦੇਖੋ <a href=\"/pa/linux\">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ<\/a>। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>।", "otherSystems": "<a href=\"#download\">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ<\/a>", "armOrX64": "Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>", "copy": "ਕਾਪੀ ਕਰੋ", "copied": "ਕਾਪੀ ਹੋ ਗਿਆ", "selectAndCopy": "ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ", "copyCommand": "ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ", "copyPath": "{label} ਪਾਥ ਕਾਪੀ ਕਰੋ"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Docker Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire AppHost ਦੀ ਹਰ .NET ਸੇਵਾ ਨੂੰ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE ਵਿੱਚ ਡੀਬੱਗ, Hot Reload ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰੋ।"/>
+    <link rel="canonical" href="https://passenger-ide.net/pa/containers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/containers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/containers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/containers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="pa_IN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/pa/containers"/>
+    <meta property="og:title" content="Passenger: Docker Compose ਅਤੇ Aspire ਵਿੱਚ .NET ਡੀਬੱਗ ਕਰੋ, ਮੁਫ਼ਤ"/>
+    <meta property="og:description" content="Docker Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire AppHost ਦੀ ਹਰ .NET ਸੇਵਾ ਨੂੰ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE ਵਿੱਚ ਡੀਬੱਗ, Hot Reload ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰੋ।"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Docker Compose ਅਤੇ Aspire ਵਿੱਚ .NET ਡੀਬੱਗ ਕਰੋ, ਮੁਫ਼ਤ"/>
+    <meta name="twitter:description" content="Docker Compose ਫ਼ਾਈਲ, Dockerfile ਜਾਂ Aspire AppHost ਦੀ ਹਰ .NET ਸੇਵਾ ਨੂੰ ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ IDE ਵਿੱਚ ਡੀਬੱਗ, Hot Reload ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰੋ।"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png"/>
+    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</span>
+        <span data-word="howToBuild">ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ</span>
+        <span data-word="linuxNoRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।</span>
+        <span data-word="notReleased">ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ</span>
+        <span data-word="primaryNoRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</span>
+        <span data-word="released">Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।</span>
+        <span data-word="releaseNotes">ਰਿਲੀਜ਼ ਨੋਟਸ</span>
+        <span data-word="notIn">{tag} ਵਿੱਚ ਨਹੀਂ</span>
+        <span data-word="linuxNotIn">{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।</span>
+        <span data-word="downloadFor">ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ</small></span>
+        <span data-word="linuxNext">ਫਿਰ ਦੇਖੋ <a href="/pa/linux">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ</a>। <a href="#download">ਹੋਰ ਸਿਸਟਮ</a>।</span>
+        <span data-word="otherSystems"><a href="#download">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ</a></span>
+        <span data-word="armOrX64">Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href="#download">ਹੋਰ ਸਿਸਟਮ</a></span>
+        <span data-word="copy">ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copied">ਕਾਪੀ ਹੋ ਗਿਆ</span>
+        <span data-word="selectAndCopy">ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copyCommand">ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copyPath">{label} ਪਾਥ ਕਾਪੀ ਕਰੋ</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="ਪੇਜ">
             <a class="wide" href="/pa/">ਹੋਮ</a>
             <a class="wide" href="#compose">Compose</a>
@@ -66,7 +87,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
             <ul>
                 <li><a href="/containers" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/containers" hreflang="de" lang="de">Deutsch</a></li>
@@ -79,8 +100,13 @@
                 <li><a href="/pa/containers" hreflang="pa" lang="pa" aria-current="true">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -97,57 +123,77 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/pa/aspire-light.webp" width="2400" height="1500">
-                <img src="/images/pa/aspire-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger ਵਿੱਚ ਡੀਬੱਗ ਕੀਤਾ ਇੱਕ Aspire AppHost: API ਸੇਵਾ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕੀ ਹੋਈ ਅਤੇ ਉਸਦੀਆਂ ਵੈਲਿਊ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ, ਹਰ ਸੇਵਾ ਦੀ ਇੱਕ ਡੀਬੱਗ ਟੈਬ, ਅਤੇ Aspire ਵਿੰਡੋ ਜੋ ਦੋਵਾਂ ਚੱਲਦੀਆਂ ਸੇਵਾਵਾਂ ਨੂੰ API ਦੇ ਵੇਰਵੇ ਨਾਲ ਦਿਖਾ ਰਹੀ ਹੈ">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/pa/aspire-light.webp" width="2400" height="1500"/>
+        <img src="/images/pa/aspire-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger ਵਿੱਚ ਡੀਬੱਗ ਕੀਤਾ ਇੱਕ Aspire AppHost: API ਸੇਵਾ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕੀ ਹੋਈ ਅਤੇ ਉਸਦੀਆਂ ਵੈਲਿਊ ਲਾਈਨਾਂ ਤੋਂ ਬਾਅਦ, ਹਰ ਸੇਵਾ ਦੀ ਇੱਕ ਡੀਬੱਗ ਟੈਬ, ਅਤੇ Aspire ਵਿੰਡੋ ਜੋ ਦੋਵਾਂ ਚੱਲਦੀਆਂ ਸੇਵਾਵਾਂ ਨੂੰ API ਦੇ ਵੇਰਵੇ ਨਾਲ ਦਿਖਾ ਰਹੀ ਹੈ"/>
+    </picture>
+</figure>
+
 
         <section id="compose">
             <h2>Docker Compose ਅਤੇ Dockerfile</h2>
             <p class="intro">Passenger ਤੁਹਾਡੀ ਆਪਣੀ <code>docker</code> ਕਮਾਂਡ ਅਤੇ ਉਸਦੇ ਕੰਟੈਕਸਟ ਦੀ ਪਹੁੰਚ ਵਾਲੀ ਹਰ ਚੀਜ਼ ਰਾਹੀਂ ਕੰਮ ਕਰਦਾ ਹੈ: Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman ਜਾਂ ਰਿਮੋਟ ਇੰਜਣ।</p>
             <div class="grid two">
                 <div class="card">
-                    <h3>ਕੰਟੇਨਰ ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨਾਂ ਹਨ</h3>
+    <h3>ਕੰਟੇਨਰ ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨਾਂ ਹਨ</h3>
                     <p>ਹਰ Compose ਫ਼ਾਈਲ ਆਪਣੇ ਓਵਰਰਾਈਡ ਨਾਲ, Dockerfile ਵਾਲਾ ਹਰ ਪ੍ਰੋਜੈਕਟ, .NET SDK ਤੋਂ ਆਪਣੀ ਇਮੇਜ ਮੰਗਣ ਵਾਲਾ ਹਰ ਪ੍ਰੋਜੈਕਟ, ਅਤੇ ਹਰ Docker Compose ਪ੍ਰੋਜੈਕਟ (<code>.dcproj</code>) ਸੋਲਿਊਸ਼ਨ ਖੁੱਲ੍ਹਦੇ ਹੀ ਲੱਭ ਜਾਂਦਾ ਹੈ। <code>Docker</code>, <code>DockerCompose</code> ਅਤੇ <code>SdkContainer</code> ਲਾਂਚ ਪ੍ਰੋਫਾਈਲਾਂ ਚੱਲਦੀਆਂ ਹਨ। ਕੌਨਫਿਗਰੇਸ਼ਨ ਸੋਧੋ ਹਰ .NET ਸੇਵਾ ਲਈ ਚਲਾਓ, ਡੀਬੱਗ ਜਾਂ ਸ਼ੁਰੂ ਨਾ ਕਰੋ ਚੁਣਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਤੇਜ਼, ਜਾਂ ਜਿਵੇਂ ਡਿਪਲੌਏ ਹੁੰਦਾ ਹੈ ਉਵੇਂ</h3>
+    <h3>ਤੇਜ਼, ਜਾਂ ਜਿਵੇਂ ਡਿਪਲੌਏ ਹੁੰਦਾ ਹੈ ਉਵੇਂ</h3>
                     <p>ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ Passenger .NET ਸੇਵਾਵਾਂ ਖ਼ੁਦ ਬਿਲਡ ਕਰਦਾ ਹੈ ਅਤੇ ਹਰ ਇੱਕ ਨੂੰ ਉਸਦੇ ਬਿਲਡ ਤੋਂ ਚਲਾਉਂਦਾ ਹੈ, ਜੋ ਉਸਦੀ ਇਮੇਜ ਦੇ ਰਨਟਾਈਮ ਸਟੇਜ ਵਿੱਚ ਮਾਊਂਟ ਹੁੰਦਾ ਹੈ: ਕੋਡ ਬਦਲਣ 'ਤੇ ਇਮੇਜ ਮੁੜ ਨਹੀਂ ਬਣਾਉਣੀ ਪੈਂਦੀ, ਅਤੇ ਮੁੜ ਚਲਾਓ ਸਿਰਫ਼ ਉਹਨਾਂ ਸੇਵਾਵਾਂ ਨੂੰ ਉਹਨਾਂ ਹੀ ਪੋਰਟਾਂ 'ਤੇ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦਾ ਬਿਲਡ ਬਦਲਿਆ। ਜਾਂ ਇਮੇਜਾਂ ਨੂੰ ਉਵੇਂ ਚਲਾਓ ਜਿਵੇਂ Compose ਉਹਨਾਂ ਨੂੰ ਬਣਾਉਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਹਰ ਸੇਵਾ ਇੱਕੋ ਵਾਰ ਡੀਬੱਗ</h3>
+    <h3>ਹਰ ਸੇਵਾ ਇੱਕੋ ਵਾਰ ਡੀਬੱਗ</h3>
                     <p>ਡੀਬੱਗ ਹਰ .NET ਸੇਵਾ ਨੂੰ ਉਸਦੀ ਸ਼ੁਰੂਆਤ 'ਤੇ ਰੋਕਦਾ ਹੈ, ਉਸਦੇ ਕੰਟੇਨਰ ਦੇ ਅੰਦਰ Passenger ਦਾ ਡੀਬੱਗਰ ਅਟੈਚ ਕਰਦਾ ਹੈ ਅਤੇ ਉਸਨੂੰ ਅੱਗੇ ਵਧਣ ਦਿੰਦਾ ਹੈ, ਤਾਂ ਜੋ <code>Main</code> ਵਿੱਚ ਲੱਗਾ ਬ੍ਰੇਕਪੁਆਇੰਟ ਵੀ ਰੁਕੇ। ਹਰ ਇੱਕ ਨੂੰ ਇੱਕ ਡੀਬੱਗ ਟੈਬ ਮਿਲਦੀ ਹੈ ਜਿਸ ਵਿੱਚ ਉਸਦੇ ਕੰਟੇਨਰ ਦਾ ਲੌਗ ਕੰਸੋਲ ਵਾਂਗ ਹੁੰਦਾ ਹੈ। Hot Reload ਨਾਲ ਚਲਾਓ ਤੁਹਾਡੀਆਂ ਸੋਧਾਂ ਚੱਲਦੀ ਹਰ ਸੇਵਾ 'ਤੇ ਲਾਗੂ ਕਰਦਾ ਹੈ, ਅਤੇ ਜੋ ਸੋਧ ਲਾਗੂ ਨਹੀਂ ਹੋ ਸਕਦੀ ਉਹ ਸਿਰਫ਼ ਉਸੇ ਸੇਵਾ ਨੂੰ ਮੁੜ ਬਿਲਡ ਅਤੇ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ ਜਿਸ ਵਿੱਚ ਉਹ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਸੇਵਾ</h3>
+    <h3>ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਸੇਵਾ</h3>
                     <p>ਕੰਟੇਨਰ ਵਿੰਡੋ ਵਿੱਚ ਕਿਸੇ ਸੇਵਾ ਦੀ ਕਤਾਰ ਤੋਂ, ਜਾਂ Compose ਫ਼ਾਈਲ ਵਿੱਚ ਉਸਦੇ ਨਾਲ ਵਾਲੇ ਰਨ ਆਈਕਨ ਤੋਂ: ਉਸਨੂੰ ਡੀਬੱਗ ਕਰੋ, ਉਸ ਨਾਲ ਅਟੈਚ ਕਰੋ, ਬਿਨਾਂ ਡੀਬੱਗਰ ਦੇ ਚਲਾਓ, ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ ਜਾਂ ਪ੍ਰੋਫਾਈਲ ਕਰੋ, ਜਦਕਿ ਬਾਕੀ ਚੱਲਦੀਆਂ ਰਹਿਣ। ਸ਼ੁਰੂ ਨਾ ਕਰੋ ਚਿੰਨ੍ਹਿਤ ਸੇਵਾ ਉਸੇ ਰਨ ਵਿੱਚ ਬਾਅਦ ਵਿੱਚ ਸ਼ੁਰੂ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪ੍ਰੋਸੈੱਸ ਨਾਲ ਅਟੈਚ ਕਰੋ, ਕੰਟੇਨਰਾਂ ਦੇ ਅੰਦਰ</h3>
+    <h3>ਪ੍ਰੋਸੈੱਸ ਨਾਲ ਅਟੈਚ ਕਰੋ, ਕੰਟੇਨਰਾਂ ਦੇ ਅੰਦਰ</h3>
                     <p>ਪ੍ਰੋਸੈੱਸ ਨਾਲ ਅਟੈਚ ਕਰੋ ਹਰ ਚੱਲਦੇ ਕੰਟੇਨਰ ਦੇ .NET ਪ੍ਰੋਗਰਾਮ ਦਿਖਾਉਂਦਾ ਹੈ, ਉਹ ਵੀ ਜਿਨ੍ਹਾਂ ਨੂੰ Passenger ਨੇ ਸ਼ੁਰੂ ਨਹੀਂ ਕੀਤਾ, ਇਸ ਮਸ਼ੀਨ, ਸਾਰੇ ਕੰਟੇਨਰਾਂ ਜਾਂ ਕਿਸੇ ਇੱਕ ਤੱਕ ਸੀਮਤ, ਅਤੇ ਤੁਹਾਡਾ ਚੁਣਿਆ ਪ੍ਰੋਗਰਾਮ ਉੱਥੇ ਹੀ ਡੀਬੱਗ ਕਰਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਜਿੱਥੇ ਚੱਲਦਾ ਹੈ, ਉੱਥੇ ਹੀ ਪ੍ਰੋਫਾਈਲ</h3>
+    <h3>ਜਿੱਥੇ ਚੱਲਦਾ ਹੈ, ਉੱਥੇ ਹੀ ਪ੍ਰੋਫਾਈਲ</h3>
                     <p>CPU ਟ੍ਰੇਸ ਅਤੇ ਮੈਮਰੀ ਸਨੈਪਸ਼ਾਟ ਕੰਟੇਨਰ ਵਿੱਚ ਲਏ ਜਾਂਦੇ ਹਨ ਅਤੇ ਬਾਕੀਆਂ ਵਾਂਗ ਦਿਖਾਏ ਜਾਂਦੇ ਹਨ: ਹੌਟ ਸਪਾਟ ਉਹਨਾਂ ਦੀਆਂ ਲਾਈਨਾਂ 'ਤੇ, ਸਨੈਪਸ਼ਾਟਾਂ ਦੀ ਤੁਲਨਾ। ਪ੍ਰੋਫਾਈਲ ਕਿਸੇ ਸੇਵਾ ਨੂੰ ਉਸਦੀ ਪਹਿਲੀ ਹਦਾਇਤ ਤੋਂ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ, ਪ੍ਰੋਫਾਈਲਰ ਅਟੈਚ ਕਰੋ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਹੀ ਸੇਵਾ ਨੂੰ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਕੰਟੇਨਰ ਵਿੰਡੋ</h3>
+    <h3>ਕੰਟੇਨਰ ਵਿੰਡੋ</h3>
                     <p>Compose ਪ੍ਰੋਜੈਕਟ ਆਪਣੀਆਂ ਸੇਵਾਵਾਂ ਨਾਲ, ਫਿਰ ਬਾਕੀ ਹਰ ਕੰਟੇਨਰ, ਇਮੇਜ, ਵੌਲਿਊਮ ਅਤੇ ਨੈੱਟਵਰਕ, ਹਰ ਇੱਕ ਆਪਣੀ ਸਥਿਤੀ, ਹੈਲਥ ਅਤੇ ਲਿੰਕਾਂ ਵਜੋਂ ਪੋਰਟਾਂ ਨਾਲ: ਸ਼ੁਰੂ, ਬੰਦ, ਮੁੜ ਸ਼ੁਰੂ, ਪੁੱਲ, ਸਕੇਲ, ਪ੍ਰੂਨ ਅਤੇ ਇੰਸਪੈਕਟ, ਖੋਜ ਨਾਲ ਕੰਟੇਨਰ ਦਾ ਲੌਗ, ਉਸਦੇ ਅੰਕੜੇ, ਫ਼ਾਈਲਾਂ ਅਤੇ ਵੇਰਵੇ, ਅਤੇ ਟਰਮੀਨਲ ਟੈਬ ਵਿੱਚ ਇੱਕ ਸ਼ੈੱਲ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Compose ਐਪ ਦੇ ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ</h3>
+    <h3>Compose ਐਪ ਦੇ ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ</h3>
                     <p>ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ ਇਕੱਠੇ ਕਰੋ ਚਾਲੂ ਕਰੋ ਅਤੇ Aspire ਦਾ ਡੈਸ਼ਬੋਰਡ ਤੁਹਾਡੀਆਂ ਸੇਵਾਵਾਂ ਦੇ ਨਾਲ ਚੱਲਦਾ ਹੈ: ਉਹਨਾਂ ਦੇ ਸਟ੍ਰਕਚਰਡ ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ ਕੰਟੇਨਰ ਵਿੰਡੋ ਦੀ ਟੈਲੀਮੈਟਰੀ ਟੈਬ ਵਿੱਚ ਦਿਸਦੇ ਹਨ, ਕਿਸੇ ਬੇਨਤੀ ਦੇ span ਸੇਵਾਵਾਂ ਦੇ ਪਾਰ ਜੋੜ ਕੇ। ਸਾਦੇ ਪ੍ਰੋਜੈਕਟ ਦਾ ਰਨ ਵੀ ਇਹੀ ਵਿਕਲਪ ਦਿੰਦਾ ਹੈ, ਉਸਦੇ ਰਿਕਾਰਡ ਉਸਦੇ ਕੰਸੋਲ ਦੇ ਨਾਲ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dockerfile ਅਤੇ Compose ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਕੋਡ ਮਦਦ</h3>
+    <h3>Dockerfile ਅਤੇ Compose ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਕੋਡ ਮਦਦ</h3>
                     <p>ਦੋਵਾਂ ਲਈ ਲੈਂਗੂਏਜ ਸਰਵਰ, BuildKit ਦੀਆਂ ਆਪਣੀਆਂ ਜਾਂਚਾਂ, ਅਤੇ ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ Compose ਦੀ ਆਪਣੀ ਪੜ੍ਹਾਈ: ਗਲਤੀਆਂ ਉਹਨਾਂ ਦੀਆਂ ਲਾਈਨਾਂ 'ਤੇ, ਹਰ <code>${VAR}</code> ਤੋਂ ਬਾਅਦ ਉਸਦਾ ਨਤੀਜਾ (ਸੀਕ੍ਰੇਟ ਬਿੰਦੀਆਂ ਵਜੋਂ), ਡਿਕਲੇਰੇਸ਼ਨ 'ਤੇ ਜਾਓ, ਨਾਂ ਬਦਲੋ ਅਤੇ ਸੇਵਾਵਾਂ, ਵੌਲਿਊਮਾਂ ਅਤੇ ਨੈੱਟਵਰਕਾਂ ਦਾ ਕੰਪਲੀਸ਼ਨ, ਅਤੇ ਅਜਿਹੇ ਨਾਮ ਲਈ ਸੁਧਾਰ ਜਿਸਨੂੰ ਕੁਝ ਵੀ ਐਲਾਨਦਾ ਨਹੀਂ। ਜੋ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਕੋਈ ਸੇਵਾ ਪੜ੍ਹਦੀ ਹੈ ਪਰ ਉਸਨੂੰ ਕਦੇ ਮਿਲਦੀ ਨਹੀਂ, ਉਸਦੀ ਚਿਤਾਵਨੀ ਸੁਧਾਰ ਸਮੇਤ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Docker ਸਹਾਇਤਾ ਅਤੇ Compose ਜੋੜੋ</h3>
+    <h3>Docker ਸਹਾਇਤਾ ਅਤੇ Compose ਜੋੜੋ</h3>
                     <p>ਕਿਸੇ ਪ੍ਰੋਜੈਕਟ ਲਈ Dockerfile ਅਤੇ <code>.dockerignore</code>, ਜਾਂ SDK ਦੀਆਂ ਕੰਟੇਨਰ ਪ੍ਰਾਪਰਟੀਆਂ, ਅਤੇ ਤੁਹਾਡੇ ਪੈਕੇਜ ਜਿਨ੍ਹਾਂ ਬੈਕਿੰਗ ਸੇਵਾਵਾਂ ਨੂੰ ਮੰਗਦੇ ਹਨ (Postgres, SQL Server, MongoDB, Redis, RabbitMQ) ਉਹਨਾਂ ਨਾਲ ਇੱਕ <code>compose.yaml</code>, ਹਰ ਇੱਕ ਹੈਲਥਚੈੱਕ ਅਤੇ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਨਾਲ। ਅਣਕੀਤਾ ਕਰੋ ਦੋਵਾਂ ਵਿੱਚੋਂ ਕੁਝ ਵੀ ਵਾਪਸ ਲੈ ਲੈਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -160,35 +206,45 @@
                     <p>Aspire ਵਿੰਡੋ ਹਰ ਰਿਸੋਰਸ ਦੇ ਭੇਜੇ ਮੈਟ੍ਰਿਕਸ ਦਾ ਚਾਰਟ ਬਣਾਉਂਦੀ ਹੈ, ਜਿਨ੍ਹਾਂ ਨੂੰ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਦੇਖਦੇ ਸਮੇਂ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, ਦੋਵਾਂ ਪਾਸਿਆਂ ਦਿਖਾਉਂਦੀ ਹੈ ਕਿ ਉਹ ਕਿਸਨੂੰ ਰੈਫਰ ਕਰਦਾ ਹੈ ਅਤੇ ਕਿਸਦੀ ਉਡੀਕ ਕਰਦਾ ਹੈ, ਅਤੇ AppHost ਨੂੰ ਗ੍ਰਾਫ਼ ਵਜੋਂ ਦਿਖਾਉਂਦੀ ਹੈ।</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-metrics-light.webp" width="2400" height="1500">
-                        <img src="/images/aspire-metrics-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਵਿੱਚ Aspire ਵਿੰਡੋ ਦੀ ਅੰਕੜੇ ਟੈਬ, ਇੱਕ ਚੱਲਦੇ ਰਿਸੋਰਸ ਦੇ ਮੈਟ੍ਰਿਕਸ ਦਾ ਚਾਰਟ ਬਣਾਉਂਦੀ ਹੋਈ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-metrics-light.webp" width="2400" height="1500"/>
+        <img src="/images/aspire-metrics-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਵਿੱਚ Aspire ਵਿੰਡੋ ਦੀ ਅੰਕੜੇ ਟੈਬ, ਇੱਕ ਚੱਲਦੇ ਰਿਸੋਰਸ ਦੇ ਮੈਟ੍ਰਿਕਸ ਦਾ ਚਾਰਟ ਬਣਾਉਂਦੀ ਹੋਈ"/>
+    </picture>
+</figure>
+
             </div>
 
             <div class="grid two">
                 <div class="card">
-                    <h3>ਪੂਰੀ ਐਪ ਚਲਾਓ, ਡੀਬੱਗ, ਰੀਲੋਡ ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰੋ</h3>
+    <h3>ਪੂਰੀ ਐਪ ਚਲਾਓ, ਡੀਬੱਗ, ਰੀਲੋਡ ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰੋ</h3>
                     <p>ਡੀਬੱਗ ਹਰ ਸੇਵਾ ਨੂੰ ਇੱਕੋ ਵਾਰ ਡੀਬੱਗ ਕਰਦਾ ਹੈ, ਹਰ ਇੱਕ ਦੀ ਆਪਣੀ ਡੀਬੱਗ ਟੈਬ, ਜਾਂ ਸਿਰਫ਼ ਉਹਨਾਂ ਨੂੰ ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਚਿੰਨ੍ਹਿਤ ਕਰੋ। Hot Reload ਹਰ ਇੱਕ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ; ਪ੍ਰੋਫਾਈਲ ਤੁਹਾਡੀ ਚੁਣੀ ਸੇਵਾ ਨੂੰ ਉਸਦੀ ਪਹਿਲੀ ਹਦਾਇਤ ਤੋਂ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ। ਮੁੜ ਚਲਾਓ ਸਿਰਫ਼ ਉਹੀ ਬਿਲਡ ਅਤੇ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜੋ ਬਦਲਿਆ, AppHost ਵੀ ਜਦੋਂ ਉਸਦਾ ਆਪਣਾ ਕੋਡ ਬਦਲਿਆ ਹੋਵੇ। AppHost ਜੋ Azure Functions ਐਪਾਂ ਜੋੜਦਾ ਹੈ, ਉਹ ਉਸਦੇ ਨਾਲ ਡੀਬੱਗ ਹੁੰਦੀਆਂ ਹਨ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Aspire ਵਿੰਡੋ</h3>
+    <h3>Aspire ਵਿੰਡੋ</h3>
                     <p>AppHost ਦੇ ਰਿਸੋਰਸ ਆਪਣੀ ਸਥਿਤੀ, ਹੈਲਥ ਅਤੇ ਪਤਿਆਂ ਨਾਲ, ਉਹਨਾਂ ਦੇ ਵੇਰਵੇ ਲੁਕਾਏ ਸੀਕ੍ਰੇਟਾਂ ਨਾਲ, ਉਹਨਾਂ ਦੇ ਕੰਸੋਲ ਖੋਜ ਵਾਲੇ ਇੱਕ ਲੌਗ ਵਿੱਚ ਮਿਲਾਏ, ਉਹਨਾਂ ਦੇ ਭੇਜੇ ਸਟ੍ਰਕਚਰਡ ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ, ਅਤੇ AppHost ਦਾ ਆਪਣਾ ਲੌਗ। ਕਿਸੇ ਰਿਸੋਰਸ ਦੀਆਂ ਕਮਾਂਡਾਂ ਉਸਦੀ ਕਤਾਰ ਤੋਂ ਚੱਲਦੀਆਂ ਹਨ, ਅਤੇ AppHost ਦੇ ਸਵਾਲ ਡਾਇਲਾਗਾਂ ਵਜੋਂ ਆਉਂਦੇ ਹਨ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪੂਰੇ AppHost ਵਿੱਚ ਕੋਡ ਮਦਦ</h3>
+    <h3>ਪੂਰੇ AppHost ਵਿੱਚ ਕੋਡ ਮਦਦ</h3>
                     <p>ਰਿਸੋਰਸਾਂ ਦੇ ਨਾਮ ਪੂਰੇ ਹੁੰਦੇ ਹਨ, <code>AddDotnetProject</code> ਅਤੇ <code>AddProject</code> ਆਪਣੇ ਪ੍ਰੋਜੈਕਟ ਤੱਕ ਲੈ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਕਿਸੇ ਸੇਵਾ ਵਿੱਚ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਦਾ ਨਾਮ AppHost ਦੀ ਉਸ ਲਾਈਨ ਤੱਕ ਲੈ ਜਾਂਦਾ ਹੈ ਜੋ ਉਸਨੂੰ ਐਲਾਨਦੀ ਹੈ। ਜੋ ਸੇਵਾ ਅਜਿਹੀ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਪੜ੍ਹਦੀ ਹੈ ਜੋ ਉਸਦਾ AppHost ਉਸਨੂੰ ਕਦੇ ਨਹੀਂ ਦਿੰਦਾ, ਉਹ <code>WithReference</code> ਜੋੜਨ ਵਾਲੇ ਸੁਧਾਰ ਨਾਲ ਚਿੰਨ੍ਹਿਤ ਹੁੰਦੀ ਹੈ, ਅਤੇ ਨਾਂ ਬਦਲੋ ਕਿਸੇ ਰਿਸੋਰਸ ਦਾ ਨਾਮ ਹਰ ਉਸ ਥਾਂ ਬਦਲ ਦਿੰਦਾ ਹੈ ਜਿੱਥੇ ਉਸਨੂੰ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Aspire 17</h3>
+    <h3>Aspire 17</h3>
                     <p>ਕਿਸੇ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਹੇ ਰਿਸੋਰਸ ਨਾਲ ਉਸਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕੀਤੇ ਬਿਨਾਂ ਅਟੈਚ ਕਰਨਾ, ਹਰ ਇਨਵਾਇਰਨਮੈਂਟ ਲਈ ਸੀਕ੍ਰੇਟ ਅਤੇ ਬਿਨਾਂ ਸੈੱਟ ਕੀਤੇ ਪੈਰਾਮੀਟਰ, AppHost ਦਾ ਗ੍ਰਾਫ਼ Mermaid ਵਜੋਂ, ਅਤੇ Go, TypeScript ਜਾਂ Python ਵਿੱਚ ਲਿਖੇ AppHost <code>aspire run</code> ਨਾਲ ਚੱਲਦੇ ਹਨ, ਉਹਨਾਂ ਦੀਆਂ .NET ਸੇਵਾਵਾਂ C# AppHost ਵਾਂਗ ਹੀ ਡੀਬੱਗ ਅਤੇ Hot Reload ਹੁੰਦੀਆਂ ਹਨ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਉਸਦੇ ਕੰਟੇਨਰ ਉਸੇ ਨਾਲ ਜਾਂਦੇ ਹਨ</h3>
+    <h3>ਉਸਦੇ ਕੰਟੇਨਰ ਉਸੇ ਨਾਲ ਜਾਂਦੇ ਹਨ</h3>
                     <p>AppHost ਜੋ ਕੰਟੇਨਰ ਬਣਾਉਂਦਾ ਹੈ ਉਹ ਕੰਟੇਨਰ ਵਿੰਡੋ ਵਿੱਚ ਉਸਦੇ ਹੇਠਾਂ ਦਿਸਦੇ ਹਨ ਅਤੇ ਰਨ ਦੇ ਨਾਲ ਹਟਾ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ, ਰਨ ਭਾਵੇਂ ਜਿਵੇਂ ਖ਼ਤਮ ਹੋਵੇ। ਜਿਸ ਕੰਟੇਨਰ ਨੂੰ ਤੁਸੀਂ ਸਥਾਈ ਬਣਾਇਆ, ਉਹ ਤੁਹਾਡਾ ਹੀ ਰਹਿੰਦਾ ਹੈ। ਜੋੜੋ &rsaquo; Aspire ਆਰਕੈਸਟ੍ਰੇਸ਼ਨ ਅਜਿਹੇ ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ AppHost ਜੋੜਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਕੋਈ ਨਹੀਂ।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -197,17 +253,23 @@
             <p class="intro">ਪਬਲਿਸ਼ ਕਿਸੇ ਸੇਵਾ, ਜਾਂ ਪੂਰੇ AppHost ਨੂੰ ਉੱਥੇ ਲੈ ਜਾਂਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਚੱਲਦਾ ਹੈ, ਅਤੇ ਕੰਟੇਨਰ ਵਿੰਡੋ ਦੱਸਦੀ ਹੈ ਕਿ ਕਿਸੇ ਇਮੇਜ ਵਿੱਚ ਕੀ ਹੈ।</p>
             <div class="grid">
                 <div class="card">
-                    <h3>ਕੰਟੇਨਰ ਇਮੇਜਾਂ</h3>
+    <h3>ਕੰਟੇਨਰ ਇਮੇਜਾਂ</h3>
                     <p>ਪਬਲਿਸ਼ ਕਈ ਟੈਗਾਂ ਅਤੇ ਪਲੇਟਫਾਰਮਾਂ ਨਾਲ SDK ਦੀ ਕੰਟੇਨਰ ਇਮੇਜ ਬਣਾਉਂਦਾ ਹੈ, ਤੁਹਾਡੇ ਇੰਜਣ ਵਿੱਚ, ਜਾਂ ਉਸ ਰਜਿਸਟਰੀ ਵਿੱਚ ਪੁਸ਼ ਕਰ ਕੇ ਜਿਸ ਵਿੱਚ ਤੁਹਾਡਾ <code>docker</code> ਲੌਗ ਇਨ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>AppHost ਦਾ ਡਿਪਲੌਏ</h3>
+    <h3>AppHost ਦਾ ਡਿਪਲੌਏ</h3>
                     <p>ਪਬਲਿਸ਼ ਕਿਸੇ Aspire AppHost ਨੂੰ ਉਸਦੇ ਆਪਣੇ ਪਬਲਿਸ਼ਰਾਂ ਰਾਹੀਂ ਕਿਸੇ ਫੋਲਡਰ ਵਿੱਚ, ਜਾਂ ਉਸਦੇ ਡਿਪਲੌਏ ਕਦਮਾਂ ਰਾਹੀਂ ਉਵੇਂ ਲੈ ਜਾਂਦਾ ਹੈ ਜਿਵੇਂ AppHost ਉਹਨਾਂ ਨੂੰ ਐਲਾਨਦਾ ਹੈ, ਹਰ ਕਦਮ ਦੱਸਦਾ ਹੈ ਕਿ ਉਸਦਾ ਕਲਾਊਡ ਲੌਗਇਨ ਕਿੱਥੇ ਨਹੀਂ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਜਾਣੀਆਂ ਕਮਜ਼ੋਰੀਆਂ</h3>
+    <h3>ਜਾਣੀਆਂ ਕਮਜ਼ੋਰੀਆਂ</h3>
                     <p>ਇਮੇਜ ਦੀਆਂ ਜਾਣੀਆਂ ਕਮਜ਼ੋਰੀਆਂ ਕੰਟੇਨਰ ਵਿੰਡੋ ਵਿੱਚ ਅਤੇ Dockerfile ਦੇ <code>FROM</code> 'ਤੇ, ਤੁਹਾਡੇ ਆਪਣੇ Docker Scout ਰਾਹੀਂ, ਸਿਰਫ਼ ਤੁਹਾਡੇ ਕਹਿਣ 'ਤੇ।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -219,12 +281,12 @@
                     <a class="more" href="/pa/#web">ਬੇਨਤੀਆਂ, SQL ਅਤੇ ਮਾਈਗ੍ਰੇਸ਼ਨ</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
-                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਦੀ ਬੇਨਤੀਆਂ ਵਿੰਡੋ ਇੱਕ ਚੱਲਦੀ Aspire ਐਪ ਦੀ ASP.NET Core API ਨੂੰ ਫੋਲੋ ਕਰਦੀ ਹੋਈ, ਪੌਦਿਆਂ 'ਤੇ ਲੂਪ ਚਲਾਉਣ ਵਾਲੇ minimal API ਹੈਂਡਲਰ ਅਧੀਨ: ਹਰ GET /plants/thirsty ਬੇਨਤੀ N+1 ਚਿੰਨ੍ਹਿਤ, ਉਸਦੀ ਦੁਹਰਾਈ SQL ਕੁਐਰੀ ×6 ਚਿੰਨ੍ਹਿਤ, ਪੜ੍ਹਨ ਅਤੇ ਸਮੇਂ ਨਾਲ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਦੀ ਬੇਨਤੀਆਂ ਵਿੰਡੋ ਇੱਕ ਚੱਲਦੀ Aspire ਐਪ ਦੀ ASP.NET Core API ਨੂੰ ਫੋਲੋ ਕਰਦੀ ਹੋਈ, ਪੌਦਿਆਂ 'ਤੇ ਲੂਪ ਚਲਾਉਣ ਵਾਲੇ minimal API ਹੈਂਡਲਰ ਅਧੀਨ: ਹਰ GET /plants/thirsty ਬੇਨਤੀ N+1 ਚਿੰਨ੍ਹਿਤ, ਉਸਦੀ ਦੁਹਰਾਈ SQL ਕੁਐਰੀ ×6 ਚਿੰਨ੍ਹਿਤ, ਪੜ੍ਹਨ ਅਤੇ ਸਮੇਂ ਨਾਲ"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -240,7 +302,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger, MIT ਲਾਇਸੈਂਸ ਅਧੀਨ ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ ਹੈ। Docker, Docker, Inc. ਦਾ ਟ੍ਰੇਡਮਾਰਕ ਹੈ।</p>
@@ -263,5 +324,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

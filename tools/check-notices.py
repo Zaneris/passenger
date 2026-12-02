@@ -3,8 +3,8 @@
 
 The packages are every one the solution's projects use, transitive ones included (so the solution must be restored
 first), every one Roslyn's language server carries under roslyn/, every one Coverlet carries under coverage/, every one the container tools carry on one of their
-systems with its runtime pack, every npm package the web language servers' lock file and the tests' own pin, and every
-tool dotnet-tools.json pins. A package is named in the notices by its id in backticks.
+systems with its runtime pack, every npm package the web language servers' lock file, the tests' own and the site's build
+pin, and every tool dotnet-tools.json pins. A package is named in the notices by its id in backticks.
 """
 import glob
 import json
@@ -118,14 +118,16 @@ def container_tools_packages():
 
 
 def web_packages():
-    """Each npm package the web language servers' lock file pins, carried under web/, and each the tests' own lock file
-    pins (their project's own ESLint and Prettier)."""
+    """Each npm package the web language servers' lock file pins, carried under web/, each the tests' own lock file pins
+    (their project's own ESLint and Prettier), and each the site's build pins (Astro and Svelte); a folder of the site's
+    own that a lock file names in a package's place is none."""
     used = {}
-    for lock, user in [(("src", "Passenger.Lsp", "WebServers"), "web/"), (("tests", "Passenger.Tests", "NodePackages"), "the tests' node_modules")]:
+    for lock, user in [(("src", "Passenger.Lsp", "WebServers"), "web/"), (("tests", "Passenger.Tests", "NodePackages"), "the tests' node_modules"),
+                       (("site-src",), "the site's build")]:
         with open(os.path.join(ROOT, *lock, "package-lock.json"), encoding="utf-8") as f:
             packages = json.load(f).get("packages", {})
         for place, package in packages.items():
-            if place and not package.get("dev") and not package.get("link"):
+            if "node_modules/" in place and not package.get("dev") and not package.get("link"):
                 used.setdefault(place.rsplit("node_modules/", 1)[-1], set()).add(user)
     return used
 

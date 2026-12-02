@@ -642,8 +642,8 @@
         <target state="translated" state-qualifier="leveraged-mt">C# 15, letto come C# 15</target>
         <note>index: h3 19</note>
       </trans-unit>
-      <trans-unit id="491d64c89fef">
-        <source>A union is colored as you declare it, and a collection expression's &lt;code&gt;with(&amp;hellip;)&lt;/code&gt; arguments build with no preview error. In the debugger a union shows the value it holds, as that value's own type.</source>
+      <trans-unit id="3e149e8c9c39">
+        <source>A union is colored as you declare it, and a collection expression's &lt;code&gt;with(…)&lt;/code&gt; arguments build with no preview error. In the debugger a union shows the value it holds, as that value's own type.</source>
         <target state="translated" state-qualifier="leveraged-mt">Una union viene colorata già mentre la si dichiara, e gli argomenti &lt;code&gt;with(&amp;hellip;)&lt;/code&gt; di un’espressione di raccolta si compilano senza errori da anteprima. Nel debugger una union mostra il valore che contiene, con il tipo proprio di quel valore.</target>
         <note>index: p 29</note>
       </trans-unit>
@@ -1277,8 +1277,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Indicatori sopra ogni tipo e membro ne contano utilizzi, implementazioni e autori, una mappa delle dipendenze mostra come i progetti dipendono l’uno dall’altro con regole sui livelli verificate mentre si scrive, Trova cloni del codice trova ciò che la soluzione ripete, Metriche del codice lo misura, e le finestre Codice compilato e Albero della sintassi mostrano cosa ne fa il compilatore.</target>
         <note>index: p 93</note>
       </trans-unit>
-      <trans-unit id="174e3577b887">
-        <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
+      <trans-unit id="c67a784ee20f">
+        <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
         <target state="translated" state-qualifier="leveraged-mt">Attivata nelle Impostazioni, al volo, in ogni editor: modalità normale, inserimento, sostituzione e visuale (per caratteri, righe o blocco), contatori, movimenti, segni e ricerca, gli operatori &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt; con gli oggetti di testo, registri con gli appunti come &lt;code&gt;+&lt;/code&gt; e &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macro e comandi ex da &lt;code&gt;:s&lt;/code&gt; e &lt;code&gt;:g&lt;/code&gt; a &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; formatta il codice come Riformatta codice, &lt;code&gt;:action&lt;/code&gt; esegue qualsiasi azione dell’IDE, e un &lt;code&gt;vimrc&lt;/code&gt; accanto alle impostazioni conserva mapping e leader. Completamento, refactoring e più cursori continuano a funzionare, e ogni tasto Ctrl voluto sia da Vim sia dalla mappa dei tasti va a quello che si sceglie.</target>
         <note>index: p 94</note>
       </trans-unit>
@@ -1632,8 +1632,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
         <note>index: a 23</note>
       </trans-unit>
-      <trans-unit id="bf2431f618ae">
-        <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools &amp;rsaquo; Add the passenger-ide Command&amp;hellip; for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
+      <trans-unit id="dc702cdb560a">
+        <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools › Add the passenger-ide Command… for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Apple Silicon per un Mac con chip M, Intel per uno con processore Intel (Informazioni su questo Mac lo indica). Si trascina Passenger in Applicazioni, poi si sceglie Strumenti &amp;rsaquo; Aggiungi il comando passenger-ide&amp;hellip; per avere il comando &lt;code&gt;passenger-ide&lt;/code&gt; in un terminale. Oppure lo si installa con Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, che mette il comando anche nel PATH. Ogni nuova versione si scarica in background e si installa alla chiusura di Passenger.</target>
         <note>index: p 121</note>
       </trans-unit>
@@ -1647,8 +1647,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;programma di installazione&lt;/span&gt;</target>
         <note>index: a 25</note>
       </trans-unit>
-      <trans-unit id="ee80a2a4d712">
-        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings &amp;rsaquo; System &amp;rsaquo; About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
+      <trans-unit id="49b995b5ac99">
+        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings › System › About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 per un PC con processore Arm, come uno Snapdragon, x64 per uno con Intel o AMD (Impostazioni &amp;rsaquo; Sistema &amp;rsaquo; Informazioni sul sistema lo indica). Si installa solo per l’utente, senza amministratore, e mette il comando &lt;code&gt;passenger-ide&lt;/code&gt; nel Path. Ogni nuova versione si scarica in background e si installa alla chiusura di Passenger.</target>
         <note>index: p 122</note>
       </trans-unit>
@@ -1902,8 +1902,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Completamento</target>
         <note>accessibility: dt 2</note>
       </trans-unit>
-      <trans-unit id="639013fd636f">
-        <source>The item chosen as the list opens, narrows and moves (&amp;ldquo;Completion, Equals, method, item 1 of 4&amp;rdquo;), and that it closed. Quick Documentation with the list open reads the chosen item's documentation.</source>
+      <trans-unit id="831b4fbc18ad">
+        <source>The item chosen as the list opens, narrows and moves (“Completion, Equals, method, item 1 of 4”), and that it closed. Quick Documentation with the list open reads the chosen item's documentation.</source>
         <target state="translated" state-qualifier="leveraged-mt">L’elemento scelto appena l’elenco si apre, si restringe e si sposta («Completamento, Equals, metodo, elemento 1 di 4»), e la sua chiusura. Documentazione rapida con l’elenco aperto legge la documentazione dell’elemento scelto.</target>
         <note>accessibility: dd 2</note>
       </trans-unit>
@@ -1952,8 +1952,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Segnali acustici</target>
         <note>accessibility: dt 7</note>
       </trans-unit>
-      <trans-unit id="712e18a7a855">
-        <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings &amp;rsaquo; Accessibility turns each on or off.</source>
+      <trans-unit id="863b139b58fe">
+        <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings › Accessibility turns each on or off.</source>
         <target state="translated" state-qualifier="leveraged-mt">Un breve suono quando il cursore raggiunge una riga con un errore, un avviso, un punto di interruzione, un blocco comprimibile o una modifica, e quando una build o un’esecuzione di test riesce o non riesce, il debugger ferma il programma, un comando non riesce nel terminale o un salvataggio viene rifiutato. Suonano mentre è attivo un lettore di schermo, o sempre, e Impostazioni &amp;rsaquo; Accessibilità li attiva o disattiva uno per uno.</target>
         <note>accessibility: dd 7</note>
       </trans-unit>
@@ -1972,8 +1972,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Aree</target>
         <note>accessibility: dt 8</note>
       </trans-unit>
-      <trans-unit id="ee1a6fa134ab">
-        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: &amp;ldquo;Explorer, tool window&amp;rdquo;, &amp;ldquo;Notes.txt, editor&amp;rdquo;.</source>
+      <trans-unit id="b33440cfd3a0">
+        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
         <target state="translated" state-qualifier="leveraged-mt">Area successiva (Ctrl+Alt+` su Windows e Linux, Ctrl+Cmd+` sul Mac) e Area precedente, lo stesso con Maiusc, girano tra barra degli strumenti, finestre degli strumenti, editor e barra di stato nell’ordine in cui si trovano, ciascuna nominata all’ingresso: «Esplora file, finestra degli strumenti», «Notes.txt, editor».</target>
         <note>accessibility: dd 8</note>
       </trans-unit>
@@ -2042,8 +2042,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Non solo con il colore</target>
         <note>accessibility: dt 14</note>
       </trans-unit>
-      <trans-unit id="b6f3d182ec25">
-        <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings &amp;rsaquo; Accessibility &amp;rsaquo; Colors of states lays a color-blind safe palette over any theme.</source>
+      <trans-unit id="cd91b3568b68">
+        <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings › Accessibility › Colors of states lays a color-blind safe palette over any theme.</source>
         <target state="translated" state-qualifier="leveraged-mt">Errori, avvisi e suggerimenti sono sottolineati con forme proprie, le righe aggiunte, modificate e in conflitto sono segnate con forme diverse, un diff contrassegna le sue righe e un file modificato mostra la sua lettera. Impostazioni &amp;rsaquo; Accessibilità &amp;rsaquo; Colori degli stati sovrappone una tavolozza adatta al daltonismo a qualsiasi tema.</target>
         <note>accessibility: dd 14</note>
       </trans-unit>
@@ -2062,8 +2062,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Più grande</target>
         <note>accessibility: dt 16</note>
       </trans-unit>
-      <trans-unit id="bfb0fd000260">
-        <source>Settings &amp;rsaquo; Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose.</source>
+      <trans-unit id="300a1ebabae5">
+        <source>Settings › Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose.</source>
         <target state="translated" state-qualifier="leveraged-mt">La scala di visualizzazione di Impostazioni &amp;rsaquo; Aspetto ingrandisce tutta l’interfaccia oltre al ridimensionamento del sistema, e dimensione e font del codice sono a scelta.</target>
         <note>accessibility: dd 16</note>
       </trans-unit>
@@ -2267,8 +2267,8 @@
         <target state="translated" state-qualifier="leveraged-mt">L’agente si unisce alla finestra di Passenger che hai aperto sulla cartella in cui lavora. I suoi punti di interruzione e le sue soste compaiono nel tuo editor, le sue esecuzioni nella tua finestra Esecuzione, e la barra di stato dice cosa sta facendo. Si configura ancora prima che Passenger sia avviato: l’agente ha i suoi strumenti fin dall’inizio, e la sua prima chiamata apre la cartella in Passenger, avviandolo se serve. Non si unisce mai a una finestra su un’altra cartella, e i suoi strumenti raggiungono solo la cartella aperta e, una volta considerata attendibile, i progetti che la sua soluzione indica accanto.</target>
         <note>agents: p 7</note>
       </trans-unit>
-      <trans-unit id="d5339ccac411">
-        <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings &amp;rsaquo; Agents &amp;rsaquo; Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
+      <trans-unit id="9b5dc868c8b1">
+        <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings › Agents › Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
         <target state="translated" state-qualifier="leveraged-mt">La finestra chiede prima di far entrare un agente, tramite un socket nella cartella del tuo utente: Consenti, Non consentire o Sempre per questa cartella (oppure attiva Impostazioni &amp;rsaquo; Agenti &amp;rsaquo; Abilita server MCP). In ogni caso, Passenger chiede prima di ogni chiamata a uno strumento che modifica qualcosa, esegue codice in un programma in pausa o apre un’altra cartella nella tua finestra, mostrando ciò che l’agente gli ha passato: Consenti una volta per quella chiamata, o Consenti per questa sessione per ogni chiamata a quello strumento finché l’agente non si disconnette. Un agente che sta per fare diverse modifiche può chiedere una sola volta per tutti gli strumenti, che Consenti per questa sessione gli lascia usare senza chiedere finché non si disconnette; Nega fa sì che ogni strumento continui a chiedere. Una domanda senza risposta si chiude dopo due minuti, e l’agente ne viene informato.</target>
         <note>agents: p 8</note>
       </trans-unit>
@@ -2302,8 +2302,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Un &lt;code&gt;.mcp.json&lt;/code&gt; nel repository dà gli strumenti di Passenger a chiunque ci lavori con Claude Code.</target>
         <note>agents: p 11</note>
       </trans-unit>
-      <trans-unit id="f84d09083514">
-        <source>The quickest way in: Passenger's Settings &amp;rsaquo; Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
+      <trans-unit id="34abea8433ad">
+        <source>The quickest way in: Passenger's Settings › Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
         <target state="translated" state-qualifier="leveraged-mt">La via più rapida: Impostazioni &amp;rsaquo; Agenti di Passenger mostra la configurazione di ogni agente con il percorso della tua copia già inserito, ciascuna con un pulsante Copia. L’agente avvia Passenger da dove è installato:</target>
         <note>agents: p 12</note>
       </trans-unit>
@@ -2322,8 +2322,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Claude Desktop</target>
         <note>agents: summary 1</note>
       </trans-unit>
-      <trans-unit id="fb90d80c7fdb">
-        <source>In Settings &amp;rsaquo; Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
+      <trans-unit id="476d537244a6">
+        <source>In Settings › Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
         <target state="translated" state-qualifier="leveraged-mt">In Settings &amp;rsaquo; Developer, scegli Edit Config, aggiungi Passenger e riavvia Claude. Claude Desktop lo avvia fuori dalle tue cartelle, quindi indica quella in cui lavorare dopo &lt;code&gt;--mcp-attach&lt;/code&gt;:</target>
         <note>agents: p 15</note>
       </trans-unit>
@@ -2347,8 +2347,8 @@
         <target state="translated" state-qualifier="leveraged-mt">App desktop di Codex</target>
         <note>agents: summary 3</note>
       </trans-unit>
-      <trans-unit id="0b2028d36cdd">
-        <source>In Settings &amp;rsaquo; MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
+      <trans-unit id="38d237b180bf">
+        <source>In Settings › MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
         <target state="translated" state-qualifier="leveraged-mt">In Settings &amp;rsaquo; MCP servers, scegli Add server, chiamalo &lt;code&gt;passenger&lt;/code&gt;, scegli STDIO, indica il percorso di Passenger come comando e &lt;code&gt;--mcp-attach&lt;/code&gt; come argomento, poi salva e scegli Restart. L’app e la Codex CLI condividono le impostazioni, quindi aggiungerlo in una lo aggiunge a entrambe.</target>
         <note>agents: p 18</note>
       </trans-unit>
@@ -2557,8 +2557,8 @@
         <target state="translated" state-qualifier="leveraged-mt">I suoi contenitori se ne vanno con lui</target>
         <note>containers: h3 15</note>
       </trans-unit>
-      <trans-unit id="29d5c048dd11">
-        <source>The containers an AppHost makes are listed under it in the Containers window and removed with the run, however it ends. A container you made Persistent stays yours. Add &amp;rsaquo; Aspire Orchestration adds an AppHost to a solution that has none.</source>
+      <trans-unit id="35e832ae69d9">
+        <source>The containers an AppHost makes are listed under it in the Containers window and removed with the run, however it ends. A container you made Persistent stays yours. Add › Aspire Orchestration adds an AppHost to a solution that has none.</source>
         <target state="translated" state-qualifier="leveraged-mt">I contenitori creati da un AppHost sono elencati sotto di esso nella finestra Contenitori e rimossi con l’esecuzione, comunque finisca. Un contenitore reso persistente resta tuo. Aggiungi &amp;rsaquo; Orchestrazione Aspire aggiunge un AppHost a una soluzione che non ne ha.</target>
         <note>containers: p 20</note>
       </trans-unit>
@@ -3532,8 +3532,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Un &lt;code&gt;.tscn&lt;/code&gt; si apre in Struttura come albero dei suoi nodi, ciascuno con tipo e script, con le proprietà modificabili lì. Una scena viene segnalata dove Godot non caricherebbe ciò che indica, con le correzioni, e uno script mostra le scene in cui viene eseguito.</target>
         <note>godot: p 9</note>
       </trans-unit>
-      <trans-unit id="e4ab87b4f669">
-        <source>The C# of a script is checked against every scene that runs it. &lt;code&gt;GetNode&amp;lt;T&amp;gt;&lt;/code&gt; paths and types, &lt;code&gt;res://&lt;/code&gt; and &lt;code&gt;uid://&lt;/code&gt; paths and &lt;code&gt;[Export]&lt;/code&gt; values complete and are checked, and every string Godot takes (input actions, groups, animations, autoloads, shader parameters, translations, layers and theme items) completes, is checked and renames. Signals and their handlers lead to each other, and a rename reaches the scenes.</source>
+      <trans-unit id="e4bd12044f7e">
+        <source>The C# of a script is checked against every scene that runs it. &lt;code&gt;GetNode&amp;lt;T&gt;&lt;/code&gt; paths and types, &lt;code&gt;res://&lt;/code&gt; and &lt;code&gt;uid://&lt;/code&gt; paths and &lt;code&gt;[Export]&lt;/code&gt; values complete and are checked, and every string Godot takes (input actions, groups, animations, autoloads, shader parameters, translations, layers and theme items) completes, is checked and renames. Signals and their handlers lead to each other, and a rename reaches the scenes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Il C# di uno script viene verificato rispetto a ogni scena che lo esegue. Percorsi e tipi di &lt;code&gt;GetNode&amp;lt;T&amp;gt;&lt;/code&gt;, percorsi &lt;code&gt;res://&lt;/code&gt; e &lt;code&gt;uid://&lt;/code&gt; e valori &lt;code&gt;[Export]&lt;/code&gt; si completano e vengono verificati, e ogni stringa che Godot accetta (azioni di input, gruppi, animazioni, autoload, parametri degli shader, traduzioni, livelli ed elementi del tema) si completa, viene verificata e si rinomina. Segnali e gestori portano l’uno all’altro, e una ridenominazione raggiunge le scene.</target>
         <note>godot: p 10</note>
       </trans-unit>
@@ -3642,8 +3642,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Con l’editor di Godot</target>
         <note>godot: h3 15</note>
       </trans-unit>
-      <trans-unit id="60def71d8763">
-        <source>Tools &amp;rsaquo; Make Passenger Godot's Script Editor&amp;hellip; has Godot open each script in Passenger at its line, and Open in Godot Editor goes the other way. Passenger's addon has a game Godot's Play starts debugged in Passenger, and lets Passenger play and stop the game in your editor.</source>
+      <trans-unit id="d2827896ac3b">
+        <source>Tools › Make Passenger Godot's Script Editor… has Godot open each script in Passenger at its line, and Open in Godot Editor goes the other way. Passenger's addon has a game Godot's Play starts debugged in Passenger, and lets Passenger play and stop the game in your editor.</source>
         <target state="translated" state-qualifier="leveraged-mt">Strumenti &amp;rsaquo; Imposta Passenger come editor di script di Godot&amp;hellip; fa sì che Godot apra ogni script in Passenger alla sua riga, e Apri nell’editor di Godot fa il percorso inverso. Con il componente aggiuntivo di Passenger, un gioco avviato dal Play di Godot viene sottoposto a debug in Passenger, e Passenger può avviare e arrestare il gioco nel tuo editor.</target>
         <note>godot: p 19</note>
       </trans-unit>
@@ -3692,8 +3692,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Un gioco Godot profilato in Passenger: un unico albero delle chiamate con il metodo C# Forecast della serra e le sue chiamate sopra le funzioni GDScript _process e grow delle piante, ciascuna con il suo tempo, e il GDScript aperto alla sua riga</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="3af9b411b0bc">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings &amp;rsaquo; Languages and Frameworks &amp;rsaquo; Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
+      <trans-unit id="106a7229c589">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings › Languages and Frameworks › Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funziona con qualsiasi Godot 4; C# richiede la build .NET di Godot. Passenger la trova tramite &lt;code&gt;GODOT&lt;/code&gt;, il PATH o le applicazioni, o dove la indica Impostazioni &amp;rsaquo; Linguaggi e framework &amp;rsaquo; Godot, ed è testato con Godot 4.7 e la release candidate della 4.8.</target>
         <note>godot: li 1</note>
       </trans-unit>
@@ -3827,8 +3827,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Oppure quella che scegli</target>
         <note>languages: h3 2</note>
       </trans-unit>
-      <trans-unit id="29624cae1942">
-        <source>Settings &amp;rsaquo; General &amp;rsaquo; Language lists each language named in itself and in yours, and a change shows at once in every window, with no restart.</source>
+      <trans-unit id="a7c78a6e417d">
+        <source>Settings › General › Language lists each language named in itself and in yours, and a change shows at once in every window, with no restart.</source>
         <target state="translated" state-qualifier="leveraged-mt">Impostazioni &amp;rsaquo; Generale &amp;rsaquo; Lingua elenca ogni lingua con il suo nome e nella propria, e un cambio si vede subito in ogni finestra, senza riavvio.</target>
         <note>languages: p 5</note>
       </trans-unit>
@@ -3977,8 +3977,8 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, le librerie X11 e fontconfig, e un font, che la maggior parte dei desktop ha già. Passenger include i propri font, Inter per la finestra e JetBrains Mono per il codice, e disegna i caratteri che mancano loro (altre scritture, molti simboli, emoji) con i font elencati da fontconfig. Su un desktop Wayland, Passenger gira tramite XWayland.</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="4ca985ece7c8">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; has current ones, and Settings &amp;rsaquo; Languages and Frameworks &amp;rsaquo; Web can name the one to use.</source>
+      <trans-unit id="68a36e772116">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; has current ones, and Settings › Languages and Frameworks › Web can name the one to use.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; per una cartella che lo usa, solo per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML (22.22.2 o successivo per TypeScript, 22.15 o successivo per YAML). Il pacchetto della distribuzione potrebbe essere più vecchio; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; ha quelli attuali, e Impostazioni &amp;rsaquo; Linguaggi e framework &amp;rsaquo; Web può indicare quello da usare.</target>
         <note>linux: li 3</note>
       </trans-unit>
@@ -4027,8 +4027,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Il comando è &lt;code&gt;passenger-ide&lt;/code&gt;, come su Windows e macOS, così non incrocia mai il &lt;code&gt;passenger&lt;/code&gt; di Phusion Passenger. In un’installazione precedente a questo nome, il collegamento &lt;code&gt;passenger&lt;/code&gt; viene spostato sul nuovo nome; qualsiasi altro &lt;code&gt;passenger&lt;/code&gt; resta com’è.</target>
         <note>linux: p 7</note>
       </trans-unit>
-      <trans-unit id="517102d0129c">
-        <source>The toolbar is the window's title bar, as on Windows and macOS, with the window's buttons at its right. To have your window manager's own title bar instead, turn off Settings &amp;rsaquo; Appearance &amp;rsaquo; Layout &amp;rsaquo; Merge main menu with window title. Under WSL and tiling window managers, the window manager's stays.</source>
+      <trans-unit id="4eca0d709f09">
+        <source>The toolbar is the window's title bar, as on Windows and macOS, with the window's buttons at its right. To have your window manager's own title bar instead, turn off Settings › Appearance › Layout › Merge main menu with window title. Under WSL and tiling window managers, the window manager's stays.</source>
         <target state="translated" state-qualifier="leveraged-mt">La barra degli strumenti è la barra del titolo della finestra, come su Windows e macOS, con i pulsanti della finestra a destra. Per avere invece la barra del titolo del window manager, si disattiva Impostazioni &amp;rsaquo; Aspetto &amp;rsaquo; Layout &amp;rsaquo; Unisci il menu principale al titolo della finestra. Con WSL e con i window manager a tile resta quella del window manager.</target>
         <note>linux: p 8</note>
       </trans-unit>
@@ -4042,8 +4042,8 @@
         <target state="translated" state-qualifier="leveraged-mt">Aggiornamenti</target>
         <note>linux: h2 4</note>
       </trans-unit>
-      <trans-unit id="5765db2f3930">
-        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help &amp;rsaquo; Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
+      <trans-unit id="23ba38685a95">
+        <source>Installed with &lt;code&gt;install.sh&lt;/code&gt;, Passenger updates itself. It downloads a newer release in the background (Help › Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is kept until the new one starts.</source>
         <target state="translated" state-qualifier="leveraged-mt">Installato con &lt;code&gt;install.sh&lt;/code&gt;, Passenger si aggiorna da solo. Scarica una versione più recente in background (Guida &amp;rsaquo; Controlla aggiornamenti chiede subito), la verifica rispetto ai checksum SHA-256 della versione e la mette al suo posto alla chiusura, o subito con Riavvia per aggiornare, mantenendo le impostazioni. Installato per tutti, chiede la password di un amministratore dove il desktop può chiederla, o dà il comando da eseguire. La versione sostituita viene conservata finché non si avvia quella nuova.</target>
         <note>linux: p 10</note>
       </trans-unit>
@@ -4092,8 +4092,8 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Nessun font installato, o fontconfig non ne elenca nessuno:&lt;/strong&gt; &lt;code&gt;install.sh&lt;/code&gt; lo dice, con il comando che ne installa uno su Ubuntu, Debian, Fedora, Arch, openSUSE e Alpine, e aggiorna la cache di fontconfig (&lt;code&gt;fc-cache -f&lt;/code&gt;) dove non elenca nessuno dei font installati. Lo dice anche Passenger all’avvio, e intanto disegna con i font che include.</target>
         <note>linux: li 7</note>
       </trans-unit>
-      <trans-unit id="1044ee52ae5d">
-        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK&amp;hellip; installs one.</source>
+      <trans-unit id="06f6a2581ef4">
+        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Il C# è colorato ma senza completamento né errori:&lt;/strong&gt; il banner sopra la finestra dice perché, quasi sempre che nessun SDK .NET installato compila il progetto; Installa .NET SDK… ne installa uno.</target>
         <note>linux: li 8</note>
       </trans-unit>
@@ -4117,8 +4117,8 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Connetti a processo viene rifiutato:&lt;/strong&gt; la maggior parte delle distribuzioni consente a un debugger di connettersi solo ai propri processi figli. Il debug di un programma avviato da Passenger funziona così com’è; per connettersi a uno che non ha avviato, lo si consente fino al prossimo riavvio con &lt;code&gt;sudo sysctl kernel.yama.ptrace_scope=0&lt;/code&gt;.</target>
         <note>linux: li 12</note>
       </trans-unit>
-      <trans-unit id="36b2e7470c8f">
-        <source>&lt;strong&gt;To report a problem,&lt;/strong&gt; Help &amp;rsaquo; Show Log in File Manager opens Passenger's logs, in &lt;code&gt;~/.local/share/Passenger/logs&lt;/code&gt;; &lt;code&gt;passenger.log&lt;/code&gt; there says what went wrong.</source>
+      <trans-unit id="fcd0a5f7365e">
+        <source>&lt;strong&gt;To report a problem,&lt;/strong&gt; Help › Show Log in File Manager opens Passenger's logs, in &lt;code&gt;~/.local/share/Passenger/logs&lt;/code&gt;; &lt;code&gt;passenger.log&lt;/code&gt; there says what went wrong.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Per segnalare un problema,&lt;/strong&gt; Guida &amp;rsaquo; Mostra log in File Manager apre i log di Passenger, in &lt;code&gt;~/.local/share/Passenger/logs&lt;/code&gt;; il &lt;code&gt;passenger.log&lt;/code&gt; lì dentro dice cosa è andato storto.</target>
         <note>linux: li 13</note>
       </trans-unit>

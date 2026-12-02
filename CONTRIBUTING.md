@@ -110,18 +110,23 @@ language shares, and `just xlf`, which lists, exports, imports and checks a lang
   then write its glossary and translate its units, as docs/translating's "Adding a language" says.
 - **See it** with `--language TAG` on a screenshot run, or `--language qps-ploc`, the pseudo-locale, which shows every
   word accented, longer and bracketed, so a word left in the code or cut short by a layout shows itself.
-- **The website** (`site/`) is translated the same way: each language's words are one XLIFF file,
-  `tools/site-words/site.<language>.xlf`, a unit for each text of the English pages, and `just site-words` writes
-  `site/<language>/` from them, with every page's language switch, `hreflang` alternates and sitemap entries. A text
-  changed in English is marked for review, or untranslated where it is new, and `just site-words --check` names each; a
-  page added in English shows in each language's switch as not translated yet until its words are. Each page's main
-  picture shows the window in the page's language (`just site-shots --language <language>`, into
+- **The website** (`site/`) is built by `just site` from `site-src/`: Astro makes each page, written once in English
+  as a Svelte component (`site-src/src/pages-written/<page>.svelte`, with its title, description, top bar links and
+  the date it changed), from the components every page shares (the head, the top bar, the language switch, the
+  footer, a card, a picture), in each language the page is translated into, as plain HTML with the site's one script.
+  Change a page's component, not `site/<page>.html`, which `just site` writes. It is translated the same way as the
+  app: each language's words are one XLIFF file, `tools/site-words/site.<language>.xlf`, a unit for each text of the
+  English pages, which `just site` brings in step before it makes the language's pages from them, with every page's
+  language switch, `hreflang` alternates and sitemap entries. A text changed in English is marked for review, or
+  untranslated where it is new, and `just site-words --check` names each (`just site-words todo` and `put` translate
+  them); a page added in English shows in each language's switch as not translated yet until its words are. Each
+  page's main picture shows the window in the page's language (`just site-shots --language <language>`, into
   `site/images/<language>/`); the others are shared. A visitor whose browser asks for one of the site's languages
-  before English sees a bar at the top of an English page, in that language, linking to the page in it (its words are
-  the `offer` entries of `tools/site-words/words.json`); a language picked from that bar or the switch, English too, is
-  kept in the browser's local storage, its code alone, and from then on English pages open in it, or stay English with
-  no bar once English is picked. Nothing is kept just for showing the bar, and search engines see every page as
-  written.
+  before English sees a bar laid over the top of an English page, in that language, linking to the page in it (its
+  words are the `offer` entries of `tools/site-words/words.json`); a language picked from that bar or the switch,
+  English too, is kept in the browser's local storage, its code alone, and from then on English pages open in it, or
+  stay English with no bar once English is picked. Nothing is kept just for showing the bar, and search engines see
+  every page as written. `just site --check` fails naming any file of `site/` the build would make otherwise.
 
 ## Pull requests
 

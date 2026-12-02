@@ -1,63 +1,96 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger with a screen reader: accessibility in a free C# IDE</title>
-    <meta name="description" content="What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.">
-    <link rel="canonical" href="https://passenger-ide.net/accessibility">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/accessibility">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/accessibility">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/accessibility">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/accessibility">
-    <meta property="og:title" content="Passenger with a screen reader: accessibility in a free C# IDE">
-    <meta property="og:description" content="What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.">
-    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger with a screen reader: accessibility in a free C# IDE">
-    <meta name="twitter:description" content="What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "There is no release yet: Passenger is in early development. Until the first one, it can be built from source.", "howToBuild": "How to build it", "linuxNoRelease": "There is no release yet, so these steps are for when the first Linux build is out.", "notReleased": "Not released yet", "primaryNoRelease": "No release yet. Passenger can be built from source today.", "released": "Passenger {tag}, released {date}.", "releaseNotes": "Release notes", "notIn": "Not in {tag}", "linuxNotIn": "{tag} has no Linux build, so these steps are for when one is out.", "downloadFor": "Download <small>for {label}<\/small>", "linuxNext": "Then see <a href=\"/linux\">how to install on Linux<\/a>. <a href=\"#download\">Other systems<\/a>.", "otherSystems": "<a href=\"#download\">Other systems and architectures<\/a>", "armOrX64": "Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href=\"#download\">Other systems<\/a>", "copy": "Copy", "copied": "Copied", "selectAndCopy": "Select and copy", "copyCommand": "Copy the command", "copyPath": "Copy the {label} path"}</script>
-    <script type="application/json" id="site-languages">{"de": {"lang": "de", "name": "Deutsch", "href": "/de/accessibility", "offer": "Diese Seite gibt es auch auf Deutsch", "offerClose": "Schließen"}, "fr": {"lang": "fr", "name": "Français", "href": "/fr/accessibility", "offer": "Cette page existe aussi en français", "offerClose": "Fermer"}, "es": {"lang": "es", "name": "Español", "href": "/es/accessibility", "offer": "Esta página también está en español", "offerClose": "Cerrar"}, "it": {"lang": "it", "name": "Italiano", "href": "/it/accessibility", "offer": "Questa pagina è disponibile anche in italiano", "offerClose": "Chiudi"}, "pt": {"lang": "pt-BR", "name": "Português", "href": "/pt/accessibility", "offer": "Esta página também está em português", "offerClose": "Fechar"}, "zh-Hans": {"lang": "zh-Hans", "name": "简体中文", "href": "/zh-Hans/accessibility", "offer": "本页也有简体中文版", "offerClose": "关闭"}, "hi": {"lang": "hi", "name": "हिन्दी", "href": "/hi/accessibility", "offer": "यह पेज हिन्दी में भी है", "offerClose": "बंद करें"}, "pa": {"lang": "pa", "name": "ਪੰਜਾਬੀ", "href": "/pa/accessibility", "offer": "ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ", "offerClose": "ਬੰਦ ਕਰੋ"}}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system."/>
+    <link rel="canonical" href="https://passenger-ide.net/accessibility"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/accessibility"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/accessibility"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/accessibility"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/accessibility"/>
+    <meta property="og:title" content="Passenger with a screen reader: accessibility in a free C# IDE"/>
+    <meta property="og:description" content="What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger with a screen reader: accessibility in a free C# IDE"/>
+    <meta name="twitter:description" content="What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">There is no release yet: Passenger is in early development. Until the first one, it can be built from source.</span>
+        <span data-word="howToBuild">How to build it</span>
+        <span data-word="linuxNoRelease">There is no release yet, so these steps are for when the first Linux build is out.</span>
+        <span data-word="notReleased">Not released yet</span>
+        <span data-word="primaryNoRelease">No release yet. Passenger can be built from source today.</span>
+        <span data-word="released">Passenger {tag}, released {date}.</span>
+        <span data-word="releaseNotes">Release notes</span>
+        <span data-word="notIn">Not in {tag}</span>
+        <span data-word="linuxNotIn">{tag} has no Linux build, so these steps are for when one is out.</span>
+        <span data-word="downloadFor">Download <small>for {label}</small></span>
+        <span data-word="linuxNext">Then see <a href="/linux">how to install on Linux</a>. <a href="#download">Other systems</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Other systems and architectures</a></span>
+        <span data-word="armOrX64">Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href="#download">Other systems</a></span>
+        <span data-word="copy">Copy</span>
+        <span data-word="copied">Copied</span>
+        <span data-word="selectAndCopy">Select and copy</span>
+        <span data-word="copyCommand">Copy the command</span>
+        <span data-word="copyPath">Copy the {label} path</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<aside class="offer" data-languages="de fr es it pt zh-Hans hi pa" hidden>
+    <div class="wrap">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg>
+        <a href="/de/accessibility" hreflang="de" lang="de" data-name="Deutsch" data-close="Schließen" hidden>Diese Seite gibt es auch auf Deutsch<span aria-hidden="true"> →</span></a>
+        <a href="/fr/accessibility" hreflang="fr" lang="fr" data-name="Français" data-close="Fermer" hidden>Cette page existe aussi en français<span aria-hidden="true"> →</span></a>
+        <a href="/es/accessibility" hreflang="es" lang="es" data-name="Español" data-close="Cerrar" hidden>Esta página también está en español<span aria-hidden="true"> →</span></a>
+        <a href="/it/accessibility" hreflang="it" lang="it" data-name="Italiano" data-close="Chiudi" hidden>Questa pagina è disponibile anche in italiano<span aria-hidden="true"> →</span></a>
+        <a href="/pt/accessibility" hreflang="pt" lang="pt-BR" data-name="Português" data-close="Fechar" hidden>Esta página também está em português<span aria-hidden="true"> →</span></a>
+        <a href="/zh-Hans/accessibility" hreflang="zh-Hans" lang="zh-Hans" data-name="简体中文" data-close="关闭" hidden>本页也有简体中文版<span aria-hidden="true"> →</span></a>
+        <a href="/hi/accessibility" hreflang="hi" lang="hi" data-name="हिन्दी" data-close="बंद करें" hidden>यह पेज हिन्दी में भी है<span aria-hidden="true"> →</span></a>
+        <a href="/pa/accessibility" hreflang="pa" lang="pa" data-name="ਪੰਜਾਬੀ" data-close="ਬੰਦ ਕਰੋ" hidden>ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ<span aria-hidden="true"> →</span></a>
+        <button type="button" class="close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"></path></svg></button>
+    </div>
+</aside><script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Pages">
             <a class="wide" href="/">Home</a>
             <a class="wide" href="#systems">Screen readers</a>
@@ -67,7 +100,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Language: </span><span class="name">English</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Language: </span><span class="name">English</span></summary>
             <ul>
                 <li><a href="/accessibility" hreflang="en" lang="en" aria-current="true">English</a></li>
                 <li><a href="/de/accessibility" hreflang="de" lang="de">Deutsch</a></li>
@@ -80,8 +113,13 @@
                 <li><a href="/pa/accessibility" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -105,26 +143,32 @@
                 itself, through the system's own accessibility interfaces.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Windows: Narrator, NVDA and JAWS</h3>
+    <h3>Windows: Narrator, NVDA and JAWS</h3>
                     <p>The code editor and the terminal are read through UI Automation's text pattern, as a system text field
                         is: by character, word, line and the whole text, following the caret and every selection, reviewing
                         any line away from the caret, and finding text.</p>
                     <p>What Passenger tells you, the code's popups and every tree are heard too.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>macOS: VoiceOver</h3>
+    <h3>macOS: VoiceOver</h3>
                     <p>The code editor and the terminal are read as a system text area: by character, word and line,
                         following and announcing the selection, reviewing any line, and hearing what each key typed or
                         deleted and where the caret went.</p>
                     <p>What Passenger tells you, the code's popups and every tree are heard too.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Linux: Orca, in part</h3>
+    <h3>Linux: Orca, in part</h3>
                     <p>Orca reads the line the caret is on in the code editor and the terminal, again as the caret moves to
                         another line or the line changes, and every tree with each row's level and place.</p>
                     <p>Reading by character and word and following the selection aren't there yet on Linux, and what
                         Passenger tells you reaches Orca only as changed text, which it may not read out.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -141,8 +185,8 @@
                 </div>
                 <div>
                     <dt>Completion</dt>
-                    <dd>The item chosen as the list opens, narrows and moves (&ldquo;Completion, Equals, method, item 1 of
-                        4&rdquo;), and that it closed. Quick Documentation with the list open reads the chosen item's
+                    <dd>The item chosen as the list opens, narrows and moves (“Completion, Equals, method, item 1 of
+                        4”), and that it closed. Quick Documentation with the list open reads the chosen item's
                         documentation.</dd>
                 </div>
                 <div>
@@ -173,7 +217,7 @@
                     <dd>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change,
                         and as a build or a test run passes or fails, the debugger stops your program, a command fails in
                         the terminal or a save is refused. They play while a screen reader runs, or always, and Settings
-                        &rsaquo; Accessibility turns each on or off.</dd>
+                        › Accessibility turns each on or off.</dd>
                 </div>
             </dl>
         </section>
@@ -187,8 +231,8 @@
                     <dt>Regions</dt>
                     <dd>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same
                         with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they
-                        stand, each named as you enter it: &ldquo;Explorer, tool window&rdquo;, &ldquo;Notes.txt,
-                        editor&rdquo;.</dd>
+                        stand, each named as you enter it: “Explorer, tool window”, “Notes.txt,
+                        editor”.</dd>
                 </div>
                 <div>
                     <dt>Every action by name</dt>
@@ -227,7 +271,7 @@
                     <dt>Not by color alone</dt>
                     <dd>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and
                         conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its
-                        letter. Settings &rsaquo; Accessibility &rsaquo; Colors of states lays a color-blind safe palette
+                        letter. Settings › Accessibility › Colors of states lays a color-blind safe palette
                         over any theme.</dd>
                 </div>
                 <div>
@@ -237,7 +281,7 @@
                 </div>
                 <div>
                     <dt>Larger</dt>
-                    <dd>Settings &rsaquo; Appearance's display scale draws the whole interface larger on top of your system's
+                    <dd>Settings › Appearance's display scale draws the whole interface larger on top of your system's
                         scaling, and the code's size and font are yours to choose.</dd>
                 </div>
                 <div>
@@ -261,7 +305,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger is free and open source under the MIT license.</p>
@@ -283,5 +326,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

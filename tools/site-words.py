@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""The site in every language Passenger carries. Each English page, site/<page>.html, and the share card,
-tools/social-card.html, hold their words; each language's are tools/site-words/site.<lang>.xlf (XLIFF 1.2 as the app's), a
-unit for each text keyed by its English, with the words no page holds (tools/site-words/words.json). From them come
-site/<lang>/<page>.html, each page's switch and alternates, an English page's offers, sitemap.xml and each language's card.
-    just site-words                 # each translation in step with its English; every page and the sitemap written
-    just site-words --check         # nothing written: fails naming each page or unit untranslated and each file out of step
+"""The site's words in every language Passenger carries. Each English page, as just site builds it into site/<page>.html,
+and the share card, tools/social-card.html, hold their words; each language's are tools/site-words/site.<lang>.xlf (XLIFF
+1.2 as the app's), a unit for each text keyed by its English, with the words no page holds (tools/site-words/words.json).
+How a page's words are read is tools/site-words/reading.json's, which the site's build reads too as it makes each
+language's pages from these units.
+    just site-words                 # each translation in step with its English
+    just site-words --check         # nothing written: fails naming each page or unit untranslated, each file out of step
     just site-words todo LANG       # the units LANG has left to translate, numbered, one English a line
     just site-words put LANG FILE   # FILE's NUMBER<TAB>translation lines (or "NUMBER| "), as todo numbered them, written
-    just site-words cards           # each language's share card, English's too, drawn by Chrome (macOS), and the pages naming it"""
+    just site-words cards           # each language's share card, English's too, drawn by Chrome (macOS)"""
 import hashlib
 import json
 import os
@@ -17,13 +18,12 @@ import subprocess
 import sys
 import unicodedata
 from dataclasses import dataclass, field
-from html import escape, unescape
+from html import unescape
 import xml.etree.ElementTree as ElementTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 WORDS = os.path.join(ROOT, "tools", "site-words")
-ORIGIN = "https://passenger-ide.net"
 CARD = os.path.join(ROOT, "tools", "social-card.html")
 CARDS = os.path.join(ROOT, "artifacts", "social-card")
 XLIFF = "urn:oasis:names:tc:xliff:document:1.2"
@@ -56,18 +56,17 @@ LANGUAGES = [
 ]
 BY_TAG = {language.tag: language for language in LANGUAGES}
 
-VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
-RAW = {"script", "style"}
-INLINE = {"a", "abbr", "b", "br", "cite", "code", "em", "i", "img", "kbd", "mark", "q", "s", "small", "span", "strong",
-          "sub", "sup", "time", "u", "wbr", "svg", "path"}
+with open(os.path.join(WORDS, "reading.json"), encoding="utf-8") as _file:
+    READING = json.load(_file)
+VOID = set(READING["void"])
+RAW = set(READING["raw"])
+INLINE = set(READING["inline"])
 # What holds words read whole, its inline markup with them, where nothing in it is a block.
-HOLDERS = {"title", "h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "dt", "dd", "td", "th", "figcaption", "summary",
-           "caption", "label", "button", "a", "span", "small", "strong", "em", "b", "i"}
+HOLDERS = set(READING["holders"])
 # What is never words to translate: code, keys, a command, a drawing.
-KEPT = {"code", "pre", "kbd", "svg"}
-SAID = ("alt", "title", "aria-label", "placeholder")
-META = {"description", "og:title", "og:description", "og:image:alt", "twitter:title", "twitter:description",
-        "twitter:image:alt"}
+KEPT = set(READING["kept"])
+SAID = tuple(READING["said"])
+META = set(READING["meta"])
 
 TAG = re.compile(r"<!--.*?-->|<!doctype[^>]*>|<(/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s=>/]+(?:\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>\"']+))?)*)\s*(/?)>",
                  re.S | re.I)
@@ -155,12 +154,13 @@ def classes(element):
 
 
 def generated(element):
-    """What this tool writes into a page, read again from no page: the switch, the alternates, site.js's words and an
-    English page's offers."""
-    return ((element.tag == "details" and "languages" in classes(element))
-            or (element.tag == "link" and element.attributes.get("rel") == "alternate" and "hreflang" in element.attributes)
-            or (element.tag == "script" and element.attributes.get("id") in ("site-words", "site-languages"))
-            or (element.tag == "p" and "machine-made" in classes(element)))
+    """What the site's build writes into a page for its language, read again from no page."""
+    return any(rule["tag"] == element.tag
+               and ("class" not in rule or rule["class"] in classes(element))
+               and ("rel" not in rule or element.attributes.get("rel") == rule["rel"])
+               and ("id" not in rule or element.attributes.get("id") == rule["id"])
+               and ("has" not in rule or rule["has"] in element.attributes)
+               for rule in READING["generated"])
 
 
 def lettered(text):
@@ -168,10 +168,7 @@ def lettered(text):
 
 
 # Names said as written in every language, which a text of nothing else leaves as it is.
-NAMES = sorted(["Passenger", "GitHub", "X (@Zaneris)", "Godot", "Linux", "macOS", "Windows", "NuGet", "Git", "GDScript",
-                "XAML", "WinUI", "OpenCode", "Claude Code", "Codex", "Cursor", "VS Code", "Zed", "Copilot", "Aspire", "MAUI",
-                "Avalonia", "WPF", "Blazor", "Docker", "Podman", "Reqnroll", "SpecFlow", "Apple Silicon", "Intel", "Arm64",
-                "x64", ".NET", "C#", "Vim", "JetBrains", "Rider", "Visual Studio"], key=len, reverse=True)
+NAMES = sorted(READING["names"], key=len, reverse=True)
 
 
 def named(text):
@@ -281,12 +278,6 @@ def pages():
     return sorted(names, key=lambda name: (name != "index", name == "404", name))
 
 
-def address(page, language=ENGLISH):
-    """A page's address: the home page its folder's, 404 none."""
-    prefix = "" if language is ENGLISH else f"/{language.tag}"
-    return f"{prefix}/" if page == "index" else f"{prefix}/{page}"
-
-
 @dataclass
 class Unit:
     english: str
@@ -310,8 +301,9 @@ def read_xliff(path):
 
 
 def script_words():
-    """The words no page holds, by key: the language switch's and site.js's, each with where it shows; those marked
-    "script" are site.js's in the page's language, those marked "offer" its bar's in each language an English page is in."""
+    """The words no page holds, by key: the language switch's, the footer's and the site's script's, each with where it
+    shows; those marked "script" are the script's in the page's language, those marked "offer" its bar's in each language
+    an English page is in."""
     with open(os.path.join(WORDS, "words.json"), encoding="utf-8") as file:
         return json.load(file)
 
@@ -403,33 +395,6 @@ def said(units, english):
     return None if unit is None or unit.state == "new" else unit.target
 
 
-def word(units, key, language):
-    unit = units.get(f"script.{key}")
-    if language is ENGLISH or unit is None or unit.state == "new":
-        return script_words()[key]["en"]
-    return unit.target
-
-
-def offers(page, all_units, have):
-    """An English page's offer of itself in every language the site carries, for site.js: each language's name, and
-    where the page is in it, its address there and the bar's words in it where they are translated (a bar in English
-    would offer nothing)."""
-    if page == "404":
-        return ""
-    found = {}
-    for language in LANGUAGES:
-        offer = {"lang": language.lang, "name": language.name}
-        if page in have[language.tag]:
-            offer["href"] = address(page, language)
-            units = all_units[language.tag]
-            words = {key: units.get(f"script.{key}") for key, entry in script_words().items() if entry.get("offer")}
-            if all(unit is not None and unit.state != "new" for unit in words.values()):
-                offer.update({key: unit.target for key, unit in words.items()})
-        found[language.tag] = offer
-    text = json.dumps(found, ensure_ascii=False).replace("</", "<\\/")
-    return f'    <script type="application/json" id="site-languages">{text}</script>\n'
-
-
 def translated_pages(all_units, by_page):
     """For each language, the pages it has: each with a text no other page says translated, so a page added in English
     is missing from a language, its switch saying so, until its own words are translated."""
@@ -446,250 +411,54 @@ def translated_pages(all_units, by_page):
     return have
 
 
-def written_page(page, language, source, found, units, have, offered=""):
-    """A page in a language: its words translated (an untranslated one in English, marked so), its links and pictures
-    the language's, with the generated parts every page has, and an English page's offers."""
-    edits = []
-    json_edits = {}
-    for segment in found:
-        text = said(units, segment.english) if language is not ENGLISH else None
-        if segment.kind == "json":
-            if text is not None:
-                json_edits.setdefault((segment.start, segment.end), []).append((segment.path, unescape(text)))
-            continue
-        if text is None:
-            if language is not ENGLISH and segment.kind == "inner" and "lang" not in segment.element.attributes:
-                tag_end = segment.element.open_end - (2 if source[segment.element.open_end - 2] == "/" else 1)
-                edits.append((tag_end, tag_end, ' lang="en"'))
-            continue
-        edits.append((segment.start, segment.end, text))
-    for (start, end), changes in json_edits.items():
-        data = json.loads(source[start:end])
-        for path, text in changes:
-            target = data
-            for step in path[:-1]:
-                target = target[step]
-            target[path[-1]] = text
-        data["url"] = ORIGIN + address(page, language)
-        data["inLanguage"] = language.lang
-        edits.append((start, end, "\n" + json.dumps(data, ensure_ascii=False, indent=4) + "\n    "))
-    text = source
-    for start, end, replacement in sorted(edits, key=lambda edit: edit[0], reverse=True):
-        text = text[:start] + replacement + text[end:]
-    if language is not ENGLISH:
-        text = localized_links(text, language, have)
-        text = re.sub(r'<html lang="[^"]*">', f'<html lang="{language.lang}">', text, count=1)
-        text = re.sub(r'(<meta property="og:locale" content=")[^"]*(")', rf"\g<1>{language.locale}\g<2>", text, count=1)
-    card = card_of(language)
-    if card:
-        text = re.sub(re.escape(ORIGIN) + r"/images/social-[0-9a-f]+\.png", ORIGIN + card, text)
-    return with_generated(page, language, text, units, have, offered)
-
-
-def localized_links(text, language, have):
-    """A page's links to the site's pages and its pictures, the language's where it has them."""
-    stems = {page for page in have[ENGLISH.tag] if page != "404"}
-
-    def page_link(match):
-        stem = match.group(2) or "index"
-        if stem not in stems:
-            return match.group(0)
-        target = address(stem, language) if stem in have[language.tag] else address(stem)
-        return f"{match.group(1)}{target}{match.group(3) or ''}\""
-
-    text = re.sub(r'(href=")/([a-z0-9-]+)?(#[^"]*)?"', page_link, text)
-
-    def absolute(match):
-        stem = match.group(1) or "index"
-        return ORIGIN + address(stem, language) if stem in stems and stem in have[language.tag] else match.group(0)
-
-    text = re.sub(re.escape(ORIGIN) + r"/([a-z0-9-]+)?(?=[\"#<])", absolute, text)
-
-    def picture(match):
-        name = match.group(1)
-        if all(os.path.exists(os.path.join(SITE, "images", language.tag, f"{name}-{theme}.webp")) for theme in ("dark", "light")):
-            return f"/images/{language.tag}/{name}-{match.group(2)}.webp"
-        return match.group(0)
-
-    return re.sub(r"/images/([a-z0-9-]+)-(dark|light)\.webp", picture, text)
-
-
-GLOBE = ('<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" '
-         'stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 '
-         '1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg>')
-
-
-def switch(page, language, units, have):
-    """The language switch: each language named in itself, a link to this page in it, or said untranslated."""
-    items = []
-    for other in [ENGLISH, *LANGUAGES]:
-        if page in have[other.tag]:
-            current = ' aria-current="true"' if other is language else ""
-            target = address("index" if page == "404" else page, other)
-            items.append(f'<li><a href="{target}" hreflang="{other.hreflang}" lang="{other.lang}"{current}>'
-                         f"{other.name}</a></li>")
-        else:
-            items.append(f'<li><span class="missing"><span lang="{other.lang}">{other.name}</span> '
-                         f"<small>{word(units, 'untranslated', language)}</small></span></li>")
-    lines = [
-        '        <details class="languages">',
-        f'            <summary>{GLOBE}<span class="label">{word(units, "language", language)}: </span>'
-        f'<span class="name">{language.name}</span></summary>',
-        "            <ul>",
-        *(f"                {item}" for item in items),
-        "            </ul>",
-        "        </details>",
-    ]
-    return "\n".join(lines)
-
-
-def alternates(page, have):
-    if page == "404":
-        return ""
-    lines = [f'    <link rel="alternate" hreflang="{other.hreflang}" href="{ORIGIN}{address(page, other)}">'
-             for other in [ENGLISH, *LANGUAGES] if page in have[other.tag]]
-    lines.append(f'    <link rel="alternate" hreflang="x-default" href="{ORIGIN}{address(page)}">')
-    return "\n".join(lines) + "\n"
-
-
-def script_block(language, units, have):
-    words = {key: word(units, key, language) for key, entry in script_words().items() if entry.get("script")}
-    if language is not ENGLISH:
-        words = {key: localized_links(value, language, have) for key, value in words.items()}
-    text = json.dumps(words, ensure_ascii=False).replace("</", "<\\/")
-    return f'    <script type="application/json" id="site-words">{text}</script>\n'
-
-
-def with_generated(page, language, text, units, have, offered=""):
-    """A page with what every page has from this tool, written again where it stands: the hreflang alternates after
-    its canonical link, the other languages' Open Graph locales after its own, the switch in its header, site.js's words
-    and an English page's offers before site.js, and a translated page's note."""
-    text = re.sub(r'    <link rel="alternate" hreflang="[^"]*" href="[^"]*">\n', "", text)
-    text = re.sub(r'    <meta property="og:locale:alternate" content="[^"]*">\n', "", text)
-    locale = re.search(r'    <meta property="og:locale" content="[^"]*">\n', text)
-    if locale:
-        others = "".join(f'    <meta property="og:locale:alternate" content="{other.locale}">\n'
-                         for other in [ENGLISH, *LANGUAGES] if other is not language and page in have[other.tag])
-        text = text[:locale.end()] + others + text[locale.end():]
-    text = re.sub(r'    <script type="application/json" id="site-(?:words|languages)">.*?</script>\n', "", text)
-    text = re.sub(r"\n        <details class=\"languages\">.*?</details>", "", text, flags=re.S)
-    text = re.sub(r'\n        <p class="machine-made">.*?</p>', "", text, flags=re.S)
-    canonical = re.search(r'    <link rel="canonical" href="[^"]*">\n', text)
-    if canonical:
-        text = text[:canonical.end()] + alternates(page, have) + text[canonical.end():]
-    script = text.find('    <script src="/site.js"></script>\n')
-    if script >= 0:
-        text = text[:script] + script_block(language, units, have) + offered + text[script:]
-    header = re.search(r'<header class="top">\n    <div class="wrap">\n(.*?)\n    </div>\n</header>', text, re.S)
-    if header:
-        text = text[:header.end(1)] + "\n" + switch(page, language, units, have) + text[header.end(1):]
-    if language is not ENGLISH:
-        footer = re.search(r"<footer>\n    <div class=\"wrap\">\n        <p>.*?</p>", text, re.S)
-        if footer:
-            note = localized_links(word(units, "machineMade", language), language, have)
-            text = text[:footer.end()] + f'\n        <p class="machine-made">{note}</p>' + text[footer.end():]
-    return text
-
-
-def sitemap(have):
-    """Every page's entry in each language it has, each naming the others, its date the English entry's."""
-    path = os.path.join(SITE, "sitemap.xml")
-    dates = dict(re.findall(r"<loc>" + re.escape(ORIGIN) + r"(/[a-z0-9-]*)</loc>\s*<lastmod>([0-9-]+)</lastmod>", read(path)))
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
-    missing = []
-    for language in [ENGLISH, *LANGUAGES]:
-        for page in pages():
-            if page == "404" or page not in have[language.tag]:
-                continue
-            if address(page) not in dates:
-                missing.append(page)
-                continue
-            lines.append("    <url>")
-            lines.append(f"        <loc>{ORIGIN}{address(page, language)}</loc>")
-            lines.append(f"        <lastmod>{dates[address(page)]}</lastmod>")
-            for other in [ENGLISH, *LANGUAGES]:
-                if page in have[other.tag]:
-                    lines.append(f'        <xhtml:link rel="alternate" hreflang="{other.hreflang}" href="{ORIGIN}{address(page, other)}"/>')
-            lines.append(f'        <xhtml:link rel="alternate" hreflang="x-default" href="{ORIGIN}{address(page)}"/>')
-            lines.append("    </url>")
-    lines.append("</urlset>")
-    return "\n".join(lines) + "\n", sorted(set(missing))
-
-
 def everything():
-    """Every file this tool writes, by path, with its text; and what is left untranslated, by language."""
+    """Each language's units in step with the English pages, by path, with its text; what is left untranslated, by
+    language; and each language's share card."""
     order, by_page, card = wanted()
     all_units = {language.tag: in_step(language, order) for language in LANGUAGES}
-    all_units[ENGLISH.tag] = {}
     have = translated_pages(all_units, by_page)
-    files = {}
-    for language in LANGUAGES:
-        files[xliff_path(language)] = xliff_text(language, all_units[language.tag])
+    files = {xliff_path(language): xliff_text(language, all_units[language.tag]) for language in LANGUAGES}
     untranslated = {}
-    for language in [ENGLISH, *LANGUAGES]:
-        units = all_units[language.tag]
-        for page, (source, found) in by_page.items():
-            if page not in have[language.tag]:
-                continue
-            folder = SITE if language is ENGLISH else os.path.join(SITE, language.tag)
-            offered = offers(page, all_units, have) if language is ENGLISH else ""
-            files[os.path.join(folder, f"{page}.html")] = written_page(page, language, source, found, units, have, offered)
-        if language is not ENGLISH:
-            left = [(key, unit) for key, unit in units.items() if unit.state == "new"]
-            review = [(key, unit) for key, unit in units.items() if unit.state == REVIEW]
-            untranslated[language.tag] = (left, review, sorted(set(by_page) - have[language.tag]))
-    files[os.path.join(SITE, "sitemap.xml")], missing = sitemap(have)
-    cards = {language.tag: card_page(language, all_units[language.tag], card) for language in [ENGLISH, *LANGUAGES]}
-    return files, untranslated, missing, all_units, by_page, cards
-
-
-def stale_pages():
-    """Language pages whose English page is gone, which no file of this tool's writes."""
-    found = []
     for language in LANGUAGES:
-        folder = os.path.join(SITE, language.tag)
-        if os.path.isdir(folder):
-            found += [os.path.join(folder, name) for name in os.listdir(folder)
-                      if name.endswith(".html") and not os.path.exists(os.path.join(SITE, name))]
-    return found
+        units = all_units[language.tag]
+        left = [(key, unit) for key, unit in units.items() if unit.state == "new"]
+        review = [(key, unit) for key, unit in units.items() if unit.state == REVIEW]
+        untranslated[language.tag] = (left, review, sorted(set(by_page) - have[language.tag]))
+    all_units[ENGLISH.tag] = {}
+    cards = {language.tag: card_page(language, all_units[language.tag], card) for language in [ENGLISH, *LANGUAGES]}
+    return files, untranslated, all_units, by_page, cards
 
 
 def write_all():
-    files, untranslated, missing, _, _, _ = everything()
+    files, untranslated, _, _, _ = everything()
+    written = 0
     for path, text in files.items():
         before = read(path) if os.path.exists(path) else None
         if text != before:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8", newline="\n") as out:
                 out.write(text)
+            written += 1
             print(f"wrote {shown(path)}")
-    for path in stale_pages():
-        os.remove(path)
-        print(f"removed {shown(path)}, whose English page is gone")
-    for page in missing:
-        print(f"site-words: site/{page}.html has no entry in site/sitemap.xml: add its English one, with its date")
     for tag, (left, review, absent) in untranslated.items():
         print(f"{tag}: {len(left)} units untranslated, {len(review)} older than their English"
               + (f"; no page yet of {', '.join(absent)}" if absent else ""))
-    return 1 if missing else 0
+    if written:
+        print("site-words: just site makes the pages in each language from them")
+    return 0
 
 
 def check():
-    files, untranslated, missing, _, by_page, cards = everything()
+    files, untranslated, _, by_page, cards = everything()
     problems = []
     for path, text in files.items():
         if not os.path.exists(path) or read(path) != text:
-            problems.append(f"{shown(path)} is out of step with the English pages and their translations (just site-words writes it)")
-    problems += [f"{shown(path)} has no English page" for path in stale_pages()]
-    problems += [f"site/{page}.html has no entry in site/sitemap.xml" for page in missing]
+            problems.append(f"{shown(path)} is out of step with the English pages (just site-words writes it)")
     for tag, (left, review, absent) in untranslated.items():
         for page in absent:
             problems.append(f"{tag}: site/{page}.html is not translated at all, so the site has no {tag} page of it")
         for _, unit in left:
             problems.append(f"{tag}: untranslated at {unit.place}: {unit.english[:120]}")
     problems += cards_out_of_step(cards)
-    problems += outside_links(files)
     for tag, (_, review, _) in untranslated.items():
         if review:
             print(f"site-words: {tag} has {len(review)} units older than their English, shown until a person reviews them")
@@ -702,30 +471,8 @@ def check():
     return 0
 
 
-def outside_links(files):
-    """A page's link to a page or file of the site that is not there, and anything it loads from another site."""
-    problems = []
-    for path, text in files.items():
-        if not path.endswith(".html"):
-            continue
-        for kind, target in re.findall(r'\b(href|src|srcset)="([^"]*)"', text):
-            if target.startswith(("http://", "https://", "mailto:", "#")):
-                if kind != "href" and not target.startswith(ORIGIN):
-                    problems.append(f"{shown(path)} loads {target} from another site")
-                continue
-            local = target.split("#")[0].split("?")[0]
-            if not local:
-                continue
-            candidates = [local, local.rstrip("/") + "/index.html", local + ".html"]
-            if not any(os.path.isfile(os.path.join(SITE, c.lstrip("/"))) or os.path.join(SITE, c.lstrip("/")) in files
-                       for c in candidates):
-                problems.append(f"{shown(path)} links to {target}, which is not there")
-    return problems
-
-
 def todo(tag, page=None):
-    language = BY_TAG[tag]
-    files, _, _, all_units, by_page, _ = everything()
+    _, _, all_units, by_page, _ = everything()
     units = all_units[tag]
     wanted_keys = None
     if page:
@@ -855,11 +602,11 @@ def cards_out_of_step(cards):
 
 def cards():
     """Each language's share card drawn by Chrome at twice its size, halved, named by its content as the English one is
-    (an embed keeps an image by its address), the one before taken out; then every page written again naming it."""
+    (an embed keeps an image by its address), the one before taken out; just site then writes every page naming it."""
     chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     if not os.path.exists(chrome):
         sys.exit(f"site-words cards draws with Chrome, which is not at {chrome}")
-    _, _, _, _, _, made = everything()
+    _, _, _, _, made = everything()
     os.makedirs(CARDS, exist_ok=True)
     kept = {}
     for language in [ENGLISH, *LANGUAGES]:
@@ -886,7 +633,8 @@ def cards():
     with open(CARDS_DRAWN, "w", encoding="utf-8", newline="\n") as out:
         json.dump(kept, out, indent=1)
         out.write("\n")
-    return write_all()
+    print("site-words: just site writes the pages naming the cards")
+    return 0
 
 
 def main():

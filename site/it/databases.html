@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Ponte DB: strumenti per database gratuiti in Passenger, l’IDE C#</title>
-    <meta name="description" content="Sfoglia, interroga e modifica SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e altri, compresi quelli di Azure e AWS, in un IDE .NET gratuito e open source.">
-    <link rel="canonical" href="https://passenger-ide.net/it/databases">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/databases">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/databases">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="it_IT">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/it/databases">
-    <meta property="og:title" content="Ponte DB: strumenti per database gratuiti in Passenger, l’IDE C#">
-    <meta property="og:description" content="Sfoglia, interroga e modifica SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e altri, compresi quelli di Azure e AWS, in un IDE .NET gratuito e open source.">
-    <meta property="og:image" content="https://passenger-ide.net/images/it/social-2650b113.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Debug a passi indietro. L’IDE gratuito per C# e .NET.»">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Ponte DB: strumenti per database gratuiti in Passenger, l’IDE C#">
-    <meta name="twitter:description" content="Sfoglia, interroga e modifica SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e altri, compresi quelli di Azure e AWS, in un IDE .NET gratuito e open source.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/it/social-2650b113.png">
-    <meta name="twitter:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Debug a passi indietro. L’IDE gratuito per C# e .NET.»">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, si può compilare dal codice sorgente.", "howToBuild": "Come compilarlo", "linuxNoRelease": "Non c’è ancora nessuna versione, quindi questi passi valgono per quando uscirà la prima build Linux.", "notReleased": "Non ancora rilasciato", "primaryNoRelease": "Ancora nessuna versione. Passenger si può già compilare dal codice sorgente.", "released": "Passenger {tag}, rilasciato il {date}.", "releaseNotes": "Note di rilascio", "notIn": "Non presente in {tag}", "linuxNotIn": "{tag} non ha una build Linux, quindi questi passi valgono per quando ne uscirà una.", "downloadFor": "Scarica <small>per {label}<\/small>", "linuxNext": "Poi vedi <a href=\"/it/linux\">come installarlo su Linux<\/a>. <a href=\"#download\">Altri sistemi<\/a>.", "otherSystems": "<a href=\"#download\">Altri sistemi e architetture<\/a>", "armOrX64": "Arm64 per un PC con processore Arm, come uno Snapdragon; x64 per uno con Intel o AMD. Impostazioni &rsaquo; Sistema &rsaquo; Informazioni sul sistema lo indica. <a href=\"#download\">Altri sistemi<\/a>", "copy": "Copia", "copied": "Copiato", "selectAndCopy": "Seleziona e copia", "copyCommand": "Copia il comando", "copyPath": "Copia il percorso {label}"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Sfoglia, interroga e modifica SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e altri, compresi quelli di Azure e AWS, in un IDE .NET gratuito e open source."/>
+    <link rel="canonical" href="https://passenger-ide.net/it/databases"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/databases"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/databases"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="it_IT"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/it/databases"/>
+    <meta property="og:title" content="Ponte DB: strumenti per database gratuiti in Passenger, l’IDE C#"/>
+    <meta property="og:description" content="Sfoglia, interroga e modifica SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e altri, compresi quelli di Azure e AWS, in un IDE .NET gratuito e open source."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/it/social-2650b113.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Debug a passi indietro. L’IDE gratuito per C# e .NET.»"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Ponte DB: strumenti per database gratuiti in Passenger, l’IDE C#"/>
+    <meta name="twitter:description" content="Sfoglia, interroga e modifica SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB e altri, compresi quelli di Azure e AWS, in un IDE .NET gratuito e open source."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/it/social-2650b113.png"/>
+    <meta name="twitter:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Debug a passi indietro. L’IDE gratuito per C# e .NET.»"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, si può compilare dal codice sorgente.</span>
+        <span data-word="howToBuild">Come compilarlo</span>
+        <span data-word="linuxNoRelease">Non c’è ancora nessuna versione, quindi questi passi valgono per quando uscirà la prima build Linux.</span>
+        <span data-word="notReleased">Non ancora rilasciato</span>
+        <span data-word="primaryNoRelease">Ancora nessuna versione. Passenger si può già compilare dal codice sorgente.</span>
+        <span data-word="released">Passenger {tag}, rilasciato il {date}.</span>
+        <span data-word="releaseNotes">Note di rilascio</span>
+        <span data-word="notIn">Non presente in {tag}</span>
+        <span data-word="linuxNotIn">{tag} non ha una build Linux, quindi questi passi valgono per quando ne uscirà una.</span>
+        <span data-word="downloadFor">Scarica <small>per {label}</small></span>
+        <span data-word="linuxNext">Poi vedi <a href="/it/linux">come installarlo su Linux</a>. <a href="#download">Altri sistemi</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Altri sistemi e architetture</a></span>
+        <span data-word="armOrX64">Arm64 per un PC con processore Arm, come uno Snapdragon; x64 per uno con Intel o AMD. Impostazioni &rsaquo; Sistema &rsaquo; Informazioni sul sistema lo indica. <a href="#download">Altri sistemi</a></span>
+        <span data-word="copy">Copia</span>
+        <span data-word="copied">Copiato</span>
+        <span data-word="selectAndCopy">Seleziona e copia</span>
+        <span data-word="copyCommand">Copia il comando</span>
+        <span data-word="copyPath">Copia il percorso {label}</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Vai al contenuto</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/it/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/it/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Pagine">
             <a class="wide" href="/it/">Home</a>
             <a class="wide" href="#databases">Database</a>
@@ -66,7 +87,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Lingua: </span><span class="name">Italiano</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Lingua: </span><span class="name">Italiano</span></summary>
             <ul>
                 <li><a href="/databases" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/databases" hreflang="de" lang="de">Deutsch</a></li>
@@ -79,8 +100,13 @@
                 <li><a href="/pa/databases" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -97,41 +123,53 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/it/db-deck-light.webp" width="2400" height="1500">
-                <img src="/images/it/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Il Ponte DB in Passenger: il database SQLite dell’API, trovato dalla stringa di connessione del suo appsettings.json, aperto nell’albero a destra con le tabelle Plants e Waterings, e le righe della tabella Plants in una griglia tra le schede dell’editor, con gli strumenti della griglia per aggiungere, eliminare, filtrare e inviare">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/it/db-deck-light.webp" width="2400" height="1500"/>
+        <img src="/images/it/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Il Ponte DB in Passenger: il database SQLite dell’API, trovato dalla stringa di connessione del suo appsettings.json, aperto nell’albero a destra con le tabelle Plants e Waterings, e le righe della tabella Plants in una griglia tra le schede dell’editor, con gli strumenti della griglia per aggiungere, eliminare, filtrare e inviare"/>
+    </picture>
+</figure>
+
 
         <section id="databases">
             <h2>Tutti i database più diffusi</h2>
             <p class="intro">Ciascuno tramite un driver open source incluso in Passenger, niente da installare. Nulla si collega finché non lo chiedi, e le password restano nell’archivio credenziali del sistema, mai in un file.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Relazionali</h3>
+    <h3>Relazionali</h3>
                     <p>SQLite, PostgreSQL, SQL Server, MySQL e MariaDB, ciascuno con i colori, il completamento e le verifiche del proprio dialetto.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Analitici</h3>
+    <h3>Analitici</h3>
                     <p>DuckDB, che apre un file di database o i file Parquet e CSV della cartella, ClickHouse, Snowflake e Amazon Redshift.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Azure</h3>
+    <h3>Azure</h3>
                     <p>Azure SQL Database e Managed Instance, e Azure Database per PostgreSQL e MySQL, trovati dalle sottoscrizioni a cui si accede e collegati con Entra ID.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>AWS</h3>
+    <h3>AWS</h3>
                     <p>RDS e Aurora, PostgreSQL, MySQL o SQL Server, con l’autenticazione IAM o un segreto di Secrets Manager dal tuo profilo AWS.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Documenti e chiavi</h3>
+    <h3>Documenti e chiavi</h3>
                     <p>I documenti di Cosmos DB e MongoDB come albero JSON accanto a una griglia, le chiavi di Redis per tipo con il loro TTL, DynamoDB tramite PartiQL e Cassandra tramite CQL.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Percorsi sicuri</h3>
+    <h3>Percorsi sicuri</h3>
                     <p>SSL con certificati client, e tunnel SSH attraverso un bastion che leggono il tuo <code>ssh-agent</code> e il tuo <code>~/.ssh/config</code> come fa ssh.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -139,29 +177,41 @@
             <h2>SQL e dati, fatti per bene</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Una console che conosce lo schema</h3>
+    <h3>Una console che conosce lo schema</h3>
                     <p>Una console per connessione, completata e verificata rispetto allo schema attivo mentre si scrive, formattata secondo <code>.editorconfig</code>, con i parametri richiesti, più set di risultati e una cronologia in cui cercare. Un file <code>.sql</code> si esegue da Esplora file.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Modifiche che invii tu</h3>
+    <h3>Modifiche che invii tu</h3>
                     <p>Le righe di una tabella si aprono tra i file, ordinate, filtrate e suddivise in pagine. Modifiche, righe aggiunte ed eliminate attendono finché non le invii in un’unica transazione, e una console esegue il commit a mano o da sola.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Piani e schemi</h3>
+    <h3>Piani e schemi</h3>
                     <p>Piani di esecuzione disegnati come albero, il DDL di ogni oggetto mostrato e scritto, i trigger nell’albero, un confronto di schemi che scrive le istruzioni per trasformare uno schema nell’altro, e un diagramma entità-relazione da ingrandire, spostare e disporre.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Produzione, protetta</h3>
+    <h3>Produzione, protetta</h3>
                     <p>Si contrassegna una connessione come di sola lettura, o di produzione, che chiede conferma prima di qualsiasi istruzione che modifichi i dati. Le letture di SQL Server vengono tenute in sola lettura anche dal server stesso, dove può.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dati in entrata e in uscita</h3>
+    <h3>Dati in entrata e in uscita</h3>
                     <p>Un risultato o una tabella esportati come CSV, JSON o INSERT SQL, un file CSV o JSON importato in una tabella con le colonne mappate, e ognuno di essi copiabile.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Il tuo agente, in sola lettura</h3>
+    <h3>Il tuo agente, in sola lettura</h3>
                     <p>Tramite il <a href="/it/agents">server MCP</a> di Passenger, un agente di programmazione elenca le connessioni, legge uno schema ed esegue una query, e gli viene rifiutata ogni istruzione che modificherebbe i dati.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -174,12 +224,12 @@
                     <a class="more" href="/it/#web">Richieste, SQL e migrazioni</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
-                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="La finestra Richieste di Passenger che segue un’API ASP.NET Core in esecuzione: ogni richiesta GET /plants/thirsty segnalata come N+1, con la sua query SQL ripetuta segnalata insieme a letture e tempi">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="La finestra Richieste di Passenger che segue un’API ASP.NET Core in esecuzione: ogni richiesta GET /plants/thirsty segnalata come N+1, con la sua query SQL ripetuta segnalata insieme a letture e tempi"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -192,7 +242,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger è gratuito e open source con licenza MIT.</p>
@@ -215,5 +264,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

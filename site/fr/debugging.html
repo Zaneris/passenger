@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger : le débogage pas en arrière pour .NET, gratuit</title>
-    <meta name="description" content="Remontez une session de débogage .NET, voyez quel code un arrêt n’exécutera pas, et capturez des instantanés sans arrêter le programme, dans un IDE C# gratuit et open source.">
-    <link rel="canonical" href="https://passenger-ide.net/fr/debugging">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="fr_FR">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/fr/debugging">
-    <meta property="og:title" content="Passenger : le débogage pas en arrière pour .NET, gratuit">
-    <meta property="og:description" content="Remontez une session de débogage .NET, voyez quel code un arrêt n’exécutera pas, et capturez des instantanés sans arrêter le programme, dans un IDE C# gratuit et open source.">
-    <meta property="og:image" content="https://passenger-ide.net/images/fr/social-711cdbd1.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage pas en arrière. L’IDE gratuit pour C# et .NET. »">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger : le débogage pas en arrière pour .NET, gratuit">
-    <meta name="twitter:description" content="Remontez une session de débogage .NET, voyez quel code un arrêt n’exécutera pas, et capturez des instantanés sans arrêter le programme, dans un IDE C# gratuit et open source.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/fr/social-711cdbd1.png">
-    <meta name="twitter:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage pas en arrière. L’IDE gratuit pour C# et .NET. »">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Il n’y a pas encore de version : Passenger est en début de développement. D’ici la première, il peut être généré depuis les sources.", "howToBuild": "Comment le générer", "linuxNoRelease": "Il n’y a pas encore de version : ces étapes valent pour la sortie de la première version Linux.", "notReleased": "Pas encore publié", "primaryNoRelease": "Pas encore de version. Passenger peut déjà être généré depuis les sources.", "released": "Passenger {tag}, publié le {date}.", "releaseNotes": "Notes de version", "notIn": "Absent de {tag}", "linuxNotIn": "{tag} n’a pas de version Linux : ces étapes valent pour la sortie d’une prochaine.", "downloadFor": "Télécharger <small>pour {label}<\/small>", "linuxNext": "Voyez ensuite <a href=\"/fr/linux\">comment installer sous Linux<\/a>. <a href=\"#download\">Autres systèmes<\/a>.", "otherSystems": "<a href=\"#download\">Autres systèmes et architectures<\/a>", "armOrX64": "Arm64 pour un PC à processeur Arm, comme un Snapdragon ; x64 pour un PC Intel ou AMD. Paramètres &rsaquo; Système &rsaquo; Informations système vous l’indique. <a href=\"#download\">Autres systèmes<\/a>", "copy": "Copier", "copied": "Copié", "selectAndCopy": "Sélectionner et copier", "copyCommand": "Copier la commande", "copyPath": "Copier le chemin {label}"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Remontez une session de débogage .NET, voyez quel code un arrêt n’exécutera pas, et capturez des instantanés sans arrêter le programme, dans un IDE C# gratuit et open source."/>
+    <link rel="canonical" href="https://passenger-ide.net/fr/debugging"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/fr/debugging"/>
+    <meta property="og:title" content="Passenger : le débogage pas en arrière pour .NET, gratuit"/>
+    <meta property="og:description" content="Remontez une session de débogage .NET, voyez quel code un arrêt n’exécutera pas, et capturez des instantanés sans arrêter le programme, dans un IDE C# gratuit et open source."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/fr/social-711cdbd1.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage pas en arrière. L’IDE gratuit pour C# et .NET. »"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger : le débogage pas en arrière pour .NET, gratuit"/>
+    <meta name="twitter:description" content="Remontez une session de débogage .NET, voyez quel code un arrêt n’exécutera pas, et capturez des instantanés sans arrêter le programme, dans un IDE C# gratuit et open source."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/fr/social-711cdbd1.png"/>
+    <meta name="twitter:image:alt" content="Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage pas en arrière. L’IDE gratuit pour C# et .NET. »"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Il n’y a pas encore de version&nbsp;: Passenger est en début de développement. D’ici la première, il peut être généré depuis les sources.</span>
+        <span data-word="howToBuild">Comment le générer</span>
+        <span data-word="linuxNoRelease">Il n’y a pas encore de version&nbsp;: ces étapes valent pour la sortie de la première version Linux.</span>
+        <span data-word="notReleased">Pas encore publié</span>
+        <span data-word="primaryNoRelease">Pas encore de version. Passenger peut déjà être généré depuis les sources.</span>
+        <span data-word="released">Passenger {tag}, publié le {date}.</span>
+        <span data-word="releaseNotes">Notes de version</span>
+        <span data-word="notIn">Absent de {tag}</span>
+        <span data-word="linuxNotIn">{tag} n’a pas de version Linux&nbsp;: ces étapes valent pour la sortie d’une prochaine.</span>
+        <span data-word="downloadFor">Télécharger <small>pour {label}</small></span>
+        <span data-word="linuxNext">Voyez ensuite <a href="/fr/linux">comment installer sous Linux</a>. <a href="#download">Autres systèmes</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Autres systèmes et architectures</a></span>
+        <span data-word="armOrX64">Arm64 pour un PC à processeur Arm, comme un Snapdragon&nbsp;; x64 pour un PC Intel ou AMD. Paramètres &rsaquo; Système &rsaquo; Informations système vous l’indique. <a href="#download">Autres systèmes</a></span>
+        <span data-word="copy">Copier</span>
+        <span data-word="copied">Copié</span>
+        <span data-word="selectAndCopy">Sélectionner et copier</span>
+        <span data-word="copyCommand">Copier la commande</span>
+        <span data-word="copyPath">Copier le chemin {label}</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/fr/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/fr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Pages">
             <a class="wide" href="/fr/">Accueil</a>
             <a class="wide" href="#step-back">Pas en arrière</a>
@@ -67,7 +88,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Langue: </span><span class="name">Français</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Langue: </span><span class="name">Français</span></summary>
             <ul>
                 <li><a href="/debugging" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/debugging" hreflang="de" lang="de">Deutsch</a></li>
@@ -80,8 +101,13 @@
                 <li><a href="/pa/debugging" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -98,12 +124,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/fr/step-back-light.webp" width="2400" height="1500">
-                <img src="/images/fr/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger arrêté sur une exception non gérée dans une méthode C# : la carte de l’exception sous la ligne qui l’a levée, avec son message, Pas en arrière jusqu’à la levée, Pas en arrière jusqu’à l’appel qui l’a levée et sa trace de la pile, et en dessous la Chronologie de la fenêtre Débogage listant les trois appels enregistrés de la méthode avec leurs arguments et résultats, à côté des frames et des valeurs">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/fr/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/fr/step-back-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger arrêté sur une exception non gérée dans une méthode C# : la carte de l’exception sous la ligne qui l’a levée, avec son message, Pas en arrière jusqu’à la levée, Pas en arrière jusqu’à l’appel qui l’a levée et sa trace de la pile, et en dessous la Chronologie de la fenêtre Débogage listant les trois appels enregistrés de la méthode avec leurs arguments et résultats, à côté des frames et des valeurs"/>
+    </picture>
+</figure>
+
 
         <section id="step-back">
             <h2>Débogage pas en arrière</h2>
@@ -120,17 +146,23 @@
             </div>
             <div class="grid">
                 <div class="card">
-                    <h3>Rien de votre code ne s’exécute pour l’enregistrer</h3>
+    <h3>Rien de votre code ne s’exécute pour l’enregistrer</h3>
                     <p>Les valeurs sont lues comme le débogueur lit celles d’un arrêt, sans exécuter le moindre code de votre programme : l’enregistrement ne change donc jamais ce que fait le programme.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Assez rapide pour un jeu</h3>
+    <h3>Assez rapide pour un jeu</h3>
                     <p>L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’un jeu Godot de 100 objets en mouvement garde sa fréquence d’images et qu’une requête web passant par cinq méthodes enregistrées prend 0,07&nbsp;ms. Le démarrage d’un programme prend plus de temps, car .NET n’exécute aucun de ses codes précompilés pendant l’enregistrement : une API web a répondu à sa première requête au bout de 0,84&nbsp;s au lieu de 0,52&nbsp;s. Les Paramètres désactivent l’enregistrement là où même cela compte.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dans des limites</h3>
+    <h3>Dans des limites</h3>
                     <p>Un enregistrement garde les 10&nbsp;000 moments les plus récents et 64&nbsp;Mo d’appels, et une méthode appelée plus de 10&nbsp;000 fois par seconde n’enregistre plus rien jusqu’à la seconde suivante, pour qu’une longue session ne remplisse jamais la machine.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -142,12 +174,12 @@
                     <p>Le débogueur le déduit du code compilé de la méthode et des valeurs de la frame, sans exécuter votre code. Quand une condition appelle une méthode qu’il ne peut pas lire, il s’arrête là et laisse le reste tel quel, plutôt que de deviner. C’est activé par défaut, et les Paramètres le désactivent.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/fr/debug-ahead-light.webp" width="2400" height="1500">
-                        <img src="/images/fr/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger arrêté sur un point d’arrêt au début d’une méthode C# : le retour anticipé et la limite à 30 minutes, que les valeurs de l’arrêt n’exécuteront pas, sont grisés, et les valeurs que prendront les variables locales s’affichent après les lignes à venir, minutes à 1 puis à 2">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/fr/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/fr/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger arrêté sur un point d’arrêt au début d’une méthode C# : le retour anticipé et la limite à 30 minutes, que les valeurs de l’arrêt n’exécuteront pas, sont grisés, et les valeurs que prendront les variables locales s’affichent après les lignes à venir, minutes à 1 puis à 2"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -156,17 +188,23 @@
             <p class="intro">Pour un programme qui ne doit pas faire de pause, comme une application web qui répond à des requêtes : à un point d’instantané, le débogueur capture la pile et les valeurs des frames supérieures de votre code, puis laisse le programme continuer.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>À lire plus tard, comme un arrêt</h3>
+    <h3>À lire plus tard, comme un arrêt</h3>
                     <p>L’onglet Instantanés liste chaque capture, la plus récente en premier, conservée pendant et après la session. Ouvrez-en une et elle se lit comme un arrêt passé dans Frames et Variables, listes, dictionnaires et records compris.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Retenu seulement le temps de la copie</h3>
+    <h3>Retenu seulement le temps de la copie</h3>
                     <p>Le programme n’est retenu que le temps de copier les valeurs, et chaque capture indique pendant combien de temps : la première capture d’une application web l’a retenu 168&nbsp;ms.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>À l’abri des débordements</h3>
+    <h3>À l’abri des débordements</h3>
                     <p>Une condition et un nombre d’accès fonctionnent comme sur un point d’arrêt, et une limite, 100 par session par défaut, tient une ligne très sollicitée en respect. Cela fonctionne dans un programme local, un conteneur ou un programme auquel vous vous êtes attaché.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -174,21 +212,29 @@
             <h2>Des points d’arrêt pour le bug qui vous occupe</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Toutes les sortes, dans chaque débogueur</h3>
+    <h3>Toutes les sortes, dans chaque débogueur</h3>
                     <p>Conditions, nombres d’accès et messages de journal, points d’arrêt qui attendent qu’un autre soit atteint d’abord, points d’arrêt temporaires qui disparaissent une fois atteints, et points d’arrêt de méthode sur n’importe quelle surcharge ou constructeur, posés sur sa déclaration ou par son nom. Exportez-les dans un fichier et importez-les sur une autre machine.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dans votre XAML</h3>
+    <h3>Dans votre XAML</h3>
                     <p>Un point d’arrêt sur une ligne ou un attribut du XAML d’une page .NET MAUI ou WPF s’arrête là où cet élément est créé ou cette propriété définie, le nouvel élément dans Variables. Dans Avalonia, un point d’arrêt se pose aussi sur un élément.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Des pas qui font ce que vous voulez dire</h3>
+    <h3>Des pas qui font ce que vous voulez dire</h3>
                     <p>Pas à pas détaillé intelligent, Exécuter jusqu’au curseur et Définir l’instruction suivante, plus Forcer le pas à pas détaillé, Forcer le pas à pas principal et Forcer l’exécution jusqu’au curseur pour passer outre les points d’arrêt et Uniquement mon code. Un pas laisse la vue immobile tant que sa ligne est à l’écran.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dans le code des bibliothèques</h3>
+    <h3>Dans le code des bibliothèques</h3>
                     <p>Désactivez Uniquement mon code et les pas entrent dans les bibliothèques, affichées depuis leur source incorporée, Source Link ou décompilées, et les points d’arrêt s’y lient. Les symboles se téléchargent depuis les serveurs de symboles que vous autorisez, désactivés par défaut.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -196,21 +242,29 @@
             <h2>Des valeurs que vous pouvez suivre</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Là où vous lisez</h3>
+    <h3>Là où vous lisez</h3>
                     <p>Les valeurs utilisées par chaque ligne, affichées juste après, celles qu’un pas a changées dans une couleur à part, les valeurs renvoyées par les méthodes, et le temps écoulé depuis l’arrêt précédent, sans espion à configurer.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Là où vous en êtes</h3>
+    <h3>Là où vous en êtes</h3>
                     <p>Les frames hors de votre code se replient en une seule ligne, le thread sur lequel l’arrêt est survenu est marqué, et l’onglet de chaque programme dit s’il s’exécute ou s’il est suspendu.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Marquées et épinglées</h3>
+    <h3>Marquées et épinglées</h3>
                     <p>Marquer l’objet donne à une valeur un identifiant qui la suit d’un arrêt et d’une frame à l’autre, et une valeur épinglée dans l’éditeur se met à jour à chaque arrêt.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Jusqu’aux octets</h3>
+    <h3>Jusqu’aux octets</h3>
                     <p>L’onglet Mémoire montre les octets à une adresse ou là où pointe une variable, les changements signalés, à côté d’un inspecteur de données. La fenêtre Modules liste ce qui est chargé, avec ses symboles et sa version.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -219,29 +273,41 @@
             <p class="intro">Le débogueur de Passenger est le sien, bâti sur l’ICorDebug du runtime et le proxy de débogage navigateur de .NET, et fonctionne de la même façon dans chacun de ces cas.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Le rechargement à chaud pendant le débogage</h3>
+    <h3>Le rechargement à chaud pendant le débogage</h3>
                     <p>Modifiez le code, en pause ou en cours d’exécution, et le rechargement à chaud l’applique au programme, arrêts et variables locales justes dans le code modifié. Une modification impossible à appliquer est listée avec la raison.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Conteneurs et Aspire</h3>
+    <h3>Conteneurs et Aspire</h3>
                     <p>Chaque service .NET d’un fichier Compose, d’un Dockerfile ou d’un AppHost Aspire, débogué dans son conteneur, chacun dans son onglet. <a href="/fr/containers">Conteneurs et Aspire</a>.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Les téléphones et le Mac</h3>
+    <h3>Les téléphones et le Mac</h3>
                     <p>Applications .NET MAUI, Android et iOS à partir de .NET 11 sur un appareil, un émulateur, un simulateur iOS ou le Mac lui-même, avec le rechargement à chaud là aussi.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Le navigateur</h3>
+    <h3>Le navigateur</h3>
                     <p>Les composants Blazor WebAssembly s’arrêtent dans le navigateur, dans un onglet à côté du code du serveur.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Programmes 32 bits</h3>
+    <h3>Programmes 32 bits</h3>
                     <p>Sous Windows x64 et Arm64, les programmes x86 se déboguent comme les autres, points d’arrêt, pas à pas, variables locales et rechargement à chaud compris.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Votre agent de codage</h3>
+    <h3>Votre agent de codage</h3>
                     <p>Un agent pose des points d’arrêt, fait des pas en arrière et en avant, lit le code qu’un arrêt n’exécutera pas et les instantanés pris, via le <a href="/fr/agents">serveur MCP</a> de Passenger.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -256,7 +322,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger est gratuit et open source sous licence MIT.</p>
@@ -279,5 +344,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

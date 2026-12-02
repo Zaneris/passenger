@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="hi">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर</title>
-    <meta name="description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।">
-    <link rel="canonical" href="https://passenger-ide.net/hi/agents">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/agents">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="hi_IN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/hi/agents">
-    <meta property="og:title" content="Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर">
-    <meta property="og:description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।">
-    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-ae6c493b.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर">
-    <meta name="twitter:description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-ae6c493b.png">
-    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।", "howToBuild": "इसे कैसे बिल्ड करें", "linuxNoRelease": "अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।", "notReleased": "अभी रिलीज़ नहीं हुआ", "primaryNoRelease": "अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।", "released": "Passenger {tag}, {date} को रिलीज़ हुआ।", "releaseNotes": "रिलीज़ नोट्स", "notIn": "{tag} में नहीं", "linuxNotIn": "{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।", "downloadFor": "डाउनलोड करें <small>{label} के लिए<\/small>", "linuxNext": "फिर देखें <a href=\"/hi/linux\">Linux पर कैसे इंस्टॉल करें<\/a>। <a href=\"#download\">दूसरे सिस्टम<\/a>।", "otherSystems": "<a href=\"#download\">दूसरे सिस्टम और आर्किटेक्चर<\/a>", "armOrX64": "Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href=\"#download\">दूसरे सिस्टम<\/a>", "copy": "कॉपी करें", "copied": "कॉपी हो गया", "selectAndCopy": "चुनें और कॉपी करें", "copyCommand": "कमांड कॉपी करें", "copyPath": "{label} पाथ कॉपी करें"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।"/>
+    <link rel="canonical" href="https://passenger-ide.net/hi/agents"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/agents"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/hi/agents"/>
+    <meta property="og:title" content="Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर"/>
+    <meta property="og:description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/hi/social-ae6c493b.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर"/>
+    <meta name="twitter:description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-ae6c493b.png"/>
+    <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">अभी कोई रिलीज़ नहीं है: Passenger शुरुआती विकास में है। पहले रिलीज़ तक, इसे सोर्स से बिल्ड किया जा सकता है।</span>
+        <span data-word="howToBuild">इसे कैसे बिल्ड करें</span>
+        <span data-word="linuxNoRelease">अभी कोई रिलीज़ नहीं है, इसलिए ये चरण तब के लिए हैं जब पहला Linux बिल्ड आएगा।</span>
+        <span data-word="notReleased">अभी रिलीज़ नहीं हुआ</span>
+        <span data-word="primaryNoRelease">अभी कोई रिलीज़ नहीं। Passenger आज ही सोर्स से बिल्ड किया जा सकता है।</span>
+        <span data-word="released">Passenger {tag}, {date} को रिलीज़ हुआ।</span>
+        <span data-word="releaseNotes">रिलीज़ नोट्स</span>
+        <span data-word="notIn">{tag} में नहीं</span>
+        <span data-word="linuxNotIn">{tag} में कोई Linux बिल्ड नहीं है, इसलिए ये चरण तब के लिए हैं जब कोई आएगा।</span>
+        <span data-word="downloadFor">डाउनलोड करें <small>{label} के लिए</small></span>
+        <span data-word="linuxNext">फिर देखें <a href="/hi/linux">Linux पर कैसे इंस्टॉल करें</a>। <a href="#download">दूसरे सिस्टम</a>।</span>
+        <span data-word="otherSystems"><a href="#download">दूसरे सिस्टम और आर्किटेक्चर</a></span>
+        <span data-word="armOrX64">Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64; Intel या AMD वाले के लिए x64। सेटिंग्स &rsaquo; सिस्टम &rsaquo; के बारे में बताता है कि कौन-सा। <a href="#download">दूसरे सिस्टम</a></span>
+        <span data-word="copy">कॉपी करें</span>
+        <span data-word="copied">कॉपी हो गया</span>
+        <span data-word="selectAndCopy">चुनें और कॉपी करें</span>
+        <span data-word="copyCommand">कमांड कॉपी करें</span>
+        <span data-word="copyPath">{label} पाथ कॉपी करें</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">कंटेंट पर जाएँ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="पेज">
             <a class="wide" href="/hi/">होम</a>
             <a class="wide" href="/hi/containers">कंटेनर</a>
@@ -65,7 +86,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">भाषा: </span><span class="name">हिन्दी</span></summary>
             <ul>
                 <li><a href="/agents" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/agents" hreflang="de" lang="de">Deutsch</a></li>
@@ -78,8 +99,13 @@
                 <li><a href="/pa/agents" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -96,12 +122,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/hi/agent-light.webp" width="2400" height="1500">
-                <img src="/images/hi/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                     alt="Passenger के टर्मिनल में एक कोडिंग एजेंट MCP के ज़रिए अपना बनाया Avalonia ऐप चला रहा है: वह ऐप को डीबगर के तहत शुरू करता है, उसका Water बटन ढूँढता है, उस पर क्लिक करता है और पौधों की नमी वापस पढ़ता है, जबकि लाइव विज़ुअल ट्री वह बटन दिखाता है जिस पर उसने क्लिक किया">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/hi/agent-light.webp" width="2400" height="1500"/>
+        <img src="/images/hi/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger के टर्मिनल में एक कोडिंग एजेंट MCP के ज़रिए अपना बनाया Avalonia ऐप चला रहा है: वह ऐप को डीबगर के तहत शुरू करता है, उसका Water बटन ढूँढता है, उस पर क्लिक करता है और पौधों की नमी वापस पढ़ता है, जबकि लाइव विज़ुअल ट्री वह बटन दिखाता है जिस पर उसने क्लिक किया"/>
+    </picture>
+</figure>
+
 
         <section>
             <h2>यह क्या कर सकता है</h2>
@@ -188,7 +214,7 @@
                 <p>Linux पर सबके लिए इंस्टॉल होने पर यह <code>/usr/local/bin/passenger-ide</code> है। MCP सर्वर जोड़ सकने वाला कोई भी दूसरा एजेंट इसी तरह जुड़ता है: कमांड, फिर <code>--mcp-attach</code>।</p>
             </div>
             <div>
-                <details class="client" open>
+                <details class="client" open="">
                     <summary>Claude Code</summary>
 <pre>claude mcp add passenger -- \
     /Applications/Passenger.app/Contents/MacOS/Passenger \
@@ -264,7 +290,6 @@ args = ["--mcp-attach"]</pre>
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है।</p>
@@ -287,5 +312,6 @@ args = ["--mcp-attach"]</pre>
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

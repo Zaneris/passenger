@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: depuración con paso atrás para .NET, gratis</title>
-    <meta name="description" content="Retroceda en una sesión de depuración de .NET, vea qué código no ejecutará una detención y capture instantáneas sin detenerse, en un IDE de C# gratuito y de código abierto.">
-    <link rel="canonical" href="https://passenger-ide.net/es/debugging">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="es_ES">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/es/debugging">
-    <meta property="og:title" content="Passenger: depuración con paso atrás para .NET, gratis">
-    <meta property="og:description" content="Retroceda en una sesión de depuración de .NET, vea qué código no ejecutará una detención y capture instantáneas sin detenerse, en un IDE de C# gratuito y de código abierto.">
-    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: depuración con paso atrás para .NET, gratis">
-    <meta name="twitter:description" content="Retroceda en una sesión de depuración de .NET, vea qué código no ejecutará una detención y capture instantáneas sin detenerse, en un IDE de C# gratuito y de código abierto.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.", "howToBuild": "Cómo compilarlo", "linuxNoRelease": "Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.", "notReleased": "Aún no publicado", "primaryNoRelease": "Aún no hay versión. Passenger ya se puede compilar desde el código fuente.", "released": "Passenger {tag}, publicado el {date}.", "releaseNotes": "Notas de la versión", "notIn": "No está en {tag}", "linuxNotIn": "{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.", "downloadFor": "Descargar <small>para {label}<\/small>", "linuxNext": "Después consulte <a href=\"/es/linux\">cómo instalar en Linux<\/a>. <a href=\"#download\">Otros sistemas<\/a>.", "otherSystems": "<a href=\"#download\">Otros sistemas y arquitecturas<\/a>", "armOrX64": "Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href=\"#download\">Otros sistemas<\/a>", "copy": "Copiar", "copied": "Copiado", "selectAndCopy": "Seleccionar y copiar", "copyCommand": "Copiar el comando", "copyPath": "Copiar la ruta de {label}"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Retroceda en una sesión de depuración de .NET, vea qué código no ejecutará una detención y capture instantáneas sin detenerse, en un IDE de C# gratuito y de código abierto."/>
+    <link rel="canonical" href="https://passenger-ide.net/es/debugging"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="es_ES"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/es/debugging"/>
+    <meta property="og:title" content="Passenger: depuración con paso atrás para .NET, gratis"/>
+    <meta property="og:description" content="Retroceda en una sesión de depuración de .NET, vea qué código no ejecutará una detención y capture instantáneas sin detenerse, en un IDE de C# gratuito y de código abierto."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: depuración con paso atrás para .NET, gratis"/>
+    <meta name="twitter:description" content="Retroceda en una sesión de depuración de .NET, vea qué código no ejecutará una detención y capture instantáneas sin detenerse, en un IDE de C# gratuito y de código abierto."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.</span>
+        <span data-word="howToBuild">Cómo compilarlo</span>
+        <span data-word="linuxNoRelease">Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.</span>
+        <span data-word="notReleased">Aún no publicado</span>
+        <span data-word="primaryNoRelease">Aún no hay versión. Passenger ya se puede compilar desde el código fuente.</span>
+        <span data-word="released">Passenger {tag}, publicado el {date}.</span>
+        <span data-word="releaseNotes">Notas de la versión</span>
+        <span data-word="notIn">No está en {tag}</span>
+        <span data-word="linuxNotIn">{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.</span>
+        <span data-word="downloadFor">Descargar <small>para {label}</small></span>
+        <span data-word="linuxNext">Después consulte <a href="/es/linux">cómo instalar en Linux</a>. <a href="#download">Otros sistemas</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Otros sistemas y arquitecturas</a></span>
+        <span data-word="armOrX64">Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href="#download">Otros sistemas</a></span>
+        <span data-word="copy">Copiar</span>
+        <span data-word="copied">Copiado</span>
+        <span data-word="selectAndCopy">Seleccionar y copiar</span>
+        <span data-word="copyCommand">Copiar el comando</span>
+        <span data-word="copyPath">Copiar la ruta de {label}</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Páginas">
             <a class="wide" href="/es/">Inicio</a>
             <a class="wide" href="#step-back">Paso atrás</a>
@@ -67,7 +88,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
             <ul>
                 <li><a href="/debugging" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/debugging" hreflang="de" lang="de">Deutsch</a></li>
@@ -80,8 +101,13 @@
                 <li><a href="/pa/debugging" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -98,12 +124,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/es/step-back-light.webp" width="2400" height="1500">
-                <img src="/images/es/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger detenido en una excepción no controlada en un método de C#: la tarjeta de la excepción bajo la línea que la lanzó, con su mensaje, Paso atrás hasta el lanzamiento, Paso atrás hasta la llamada que la produjo y su seguimiento de la pila, y debajo la Escala de tiempo de la ventana Depuración con las tres llamadas grabadas del método, sus argumentos y resultados, junto a los marcos y los valores">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/es/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/es/step-back-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger detenido en una excepción no controlada en un método de C#: la tarjeta de la excepción bajo la línea que la lanzó, con su mensaje, Paso atrás hasta el lanzamiento, Paso atrás hasta la llamada que la produjo y su seguimiento de la pila, y debajo la Escala de tiempo de la ventana Depuración con las tres llamadas grabadas del método, sus argumentos y resultados, junto a los marcos y los valores"/>
+    </picture>
+</figure>
+
 
         <section id="step-back">
             <h2>Depuración con paso atrás</h2>
@@ -120,17 +146,23 @@
             </div>
             <div class="grid">
                 <div class="card">
-                    <h3>Nada de su código se ejecuta para grabarlo</h3>
+    <h3>Nada de su código se ejecuta para grabarlo</h3>
                     <p>Los valores se leen como el depurador lee los de una detención, sin ejecutar nada del código de su programa, así que la grabación nunca cambia lo que hace el programa.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Lo bastante rápido para un juego</h3>
+    <h3>Lo bastante rápido para un juego</h3>
                     <p>Grabar se ejecuta dentro de su programa y nunca lo detiene: añade alrededor de un cuarto de microsegundo a cada llamada de su código que guarda, así que un juego de Godot con 100 objetos en movimiento mantiene su velocidad de fotogramas y una solicitud web que pasa por cinco métodos grabados tarda 0,07&nbsp;ms. El inicio de un programa tarda más, porque .NET no ejecuta nada de su código precompilado mientras se graba: una API web respondió a su primera solicitud a los 0,84&nbsp;s en lugar de a los 0,52&nbsp;s. Configuración desactiva la grabación donde incluso eso importa.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dentro de unos límites</h3>
+    <h3>Dentro de unos límites</h3>
                     <p>Una grabación conserva los 10&nbsp;000 momentos más recientes y 64&nbsp;MB de llamadas, y un método al que se llama más de 10&nbsp;000 veces por segundo deja de grabar hasta el segundo siguiente, así que una sesión larga nunca llena el equipo.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -142,12 +174,12 @@
                     <p>El depurador lo calcula a partir del código compilado del método y los valores del marco, sin ejecutar nada del suyo. Donde una condición llama a un método que no puede leer, se detiene ahí y deja el resto como está, en lugar de adivinar. Está activado de forma predeterminada, y Configuración lo desactiva.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/es/debug-ahead-light.webp" width="2400" height="1500">
-                        <img src="/images/es/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger detenido en un punto de interrupción al inicio de un método de C#: el retorno anticipado y el límite de 30 minutos, que según los valores de la detención no se ejecutarán, aparecen atenuados, y los valores que tomarán las variables locales se muestran tras las líneas siguientes, minutes primero en 1 y luego en 2">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/es/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/es/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger detenido en un punto de interrupción al inicio de un método de C#: el retorno anticipado y el límite de 30 minutos, que según los valores de la detención no se ejecutarán, aparecen atenuados, y los valores que tomarán las variables locales se muestran tras las líneas siguientes, minutes primero en 1 y luego en 2"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -156,17 +188,23 @@
             <p class="intro">Para un programa que no debe pausarse, como una aplicación web que responde solicitudes: en un punto de instantánea, el depurador captura la pila y los valores de los marcos superiores de su código y luego deja que el programa continúe.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Se leen después, como una detención</h3>
+    <h3>Se leen después, como una detención</h3>
                     <p>La pestaña Instantáneas enumera cada captura, la más reciente primero, conservada durante la sesión y después de ella. Abra una y se lee como una detención pasada en Marcos y Variables, listas, diccionarios y records incluidos.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Retenido solo mientras se copia</h3>
+    <h3>Retenido solo mientras se copia</h3>
                     <p>El programa se retiene solo mientras se copian los valores, y cada captura dice cuánto tiempo: la primera captura de una aplicación web lo retuvo 168&nbsp;ms.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Sin desbordarse</h3>
+    <h3>Sin desbordarse</h3>
                     <p>Una condición y un recuento de visitas funcionan como en un punto de interrupción, y un límite, 100 por sesión de forma predeterminada, mantiene a raya una línea muy transitada. Funciona en un programa local, en un contenedor o en uno al que se haya asociado.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -174,21 +212,29 @@
             <h2>Puntos de interrupción para el error que tiene delante</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Todos los tipos, en cada depurador</h3>
+    <h3>Todos los tipos, en cada depurador</h3>
                     <p>Condiciones, recuentos de visitas y mensajes de registro, puntos de interrupción que esperan a que otro se alcance primero, temporales que desaparecen al alcanzarse, y puntos de interrupción de método en cualquier sobrecarga o constructor, puestos en su declaración o por nombre. Expórtelos a un archivo e impórtelos en otro equipo.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>En su XAML</h3>
+    <h3>En su XAML</h3>
                     <p>Un punto de interrupción en una línea o un atributo del XAML de una página .NET MAUI o WPF se detiene donde se crea ese elemento o se establece esa propiedad, con el nuevo elemento en Variables. En Avalonia, un punto de interrupción también se pone en un elemento.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Pasos que hacen lo que quiere decir</h3>
+    <h3>Pasos que hacen lo que quiere decir</h3>
                     <p>Paso a paso por instrucciones inteligente, Ejecutar hasta el cursor y Establecer instrucción siguiente, y Forzar paso a paso por instrucciones, Forzar paso a paso por procedimientos y Forzar ejecución hasta el cursor para saltarse los puntos de interrupción y Solo mi código. Un paso deja la vista quieta mientras su línea está en pantalla.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dentro del código de las bibliotecas</h3>
+    <h3>Dentro del código de las bibliotecas</h3>
                     <p>Desactive Solo mi código y los pasos entran en las bibliotecas, mostradas desde su código fuente incrustado, Source Link o descompiladas, y los puntos de interrupción se enlazan allí. Los símbolos se descargan de los servidores de símbolos que usted permita, desactivados de forma predeterminada.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -196,21 +242,29 @@
             <h2>Valores que puede seguir</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Donde los lee</h3>
+    <h3>Donde los lee</h3>
                     <p>Los valores que usó cada línea, dibujados tras ella, los que un paso cambió en un color propio, los valores que devolvieron los métodos y el tiempo de cada detención desde la anterior, sin configurar ninguna inspección.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Dónde está</h3>
+    <h3>Dónde está</h3>
                     <p>Los marcos fuera de su código se pliegan en una sola fila, el subproceso en que llegó la detención queda marcado y la pestaña de cada programa dice si está en ejecución o en pausa.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Marcados y anclados</h3>
+    <h3>Marcados y anclados</h3>
                     <p>Marcar objeto da a un valor un identificador que lo sigue entre detenciones y marcos, y un valor anclado en el editor se actualiza en cada detención.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Hasta los bytes</h3>
+    <h3>Hasta los bytes</h3>
                     <p>La pestaña Memoria muestra los bytes en una dirección o donde apunta una variable, con los cambios marcados, junto a un inspector de datos. La ventana Módulos enumera lo que está cargado, con sus símbolos y su versión.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -219,29 +273,41 @@
             <p class="intro">El depurador de Passenger es propio, sobre el ICorDebug del runtime y el proxy de depuración de navegador de .NET, y funciona igual en cada uno de estos casos.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Recarga activa durante la depuración</h3>
+    <h3>Recarga activa durante la depuración</h3>
                     <p>Edite el código, en pausa o en ejecución, y la Recarga activa lo aplica al programa, con las detenciones y variables locales correctas en el código cambiado. Un cambio que no puede aplicar aparece con el motivo.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Contenedores y Aspire</h3>
+    <h3>Contenedores y Aspire</h3>
                     <p>Cada servicio .NET de un archivo de Compose, un Dockerfile o un AppHost de Aspire, depurado dentro de su contenedor, cada uno en su pestaña. <a href="/es/containers">Contenedores y Aspire</a>.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Teléfonos y el Mac</h3>
+    <h3>Teléfonos y el Mac</h3>
                     <p>Aplicaciones .NET MAUI, Android e iOS desde .NET 11 en un dispositivo, un emulador, un simulador de iOS o el propio Mac, también allí con Recarga activa.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>El navegador</h3>
+    <h3>El navegador</h3>
                     <p>Los componentes de Blazor WebAssembly se detienen en el navegador, en una pestaña junto al código del servidor.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Programas de 32 bits</h3>
+    <h3>Programas de 32 bits</h3>
                     <p>En Windows x64 y Arm64, los programas x86 se depuran como cualquier otro, con puntos de interrupción, pasos, variables locales y Recarga activa incluidos.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Su agente de programación</h3>
+    <h3>Su agente de programación</h3>
                     <p>Un agente pone puntos de interrupción, avanza y retrocede, lee el código que una detención no ejecutará y las instantáneas tomadas, a través del <a href="/es/agents">servidor MCP</a> de Passenger.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -256,7 +322,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger es gratuito y de código abierto con licencia MIT.</p>
@@ -279,5 +344,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

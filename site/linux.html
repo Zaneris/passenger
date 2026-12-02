@@ -1,63 +1,96 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger on Linux: install the free C# and .NET IDE</title>
-    <meta name="description" content="How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall.">
-    <link rel="canonical" href="https://passenger-ide.net/linux">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/linux">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/linux">
-    <meta property="og:title" content="Passenger on Linux: install the free C# and .NET IDE">
-    <meta property="og:description" content="How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall.">
-    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger on Linux: install the free C# and .NET IDE">
-    <meta name="twitter:description" content="How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "There is no release yet: Passenger is in early development. Until the first one, it can be built from source.", "howToBuild": "How to build it", "linuxNoRelease": "There is no release yet, so these steps are for when the first Linux build is out.", "notReleased": "Not released yet", "primaryNoRelease": "No release yet. Passenger can be built from source today.", "released": "Passenger {tag}, released {date}.", "releaseNotes": "Release notes", "notIn": "Not in {tag}", "linuxNotIn": "{tag} has no Linux build, so these steps are for when one is out.", "downloadFor": "Download <small>for {label}<\/small>", "linuxNext": "Then see <a href=\"/linux\">how to install on Linux<\/a>. <a href=\"#download\">Other systems<\/a>.", "otherSystems": "<a href=\"#download\">Other systems and architectures<\/a>", "armOrX64": "Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href=\"#download\">Other systems<\/a>", "copy": "Copy", "copied": "Copied", "selectAndCopy": "Select and copy", "copyCommand": "Copy the command", "copyPath": "Copy the {label} path"}</script>
-    <script type="application/json" id="site-languages">{"de": {"lang": "de", "name": "Deutsch", "href": "/de/linux", "offer": "Diese Seite gibt es auch auf Deutsch", "offerClose": "Schließen"}, "fr": {"lang": "fr", "name": "Français", "href": "/fr/linux", "offer": "Cette page existe aussi en français", "offerClose": "Fermer"}, "es": {"lang": "es", "name": "Español", "href": "/es/linux", "offer": "Esta página también está en español", "offerClose": "Cerrar"}, "it": {"lang": "it", "name": "Italiano", "href": "/it/linux", "offer": "Questa pagina è disponibile anche in italiano", "offerClose": "Chiudi"}, "pt": {"lang": "pt-BR", "name": "Português", "href": "/pt/linux", "offer": "Esta página também está em português", "offerClose": "Fechar"}, "zh-Hans": {"lang": "zh-Hans", "name": "简体中文", "href": "/zh-Hans/linux", "offer": "本页也有简体中文版", "offerClose": "关闭"}, "hi": {"lang": "hi", "name": "हिन्दी", "href": "/hi/linux", "offer": "यह पेज हिन्दी में भी है", "offerClose": "बंद करें"}, "pa": {"lang": "pa", "name": "ਪੰਜਾਬੀ", "href": "/pa/linux", "offer": "ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ", "offerClose": "ਬੰਦ ਕਰੋ"}}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall."/>
+    <link rel="canonical" href="https://passenger-ide.net/linux"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/linux"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/linux"/>
+    <meta property="og:title" content="Passenger on Linux: install the free C# and .NET IDE"/>
+    <meta property="og:description" content="How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger on Linux: install the free C# and .NET IDE"/>
+    <meta name="twitter:description" content="How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">There is no release yet: Passenger is in early development. Until the first one, it can be built from source.</span>
+        <span data-word="howToBuild">How to build it</span>
+        <span data-word="linuxNoRelease">There is no release yet, so these steps are for when the first Linux build is out.</span>
+        <span data-word="notReleased">Not released yet</span>
+        <span data-word="primaryNoRelease">No release yet. Passenger can be built from source today.</span>
+        <span data-word="released">Passenger {tag}, released {date}.</span>
+        <span data-word="releaseNotes">Release notes</span>
+        <span data-word="notIn">Not in {tag}</span>
+        <span data-word="linuxNotIn">{tag} has no Linux build, so these steps are for when one is out.</span>
+        <span data-word="downloadFor">Download <small>for {label}</small></span>
+        <span data-word="linuxNext">Then see <a href="/linux">how to install on Linux</a>. <a href="#download">Other systems</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Other systems and architectures</a></span>
+        <span data-word="armOrX64">Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href="#download">Other systems</a></span>
+        <span data-word="copy">Copy</span>
+        <span data-word="copied">Copied</span>
+        <span data-word="selectAndCopy">Select and copy</span>
+        <span data-word="copyCommand">Copy the command</span>
+        <span data-word="copyPath">Copy the {label} path</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<aside class="offer" data-languages="de fr es it pt zh-Hans hi pa" hidden>
+    <div class="wrap">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg>
+        <a href="/de/linux" hreflang="de" lang="de" data-name="Deutsch" data-close="Schließen" hidden>Diese Seite gibt es auch auf Deutsch<span aria-hidden="true"> →</span></a>
+        <a href="/fr/linux" hreflang="fr" lang="fr" data-name="Français" data-close="Fermer" hidden>Cette page existe aussi en français<span aria-hidden="true"> →</span></a>
+        <a href="/es/linux" hreflang="es" lang="es" data-name="Español" data-close="Cerrar" hidden>Esta página también está en español<span aria-hidden="true"> →</span></a>
+        <a href="/it/linux" hreflang="it" lang="it" data-name="Italiano" data-close="Chiudi" hidden>Questa pagina è disponibile anche in italiano<span aria-hidden="true"> →</span></a>
+        <a href="/pt/linux" hreflang="pt" lang="pt-BR" data-name="Português" data-close="Fechar" hidden>Esta página também está em português<span aria-hidden="true"> →</span></a>
+        <a href="/zh-Hans/linux" hreflang="zh-Hans" lang="zh-Hans" data-name="简体中文" data-close="关闭" hidden>本页也有简体中文版<span aria-hidden="true"> →</span></a>
+        <a href="/hi/linux" hreflang="hi" lang="hi" data-name="हिन्दी" data-close="बंद करें" hidden>यह पेज हिन्दी में भी है<span aria-hidden="true"> →</span></a>
+        <a href="/pa/linux" hreflang="pa" lang="pa" data-name="ਪੰਜਾਬੀ" data-close="ਬੰਦ ਕਰੋ" hidden>ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ<span aria-hidden="true"> →</span></a>
+        <button type="button" class="close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"></path></svg></button>
+    </div>
+</aside><script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Pages">
             <a class="wide" href="/">Home</a>
             <a class="wide" href="/containers">Containers</a>
@@ -66,7 +99,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Language: </span><span class="name">English</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Language: </span><span class="name">English</span></summary>
             <ul>
                 <li><a href="/linux" hreflang="en" lang="en" aria-current="true">English</a></li>
                 <li><a href="/de/linux" hreflang="de" lang="de">Deutsch</a></li>
@@ -79,8 +112,11 @@
                 <li><a href="/pa/linux" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
 
 <main class="wrap page" id="main">
     <h1>Passenger on Linux</h1>
@@ -102,7 +138,7 @@
         <li><strong>Node.js</strong>, or <a href="https://bun.sh/">Bun</a> for a
             folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or
             later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; <a href="https://nodejs.org/en/download">nodejs.org</a>
-            has current ones, and Settings &rsaquo; Languages and Frameworks &rsaquo; Web can name the one to use.</li>
+            has current ones, and Settings › Languages and Frameworks › Web can name the one to use.</li>
         <li><strong>WebKitGTK 4.1</strong>, only for the HTML preview, which says so where it's missing.</li>
         <li><strong>An x64 machine for Android apps</strong>, which .NET builds on x64 Linux but not on Arm64; Passenger
             installs the Android SDK and a JDK once you agree.</li>
@@ -141,7 +177,7 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
         new name; any other <code>passenger</code> is left as it is.</p>
 
     <p>The toolbar is the window's title bar, as on Windows and macOS, with the window's buttons at its right. To have
-        your window manager's own title bar instead, turn off Settings &rsaquo; Appearance &rsaquo; Layout &rsaquo; Merge main menu with
+        your window manager's own title bar instead, turn off Settings › Appearance › Layout › Merge main menu with
         window title. Under WSL and tiling window managers, the window manager's stays.</p>
 
     <p>With Orca, Passenger reads the line the caret is on in the code editor and the terminal;
@@ -149,7 +185,7 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
 
     <h2>Updating</h2>
     <p>Installed with <code>install.sh</code>, Passenger updates itself. It downloads a newer release in the background
-        (Help &rsaquo; Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place
+        (Help › Check for Updates asks at once), checks it against the release's SHA-256 sums, and puts it in place
         as it closes, or at once with Restart to Update, keeping your settings. Installed for everyone, it asks for an
         administrator's password where your desktop can ask, or gives you the command to run. The release it replaced is
         kept until the new one starts.</p>
@@ -186,7 +222,7 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
             (<code>fc-cache -f</code>) where it lists none of the fonts installed. Passenger says so too as it starts, and
             draws in the fonts it carries meanwhile.</li>
         <li><strong>C# has color but no completion or errors:</strong> the banner over the window says why, most often that
-            no .NET SDK installed builds the project; Install .NET SDK&hellip; installs one.</li>
+            no .NET SDK installed builds the project; Install .NET SDK… installs one.</li>
         <li><strong>A TypeScript or other web file has color but no help:</strong> the banner over it says why, most often
             that no Node.js was found or that it is too old for the language server.</li>
         <li><strong>Started from the applications menu, Passenger finds no <code>dotnet</code> or <code>git</code>:</strong>
@@ -198,11 +234,10 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
         <li><strong>Attach to Process is refused:</strong> most distributions only let a debugger attach to its own child
             processes. Debugging a program Passenger starts works as it is; to attach to one it did not start, allow it
             until the next restart with <code>sudo sysctl kernel.yama.ptrace_scope=0</code>.</li>
-        <li><strong>To report a problem,</strong> Help &rsaquo; Show Log in File Manager opens Passenger's logs, in
+        <li><strong>To report a problem,</strong> Help › Show Log in File Manager opens Passenger's logs, in
             <code>~/.local/share/Passenger/logs</code>; <code>passenger.log</code> there says what went wrong.</li>
     </ul>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger is free and open source under the MIT license.</p>
@@ -224,5 +259,6 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

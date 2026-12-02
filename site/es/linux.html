@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger en Linux: instale el IDE de C# y .NET gratuito</title>
-    <meta name="description" content="Cómo instalar Passenger, un IDE para C# y .NET, en Linux: lo que necesita, y luego descargar, instalar, actualizar y desinstalar.">
-    <link rel="canonical" href="https://passenger-ide.net/es/linux">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/linux">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="es_ES">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/es/linux">
-    <meta property="og:title" content="Passenger en Linux: instale el IDE de C# y .NET gratuito">
-    <meta property="og:description" content="Cómo instalar Passenger, un IDE para C# y .NET, en Linux: lo que necesita, y luego descargar, instalar, actualizar y desinstalar.">
-    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger en Linux: instale el IDE de C# y .NET gratuito">
-    <meta name="twitter:description" content="Cómo instalar Passenger, un IDE para C# y .NET, en Linux: lo que necesita, y luego descargar, instalar, actualizar y desinstalar.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.", "howToBuild": "Cómo compilarlo", "linuxNoRelease": "Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.", "notReleased": "Aún no publicado", "primaryNoRelease": "Aún no hay versión. Passenger ya se puede compilar desde el código fuente.", "released": "Passenger {tag}, publicado el {date}.", "releaseNotes": "Notas de la versión", "notIn": "No está en {tag}", "linuxNotIn": "{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.", "downloadFor": "Descargar <small>para {label}<\/small>", "linuxNext": "Después consulte <a href=\"/es/linux\">cómo instalar en Linux<\/a>. <a href=\"#download\">Otros sistemas<\/a>.", "otherSystems": "<a href=\"#download\">Otros sistemas y arquitecturas<\/a>", "armOrX64": "Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href=\"#download\">Otros sistemas<\/a>", "copy": "Copiar", "copied": "Copiado", "selectAndCopy": "Seleccionar y copiar", "copyCommand": "Copiar el comando", "copyPath": "Copiar la ruta de {label}"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Cómo instalar Passenger, un IDE para C# y .NET, en Linux: lo que necesita, y luego descargar, instalar, actualizar y desinstalar."/>
+    <link rel="canonical" href="https://passenger-ide.net/es/linux"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/linux"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="es_ES"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/es/linux"/>
+    <meta property="og:title" content="Passenger en Linux: instale el IDE de C# y .NET gratuito"/>
+    <meta property="og:description" content="Cómo instalar Passenger, un IDE para C# y .NET, en Linux: lo que necesita, y luego descargar, instalar, actualizar y desinstalar."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger en Linux: instale el IDE de C# y .NET gratuito"/>
+    <meta name="twitter:description" content="Cómo instalar Passenger, un IDE para C# y .NET, en Linux: lo que necesita, y luego descargar, instalar, actualizar y desinstalar."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.</span>
+        <span data-word="howToBuild">Cómo compilarlo</span>
+        <span data-word="linuxNoRelease">Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.</span>
+        <span data-word="notReleased">Aún no publicado</span>
+        <span data-word="primaryNoRelease">Aún no hay versión. Passenger ya se puede compilar desde el código fuente.</span>
+        <span data-word="released">Passenger {tag}, publicado el {date}.</span>
+        <span data-word="releaseNotes">Notas de la versión</span>
+        <span data-word="notIn">No está en {tag}</span>
+        <span data-word="linuxNotIn">{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.</span>
+        <span data-word="downloadFor">Descargar <small>para {label}</small></span>
+        <span data-word="linuxNext">Después consulte <a href="/es/linux">cómo instalar en Linux</a>. <a href="#download">Otros sistemas</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Otros sistemas y arquitecturas</a></span>
+        <span data-word="armOrX64">Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href="#download">Otros sistemas</a></span>
+        <span data-word="copy">Copiar</span>
+        <span data-word="copied">Copiado</span>
+        <span data-word="selectAndCopy">Seleccionar y copiar</span>
+        <span data-word="copyCommand">Copiar el comando</span>
+        <span data-word="copyPath">Copiar la ruta de {label}</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Páginas">
             <a class="wide" href="/es/">Inicio</a>
             <a class="wide" href="/es/containers">Contenedores</a>
@@ -65,7 +86,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
             <ul>
                 <li><a href="/linux" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/linux" hreflang="de" lang="de">Deutsch</a></li>
@@ -78,8 +99,11 @@
                 <li><a href="/pa/linux" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
 
 <main class="wrap page" id="main">
     <h1>Passenger en Linux</h1>
@@ -151,7 +175,6 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
         <li><strong>Para informar de un problema,</strong> Ayuda &rsaquo; Mostrar registro en el administrador de archivos abre los registros de Passenger, en <code>~/.local/share/Passenger/logs</code>; el <code>passenger.log</code> de allí dice qué salió mal.</li>
     </ul>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger es gratuito y de código abierto con licencia MIT.</p>
@@ -174,5 +197,6 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

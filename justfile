@@ -226,9 +226,16 @@ godot-sweep *args:
 site-shots *scenes:
     tools/site-shots/shots.sh {{scenes}}
 
-# The site in each language Passenger carries (tools/site-words.py): site/<lang>/ written from the English pages and each
-# language's tools/site-words/site.<lang>.xlf, with the switch, alternates, sitemap and share card; --check writes nothing
-# and fails naming each page, text or card out of step: just site-words [--check | todo LANG | put LANG FILE | cards]
+# passenger-ide.net built into site/ (tools/site.py) from site-src's Astro pages and Svelte components, in each language
+# from tools/site-words/site.<lang>.xlf, brought in step first; the build's packages restored locked by npm ci on the
+# machine's Node.js; --check writes nothing and fails naming each file of site/ the build makes otherwise, each unit or
+# card out of step, any script but the site's own and each link that leads nowhere: just site [--check]
+site *args:
+    python3 -I tools/site.py {{args}}
+
+# The site's words in each language Passenger carries (tools/site-words.py): each language's tools/site-words/site.<lang>.xlf
+# in step with the English pages just site built, untranslated units listed and put, the share cards drawn; --check writes
+# nothing and fails naming each unit or card out of step: just site-words [--check | todo LANG | put LANG FILE | cards]
 site-words *args:
     python3 -I tools/site-words.py {{args}}
 

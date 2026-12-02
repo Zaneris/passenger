@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: Schritt-zurück-Debugging für .NET, kostenlos</title>
-    <meta name="description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#.">
-    <link rel="canonical" href="https://passenger-ide.net/de/debugging">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="de_DE">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/de/debugging">
-    <meta property="og:title" content="Passenger: Schritt-zurück-Debugging für .NET, kostenlos">
-    <meta property="og:description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#.">
-    <meta property="og:image" content="https://passenger-ide.net/images/de/social-3b0df21f.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: Schritt-zurück-Debugging für .NET, kostenlos">
-    <meta name="twitter:description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-3b0df21f.png">
-    <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Es gibt noch kein Release: Passenger ist in früher Entwicklung. Bis zum ersten lässt es sich aus dem Quellcode erstellen.", "howToBuild": "So erstellen Sie es", "linuxNoRelease": "Es gibt noch kein Release, diese Schritte gelten also, sobald der erste Linux-Build erscheint.", "notReleased": "Noch nicht veröffentlicht", "primaryNoRelease": "Noch kein Release. Passenger lässt sich schon heute aus dem Quellcode erstellen.", "released": "Passenger {tag}, veröffentlicht am {date}.", "releaseNotes": "Versionshinweise", "notIn": "Nicht in {tag}", "linuxNotIn": "{tag} hat keinen Linux-Build, diese Schritte gelten also, sobald einer erscheint.", "downloadFor": "Download <small>für {label}<\/small>", "linuxNext": "Dann lesen Sie, <a href=\"/de/linux\">wie Sie unter Linux installieren<\/a>. <a href=\"#download\">Andere Systeme<\/a>.", "otherSystems": "<a href=\"#download\">Andere Systeme und Architekturen<\/a>", "armOrX64": "Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen &rsaquo; System &rsaquo; Info sagt es Ihnen. <a href=\"#download\">Andere Systeme<\/a>", "copy": "Kopieren", "copied": "Kopiert", "selectAndCopy": "Markieren und kopieren", "copyCommand": "Befehl kopieren", "copyPath": "Pfad {label} kopieren"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#."/>
+    <link rel="canonical" href="https://passenger-ide.net/de/debugging"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="de_DE"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/de/debugging"/>
+    <meta property="og:title" content="Passenger: Schritt-zurück-Debugging für .NET, kostenlos"/>
+    <meta property="og:description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/de/social-3b0df21f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Schritt-zurück-Debugging für .NET, kostenlos"/>
+    <meta name="twitter:description" content="Gehen Sie in einer .NET-Debugsitzung zurück, sehen Sie, welchen Code ein Halt nicht ausführen wird, und nehmen Sie Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-3b0df21f.png"/>
+    <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Es gibt noch kein Release: Passenger ist in früher Entwicklung. Bis zum ersten lässt es sich aus dem Quellcode erstellen.</span>
+        <span data-word="howToBuild">So erstellen Sie es</span>
+        <span data-word="linuxNoRelease">Es gibt noch kein Release, diese Schritte gelten also, sobald der erste Linux-Build erscheint.</span>
+        <span data-word="notReleased">Noch nicht veröffentlicht</span>
+        <span data-word="primaryNoRelease">Noch kein Release. Passenger lässt sich schon heute aus dem Quellcode erstellen.</span>
+        <span data-word="released">Passenger {tag}, veröffentlicht am {date}.</span>
+        <span data-word="releaseNotes">Versionshinweise</span>
+        <span data-word="notIn">Nicht in {tag}</span>
+        <span data-word="linuxNotIn">{tag} hat keinen Linux-Build, diese Schritte gelten also, sobald einer erscheint.</span>
+        <span data-word="downloadFor">Download <small>für {label}</small></span>
+        <span data-word="linuxNext">Dann lesen Sie, <a href="/de/linux">wie Sie unter Linux installieren</a>. <a href="#download">Andere Systeme</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Andere Systeme und Architekturen</a></span>
+        <span data-word="armOrX64">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon; x64 für einen mit Intel oder AMD. Einstellungen &rsaquo; System &rsaquo; Info sagt es Ihnen. <a href="#download">Andere Systeme</a></span>
+        <span data-word="copy">Kopieren</span>
+        <span data-word="copied">Kopiert</span>
+        <span data-word="selectAndCopy">Markieren und kopieren</span>
+        <span data-word="copyCommand">Befehl kopieren</span>
+        <span data-word="copyPath">Pfad {label} kopieren</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Seiten">
             <a class="wide" href="/de/">Startseite</a>
             <a class="wide" href="#step-back">Zurückgehen</a>
@@ -67,7 +88,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Sprache: </span><span class="name">Deutsch</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Sprache: </span><span class="name">Deutsch</span></summary>
             <ul>
                 <li><a href="/debugging" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/debugging" hreflang="de" lang="de" aria-current="true">Deutsch</a></li>
@@ -80,8 +101,13 @@
                 <li><a href="/pa/debugging" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -98,12 +124,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/de/step-back-light.webp" width="2400" height="1500">
-                <img src="/images/de/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger, bei einer unbehandelten Ausnahme in einer C#-Methode angehalten: die Karte der Ausnahme unter der Zeile, die sie ausgelöst hat, mit ihrer Meldung, „Schritt zurück zum Auslösen“, „Schritt zurück zum auslösenden Aufruf“ und ihrer Stapelüberwachung, darunter die Zeitachse im Fenster „Debuggen“ mit den drei aufgezeichneten Aufrufen der Methode samt Argumenten und Ergebnissen, neben den Frames und den Werten">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/de/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/de/step-back-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger, bei einer unbehandelten Ausnahme in einer C#-Methode angehalten: die Karte der Ausnahme unter der Zeile, die sie ausgelöst hat, mit ihrer Meldung, „Schritt zurück zum Auslösen“, „Schritt zurück zum auslösenden Aufruf“ und ihrer Stapelüberwachung, darunter die Zeitachse im Fenster „Debuggen“ mit den drei aufgezeichneten Aufrufen der Methode samt Argumenten und Ergebnissen, neben den Frames und den Werten"/>
+    </picture>
+</figure>
+
 
         <section id="step-back">
             <h2>Schritt-zurück-Debugging</h2>
@@ -120,17 +146,23 @@
             </div>
             <div class="grid">
                 <div class="card">
-                    <h3>Nichts von Ihrem Code läuft für die Aufzeichnung</h3>
+    <h3>Nichts von Ihrem Code läuft für die Aufzeichnung</h3>
                     <p>Werte werden so gelesen, wie der Debugger die eines Halts liest, ohne Code Ihres Programms auszuführen – die Aufzeichnung ändert also nie, was das Programm tut.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Schnell genug für ein Spiel</h3>
+    <h3>Schnell genug für ein Spiel</h3>
                     <p>Die Aufzeichnung läuft in Ihrem Programm und hält es nie an: Jeder Aufruf Ihres Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde, sodass ein Godot-Spiel mit 100 bewegten Objekten seine Bildrate hält und eine Webanfrage durch fünf aufgezeichnete Methoden 0,07&nbsp;ms dauert. Der Start eines Programms dauert länger, weil .NET während der Aufzeichnung keinen seiner vorkompilierten Codes ausführt: Eine Web-API beantwortete ihre erste Anfrage nach 0,84&nbsp;s statt nach 0,52&nbsp;s. Die Einstellungen schalten die Aufzeichnung ab, wo selbst das zählt.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>In Grenzen</h3>
+    <h3>In Grenzen</h3>
                     <p>Eine Aufzeichnung bewahrt die neuesten 10.000 Momente und 64&nbsp;MB an Aufrufen auf, und eine Methode, die öfter als 10.000-mal pro Sekunde aufgerufen wird, zeichnet bis zur nächsten Sekunde nichts mehr auf, sodass auch eine lange Sitzung den Rechner nie füllt.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -142,12 +174,12 @@
                     <p>Der Debugger ermittelt das aus dem kompilierten Code der Methode und den Werten des Frames, ohne Ihren Code auszuführen. Wo eine Bedingung eine Methode aufruft, die er nicht lesen kann, hört er dort auf und lässt den Rest, wie er ist, statt zu raten. Es ist standardmäßig eingeschaltet, und die Einstellungen schalten es aus.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/de/debug-ahead-light.webp" width="2400" height="1500">
-                        <img src="/images/de/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger an einem Haltepunkt am Anfang einer C#-Methode: Die vorzeitige Rückgabe und die Begrenzung auf 30 Minuten, die laut den Werten des Halts nicht ausgeführt werden, sind ausgegraut, und hinter den kommenden Zeilen stehen die Werte, die die lokalen Variablen annehmen werden: minutes erst 1, dann 2">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/de/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/de/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger an einem Haltepunkt am Anfang einer C#-Methode: Die vorzeitige Rückgabe und die Begrenzung auf 30 Minuten, die laut den Werten des Halts nicht ausgeführt werden, sind ausgegraut, und hinter den kommenden Zeilen stehen die Werte, die die lokalen Variablen annehmen werden: minutes erst 1, dann 2"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -156,17 +188,23 @@
             <p class="intro">Für ein Programm, das nicht pausieren darf, etwa eine Web-App, die Anforderungen beantwortet: An einem Momentaufnahmepunkt hält der Debugger den Stack und die Werte der obersten Frames Ihres Codes fest und lässt das Programm dann weiterlaufen.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Später gelesen, wie ein Halt</h3>
+    <h3>Später gelesen, wie ein Halt</h3>
                     <p>Die Registerkarte „Momentaufnahmen“ listet jede Aufnahme, die neueste zuerst, aufbewahrt während und nach der Sitzung. Öffnen Sie eine, und sie liest sich in „Frames“ und „Variablen“ wie ein früherer Halt, Listen, Dictionarys und Records inklusive.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Nur angehalten, solange kopiert wird</h3>
+    <h3>Nur angehalten, solange kopiert wird</h3>
                     <p>Das Programm wird nur angehalten, solange die Werte kopiert werden, und jede Aufnahme sagt, wie lange: Bei der ersten Aufnahme einer Web-App waren es 168&nbsp;ms.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Vor Überflutung geschützt</h3>
+    <h3>Vor Überflutung geschützt</h3>
                     <p>Bedingung und Trefferanzahl funktionieren wie bei einem Haltepunkt, und ein Limit, standardmäßig 100 pro Sitzung, hält eine viel durchlaufene Zeile im Zaum. Das funktioniert in einem lokalen Programm, einem Container oder einem Programm, an das Sie sich angehängt haben.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -174,21 +212,29 @@
             <h2>Haltepunkte für den Fehler vor Ihnen</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Jede Art, in jedem Debugger</h3>
+    <h3>Jede Art, in jedem Debugger</h3>
                     <p>Bedingungen, Trefferanzahlen und Protokollmeldungen, Haltepunkte, die warten, bis zuerst ein anderer getroffen wurde, temporäre, die nach dem ersten Treffer verschwinden, und Methodenhaltepunkte auf jeder Überladung oder jedem Konstruktor, gesetzt an der Deklaration oder über den Namen. Exportieren Sie sie in eine Datei und importieren Sie sie auf einem anderen Rechner.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>In Ihrem XAML</h3>
+    <h3>In Ihrem XAML</h3>
                     <p>Ein Haltepunkt auf einer Zeile oder einem Attribut im XAML einer .NET MAUI- oder WPF-Seite hält dort, wo dieses Element erzeugt oder diese Eigenschaft gesetzt wird, das neue Element unter „Variablen“. In Avalonia lässt sich ein Haltepunkt ebenfalls auf ein Element setzen.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Schritte, die tun, was Sie meinen</h3>
+    <h3>Schritte, die tun, was Sie meinen</h3>
                     <p>„Intelligenter Einzelschritt“, „Ausführen bis Cursor“ und „Nächste Anweisung festlegen“, dazu erzwungener Einzelschritt, erzwungener Prozedurschritt und erzwungenes Ausführen bis Cursor, die an Haltepunkten und „Nur eigenen Code“ vorbeigehen. Ein Schritt lässt die Ansicht ruhig, solange seine Zeile auf dem Bildschirm ist.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>In Bibliothekscode hinein</h3>
+    <h3>In Bibliothekscode hinein</h3>
                     <p>Schalten Sie „Nur eigenen Code“ aus, und Schritte gehen in Bibliotheken hinein, angezeigt aus ihrer eingebetteten Quelle, über Source Link oder dekompiliert, und Haltepunkte binden dort. Symbole werden von den Symbolservern heruntergeladen, die Sie zulassen – standardmäßig aus.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -196,21 +242,29 @@
             <h2>Werte, denen Sie folgen können</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Dort, wo Sie lesen</h3>
+    <h3>Dort, wo Sie lesen</h3>
                     <p>Die Werte, die jede Zeile verwendet hat, direkt dahinter, die von einem Schritt geänderten in einer eigenen Farbe, die Rückgabewerte von Methoden und bei jedem Halt die Zeit seit dem letzten – ganz ohne eingerichtete Überwachung.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Wo Sie stehen</h3>
+    <h3>Wo Sie stehen</h3>
                     <p>Frames außerhalb Ihres Codes werden zu einer Zeile zusammengefaltet, der Thread, auf dem ein Halt kam, ist markiert, und die Registerkarte jedes Programms sagt, ob es läuft oder angehalten ist.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Markiert und angeheftet</h3>
+    <h3>Markiert und angeheftet</h3>
                     <p>„Objekt markieren“ gibt einem Wert eine ID, die ihm über Halts und Frames hinweg folgt, und ein im Editor angehefteter Wert aktualisiert sich bei jedem Halt.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Bis auf die Bytes</h3>
+    <h3>Bis auf die Bytes</h3>
                     <p>Die Registerkarte „Arbeitsspeicher“ zeigt die Bytes an einer Adresse oder dort, wohin eine Variable zeigt, Änderungen markiert, neben einem Dateninspektor. Das Fenster „Module“ listet, was geladen ist, mit Symbolen und Version.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -219,29 +273,41 @@
             <p class="intro">Der Debugger von Passenger ist ein eigener, aufgebaut auf ICorDebug der Runtime und dem Browser-Debugproxy von .NET, und arbeitet in jedem dieser Fälle gleich.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Hot Reload beim Debuggen</h3>
+    <h3>Hot Reload beim Debuggen</h3>
                     <p>Bearbeiten Sie den Code, angehalten oder laufend, und Hot Reload bringt ihn ins Programm, Halts und lokale Variablen korrekt im geänderten Code. Eine Änderung, die sich nicht anwenden lässt, wird mit Begründung aufgeführt.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Container und Aspire</h3>
+    <h3>Container und Aspire</h3>
                     <p>Jeder .NET-Dienst einer Compose-Datei, eines Dockerfiles oder eines Aspire-AppHosts, in seinem Container debuggt, jeder in einer eigenen Registerkarte. <a href="/de/containers">Container und Aspire</a>.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Smartphones und der Mac</h3>
+    <h3>Smartphones und der Mac</h3>
                     <p>.NET MAUI-, Android- und iOS-Apps ab .NET 11 auf einem Gerät, einem Emulator, einem iOS-Simulator oder dem Mac selbst, auch dort mit Hot Reload.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Der Browser</h3>
+    <h3>Der Browser</h3>
                     <p>Blazor WebAssembly-Komponenten halten im Browser, in einer Registerkarte neben dem Code des Servers.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>32-Bit-Programme</h3>
+    <h3>32-Bit-Programme</h3>
                     <p>Unter Windows x64 und Arm64 lassen sich x86-Programme wie alle anderen debuggen, Haltepunkte, Schritte, lokale Variablen und Hot Reload inklusive.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Ihr Coding-Agent</h3>
+    <h3>Ihr Coding-Agent</h3>
                     <p>Ein Agent setzt Haltepunkte, geht vor und zurück, liest den Code, den ein Halt nicht ausführen wird, und die aufgenommenen Momentaufnahmen – über den <a href="/de/agents">MCP-Server</a> von Passenger.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -256,7 +322,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger ist kostenlos und Open Source unter der MIT-Lizenz.</p>
@@ -279,5 +344,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

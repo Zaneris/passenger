@@ -1,63 +1,96 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: step back debugging for .NET, free</title>
-    <meta name="description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.">
-    <link rel="canonical" href="https://passenger-ide.net/debugging">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/debugging">
-    <meta property="og:title" content="Passenger: step back debugging for .NET, free">
-    <meta property="og:description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.">
-    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger: step back debugging for .NET, free">
-    <meta name="twitter:description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png">
-    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "There is no release yet: Passenger is in early development. Until the first one, it can be built from source.", "howToBuild": "How to build it", "linuxNoRelease": "There is no release yet, so these steps are for when the first Linux build is out.", "notReleased": "Not released yet", "primaryNoRelease": "No release yet. Passenger can be built from source today.", "released": "Passenger {tag}, released {date}.", "releaseNotes": "Release notes", "notIn": "Not in {tag}", "linuxNotIn": "{tag} has no Linux build, so these steps are for when one is out.", "downloadFor": "Download <small>for {label}<\/small>", "linuxNext": "Then see <a href=\"/linux\">how to install on Linux<\/a>. <a href=\"#download\">Other systems<\/a>.", "otherSystems": "<a href=\"#download\">Other systems and architectures<\/a>", "armOrX64": "Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href=\"#download\">Other systems<\/a>", "copy": "Copy", "copied": "Copied", "selectAndCopy": "Select and copy", "copyCommand": "Copy the command", "copyPath": "Copy the {label} path"}</script>
-    <script type="application/json" id="site-languages">{"de": {"lang": "de", "name": "Deutsch", "href": "/de/debugging", "offer": "Diese Seite gibt es auch auf Deutsch", "offerClose": "Schließen"}, "fr": {"lang": "fr", "name": "Français", "href": "/fr/debugging", "offer": "Cette page existe aussi en français", "offerClose": "Fermer"}, "es": {"lang": "es", "name": "Español", "href": "/es/debugging", "offer": "Esta página también está en español", "offerClose": "Cerrar"}, "it": {"lang": "it", "name": "Italiano", "href": "/it/debugging", "offer": "Questa pagina è disponibile anche in italiano", "offerClose": "Chiudi"}, "pt": {"lang": "pt-BR", "name": "Português", "href": "/pt/debugging", "offer": "Esta página também está em português", "offerClose": "Fechar"}, "zh-Hans": {"lang": "zh-Hans", "name": "简体中文", "href": "/zh-Hans/debugging", "offer": "本页也有简体中文版", "offerClose": "关闭"}, "hi": {"lang": "hi", "name": "हिन्दी", "href": "/hi/debugging", "offer": "यह पेज हिन्दी में भी है", "offerClose": "बंद करें"}, "pa": {"lang": "pa", "name": "ਪੰਜਾਬੀ", "href": "/pa/debugging", "offer": "ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ", "offerClose": "ਬੰਦ ਕਰੋ"}}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE."/>
+    <link rel="canonical" href="https://passenger-ide.net/debugging"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/debugging"/>
+    <meta property="og:title" content="Passenger: step back debugging for .NET, free"/>
+    <meta property="og:description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: step back debugging for .NET, free"/>
+    <meta name="twitter:description" content="Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/social-c24042eb.png"/>
+    <meta name="twitter:image:alt" content="C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">There is no release yet: Passenger is in early development. Until the first one, it can be built from source.</span>
+        <span data-word="howToBuild">How to build it</span>
+        <span data-word="linuxNoRelease">There is no release yet, so these steps are for when the first Linux build is out.</span>
+        <span data-word="notReleased">Not released yet</span>
+        <span data-word="primaryNoRelease">No release yet. Passenger can be built from source today.</span>
+        <span data-word="released">Passenger {tag}, released {date}.</span>
+        <span data-word="releaseNotes">Release notes</span>
+        <span data-word="notIn">Not in {tag}</span>
+        <span data-word="linuxNotIn">{tag} has no Linux build, so these steps are for when one is out.</span>
+        <span data-word="downloadFor">Download <small>for {label}</small></span>
+        <span data-word="linuxNext">Then see <a href="/linux">how to install on Linux</a>. <a href="#download">Other systems</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Other systems and architectures</a></span>
+        <span data-word="armOrX64">Arm64 for a PC with an Arm processor, such as a Snapdragon; x64 for one with Intel or AMD. Settings &rsaquo; System &rsaquo; About says which. <a href="#download">Other systems</a></span>
+        <span data-word="copy">Copy</span>
+        <span data-word="copied">Copied</span>
+        <span data-word="selectAndCopy">Select and copy</span>
+        <span data-word="copyCommand">Copy the command</span>
+        <span data-word="copyPath">Copy the {label} path</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<aside class="offer" data-languages="de fr es it pt zh-Hans hi pa" hidden>
+    <div class="wrap">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg>
+        <a href="/de/debugging" hreflang="de" lang="de" data-name="Deutsch" data-close="Schließen" hidden>Diese Seite gibt es auch auf Deutsch<span aria-hidden="true"> →</span></a>
+        <a href="/fr/debugging" hreflang="fr" lang="fr" data-name="Français" data-close="Fermer" hidden>Cette page existe aussi en français<span aria-hidden="true"> →</span></a>
+        <a href="/es/debugging" hreflang="es" lang="es" data-name="Español" data-close="Cerrar" hidden>Esta página también está en español<span aria-hidden="true"> →</span></a>
+        <a href="/it/debugging" hreflang="it" lang="it" data-name="Italiano" data-close="Chiudi" hidden>Questa pagina è disponibile anche in italiano<span aria-hidden="true"> →</span></a>
+        <a href="/pt/debugging" hreflang="pt" lang="pt-BR" data-name="Português" data-close="Fechar" hidden>Esta página também está em português<span aria-hidden="true"> →</span></a>
+        <a href="/zh-Hans/debugging" hreflang="zh-Hans" lang="zh-Hans" data-name="简体中文" data-close="关闭" hidden>本页也有简体中文版<span aria-hidden="true"> →</span></a>
+        <a href="/hi/debugging" hreflang="hi" lang="hi" data-name="हिन्दी" data-close="बंद करें" hidden>यह पेज हिन्दी में भी है<span aria-hidden="true"> →</span></a>
+        <a href="/pa/debugging" hreflang="pa" lang="pa" data-name="ਪੰਜਾਬੀ" data-close="ਬੰਦ ਕਰੋ" hidden>ਇਹ ਪੇਜ ਪੰਜਾਬੀ ਵਿੱਚ ਵੀ ਹੈ<span aria-hidden="true"> →</span></a>
+        <button type="button" class="close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"></path></svg></button>
+    </div>
+</aside><script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Pages">
             <a class="wide" href="/">Home</a>
             <a class="wide" href="#step-back">Step back</a>
@@ -68,7 +101,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Language: </span><span class="name">English</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Language: </span><span class="name">English</span></summary>
             <ul>
                 <li><a href="/debugging" hreflang="en" lang="en" aria-current="true">English</a></li>
                 <li><a href="/de/debugging" hreflang="de" lang="de">Deutsch</a></li>
@@ -81,8 +114,13 @@
                 <li><a href="/pa/debugging" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -102,12 +140,12 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500">
-                <img src="/images/step-back-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/step-back-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values"/>
+    </picture>
+</figure>
+
 
         <section id="step-back">
             <h2>Step back debugging</h2>
@@ -134,23 +172,29 @@
             </div>
             <div class="grid">
                 <div class="card">
-                    <h3>Nothing of yours runs to record it</h3>
+    <h3>Nothing of yours runs to record it</h3>
                     <p>Values are read as the debugger reads a stop's, running none of your program's code, so recording
                         never changes what the program does.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Fast enough for a game</h3>
+    <h3>Fast enough for a game</h3>
                     <p>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to
                         each call of your code it keeps, so a Godot game of 100 movers keeps its frame rate and a web request
                         through five recorded methods takes 0.07 ms. A program's start takes longer, as .NET runs none of its
                         precompiled code while calls are recorded: a web API answered its first request after 0.84 s where it
                         took 0.52 s. Settings turns recording off for work where even that counts.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Within bounds</h3>
+    <h3>Within bounds</h3>
                     <p>A recording keeps the newest 10,000 moments and 64&nbsp;MB of calls, and a method called more than
                         10,000 times a second records no more until the next, so a long session never fills the machine.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -167,12 +211,12 @@
                         rather than guess. It's on by default, and Settings turns it off.</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/debug-ahead-light.webp" width="2400" height="1500">
-                        <img src="/images/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, minutes 1 and then 2">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, minutes 1 and then 2"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -182,20 +226,26 @@
                 debugger captures the stack and the values of your code's top frames, then lets the program go on.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Read later, as a stop</h3>
+    <h3>Read later, as a stop</h3>
                     <p>The Snapshots tab lists each capture, newest first, kept through and after the session. Open one and
                         it reads as a past stop in Frames and Variables, lists, dictionaries and records included.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Held only while copied</h3>
+    <h3>Held only while copied</h3>
                     <p>The program is held only while the values are copied, and each capture says for how long: a web
                         app's first capture held it 168&nbsp;ms.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Kept from flooding</h3>
+    <h3>Kept from flooding</h3>
                     <p>A condition and a hit count work as on a breakpoint, and a limit, 100 a session by default, keeps a
                         busy line in check. It works in a local program, a container or one you attached to.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -203,29 +253,37 @@
             <h2>Breakpoints for the bug in front of you</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Every kind, in every debugger</h3>
+    <h3>Every kind, in every debugger</h3>
                     <p>Conditions, hit counts and log messages, breakpoints that wait for another to be hit first,
                         temporary ones that go once hit, and method breakpoints on any overload or constructor, set at its
                         declaration or by name. Export them to a file and import them on another machine.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>In your XAML</h3>
+    <h3>In your XAML</h3>
                     <p>A breakpoint on a line or an attribute of a .NET MAUI or WPF page's XAML stops where that element is
                         made or that property set, the new element in Variables. In Avalonia, a breakpoint goes on an
                         element too.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Steps that do what you mean</h3>
+    <h3>Steps that do what you mean</h3>
                     <p>Smart Step Into, Run to Cursor and Set Next Statement, and Force Step Into, Force Step Over and Force
                         Run to Cursor to pass breakpoints and Just My Code by. A step leaves the view still while its line is
                         on screen.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Into library code</h3>
+    <h3>Into library code</h3>
                     <p>Turn Just My Code off and steps go into libraries, shown from their embedded source, Source Link or
                         decompiled, and breakpoints bind there. Symbols download from the symbol servers you allow, off by
                         default.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -233,25 +291,33 @@
             <h2>Values you can follow</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>Where you read them</h3>
+    <h3>Where you read them</h3>
                     <p>The values each line used, drawn after it, those a step changed in a color of their own, the values
                         methods returned, and each stop's time since the last, without a watch to set up.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Where you stand</h3>
+    <h3>Where you stand</h3>
                     <p>Frames outside your code fold into one row, the thread a stop came on is marked, and each program's
                         tab says whether it is running or paused.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Marked and pinned</h3>
+    <h3>Marked and pinned</h3>
                     <p>Mark Object gives a value an id that follows it across stops and frames, and a value pinned in the
                         editor updates at each stop.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Down to the bytes</h3>
+    <h3>Down to the bytes</h3>
                     <p>The Memory tab shows the bytes at an address or where a variable points, changes marked, beside a
                         data inspector. The Modules window lists what's loaded, with its symbols and version.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -261,34 +327,46 @@
                 and works the same in each of these.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Hot Reload while debugging</h3>
+    <h3>Hot Reload while debugging</h3>
                     <p>Edit the code, paused or running, and Hot Reload puts it in the program, stops and locals correct in
                         the changed code. An edit it can't apply is listed with why.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Containers and Aspire</h3>
+    <h3>Containers and Aspire</h3>
                     <p>Every .NET service of a compose file, a Dockerfile or an Aspire AppHost, debugged inside its
                         container, a tab each. <a href="/containers">Containers and Aspire</a>.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Phones and the Mac</h3>
+    <h3>Phones and the Mac</h3>
                     <p>.NET MAUI, Android and iOS apps from .NET 11 on a device, an emulator, an iOS simulator or the Mac
                         itself, with Hot Reload there too.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>The browser</h3>
+    <h3>The browser</h3>
                     <p>Blazor WebAssembly components stop in the browser, in a tab beside the server's code.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>32-bit programs</h3>
+    <h3>32-bit programs</h3>
                     <p>On Windows x64 and Arm64, x86 programs debug as any other, breakpoints, steps, locals and Hot
                         Reload included.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Your coding agent</h3>
+    <h3>Your coding agent</h3>
                     <p>An agent sets breakpoints, steps back and forward, reads the code a stop won't run and the
                         snapshots taken, through Passenger's <a href="/agents">MCP server</a>.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -309,7 +387,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger is free and open source under the MIT license.</p>
@@ -331,5 +408,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

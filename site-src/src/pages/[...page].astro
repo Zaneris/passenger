@@ -1,0 +1,11 @@
+---
+// The site's English pages.
+import Page from "../layouts/Page.astro";
+import { ENGLISH, everyPage } from "../site/pages.js";
+
+export function getStaticPaths() {
+    return everyPage().filter(({ language }) => language === ENGLISH)
+        .map(({ page }) => ({ params: { page: page === "index" ? undefined : page }, props: { page } }));
+}
+---
+<Page page={Astro.props.page} language={ENGLISH} />

@@ -5,6 +5,10 @@
 # the tests' VSTestResultsDirectory).
 /artifacts/
 
+# The site's build: the packages npm ci restores and Astro's own folder of generated types and pages (site-src).
+/site-src/node_modules/
+/site-src/.astro/
+
 # Claude Code's local settings and its agents' worktrees.
 /.claude/
 

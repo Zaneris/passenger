@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pa">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>DB ਡੈੱਕ: C# IDE Passenger ਵਿੱਚ ਮੁਫ਼ਤ ਡਾਟਾਬੇਸ ਟੂਲ</title>
-    <meta name="description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰਿਆਂ ਨੂੰ, Azure ਅਤੇ AWS ਵਾਲਿਆਂ ਸਮੇਤ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ .NET IDE ਵਿੱਚ ਬ੍ਰਾਊਜ਼, ਕੁਐਰੀ ਅਤੇ ਸੋਧੋ।">
-    <link rel="canonical" href="https://passenger-ide.net/pa/databases">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/databases">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/databases">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="pa_IN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:url" content="https://passenger-ide.net/pa/databases">
-    <meta property="og:title" content="DB ਡੈੱਕ: C# IDE Passenger ਵਿੱਚ ਮੁਫ਼ਤ ਡਾਟਾਬੇਸ ਟੂਲ">
-    <meta property="og:description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰਿਆਂ ਨੂੰ, Azure ਅਤੇ AWS ਵਾਲਿਆਂ ਸਮੇਤ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ .NET IDE ਵਿੱਚ ਬ੍ਰਾਊਜ਼, ਕੁਐਰੀ ਅਤੇ ਸੋਧੋ।">
-    <meta property="og:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="DB ਡੈੱਕ: C# IDE Passenger ਵਿੱਚ ਮੁਫ਼ਤ ਡਾਟਾਬੇਸ ਟੂਲ">
-    <meta name="twitter:description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰਿਆਂ ਨੂੰ, Azure ਅਤੇ AWS ਵਾਲਿਆਂ ਸਮੇਤ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ .NET IDE ਵਿੱਚ ਬ੍ਰਾਊਜ਼, ਕੁਐਰੀ ਅਤੇ ਸੋਧੋ।">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png">
-    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "howToBuild": "ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ", "linuxNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।", "notReleased": "ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ", "primaryNoRelease": "ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।", "released": "Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।", "releaseNotes": "ਰਿਲੀਜ਼ ਨੋਟਸ", "notIn": "{tag} ਵਿੱਚ ਨਹੀਂ", "linuxNotIn": "{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।", "downloadFor": "ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ<\/small>", "linuxNext": "ਫਿਰ ਦੇਖੋ <a href=\"/pa/linux\">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ<\/a>। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>।", "otherSystems": "<a href=\"#download\">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ<\/a>", "armOrX64": "Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href=\"#download\">ਹੋਰ ਸਿਸਟਮ<\/a>", "copy": "ਕਾਪੀ ਕਰੋ", "copied": "ਕਾਪੀ ਹੋ ਗਿਆ", "selectAndCopy": "ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ", "copyCommand": "ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ", "copyPath": "{label} ਪਾਥ ਕਾਪੀ ਕਰੋ"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰਿਆਂ ਨੂੰ, Azure ਅਤੇ AWS ਵਾਲਿਆਂ ਸਮੇਤ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ .NET IDE ਵਿੱਚ ਬ੍ਰਾਊਜ਼, ਕੁਐਰੀ ਅਤੇ ਸੋਧੋ।"/>
+    <link rel="canonical" href="https://passenger-ide.net/pa/databases"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/databases"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/databases"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="pa_IN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/pa/databases"/>
+    <meta property="og:title" content="DB ਡੈੱਕ: C# IDE Passenger ਵਿੱਚ ਮੁਫ਼ਤ ਡਾਟਾਬੇਸ ਟੂਲ"/>
+    <meta property="og:description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰਿਆਂ ਨੂੰ, Azure ਅਤੇ AWS ਵਾਲਿਆਂ ਸਮੇਤ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ .NET IDE ਵਿੱਚ ਬ੍ਰਾਊਜ਼, ਕੁਐਰੀ ਅਤੇ ਸੋਧੋ।"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="DB ਡੈੱਕ: C# IDE Passenger ਵਿੱਚ ਮੁਫ਼ਤ ਡਾਟਾਬੇਸ ਟੂਲ"/>
+    <meta name="twitter:description" content="SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ਅਤੇ ਹੋਰ ਬਹੁਤ ਸਾਰਿਆਂ ਨੂੰ, Azure ਅਤੇ AWS ਵਾਲਿਆਂ ਸਮੇਤ, ਇੱਕ ਮੁਫ਼ਤ, ਓਪਨ-ਸੋਰਸ .NET IDE ਵਿੱਚ ਬ੍ਰਾਊਜ਼, ਕੁਐਰੀ ਅਤੇ ਸੋਧੋ।"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/pa/social-d3b15d64.png"/>
+    <meta name="twitter:image:alt" content="Passenger ਦੇ ਡੀਬੱਗਰ ਵਿੱਚ C# ਕੋਡ, ਇੱਕ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਿਆ ਹੋਇਆ: ਜਿਹੜਾ ਕੋਡ ਮੌਜੂਦਾ ਵੈਲਿਊ ਮੁਤਾਬਕ ਨਹੀਂ ਚੱਲੇਗਾ ਉਹ ਧੁੰਦਲਾ ਹੈ ਅਤੇ ਅੱਗੇ ਦੀਆਂ ਵੈਲਿਊ ਨਾਲ ਦਿਸਦੀਆਂ ਹਨ, ਨਾਲ ਇਹ ਸ਼ਬਦ: “ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ। C# ਅਤੇ .NET ਲਈ ਮੁਫ਼ਤ IDE।”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ: Passenger ਸ਼ੁਰੂਆਤੀ ਵਿਕਾਸ ਵਿੱਚ ਹੈ। ਪਹਿਲੀ ਰਿਲੀਜ਼ ਤੱਕ ਇਸਨੂੰ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</span>
+        <span data-word="howToBuild">ਇਸਨੂੰ ਕਿਵੇਂ ਬਿਲਡ ਕਰੀਏ</span>
+        <span data-word="linuxNoRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਪਹਿਲਾ Linux ਬਿਲਡ ਆਵੇਗਾ।</span>
+        <span data-word="notReleased">ਅਜੇ ਰਿਲੀਜ਼ ਨਹੀਂ ਹੋਇਆ</span>
+        <span data-word="primaryNoRelease">ਅਜੇ ਕੋਈ ਰਿਲੀਜ਼ ਨਹੀਂ। Passenger ਅੱਜ ਸੋਰਸ ਤੋਂ ਬਿਲਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</span>
+        <span data-word="released">Passenger {tag}, {date} ਨੂੰ ਰਿਲੀਜ਼ ਹੋਇਆ।</span>
+        <span data-word="releaseNotes">ਰਿਲੀਜ਼ ਨੋਟਸ</span>
+        <span data-word="notIn">{tag} ਵਿੱਚ ਨਹੀਂ</span>
+        <span data-word="linuxNotIn">{tag} ਦਾ ਕੋਈ Linux ਬਿਲਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਕਦਮ ਉਸ ਸਮੇਂ ਲਈ ਹਨ ਜਦੋਂ ਇੱਕ ਆਵੇਗਾ।</span>
+        <span data-word="downloadFor">ਡਾਊਨਲੋਡ ਕਰੋ <small>{label} ਲਈ</small></span>
+        <span data-word="linuxNext">ਫਿਰ ਦੇਖੋ <a href="/pa/linux">Linux 'ਤੇ ਕਿਵੇਂ ਇੰਸਟਾਲ ਕਰੀਏ</a>। <a href="#download">ਹੋਰ ਸਿਸਟਮ</a>।</span>
+        <span data-word="otherSystems"><a href="#download">ਹੋਰ ਸਿਸਟਮ ਅਤੇ ਆਰਕੀਟੈਕਚਰ</a></span>
+        <span data-word="armOrX64">Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64; Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64। ਸੈਟਿੰਗਾਂ &rsaquo; ਸਿਸਟਮ &rsaquo; ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ। <a href="#download">ਹੋਰ ਸਿਸਟਮ</a></span>
+        <span data-word="copy">ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copied">ਕਾਪੀ ਹੋ ਗਿਆ</span>
+        <span data-word="selectAndCopy">ਚੁਣੋ ਅਤੇ ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copyCommand">ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ</span>
+        <span data-word="copyPath">{label} ਪਾਥ ਕਾਪੀ ਕਰੋ</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/pa/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="ਪੇਜ">
             <a class="wide" href="/pa/">ਹੋਮ</a>
             <a class="wide" href="#databases">ਡਾਟਾਬੇਸ</a>
@@ -66,7 +87,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">ਭਾਸ਼ਾ: </span><span class="name">ਪੰਜਾਬੀ</span></summary>
             <ul>
                 <li><a href="/databases" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/databases" hreflang="de" lang="de">Deutsch</a></li>
@@ -79,8 +100,13 @@
                 <li><a href="/pa/databases" hreflang="pa" lang="pa" aria-current="true">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -97,41 +123,53 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/pa/db-deck-light.webp" width="2400" height="1500">
-                <img src="/images/pa/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="Passenger ਵਿੱਚ DB ਡੈੱਕ: API ਦਾ SQLite ਡਾਟਾਬੇਸ, ਉਸਦੀ appsettings.json ਦੀ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਤੋਂ ਲੱਭਿਆ, ਸੱਜੇ ਪਾਸੇ ਦੇ ਟ੍ਰੀ ਵਿੱਚ ਉਸਦੀਆਂ Plants ਅਤੇ Waterings ਸਾਰਣੀਆਂ ਨਾਲ ਖੁੱਲ੍ਹਿਆ, ਅਤੇ Plants ਸਾਰਣੀ ਦੀਆਂ ਕਤਾਰਾਂ ਐਡੀਟਰ ਦੀਆਂ ਟੈਬਾਂ ਵਿਚਕਾਰ ਇੱਕ ਗ੍ਰਿੱਡ ਵਿੱਚ, ਜੋੜਨ, ਹਟਾਉਣ, ਫਿਲਟਰ ਕਰਨ ਅਤੇ ਸਬਮਿਟ ਕਰਨ ਦੇ ਗ੍ਰਿੱਡ ਟੂਲਾਂ ਨਾਲ">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/pa/db-deck-light.webp" width="2400" height="1500"/>
+        <img src="/images/pa/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger ਵਿੱਚ DB ਡੈੱਕ: API ਦਾ SQLite ਡਾਟਾਬੇਸ, ਉਸਦੀ appsettings.json ਦੀ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਤੋਂ ਲੱਭਿਆ, ਸੱਜੇ ਪਾਸੇ ਦੇ ਟ੍ਰੀ ਵਿੱਚ ਉਸਦੀਆਂ Plants ਅਤੇ Waterings ਸਾਰਣੀਆਂ ਨਾਲ ਖੁੱਲ੍ਹਿਆ, ਅਤੇ Plants ਸਾਰਣੀ ਦੀਆਂ ਕਤਾਰਾਂ ਐਡੀਟਰ ਦੀਆਂ ਟੈਬਾਂ ਵਿਚਕਾਰ ਇੱਕ ਗ੍ਰਿੱਡ ਵਿੱਚ, ਜੋੜਨ, ਹਟਾਉਣ, ਫਿਲਟਰ ਕਰਨ ਅਤੇ ਸਬਮਿਟ ਕਰਨ ਦੇ ਗ੍ਰਿੱਡ ਟੂਲਾਂ ਨਾਲ"/>
+    </picture>
+</figure>
+
 
         <section id="databases">
             <h2>ਹਰ ਆਮ ਡਾਟਾਬੇਸ</h2>
             <p class="intro">ਹਰ ਇੱਕ Passenger ਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ ਓਪਨ-ਸੋਰਸ ਡਰਾਈਵਰ ਨਾਲ, ਕੁਝ ਇੰਸਟਾਲ ਨਹੀਂ ਕਰਨਾ। ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਨਾ ਕਹੋ ਕੁਝ ਵੀ ਕਨੈਕਟ ਨਹੀਂ ਹੁੰਦਾ, ਅਤੇ ਪਾਸਵਰਡ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੇ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਸਟੋਰ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ, ਕਿਸੇ ਫ਼ਾਈਲ ਵਿੱਚ ਕਦੇ ਨਹੀਂ।</p>
             <div class="grid">
                 <div class="card">
-                    <h3>ਰਿਲੇਸ਼ਨਲ</h3>
+    <h3>ਰਿਲੇਸ਼ਨਲ</h3>
                     <p>SQLite, PostgreSQL, SQL Server, MySQL ਅਤੇ MariaDB, ਹਰ ਇੱਕ ਆਪਣੀ ਬੋਲੀ ਦੇ ਰੰਗਾਂ, ਕੰਪਲੀਸ਼ਨ ਅਤੇ ਜਾਂਚਾਂ ਨਾਲ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਐਨਾਲਿਟਿਕਸ</h3>
+    <h3>ਐਨਾਲਿਟਿਕਸ</h3>
                     <p>DuckDB, ਜੋ ਡਾਟਾਬੇਸ ਫ਼ਾਈਲ ਜਾਂ ਤੁਹਾਡੇ ਫੋਲਡਰ ਦੀਆਂ Parquet ਅਤੇ CSV ਫ਼ਾਈਲਾਂ ਖੋਲ੍ਹਦਾ ਹੈ, ClickHouse, Snowflake ਅਤੇ Amazon Redshift।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Azure</h3>
+    <h3>Azure</h3>
                     <p>Azure SQL Database ਅਤੇ Managed Instance, ਅਤੇ PostgreSQL ਤੇ MySQL ਲਈ Azure Database, ਤੁਹਾਡੀਆਂ ਸਾਈਨ-ਇਨ ਵਾਲੀਆਂ ਸਬਸਕ੍ਰਿਪਸ਼ਨਾਂ ਤੋਂ ਲੱਭੇ ਅਤੇ Entra ID ਨਾਲ ਕਨੈਕਟ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>AWS</h3>
+    <h3>AWS</h3>
                     <p>RDS ਅਤੇ Aurora, PostgreSQL, MySQL ਜਾਂ SQL Server, IAM ਪ੍ਰਮਾਣਿਕਤਾ ਜਾਂ ਤੁਹਾਡੀ AWS ਪ੍ਰੋਫਾਈਲ ਦੇ Secrets Manager ਸੀਕ੍ਰੇਟ ਨਾਲ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਦਸਤਾਵੇਜ਼ ਅਤੇ ਕੁੰਜੀਆਂ</h3>
+    <h3>ਦਸਤਾਵੇਜ਼ ਅਤੇ ਕੁੰਜੀਆਂ</h3>
                     <p>Cosmos DB ਅਤੇ MongoDB ਦੇ ਦਸਤਾਵੇਜ਼ ਗ੍ਰਿੱਡ ਦੇ ਨਾਲ JSON ਟ੍ਰੀ ਵਜੋਂ, Redis ਦੀਆਂ ਕੁੰਜੀਆਂ ਟਾਈਪ ਮੁਤਾਬਕ ਉਹਨਾਂ ਦੇ ਟਾਈਮ-ਟੂ-ਲਾਈਵ ਨਾਲ, DynamoDB, PartiQL ਰਾਹੀਂ ਅਤੇ Cassandra, CQL ਰਾਹੀਂ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਸੁਰੱਖਿਅਤ ਰਾਹ</h3>
+    <h3>ਸੁਰੱਖਿਅਤ ਰਾਹ</h3>
                     <p>ਕਲਾਇੰਟ ਸਰਟੀਫਿਕੇਟਾਂ ਨਾਲ SSL, ਅਤੇ ਬੈਸਟੀਅਨ ਰਾਹੀਂ SSH ਟਨਲ, ਜੋ ਤੁਹਾਡਾ <code>ssh-agent</code> ਅਤੇ <code>~/.ssh/config</code> ਉਵੇਂ ਹੀ ਪੜ੍ਹਦੇ ਹਨ ਜਿਵੇਂ ssh ਪੜ੍ਹਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -139,29 +177,41 @@
             <h2>SQL ਅਤੇ ਡਾਟਾ, ਸਹੀ ਢੰਗ ਨਾਲ</h2>
             <div class="grid two">
                 <div class="card">
-                    <h3>ਅਜਿਹਾ ਕੰਸੋਲ ਜੋ ਸਕੀਮਾ ਜਾਣਦਾ ਹੈ</h3>
+    <h3>ਅਜਿਹਾ ਕੰਸੋਲ ਜੋ ਸਕੀਮਾ ਜਾਣਦਾ ਹੈ</h3>
                     <p>ਹਰ ਕਨੈਕਸ਼ਨ ਲਈ ਇੱਕ ਕੰਸੋਲ, ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਲਾਈਵ ਸਕੀਮਾ ਦੇ ਸਾਹਮਣੇ ਕੰਪਲੀਟ ਅਤੇ ਜਾਂਚਿਆ, ਤੁਹਾਡੀ <code>.editorconfig</code> ਨਾਲ ਫਾਰਮੈਟ, ਪੈਰਾਮੀਟਰ ਪੁੱਛੇ ਜਾਂਦੇ ਹਨ, ਕਈ ਨਤੀਜਾ ਸੈੱਟ, ਅਤੇ ਖੋਜਣਯੋਗ ਇਤਿਹਾਸ। <code>.sql</code> ਫ਼ਾਈਲ ਐਕਸਪਲੋਰਰ ਤੋਂ ਚੱਲਦੀ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਸੋਧਾਂ ਜੋ ਤੁਸੀਂ ਸਬਮਿਟ ਕਰਦੇ ਹੋ</h3>
+    <h3>ਸੋਧਾਂ ਜੋ ਤੁਸੀਂ ਸਬਮਿਟ ਕਰਦੇ ਹੋ</h3>
                     <p>ਸਾਰਣੀ ਦੀਆਂ ਕਤਾਰਾਂ ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿਚਕਾਰ ਖੁੱਲ੍ਹਦੀਆਂ ਹਨ, ਛਾਂਟੀਆਂ, ਫਿਲਟਰ ਕੀਤੀਆਂ ਅਤੇ ਪੰਨਿਆਂ ਵਿੱਚ ਵੰਡੀਆਂ। ਸੋਧਾਂ, ਜੋੜੀਆਂ ਅਤੇ ਹਟਾਈਆਂ ਕਤਾਰਾਂ ਤਦ ਤੱਕ ਰੁਕੀਆਂ ਰਹਿੰਦੀਆਂ ਹਨ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਉਹਨਾਂ ਨੂੰ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਵਿੱਚ ਸਬਮਿਟ ਨਾ ਕਰੋ, ਅਤੇ ਕੰਸੋਲ ਹੱਥੀਂ ਜਾਂ ਆਪਣੇ-ਆਪ ਕਮਿਟ ਕਰਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪਲਾਨ ਅਤੇ ਸਕੀਮਾ</h3>
+    <h3>ਪਲਾਨ ਅਤੇ ਸਕੀਮਾ</h3>
                     <p>ਐਕਸਪਲੇਨ ਪਲਾਨ ਟ੍ਰੀ ਵਜੋਂ, ਹਰ ਆਬਜੈਕਟ ਦਾ DDL ਦਿਖਾਇਆ ਅਤੇ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ, ਟ੍ਰੀ ਵਿੱਚ ਟ੍ਰਿਗਰ, ਸਕੀਮਾ ਤੁਲਨਾ ਜੋ ਇੱਕ ਸਕੀਮਾ ਨੂੰ ਦੂਜੇ ਵਰਗਾ ਬਣਾਉਣ ਵਾਲੀਆਂ ਸਟੇਟਮੈਂਟਾਂ ਲਿਖਦੀ ਹੈ, ਅਤੇ ਜ਼ੂਮ, ਪੈਨ ਅਤੇ ਤਰਤੀਬ ਦੇਣਯੋਗ ਐਂਟਿਟੀ-ਰਿਲੇਸ਼ਨਸ਼ਿਪ ਡਾਇਗ੍ਰਾਮ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਪ੍ਰੋਡਕਸ਼ਨ, ਸੁਰੱਖਿਅਤ</h3>
+    <h3>ਪ੍ਰੋਡਕਸ਼ਨ, ਸੁਰੱਖਿਅਤ</h3>
                     <p>ਕਿਸੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਸਿਰਫ਼-ਪੜ੍ਹਨ ਵਾਲਾ, ਜਾਂ ਪ੍ਰੋਡਕਸ਼ਨ ਚਿੰਨ੍ਹਿਤ ਕਰੋ, ਜੋ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਕਿਸੇ ਵੀ ਸਟੇਟਮੈਂਟ ਤੋਂ ਪਹਿਲਾਂ ਪੁੱਛਦਾ ਹੈ। SQL Server ਦੀਆਂ ਰੀਡਾਂ ਨੂੰ ਜਿੱਥੇ ਹੋ ਸਕੇ ਸਰਵਰ ਵੀ ਸਿਰਫ਼-ਪੜ੍ਹਨ ਵਾਲਾ ਰੱਖਦਾ ਹੈ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਡਾਟਾ ਅੰਦਰ ਅਤੇ ਬਾਹਰ</h3>
+    <h3>ਡਾਟਾ ਅੰਦਰ ਅਤੇ ਬਾਹਰ</h3>
                     <p>ਕੋਈ ਨਤੀਜਾ ਜਾਂ ਸਾਰਣੀ CSV, JSON ਜਾਂ SQL ਇਨਸਰਟਾਂ ਵਜੋਂ ਐਕਸਪੋਰਟ, ਕੋਈ CSV ਜਾਂ JSON ਫ਼ਾਈਲ ਕਾਲਮ ਮੈਪ ਕਰ ਕੇ ਸਾਰਣੀ ਵਿੱਚ ਇੰਪੋਰਟ, ਅਤੇ ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੁਝ ਵੀ ਕਾਪੀ।</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>ਤੁਹਾਡਾ ਏਜੰਟ, ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ</h3>
+    <h3>ਤੁਹਾਡਾ ਏਜੰਟ, ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ</h3>
                     <p>Passenger ਦੇ <a href="/pa/agents">MCP ਸਰਵਰ</a> ਰਾਹੀਂ ਕੋਡਿੰਗ ਏਜੰਟ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਸੂਚੀ ਦੇਖਦਾ ਹੈ, ਸਕੀਮਾ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕੁਐਰੀ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਡਾਟਾ ਬਦਲਣ ਵਾਲੀ ਹਰ ਸਟੇਟਮੈਂਟ ਉਸ ਲਈ ਮਨ੍ਹਾਂ ਹੈ।</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -174,12 +224,12 @@
                     <a class="more" href="/pa/#web">ਬੇਨਤੀਆਂ, SQL ਅਤੇ ਮਾਈਗ੍ਰੇਸ਼ਨ</a>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500">
-                        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger ਦੀ ਬੇਨਤੀਆਂ ਵਿੰਡੋ ਚੱਲਦੀ ASP.NET Core API ਨੂੰ ਫੋਲੋ ਕਰਦੀ ਹੋਈ: ਹਰ GET /plants/thirsty ਬੇਨਤੀ N+1 ਚਿੰਨ੍ਹਿਤ, ਉਸਦੀ ਦੁਹਰਾਈ SQL ਕੁਐਰੀ ਪੜ੍ਹਨ ਅਤੇ ਸਮੇਂ ਨਾਲ ਚਿੰਨ੍ਹਿਤ">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger ਦੀ ਬੇਨਤੀਆਂ ਵਿੰਡੋ ਚੱਲਦੀ ASP.NET Core API ਨੂੰ ਫੋਲੋ ਕਰਦੀ ਹੋਈ: ਹਰ GET /plants/thirsty ਬੇਨਤੀ N+1 ਚਿੰਨ੍ਹਿਤ, ਉਸਦੀ ਦੁਹਰਾਈ SQL ਕੁਐਰੀ ਪੜ੍ਹਨ ਅਤੇ ਸਮੇਂ ਨਾਲ ਚਿੰਨ੍ਹਿਤ"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -192,7 +242,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger, MIT ਲਾਇਸੈਂਸ ਅਧੀਨ ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ ਹੈ।</p>
@@ -215,5 +264,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

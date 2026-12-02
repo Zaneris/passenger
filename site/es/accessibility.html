@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito</title>
-    <meta name="description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema.">
-    <link rel="canonical" href="https://passenger-ide.net/es/accessibility">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/accessibility">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/accessibility">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/accessibility">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="es_ES">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="zh_CN">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/es/accessibility">
-    <meta property="og:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito">
-    <meta property="og:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema.">
-    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito">
-    <meta name="twitter:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema.">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png">
-    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.", "howToBuild": "Cómo compilarlo", "linuxNoRelease": "Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.", "notReleased": "Aún no publicado", "primaryNoRelease": "Aún no hay versión. Passenger ya se puede compilar desde el código fuente.", "released": "Passenger {tag}, publicado el {date}.", "releaseNotes": "Notas de la versión", "notIn": "No está en {tag}", "linuxNotIn": "{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.", "downloadFor": "Descargar <small>para {label}<\/small>", "linuxNext": "Después consulte <a href=\"/es/linux\">cómo instalar en Linux<\/a>. <a href=\"#download\">Otros sistemas<\/a>.", "otherSystems": "<a href=\"#download\">Otros sistemas y arquitecturas<\/a>", "armOrX64": "Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href=\"#download\">Otros sistemas<\/a>", "copy": "Copiar", "copied": "Copiado", "selectAndCopy": "Seleccionar y copiar", "copyCommand": "Copiar el comando", "copyPath": "Copiar la ruta de {label}"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema."/>
+    <link rel="canonical" href="https://passenger-ide.net/es/accessibility"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/accessibility"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/accessibility"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/accessibility"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="es_ES"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/es/accessibility"/>
+    <meta property="og:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito"/>
+    <meta property="og:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito"/>
+    <meta name="twitter:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-fd4ab6af.png"/>
+    <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Todavía no hay ninguna versión: Passenger está en las primeras fases de desarrollo. Hasta la primera, se puede compilar desde el código fuente.</span>
+        <span data-word="howToBuild">Cómo compilarlo</span>
+        <span data-word="linuxNoRelease">Todavía no hay ninguna versión, así que estos pasos son para cuando salga la primera compilación de Linux.</span>
+        <span data-word="notReleased">Aún no publicado</span>
+        <span data-word="primaryNoRelease">Aún no hay versión. Passenger ya se puede compilar desde el código fuente.</span>
+        <span data-word="released">Passenger {tag}, publicado el {date}.</span>
+        <span data-word="releaseNotes">Notas de la versión</span>
+        <span data-word="notIn">No está en {tag}</span>
+        <span data-word="linuxNotIn">{tag} no tiene compilación de Linux, así que estos pasos son para cuando haya una.</span>
+        <span data-word="downloadFor">Descargar <small>para {label}</small></span>
+        <span data-word="linuxNext">Después consulte <a href="/es/linux">cómo instalar en Linux</a>. <a href="#download">Otros sistemas</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Otros sistemas y arquitecturas</a></span>
+        <span data-word="armOrX64">Arm64 para un PC con procesador Arm, como un Snapdragon; x64 para uno con Intel o AMD. Configuración &rsaquo; Sistema &rsaquo; Información le dice cuál. <a href="#download">Otros sistemas</a></span>
+        <span data-word="copy">Copiar</span>
+        <span data-word="copied">Copiado</span>
+        <span data-word="selectAndCopy">Seleccionar y copiar</span>
+        <span data-word="copyCommand">Copiar el comando</span>
+        <span data-word="copyPath">Copiar la ruta de {label}</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Páginas">
             <a class="wide" href="/es/">Inicio</a>
             <a class="wide" href="#systems">Lectores de pantalla</a>
@@ -66,7 +87,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Idioma: </span><span class="name">Español</span></summary>
             <ul>
                 <li><a href="/accessibility" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/accessibility" hreflang="de" lang="de">Deutsch</a></li>
@@ -79,8 +100,13 @@
                 <li><a href="/pa/accessibility" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -101,20 +127,26 @@
             <p class="intro">Passenger dibuja su propio editor y su propio terminal, así que entrega él mismo su texto al lector de pantalla de cada sistema, mediante las interfaces de accesibilidad del propio sistema.</p>
             <div class="grid">
                 <div class="card">
-                    <h3>Windows: Narrador, NVDA y JAWS</h3>
+    <h3>Windows: Narrador, NVDA y JAWS</h3>
                     <p>El editor de código y el terminal se leen mediante el patrón de texto de UI Automation, como un campo de texto del sistema: por carácter, palabra, línea y texto completo, siguiendo el cursor y cada selección, revisando cualquier línea lejos del cursor y buscando texto.</p>
                     <p>Lo que Passenger le dice, las ventanas emergentes del código y cada árbol también se anuncian.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>macOS: VoiceOver</h3>
+    <h3>macOS: VoiceOver</h3>
                     <p>El editor de código y el terminal se leen como un área de texto del sistema: por carácter, palabra y línea, siguiendo y anunciando la selección, revisando cualquier línea, y oyendo lo que escribió o borró cada tecla y adónde fue el cursor.</p>
                     <p>Lo que Passenger le dice, las ventanas emergentes del código y cada árbol también se anuncian.</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>Linux: Orca, en parte</h3>
+    <h3>Linux: Orca, en parte</h3>
                     <p>Orca lee la línea donde está el cursor en el editor de código y el terminal, de nuevo cuando el cursor pasa a otra línea o la línea cambia, y cada árbol con el nivel y la posición de cada fila.</p>
                     <p>La lectura por carácter y palabra y el seguimiento de la selección aún no están en Linux, y lo que Passenger le dice solo llega a Orca como texto cambiado, que puede no leer en voz alta.</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -216,7 +248,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger es gratuito y de código abierto con licencia MIT.</p>
@@ -239,5 +270,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>

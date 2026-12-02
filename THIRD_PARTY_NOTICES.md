@@ -409,6 +409,112 @@ licence its package.json states and the copyright line its licence file (else it
 | `@types/node` | Node.js's types, which a TypeScript AppHost is checked with | MIT | Copyright (c) Microsoft Corporation. |
 | `undici-types` | @types/node's | MIT | Copyright (c) Matteo Collina and Undici contributors |
 
+### The site's build: Astro and Svelte
+
+What `just site` builds passenger-ide.net with (`site-src`): Astro makes its pages from Svelte components, as plain HTML
+with the site's one script of its own, so nothing of these packages reaches the site. `site-src/package.json` pins them
+and `package-lock.json` everything they bring, each with its tarball's sha512, which `npm ci` (run by `tools/site.py`
+with no package's install scripts) checks as it restores them; of a package for some systems only the one for the system
+it builds on is restored. Astro's image service, `sharp`, is left out on purpose: the site has no pictures for Astro to
+make, and sharp's libvips is LGPL-3.0-or-later, so `package.json` sets it to `site-src/stubs/sharp`, an empty package of
+the site's own. Each is named by its npm name, with the licence its package.json states and the copyright line its
+licence file carries, else its author. `tools/check-notices.py` fails naming any package the lock file pins that is not
+named here.
+
+| Package | In Passenger | Licence | Copyright |
+|---|---|---|---|
+| `astro`, `@astrojs/internal-helpers`, `@astrojs/markdown-satteri`, `@astrojs/prism`, `@astrojs/runtime`, `@astrojs/svelte`, `@astrojs/svelte-renderer`, `@astrojs/telemetry`, `@astrojs/vite-plugin-astro` | Astro, which builds the site from its Svelte components, and its Svelte renderer; its telemetry is off in every build (`ASTRO_TELEMETRY_DISABLED`) | MIT | Copyright (c) 2021 Fred K. Schott; Copyright (c) 2020 these people (github.com/sveltejs/kit's contributors) |
+| `@astrojs/compiler-rs`, `@astrojs/compiler-binding` | Astro's compiler of its components | MIT | Copyright (c) 2026 Astro contributors |
+| `@astrojs/compiler-binding-android-arm64`, `@astrojs/compiler-binding-darwin-arm64`, `@astrojs/compiler-binding-darwin-x64`, `@astrojs/compiler-binding-linux-arm64-gnu`, `@astrojs/compiler-binding-linux-arm64-musl`, `@astrojs/compiler-binding-linux-x64-gnu`, `@astrojs/compiler-binding-linux-x64-musl`, `@astrojs/compiler-binding-wasm32-wasi`, `@astrojs/compiler-binding-win32-arm64-msvc`, `@astrojs/compiler-binding-win32-x64-msvc` | Astro's compiler's native code, each for one system | MIT | no licence file; its author: Astro contributors |
+| `svelte` | Svelte, which the site's components are written in, rendered once as the site builds | MIT | Copyright (c) 2016-2026 Svelte Contributors |
+| `@sveltejs/vite-plugin-svelte` | Svelte's compiler for Vite | MIT | Copyright (c) 2021 vite-plugin-svelte's contributors |
+| `@sveltejs/acorn-typescript` | Svelte's parser of TypeScript | MIT | Copyright (c) 2022 Tyreal Hu; Copyright (c) 2025 The Svelte Team |
+| `svelte2tsx` | the Svelte integration's component types | MIT | Copyright (c) 2019 David Pershouse |
+| `esrap` | Svelte's code writer | MIT | Copyright (c) 2023-2025 esrap's contributors |
+| `zimmerframe` | Svelte's tree walker | MIT | Copyright (c) 2023 zimmerframe's contributors |
+| `devalue` | Svelte's and Astro's values | MIT | Copyright (c) 2018-19 devalue's contributors |
+| `magic-string` (1.4.5, and 0.30.21 under svelte), `is-reference`, `locate-character` | Svelte's and Astro's code edits | MIT | Copyright 2018 Rich Harris (is-reference and locate-character: no licence file; their author: Rich Harris) |
+| `aria-query` (5.3.2, and 5.3.1 under svelte), `axobject-query` | the accessibility checks of Svelte's and Astro's compilers | Apache-2.0 | no copyright line; their author: Jesse Beach |
+| `clsx`, `dequal`, `dset`, `flattie`, `mri`, `mrmime` | Svelte's and Astro's | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
+| `esm-env` | Svelte's | MIT | Copyright 2022 Benjamin McCann |
+| `dedent-js` | svelte2tsx's | MIT | Copyright (c) 2015 Martin Kolárik |
+| `vite` | Vite, which Astro builds with | MIT | Copyright (c) 2019-present, VoidZero Inc. and Vite contributors |
+| `rolldown`, `@rolldown/pluginutils` | Vite's bundler | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors; Copyright (c) 2026-present, rolldown/plugins repository contributors |
+| `@rolldown/binding-android-arm-eabi`, `@rolldown/binding-android-arm64`, `@rolldown/binding-darwin-arm64`, `@rolldown/binding-darwin-x64`, `@rolldown/binding-freebsd-x64`, `@rolldown/binding-linux-arm-gnueabihf`, `@rolldown/binding-linux-arm64-gnu`, `@rolldown/binding-linux-arm64-musl`, `@rolldown/binding-linux-ppc64-gnu`, `@rolldown/binding-linux-s390x-gnu`, `@rolldown/binding-linux-x64-gnu`, `@rolldown/binding-linux-x64-musl`, `@rolldown/binding-openharmony-arm64`, `@rolldown/binding-wasm32-wasi`, `@rolldown/binding-win32-arm64-msvc`, `@rolldown/binding-win32-x64-msvc` | Rolldown's native code, each for one system | MIT | no licence file or author; its repository is rolldown/rolldown, as `rolldown`'s |
+| `@oxc-project/types` | Rolldown's syntax tree | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors; Copyright (c) 2023 Boshen |
+| `@napi-rs/wasm-runtime`, `@emnapi/core`, `@emnapi/runtime`, `@emnapi/wasi-threads`, `@tybys/wasm-util` (each also under @bruits/satteri-wasm32-wasi) | the WebAssembly builds' runtime, for a system with no native build | MIT | no licence file restored here; their repositories are napi-rs/napi-rs and toyobayashi/emnapi |
+| `tslib` | the WebAssembly runtime's | 0BSD | no licence file restored here; its author: Microsoft Corp. |
+| `napi-windows-process-start-time` | Vite's on Windows | MIT | no licence file restored here; its repository is vitejs/vite |
+| `lightningcss` | Vite's CSS tool, which the site's build never runs on its CSS (style.css is written by hand); a build-time tool that never ships, taken as the owner chose | MPL-2.0 | no copyright line or author; its repository is parcel-bundler/lightningcss |
+| `lightningcss-android-arm64`, `lightningcss-darwin-arm64`, `lightningcss-darwin-x64`, `lightningcss-freebsd-x64`, `lightningcss-linux-arm-gnueabihf`, `lightningcss-linux-arm64-gnu`, `lightningcss-linux-arm64-musl`, `lightningcss-linux-x64-gnu`, `lightningcss-linux-x64-musl`, `lightningcss-win32-arm64-msvc`, `lightningcss-win32-x64-msvc` | Lightning CSS's native code, each for one system | MPL-2.0 | no copyright line; its repository is parcel-bundler/lightningcss, as `lightningcss`'s |
+| `detect-libc` | Lightning CSS's choice of its native code | Apache-2.0 | no copyright line; its author: Lovell Fuller |
+| `postcss` | Vite's CSS | MIT | Copyright 2013 Andrey Sitnik <andrey@sitnik.es> |
+| `nanoid` | PostCSS's | MIT | Copyright 2017 Andrey Sitnik <andrey@sitnik.ru> |
+| `source-map-js` | PostCSS's | BSD-3-Clause | Copyright (c) 2009-2011, Mozilla Foundation and contributors |
+| `picocolors` | PostCSS's and Astro's colored words | ISC | Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov |
+| `picomatch` (4.0.7, and 2.3.2 under anymatch), `normalize-path` | Vite's and Astro's globs | MIT | Copyright (c) 2017-present, Jon Schlinkert. (normalize-path: Copyright (c) 2014-2018, Jon Schlinkert.) |
+| `anymatch` | the watcher's | ISC | Copyright (c) 2019 Elan Shanker, Paul Miller (https://paulmillr.com) |
+| `tinyglobby` | Vite's and Astro's globs | MIT | Copyright (c) 2024 Madeline Gurriarán |
+| `fdir` | tinyglobby's | MIT | Copyright 2023 Abdullah Atta |
+| `fsevents` | the watcher of macOS's file events | MIT | Copyright (C) 2010-2020 by Philipp Dunkel, Ben Noordhuis, Elan Shankar, Paul Miller |
+| `chokidar`, `readdirp` | Astro's watcher | MIT | Copyright (c) 2012 Paul Miller (https://paulmillr.com), Elan Shanker (readdirp: Copyright (c) 2012-2019 Thorsten Lorenz, Paul Miller) |
+| `vitefu` | Astro's Vite | MIT | Copyright (c) 2026 Bjorn and Dominik |
+| `es-module-lexer` | Astro's | MIT | Copyright (C) 2018-2022 Guy Bedford |
+| `acorn` | Astro's and Svelte's parser | MIT | Copyright (C) 2012-2022 by various contributors (see AUTHORS) |
+| `@babel/parser`, `@babel/types`, `@babel/helper-string-parser`, `@babel/helper-validator-identifier` | Astro's code edits | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors (@babel/parser: Copyright (C) 2012-2014 by various contributors (see AUTHORS)) |
+| `@jridgewell/gen-mapping`, `@jridgewell/remapping`, `@jridgewell/resolve-uri`, `@jridgewell/sourcemap-codec`, `@jridgewell/trace-mapping` | source maps | MIT | Copyright 2024 Justin Ridgewell <justin@ridgewell.name> (@jridgewell/resolve-uri: Copyright 2019 Justin Ridgewell <jridgewell@google.com>) |
+| `magicast`, `defu`, `destr`, `h3`, `node-fetch-native`, `ofetch`, `radix3`, `scule`, `std-env`, `ufo`, `uncrypto`, `unstorage` | Astro's configuration, server and storage | MIT | Copyright (c) Pooya Parsa <pooya@pi0.io> (magicast: and Anthony Fu) |
+| `cookie-es`, `crossws`, `iron-webcrypto`, `node-mock-http` | h3's | MIT | Copyright (c) 2012-2014 Roman Shtylman <shtylman@gmail.com> (cookie-es); Copyright (c) Pooya Parsa <pooya@pi0.io> (crossws); Copyright (c) 2021 Divyansh Singh (iron-webcrypto); no copyright holder named, its repository unjs/node-mock-http (node-mock-http) |
+| `cookie` | Astro's cookies | MIT | Copyright (c) 2012-2014 Roman Shtylman <shtylman@gmail.com>; Copyright (c) 2015 Douglas Christopher Wilson |
+| `undici` | Astro's requests | MIT | Copyright (c) Matteo Collina and Undici contributors |
+| `zod` | Astro's configuration's schema | MIT | Copyright (c) 2025 Colin McDonnell |
+| `smol-toml` | Astro's TOML | BSD-3-Clause | Copyright (c) Squirrel Chat et al., All rights reserved. |
+| `yaml` | Astro's YAML | ISC | Copyright Eemeli Aro <eemeli@gmail.com> |
+| `jsonc-parser` | Astro's tsconfig | MIT | Copyright (c) Microsoft |
+| `get-tsconfig`, `resolve-pkg-maps` | Astro's tsconfig | MIT | Copyright (c) Hiroki Osame <hiroki.osame@gmail.com> |
+| `typescript` | svelte2tsx's | Apache-2.0 | no copyright line; its author: Microsoft Corp. |
+| `@types/estree`, `@types/estree-jsx`, `@types/hast`, `@types/mdast`, `@types/nlcst`, `@types/unist` | the syntax trees' types | MIT | Copyright (c) Microsoft Corporation. |
+| `shiki`, `@shikijs/core`, `@shikijs/engine-javascript`, `@shikijs/engine-oniguruma`, `@shikijs/langs`, `@shikijs/primitive`, `@shikijs/themes`, `@shikijs/types` | Astro's code highlighter, which the site does not use | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
+| `@shikijs/vscode-textmate` | Shiki's grammars | MIT | Copyright (c) Microsoft Corporation |
+| `oniguruma-parser`, `oniguruma-to-es`, `regex`, `regex-recursion`, `regex-utilities` | Shiki's regular expressions | MIT | Copyright (c) 2024-2026 Steven Levithan |
+| `prismjs` | Astro's Prism highlighter, which the site does not use | MIT | Copyright (c) 2012 Lea Verou |
+| `satteri` | Astro's Markdown, which the site does not use | MIT | Copyright (c) 2026 Bruits |
+| `@bruits/satteri-android-arm64`, `@bruits/satteri-darwin-arm64`, `@bruits/satteri-darwin-x64`, `@bruits/satteri-freebsd-x64`, `@bruits/satteri-linux-arm64-gnu`, `@bruits/satteri-linux-arm64-musl`, `@bruits/satteri-linux-x64-gnu`, `@bruits/satteri-linux-x64-musl`, `@bruits/satteri-wasm32-wasi`, `@bruits/satteri-win32-arm64-msvc`, `@bruits/satteri-win32-x64-msvc` | satteri's native code, each for one system | MIT | no licence file or author; its repository is bruits/satteri, as `satteri`'s |
+| `unified`, `bail`, `ccount`, `character-entities-html4`, `character-entities-legacy`, `comma-separated-tokens`, `devlop`, `hast-util-to-html`, `hast-util-whitespace`, `html-void-elements`, `mdast-util-to-hast`, `micromark-util-character`, `micromark-util-encode`, `micromark-util-sanitize-uri`, `micromark-util-symbol`, `micromark-util-types`, `nlcst-to-string`, `property-information`, `retext-smartypants`, `space-separated-tokens`, `stringify-entities`, `trim-lines`, `trough`, `unist-util-is`, `unist-util-position`, `unist-util-stringify-position`, `unist-util-visit`, `unist-util-visit-parents`, `vfile`, `vfile-message`, `zwitch` | Astro's Markdown and HTML trees | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
+| `is-plain-obj`, `is-docker`, `p-limit`, `p-queue`, `yocto-queue` | Astro's | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
+| `extend` | unified's | MIT | Copyright (c) 2014 Stefan Thomas |
+| `@ungap/structured-clone` | Astro's | ISC | Copyright (c) 2021, Andrea Giammarchi, @WebReflection |
+| `html-escaper` | Astro's | MIT | Copyright (C) 2017-present by Andrea Giammarchi - @WebReflection |
+| `ultrahtml` | Astro's HTML | MIT | Copyright (c) 2013 Jason Miller |
+| `github-slugger` | Astro's headings' ids | ISC | Copyright (c) 2015, Dan Flettre <fletd01@yahoo.com> |
+| `svgo`, `css-tree` (3.2.1, and 2.2.1 under csso), `csso`, `mdn-data` (2.27.1, and 2.0.28 under csso) | Astro's SVG optimizer, which the site does not use | MIT (mdn-data: CC0-1.0) | Copyright (c) Kir Belevich (svgo); Copyright (C) 2016-2026 by Roman Dvornov (css-tree); Copyright (C) 2015-2021 by Roman Dvornov (csso); mdn-data: dedicated to the public domain by the Mozilla Developer Network |
+| `sax` | svgo's | BlueOak-1.0.0 | no copyright line; its author: Isaac Z. Schlueter <i@izs.me> |
+| `css-select`, `css-what`, `domelementtype`, `domhandler`, `domutils`, `entities`, `nth-check` | svgo's selectors | BSD-2-Clause | Copyright (c) Felix Böhm |
+| `boolbase` | css-select's | ISC | no copyright line; its author: Felix Boehm |
+| `dom-serializer` | domutils' | MIT | Copyright (c) 2014 The cheeriojs contributors |
+| `commander` | svgo's | MIT | Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca> |
+| `lru-cache`, `common-ancestor-path` | Astro's | BlueOak-1.0.0 | no copyright line; its author: Isaac Z. Schlueter <i@izs.me> |
+| `diff` | Astro's | BSD-3-Clause | Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com> |
+| `http-cache-semantics` | Astro's | BSD-2-Clause | Copyright 2016-2018 Kornel Lesiński |
+| `ci-info` | Astro's | MIT | Copyright (c) 2016 Thomas Watson Steen |
+| `am-i-vibing`, `process-ancestry` | Astro's | MIT | no licence file; their author: Matt Kane |
+| `@clack/core`, `@clack/prompts`, `sisteransi` | Astro's command line | MIT | no copyright line; its author: Nate Moore (sisteransi: Copyright (c) 2018 Terkel Gjervig Nielsen) |
+| `fast-string-truncated-width`, `fast-string-width` | the command line's | MIT | Copyright (c) 2024-present Fabio Spampinato |
+| `fast-wrap-ansi` | the command line's | MIT | Copyright (c) 2025 James Garbutt; Copyright (c) Sindre Sorhus |
+| `tinyclip`, `tinyexec`, `tinyps` | Astro's | MIT | Copyright (c) 2024-2026 Tinylibs |
+| `piccolore` | Astro's colored words | ISC | no licence file or author; its repository is delucis/piccolore |
+| `obug`, `verkit` | Astro's | MIT | Copyright © 2025-PRESENT Kevin Deng (https://github.com/sxzz) |
+| `package-manager-detector` | Astro's | MIT | Copyright (c) 2020-PRESENT Anthony Fu <https://github.com/antfu> |
+| `neotraverse` | Astro's | MIT | Copyright (c) Puru Vijay |
+| `xxhash-wasm` | Astro's hashes | MIT | Copyright © 2017 Michael Jungo |
+| `fnv1a-64`, `unifont` | Astro's fonts, which the site does not use | MIT | Copyright (c) 2024 Daniel Roe |
+| `fontace` | Astro's fonts | MIT | Copyright (c) 2025 Chris Swithinbank |
+| `fontkitten` | fontace's | MIT | Copyright © 2025 Chris Swithinbank; Copyright (c) 2014 Devon Govett |
+| `@capsizecss/unpack` | Astro's fonts | MIT | Copyright (c) 2021 SEEK |
+| `tiny-inflate` | the fonts' | MIT | Copyright (c) 2015-present Devon Govett |
+| `@oslojs/encoding` | Astro's | MIT | Copyright (c) 2024 pilcrowOnPaper |
+| `deepmerge` | Astro's | MIT | Copyright (c) 2012 James Halliday, Josh Duff, and other contributors |
+
 ## Licence texts
 
 `tools/Passenger.Notices/Licenses/` holds the texts of the licences packages name by SPDX identifier (`MIT.txt`,

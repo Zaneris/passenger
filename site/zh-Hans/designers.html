@@ -1,62 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hans">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger：免费的 Windows 窗体设计器和 XAML 预览</title>
-    <meta name="description" content="在一款免费开源的 C# IDE 中，使用 Windows 窗体设计器、适用于 Avalonia、WPF 和 .NET MAUI 的 XAML 预览、WinUI 应用，以及运行中应用的实时树。">
-    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/designers">
-    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers">
-    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers">
-    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers">
-    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers">
-    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers">
-    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers">
-    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers">
-    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers">
-    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers">
-    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Passenger">
-    <meta property="og:locale" content="zh_CN">
-    <meta property="og:locale:alternate" content="en_US">
-    <meta property="og:locale:alternate" content="de_DE">
-    <meta property="og:locale:alternate" content="fr_FR">
-    <meta property="og:locale:alternate" content="es_ES">
-    <meta property="og:locale:alternate" content="it_IT">
-    <meta property="og:locale:alternate" content="pt_BR">
-    <meta property="og:locale:alternate" content="hi_IN">
-    <meta property="og:locale:alternate" content="pa_IN">
-    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/designers">
-    <meta property="og:title" content="Passenger：免费的 Windows 窗体设计器和 XAML 预览">
-    <meta property="og:description" content="在一款免费开源的 C# IDE 中，使用 Windows 窗体设计器、适用于 Avalonia、WPF 和 .NET MAUI 的 XAML 预览、WinUI 应用，以及运行中应用的实时树。">
-    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@Zaneris">
-    <meta name="twitter:creator" content="@Zaneris">
-    <meta name="twitter:title" content="Passenger：免费的 Windows 窗体设计器和 XAML 预览">
-    <meta name="twitter:description" content="在一款免费开源的 C# IDE 中，使用 Windows 窗体设计器、适用于 Avalonia、WPF 和 .NET MAUI 的 XAML 预览、WinUI 应用，以及运行中应用的实时树。">
-    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png">
-    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”">
-    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2F6BF2">
-    <link rel="stylesheet" href="/style.css">
-    <script type="application/json" id="site-words">{"noRelease": "尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。", "howToBuild": "如何生成", "linuxNoRelease": "尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。", "notReleased": "尚未发布", "primaryNoRelease": "尚无版本。现在就可以从源代码生成 Passenger。", "released": "Passenger {tag}，发布于 {date}。", "releaseNotes": "发行说明", "notIn": "{tag} 中没有", "linuxNotIn": "{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。", "downloadFor": "下载 <small>适用于 {label}<\/small>", "linuxNext": "然后查看<a href=\"/zh-Hans/linux\">如何在 Linux 上安装<\/a>。<a href=\"#download\">其他系统<\/a>。", "otherSystems": "<a href=\"#download\">其他系统和架构<\/a>", "armOrX64": "搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href=\"#download\">其他系统<\/a>", "copy": "复制", "copied": "已复制", "selectAndCopy": "选择并复制", "copyCommand": "复制命令", "copyPath": "复制 {label} 路径"}</script>
-    <script src="/site.js"></script>
+    <meta name="description" content="在一款免费开源的 C# IDE 中，使用 Windows 窗体设计器、适用于 Avalonia、WPF 和 .NET MAUI 的 XAML 预览、WinUI 应用，以及运行中应用的实时树。"/>
+    <link rel="canonical" href="https://passenger-ide.net/zh-Hans/designers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/zh-Hans/designers"/>
+    <meta property="og:title" content="Passenger：免费的 Windows 窗体设计器和 XAML 预览"/>
+    <meta property="og:description" content="在一款免费开源的 C# IDE 中，使用 Windows 窗体设计器、适用于 Avalonia、WPF 和 .NET MAUI 的 XAML 预览、WinUI 应用，以及运行中应用的实时树。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger：免费的 Windows 窗体设计器和 XAML 预览"/>
+    <meta name="twitter:description" content="在一款免费开源的 C# IDE 中，使用 Windows 窗体设计器、适用于 Avalonia、WPF 和 .NET MAUI 的 XAML 预览、WinUI 应用，以及运行中应用的实时树。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-2e3ec33c.png"/>
+    <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">尚无任何版本：Passenger 正处于早期开发阶段。在第一个版本发布之前，可以从源代码生成。</span>
+        <span data-word="howToBuild">如何生成</span>
+        <span data-word="linuxNoRelease">尚无任何版本，因此这些步骤适用于第一个 Linux 版本发布之后。</span>
+        <span data-word="notReleased">尚未发布</span>
+        <span data-word="primaryNoRelease">尚无版本。现在就可以从源代码生成 Passenger。</span>
+        <span data-word="released">Passenger {tag}，发布于 {date}。</span>
+        <span data-word="releaseNotes">发行说明</span>
+        <span data-word="notIn">{tag} 中没有</span>
+        <span data-word="linuxNotIn">{tag} 没有 Linux 版本，因此这些步骤适用于 Linux 版本发布之后。</span>
+        <span data-word="downloadFor">下载 <small>适用于 {label}</small></span>
+        <span data-word="linuxNext">然后查看<a href="/zh-Hans/linux">如何在 Linux 上安装</a>。<a href="#download">其他系统</a>。</span>
+        <span data-word="otherSystems"><a href="#download">其他系统和架构</a></span>
+        <span data-word="armOrX64">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64；搭载 Intel 或 AMD 的选 x64。“设置” › “系统” › “系统信息”会告诉你是哪种。<a href="#download">其他系统</a></span>
+        <span data-word="copy">复制</span>
+        <span data-word="copied">已复制</span>
+        <span data-word="selectAndCopy">选择并复制</span>
+        <span data-word="copyCommand">复制命令</span>
+        <span data-word="copyPath">复制 {label} 路径</span>
+    </template>
+
+
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
 <header class="top">
     <div class="wrap">
-        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28">Passenger</a>
+        <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="页面">
             <a class="wide" href="/zh-Hans/">首页</a>
             <a class="wide" href="#winforms">Windows 窗体</a>
@@ -67,7 +88,7 @@
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
         <details class="languages">
-            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"/></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">语言: </span><span class="name">简体中文</span></summary>
             <ul>
                 <li><a href="/designers" hreflang="en" lang="en">English</a></li>
                 <li><a href="/de/designers" hreflang="de" lang="de">Deutsch</a></li>
@@ -80,8 +101,13 @@
                 <li><a href="/pa/designers" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
             </ul>
         </details>
+
     </div>
 </header>
+
+
+
+
 
 <main id="main">
     <div class="hero page-hero">
@@ -98,41 +124,53 @@
 
     <div class="wrap page-body">
         <figure class="shot">
-            <picture>
-                <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/xaml-light.webp" width="2400" height="1500">
-                <img src="/images/zh-Hans/xaml-dark.webp" width="2400" height="1500" fetchpriority="high"
-                     alt="一个 Avalonia .axaml 文件正在补全绑定路径，旁边的 XAML 预览在编辑器一侧绘制它">
-            </picture>
-        </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/zh-Hans/xaml-dark.webp" width="2400" height="1500" fetchpriority="high" alt="一个 Avalonia .axaml 文件正在补全绑定路径，旁边的 XAML 预览在编辑器一侧绘制它"/>
+    </picture>
+</figure>
+
 
         <section id="winforms">
             <h2>Windows 窗体，所见即所绘</h2>
             <p class="intro">在 Windows 上，窗体或用户控件的设计视图可显示在代码旁、代替代码显示或完全不显示，由 Windows 窗体根据设计器代码随你输入实时绘制，所见即所运行。</p>
             <div class="grid">
                 <div class="card">
-                    <h3>拖动、放置和停靠</h3>
+    <h3>拖动、放置和停靠</h3>
                     <p>控件来自工具箱，包括 Windows 窗体自带的、你的项目中的以及其包中的。放置、调整大小、锚定和停靠控件，移动时会对齐 Windows 窗体的对齐线，还能把控件放进面板、拆分容器和选项卡页中。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>按 SDK 设计器的写法写入</h3>
+    <h3>按 SDK 设计器的写法写入</h3>
                     <p>每次更改都按 Windows 窗体自身序列化程序的写法写入窗体的 <code>.Designer.cs</code>，不触碰其他任何内容，并作为撤消中的一步。手动编辑代码后，设计视图会立即重新绘制。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>属性和事件</h3>
+    <h3>属性和事件</h3>
                     <p>属性网格为每个值提供合适的编辑器，从颜色和标志到菜单项和列表的列，代码中设置的值以粗体显示。双击即可写好事件的处理程序并跳转过去，<code>(Name)</code> 会通过 C# 重命名。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>资源和语言</h3>
+    <h3>资源和语言</h3>
                     <p>窗体的图片和可本地化的值保存在其 <code>.resx</code> 中（若没有则自动创建），用另一种语言设计时只会写入该语言的文件。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>深入运行中的应用</h3>
+    <h3>深入运行中的应用</h3>
                     <p>运行或调试应用时，它的窗体会显示在实时可视化树中，每个值旁都标有它在设计器代码中的行。热重载可以接收设计视图的编辑，而无需重新创建窗体。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>键盘操作</h3>
+    <h3>键盘操作</h3>
                     <p>设计器能做的一切都可以用键盘完成：用 Tab 在组件间切换，用方向键移动和调整大小，并会告知屏幕阅读器。</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -141,21 +179,29 @@
             <p class="intro">Passenger 本身就是用 Avalonia 构建的，它为 XAML 提供与 C# 同等的帮助，所依据的是你的项目自己的程序集以及各框架自己的编译器和预览器。</p>
             <div class="grid two">
                 <div class="card">
-                    <h3>边输入边预览</h3>
+    <h3>边输入边预览</h3>
                     <p>XAML 预览会在 Windows、macOS 和 Linux 上于旁边绘制 Avalonia 或 .NET MAUI 文件，在 Windows 上绘制 WPF 文件。MAUI 页面可显示为手机、平板或桌面外观，浅色或深色；共享库中的 Avalonia 视图会在运行它的应用中预览。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>补全和检查</h3>
+    <h3>补全和检查</h3>
                     <p>控件、属性、资源、选择器和绑定路径都能补全，并对照 <code>x:DataType</code> 进行检查，源生成器创建的类型会随其变化而解析。重命名可以在 XAML 和 C# 之间双向生效。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>XAML 中的 C#</h3>
+    <h3>XAML 中的 C#</h3>
                     <p>.NET MAUI 的 C# 表达式和 <code>x:Code</code> 块中的 C# 都能获得 C# 的补全、检查和“转到声明”，并映射到它们在 XAML 中的位置；从代码隐藏发起的重命名也能覆盖到该块。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>在文件中导航</h3>
+    <h3>在文件中导航</h3>
                     <p>“文件结构”把 XAML 文件呈现为其元素树，“扩展选定内容”按 XAML 自身的层次扩大选择，在属性的空引号之间按 Enter 可把它变成属性元素。</p>
-                </div>
+                
+</div>
+
             </div>
             <div class="feature">
                 <div class="text">
@@ -163,12 +209,12 @@
                     <p>MAUI 页面可预览为手机、平板或桌面外观。在 Android 设备或模拟器、iOS 模拟器或 Mac 上运行它，XAML 热重载会把每次保存或输入的编辑应用到运行中的应用，C# 表达式也包括在内；在 MAUI 能就地更新的地方，页面会保持其状态。</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500">
-                        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="Passenger 中一个 .NET MAUI 页面的 XAML，旁边的 XAML 预览在 iPhone 屏幕上绘制该页面：温室里的植物以卡片呈现，每张卡片显示花盆的湿度，缺水的植物被标出，光标所在的卡片带有轮廓">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger 中一个 .NET MAUI 页面的 XAML，旁边的 XAML 预览在 iPhone 屏幕上绘制该页面：温室里的植物以卡片呈现，每张卡片显示花盆的湿度，缺水的植物被标出，光标所在的卡片带有轮廓"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -176,17 +222,23 @@
             <h2>WinUI 应用</h2>
             <div class="grid">
                 <div class="card">
-                    <h3>WinUI 的 XAML</h3>
+    <h3>WinUI 的 XAML</h3>
                     <p>为 WinUI 的控件、属性、事件和主题资源提供补全和检查，<code>{x:Bind}</code> 也会补全，并像其编译器一样对照页面代码进行检查。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>打包或不打包</h3>
+    <h3>打包或不打包</h3>
                     <p>未打包和打包的应用都能运行，并可在热重载下调试；打包应用会像 Windows 启动它一样注册并启动。“新建项目”两种方式的 WinUI 应用都提供。</p>
-                </div>
+                
+</div>
+
                 <div class="card">
-                    <h3>运行中的应用</h3>
+    <h3>运行中的应用</h3>
                     <p>其元素显示在实时可视化树中，并标出每个元素来自哪一行 XAML；绑定失败的项会通过 WinUI 自己的 XAML 诊断显示在“问题”中。</p>
-                </div>
+                
+</div>
+
             </div>
         </section>
 
@@ -198,12 +250,12 @@
                     <p>在 MAUI 或 WPF 页面 XAML 的某一行或某个属性上设置的断点，会在该元素被创建或该属性被设置时中断；失败的 Avalonia、WPF 或 WinUI 绑定会成为“问题”中的一行。你的编码代理可以通过 Passenger 的 <a href="/zh-Hans/agents">MCP 服务器</a>，像测试人员一样查看和使用应用。</p>
                 </div>
                 <figure class="shot">
-                    <picture>
-                        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500">
-                        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async"
-                             alt="调试 Avalonia 应用：实时可视化树显示某个元素的详细信息，绑定值显示在 XAML 各行之后">
-                    </picture>
-                </figure>
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="调试 Avalonia 应用：实时可视化树显示某个元素的详细信息，绑定值显示在 XAML 各行之后"/>
+    </picture>
+</figure>
+
             </div>
         </section>
 
@@ -217,7 +269,6 @@
         </section>
     </div>
 </main>
-
 <footer>
     <div class="wrap">
         <p>Passenger 基于 MIT 许可证免费开源。它与 Microsoft 无隶属关系。</p>
@@ -240,5 +291,6 @@
         </nav>
     </div>
 </footer>
+
 </body>
 </html>
