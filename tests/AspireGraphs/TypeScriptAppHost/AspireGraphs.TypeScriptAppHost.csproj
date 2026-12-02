@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The graph the aspire CLI restores to generate a TypeScript AppHost's SDK (.aspire/modules) as it runs one: Aspire's
+       hosting and its TypeScript code generation, at the framework the CLI restores them for, found in the package cache
+       by the CLI's own restore; none of their assets. Aspire.Hosting at the templates' version here, as a central version
+       would pin it in every other graph. The CLI's restore prunes nothing its framework carries, so it also takes the
+       System.IO.Pipelines Nerdbank.Streams names, which this restore prunes: downloaded beside them. -->
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting" VersionOverride="$(AspireTemplatesVersion)" ExcludeAssets="all" />
+    <PackageReference Include="Aspire.Hosting.CodeGeneration.TypeScript" ExcludeAssets="all" />
+    <PackageDownload Include="System.IO.Pipelines" Version="[8.0.0]" />
+  </ItemGroup>
+</Project>

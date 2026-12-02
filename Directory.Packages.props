@@ -228,6 +228,7 @@
   <ItemGroup>
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireTemplatesVersion)" />
     <PackageVersion Include="Aspire.Hosting.Azure.Functions" Version="$(AspireTemplatesVersion)" />
+    <PackageVersion Include="Aspire.Hosting.CodeGeneration.TypeScript" Version="$(AspireTemplatesVersion)" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireTemplatesVersion)" />
     <!-- The analyzers and generators at the versions Azure.Functions.Sdk (AzureFunctionsSdkVersion) adds them. -->
     <PackageVersion Include="Microsoft.Azure.Functions.Worker" Version="$(AzureFunctionsWorkerVersion)" />
