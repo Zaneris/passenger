@@ -184,7 +184,7 @@ public partial class MainWindow
             session.Frameworks.Choose(project, framework);
         }
         Say(target.Running || target.Kind is not (TargetKind.Emulator or TargetKind.Simulator)
-            ? LaunchWords.RunsOnTarget(project.Name, target.Said) : LaunchWords.RunsOnStartedTarget(project.Name, target.Said));
+            ? LaunchWords.RunsOnTarget(project.Name, target.Said) : LaunchWords.RunsOnStartedTarget(project.Name, Words.Verbatim(target.Name)));
     }
 
     /// <summary>Choose Where It Runs for an agent, which no menu reaches: the project's targets listed again, of the chosen
