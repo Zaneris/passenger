@@ -653,14 +653,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         RoslynSession? roslyn = server.Web is null ? Session.CSharp?.Session : null;
         TypeRename.Component? component = await TypeRename.ComponentAtAsync(roslyn, served.Document.Path, served.Document.Text.Snapshot, offset);
         IReadOnlyList<LspLocation> found = component is not null && roslyn is not null ? await roslyn.ReferencesAsync(component.Name, cancel) : await server.Lsp.ReferencesAsync(offset);
-        // A symbol's usages hold its declaration, so none says no symbol is there.
-        if (found.Count == 0 && server.Web is null && component is null)
+        // A symbol's usages hold its declaration, so none says no symbol is there, but the one its line declares, or one that has none (a discard).
+        if (found.Count == 0 && server.Web is null && component is null && await SymbolOffset(server, at.Line, at.Column, offset) is int declared && declared != offset)
         {
-            found = await server.Lsp.ReferencesAsync(offset = await DeclaredOn(server, at.Line, at.Column));
+            found = await server.Lsp.ReferencesAsync(offset = declared);
         }
         // A Godot name's uses Passenger finds itself (a GDScript's member in scenes and C#, a string Godot's calls take), as Find Usages does.
         IReadOnlyList<LspLocation> godot = component is null ? await window.Assist.Languages.CSharp.GodotUsesAsync(served.Document, server.Lsp, offset) : [];
-        if (found.Count == 0 && godot.Count == 0)
+        if (found.Count == 0 && godot.Count == 0 && server.Web is not null)
         {
             throw new InvalidOperationException($"No symbol at {place}: {server.Language}'s language server finds no usages there");
         }
@@ -675,7 +675,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // Answered now, saying which files that could use it the server has yet to take in.
         IReadOnlyList<(string Path, string Project)> untaken = server.Web is null && Session.CSharp is { } csharp ? await csharp.UntakenAsync(served.Document, offset, cancel) : [];
         // A project whose scripts no scene reaches lists none of its scenes, and says why.
-        string[] notes = [.. new[] { untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Relative(u.Path))]).English : null, Session.ProjectOf(served.Document.Path)?.GodotLayoutProblem }.OfType<string>()];
+        string[] notes = [.. new[] { found.Count == 0 ? $"{taken ?? $"The symbol at {place}"} has no usages" : null,
+            untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Relative(u.Path))]).English : null, Session.ProjectOf(served.Document.Path)?.GodotLayoutProblem }.OfType<string>()];
         (IReadOnlyList<Place> places, IReadOnlySet<string> generated) = await SetApart(found, cancel);
         return ByFile(inside, from, taken, places, generated, notes.Length > 0 ? string.Join(". ", notes) : null);
     });

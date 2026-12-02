@@ -661,6 +661,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Write("Aaa.cs", Tally);
         Write("Shapes.cs", Shapes);
         Write("Gallery.cs", Gallery);
+        Write("Drop.cs", "static class Drop\n{\n    public static void Away(string text)\n    {\n        _ = text.Length;\n    }\n}\n");
         await using McpClient client = await Start(["--mcp", Folder]);
 
         // Words and Word at the person's places though the regex generator declares them again; its class after, in a copy.
@@ -728,6 +729,10 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         CallToolResult nothing = await Result(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 2, ["column"] = 1 });
         Assert.True(nothing.IsError == true && Text(nothing).Contains("No symbol at Words.cs:2:1", StringComparison.Ordinal),
             $"usages where no symbol is answered: {Text(nothing)}");
+        // A symbol that has no uses, a discard, has none, never no symbol there.
+        JsonElement dropped = await Call(client, McpTools.Usages, new() { ["path"] = "Drop.cs", ["line"] = 5, ["column"] = 9 });
+        Assert.True(dropped.GetProperty("count").GetInt32() == 0 && dropped.TryGetProperty("note", out JsonElement none) && none.GetString()!.Contains("has no usages", StringComparison.Ordinal),
+            $"usages of a discard answered {dropped.GetRawText()}, not that it has no usages");
     }
 
     /// <summary>find_symbol lists the name itself first though only a source generator declares it (the regex generator's
