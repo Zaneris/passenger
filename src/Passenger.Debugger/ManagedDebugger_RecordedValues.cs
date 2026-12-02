@@ -20,7 +20,7 @@ public partial class ManagedDebugger
     /// <summary>A type as recorded values read it: its name, kind, own and base fields (each its name, offset, kind and type),
     /// for an array its elements' kind and size, and for a record its printing's members (<see cref="PrintedMembers"/>).</summary>
     private sealed record ObjectLayout(string Name, CorElementType Element, IReadOnlyList<RecordedField> Fields, CorElementType ElementOf = CorElementType.END, int ElementSize = 0,
-        IReadOnlyList<(string Name, RecordedField Field)>? Printed = null);
+        IReadOnlyList<(string Name, RecordedField? Field)>? Printed = null);
 
     /// <summary>A field: the name a row shows (an auto-property's by the property's), its offset, kind and type, whether a
     /// row shows it (none of the compiler's own), its name as declared and its token.</summary>
@@ -159,7 +159,8 @@ public partial class ManagedDebugger
 
     /// <summary>A record's text from an object's bytes as its printing writes it ("Order { Id = O-1, Quantity = 2 }"), its
     /// members' values as their ToString writes them in the invariant culture, a string or a record it refers to read at the
-    /// stop where <paramref name="fresh"/>; null for an object of no record, or with a member whose text only code gives.</summary>
+    /// stop where <paramref name="fresh"/>, one whose text only code gives, or not read, as <see cref="Unprinted"/>; null for
+    /// an object of no record.</summary>
     private string? RecordPrinted(ObjectLayout layout, byte[] bytes, bool fresh, int nesting)
     {
         if (layout.Printed is not { } printed)
@@ -167,13 +168,9 @@ public partial class ManagedDebugger
             return null;
         }
         List<string> members = [];
-        foreach ((string name, RecordedField field) in printed)
+        foreach ((string name, RecordedField? field) in printed)
         {
-            if (PrintedOf(field, bytes, fresh, nesting) is not { } written)
-            {
-                return null;
-            }
-            members.Add($"{name} = {written}");
+            members.Add($"{name} = {(field is null ? null : PrintedOf(field, bytes, fresh, nesting)) ?? Unprinted}");
         }
         return RecordText(layout.Name, members);
     }
@@ -406,9 +403,9 @@ public partial class ManagedDebugger
         return layout;
     }
 
-    /// <summary>A record's printing's members (<see cref="PrintedMembers"/>) among its fields; null for no record, or where
-    /// one is not among them.</summary>
-    private static IReadOnlyList<(string Name, RecordedField Field)>? PrintedFields(ICorDebugType type, List<RecordedField> fields)
+    /// <summary>A record's printing's members (<see cref="PrintedMembers"/>) among its fields, none for one no field holds;
+    /// null for no record.</summary>
+    private static IReadOnlyList<(string Name, RecordedField? Field)>? PrintedFields(ICorDebugType type, List<RecordedField> fields)
     {
         try
         {
@@ -416,14 +413,10 @@ public partial class ManagedDebugger
             {
                 return null;
             }
-            List<(string Name, RecordedField Field)> found = [];
+            List<(string Name, RecordedField? Field)> found = [];
             foreach ((ICorDebugClass _, mdFieldDef field, string name) in printed)
             {
-                if (fields.LastOrDefault(each => each.Token == field.Value) is not { } held)
-                {
-                    return null;
-                }
-                found.Add((name, held));
+                found.Add((name, field.IsNil ? null : fields.LastOrDefault(each => each.Token == field.Value)));
             }
             return found;
         }

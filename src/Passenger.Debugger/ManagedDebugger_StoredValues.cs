@@ -161,8 +161,8 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A record's members as its printing writes them, "Order { Id = 1, Name = Tea }", its base record's first, each
-    /// value as its ToString writes it in the program's culture (<see cref="PrintedAsync"/>); null for a value that is no
-    /// record, one whose printing or ToString is its own, or one with a member whose text only its code gives.</summary>
+    /// value as its ToString writes it in the program's culture (<see cref="PrintedAsync"/>), one whose text only its code
+    /// gives as <see cref="Unprinted"/>; null for a value that is no record, or one whose printing or ToString is its own.</summary>
     private async Task<string?> RecordShownAsync(ICorDebugObjectValue value, ThreadId threadId, FrameStackDepth stackDepth, int nesting)
     {
         if (PrintedMembers(value.ExactType) is not { } printed)
@@ -172,14 +172,15 @@ public partial class ManagedDebugger
         List<string> members = [];
         foreach ((ICorDebugClass declaring, mdFieldDef field, string name) in printed)
         {
-            if (await PrintedAsync(value.GetFieldValue(declaring, field), threadId, stackDepth, nesting) is not { } written)
-            {
-                return null;
-            }
-            members.Add($"{name} = {written}");
+            string? written = field.IsNil ? null : await PrintedAsync(value.GetFieldValue(declaring, field), threadId, stackDepth, nesting);
+            members.Add($"{name} = {written ?? Unprinted}");
         }
         return RecordText(GetCorDebugTypeFriendlyName(value.ExactType), members);
     }
+
+    /// <summary>What a record's printing shows of a member whose text only the program's code gives (a property computed by
+    /// its getter, an object's ToString), which none of its code may run to read.</summary>
+    private const string Unprinted = "…";
 
     /// <summary>A record's text from its type's name and its members' "Name = value", as its printing writes it.</summary>
     private static string RecordText(string typeName, IReadOnlyList<string> members)
@@ -191,8 +192,8 @@ public partial class ManagedDebugger
     }
 
     /// <summary>The members a record's printing writes, in its order, its base record's first: each its declaring class, the
-    /// field holding it (an auto-property's backing field) and the name written; null for a type that is no record, one
-    /// whose printing or ToString is its own, or one with a property that is no auto-property, whose value only code gives.</summary>
+    /// field holding it (an auto-property's backing field; none for a property whose value only its getter gives) and the
+    /// name written; null for a type that is no record, or one whose printing or ToString is its own.</summary>
     private static List<(ICorDebugClass Declaring, mdFieldDef Field, string Name)>? PrintedMembers(ICorDebugType exact)
     {
         List<ICorDebugType> chain = [];
@@ -218,15 +219,17 @@ public partial class ManagedDebugger
         {
             ICorDebugClass declaring = type.Class;
             IMetaDataImport metadata = declaring.Module.GetMetaDataInterface<IMetaDataImport>();
-            List<(int Order, string Name, mdFieldDef Field)> printed = [];
+            // Fields and backing fields stand in declaration order; a computed property after the property declared before it.
+            List<((int Field, int After) Order, string Name, mdFieldDef Field)> printed = [];
             foreach (mdFieldDef field in metadata.EnumFields(declaring.Token))
             {
                 string name = metadata.GetFieldProps(field).szField;
                 if (field.IsPublic(metadata) && !field.IsStatic(metadata) && !Extensions.IsCompilerGeneratedFieldName(name))
                 {
-                    printed.Add(((int)field.Rid, name, field));
+                    printed.Add((((int)field.Rid, 0), name, field));
                 }
             }
+            (int Field, int After) last = (0, 0);
             foreach (mdProperty property in metadata.EnumProperties(declaring.Token))
             {
                 (string name, _, _, nint signature, int length, _, _, _, _, mdMethodDef getter, _, _) = metadata.GetPropertyProps(property);
@@ -235,11 +238,9 @@ public partial class ManagedDebugger
                     continue;
                 }
                 mdFieldDef backing = metadata.EnumFieldsWithName(declaring.Token, ModuleMetadataReader.BackingField(name)).FirstOrDefault();
-                if (backing.IsNil || !IsCompilerGenerated(metadata, getter))
-                {
-                    return null;
-                }
-                printed.Add(((int)backing.Rid, name, backing));
+                bool stored = !backing.IsNil && IsCompilerGenerated(metadata, getter);
+                last = stored ? ((int)backing.Rid, 0) : (last.Field, last.After + 1);
+                printed.Add((last, name, stored ? backing : mdFieldDef.Nil));
             }
             members.AddRange(printed.OrderBy(p => p.Order).Select(p => (declaring, p.Field, p.Name)));
         }

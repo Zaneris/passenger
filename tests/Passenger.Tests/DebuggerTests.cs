@@ -697,8 +697,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Stopped in a lambda written in top-level statements at its third call: This Method at the lambda lists its own
-    /// three calls, named as its frames name it, never Main's; at a lambda never called it says so, and All Moments, chosen
-    /// then, says nothing of it; at the program's statements around them, Main's one call alone.</summary>
+    /// three calls, named as its frames name it, never Main's, a record argument as it prints; at a lambda never called it
+    /// says so, and All Moments, chosen then, says nothing of it; at the program's statements around them, Main's one call.</summary>
     private void This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls()
     {
         Write("Program.cs", "int total = 0;\nFunc<Plant, int> water = plant =>\n{\n    int minutes = (int)(plant.Litres * 4);\n    if (plant.Name == \"Fern\")\n"
@@ -722,6 +722,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             == ("6 12 ", $"{DapCallEnds.Returned} {DapCallEnds.Returned} {DapCallEnds.Running}"),
             $"The lambda's calls returned {string.Join(" ", Calls().Select(c => c.Result))} and ended {string.Join(" ", Calls().Select(c => c.Ended))}, "
             + "where Fig's returned 6, Ivy's 12, and Fern's runs still at the stop");
+        // A record argument reads as it prints, a member only its code gives (Days, its getter's) written as not read.
+        Assert.Equal(["Plant { Name = Fig, Litres = 1.5, Days = … }", "Plant { Name = Ivy, Litres = 3, Days = … }", "Plant { Name = Fern, Litres = 6, Days = … }"],
+            Calls().Select(c => c.Values.Single()));
         // At a lambda never called This Method says so, All Moments listing them says nothing of it, and This Method says it again.
         EmptyState noMoments = ((Panel)view.MomentsList.Parent!).Children.OfType<EmptyState>().Single();
         string none = ToolWindowWords.NoCallsOf(RecordedCalls.Said(RecordedCalls.Lambda)).Shown;

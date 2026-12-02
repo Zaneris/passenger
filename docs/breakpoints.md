@@ -64,7 +64,8 @@ in a program launched, attached to or running in a container. At each hit it tak
 and, for its ten top frames of the user's code, their locals and arguments and their members two levels down, as a stop's
 Variables reads them, a thousand values at most; it runs none of the program's code for them, so a getter that is not an
 auto-property, a ToString or a debugger view is not read, and says so. The runtime's lists, dictionaries, sets, queues and
-stacks show their counts and items, and a record its members as it prints them, each read from what it stores. The point's own expressions are read in its top
+stacks show their counts and items, and a record its members as it prints them, each read from what it stores (one only
+its code gives, as a property its getter computes, written …). The point's own expressions are read in its top
 frame as a watch's are, running the code they call within the time any evaluation is given. Then the program goes on: it
 was held only while the debugger read, which each snapshot says.
 
@@ -118,7 +119,7 @@ code.
 Each call of a method the program's symbols place (a lambda's and a local function's too, none the compiler wrote, as an
 auto-property's accessor) is kept as
 it begins, its arguments copied as they stand (a string's characters and an object's first bytes, read later by the
-object's type as a snapshot reads it, running none of the program's code), and again as it returns with the value it
+object's type as a snapshot reads it, running none of the program's code, a record as it prints), and again as it returns with the value it
 returned; one that returns nothing is kept as it begins. An async method's call is kept where it begins and where it
 completes, with the value it completes with, on whichever thread it went on on after an await; an async iterator's too,
 and each item it yields at its `yield return`. A runtime-async method (.NET 11), which has no state machine, is kept the
