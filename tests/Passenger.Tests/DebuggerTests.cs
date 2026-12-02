@@ -816,9 +816,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     }
 
     /// <summary>Toggle Method Breakpoint at a method's declaration marks the line with a diamond and stops as each call of the
-    /// method begins, with its arguments; at a constructor's and at an overload's taking ref string?, it stops in that
-    /// constructor and that overload alone, never the overload beside it; the Breakpoints window lists each by its name, and
-    /// the action again takes it away.</summary>
+    /// method begins, with its arguments, never listing the call before's while a slow watch holds its own back; at a
+    /// constructor's and at an overload's taking ref string?, it stops in that constructor and that overload alone, never the
+    /// overload beside it; the Breakpoints window lists each by its name, and the action again takes it away.</summary>
     private void A_method_breakpoint_set_at_its_declaration_stops_as_each_call_begins()
     {
         Write("Program.cs", "int total = Sum.Add(1, 2) + Sum.Add(3, 4);\nConsole.WriteLine($\"total {total}\");\nTally tally = new(total);\nstring? note = \"kept\";\n"
@@ -826,7 +826,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + "    public static int Add(int a, int b)\n    {\n        return a + b;\n    }\n}\n\nsealed class Tally\n{\n"
             + "    public Tally(int start)\n    {\n        Count = start;\n    }\n\n    public int Count { get; private set; }\n\n"
             + "    public void Note(string text)\n    {\n        Count += text.Length;\n    }\n\n"
-            + "    public void Note(ref string? text)\n    {\n        text += \"!\";\n        Count++;\n    }\n}\n");
+            + "    public void Note(ref string? text)\n    {\n        text += \"!\";\n        Count++;\n    }\n}\n\n"
+            + "static class Slowly\n{\n    public static int Value()\n    {\n        Thread.Sleep(400);\n        return 0;\n    }\n}\n");
         MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(10, 24));
@@ -849,6 +850,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Assert.True(Value(window, "a") == a && window.BottomPanel.Debug.Frames[0].Line == 12,
                 $"The program stopped at line {window.BottomPanel.Debug.Frames[0].Line} with a {Value(window, "a")}, where Add's breakpoint stops as its call with a {a} begins");
             Assert.Contains(new LineMark(10, LineMarkKind.BreakpointBound, Method: true), editor.LineMarks);
+            if (a == "1")
+            {
+                // Read before the stop's values at every stop, so the next call's come well after its frames (#2492).
+                Ui.Run(window, AppActions.Evaluate);
+                window.KeyTextInput("Slowly.Value()");
+                Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
+                Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Value == "0"), "the slow watch read at the first call's stop");
+                editor.Focus();
+            }
             Ui.Run(window, AppActions.Resume);
         }
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && Value(window, "start") is not null, "the constructor's method breakpoint's stop");

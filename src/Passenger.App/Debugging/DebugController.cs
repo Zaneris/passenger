@@ -84,6 +84,11 @@ public sealed partial class DebugController : IDisposable
     /// gone on is dropped rather than shown over what is now true.</summary>
     private int shown;
 
+    /// <summary>The stops (as <see cref="shown"/> counts them) whose frames and whose values the window lists, -1 for none:
+    /// what lists an earlier stop goes a moment after the program goes on from it (<see cref="clearing"/>).</summary>
+    private int framesListed = -1;
+    private int valuesListed = -1;
+
     /// <summary>Cancelled as the stop shown goes (the program goes on, another tab is chosen, the folder is left), so what was
     /// read at it and still shows (a hover card's value) goes with it.</summary>
     private CancellationTokenSource stopShown = new();
@@ -120,12 +125,20 @@ public sealed partial class DebugController : IDisposable
         // The folder's snapshots are its own: another folder's go with it.
         view.Snapshots.Clear();
         view.ShowSnapshot(null);
+        // What still lists an earlier stop goes: the program runs on, or the stop it came to has yet to read its own.
         clearing = new Debounce(TimeSpan.FromMilliseconds(100), () =>
         {
-            if (Session is not { State: DebugState.Paused } && view.ShownSnapshot is null)
+            if (view.ShownSnapshot is null)
             {
-                view.ShowFrames([], null, [], null);
-                view.Tree.Show([]);
+                bool paused = Session is { State: DebugState.Paused };
+                if (!paused || framesListed != shown)
+                {
+                    ListFrames([], null, [], null);
+                }
+                if (!paused || valuesListed != shown)
+                {
+                    ListValues([]);
+                }
             }
             return Task.CompletedTask;
         });
@@ -1917,8 +1930,8 @@ public sealed partial class DebugController : IDisposable
         lastResult = null;
         clearing.Stop();
         editors.CodeEditor.CancelChoices();
-        view.ShowFrames([], null, [], null);
-        view.Tree.Show([]);
+        ListFrames([], null, [], null);
+        ListValues([]);
         ClearInlineValues();
         UpdateAllMarks();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -3068,7 +3081,15 @@ public sealed partial class DebugController : IDisposable
         view.SayMoved(null);
         frame = null;
         Stop = null;
-        clearing.Stop();
+        // A stop keeps a moment's wait begun as the program went on, so an earlier stop's frames and values never stand as its own.
+        if (session.State != DebugState.Paused)
+        {
+            clearing.Stop();
+        }
+        else if (!clearing.IsWaiting && (framesListed >= 0 || valuesListed >= 0))
+        {
+            clearing.Restart();
+        }
         showing = session.State == DebugState.Paused ? (System.Diagnostics.Stopwatch.GetTimestamp(), null) : null;
         switch (session.State)
         {
@@ -3110,8 +3131,8 @@ public sealed partial class DebugController : IDisposable
                 // A snapshot shown stays: it is of a past moment, its session's end no matter.
                 if (view.ShownSnapshot is null)
                 {
-                    view.ShowFrames([], null, [], null);
-                    view.Tree.Show([]);
+                    ListFrames([], null, [], null);
+                    ListValues([]);
                 }
                 view.SetState(DebugState.Ended);
                 if (say)
@@ -3404,7 +3425,7 @@ public sealed partial class DebugController : IDisposable
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;
             StopRead?.Invoke(this, EventArgs.Empty);
         }
-        view.ShowFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, top);
+        ListFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, top);
         if (thread == session.StoppedThread)
         {
             FramesShown();
@@ -3611,7 +3632,7 @@ public sealed partial class DebugController : IDisposable
         }
         if (frame == current && stop == shown)
         {
-            view.Tree.Show(rows);
+            ListValues(rows);
             view.SayMoved(null);
             if (aheadShown is { } ahead && ahead.Frame.Id != current.Id)
             {
@@ -3973,13 +3994,13 @@ public sealed partial class DebugController : IDisposable
         if (frame is { } current && stack.FirstOrDefault(f => f.Id == current.Id && f.Name == current.Name && f.Line == current.Line && f.Column == current.Column) is { } kept)
         {
             frame = kept;
-            view.ShowFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, kept);
+            ListFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, kept);
             view.SayMoved(read.ImplicitOff is null ? DebuggingWords.ValuesMayHaveMoved(expression) : DebuggingWords.ValuesMayHaveMovedImplicitOff(expression));
             return;
         }
         // Its thread moved under an evaluation on another: shown where it is now, its editor left where it was.
         DapStackFrame? top = stack.FirstOrDefault(f => f.Source?.Path is not null) ?? stack.FirstOrDefault();
-        view.ShowFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, top);
+        ListFrames(threads, threads.FirstOrDefault(t => t.Id == thread), stack, top);
         if (top is not null)
         {
             await ChooseFrame(top, navigate: false);
@@ -4108,6 +4129,20 @@ public sealed partial class DebugController : IDisposable
         CancellationTokenSource gone = stopShown;
         stopShown = new CancellationTokenSource();
         gone.Cancel();
+    }
+
+    /// <summary>The live stop's frames listed in the window, as of the stop shown now; none, as of no stop.</summary>
+    private void ListFrames(IReadOnlyList<DapThread> threads, DapThread? thread, IReadOnlyList<DapStackFrame> stack, DapStackFrame? top)
+    {
+        view.ShowFrames(threads, thread, stack, top);
+        framesListed = stack.Count == 0 ? -1 : shown;
+    }
+
+    /// <summary>The live stop's values listed in the window, as of the stop shown now; none, as of no stop.</summary>
+    private void ListValues(IReadOnlyList<VariableNode> rows)
+    {
+        view.Tree.Show(rows);
+        valuesListed = rows.Count == 0 ? -1 : shown;
     }
 
     /// <summary>Evaluate's Enter, or Add to Watches: a watch is evaluated at every stop, an expression only now, once, its
