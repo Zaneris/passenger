@@ -200,4 +200,32 @@
     <value>{flag} starts a run configuration of the folder Passenger opens, and none is given: passenger FOLDER {flag} [NAME], the folder first</value>
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --run or --debug.</comment>
   </data>
+  <data name="RunCannot" xml:space="preserve">
+    <value>{flag}: {configuration} cannot {verb, select, debug {debug} other {run}}: {why}</value>
+    <comment>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {verb} chooses the words by what the flag does: debug, or run. {configuration} the configuration's or the folder's name; {why} why, a sentence.</comment>
+  </data>
+  <data name="RunCannotAt" xml:space="preserve">
+    <value>{flag}: {configuration} cannot {verb, select, debug {debug} other {run}}: {why} ({error})</value>
+    <comment>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {verb} chooses the words by what the flag does: debug, or run. {configuration} the configuration's or the folder's name; {why} why, a sentence; {error} the build's first error, as the compiler wrote it.</comment>
+  </data>
+  <data name="RunFolderClosed" xml:space="preserve">
+    <value>{flag}: {folder} closed before its run configurations were read</value>
+    <comment>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {folder} the folder's name.</comment>
+  </data>
+  <data name="RunNoConfigurations" xml:space="preserve">
+    <value>{flag}: {folder} has no run configuration to {verb, select, debug {debug} other {run}}</value>
+    <comment>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {verb} chooses the words by what the flag does: debug, or run. {folder} the folder's name.</comment>
+  </data>
+  <data name="RunNamedNoConfigurations" xml:space="preserve">
+    <value>{flag} ''{name}'': {folder} has no run configuration to {verb, select, debug {debug} other {run}}</value>
+    <comment>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {verb} chooses the words by what the flag does: debug, or run. {name} the configuration's name as given; {folder} the folder's name.</comment>
+  </data>
+  <data name="RunNamesNone" xml:space="preserve">
+    <value>{flag} ''{name}'' names no run configuration of {folder}, whose configurations are {names}</value>
+    <comment>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {name} the configuration's name as given; {folder} the folder's name; {names} the folder's configurations, a list of Quoted.</comment>
+  </data>
+  <data name="Quoted" xml:space="preserve">
+    <value>''{name}''</value>
+    <comment>A run configuration's name in the language's quotation marks, one of the list RunNamesNone says.</comment>
+  </data>
 </root>

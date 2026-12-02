@@ -59,11 +59,15 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
         MainWindow window = Start([folder, "--run", "Nope"]);
         try
         {
-            string? refused = Ui.Await(window.StartedRun, "--run Nope's answer, once the folder's projects were read", TimeSpan.FromMinutes(1));
+            Words? refused = Ui.Await(window.StartedRun, "--run Nope's answer, once the folder's projects were read", TimeSpan.FromMinutes(1));
             Ui.Settle();
 
-            string expected = $"--run 'Nope' names no run configuration of {Path.GetFileName(PathNames.Canonical(folder))}, whose configurations are 'Hello'";
-            Assert.True(refused == expected, $"--run Nope was to be refused naming Hello, the folder's one configuration; it came to: {refused ?? "a run"}");
+            string named = Path.GetFileName(PathNames.Canonical(folder));
+            string expected = $"--run 'Nope' names no run configuration of {named}, whose configurations are 'Hello'";
+            Assert.True(refused?.English == expected, $"--run Nope was to be refused naming Hello, the folder's one configuration; it came to: {refused?.English ?? "a run"}");
+            string german = $"--run „Nope“ nennt keine Ausführungskonfiguration von {named}, dessen Konfigurationen „Hello“ sind";
+            string? saidInGerman = refused?.In(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
+            Assert.True(saidInGerman == german, $"--run Nope's refusal, said on the terminal of a German system, was to read \"{german}\"; it reads: {saidInGerman}");
             Assert.True(!window.IsRunning && !window.IsBuilding && Output(window).Length == 0,
                 $"--run Nope ran something in its place: {Ui.Said(window)}\n{Output(window)}");
         }
@@ -82,11 +86,11 @@ public sealed class CommandLineRunTests : IClassFixture<RestoredFolders>, IDispo
         MainWindow window = Start([folder, "--run", "Hello"]);
         try
         {
-            string? refused = Ui.Await(window.StartedRun, "--run's answer, once its build ended", TimeSpan.FromMinutes(2));
+            Words? refused = Ui.Await(window.StartedRun, "--run's answer, once its build ended", TimeSpan.FromMinutes(2));
             Ui.Settle();
 
-            Assert.True(refused is null, $"A failed build ends a person's Run with its window open, its errors to fix; --run came to: {refused}");
-            string said = window.NotStarted ?? string.Empty;
+            Assert.True(refused is null, $"A failed build ends a person's Run with its window open, its errors to fix; --run came to: {refused?.English}");
+            string said = window.NotStarted?.English ?? string.Empty;
             Assert.True(said.StartsWith("--run: Hello cannot run: Build failed: 1 error", StringComparison.Ordinal) && said.Contains("Program.cs:1:", StringComparison.Ordinal),
                 $"--run was to say the build's failure and its first error; it says: {said}");
             Assert.True(window.Status?.StartsWith("Build failed", StringComparison.Ordinal) == true, $"The window was to say the build failed; its status says: {window.Status}");

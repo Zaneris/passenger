@@ -471,14 +471,14 @@ public partial class MainWindow
     /// <summary>What the command line's <c>--run</c> or <c>--debug</c> came to (<see cref="StartConfigurationAsync"/>) in
     /// the window that opened its folder: null once its action ran, or with neither given; else why not, which ends
     /// Passenger at its start as a malformed flag does.</summary>
-    public Task<string?> StartedRun { get; private set; } = Task.FromResult<string?>(null);
+    public Task<Words?> StartedRun { get; private set; } = Task.FromResult<Words?>(null);
 
     /// <summary>Why the start the command line's <c>--run</c> or <c>--debug</c> handed over came to nothing (its build failed,
     /// its program did not start), which the log and standard error say beside what a person's Run says; the window stays
     /// open on it. Null where it runs, or with neither given.</summary>
-    public string? NotStarted { get; private set; }
+    public Words? NotStarted { get; private set; }
 
-    private static async Task<string?> StartOnceBegunAsync(Task<MainWindow> begun, ConfigurationStart start) =>
+    private static async Task<Words?> StartOnceBegunAsync(Task<MainWindow> begun, ConfigurationStart start) =>
         await (await begun).StartConfigurationAsync(start);
 
     /// <summary>Runs or debugs a configuration through Run's or Debug's action, as the person's key runs it, once the
@@ -486,13 +486,13 @@ public partial class MainWindow
     /// toolbar's menu chooses it. Null once the action ran and handed its start over, its build, console and Game pane the
     /// person's Run's, one that came to nothing said as theirs is and in <see cref="NotStarted"/>; else why not: no folder
     /// open, a name none of the folder's configurations has (those it has listed), or why the action is greyed.</summary>
-    public async Task<string?> StartConfigurationAsync(ConfigurationStart start)
+    public async Task<Words?> StartConfigurationAsync(ConfigurationStart start)
     {
         UiThread.Check();
         ProjectSession reading = session;
         if (reading.Folder is not { } folder)
         {
-            return start.NoFolder.English;
+            return start.NoFolder;
         }
         string shown = PathNames.Shown(folder, folder);
         // As an agent's open waits: the walk for its projects, its single-file AppHosts and Node packages, then the evaluations those started.
@@ -503,7 +503,7 @@ public partial class MainWindow
         await reading.Models.Idle;
         if (reading.IsEnded)
         {
-            return $"{start.Flag}: {shown} closed before its run configurations were read";
+            return start.ClosedFirst(shown);
         }
         RunConfigurations configurations = reading.Configurations;
         if (start.WhyNot(shown, [.. configurations.All.Select(c => c.Name)]) is { } unknown)
@@ -515,10 +515,10 @@ public partial class MainWindow
             configurations.Select(name);
         }
         Hearing heard = ActionWork.Hear();
-        string? why;
+        Words? why;
         try
         {
-            why = actions!.Run(start.Debug ? AppActions.Debug : AppActions.RunProgram)?.English;
+            why = actions!.Run(start.Debug ? AppActions.Debug : AppActions.RunProgram);
         }
         finally
         {
@@ -531,7 +531,7 @@ public partial class MainWindow
         await heard.DoneAsync(CancellationToken.None);
         if (heard.Outcome is { Failed: true, Said: { } failed })
         {
-            NotStarted = start.Cannot(configurations.Chosen?.Name ?? shown, failed.English, reading.Problems.Find(p => p.Severity == ProblemSeverity.Error) is { } first ? $"{first.Where}: {first.Message}" : null);
+            NotStarted = start.Cannot(configurations.Chosen?.Name ?? shown, failed, reading.Problems.Find(p => p.Severity == ProblemSeverity.Error) is { } first ? $"{first.Where}: {first.Message}" : null);
             Program.SayNotStarted(NotStarted);
         }
         return null;

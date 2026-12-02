@@ -43,21 +43,21 @@ public class ConfigurationStartTests
     private void A_start_that_came_to_nothing_says_why_and_a_failed_builds_first_error()
     {
         Assert.Equal("--run: Greenhouse cannot run: Build failed: 1 error, 0 warnings; Problems lists them (Greenhouse.cs:8:5: Invalid token)",
-            new ConfigurationStart("Greenhouse", Debug: false).Cannot("Greenhouse", "Build failed: 1 error, 0 warnings; Problems lists them", "Greenhouse.cs:8:5: Invalid token"));
-        Assert.Equal("--debug: Hello cannot debug: it has ended", new ConfigurationStart(null, Debug: true).Cannot("Hello", "it has ended"));
+            new ConfigurationStart("Greenhouse", Debug: false).Cannot("Greenhouse", "Build failed: 1 error, 0 warnings; Problems lists them", "Greenhouse.cs:8:5: Invalid token").English);
+        Assert.Equal("--debug: Hello cannot debug: it has ended", new ConfigurationStart(null, Debug: true).Cannot("Hello", "it has ended").English);
     }
 
     private void A_name_no_configuration_has_is_refused_listing_the_folders_configurations()
     {
-        string? why = new ConfigurationStart("Nope", Debug: false).WhyNot("hello", ["Hello", "Hello: https", "Worker"]);
+        string? why = new ConfigurationStart("Nope", Debug: false).WhyNot("hello", ["Hello", "Hello: https", "Worker"])?.English;
 
         Assert.Equal("--run 'Nope' names no run configuration of hello, whose configurations are 'Hello', 'Hello: https' and 'Worker'", why);
     }
 
     private void A_folder_with_no_configurations_refuses_a_start_with_a_name_or_without()
     {
-        Assert.Equal("--debug: hello has no run configuration to debug", new ConfigurationStart(null, Debug: true).WhyNot("hello", []));
-        Assert.Equal("--run 'Hello': hello has no run configuration to run", new ConfigurationStart("Hello", Debug: false).WhyNot("hello", []));
+        Assert.Equal("--debug: hello has no run configuration to debug", new ConfigurationStart(null, Debug: true).WhyNot("hello", [])?.English);
+        Assert.Equal("--run 'Hello': hello has no run configuration to run", new ConfigurationStart("Hello", Debug: false).WhyNot("hello", [])?.English);
         Assert.Null(new ConfigurationStart(null, Debug: false).WhyNot("hello", ["Hello"]));
     }
 }

@@ -272,14 +272,14 @@ public static class Screenshot
     /// still pending at the limit.</summary>
     private static bool Start(MainWindow window, ConfigurationStart start)
     {
-        Task<string?> starting = window.StartConfigurationAsync(start);
+        Task<Words?> starting = window.StartConfigurationAsync(start);
         BackgroundWork.Track(starting);
         bool settled = Settle();
         if (starting.IsFaulted)
         {
             throw new StepRefused($"{start.Flag}: {starting.Exception!.GetBaseException().Message}");
         }
-        return starting.IsCompletedSuccessfully && (starting.Result ?? window.NotStarted) is { } refused ? throw new StepRefused(refused) : settled;
+        return starting.IsCompletedSuccessfully && (starting.Result ?? window.NotStarted) is { } refused ? throw new StepRefused(refused.English) : settled;
     }
 
     /// <summary>The files the run's saves wrote, heard from any thread.</summary>

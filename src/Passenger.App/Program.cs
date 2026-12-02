@@ -244,28 +244,35 @@ internal static class Program
         }
     }
 
-    /// <summary>Why the start was refused, said on standard error before any window in the system's language, as a program
-    /// on a command line speaks: a worded failure in its words, any other as written.</summary>
-    private static string SaidAtStart(FormatException refused)
+    /// <summary>Why the start was refused, said on standard error before any window in the terminal's language
+    /// (<see cref="TerminalLanguage"/>): a worded failure in its words, any other as written.</summary>
+    private static string SaidAtStart(FormatException refused) => SystemFailures.Of(refused).In(TerminalLanguage());
+
+    /// <summary>The language Passenger's words on standard error are said in, as a program on a command line speaks: the
+    /// command line's <c>--language</c> once it is read, else the system's.</summary>
+    private static UiLanguage TerminalLanguage()
     {
-        UiLanguage language;
+        if (Options.Language is { } asked)
+        {
+            return asked;
+        }
         try
         {
-            language = Settings.LanguageSetting.InForce(null);
+            return Settings.LanguageSetting.InForce(null);
         }
         catch (FormatException)
         {
             // The variable standing in for the system's languages is what was refused.
-            language = UiLanguage.English;
+            return UiLanguage.English;
         }
-        return SystemFailures.Of(refused).In(language);
     }
 
-    /// <summary>Says in the log and on standard error why what the command line asked to start did not.</summary>
-    public static void SayNotStarted(string why)
+    /// <summary>Says why what the command line asked to start did not: in the log in English, on standard error in the
+    /// terminal's language.</summary>
+    public static void SayNotStarted(Words why)
     {
-        IdeErrors.Write($"Launch: {why}");
-        Console.Error.WriteLine($"passenger: {why}");
+        IdeErrors.Write($"Launch: {why.English}");
+        Console.Error.WriteLine($"passenger: {why.In(TerminalLanguage())}");
     }
 
     /// <summary>The theme, its dark or light, the code's colours and the language the command line names, over those in force.</summary>

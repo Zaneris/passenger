@@ -11,8 +11,8 @@ public sealed record ConfigurationStart(string? Name, bool Debug)
     /// <summary>The flag that asks for it.</summary>
     public string Flag => Debug ? "--debug" : "--run";
 
-    /// <summary>What it does to the configuration, as Run's and Debug's refusals say it.</summary>
-    public string Verb => Debug ? "debug" : "run";
+    /// <summary>What it does to the configuration, as the words of its refusals choose by it.</summary>
+    private string Verb => Debug ? "debug" : "run";
 
     /// <summary>Why it cannot start where Passenger opens no folder: the configuration's name, if any, comes after the flag
     /// and the folder before it, so a folder given only after the flag was taken for the name.</summary>
@@ -20,8 +20,13 @@ public sealed record ConfigurationStart(string? Name, bool Debug)
 
     /// <summary>Why a configuration (by its name) did not start: greyed, or begun and come to nothing; a failed build's first
     /// error beside its count, for a log or a shell that shows no Problems window.</summary>
-    public string Cannot(string configuration, string why, string? firstError = null) =>
-        $"{Flag}: {configuration} cannot {Verb}: {why}{(firstError is null ? string.Empty : $" ({firstError})")}";
+    public Words Cannot(string configuration, Words why, string? firstError = null) => firstError is null
+        ? CommandLineWords.RunCannot(Words.Verbatim(Flag), configuration, Verb, why)
+        : CommandLineWords.RunCannotAt(Words.Verbatim(Flag), configuration, Verb, why, firstError);
+
+    /// <summary>Why it cannot start where the folder (by its <paramref name="shown"/> name) closed before its run
+    /// configurations were read.</summary>
+    public Words ClosedFirst(string shown) => CommandLineWords.RunFolderClosed(Words.Verbatim(Flag), shown);
 
     /// <summary>The start a <c>--run</c> or <c>--debug</c> at <paramref name="at"/> asks for, its name the word after it
     /// unless that is another flag or empty, which <paramref name="at"/> then moves past.</summary>
@@ -38,14 +43,14 @@ public sealed record ConfigurationStart(string? Name, bool Debug)
 
     /// <summary>Null where the folder (by its <paramref name="shown"/> name) has the configuration named among its
     /// <paramref name="names"/>, or any to choose from where none is named; else why not, listing the names it has.</summary>
-    public string? WhyNot(string shown, IReadOnlyList<string> names)
+    public Words? WhyNot(string shown, IReadOnlyList<string> names)
     {
-        string asked = Name is null ? Flag : $"{Flag} '{Name}'";
+        Words flag = Words.Verbatim(Flag);
         if (names.Count == 0)
         {
-            return $"{asked}: {shown} has no run configuration to {Verb}";
+            return Name is null ? CommandLineWords.RunNoConfigurations(flag, shown, Verb) : CommandLineWords.RunNamedNoConfigurations(flag, Name, shown, Verb);
         }
         return Name is null || names.Any(n => string.Equals(n, Name, StringComparison.OrdinalIgnoreCase)) ? null
-            : $"{asked} names no run configuration of {shown}, whose configurations are {Plural.Listed([.. names.Select(n => $"'{n}'")])}";
+            : CommandLineWords.RunNamesNone(flag, Name, shown, Plural.Listed([.. names.Select(n => CommandLineWords.Quoted(n))]));
     }
 }

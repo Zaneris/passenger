@@ -237,6 +237,41 @@
         <target state="translated" state-qualifier="leveraged-mt">{flag} 启动 Passenger 所打开文件夹的运行配置，但未指定文件夹：passenger FOLDER {flag} [NAME]，文件夹在前</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --run or --debug.</note>
       </trans-unit>
+      <trans-unit id="RunCannot">
+        <source>{flag}: {configuration} cannot {verb, select, debug {debug} other {run}}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag}：无法{verb, select, debug {调试} other {运行}} {configuration}：{why}</target>
+        <note>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {verb} chooses the words by what the flag does: debug, or run. {configuration} the configuration's or the folder's name; {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="RunCannotAt">
+        <source>{flag}: {configuration} cannot {verb, select, debug {debug} other {run}}: {why} ({error})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag}：无法{verb, select, debug {调试} other {运行}} {configuration}：{why}（{error}）</target>
+        <note>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {verb} chooses the words by what the flag does: debug, or run. {configuration} the configuration's or the folder's name; {why} why, a sentence; {error} the build's first error, as the compiler wrote it.</note>
+      </trans-unit>
+      <trans-unit id="RunFolderClosed">
+        <source>{flag}: {folder} closed before its run configurations were read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag}：{folder} 在读取其运行配置之前已关闭</target>
+        <note>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {folder} the folder's name.</note>
+      </trans-unit>
+      <trans-unit id="RunNoConfigurations">
+        <source>{flag}: {folder} has no run configuration to {verb, select, debug {debug} other {run}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag}：{folder} 没有可{verb, select, debug {调试} other {运行}}的运行配置</target>
+        <note>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {verb} chooses the words by what the flag does: debug, or run. {folder} the folder's name.</note>
+      </trans-unit>
+      <trans-unit id="RunNamedNoConfigurations">
+        <source>{flag} ''{name}'': {folder} has no run configuration to {verb, select, debug {debug} other {run}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} “{name}”：{folder} 没有可{verb, select, debug {调试} other {运行}}的运行配置</target>
+        <note>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {verb} chooses the words by what the flag does: debug, or run. {name} the configuration's name as given; {folder} the folder's name.</note>
+      </trans-unit>
+      <trans-unit id="RunNamesNone">
+        <source>{flag} ''{name}'' names no run configuration of {folder}, whose configurations are {names}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} “{name}” 不是 {folder} 的任何运行配置，其配置为 {names}</target>
+        <note>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {name} the configuration's name as given; {folder} the folder's name; {names} the folder's configurations, a list of Quoted.</note>
+      </trans-unit>
+      <trans-unit id="Quoted">
+        <source>''{name}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{name}”</target>
+        <note>A run configuration's name in the language's quotation marks, one of the list RunNamesNone says.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
