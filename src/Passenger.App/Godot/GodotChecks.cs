@@ -946,10 +946,10 @@ internal static class GodotChecks
     }
 
     /// <summary>What a string naming a member of a kind may name on an engine class's object the code tells a node of
-    /// (<see cref="Told"/>), as the GDScript each such node runs declares (<see cref="GodotScriptChain"/>): its names of the
-    /// kind (a property's its variables and constants), each where its script declares it, the nodes in words, and whether
-    /// those are all it may name: each node told in every scene, each of GDScript or of no script, its scripts all read, and
-    /// its engine class known to lack it (<paramref name="engine"/>: true where it has it, null where not known).</summary>
+    /// (<see cref="Told"/>), as each such node's GDScript declares (<see cref="GodotScriptChain"/>): its names of the kind (a
+    /// property's its variables and constants), each by its GDScript keyword and where declared, the nodes in words, and
+    /// whether those are all: each node told in every scene, of GDScript or none, its scripts all read, its engine class known
+    /// to lack it (<paramref name="engine"/>: true where it has it, null where not known).</summary>
     public static Candidates Members(GodotScenes scenes, GodotNameKind kind, IReadOnlyList<string> scripts, string? node, string? export, Func<string?, bool?> engine)
     {
         (IReadOnlyList<GodotTreeNode> told, bool whole) = Told(scenes, scripts, node, export);
@@ -975,19 +975,19 @@ internal static class GodotChecks
                 foreach (GodotScriptDeclared member in declared.Members.Where(m => kinds.Contains(m.Kind)))
                 {
                     int line = lines is null ? 1 : lines.GetLineFromOffset(member.Start) + 1;
-                    names.Add(new GodotDefined(member.Name, $"{Word(member.Kind)} of {shown}", [new GodotPlace(script, member.Start, member.Start + member.Name.Length, true, $"{shown}:{line}")]));
+                    names.Add(new GodotDefined(member.Name, Keyword(member.Kind), [new GodotPlace(script, member.Start, member.Start + member.Name.Length, true, $"{shown}:{line}")]));
                 }
             }
         }
         Words where = Core.Plural.Either([.. told.Select(t => GodotWording.NodeAndKind(t.Name, Article(Shown(t))))]);
         return new Candidates(Merged(names), where, whole && told.Count > 0);
 
-        static string Word(GodotScriptKind kind) => kind switch
+        static string Keyword(GodotScriptKind kind) => kind switch
         {
-            GodotScriptKind.Function => "function",
+            GodotScriptKind.Function => "func",
             GodotScriptKind.Signal => "signal",
-            GodotScriptKind.Variable => "variable",
-            _ => "constant",
+            GodotScriptKind.Variable => "var",
+            _ => "const",
         };
     }
 

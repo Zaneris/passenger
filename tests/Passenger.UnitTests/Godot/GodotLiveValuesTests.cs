@@ -241,6 +241,9 @@ public class GodotLiveValuesTests
         Assert.Equal("drift: (1.5, -2)", GodotLiveWords.Hint("drift", read[0].Values["drift"]));
         Assert.Equal("Target: Tag → Tag (Node2D)", GodotLiveWords.Hint("Target", read[0].Values["Target"]));
         Assert.Equal("tag: Tag (Node2D)", GodotLiveWords.Hint("tag", read[0].Values["tag"]));
+        Passenger.Core.UiLanguage german = Passenger.Core.UiLanguage.Of("de", [System.Globalization.CultureInfo.GetCultureInfo("de")])!;
+        Assert.True((GodotLiveWords.Brief(new byte[2], Passenger.Core.UiLanguage.English), GodotLiveWords.Brief(new byte[2], german)) == ("2 B", "2 Byte"),
+            $"A byte array's hint reads {GodotLiveWords.Brief(new byte[2], german)} in German, where its size is said in the person's language as every size is");
         Assert.True(read[1] is { Count: 2, Node: 0, Values.Count: 0 }, $"The enemies' answer read as {read[1]}");
         Assert.Null(GodotScriptRead.Read(said, [main]));
         Assert.Null(GodotScriptRead.Read([new List<object?> { "nonsense" }], [main]));

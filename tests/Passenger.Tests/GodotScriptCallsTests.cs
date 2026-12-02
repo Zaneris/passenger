@@ -145,6 +145,9 @@ public sealed class GodotScriptCallsTests : IClassFixture<GodotScriptCallsTests.
             Ui.Run(window, AppActions.Complete);
             Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("take_damage"), () => $"enemy.gd's take_damage offered in the string: {string.Join(", ", window.Assist.CompletionLabels)}");
             Assert.DoesNotContain("health", window.Assist.CompletionLabels);
+            string detail = window.Assist.CompletionDetails.First(d => d.Label == "take_damage").Detail;
+            Assert.True(detail.StartsWith("func · enemy.gd:", StringComparison.Ordinal),
+                $"take_damage's completion says \"{detail}\", where it names its declaration by GDScript's keyword and where it is, as code reads in every language");
             Ui.Press(window, "ESCAPE");
             GodotSceneTests.Hover(window, "take_damage\", 2)", "func take_damage(amount: int) -> void");
 

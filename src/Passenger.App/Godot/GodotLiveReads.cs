@@ -69,15 +69,17 @@ public static class GodotLiveWords
     public static string Of(GodotMemberValue read, UiLanguage language) => read switch
     {
         { Words: { } words } => words,
-        { IsPath: true } => $"{Brief(read.Value)} → {(read.Node is { Length: > 0 } node ? node : GodotWording.NoNodeRead.In(language))}",
-        _ => Brief(read.Value),
+        { IsPath: true } => $"{Brief(read.Value, language)} → {(read.Node is { Length: > 0 } node ? node : GodotWording.NoNodeRead.In(language))}",
+        _ => Brief(read.Value, language),
     };
 
     /// <summary>A value in short: a real number to a thousandth (a smaller one to three figures), a vector's parts so, a
-    /// string or a name quoted, the rest as Godot's inspector writes them.</summary>
-    public static string Brief(object? value) => value switch
+    /// string or a name quoted, a byte array by its size in <paramref name="language"/>, the rest as Godot's inspector writes
+    /// them.</summary>
+    public static string Brief(object? value, UiLanguage language) => value switch
     {
         double real => Number(real),
+        byte[] bytes => Sizes.Words(bytes.Length).In(language),
         string text => $"\"{text}\"",
         GodotNodePath path => path.ToString(),
         GodotMath { Type: GodotType.Vector2 or GodotType.Vector3 or GodotType.Vector4 or GodotType.Quaternion or GodotType.Rect2 or GodotType.Color } math =>

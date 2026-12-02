@@ -479,7 +479,7 @@ internal sealed class GodotValueCell : LiveValueCell
             };
             items = (button, words);
         }
-        items.Value.Words.Text = GodotVariant.Shown(value);
+        ShownWords.Set(items.Value.Words, TextBlock.TextProperty, value is byte[] bytes ? Sizes.Words(bytes.Length) : Words.Verbatim(GodotVariant.Shown(value)));
         int count = hint.Editing == GodotEditing.Entries ? (value as GodotDictionary)?.Entries.Count ?? 0 : GodotVariant.Items(value)?.Count ?? 0;
         items.Value.Button[ShownWords.TipProperty] = hint.Editing == GodotEditing.Entries ? GodotWording.EntriesTip(count) : GodotWording.ItemsCountTip(count);
         return items.Value.Button;

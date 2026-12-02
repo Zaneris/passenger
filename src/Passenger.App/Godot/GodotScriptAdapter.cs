@@ -513,7 +513,15 @@ public sealed class GodotScriptAdapter : InProcessAdapter
                 at => Row(held[at].Name, held[at].Expression, held[at].Value, GodotVariant.TypeOf(held[at].Value), string.Empty) with { Unsettable = NoPartSet }))),
             _ => 0,
         };
-        return new DapVariable { Name = name, Value = GodotScriptValues.Shown(value, hint), Type = GodotScriptValues.TypeName(type, hint), EvaluateName = expression, VariablesReference = reference };
+        return new DapVariable
+        {
+            Name = name,
+            Value = GodotScriptValues.Shown(value, hint),
+            ValueWords = value is byte[] bytes ? Sizes.Words(bytes.Length) : null,
+            Type = GodotScriptValues.TypeName(type, hint),
+            EvaluateName = expression,
+            VariablesReference = reference,
+        };
     }
 
     /// <summary>Set Value: the member or property a row names takes the value typed, read as every typed Godot value is
