@@ -129,7 +129,7 @@ public partial class ManagedDebugger
     private string FrameTold(ICorDebugFrame frame) => frame switch
     {
         ICorDebugILFrame code when FindModule(code.Function.Module) is { } module => GetMethodFormattedName(module, code.Function.Token, code.TypeParameters),
-        ICorDebugInternalFrame stub => stub.FrameType.ToDisplayName(),
+        ICorDebugInternalFrame stub => stub.FrameType.ToDisplayName().English,
         _ => UnknownMethod,
     };
 

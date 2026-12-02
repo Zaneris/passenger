@@ -585,7 +585,7 @@ public partial class ManagedDebugger
         }
         if (type.Type is not (CorElementType.CLASS or CorElementType.VALUETYPE))
         {
-            throw new DebuggerException(DebuggerWords.NoReflectionName(type.Type.ToString()));
+            throw new DebuggerException(DebuggerWords.NoReflectionName(Words.Named(type.Type)));
         }
         ICorDebugClass @class = type.Class;
         ModuleInfo module = FindModule(@class.Module) ?? throw new InvalidOperationException(ModuleWithoutMetadata);

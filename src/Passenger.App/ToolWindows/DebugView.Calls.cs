@@ -173,7 +173,7 @@ public sealed partial class DebugView
         (int, double)? point = chosen is not null && PlottedValue(chosen) is double value ? (chosen.Position, value) : null;
         trend.Show(model.TrendRead, point);
         ShownWords.Set(trend, AutomationProperties.NameProperty, model.TrendRead is { Bins.Count: > 0 } read
-            ? ToolWindowWords.TrendSaid(PlottedName(), Words.Verbatim(Numbers.Said(read.Least, 2)), Words.Verbatim(Numbers.Said(read.Greatest, 2)))
+            ? ToolWindowWords.TrendSaid(PlottedName(), Numbers.Words(read.Least, 2), Numbers.Words(read.Greatest, 2))
             : ToolWindowWords.NothingPlotted(PlottedName()));
     }
 

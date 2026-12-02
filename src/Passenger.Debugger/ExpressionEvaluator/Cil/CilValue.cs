@@ -497,7 +497,7 @@ internal static class CilValueEncoding
         CorElementType.I or CorElementType.U => GetBytesForSize(value, CilValue.PointerSize),
         CorElementType.R4 => BitConverter.GetBytes(Convert.ToSingle(value)),
         CorElementType.R8 => BitConverter.GetBytes(Convert.ToDouble(value)),
-        _ => throw new UnsupportedException(DebuggerWords.NotEncodableAs(targetType.ToString()))
+        _ => throw new UnsupportedException(DebuggerWords.NotEncodableAs(Words.Named(targetType)))
     };
 
     private static long Bits(object value) => value switch

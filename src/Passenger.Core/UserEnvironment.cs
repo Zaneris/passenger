@@ -192,7 +192,7 @@ public static partial class UserEnvironment
                     : environment.GetValueKind(name);
                 if (kind is not (RegistryValueKind.String or RegistryValueKind.ExpandString))
                 {
-                    throw new UserVariableException(NotText(name, kind.ToString()));
+                    throw new UserVariableException(NotText(name, Words.Named(kind)));
                 }
                 environment.SetValue(name, value, kind);
             }

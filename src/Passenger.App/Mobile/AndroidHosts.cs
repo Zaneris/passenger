@@ -71,6 +71,6 @@ public static class AndroidHosts
         Architecture.Arm => MobileWords.Arm32,
         Architecture.X86 => MobileWords.X86,
         Architecture.RiscV64 => Words.Verbatim("RISC-V"),
-        _ => Words.Verbatim(processor.ToString()),
+        _ => Words.Named(processor),
     };
 }

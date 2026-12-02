@@ -3617,6 +3617,31 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} ({count, plural, one {# ऐप चल रहा} other {# ऐप चल रहे}})</target>
         <note>A run configuration's name on the toolbar while several AppHosts of it run: {name} its name, {count} how many run.</note>
       </trans-unit>
+      <trans-unit id="RunService">
+        <source>Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">चलाएँ</target>
+        <note>A choice in the drop-down of what a run's .NET service does (Edit Configurations' services table): run its project.</note>
+      </trans-unit>
+      <trans-unit id="DebugService">
+        <source>Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">डीबग करें</target>
+        <note>A choice in the drop-down of what a run's .NET service does (Edit Configurations' services table): debug its project.</note>
+      </trans-unit>
+      <trans-unit id="StartService">
+        <source>Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">शुरू करें</target>
+        <note>A choice in the drop-down of what a run's service that is no .NET project does (Edit Configurations' services table): start it.</note>
+      </trans-unit>
+      <trans-unit id="DontStartService">
+        <source>Don't start</source>
+        <target state="translated" state-qualifier="leveraged-mt">शुरू न करें</target>
+        <note>A choice in the drop-down of what a run's service does (Edit Configurations' services table): leave it unstarted; the words StartsNothing quotes.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceProject">
+        <source>None: as Compose says</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई नहीं: जैसा Compose कहता है</target>
+        <note>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

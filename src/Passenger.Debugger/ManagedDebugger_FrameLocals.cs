@@ -288,7 +288,7 @@ public partial class ManagedDebugger
         {
             if ((int)register is < 0 or >= 64)
             {
-                throw new UnsupportedException(DebuggerWords.RegisterUnread(register.ToString()));
+                throw new UnsupportedException(DebuggerWords.RegisterUnread(Words.Named(register)));
             }
             Marshal.ThrowExceptionForHR(frame.TryGetRegisterSet(out ICorDebugRegisterSet registers));
             ulong[] value = new ulong[1];

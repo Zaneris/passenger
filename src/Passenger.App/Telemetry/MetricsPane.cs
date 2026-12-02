@@ -451,25 +451,25 @@ public sealed class MetricsPane : DockPanel
     /// <summary>An instrument's value as a person reads it: a rate a second, a histogram's count a second, median and 95th percentile.</summary>
     internal static Words Shown(MetricKind kind, string unit, double value, double? upper, double? counted = null) => (kind, counted, upper) switch
     {
-        (MetricKind.Histogram, double count, double high) => TelemetryWords.CountedMedianUnder(Words.Verbatim(Number(count)), Words.Verbatim(Amount(value, unit)), Words.Verbatim(Amount(high, unit))),
-        (MetricKind.Histogram, double count, null) => TelemetryWords.CountedMedian(Words.Verbatim(Number(count)), Words.Verbatim(Amount(value, unit))),
-        (MetricKind.Histogram, null, double high) => TelemetryWords.MedianUnder(Words.Verbatim(Amount(value, unit)), Words.Verbatim(Amount(high, unit))),
-        (MetricKind.Histogram, null, null) => TelemetryWords.Median(Words.Verbatim(Amount(value, unit))),
-        (MetricKind.Rate, _, _) => Words.Verbatim($"{Amount(value, unit)}/s"),
-        _ => Words.Verbatim(Amount(value, unit)),
+        (MetricKind.Histogram, double count, double high) => TelemetryWords.CountedMedianUnder(Number(count), Amount(value, unit), Amount(high, unit)),
+        (MetricKind.Histogram, double count, null) => TelemetryWords.CountedMedian(Number(count), Amount(value, unit)),
+        (MetricKind.Histogram, null, double high) => TelemetryWords.MedianUnder(Amount(value, unit), Amount(high, unit)),
+        (MetricKind.Histogram, null, null) => TelemetryWords.Median(Amount(value, unit)),
+        (MetricKind.Rate, _, _) => TelemetryWords.PerSecond(Amount(value, unit)),
+        _ => Amount(value, unit),
     };
 
-    /// <summary>A value in its unit's words: seconds under one as milliseconds, bytes as their size, a counted thing's
-    /// ({request}) as its number alone.</summary>
-    private static string Amount(double value, string unit) => unit switch
+    /// <summary>A value in its unit's words: seconds as a while, bytes as their size, a counted thing's ({request}) as its
+    /// number alone, any other unit as OpenTelemetry names it.</summary>
+    private static Words Amount(double value, string unit) => unit switch
     {
-        "s" when Math.Abs(value) < 1 => $"{Number(value * 1000)} ms",
-        "By" => Sizes.Said((long)Math.Round(value)),
+        "s" => Durations.Words(TimeSpan.FromSeconds(value)),
+        "By" => Sizes.Words((long)Math.Round(value)),
         "" or ['{', .., '}'] => Number(value),
-        _ => $"{Number(value)} {unit}",
+        _ => TelemetryWords.InUnit(Number(value), unit),
     };
 
-    private static string Number(double value) => value.ToString(Math.Abs(value) >= 100 ? "N0" : "0.##", CultureInfo.InvariantCulture);
+    private static Words Number(double value) => Numbers.Words(value, Math.Abs(value) >= 100 ? 0 : 2);
 
     /// <summary>An instrument's row: its name and latest value, then its line, a histogram's 95th percentile beside its median.</summary>
     private sealed class Chart

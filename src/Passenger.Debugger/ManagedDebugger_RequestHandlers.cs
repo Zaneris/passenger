@@ -929,7 +929,7 @@ public partial class ManagedDebugger
         }
         else if (frame is ICorDebugInternalFrame internalFrame)
         {
-            stackFrameInfo.Name = internalFrame.FrameType.ToDisplayName();
+            stackFrameInfo.Name = internalFrame.FrameType.ToDisplayName().English;
         }
         else if (frame is ICorDebugNativeFrame)
         {

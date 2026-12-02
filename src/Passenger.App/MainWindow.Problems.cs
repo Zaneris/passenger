@@ -306,9 +306,9 @@ public partial class MainWindow
         fileCountsShown = (errors, warnings);
         FileCleanIcon.IsVisible = errors + warnings == 0;
         FileErrors.IsVisible = errors > 0;
-        FileErrorsText.Text = Numbers.Said(errors);
+        ShownWords.SetText(FileErrorsText, Numbers.Words(errors));
         FileWarnings.IsVisible = warnings > 0;
-        FileWarningsText.Text = Numbers.Said(warnings);
+        ShownWords.SetText(FileWarningsText, Numbers.Words(warnings));
         ToolButtons.Tip(FileProblemsButton, errors + warnings == 0 ? WindowWords.FileClean(file.Name)
             : errors == 0 ? WindowWords.FileWarnings(warnings, file.Name)
             : warnings == 0 ? WindowWords.FileErrors(errors, file.Name)

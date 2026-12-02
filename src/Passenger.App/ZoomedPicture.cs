@@ -190,7 +190,7 @@ public sealed class ZoomedPicture : ScrollViewer
             image.Height = picture.Size.Height * Zoom;
         }
         RenderOptions.SetBitmapInterpolationMode(image, Zoom >= 1 ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality);
-        zoomText.Text = $"{Numbers.Fixed(Zoom * 100, 0)}%";
+        ShownWords.SetText(zoomText, Numbers.Percent(Zoom * 100, 0));
     }
 
     /// <summary>The command modifier with the wheel zooms; the wheel alone scrolls.</summary>

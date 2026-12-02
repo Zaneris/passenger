@@ -484,7 +484,8 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         Close(Plan);
     }
 
-    /// <summary>What a command is called in the list and its menu.</summary>
+    /// <summary>What a command is called in the list and its menu: git's own word for it.</summary>
+    [VerbatimWords("git's rebase command, as its todo list names it")]
     public static string Word(RebaseCommand command) => command.ToString();
 
     /// <summary>What a command does, as its box's tip says it.</summary>

@@ -2904,4 +2904,24 @@
     <value>{name} ({count, plural, one {# app running} other {# apps running}})</value>
     <comment>A run configuration's name on the toolbar while several AppHosts of it run: {name} its name, {count} how many run.</comment>
   </data>
+  <data name="RunService" xml:space="preserve">
+    <value>Run</value>
+    <comment>A choice in the drop-down of what a run's .NET service does (Edit Configurations' services table): run its project.</comment>
+  </data>
+  <data name="DebugService" xml:space="preserve">
+    <value>Debug</value>
+    <comment>A choice in the drop-down of what a run's .NET service does (Edit Configurations' services table): debug its project.</comment>
+  </data>
+  <data name="StartService" xml:space="preserve">
+    <value>Start</value>
+    <comment>A choice in the drop-down of what a run's service that is no .NET project does (Edit Configurations' services table): start it.</comment>
+  </data>
+  <data name="DontStartService" xml:space="preserve">
+    <value>Don't start</value>
+    <comment>A choice in the drop-down of what a run's service does (Edit Configurations' services table): leave it unstarted; the words StartsNothing quotes.</comment>
+  </data>
+  <data name="NoServiceProject" xml:space="preserve">
+    <value>None: as Compose says</value>
+    <comment>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</comment>
+  </data>
 </root>

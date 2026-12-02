@@ -237,6 +237,6 @@ public partial class MainWindow
             status.Text = WindowWords.NotSaved(document.Name, error.Message);
             return;
         }
-        status.Text = WindowWords.LineSeparatorsChanged(from.ToString(), to.ToString());
+        status.Text = WindowWords.LineSeparatorsChanged(Words.Named(from), Words.Named(to));
     }
 }

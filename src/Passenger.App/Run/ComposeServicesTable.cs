@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Passenger.App.Containers;
 using Passenger.Core;
 using Passenger.Editor;
@@ -26,7 +27,12 @@ public sealed class ComposeServicesTable : EditableTable
         public string? Named { get; init; }
     }
 
-    private const string NoProject = "None: as Compose says";
+    /// <summary>What a row does, as its drop-down offers it: a .NET service's Run, Debug and Don't start, any other's Start
+    /// and Don't start.</summary>
+    public sealed record Choice(ServiceStart Start, Words Said);
+
+    /// <summary>The project drop-down's first choice, none, as its rows know it among the projects' names.</summary>
+    private const string NoProject = "";
 
     private readonly List<Row> rows = [];
     private IReadOnlyList<ProjectModel> projects = [];
@@ -118,12 +124,7 @@ public sealed class ComposeServicesTable : EditableTable
         return actions;
     }
 
-    private static ServiceStart Action(Row row) => (row.Action.SelectedItem as string) switch
-    {
-        "Debug" => ServiceStart.Debug,
-        "Don't start" => ServiceStart.DontStart,
-        _ => ServiceStart.Run,
-    };
+    private static ServiceStart Action(Row row) => (row.Action.SelectedItem as Choice)?.Start ?? ServiceStart.Run;
 
     private void Add(string service, string runs, string? project, bool choosable, bool named, ServiceStart action, bool editable)
     {
@@ -145,9 +146,19 @@ public sealed class ComposeServicesTable : EditableTable
             IsVisible = choosable || named,
         };
         int found = project is null ? -1 : projects.ToList().FindIndex(p => Core.PathNames.Same(p.Path, project));
+        ReusedRows.Use(projectBox, () =>
+        {
+            TextBlock chosen = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            return chosen.Showing<string>(project => ShownWords.SetText(chosen, project == NoProject ? LaunchWords.NoServiceProject : Words.Verbatim(project)));
+        });
         projectBox.SelectedIndex = found + 1;
         ShownWords.Set(projectBox, ToolTip.TipProperty, named ? LaunchWords.ResourceProjectTip : choosable ? LaunchWords.ServiceProjectTip : LaunchWords.RunsImageTip);
         ComboBox actionBox = new() { Classes = { StyleClasses.Cell }, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = editable };
+        ReusedRows.Use(actionBox, () =>
+        {
+            TextBlock chosen = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            return chosen.Showing<Choice>(choice => ShownWords.SetText(chosen, choice.Said));
+        });
         Border view = Ruled(name, projectBox, actionBox);
         Row row = new(service, projectBox, actionBox, view) { Named = named ? project : null };
         Actions(row, action);
@@ -168,7 +179,9 @@ public sealed class ComposeServicesTable : EditableTable
     /// debugged; Run runs it), any other's Start and Don't start.</summary>
     private static void Actions(Row row, ServiceStart action)
     {
-        string[] choices = row.IsDotnet ? ["Run", "Debug", "Don't start"] : ["Start", "Don't start"];
+        Choice[] choices = row.IsDotnet
+            ? [new(ServiceStart.Run, LaunchWords.RunService), new(ServiceStart.Debug, LaunchWords.DebugService), new(ServiceStart.DontStart, LaunchWords.DontStartService)]
+            : [new(ServiceStart.Run, LaunchWords.StartService), new(ServiceStart.DontStart, LaunchWords.DontStartService)];
         row.Action.ItemsSource = choices;
         row.Action.SelectedIndex = action switch
         {

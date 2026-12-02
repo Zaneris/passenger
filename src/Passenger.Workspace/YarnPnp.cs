@@ -362,7 +362,7 @@ public static class YarnPnp
             catch (RegexMatchTimeoutException)
             {
                 // Taken as the data's own, as most paths are.
-                PassengerLog.Write(TextSearch.RegexStoppedIn($"the ignore pattern of {folder}'s {ManifestName}, matching {relative}").English);
+                PassengerLog.Write(TextSearch.RegexStoppedIn(Words.Verbatim($"the ignore pattern of {folder}'s {ManifestName}, matching {relative}")).English);
             }
             string dotted = relative.StartsWith("../", StringComparison.Ordinal) ? relative : "./" + relative;
             Locator? best = null;

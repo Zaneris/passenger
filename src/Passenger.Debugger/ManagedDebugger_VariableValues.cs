@@ -105,7 +105,7 @@ public partial class ManagedDebugger
         if (formatKind is CorDebugValueFormatKind.Tuple or CorDebugValueFormatKind.AnonymousType)
         {
             ICorDebugObjectValue objectValue = valueToFormat.UnwrapDebugValue() as ICorDebugObjectValue
-                ?? throw new DebuggerException(DebuggerWords.NotFormattable(formatKind.ToString()));
+                ?? throw new DebuggerException(DebuggerWords.NotFormattable(Words.Named(formatKind)));
             (value, resultIsError) = await FormatCompositeValueAsync(objectValue, threadId, frameStackDepth, formatKind);
         }
         else if (formatKind is CorDebugValueFormatKind.ToString)

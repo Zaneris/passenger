@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 
 namespace Passenger.App.Migrations;
 
@@ -12,8 +13,11 @@ public sealed record EfOutcome(int ExitCode, string Data, IReadOnlyList<string> 
     /// table).</summary>
     public bool Succeeded => ExitCode == 0;
 
-    /// <summary>A command that never ran (no .NET, a folder gone), its reason its one error.</summary>
-    public static EfOutcome Unstarted(string why) => new(-1, string.Empty, [why], [], [why]);
+    /// <summary>Why the command never ran, in the person's words; null for one that ran.</summary>
+    public Words? Why { get; init; }
+
+    /// <summary>A command that never ran (no .NET, a folder gone), its reason its one error, in English as a log reads it.</summary>
+    public static EfOutcome Unstarted(Words why) => new(-1, string.Empty, [why.English], [], [why.English]) { Why = why };
 }
 
 /// <summary>Runs <c>dotnet ef</c> into a console (<see cref="ConsoleCommand"/>), each line read by its prefix as it comes
@@ -38,7 +42,7 @@ public static class EfRun
         }
         catch (Exception failed) when (Core.ChildFailures.Of(failed))
         {
-            return EfOutcome.Unstarted($"Could not start {Path.GetFileName(start.FileName)}: {failed.Message}");
+            return EfOutcome.Unstarted(Passenger.App.Run.LaunchWords.CouldNotStartProgram(Path.GetFileName(start.FileName), RefusedException.Of(failed)));
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {

@@ -1130,7 +1130,7 @@ public sealed class OpenDocument : Observable
             Words said = Conventions.Said("end_of_line")!;
             return asked == Separator ? WorkspaceWords.AsEditorConfigAsks(tip, said)
                 : separatorChosen ? WorkspaceWords.ChosenOverEditorConfig(tip, said)
-                : WorkspaceWords.NextSaveMakesIt(tip, asked.ToString(), said);
+                : WorkspaceWords.NextSaveMakesIt(tip, Words.Named(asked), said);
         }
     }
 

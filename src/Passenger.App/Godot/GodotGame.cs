@@ -789,7 +789,8 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
         {
             throw new LiveAppException(GodotWording.NotConnected(Name));
         }
-        string name = Plural.Listed([.. messages.Select(m => m.Name)]);
+        Words named = Plural.Listed(Words.Names(messages.Select(m => m.Name)));
+        string name = named.English;
         List<byte[]> frames = [.. messages.Select(m => GodotMessage.Frame(m.Name, thread, m.Data))];
         AgentAsking? asking = Asking.Value;
         CancellationToken giveUp = asking?.GiveUp ?? CancellationToken.None;
@@ -802,7 +803,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
             }
             catch (OperationCanceledException) when (giveUp.IsCancellationRequested)
             {
-                throw new LiveAppException(GivenUp(asking!, GodotWording.WaitingToTell(name)));
+                throw new LiveAppException(GivenUp(asking!, GodotWording.WaitingToTell(named)));
             }
         }
         using CancellationTokenSource writes = CancellationTokenSource.CreateLinkedTokenSource(ending.Token, giveUp);
@@ -819,7 +820,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
         catch (OperationCanceledException) when (giveUp.IsCancellationRequested)
         {
             stream?.Dispose();
-            throw new LiveAppException(GivenUp(asking!, GodotWording.WaitingToTake(name)));
+            throw new LiveAppException(GivenUp(asking!, GodotWording.WaitingToTake(named)));
         }
         catch (Exception lost) when (lost is IOException or SocketException or ObjectDisposedException or OperationCanceledException)
         {
@@ -1642,7 +1643,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
         : property.Settable ? null
         : property is { Type: GodotType.Object, Hint: GodotHints.ResourceType } && (property.Usage & (1 << 28)) == 0
             ? PlaceOf((ulong)element) is { } place && place.Chain.Any(c => c.Scene.Length > 0) ? null : GodotWording.SetThroughScene(name, state.Class)
-        : GodotWording.NotSetFromHere(name, property.Type.ToString(), (property.Usage & (1 << 28)) != 0 ? "true" : "false");
+        : GodotWording.NotSetFromHere(name, Words.Named(property.Type), (property.Usage & (1 << 28)) != 0 ? "true" : "false");
 
     public async Task SetAsync(long element, PropertyValue value, string text)
     {

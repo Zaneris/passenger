@@ -99,7 +99,7 @@ public sealed class GodotItemsEditor : Border
         add.Click += (_, _) => IdeErrors.Observe(InTurnAsync(AddAsync));
         Add = add;
         string of = itemType == GodotType.Nil && keyType == GodotType.Nil ? GodotVariant.TypeName(type)
-            : Entries ? $"Dictionary[{Named(keyType, keys)}, {Named(itemType, items)}]" : $"{type}[{Named(itemType, items)}]";
+            : Entries ? $"Dictionary[{Named(keyType, keys)}, {Named(itemType, items)}]" : $"{GodotVariant.TypeName(type)}[{Named(itemType, items)}]";
         Child = new StackPanel
         {
             Spacing = Gaps.Small,

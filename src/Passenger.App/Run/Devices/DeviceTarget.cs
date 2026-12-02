@@ -168,12 +168,14 @@ public static partial class DeviceTargets
     /// (<see cref="DesktopHead"/>) on this machine, as a MAUI app's Avalonia head on Linux; null where it has none.</summary>
     public static KeptTarget? UnchosenDesktop(ProjectModel project) => DesktopHead(project) is not null ? KeptTarget.Of(Here(TargetPlatform.Desktop)) : null;
 
-    /// <summary>A platform as people name it.</summary>
+    /// <summary>A platform as people name it; a head of no platform by what it runs on, .NET.</summary>
     public static string Named(TargetPlatform platform) => platform switch
     {
+        TargetPlatform.Android => "Android",
         TargetPlatform.Ios => "iOS",
         TargetPlatform.MacCatalyst => "Mac Catalyst",
-        _ => platform.ToString(),
+        TargetPlatform.Windows => "Windows",
+        _ => ".NET",
     };
 
     /// <summary>The platform whose apps run on this machine, where the system has one: Windows' on Windows, Mac Catalyst's

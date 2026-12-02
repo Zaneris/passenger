@@ -147,7 +147,8 @@ public sealed class BreakpointProperties : UserControl
         temporary.IsVisible = waitForRow.IsVisible = snapshot.IsVisible = breakpoint is CodeBreakpoint;
         snapshot.IsChecked = breakpoint is CodeBreakpoint { Snapshot: not null };
         captures.Text = breakpoint is CodeBreakpoint { Snapshot: { } taking } ? string.Join("; ", taking.Expressions) : string.Empty;
-        TypedText.Set(limit, breakpoint is CodeBreakpoint { Snapshot.Limit: int most } ? Core.Numbers.Said(most) : string.Empty);
+        // A number typed in a field is written plain, as a person of any language types it.
+        TypedText.Set(limit, breakpoint is CodeBreakpoint { Snapshot.Limit: int most } ? most.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
         CheckLimit();
         ShowSnapshot();
         if (breakpoint is CodeBreakpoint code)

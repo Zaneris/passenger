@@ -32,7 +32,7 @@ internal sealed partial class GherkinAssist
             case MatchStatus.Defined:
                 foreach (BoundStep bound in match.Bindings)
                 {
-                    card.AddCode(Words.Verbatim($"[{bound.Binding.Kind}({(bound.Binding.Expression is { } expression ? CSharpLiterals.Quoted(expression) : string.Empty)})]\n{bound.Binding.Shown}"));
+                    card.AddCode(Words.Code($"[{bound.Binding.Kind}({(bound.Binding.Expression is { } expression ? CSharpLiterals.Quoted(expression) : string.Empty)})]\n{bound.Binding.Shown}"));
                     if (bound.Binding.Summary is { } summary)
                     {
                         card.AddText(Words.Verbatim(summary));

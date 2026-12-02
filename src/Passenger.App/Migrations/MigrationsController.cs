@@ -1241,6 +1241,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         BackgroundWork.Track(running);
         EfOutcome outcome = await running;
         return outcome.ExitCode == 0 ? null
+            : outcome.Why is { } why ? why
             : outcome.Lines.LastOrDefault(l => l.Trim().Length > 0)?.Trim() is { } last ? Words.Verbatim(last)
             : MigrationsWords.ToolEnded(arguments[0], arguments[1], ExitCodes.Words(outcome.ExitCode));
     }
@@ -1437,7 +1438,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
         catch (FileNotFoundException missing)
         {
-            return EfOutcome.Unstarted(missing.Message);
+            return EfOutcome.Unstarted(RefusedException.Of(missing));
         }
         ChildProcesses.WithVariables(start, setting.Environment);
         work.Say(MigrationsWords.RunningEf(commandStage ?? MigrationsWords.ListingStage, string.Join(' ', verb.TakeWhile(v => !v.StartsWith('-')))));

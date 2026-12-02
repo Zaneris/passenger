@@ -107,7 +107,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             CorElementType.SZARRAY => new ResolvedCilType(null, null, ResolveCorDebugType(type.FirstTypeParameter), 1, true),
             CorElementType.ARRAY => new ResolvedCilType(null, null, ResolveCorDebugType(type.FirstTypeParameter), type.Rank),
             CorElementType.PTR => new ResolvedCilType(null, null, ResolveCorDebugType(type.FirstTypeParameter), IsPointer: true),
-            _ => throw new UnsupportedException(DebuggerWords.ElementTypeUnresolved(type.Type.ToString()))
+            _ => throw new UnsupportedException(DebuggerWords.ElementTypeUnresolved(Words.Named(type.Type)))
         };
     }
 
@@ -147,7 +147,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         EntityHandle handle = MetadataTokens.EntityHandle(token);
         if (handle.Kind != HandleKind.MemberReference)
         {
-            throw new UnsupportedException(DebuggerWords.FieldTokenUnsupported(handle.Kind.ToString()));
+            throw new UnsupportedException(DebuggerWords.FieldTokenUnsupported(Words.Named(handle.Kind)));
         }
 
         (_, ResolvedRuntimeType declaringType, string name, MetadataReader reader) = Referenced(handle);
@@ -183,7 +183,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         }
         if (handle.Kind != HandleKind.MemberReference)
         {
-            throw new UnsupportedException(DebuggerWords.MethodTokenUnsupported(handle.Kind.ToString()));
+            throw new UnsupportedException(DebuggerWords.MethodTokenUnsupported(Words.Named(handle.Kind)));
         }
 
         (MemberReference member, ResolvedRuntimeType declaringType, string name, MetadataReader reader) = Referenced(handle);
@@ -331,7 +331,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
 
         if (primitive is PrimitiveTypeCode.Void or PrimitiveTypeCode.TypedReference)
         {
-            throw new UnsupportedException(DebuggerWords.PrimitiveNotMaterialized(primitive.ToString()));
+            throw new UnsupportedException(DebuggerWords.PrimitiveNotMaterialized(Words.Named(primitive)));
         }
         PrimitiveType row = PrimitiveTypes.Of(primitive);
         CorElementType elementType = row.Type.IsValueType ? CorElementType.VALUETYPE : CorElementType.CLASS;
@@ -489,7 +489,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
             HandleKind.TypeReference => ResolveTypeReference((TypeReferenceHandle)handle),
             HandleKind.TypeSpecification => ResolveTypeSpecification((TypeSpecificationHandle)handle),
             HandleKind.TypeDefinition when OwnTypes.Made((TypeDefinitionHandle)handle) => ResolveEvaluationType((TypeDefinitionHandle)handle),
-            _ => throw new UnsupportedException(DebuggerWords.TypeTokenUnsupported(handle.Kind.ToString()))
+            _ => throw new UnsupportedException(DebuggerWords.TypeTokenUnsupported(Words.Named(handle.Kind)))
         };
     }
 

@@ -192,4 +192,12 @@
     <value>median {median}</value>
     <comment>A histogram's value in the Stats tab: {median} its median, in its unit.</comment>
   </data>
+  <data name="PerSecond" xml:space="preserve">
+    <value>{amount}/s</value>
+    <comment>A rate in the Stats tab: {amount} how many a second, in the instrument's unit; s the symbol for a second.</comment>
+  </data>
+  <data name="InUnit" xml:space="preserve">
+    <value>{amount} {unit}</value>
+    <comment>A metric's value in the Stats tab in its instrument's unit: {amount} the number, {unit} the unit as OpenTelemetry names it (a UCUM symbol such as ms, % or Cel), as written.</comment>
+  </data>
 </root>

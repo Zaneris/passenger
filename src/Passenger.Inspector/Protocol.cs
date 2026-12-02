@@ -531,7 +531,8 @@ public sealed record Edges(double Left, double Top, double Right, double Bottom)
 
 /// <summary>An Avalonia property's value on a visual and its source (<see cref="ValueSources"/>), with what that source is
 /// (the style's selector, the ancestor it is inherited from) and where it is written when Avalonia knows.</summary>
-public sealed record PropertyValue(string Name, string Owner, bool Attached, string Type, string Value, string Source, string? Detail,
+public sealed record PropertyValue(string Name, string Owner, bool Attached,
+    [property: VerbatimWords("a value's type, as its framework or engine names it")] string Type, string Value, string Source, string? Detail,
     SourcePlace? Place);
 
 /// <summary>The sources a value can have, in the words the window shows.</summary>

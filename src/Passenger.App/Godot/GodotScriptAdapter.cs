@@ -489,7 +489,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
                 PresentationHint = new DapPresentationHint(Kind: PresentationHintKinds.Virtual),
                 VariablesReference = Reference(() => Task.FromResult<IReadOnlyList<DapVariable>>(
                     [.. properties.Select(p => Settable(Row(p.Name, $"{expression ?? $"instance_from_id({id})"}.{p.Name}", p.Value, p.Type, p.Value is GodotObjectId ? p.HintString : string.Empty),
-                        id, p.Name, p.Settable ? null : (p.Usage & ReadOnlyUsage) != 0 ? DebuggerWords.ReadOnlyPropertyUnset(p.Name, p.Type.ToString()) : DebuggerWords.PropertyUnset(p.Name, p.Type.ToString())))])),
+                        id, p.Name, p.Settable ? null : (p.Usage & ReadOnlyUsage) != 0 ? DebuggerWords.ReadOnlyPropertyUnset(p.Name, Words.Named(p.Type)) : DebuggerWords.PropertyUnset(p.Name, Words.Named(p.Type))))])),
             });
         }
         return rows;
