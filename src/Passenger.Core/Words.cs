@@ -116,8 +116,9 @@ public sealed class Words : IEquatable<Words>
 
     private static string Lower(string text, CultureInfo culture) => text.Length == 0 ? text : string.Concat(text[..1].ToLower(culture), text[1..]);
 
-    /// <summary>The words in <paramref name="language"/>, the pseudo-locale's accented but not yet lengthened and bracketed.</summary>
-    private string Unpadded(UiLanguage language)
+    /// <summary>The words in <paramref name="language"/>, the pseudo-locale's accented but not yet lengthened and bracketed:
+    /// words said inside other words.</summary>
+    internal string Unpadded(UiLanguage language)
     {
         if (patterned is not null)
         {
@@ -239,6 +240,8 @@ public sealed class Words : IEquatable<Words>
             ("capitalized", _) when items.Count == 1 => items[0].Capitalized(),
             ("uncapitalized", _) when items.Count == 1 => items[0].Uncapitalized(),
             ("language", _) when items is [{ IsVerbatim: true } culture] => CultureNames.Words(culture.Key),
+            ("moment", _) when said.Text is { } written && DateTime.TryParse(written, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime at)
+                && Enum.IsDefined((MomentParts)(said.Places ?? 0)) => Moments.Shown(at, (MomentParts)(said.Places ?? 0)),
             _ => null,
         };
     }
@@ -369,24 +372,23 @@ public sealed class Words : IEquatable<Words>
         return language.Reached is null ? Numbers.Said(shown, 3) : shown.ToString("#,0.###", language.Formats);
     }
 
+    /// <summary>A message's date or time argument as <see cref="Moments"/> writes it: a date's day, a time's clock to the
+    /// minute in the short style, else to the second.</summary>
     private static string Moment(object? value, ArgumentKind kind, string style, UiLanguage language)
     {
-        DateTimeOffset moment = value switch
+        DateTime at = value switch
         {
-            DateTimeOffset offset => offset,
-            DateTime time => new DateTimeOffset(time),
+            DateTimeOffset offset => offset.LocalDateTime,
+            DateTime time => time,
             _ => default,
         };
-        DateTimeFormatInfo format = language.Formats.DateTimeFormat;
-        string pattern = (kind, style) switch
+        MomentParts parts = (kind, style) switch
         {
-            (ArgumentKind.Date, "long" or "full") => format.LongDatePattern,
-            (ArgumentKind.Date, "medium") => format.LongDatePattern.Replace("dddd, ", string.Empty, StringComparison.Ordinal),
-            (ArgumentKind.Date, _) => format.ShortDatePattern,
-            (_, "short" or "") => format.ShortTimePattern,
-            _ => format.LongTimePattern,
+            (ArgumentKind.Date, _) => MomentParts.Day,
+            (_, "short" or "") => MomentParts.Clock,
+            _ => MomentParts.ClockSeconds,
         };
-        return moment.ToString(pattern, language.Formats);
+        return Moments.Written(at, parts, language);
     }
 }
 

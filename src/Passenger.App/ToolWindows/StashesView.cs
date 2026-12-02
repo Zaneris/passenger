@@ -386,7 +386,7 @@ public sealed class StashesView : DockPanel
             chevron.Expands = true;
             chevron.IsOpen = node.IsExpanded;
             message.Text = node.Said.Message;
-            ShownWords.Set(detail, TextBlock.TextProperty, node.Said.Branch is { } branch ? ToolWindowWords.StashedOn(branch, GitLogView.When(node.Stash.Time)) : GitLogView.When(node.Stash.Time));
+            ShownWords.Set(detail, TextBlock.TextProperty, node.Said.Branch is { } branch ? ToolWindowWords.StashedOn(branch, Moments.Words(node.Stash.Time, MomentParts.Recent)) : Moments.Words(node.Stash.Time, MomentParts.Recent));
         });
     }
 }

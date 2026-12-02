@@ -1315,21 +1315,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Git n’a aucun historique pour {file}</target>
         <note>A file's or folder's history's words while Git has none.</note>
       </trans-unit>
-      <trans-unit id="TodayAt">
-        <source>Today {time}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aujourd’hui à {time}</target>
-        <note>When a commit or stash was made today; {time} is its time.</note>
-      </trans-unit>
-      <trans-unit id="YesterdayAt">
-        <source>Yesterday {time}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier à {time}</target>
-        <note>When a commit or stash was made yesterday; {time} is its time.</note>
-      </trans-unit>
-      <trans-unit id="DayAt">
-        <source>{date} {time}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{date} à {time}</target>
-        <note>When something happened on another day (a commit or stash before yesterday, a container that exited, a health check, a resource that started): its date, then its time.</note>
-      </trans-unit>
       <trans-unit id="PopStash">
         <source>Pop</source>
         <target state="translated" state-qualifier="leveraged-mt">Pop</target>

@@ -403,7 +403,7 @@ public sealed class MemoryView : DockPanel
         {
             case SnapshotPage { Snapshot: var snapshot }:
                 Words taken = ProfilingWords.SnapshotSummary(Core.Numbers.Words(snapshot.Objects), Sizes.Words(snapshot.Bytes), Core.Numbers.Words(snapshot.Types.Count),
-                    snapshot.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), Durations.Words(snapshot.Took), snapshot.Phases.Words);
+                    Moments.Words(new DateTimeOffset(snapshot.Taken), MomentParts.ClockSeconds), Durations.Words(snapshot.Took), snapshot.Phases.Words);
                 taken = snapshot.Lacks is { } lacks ? SharedWords.Sentences(taken, lacks) : taken;
                 ShownWords.Set(summary, TextBlock.TextProperty, snapshot.Gone is { } gone ? SharedWords.Sentences(taken, ProfilingWords.SnapshotGone(gone)) : taken);
                 types.ItemsSource = snapshot.Types;
@@ -440,7 +440,7 @@ public sealed class MemoryView : DockPanel
         MenuFlyout menu = new();
         foreach (MemorySnapshot other in snapshots.Select(r => r.Snapshot).Where(s => s != snapshot))
         {
-            menu.Items.Add(ListMenus.Item(ProfilingWords.SnapshotTakenAt(other.NameWords, other.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)),
+            menu.Items.Add(ListMenus.Item(ProfilingWords.SnapshotTakenAt(other.NameWords, Moments.Words(new DateTimeOffset(other.Taken), MomentParts.ClockSeconds)),
                 () => IdeErrors.Observe(CompareWithAsync(other))));
         }
         CompareMenu = menu;
@@ -674,7 +674,7 @@ public sealed class MemoryView : DockPanel
             MemorySnapshot snapshot = listed.Snapshot;
             ShownWords.Set(name, TextBlock.TextProperty, snapshot.NameWords);
             letGo.IsVisible = listed.Gone is not null;
-            ShownWords.Set(said, TextBlock.TextProperty, ProfilingWords.SnapshotRow(snapshot.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), Core.Numbers.Words(snapshot.Objects), Sizes.Words(snapshot.Bytes)));
+            ShownWords.Set(said, TextBlock.TextProperty, ProfilingWords.SnapshotRow(Moments.Words(new DateTimeOffset(snapshot.Taken), MomentParts.ClockSeconds), Core.Numbers.Words(snapshot.Objects), Sizes.Words(snapshot.Bytes)));
             ShownWords.Set(row, ToolTip.TipProperty, listed.Gone);
         });
     }

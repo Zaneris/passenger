@@ -331,12 +331,6 @@ public sealed class ContainerDetailsPane : DetailsTables
     /// <summary>A mount's kind and source as the Details tabs say them, read-only where it is.</summary>
     internal static Words Mount(string mount, bool readOnly) => readOnly ? ContainerWords.MountReadOnly(mount) : mount;
 
-    /// <summary>A time in the person's own zone, written as their culture writes a time to the second (as the IDE's other
-    /// times are, <see cref="GitLogView.When"/>): its time of day today, else its date too.</summary>
-    internal static Words When(DateTimeOffset at)
-    {
-        DateTime local = at.ToLocalTime().DateTime;
-        string clock = local.ToString("T", CultureInfo.CurrentCulture);
-        return local.Date == DateTime.Today ? Core.Words.Verbatim(clock) : ToolWindowWords.DayAt(local.ToString("d", CultureInfo.CurrentCulture), clock);
-    }
+    /// <summary>A time a container's details show: its time of day to the second today, else its date too.</summary>
+    internal static Words When(DateTimeOffset at) => Moments.Words(at, MomentParts.Lately);
 }

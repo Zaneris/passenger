@@ -237,7 +237,7 @@ public sealed class TestNode : Observable, ITreeRow
     /// test's code has changed since.</summary>
     public static Words EarlierWords(DateTimeOffset ran, bool changed)
     {
-        string at = ran.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        Words at = Moments.Words(ran);
         return changed ? TestingWords.EarlierRunChanged(at) : TestingWords.EarlierRun(at);
     }
 

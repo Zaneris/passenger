@@ -78,7 +78,7 @@ public sealed class TakenSnapshot(SnapshotEvent taken, string point, string prog
         : frame.PresentationHint == FrameHints.Subtle ? DebuggingWords.SnapshotReadsUserCode : DebuggingWords.SnapshotReadsTopFrames;
 
     /// <summary>When it was taken, to the millisecond, by the machine's clock where Passenger runs.</summary>
-    public string Time => Taken.At.ToLocalTime().ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+    public Words Time => Moments.Words(Taken.At, MomentParts.ClockMilliseconds);
 
     /// <summary>Its thread as a person reads it.</summary>
     public Words ThreadName => Taken.ThreadNameWords is { } named ? DebuggingWords.ThreadNamed(named.Said, ThreadId)

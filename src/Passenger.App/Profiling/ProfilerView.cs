@@ -318,7 +318,7 @@ public sealed class ProfilerView : DockPanel
         ShrinkingRow row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { when, size, program } };
         return row.Showing<SnapshotFile>(file =>
         {
-            when.Text = file.Written.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.CurrentCulture);
+            ShownWords.Set(when, TextBlock.TextProperty, Moments.Words(new DateTimeOffset(file.Written), MomentParts.DayAndClockSeconds));
             ShownWords.Set(size, TextBlock.TextProperty, Sizes.Words(file.Bytes).PaddedLeft(10));
             // Named for its program and when it ran, which the row says already.
             program.Text = System.Text.RegularExpressions.Regex.Replace(file.Name, @"-\d{8}-\d{6}(-\d+)?$", string.Empty);

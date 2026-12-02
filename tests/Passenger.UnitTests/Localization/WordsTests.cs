@@ -27,7 +27,37 @@ public class WordsTests
         ("the pseudo-locale accents, lengthens and brackets a resource's words and leaves names alone", The_pseudo_locale_accents_lengthens_and_brackets_words_and_leaves_names_alone),
         ("every class a .resx fills finds its words in its assembly, whatever .cs file of its name stands beside it", Every_class_a_resx_fills_finds_its_words),
         ("words kept for a later session are said again in the language then in force, else as their English", Words_kept_are_said_again_in_the_language_then_in_force),
-        ("Passenger's English is spelled as American English spells it", Passengers_English_is_spelled_as_American_English_spells_it));
+        ("Passenger's English is spelled as American English spells it", Passengers_English_is_spelled_as_American_English_spells_it),
+        ("a moment is said in the person's culture, in English Passenger's own, and said again as it was kept", A_moment_is_said_in_the_persons_culture));
+
+    /// <summary>The languages Core's words carry that the moments rows read, beside this project's own.</summary>
+    private static UiLanguage Spoken(string tag) => UiLanguage.Of(tag, [.. new[] { "de", "fr", "zh-Hans" }.Select(CultureInfo.GetCultureInfo)])
+        ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
+
+    private static void A_moment_is_said_in_the_persons_culture()
+    {
+        DateTime at = new(2026, 3, 9, 15, 45, 7, 123);
+        DateTimeOffset instant = new(at);
+        UiLanguage german = Spoken("de");
+        UiLanguage french = Spoken("fr");
+        UiLanguage chinese = Spoken("zh-Hans");
+        System.Text.Json.JsonSerializerOptions options = new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+        KeptWords kept = System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(Moments.Words(instant).Keep(), options), options)!;
+        Cases.Each(
+        [
+            ("a date and time, in English", Moments.Words(instant).English, "2026-03-09 15:45"),
+            ("a date and time, as agents and logs keep it", Moments.Said(instant), "2026-03-09 15:45"),
+            ("a time to the millisecond, in English", Moments.Words(instant, MomentParts.ClockMilliseconds).English, "15:45:07.123"),
+            ("a date and time, in German", Moments.Words(instant).In(german), "09.03.2026 15:45"),
+            ("a time to the millisecond, in German", Moments.Words(instant, MomentParts.ClockMilliseconds).In(german), "15:45:07,123"),
+            ("a date and time, in French", Moments.Words(instant).In(french), "09/03/2026 à 15:45"),
+            ("a date and time, in Chinese", Moments.Words(instant).In(chinese), "2026/3/9 15:45"),
+            ("a database's reading to its fraction, in German", Moments.Read(at).In(german), "09.03.2026 15:45:07,123"),
+            ("a moment today, in German", Moments.Words(new DateTimeOffset(DateTime.Today.AddHours(9)), MomentParts.Recent).In(german), "Heute 09:00"),
+            ("a moment yesterday, in Chinese", Moments.Words(new DateTimeOffset(DateTime.Today.AddDays(-1).AddHours(9)), MomentParts.Recent).In(chinese), "昨天 09:00"),
+            ("a moment kept and said again, in German", Words.Of(kept, typeof(Moments).Assembly).In(german), "09.03.2026 15:45"),
+        ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
+    }
 
     /// <summary>British spellings Passenger's English once had; a word right after a double quote is a format's own (a theme
     /// file's "colour"), and Settings' search words may hold them to find a row by either.</summary>

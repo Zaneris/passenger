@@ -822,7 +822,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   </data>
   <data name="RanAt" xml:space="preserve">
     <value>{when} · {outcome}</value>
-    <comment>A history row: when its statement ran (the system's short date and time), then what it came to.</comment>
+    <comment>A history row: when its statement ran (its date and time as the person's language writes them), then what it came to.</comment>
   </data>
   <data name="FilterObjects" xml:space="preserve">
     <value>Filter database objects</value>

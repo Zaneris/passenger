@@ -152,7 +152,7 @@ public partial class MainWindow
         IReadOnlyList<HistoryEvent> events = history.Snapshot().Events;
         IReadOnlyList<HistoryRow> rows = await BackgroundWork.Run(() => HistoryRows.OfFolder(events, open));
         ChoicePopup popup = new(History.HistoryWords.RecentChanges, History.HistoryWords.SearchByName,
-            [.. rows.Select(r => new Choice(r.Title, ToolWindows.GitLogView.When(r.Time), r))], History.HistoryWords.NoRecentChanges);
+            [.. rows.Select(r => new Choice(r.Title, Moments.Words(r.Time, MomentParts.Recent), r))], History.HistoryWords.NoRecentChanges);
         popups.Show(popup, chosen =>
         {
             if (chosen?.Value is HistoryRow row)

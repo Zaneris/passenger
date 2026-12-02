@@ -952,7 +952,7 @@ public partial class MainWindow
         ShowToolWindow(ToolWindowIds.Git);
         GitWindow.ShowLog();
         await GitLog.SelectHashAsync(lines[line].Hash);
-        status.Text = $"{lines[line].Short} {lines[line].Summary} ({lines[line].Author}, {lines[line].Time.ToLocalTime():f})";
+        status.Text = $"{lines[line].Short} {lines[line].Summary} ({lines[line].Author}, {Moments.Words(lines[line].Time, MomentParts.Long).Shown})";
     }
 
     /// <summary>The gutter menu where no breakpoint is, or on a line holding lambdas: the line's breakpoints given first, a

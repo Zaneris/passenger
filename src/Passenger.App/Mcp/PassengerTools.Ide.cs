@@ -550,7 +550,7 @@ public sealed partial class PassengerTools
         HistoryRowInfo Row(HistoryRow r)
         {
             (IReadOnlyList<string> files, string? more) = AgentAnswers.Listed(r.Files, MostRowFiles, "file", "local_history of a folder within names its own");
-            return new(r.Set, r.Time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            return new(r.Set, Moments.Said(r.Time, MomentParts.DayAndClockSeconds),
                 r.Title.English, r.IsLabel, [.. files.Select(Relative)]) { More = more };
         }
     });

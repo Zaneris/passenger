@@ -199,14 +199,18 @@ public static class StepConversions
             Words? detail = simple.Detail ?? parameter.Type switch
             {
                 "System.Single" or "System.Double" or "System.Decimal" => StepWords.AsCultureWrites(CultureNamed(culture), Words.Verbatim(1234.5m.ToString(culture))),
-                "System.DateTime" or "System.DateTimeOffset" or "System.DateOnly" => StepWords.AsCultureWrites(CultureNamed(culture), Words.Verbatim(new DateTime(2024, 1, 31).ToString("d", culture))),
-                "System.TimeOnly" => StepWords.Like(Words.Verbatim(new TimeOnly(14, 30).ToString("t", culture))),
+                "System.DateTime" or "System.DateTimeOffset" or "System.DateOnly" => StepWords.AsCultureWrites(CultureNamed(culture), Example(new DateTime(2024, 1, 31), "d", culture)),
+                "System.TimeOnly" => StepWords.Like(Example(new DateTime(2024, 1, 31, 14, 30, 0), "t", culture)),
                 _ => null,
             };
             ways.Add(detail is null ? StepWords.Takes(simple.Noun, nullable) : StepWords.TakesWithDetail(simple.Noun, detail, nullable));
         }
         return Plural.Either(ways);
     }
+
+    /// <summary>A date or time as the binding culture writes it, the example an argument is read by.</summary>
+    [VerbatimWords("a step's argument as the binding culture writes it, never the person's culture, which the step is not read in")]
+    private static Words Example(DateTime at, string format, CultureInfo culture) => Words.Verbatim(at.ToString(format, culture));
 
     private static Words CultureNamed(CultureInfo culture) => culture.Name.Length > 0 ? Words.Verbatim(culture.Name) : StepWords.InvariantCulture;
 

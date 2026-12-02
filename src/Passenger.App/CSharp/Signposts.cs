@@ -180,7 +180,7 @@ internal sealed class Signposts
     public static Words? HoverOf(RowAboveWord word) => word.Data switch
     {
         SignpostWord { Kind: SignpostKind.Authors, Commit: { IsCommitted: true } commit } =>
-            Words.Verbatim($"{commit.Short} {commit.Summary}\n{commit.Author}, {commit.Time.ToLocalTime():f}"),
+            Clauses.Below(Words.Verbatim($"{commit.Short} {commit.Summary}"), Clauses.Beside(Words.Verbatim(commit.Author), Moments.Words(commit.Time, MomentParts.Long))),
         ComplexityWord complexity => AssistWords.ComplexityTip(Words.Verbatim(complexity.Function.Name), complexity.Function.Score),
         _ => null,
     };

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../Moments.resx">
+    <body>
+      <trans-unit id="TodayAt">
+        <source>Today {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅੱਜ {time}</target>
+        <note>When something happened today (a commit, a stash, a test's run, a version in Local History, a container's start): {time} is its time of day, as the person's language writes it.</note>
+      </trans-unit>
+      <trans-unit id="YesterdayAt">
+        <source>Yesterday {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੱਲ੍ਹ {time}</target>
+        <note>When something happened yesterday (a commit, a stash, a test's run, a version in Local History): {time} is its time of day, as the person's language writes it.</note>
+      </trans-unit>
+      <trans-unit id="DayAt">
+        <source>{date} {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{date} {time}</target>
+        <note>A moment's date and its time of day, as the person's language writes each: {date} is the date (short, or written out with its weekday in a commit's details), {time} the time of day.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

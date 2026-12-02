@@ -7,14 +7,14 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Passenger.Analyzers;
 
 /// <summary>PSG0017: words a person reads written in the code as a string that reaches their words by way of strings: a
-/// literal or interpolation with a sentence in it, English a member marked [EnglishOnly] writes, an enum's value named or a
-/// type's own ToString, kept in a member, variable, parameter, return, tuple element, list or what a delegate returns,
-/// whose value, however many such steps on, is made Words, given to a control's words or listed by a control, where
-/// PSG0012 sees only the value itself. Followed through the compilation by assignment, initializer, argument, return, out
-/// parameter, a list's items, a lambda or method given as a delegate, a positional record's property and a pattern's or
-/// deconstruction's variable, never into another assembly, through an exception's message, nor into a place marked
-/// [VerbatimWords], whose words are another program's own, said as written. Text with no space (a name, a path, an
-/// identifier) is not words here. Off until .editorconfig turns it on, as PSG0012 is.</summary>
+/// literal or interpolation with a sentence in it, English a member marked [EnglishOnly] writes, an enum's value named, a
+/// moment written as text or a type's own ToString, kept in a member, variable, parameter, return, tuple element, list or
+/// what a delegate returns, whose value, however many such steps on, is made Words, given to a control's words or listed by
+/// a control, where PSG0012 sees only the value itself. Followed through the compilation by assignment, initializer,
+/// argument, return, out parameter, a list's items, a lambda or method given as a delegate, a positional record's property
+/// and a pattern's or deconstruction's variable, never into another assembly, through an exception's message, nor into a
+/// place marked [VerbatimWords], whose words are another program's own, said as written. Text with no space (a name, a
+/// path, an identifier) is not words here. Off until .editorconfig turns it on, as PSG0012 is.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WordsThroughStrings : DiagnosticAnalyzer
 {
@@ -333,6 +333,9 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
         /// <summary>What an enum's value named is told to become.</summary>
         private const string Enumerated = "say each value through a resource's Words (a word for each, or a message choosing by the value)";
 
+        /// <summary>What a moment written as text is told to become.</summary>
+        private const string Dated = "say it as Moments.Words (Moments.Read for a reading kept with no zone), in the person's culture";
+
         private void Into(Node? target, IOperation value)
         {
             if (target is not { } into || !Kept(into))
@@ -448,6 +451,10 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                             {
                                 texts.Add((hole.Syntax.GetLocation(), $"{{{named.Syntax}}}, an enum's value named in English,", Enumerated));
                             }
+                            else if (Symbols.IsMoment(Unwrapped(hole.Expression).Type))
+                            {
+                                texts.Add((hole.Syntax.GetLocation(), $"{{{hole.Expression.Syntax}}}, a moment written in a culture and form of its own,", Dated));
+                            }
                             else if (Unwrapped(hole.Expression) is { Type: INamedTypeSymbol { SpecialType: SpecialType.None } of } && OwnToString(of) is { } own)
                             {
                                 nodes.Add(own);
@@ -461,6 +468,9 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                     case IInvocationOperation { TargetMethod: { } english } call when UnextractedWords.EnglishOnly(english) is { } instead:
                         texts.Add((call.Syntax.GetLocation(), $"{english.ContainingType.Name}.{english.Name}'s English for agents and logs",
                             $"say it through {instead}, in each reader's language"));
+                        return;
+                    case IInvocationOperation moment when Symbols.WritesMoment(moment):
+                        texts.Add((operation.Syntax.GetLocation(), $"{operation.Syntax}, a moment written in a culture and form of its own,", Dated));
                         return;
                     case IInvocationOperation { TargetMethod.Name: "ToString", Instance.Type.TypeKind: TypeKind.Enum, Arguments.Length: 0 } or IInvocationOperation { TargetMethod: { Name: "GetName", ContainingType.SpecialType: SpecialType.System_Enum } }:
                         texts.Add((operation.Syntax.GetLocation(), $"{operation.Syntax}, an enum's value named in English,", Enumerated));

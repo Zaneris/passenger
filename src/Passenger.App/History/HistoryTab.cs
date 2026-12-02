@@ -201,7 +201,7 @@ public sealed class HistoryTab : DockPanel
 
     /// <summary>What Revert Selected and Later Changes names its activity: the row's label or time.</summary>
     public static Words RevertName(HistoryRow row) =>
-        row.Name is not null ? HistoryWords.RevertToNamed(row.Title, GitLogView.When(row.Time)) : HistoryWords.RevertTo(GitLogView.When(row.Time));
+        row.Name is not null ? HistoryWords.RevertToNamed(row.Title, Moments.Words(row.Time, MomentParts.Recent)) : HistoryWords.RevertTo(Moments.Words(row.Time, MomentParts.Recent));
 
     /// <summary>Revert Selection: only the folder's files chosen, back as they were before the chosen row.</summary>
     public Task RevertSelectionAsync()
@@ -210,7 +210,7 @@ public sealed class HistoryTab : DockPanel
         {
             return Task.CompletedTask;
         }
-        Words when = GitLogView.When(row.Time);
+        Words when = Moments.Words(row.Time, MomentParts.Recent);
         Words name = row.Name is not null ? HistoryWords.RevertNamed(row.Title, when) : HistoryWords.RevertAt(when);
         return host.Revert([.. chosen.OfType<HistoryDifference>().Select(f => (f.Path, f.Then))], name);
     }
@@ -291,8 +291,8 @@ public sealed class HistoryTab : DockPanel
 
     /// <summary>A row's version, as the diff's left side names it.</summary>
     private static Words Before(HistoryRow row) => row.IsLabel
-        ? HistoryWords.LabelVersion(row.Title, GitLogView.When(row.Time))
-        : HistoryWords.VersionBefore(row.Title, GitLogView.When(row.Time));
+        ? HistoryWords.LabelVersion(row.Title, Moments.Words(row.Time, MomentParts.Recent))
+        : HistoryWords.VersionBefore(row.Title, Moments.Words(row.Time, MomentParts.Recent));
 
     /// <summary>A version of a file beside the file now: its document, borrowed when it is not open, so an arrow puts a
     /// change back in it; read-only and empty where the file is gone.</summary>
@@ -388,7 +388,7 @@ public sealed class HistoryTab : DockPanel
         line.Children.Add(title);
         return line.Showing<HistoryRow>(row =>
         {
-            ShownWords.Set(time, TextBlock.TextProperty, GitLogView.When(row.Time));
+            ShownWords.Set(time, TextBlock.TextProperty, Moments.Words(row.Time, MomentParts.Recent));
             tag.IsVisible = row.IsLabel;
             tag.DataKey = row.IsLabel ? IconKeys.Label : null;
             tag.ForegroundKey = !row.IsLabel ? null : row.System ? TokenKeys.TextMuted : TokenKeys.Accent;

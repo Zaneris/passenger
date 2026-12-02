@@ -361,7 +361,7 @@ public sealed class SqlConsoleView : DockPanel
         {
             string first = row.Statement.Trim().Split('\n')[0].Trim();
             statement.Text = ContainerSecrets.InSaid(first + (row.Statement.Trim().Contains('\n', StringComparison.Ordinal) ? " …" : string.Empty));
-            ShownWords.Set(outcome, TextBlock.TextProperty, DatabaseWords.RanAt(row.At.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), row.Said is { } kept ? Words.Of(kept, typeof(SqlConsole).Assembly) : Words.Verbatim(ContainerSecrets.InSaid(row.Outcome))));
+            ShownWords.Set(outcome, TextBlock.TextProperty, DatabaseWords.RanAt(Moments.Words(row.At), row.Said is { } kept ? Words.Of(kept, typeof(SqlConsole).Assembly) : Words.Verbatim(ContainerSecrets.InSaid(row.Outcome))));
         });
     }
 

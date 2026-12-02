@@ -722,8 +722,7 @@ public sealed class TestsView : DockPanel
                 : null);
         }
 
-        /// <summary>When an earlier session's run began, as short as a row can say it: today's by its time alone.</summary>
-        private static Words Earlier(DateTimeOffset ran) =>
-            ran.ToLocalTime().Date == DateTime.Today ? Words.Verbatim(ran.ToLocalTime().ToString("t", System.Globalization.CultureInfo.CurrentCulture)) : GitLogView.When(ran);
+        /// <summary>When an earlier session's run began.</summary>
+        private static Words Earlier(DateTimeOffset ran) => Moments.Words(ran, MomentParts.Recent);
     }
 }

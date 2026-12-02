@@ -1060,18 +1060,6 @@
     <value>Git has no history of {file}</value>
     <comment>A file's or folder's history's words while Git has none.</comment>
   </data>
-  <data name="TodayAt" xml:space="preserve">
-    <value>Today {time}</value>
-    <comment>When a commit or stash was made today; {time} is its time.</comment>
-  </data>
-  <data name="YesterdayAt" xml:space="preserve">
-    <value>Yesterday {time}</value>
-    <comment>When a commit or stash was made yesterday; {time} is its time.</comment>
-  </data>
-  <data name="DayAt" xml:space="preserve">
-    <value>{date} {time}</value>
-    <comment>When something happened on another day (a commit or stash before yesterday, a container that exited, a health check, a resource that started): its date, then its time.</comment>
-  </data>
   <data name="PopStash" xml:space="preserve">
     <value>Pop</value>
     <comment>The Stashes tab's button putting the chosen stash back into the files and dropping it.</comment>

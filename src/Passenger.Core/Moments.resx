@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TodayAt" xml:space="preserve">
+    <value>Today {time}</value>
+    <comment>When something happened today (a commit, a stash, a test's run, a version in Local History, a container's start): {time} is its time of day, as the person's language writes it.</comment>
+  </data>
+  <data name="YesterdayAt" xml:space="preserve">
+    <value>Yesterday {time}</value>
+    <comment>When something happened yesterday (a commit, a stash, a test's run, a version in Local History): {time} is its time of day, as the person's language writes it.</comment>
+  </data>
+  <data name="DayAt" xml:space="preserve">
+    <value>{date} {time}</value>
+    <comment>A moment's date and its time of day, as the person's language writes each: {date} is the date (short, or written out with its weekday in a commit's details), {time} the time of day.</comment>
+  </data>
+</root>

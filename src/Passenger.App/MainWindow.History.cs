@@ -219,7 +219,7 @@ public partial class MainWindow
         }
         IReadOnlyList<HistoryCommit> history = await session.Vcs.Repository!.HistoryAsync(scope);
         ChoicePopup popup = new(VcsWords.CompareWithRevisionTitle(Path.GetFileName(path)), VcsWords.SearchRevisions,
-            [.. history.Select(h => new Choice(h.Commit.Subject, VcsWords.RevisionDetail(h.Commit.Short, h.Commit.Author, ToolWindows.GitLogView.When(h.Commit.Time)), h))],
+            [.. history.Select(h => new Choice(h.Commit.Subject, VcsWords.RevisionDetail(h.Commit.Short, h.Commit.Author, Moments.Words(h.Commit.Time, MomentParts.Recent)), h))],
             history.Count == 0 ? VcsWords.NoHistoryOf(Path.GetFileName(path)) : VcsWords.NoRevisionMatches);
         popups.Show(popup, chosen =>
         {

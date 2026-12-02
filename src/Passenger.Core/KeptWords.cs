@@ -15,7 +15,8 @@ public sealed record KeptWords(string English, string? Resources = null, string?
 /// that English its <see cref="Text"/>), listed or offered as a choice (<c>list</c>,
 /// <c>either</c>, each item kept), words with their last character taken off or their first made upper or lower case
 /// (<c>trimmed</c>, its <see cref="Ending"/>, <c>capitalized</c> and <c>uncapitalized</c>, the words their one item), and a
-/// culture's language (<c>language</c>, its tag the one item, as written).</summary>
+/// culture's language (<c>language</c>, its tag the one item, as written), and a moment (<c>moment</c>, its local reading
+/// as ISO 8601 writes it its <see cref="Text"/>, how much of it is shown, <see cref="MomentParts"/>, its places).</summary>
 public sealed record KeptSaid(string Kind, double? Value = null, int? Places = null, IReadOnlyList<KeptWords>? Items = null, string? Ending = null,
     string? Text = null);
 

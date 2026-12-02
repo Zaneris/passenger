@@ -456,7 +456,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         }
         string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", commit.Refs)}" : string.Empty;
         string signed = signature is null ? string.Empty : $"\n{signature.Said.Shown}";
-        details.Text = $"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>\n{commit.Time.ToLocalTime():f}{signed}";
+        details.Text = $"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>\n{Moments.Words(commit.Time, MomentParts.Long).Shown}{signed}";
     }
 
     /// <summary>Show Diff's keys, as the log's list of a commit's files takes them (<see cref="ChangedFileList.TakesKey"/>).</summary>
@@ -527,7 +527,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             then.Text = moved;
             words.Text = row.Commit.Subject;
             author.Text = row.Commit.Author;
-            ShownWords.Set(date, TextBlock.TextProperty, When(row.Commit.Time));
+            ShownWords.Set(date, TextBlock.TextProperty, Moments.Words(row.Commit.Time, MomentParts.Recent));
             marked = row.Commit.Hash;
             Mark();
         });
@@ -558,19 +558,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             block.Margin = new Thickness(Gaps.Normal, 0);
             return block;
         }
-    }
-
-    /// <summary>Dates: Today and Yesterday by the time, older ones by the date.</summary>
-    internal static Words When(DateTimeOffset time)
-    {
-        DateTime local = time.ToLocalTime().DateTime;
-        string clock = local.ToString("t", CultureInfo.CurrentCulture);
-        return (DateTime.Today - local.Date).Days switch
-        {
-            0 => ToolWindowWords.TodayAt(clock),
-            1 => ToolWindowWords.YesterdayAt(clock),
-            _ => ToolWindowWords.DayAt(local.ToString("d", CultureInfo.CurrentCulture), clock),
-        };
     }
 
     /// <summary>The lanes' colours as a theme gives them, and a pen of each.</summary>

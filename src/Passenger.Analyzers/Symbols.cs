@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace Passenger.Analyzers;
 
@@ -21,4 +22,21 @@ internal static class Symbols
         }
         return false;
     }
+
+    /// <summary>Whether a type holds a moment a person may read: a DateTime, DateTimeOffset, DateOnly or TimeOnly, or one
+    /// of them that may be null.</summary>
+    public static bool IsMoment(ITypeSymbol? type) => (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments.Length: 1 } nullable
+        ? nullable.TypeArguments[0] : type) switch
+    {
+        { SpecialType: SpecialType.System_DateTime } => true,
+        INamedTypeSymbol { Name: "DateTimeOffset" or "DateOnly" or "TimeOnly", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } => true,
+        _ => false,
+    };
+
+    /// <summary>Whether an operation writes a moment as text: its ToString (in any format or culture) or one of its own
+    /// ToShortDateString and the like.</summary>
+    public static bool WritesMoment(IOperation operation) => operation is IInvocationOperation
+    {
+        TargetMethod.Name: "ToString" or "ToShortDateString" or "ToLongDateString" or "ToShortTimeString" or "ToLongTimeString", Instance.Type: { } of,
+    } && IsMoment(of);
 }

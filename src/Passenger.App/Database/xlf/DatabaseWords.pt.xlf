@@ -1021,7 +1021,7 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
       <trans-unit id="RanAt">
         <source>{when} · {outcome}</source>
         <target state="translated" state-qualifier="leveraged-mt">{when} · {outcome}</target>
-        <note>A history row: when its statement ran (the system's short date and time), then what it came to.</note>
+        <note>A history row: when its statement ran (its date and time as the person's language writes them), then what it came to.</note>
       </trans-unit>
       <trans-unit id="FilterObjects">
         <source>Filter database objects</source>

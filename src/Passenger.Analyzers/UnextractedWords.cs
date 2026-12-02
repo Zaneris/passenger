@@ -126,8 +126,8 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
     }
 
     /// <summary>English a value holds that no language says otherwise: a member marked [EnglishOnly] called (Numbers.Said,
-    /// Plural.Of), its result written for agents and logs, or an enum's value named (its ToString, Enum.GetName, a hole of an
-    /// interpolation), whether it is the value, a hole of an interpolation, a part joined by + or a choice (?:, ??, a
+    /// Plural.Of), its result written for agents and logs, an enum's value named (its ToString, Enum.GetName, a hole of an
+    /// interpolation), or a moment written as text (its ToString, a hole of an interpolation), which Moments writes, whether it is the value, a hole of an interpolation, a part joined by + or a choice (?:, ??, a
     /// switch); what it is and what says it in each reader's language, or null where it holds none.</summary>
     internal static (string Said, string Instead)? English(IOperation operation)
     {
@@ -139,6 +139,8 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
                 return ($"{method.ContainingType.Name}.{method.Name} writes English for agents and logs", $", or through {instead}, in each reader's language");
             case IInvocationOperation { TargetMethod.Name: "ToString", Instance.Type.TypeKind: TypeKind.Enum, Arguments.Length: 0 } named:
                 return ($"{named.Syntax} names an enum's value in English", ", a word for each value");
+            case IInvocationOperation moment when Symbols.WritesMoment(moment):
+                return ($"{moment.Syntax} writes a moment in a culture and form of its own", Moment);
             case IInvocationOperation { TargetMethod: { Name: "GetName", ContainingType.SpecialType: SpecialType.System_Enum } } named:
                 return ($"{named.Syntax} names an enum's value in English", ", a word for each value");
             case IInterpolatedStringOperation interpolated:
@@ -147,6 +149,10 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
                     if (hole.FormatString is null && Unconverted(hole.Expression).Type is { TypeKind: TypeKind.Enum })
                     {
                         return ($"{{{hole.Expression.Syntax}}} names an enum's value in English", ", a word for each value");
+                    }
+                    if (Symbols.IsMoment(Unconverted(hole.Expression).Type))
+                    {
+                        return ($"{{{hole.Expression.Syntax}}} writes a moment in a culture and form of its own", Moment);
                     }
                     if (English(hole.Expression) is { } held)
                     {
@@ -166,6 +172,9 @@ public sealed class UnextractedWords() : HomeOnlyRule(Rules.UnextractedWord, "Pa
                 return null;
         }
     }
+
+    /// <summary>What a moment written as text is told to become.</summary>
+    internal const string Moment = ", or as Moments.Words (Moments.Read for a reading kept with no zone), in the person's culture";
 
     /// <summary>What a member marked [EnglishOnly] says to use instead, as its mark names it; null for one not marked.</summary>
     internal static string? EnglishOnly(IMethodSymbol method) => method.OriginalDefinition.GetAttributes()

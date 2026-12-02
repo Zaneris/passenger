@@ -971,7 +971,7 @@ public sealed class VcsController : IDisposable
             BlameLine line = lines[i];
             bool first = i == 0 || lines[i - 1].Hash != line.Hash;
             string author = line.Author.Length > 14 ? line.Author[..14] : line.Author;
-            labels.Add(!first ? null : line.IsCommitted ? $"{line.Time.ToLocalTime():yyyy-MM-dd} {author}" : VcsWords.NotCommittedYet.Shown);
+            labels.Add(!first ? null : line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {author}" : VcsWords.NotCommittedYet.Shown);
         }
         return labels;
     }

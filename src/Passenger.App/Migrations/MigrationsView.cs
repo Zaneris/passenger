@@ -286,14 +286,14 @@ public sealed class MigrationsView : DockPanel
         return line.Showing<MigrationRow>(row =>
         {
             // Its id's timestamp (yyyyMMddHHmmss, UTC as dotnet ef writes it), said as a date.
-            string stamp = row.Id.Length > 15 && row.Id[14] == '_' && DateTime.TryParseExact(row.Id[..14], "yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture,
+            Words? stamp = row.Id.Length > 15 && row.Id[14] == '_' && DateTime.TryParseExact(row.Id[..14], "yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime made)
-                ? made.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+                ? Moments.Words(new DateTimeOffset(made, TimeSpan.Zero)) : null;
             ShownWords.Set(state, TextBlock.TextProperty, row.Applied switch { true => MigrationsWords.Applied, false => MigrationsWords.Pending, null => MigrationsWords.NotRead });
             state.Classes.Set(StyleClasses.Muted, row.Applied != false);
             state.TextTrimming = row.Applied == false ? TextTrimming.None : TextTrimming.CharacterEllipsis;
             name.Text = row.Name;
-            ShownWords.Set(when, TextBlock.TextProperty, Words.Verbatim(stamp));
+            ShownWords.Set(when, TextBlock.TextProperty, stamp);
         });
     }
 

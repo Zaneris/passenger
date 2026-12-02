@@ -375,7 +375,7 @@ public sealed partial class PassengerTools
             (IReadOnlyList<FileChange> listed, string? more) = changes is null ? ([], null)
                 : AgentAnswers.Listed(changes, MostCommitFiles, "file", "vcs_log with a path within lists its own");
             return new(commit.Short, commit.Subject, commit.Author,
-                commit.Time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+                Moments.Said(commit.Time),
                 commit.Refs,
                 changes is null ? null : [.. listed.Select(c => new VcsChange(Relative(c.Path), c.Kind.ToString().ToLowerInvariant(), c.From is { } from ? Relative(from) : null))])
             {
