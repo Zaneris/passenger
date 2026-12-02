@@ -908,8 +908,8 @@ public sealed class ComposeModelException(string name, string said) : LaunchExce
 /// <summary>The state's files that only the person may read on macOS and Linux (the state folder itself, its logs and Local
 /// History, which keeps copies of a folder's .env and appsettings files, the development certificate's copy and its
 /// password, a run's override and single service's compose file, which name them and the configuration's environment, a
-/// file copied out of a container), so from the moment each is made: a folder made 0700, a file 0600 as it is created,
-/// never set so after its text is in.</summary>
+/// file copied out of a container), and an AppHost's folder of Aspire's secrets Passenger makes, so from the moment each
+/// is made: a folder made 0700, a file 0600 as it is created, never set so after its text is in.</summary>
 internal static class OwnFiles
 {
     public const UnixFileMode OwnersFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;

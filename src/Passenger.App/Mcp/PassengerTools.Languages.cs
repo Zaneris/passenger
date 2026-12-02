@@ -409,7 +409,7 @@ public sealed partial class PassengerTools
         }
         if (now.Asks is { } asks)
         {
-            RefactorOutcome set = await asks.Make(value ?? throw new InvalidOperationException($"'{fix.Title.English}' sets a value: give it as name"), patience);
+            RefactorOutcome set = await asks.MadeFrom(value ?? throw new InvalidOperationException($"'{fix.Title.English}' sets a value: give it as name"), patience);
             if (set.Problem is { } refused)
             {
                 throw new RefusedException(refused);
