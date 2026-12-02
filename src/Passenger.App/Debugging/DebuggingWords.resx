@@ -584,6 +584,18 @@
     <value>{type} (thrown, not caught in your code)</value>
     <comment>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</comment>
   </data>
+  <data name="ThrownCardName" xml:space="preserve">
+    <value>Exception</value>
+    <comment>What a screen reader calls the card under the line an exception was thrown at, which shows its message, inner exceptions and stack trace.</comment>
+  </data>
+  <data name="InnerExceptionCaption" xml:space="preserve">
+    <value>Inner exception</value>
+    <comment>A caption in the card under the line an exception was thrown at, over the exception that caused it (its type and message).</comment>
+  </data>
+  <data name="StackTraceCaption" xml:space="preserve">
+    <value>Stack trace</value>
+    <comment>A caption in the card under the line an exception was thrown at, over its stack trace as .NET writes it.</comment>
+  </data>
   <data name="PausedOnUndescribed" xml:space="preserve">
     <value>{name}: paused on an exception the debugger could not describe ({why})</value>
     <comment>The status bar: a debugged program paused on an exception the debugger could not read.</comment>

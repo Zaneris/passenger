@@ -325,6 +325,7 @@ public partial class MainWindow
         BindContinuous(next);
         BindDebug(next);
         BindModules(next);
+        BindExceptionCard(next);
         BindClones(next);
         ResetCodeMetrics();
         ReadLayers();

@@ -717,6 +717,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} (gerada, não capturada no seu código)</target>
         <note>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</note>
       </trans-unit>
+      <trans-unit id="ThrownCardName">
+        <source>Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exceção</target>
+        <note>What a screen reader calls the card under the line an exception was thrown at, which shows its message, inner exceptions and stack trace.</note>
+      </trans-unit>
+      <trans-unit id="InnerExceptionCaption">
+        <source>Inner exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exceção interna</target>
+        <note>A caption in the card under the line an exception was thrown at, over the exception that caused it (its type and message).</note>
+      </trans-unit>
+      <trans-unit id="StackTraceCaption">
+        <source>Stack trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rastreamento de pilha</target>
+        <note>A caption in the card under the line an exception was thrown at, over its stack trace as .NET writes it.</note>
+      </trans-unit>
       <trans-unit id="PausedOnUndescribed">
         <source>{name}: paused on an exception the debugger could not describe ({why})</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}: pausado em uma exceção que o depurador não conseguiu descrever ({why})</target>

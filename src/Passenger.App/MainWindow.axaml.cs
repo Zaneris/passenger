@@ -580,6 +580,10 @@ public partial class MainWindow : IdeWindow
     /// rename box there, leaving Vim's insert mode too in the editor with the keys, as one Escape does in Vim.</summary>
     private bool OnEscape(TopLevel window)
     {
+        if (window == this && CloseExceptionCard())
+        {
+            return true;
+        }
         if (!assist.Dismiss(window))
         {
             return false;

@@ -49,9 +49,16 @@ public sealed partial class DebugController : IDisposable
     /// program runs, so nothing asks of a frame the debugger has let go.</summary>
     private DapStackFrame? frame;
 
-    /// <summary>The exception the program stopped on, as its line and the status bar say it and as plain text, and the frame
-    /// it was thrown in, shown at that frame's line.</summary>
-    private (Words Said, string Text, int FrameId)? stopException;
+    /// <summary>The exception the program stopped on, as the debugger read it, as the status bar says it and as plain text,
+    /// and the frame it was thrown in, at whose line it is shown.</summary>
+    private (ExceptionInfoResponse Info, Words Said, string Text, int FrameId)? stopException;
+
+    /// <summary>Where the live stop's exception is shown under its line: its file and line (from zero), as the editor last
+    /// showed the frame that threw it; null while none is.</summary>
+    public ThrownAt? ExceptionAt { get; private set; }
+
+    /// <summary>The live stop's exception came to be shown at its line, or went (null).</summary>
+    public event EventHandler<ThrownAt?>? ExceptionShown;
 
     /// <summary>Why the exception the program stopped on could not be described, when it could not.</summary>
     private Words? undescribed;
@@ -3296,7 +3303,7 @@ public sealed partial class DebugController : IDisposable
                 info = await session.ExceptionInfoAsync(thread);
                 IReadOnlyList<DapStackFrame> stack = await session.StackTraceAsync(thread);
                 DapStackFrame? thrown = stack.FirstOrDefault(f => f.Source?.Path is not null);
-                stopException = (Said(info), Describe(info), thrown?.Id ?? -1);
+                stopException = (info, Said(info), Describe(info), thrown?.Id ?? -1);
             }
             catch (DapException error)
             {
@@ -3720,6 +3727,7 @@ public sealed partial class DebugController : IDisposable
         (string Path, LineAnnotation Tip)? ran = !past && showsElapsed && Stop is { Top: { Source.Path: { } stoppedIn } top } && Session?.Ran is { } time
             ? (PathNames.Canonical(stoppedIn), new LineAnnotation(Current(PathNames.Canonical(stoppedIn), top.Line - 1), Elapsed(time), LineAnnotationLook.Chip))
             : null;
+        ThrownAt? at = null;
         foreach (OpenDocument document in editors.Documents)
         {
             LineAnnotation[] tip = ran is { } perf && perf.Path == document.Path ? [perf.Tip] : [];
@@ -3736,14 +3744,31 @@ public sealed partial class DebugController : IDisposable
             inline = past ? inline : [.. inline, .. ValuesAhead(document, current, line)];
             // A recorded return's value on its line, before the values its arguments had.
             inline = returned is { } value ? [new LineAnnotation(line, value, LineAnnotationLook.Chip), .. inline] : inline;
+            // Its message is the card's under the line, which the line names by its type and how it was thrown.
+            if (!past && stopException is { } placed && placed.FrameId == current.Id)
+            {
+                at = new ThrownAt(placed.Info, document.Path, line);
+            }
             // The live stop's exception or failed binding is never a past stop's, whose frames are numbered apart.
             document.LineAnnotations = !past && stopException is { } thrown && thrown.FrameId == current.Id
-                ? [new LineAnnotation(line, thrown.Said, LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
+                ? [new LineAnnotation(line, Thrown(thrown.Info), LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
                 : !past && bindingStop is { } failed && bindingFrame == current.Id
                     ? [new LineAnnotation(line, (BindingErrors.Where(failed.Problem) is { } where ? DebuggingWords.BindingErrorAt(where, BindingErrors.Stopped(failed.Problem.Failure))
                         : DebuggingWords.BindingError(BindingErrors.Stopped(failed.Problem.Failure))), LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
                     : [.. tip, .. inline];
         }
+        PlaceException(at);
+    }
+
+    /// <summary>Says where the live stop's exception is shown, where that changed.</summary>
+    private void PlaceException(ThrownAt? at)
+    {
+        if (at == ExceptionAt)
+        {
+            return;
+        }
+        ExceptionAt = at;
+        ExceptionShown?.Invoke(this, at);
     }
 
     /// <summary>How long a program ran to its stop, as the stop's line and an agent's answer say it.</summary>
@@ -3883,16 +3908,19 @@ public sealed partial class DebugController : IDisposable
     public static string Describe(ExceptionInfoResponse info) =>
         MessageOf(info) is { Length: > 0 } message ? $"{ShortType(info)}: {message}" : ShortType(info);
 
-    /// <summary>An exception as its stop says it: its type without the namespace, how it was thrown where the debugger says
-    /// (left unhandled, or caught and in which method), and its message.</summary>
-    public static Words Said(ExceptionInfoResponse info)
+    /// <summary>An exception as its stop says it: <see cref="Thrown"/>, then its message.</summary>
+    public static Words Said(ExceptionInfoResponse info) =>
+        MessageOf(info) is { Length: > 0 } message ? DebuggingWords.ExceptionSaid(Thrown(info), message) : Thrown(info);
+
+    /// <summary>An exception's type without the namespace and how it was thrown where the debugger says: left unhandled, or
+    /// caught and in which method.</summary>
+    public static Words Thrown(ExceptionInfoResponse info)
     {
         string type = ShortType(info);
-        Words thrown = info.CaughtIn is { } caught ? DebuggingWords.ThrownCaught(type, caught.Method)
+        return info.CaughtIn is { } caught ? DebuggingWords.ThrownCaught(type, caught.Method)
             : info.BreakMode == DapBreakModes.Unhandled ? DebuggingWords.ThrownUnhandled(type)
             : info.BreakMode == DapBreakModes.UserUnhandled ? DebuggingWords.ThrownUncaughtByCode(type)
             : Words.Verbatim(type);
-        return MessageOf(info) is { Length: > 0 } message ? DebuggingWords.ExceptionSaid(thrown, message) : thrown;
     }
 
     /// <summary>An exception's type without its namespace.</summary>
@@ -3908,6 +3936,7 @@ public sealed partial class DebugController : IDisposable
     {
         inlineShown = null;
         aheadShown = null;
+        PlaceException(null);
         foreach (OpenDocument document in editors.Documents)
         {
             document.LineAnnotations = [];
@@ -4327,6 +4356,9 @@ public sealed record DataWatchOffer(string Title, Words? WhyNot)
 
 /// <summary>An exception a tab's program stopped at, as the debugger describes it.</summary>
 public sealed record ThrownStop(DebugTab Tab, ExceptionInfoResponse Exception);
+
+/// <summary>The live stop's exception as the editor shows it: under the line (from zero) of the file it was thrown in.</summary>
+public sealed record ThrownAt(ExceptionInfoResponse Exception, string Path, int Line);
 
 /// <summary>How long a stop took to show: from the continue or step that came to it (as the status bar names it), when the
 /// person asked for one, and from the stop to its frames and to its locals shown.</summary>
