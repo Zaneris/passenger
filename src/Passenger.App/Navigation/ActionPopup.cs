@@ -6,9 +6,9 @@ using Passenger.Editor;
 
 namespace Passenger.App.Navigation;
 
-/// <summary>Find Action: every action by name, the recently run ones first, narrowed as words are typed, each with its
-/// group, shortcut and mouse shortcut and greyed where it cannot run; Enter or a double-click runs the chosen one, Escape gives
-/// up.</summary>
+/// <summary>Find Action: every action by name, the recently run ones first, narrowed as words are typed, those that can run
+/// where it was opened before those greyed, each with its group, shortcut and mouse shortcut; Enter or a double-click runs
+/// the chosen one, Escape gives up.</summary>
 public sealed class ActionPopup : SearchPopup<IdeAction>
 {
     private readonly ActionRegistry actions;
@@ -30,6 +30,12 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
         if (Query.Trim().Length == 0)
         {
             found = [.. recent.Select(id => found.FirstOrDefault(a => a.Id == id)).OfType<IdeAction>(), .. found.Where(a => !recent.Contains(a.Id))];
+        }
+        else
+        {
+            // What can run now first, each part in the order the words found it.
+            ILookup<bool, IdeAction> runs = found.ToLookup(action => action.CanRun(context));
+            found = [.. runs[true], .. runs[false]];
         }
         Show(found, NavigationWords.NoActionsMatch);
     }

@@ -1535,11 +1535,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        // The end the person asked for is said as such, not as the signal the system ended the program with.
+        Ui.WaitFor(() => window.Status == "Sum stopped", () => $"the status bar to say the program stopped as asked, where it says {window.Status}");
         Assert.DoesNotContain(editor.LineMarks, m => m.Kind == LineMarkKind.ExecutionPoint);
         Assert.Contains(new LineMark(3, LineMarkKind.Breakpoint), editor.LineMarks);
         Assert.Empty(editor.LineAnnotations);
-        // The end the person asked for is said as such, not as the signal the system ended the program with.
-        Ui.WaitFor(() => window.Status == "Sum stopped", () => $"the status bar to say the program stopped as asked, where it says {window.Status}");
         window.Close();
     }
 
@@ -1569,9 +1569,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Settle();
         Assert.True(variables.IsKeyboardFocusWithin, "A click on the floating Debug window's Variables left the keys elsewhere");
 
+        ActionContext stopped = window.Actions.Context();
         Ui.Run(floating, AppActions.FindAction);
-        Control popup = Assert.IsType<Passenger.App.Navigation.ActionPopup>(window.Popup);
+        Passenger.App.Navigation.ActionPopup popup = Assert.IsType<Passenger.App.Navigation.ActionPopup>(window.Popup);
         Assert.True(floating.GetVisualDescendants().Contains(popup), "Find Action, pressed in the floating Debug window, opened over the main window");
+        // Typed, what can run at the stop is listed before what is greyed.
+        popup.Query = "step";
+        Ui.Settle();
+        bool[] runs = [.. popup.Rows.Select(action => action.CanRun(stopped))];
+        Assert.True(runs.Contains(true) && runs.Contains(false) && runs.SkipWhile(can => can).All(can => !can),
+            $"Find Action lists for \"step\" {string.Join(", ", popup.Rows.Select(a => $"{a.Title}{(a.CanRun(stopped) ? "" : " (greyed)")}"))}, where what can run comes before what is greyed");
+        popup.Query = string.Empty;
+        Ui.Settle();
         Ui.Press(floating, "ESCAPE");
         Assert.False(window.IsPopupOpen);
         Assert.True(variables.IsKeyboardFocusWithin, "Find Action, closed, left the floating Debug window's keys away from its Variables");
