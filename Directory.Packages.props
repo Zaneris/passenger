@@ -266,7 +266,7 @@
     <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
     <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.64.0" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
-    <PackageVersion Include="Microsoft.Identity.Client" Version="4.92.0" />
+    <PackageVersion Include="Microsoft.Identity.Client" Version="4.93.0" />
     <!-- AWS's SDK, a release of its packages most days: each at its newest at least a week old. -->
     <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.3" />
     <PackageVersion Include="AWSSDK.RDS" Version="4.1.1.1" />
