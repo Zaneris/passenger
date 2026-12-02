@@ -2689,6 +2689,47 @@ public static class TestProjects
     /// <summary>A project file with more after its properties (item groups, targets), before its end.</summary>
     public static string With(this string project, string after) => project[..project.LastIndexOf("</Project>", StringComparison.Ordinal)] + after + "</Project>\n";
 
+    /// <summary>A project's own source generator, compiled into <paramref name="path"/> to be given as an Analyzer: it makes a
+    /// static class <paramref name="type"/> (its namespace and name) of the keys of the .resx files it is given, each a
+    /// property, as Passenger's words classes are made of theirs. Compiled against the Roslyn the IDE carries, which is no
+    /// newer than the SDK's compiler or Roslyn's server that load it.</summary>
+    public static void WordsGenerator(string path, string type)
+    {
+        int dot = type.LastIndexOf('.');
+        string code = $$"""
+            using System.Text;
+            using Microsoft.CodeAnalysis;
+
+            [Generator]
+            public sealed class Words : IIncrementalGenerator
+            {
+                public void Initialize(IncrementalGeneratorInitializationContext context) =>
+                    context.RegisterSourceOutput(context.AdditionalTextsProvider.Where(f => f.Path.EndsWith(".resx")).Collect(), (output, files) =>
+                    {
+                        StringBuilder keys = new();
+                        foreach (AdditionalText file in files)
+                        {
+                            string text = file.GetText()?.ToString() ?? "";
+                            for (int at = text.IndexOf("<data name=\""); at >= 0; at = text.IndexOf("<data name=\"", at + 1))
+                            {
+                                string key = text.Substring(at + 12, text.IndexOf('"', at + 12) - at - 12);
+                                keys.Append("    public static string ").Append(key).Append(" => \"").Append(key).Append("\";\n");
+                            }
+                        }
+                        output.AddSource("{{type[(dot + 1)..]}}.g.cs", "namespace {{type[..dot]}};\n\npublic static class {{type[(dot + 1)..]}}\n{\n" + keys + "}\n");
+                    });
+            }
+            """;
+        IEnumerable<Microsoft.CodeAnalysis.MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
+            .Append(typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location)
+            .Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
+        Microsoft.CodeAnalysis.CSharp.CSharpCompilation compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(Path.GetFileNameWithoutExtension(path),
+            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], references, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
+        Microsoft.CodeAnalysis.Emit.EmitResult emitted = Microsoft.CodeAnalysis.FileSystemExtensions.Emit(compilation, path);
+        Assert.True(emitted.Success, $"the project's generator does not compile: {string.Join("; ", emitted.Diagnostics)}");
+    }
+
     private static string Project(string sdk, bool exe, string[] properties) =>
         $"<Project Sdk=\"{sdk}\">\n  <PropertyGroup>\n{(exe ? "    <OutputType>Exe</OutputType>\n" : "")}    <TargetFramework>{Framework}</TargetFramework>\n"
         + string.Concat(properties.Select(p => $"    {p}\n")) + "  </PropertyGroup>\n</Project>\n";

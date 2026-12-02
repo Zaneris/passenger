@@ -732,13 +732,24 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>find_symbol lists the name itself first though only a source generator declares it (the regex generator's
     /// class Word_0), before the solution's own names that start with it, so no limit cuts it; the solution's own come before
-    /// the rest of what generators declare.</summary>
+    /// the rest of what generators declare. A class the project's own generator makes whole of a .resx, as Passenger's words
+    /// classes are made (Passenger.Core.Clauses), is found by its name exactly and by a name like it.</summary>
     private async Task An_agents_find_symbol_lists_a_generated_symbol_it_names_first_before_the_solutions_own_names_like_it()
     {
         await TakeFolderAsync();
         Write("Words.cs", Words);
         Write("Counts.cs", "static class Word_0Count\n{\n    public static int Word_0Total;\n}\n");
+        TestProjects.WordsGenerator(Path.Combine(Directory.CreateDirectory(Path.Combine(Folder, "Generators")).FullName, "SaidWords.dll"), "Sum.Said.Clauses");
+        Write("Clauses.resx", "<root>\n  <data name=\"Below\" xml:space=\"preserve\">\n    <value>Below</value>\n  </data>\n</root>\n");
+        Write("Sum.csproj", File.ReadAllText(Path.Combine(Folder, "Sum.csproj"))
+            .With("  <ItemGroup>\n    <Analyzer Include=\"Generators/SaidWords.dll\" />\n    <AdditionalFiles Include=\"Clauses.resx\" />\n  </ItemGroup>\n"));
         await using McpClient client = await Start(["--mcp", Folder]);
+
+        JsonElement exactly = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Clauses", ["exact"] = true })).EnumerateArray());
+        JsonElement[] like = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Clause", ["kind"] = "class" })).EnumerateArray()];
+        Assert.True(exactly.GetProperty("id").GetString() == "T:Sum.Said.Clauses" && exactly.GetProperty("path").GetString()!.EndsWith("Clauses.g.cs", StringComparison.Ordinal)
+            && like.FirstOrDefault().ValueKind == JsonValueKind.Object && like[0].GetProperty("name").GetString() == "Clauses",
+            $"find_symbol did not find the class the project's own generator makes, by its name ({exactly.GetRawText()}) or like it ({string.Join(", ", like.Select(s => s.GetRawText()))})");
 
         JsonElement[] found = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Word_0" })).EnumerateArray()];
         // The generator's class and its constructor, both named Word_0.

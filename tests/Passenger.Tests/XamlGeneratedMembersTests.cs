@@ -1,8 +1,5 @@
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Emit;
 using Passenger.App;
 using Passenger.App.Workspace;
 using Passenger.Editor;
@@ -163,8 +160,9 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
     }
 
     /// <summary>The app from Avalonia's template with ReactiveUI and its source generators referenced, and a generator of its
-    /// own (<see cref="ShopWords"/>) given its .resx; a view model of a <c>[Reactive]</c> field and a <c>[ReactiveCommand]</c>
-    /// method, and a window binding both and a property nothing makes, and naming the class the app's generator makes.</summary>
+    /// own (<see cref="TestProjects.WordsGenerator"/>) given its .resx; a view model of a <c>[Reactive]</c> field and a
+    /// <c>[ReactiveCommand]</c> method, and a window binding both and a property nothing makes, and naming the class the app's
+    /// generator makes.</summary>
     public sealed class Reactive : SharedProject
     {
         public Reactive()
@@ -187,7 +185,7 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
                 + $"    <PackageReference Include=\"ReactiveUI.SourceGenerators\" Version=\"{AvaloniaApp.Metadata("ReactiveUiGeneratorsVersion")}\" />\n"
                 + "    <Analyzer Include=\"Generators/ShopWords.dll\" />\n    <AdditionalFiles Include=\"Words.resx\" />\n  </ItemGroup>\n</Project>",
                 StringComparison.Ordinal));
-            Compile(ShopWords, Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName, "ShopWords.dll"));
+            TestProjects.WordsGenerator(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName, "ShopWords.dll"), "Shop.Words.Offers");
             Directory.CreateDirectory(Path.Combine(folder, "ViewModels"));
             File.WriteAllText(Path.Combine(folder, "ViewModels/MainViewModel.cs"), ViewModel);
             File.WriteAllText(Path.Combine(folder, "MainWindow.axaml"), Window);
@@ -209,46 +207,5 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
             </root>
 
             """;
-
-        /// <summary>The app's own source generator, which makes a static class of the keys of the .resx files it is given in
-        /// Shop.Words, each a property.</summary>
-        private const string ShopWords = """
-            using System.Text;
-            using Microsoft.CodeAnalysis;
-
-            [Generator]
-            public sealed class ShopWords : IIncrementalGenerator
-            {
-                public void Initialize(IncrementalGeneratorInitializationContext context) =>
-                    context.RegisterSourceOutput(context.AdditionalTextsProvider.Where(f => f.Path.EndsWith(".resx")).Collect(), (output, files) =>
-                    {
-                        StringBuilder keys = new();
-                        foreach (AdditionalText file in files)
-                        {
-                            string text = file.GetText()?.ToString() ?? "";
-                            for (int at = text.IndexOf("<data name=\""); at >= 0; at = text.IndexOf("<data name=\"", at + 1))
-                            {
-                                string key = text.Substring(at + 12, text.IndexOf('"', at + 12) - at - 12);
-                                keys.Append("    public static string ").Append(key).Append(" => \"").Append(key).Append("\";\n");
-                            }
-                        }
-                        output.AddSource("Offers.g.cs", "namespace Shop.Words;\n\npublic static class Offers\n{\n" + keys + "}\n");
-                    });
-            }
-            """;
-
-        /// <summary>A generator's assembly, compiled against the Roslyn the IDE carries, which is no newer than the SDK's
-        /// compiler or Roslyn's server that load it.</summary>
-        private static void Compile(string code, string path)
-        {
-            IEnumerable<MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-                .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-                .Append(typeof(IIncrementalGenerator).Assembly.Location)
-                .Select(p => MetadataReference.CreateFromFile(p));
-            CSharpCompilation compilation = CSharpCompilation.Create(Path.GetFileNameWithoutExtension(path), [CSharpSyntaxTree.ParseText(code)], references,
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-            EmitResult emitted = compilation.Emit(path);
-            Assert.True(emitted.Success, $"the app's generator does not compile: {string.Join("; ", emitted.Diagnostics)}");
-        }
     }
 }
