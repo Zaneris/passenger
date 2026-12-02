@@ -146,12 +146,43 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("a stop on a thread other than main names it in the status bar and the threads list marks it", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.A_stop_on_a_thread_other_than_main_names_it_in_the_status_bar_and_the_threads_list_marks_it();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("the modules window lists the stopped program's modules with their symbols and just my code's verdict", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+    }
+
+    /// <summary>A breakpoint reached on a thread the program named, not its main one: the status bar names the thread with
+    /// the stop, and the Debug window's threads list marks it as the one stopped on.</summary>
+    private void A_stop_on_a_thread_other_than_main_names_it_in_the_status_bar_and_the_threads_list_marks_it()
+    {
+        Write("Program.cs", "Thread auditor = new(Audit) { Name = \"Auditor\" };\nauditor.Start();\nauditor.Join();\n\n"
+            + "static void Audit()\n{\n    int audited = 1;\n    Console.WriteLine(audited);\n}\n");
+        MainWindow window = Open();
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(6, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        StartDebugging(window);
+        DebugSession session = window.Debugger.Session!;
+        WaitDebugging(window, () => session.State == DebugState.Paused && Value(window, "audited") is not null, "the stop on the auditor's thread");
+        Ui.WaitFor(() => window.Status?.StartsWith("Sum: paused (breakpoint) on Auditor", StringComparison.Ordinal) == true,
+            () => $"the status bar to name the thread stopped on, where it says {window.Status}");
+        window.ShowToolWindow(ToolWindowIds.Debug);
+        DebugModel view = window.BottomPanel.Debug;
+        ComboBox threads = window.DebugWindow.GetVisualDescendants().OfType<ComboBox>().First(c => ReferenceEquals(c.ItemsSource, view.Threads));
+        Ui.WaitFor(() => threads.SelectedItem is DapThread, "the threads listed at the stop");
+        Assert.True(view.StoppedThread == session.StoppedThread && (threads.SelectedItem as DapThread)?.Name == "Auditor" && view.Threads.Any(t => t.IsMain == true && t.Id != session.StoppedThread),
+            $"The threads list holds {string.Join(", ", view.Threads.Select(t => t.Name))} with {(threads.SelectedItem as DapThread)?.Name} chosen, where it chooses and marks Auditor, the thread stopped on, beside the main one");
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        window.Close();
     }
 
     /// <summary>At a stop the Modules window lists the program's modules in the order they loaded, CoreLib first: the program's

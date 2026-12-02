@@ -63,6 +63,9 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Why the exception the program stopped on could not be described, when it could not.</summary>
     private Words? undescribed;
 
+    /// <summary>The thread the stop shown is on, by its name, where the program's main thread is another; null otherwise.</summary>
+    private Words? stoppedOn;
+
     /// <summary>What a property breakpoint's stop changed and what changed it, as the inspector in the app said it.</summary>
     private Words? propertyChange;
 
@@ -1932,6 +1935,7 @@ public sealed partial class DebugController : IDisposable
         executionPoint = null;
         stopException = null;
         undescribed = null;
+        stoppedOn = null;
         propertyChange = null;
         bindingStop = null;
         bindingFrame = null;
@@ -3173,6 +3177,10 @@ public sealed partial class DebugController : IDisposable
             ? Clauses.Then(Said(tab.Session!, tab.Name, tab == chosen), notDebugged)
             : Said(tab.Session!, tab.Name, tab == chosen);
 
+    /// <summary>A thread as the status bar names it: by the name the program or the debugger gave it, else by its id.</summary>
+    private static Words ThreadWords(DapThread thread) => thread.NameWords?.Said
+        ?? (string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>" ? DebuggingWords.ThreadNumbered(thread.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)) : Words.Verbatim(thread.Name));
+
     /// <summary>Why a program paused, in Passenger's words where the protocol names the reason, else as its adapter wrote it.</summary>
     private static Words StopReasonWords(string? reason) => reason switch
     {
@@ -3206,6 +3214,7 @@ public sealed partial class DebugController : IDisposable
             ? DebuggingWords.PausedOnBindingErrorAt(name, where, BindingErrors.Stopped(failed.Problem.Failure))
             : DebuggingWords.PausedOnBindingError(name, BindingErrors.Stopped(failed.Problem.Failure)),
         DebugState.Paused when session.BindingErrorStop => DebuggingWords.PausedOnBindingErrorUndescribed(name),
+        DebugState.Paused when stoppedOn is { } thread => DebuggingWords.PausedForOn(name, StopReasonWords(session.StopReason), thread),
         DebugState.Paused => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
         DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),
         DebugState.Running when session.Records => DebuggingWords.RunningRecorded(name),
@@ -3427,6 +3436,7 @@ public sealed partial class DebugController : IDisposable
         executionPoint = thread == session.StoppedThread && shows && top?.Source?.Path is { } path ? (path, top.Line - 1) : executionPoint;
         if (thread == session.StoppedThread)
         {
+            stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadWords(on) : null;
             Stop = new DebugStop(thread, session.StopReason, stack, top, stopException?.Text) { Binding = bindingStop?.Problem };
             view.ShowLivePlace(top is null ? null : top.Source?.Path is { } stoppedIn ? $"{Path.GetFileName(stoppedIn)}:{top.Line}" : top.Name);
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;

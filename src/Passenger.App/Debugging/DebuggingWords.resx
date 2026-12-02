@@ -556,6 +556,10 @@
     <value>{name}: paused ({reason})</value>
     <comment>The status bar: a debugged program paused, {reason} why (StopReason's words, or an adapter's own word as it wrote it).</comment>
   </data>
+  <data name="PausedForOn" xml:space="preserve">
+    <value>{name}: paused ({reason}) on {thread}</value>
+    <comment>The status bar: a debugged program paused on a thread other than its main one, {reason} why (StopReason's words), {thread} the thread's name (Auditor, .NET TP Worker, Thread 1234).</comment>
+  </data>
   <data name="StopReason" xml:space="preserve">
     <value>{reason, select, step {step} breakpoint {breakpoint} exception {exception} pause {pause} entry {entry} goto {set next statement} function {function breakpoint} data {data breakpoint} instruction {instruction breakpoint} other {stop}}</value>
     <comment>Why a debugged program paused, said inside PausedFor's parentheses in the status bar, in lower case: a step's end, a breakpoint, an exception, Pause, the program's first line, Set Next Statement, or a function's, a data or an instruction breakpoint. The select's keys are the debugger's.</comment>

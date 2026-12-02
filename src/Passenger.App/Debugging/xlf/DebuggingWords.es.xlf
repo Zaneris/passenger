@@ -682,6 +682,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name}: en pausa ({reason})</target>
         <note>The status bar: a debugged program paused, {reason} why (StopReason's words, or an adapter's own word as it wrote it).</note>
       </trans-unit>
+      <trans-unit id="PausedForOn">
+        <source>{name}: paused ({reason}) on {thread}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: en pausa ({reason}) en {thread}</target>
+        <note>The status bar: a debugged program paused on a thread other than its main one, {reason} why (StopReason's words), {thread} the thread's name (Auditor, .NET TP Worker, Thread 1234).</note>
+      </trans-unit>
       <trans-unit id="StopReason">
         <source>{reason, select, step {step} breakpoint {breakpoint} exception {exception} pause {pause} entry {entry} goto {set next statement} function {function breakpoint} data {data breakpoint} instruction {instruction breakpoint} other {stop}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{reason, select, step {paso} breakpoint {punto de interrupción} exception {excepción} pause {pausa} entry {punto de entrada} goto {establecer instrucción siguiente} function {punto de interrupción de función} data {punto de interrupción de datos} instruction {punto de interrupción de instrucción} other {detención}}</target>
