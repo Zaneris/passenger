@@ -483,6 +483,10 @@ public sealed class DebugSession
     /// <summary>The session ended with Detach: the program runs on without the debugger.</summary>
     public bool Detached { get; private set; }
 
+    /// <summary>Stop, or a start in the session's place, ended the program as it ran, rather than the program ending of itself:
+    /// how the system ended it (killed) says nothing of it.</summary>
+    public bool EndedAsAsked { get; private set; }
+
     /// <summary>The adapter's process id.</summary>
     public int AdapterProcessId => adapter.Id;
 
@@ -778,6 +782,7 @@ public sealed class DebugSession
         {
             return;
         }
+        EndedAsAsked |= !programEnded;
         bool stopping = !programEnded && Terminal is { IsRunning: true };
         if (stopping)
         {

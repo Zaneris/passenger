@@ -837,6 +837,11 @@
         <target state="translated" state-qualifier="leveraged-mt">il debugger stesso si è arrestato ({code})</target>
         <note>Why debugging ended: Passenger's debugger's own process ended unexpectedly; {code} how it ended (exit code 3, killed by SIGSEGV…).</note>
       </trans-unit>
+      <trans-unit id="ProgramStopped">
+        <source>{name} stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il programma {name} è stato arrestato</target>
+        <note>The status bar: Stop ended a debugged program as it ran, as the person asked, where how the system ended it (killed) would say nothing of it.</note>
+      </trans-unit>
       <trans-unit id="DebuggingEnded">
         <source>Debugging {name} ended</source>
         <target state="translated" state-qualifier="leveraged-mt">Il debug di {name} è terminato</target>

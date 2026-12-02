@@ -3213,6 +3213,7 @@ public sealed partial class DebugController : IDisposable
         _ when session.Detached => DebuggingWords.DetachedRunsOn(name),
         _ when session.Gone is { } gone => DebuggingWords.DebuggingEndedWhy(name, gone),
         _ => session.Failure is { } failure ? DebuggingWords.DebuggingEndedWhy(name, failure)
+            : session.EndedAsAsked ? DebuggingWords.ProgramStopped(name)
             : session.ExitCode is int code ? DebuggingWords.DebuggingEndedWith(name, ExitCodes.Words(code)) : DebuggingWords.DebuggingEnded(name),
     };
 

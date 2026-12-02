@@ -1535,6 +1535,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.DoesNotContain(editor.LineMarks, m => m.Kind == LineMarkKind.ExecutionPoint);
         Assert.Contains(new LineMark(3, LineMarkKind.Breakpoint), editor.LineMarks);
         Assert.Empty(editor.LineAnnotations);
+        // The end the person asked for is said as such, not as the signal the system ended the program with.
+        Ui.WaitFor(() => window.Status == "Sum stopped", () => $"the status bar to say the program stopped as asked, where it says {window.Status}");
         window.Close();
     }
 

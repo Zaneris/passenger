@@ -680,6 +680,10 @@
     <value>the debugger itself stopped ({code})</value>
     <comment>Why debugging ended: Passenger's debugger's own process ended unexpectedly; {code} how it ended (exit code 3, killed by SIGSEGV…).</comment>
   </data>
+  <data name="ProgramStopped" xml:space="preserve">
+    <value>{name} stopped</value>
+    <comment>The status bar: Stop ended a debugged program as it ran, as the person asked, where how the system ended it (killed) would say nothing of it.</comment>
+  </data>
   <data name="DebuggingEnded" xml:space="preserve">
     <value>Debugging {name} ended</value>
     <comment>The status bar: a debugging session ended.</comment>
