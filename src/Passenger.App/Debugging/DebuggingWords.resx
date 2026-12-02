@@ -560,6 +560,10 @@
     <value>{name}: paused ({reason}) on {thread}</value>
     <comment>The status bar: a debugged program paused on a thread other than its main one, {reason} why (StopReason's words), {thread} the thread's name (Auditor, .NET TP Worker, Thread 1234).</comment>
   </data>
+  <data name="PausedShortOf" xml:space="preserve">
+    <value>{name}: paused ({reason}) before Run to Cursor reached line {line}</value>
+    <comment>The status bar: Run to Cursor set a debugged program going to a line and it paused before it got there (at a breakpoint on its way), {reason} why (StopReason's words), {line} the line it ran for.</comment>
+  </data>
   <data name="StopReason" xml:space="preserve">
     <value>{reason, select, step {step} breakpoint {breakpoint} exception {exception} pause {pause} entry {entry} goto {set next statement} function {function breakpoint} data {data breakpoint} instruction {instruction breakpoint} other {stop}}</value>
     <comment>Why a debugged program paused, said inside PausedFor's parentheses in the status bar, in lower case: a step's end, a breakpoint, an exception, Pause, the program's first line, Set Next Statement, or a function's, a data or an instruction breakpoint. The select's keys are the debugger's.</comment>

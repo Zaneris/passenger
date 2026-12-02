@@ -687,6 +687,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name}: {thread} ਉੱਤੇ ਰੁਕਿਆ ({reason})</target>
         <note>The status bar: a debugged program paused on a thread other than its main one, {reason} why (StopReason's words), {thread} the thread's name (Auditor, .NET TP Worker, Thread 1234).</note>
       </trans-unit>
+      <trans-unit id="PausedShortOf">
+        <source>{name}: paused ({reason}) before Run to Cursor reached line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: “ਕਰਸਰ ਤੱਕ ਚਲਾਓ” ਦੇ ਲਾਈਨ {line} ਤੱਕ ਪਹੁੰਚਣ ਤੋਂ ਪਹਿਲਾਂ ਰੁਕਿਆ ({reason})</target>
+        <note>The status bar: Run to Cursor set a debugged program going to a line and it paused before it got there (at a breakpoint on its way), {reason} why (StopReason's words), {line} the line it ran for.</note>
+      </trans-unit>
       <trans-unit id="StopReason">
         <source>{reason, select, step {step} breakpoint {breakpoint} exception {exception} pause {pause} entry {entry} goto {set next statement} function {function breakpoint} data {data breakpoint} instruction {instruction breakpoint} other {stop}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{reason, select, step {ਸਟੈੱਪ} breakpoint {ਬ੍ਰੇਕਪੁਆਇੰਟ} exception {ਅਪਵਾਦ} pause {ਵਿਰਾਮ} entry {ਐਂਟਰੀ ਪੁਆਇੰਟ} goto {ਅਗਲੀ ਸਟੇਟਮੈਂਟ ਸੈੱਟ ਕਰੋ} function {ਫੰਕਸ਼ਨ ਬ੍ਰੇਕਪੁਆਇੰਟ} data {ਡਾਟਾ ਬ੍ਰੇਕਪੁਆਇੰਟ} instruction {ਇੰਸਟ੍ਰਕਸ਼ਨ ਬ੍ਰੇਕਪੁਆਇੰਟ} other {ਰੋਕ}}</target>

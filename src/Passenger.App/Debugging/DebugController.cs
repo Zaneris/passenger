@@ -3214,6 +3214,7 @@ public sealed partial class DebugController : IDisposable
             ? DebuggingWords.PausedOnBindingErrorAt(name, where, BindingErrors.Stopped(failed.Problem.Failure))
             : DebuggingWords.PausedOnBindingError(name, BindingErrors.Stopped(failed.Problem.Failure)),
         DebugState.Paused when session.BindingErrorStop => DebuggingWords.PausedOnBindingErrorUndescribed(name),
+        DebugState.Paused when session.StoppedShortOf is int line => DebuggingWords.PausedShortOf(name, StopReasonWords(session.StopReason), (line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)),
         DebugState.Paused when stoppedOn is { } thread => DebuggingWords.PausedForOn(name, StopReasonWords(session.StopReason), thread),
         DebugState.Paused => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
         DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),

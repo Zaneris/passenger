@@ -687,6 +687,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} : suspendu ({reason}) sur {thread}</target>
         <note>The status bar: a debugged program paused on a thread other than its main one, {reason} why (StopReason's words), {thread} the thread's name (Auditor, .NET TP Worker, Thread 1234).</note>
       </trans-unit>
+      <trans-unit id="PausedShortOf">
+        <source>{name}: paused ({reason}) before Run to Cursor reached line {line}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} : suspendu ({reason}) avant qu’« Exécuter jusqu’au curseur » n’atteigne la ligne {line}</target>
+        <note>The status bar: Run to Cursor set a debugged program going to a line and it paused before it got there (at a breakpoint on its way), {reason} why (StopReason's words), {line} the line it ran for.</note>
+      </trans-unit>
       <trans-unit id="StopReason">
         <source>{reason, select, step {step} breakpoint {breakpoint} exception {exception} pause {pause} entry {entry} goto {set next statement} function {function breakpoint} data {data breakpoint} instruction {instruction breakpoint} other {stop}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{reason, select, step {pas à pas} breakpoint {point d’arrêt} exception {exception} pause {suspension} entry {point d’entrée} goto {définir l’instruction suivante} function {point d’arrêt de fonction} data {point d’arrêt sur données} instruction {point d’arrêt d’instruction} other {arrêt}}</target>

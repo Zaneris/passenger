@@ -104,6 +104,13 @@ public sealed class DebugSession
     /// <summary>Run to Cursor's place, as the debugger is asked for it (<see cref="Asked"/>), until the next stop.</summary>
     private (string Path, DapSourceBreakpoint At)? runToCursor;
 
+    /// <summary>The editor line (from zero) Run to Cursor runs for, and the ids the debugger gave its breakpoint there.</summary>
+    private (int Line, HashSet<int> Ids) runToward = (0, []);
+
+    /// <summary>The editor line (from zero) Run to Cursor ran for, where the program stopped before it got there (at a
+    /// breakpoint on its way); null at any other stop.</summary>
+    public int? StoppedShortOf { get; private set; }
+
     /// <summary>How many stops the adapter has told of, so a resume's answer that comes after the next stop leaves it be.</summary>
     private int stops;
 
@@ -753,6 +760,7 @@ public sealed class DebugSession
         }
         // Its own breakpoint is Run to Cursor's as one held there is, which a forced run stops at alone.
         runToCursor = (path, Asked(path, line, null) with { RunTo = true });
+        runToward = (line, []);
         return Resume(DapCommands.Continue, thread => new GoingArguments(thread, force ? true : null), before: () => SendBreakpointsAsync(path));
     }
 
@@ -1469,9 +1477,9 @@ public sealed class DebugSession
         List<LineBreakpoint> built = [.. sending.Where(b => neverHit is null && lines.IsBuilt(path, b.Line))];
         List<LineBreakpoint> unbuilt = [.. sending.Where(b => neverHit is not null || !lines.IsBuilt(path, b.Line))];
         List<DapSourceBreakpoint> requests = [.. built.Select(b => Request(path, b))];
+        List<int> runTo = [];
         if (runToCursor is { } target && target.Path == path)
         {
-            bool held = false;
             for (int i = 0; i < requests.Count; i++)
             {
                 // A lambda's breakpoint is its own, stopping only inside the lambda.
@@ -1479,11 +1487,12 @@ public sealed class DebugSession
                 {
                     // Held until the stop, which Run to Cursor makes whatever its condition, hit count or going on say.
                     requests[i] = requests[i] with { RunTo = true };
-                    held = true;
+                    runTo.Add(i);
                 }
             }
-            if (!held)
+            if (runTo.Count == 0)
             {
+                runTo.Add(requests.Count);
                 requests.Add(target.At);
             }
         }
@@ -1503,6 +1512,7 @@ public sealed class DebugSession
                 byId[id] = built[i];
             }
         }
+        runToward.Ids.UnionWith(runTo.Where(i => i < response.Breakpoints.Count).Select(i => response.Breakpoints[i].Id).OfType<int>());
         if (breakpoints.Muted)
         {
             ReportUnknown(path);
@@ -1985,6 +1995,8 @@ public sealed class DebugSession
         PropertyStop = stopped.Reason == StopReasons.Breakpoint ? stopped.HitBreakpointIds?.Select(id => propertyById.GetValueOrDefault(id)).FirstOrDefault(p => p is not null) : null;
         BindingErrorStop = stopped.Reason == StopReasons.Breakpoint && bindingErrorsId is int failed && stopped.HitBreakpointIds?.Contains(failed) == true;
         XamlStop = stopped.Reason == StopReasons.Breakpoint && stopped.HitBreakpointIds?.FirstOrDefault(xamlIds.Contains) is int xaml and > 0 ? byId.GetValueOrDefault(xaml) : null;
+        // Run to Cursor got to its line where the stop hit its breakpoint there; one at another breakpoint came before.
+        StoppedShortOf = runToCursor is not null && stopped.HitBreakpointIds is { Count: > 0 } hit && !hit.Any(runToward.Ids.Contains) ? runToward.Line : null;
         if (runToCursor is { } target)
         {
             runToCursor = null;

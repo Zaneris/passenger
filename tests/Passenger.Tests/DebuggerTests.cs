@@ -2277,16 +2277,29 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         DebugSession session = window.Debugger.Session!;
         WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 1 }, "the stop at the first line");
+        // A breakpoint on its way cuts Run to Cursor short, which the status bar says, naming the line it ran for.
+        editor.GoTo(new TextPosition(1, 0));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
         editor.GoTo(new TextPosition(3, 4));
         Ui.Run(window, AppActions.RunToCursor);
-        WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 2 }, "Run to Cursor's stop at the line whose condition is false");
+        WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 2 }, "Run to Cursor's stop at the breakpoint on its way");
+        Assert.Contains(new LineMark(1, LineMarkKind.ExecutionPoint), editor.LineMarks);
+        Ui.WaitFor(() => window.Status?.StartsWith("Sum: paused (breakpoint) before Run to Cursor reached line 4", StringComparison.Ordinal) == true,
+            () => $"the status bar to say Run to Cursor stopped short of line 4, where it says {window.Status}");
+        editor.GoTo(new TextPosition(1, 0));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        editor.GoTo(new TextPosition(3, 4));
+        Ui.Run(window, AppActions.RunToCursor);
+        WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 3 }, "Run to Cursor's stop at the line whose condition is false");
         Assert.Contains(new LineMark(3, LineMarkKind.ExecutionPoint), editor.LineMarks);
+        Ui.WaitFor(() => window.Status?.StartsWith("Sum: paused", StringComparison.Ordinal) == true && !window.Status.Contains("Run to Cursor", StringComparison.Ordinal),
+            () => $"the status bar to say the program paused where Run to Cursor ran for, where it says {window.Status}");
         Ui.WaitFor(() => (Value(window, "i"), Value(window, "total")) == ("1", "0"),
             () => $"the stop's locals as the loop's first turn left them, where i is {Value(window, "i") ?? "not listed"} and total {Value(window, "total") ?? "not listed"}");
 
         editor.GoTo(new TextPosition(5, 0));
         Ui.Run(window, AppActions.RunToCursor);
-        WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 3 }, "Run to Cursor's stop at the tracepoint");
+        WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 4 }, "Run to Cursor's stop at the tracepoint");
         Assert.Contains(new LineMark(5, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Ui.WaitFor(() => Value(window, "total") == "6", () => $"the tracepoint's stop's total, listed as {Value(window, "total") ?? "nothing"}");
         Ui.Run(window, AppActions.Resume);
