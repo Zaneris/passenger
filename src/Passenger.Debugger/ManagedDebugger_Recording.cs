@@ -360,31 +360,69 @@ public partial class ManagedDebugger
             ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, flow));
     }
 
+    /// <summary>A recorded caller's compiled code as last read, its start, size and IL map, and the frame each return address
+    /// in it was called from (null for one outside it).</summary>
+    private sealed record CompiledCaller(ulong Start, uint Size, COR_DEBUG_IL_TO_NATIVE_MAP[] Map)
+    {
+        public Dictionary<ulong, StackFrameInfo?> Sites { get; } = [];
+
+        public bool Holds(ulong returnAddress) => returnAddress > Start && returnAddress <= Start + Size;
+    }
+
+    /// <summary>Each recorded caller's code as last read, by its method's module and token.</summary>
+    private readonly Dictionary<(ModuleInfo Module, int Code), CompiledCaller?> _callers = [];
+
     /// <summary>The frame a call was made from, where its return address lies in the code its caller runs now: the caller's
-    /// line there; null where the address is none or not in it (code between that is not the person's).</summary>
+    /// line there; null where the address is none or not in it (code between that is not the person's). The caller's code
+    /// is read once, and again only for an address outside it, as it may have been compiled again since.</summary>
     private StackFrameInfo? CallSite(RecordedMethod caller, ulong returnAddress)
     {
         if (returnAddress == 0)
         {
             return null;
         }
+        (ModuleInfo, int) key = (caller.Module, caller.Code);
+        CompiledCaller? code = _callers.GetValueOrDefault(key);
+        if (code is null || !code.Holds(returnAddress) && !code.Sites.ContainsKey(returnAddress))
+        {
+            CompiledCaller? now = CompiledCodeOf(caller);
+            code = now is not null && code is not null && (now.Start, now.Size) == (code.Start, code.Size) ? code : now;
+            _callers[key] = code;
+            if (code is null)
+            {
+                return null;
+            }
+        }
+        if (code.Sites.TryGetValue(returnAddress, out StackFrameInfo? known))
+        {
+            return known;
+        }
+        StackFrameInfo? site = null;
+        // The call ends just before the address it returns to.
+        if (code.Holds(returnAddress) && code.Map.Length > 0 && CompiledOffsets.ILAt(code.Map, (uint)(returnAddress - code.Start - 1)) is var offset
+            && caller.Module.MetadataReader.VisibleSequencePoints(caller.Code).LastOrDefault(point => point.Offset <= offset) is { Document: { } document } at)
+        {
+            site = Framed(caller.Place, 0);
+            (site.Source, site.Line, site.Column, site.EndLine, site.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
+        }
+        code.Sites[returnAddress] = site;
+        return site;
+    }
+
+    /// <summary>A recorded caller's compiled code as the runtime has it now; null where it has none or cannot say.</summary>
+    private CompiledCaller? CompiledCodeOf(RecordedMethod caller)
+    {
         try
         {
             if (caller.Module.Module.GetFunctionFromToken(caller.Code) is not { } function || function.TryGetNativeCode(out ICorDebugCode? code) is not Cor.S_OK || code is null
                 || code.TryGetAddress(out CORDB_ADDRESS start) is not Cor.S_OK || code.TryGetSize(out uint size) is not Cor.S_OK
-                || returnAddress <= start.Value || returnAddress > start.Value + size)
+                || code.TryGetILToNativeMapping(0, out uint count, null) is not Cor.S_OK)
             {
                 return null;
             }
-            // The call ends just before the address it returns to.
-            int? il = CompiledOffsets.ILAt(code, (uint)(returnAddress - start.Value - 1));
-            if (il is not int offset || caller.Module.MetadataReader.VisibleSequencePoints(caller.Code).LastOrDefault(point => point.Offset <= offset) is not { Document: { } document } at)
-            {
-                return null;
-            }
-            StackFrameInfo place = Framed(caller.Place, 0);
-            (place.Source, place.Line, place.Column, place.EndLine, place.EndColumn) = (document, at.StartLine, at.StartColumn, at.EndLine, at.EndColumn);
-            return place;
+            COR_DEBUG_IL_TO_NATIVE_MAP[] map = new COR_DEBUG_IL_TO_NATIVE_MAP[count];
+            return count == 0 || code.TryGetILToNativeMapping(count, out count, map) is Cor.S_OK
+                ? new CompiledCaller(start.Value, size, map[..(int)Math.Min(count, (uint)map.Length)]) : null;
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {

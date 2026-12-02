@@ -1,7 +1,9 @@
+using System.Buffers.Binary;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
+using Passenger.Debugger.Recorder;
 
 namespace Passenger.Debugger;
 
@@ -9,7 +11,9 @@ namespace Passenger.Debugger;
 /// exception thrown in the user's code (or reaching it from code that is not) and one caught there by a catch the person
 /// wrote, the exception read as a stop's $exception is; and a hit of one of the person's breakpoints that went on (its
 /// condition false, its hit count not reached, a tracepoint's message logged, a snapshot taken), its frame's values read as
-/// a snapshot reads them. Each comes after the calls recorded before it, in the recorded call its frame is.</summary>
+/// a snapshot reads them. Each comes after the calls recorded before it, in the recorded call its frame is. An exception is
+/// read from its bytes, as a recorded call's object is, so a program that throws and catches often runs on almost as fast
+/// as one recording nothing.</summary>
 public partial class ManagedDebugger
 {
     /// <summary>The threads whose exception now passing through has been kept as thrown, until it is caught or ends them.</summary>
@@ -21,8 +25,8 @@ public partial class ManagedDebugger
     /// <summary>Keeps an exception's moment: thrown where it is first seen in the user's code, caught where a catch the
     /// person wrote takes it; none for one that ends its thread, which stops, nor where the catch is the compiler's
     /// (<see cref="ModuleMetadataReader.IsCompilersCatch"/>): an async method's own only faults its task, its exception
-    /// thrown again, and kept so, where an await takes it.</summary>
-    private async Task RecordExceptionAsync(ICorDebugThread thread, Exception2CorDebugManagedCallbackEventArgs seen)
+    /// thrown again, and kept so, where an await takes it. <paramref name="type"/> is the exception's type as said.</summary>
+    private async Task RecordExceptionAsync(ICorDebugThread thread, Exception2CorDebugManagedCallbackEventArgs seen, string type)
     {
         MomentKind kind;
         switch (seen.DwEventType)
@@ -57,21 +61,39 @@ public partial class ManagedDebugger
             _logger?.Invoke($"Recording: an exception the compiler's catch takes on thread {thread.Id} is kept as no moment, the person's code catching nothing there");
             return;
         }
-        string type = GetCurrentExceptionType(thread);
-        string? message = thread.TryGetCurrentException(out ICorDebugValue? exception) is Cor.S_OK && exception is not null ? ExceptionMessage(exception) : null;
+        RingValue? thrown = thread.TryGetCurrentException(out ICorDebugValue? exception) is Cor.S_OK && exception is not null ? BytesOf(exception) : null;
+        string? message = thrown is null ? null : ExceptionMessage(thrown);
         Core.Words said = kind == MomentKind.Caught ? DebuggerWords.MomentCaught(type) : message is null ? DebuggerWords.MomentThrown(type) : DebuggerWords.MomentThrownWith(type, Cut(message));
-        await KeepInFrameAsync(thread, frame, kind, said, rows => AddCurrentException(rows, new ThreadId(thread.Id), new FrameStackDepth(0)));
+        await KeepInFrameAsync(thread, frame, kind, said, capture =>
+        {
+            VariableInfo row = thrown is null ? NotRead(DapRows.Exception, type, DebuggerWords.RecordedNotCopied)
+                : RecordedRow(capture, DapRows.Exception, new RecordedType(type, CorElementType.CLASS), thrown, fresh: true);
+            capture.Count++;
+            return Task.FromResult(capture.Add([row]));
+        });
     }
 
-    /// <summary>An exception's message as it stores it, null where it holds none or is no exception.</summary>
-    private static string? ExceptionMessage(ICorDebugValue exception)
+    /// <summary>How many bytes of an exception a moment copies: past them its fields are said not copied.</summary>
+    private const int ExceptionBytes = 512;
+
+    /// <summary>An object's bytes as they are now, as the recorder copies a call's object: null for none, or one unread.</summary>
+    private RingValue? BytesOf(ICorDebugValue value)
     {
-        if (exception.UnwrapDebugValue() is not ICorDebugObjectValue thrown)
+        if (value.UnwrapDebugValue() is not ICorDebugObjectValue held || held.TryGetAddress(out CORDB_ADDRESS address) is not Cor.S_OK
+            || held.TryGetSize(out uint size) is not Cor.S_OK || _process is not ICorDebugProcess5 heap)
         {
             return null;
         }
-        return thrown.FieldNamed("_message")?.UnwrapDebugValue() is ICorDebugStringValue text ? text.String : null;
+        byte[] bytes = Read(heap, address.Value, (int)Math.Min(size, ExceptionBytes));
+        return bytes.Length < 8 ? null : new RingValue(RecorderLayout.ValueKind.Object, size > bytes.Length, address.Value, bytes);
     }
+
+    /// <summary>An exception's message as it stores it, from its bytes; null where it holds none or is no exception.</summary>
+    private string? ExceptionMessage(RingValue exception) =>
+        LayoutOf(BinaryPrimitives.ReadUInt64LittleEndian(exception.Bytes)) is { } layout && FieldNamed(layout, "_message") is { Kind: CorElementType.STRING or CorElementType.CLASS } field
+            && field.Offset + 8 <= exception.Bytes.Length && _process is ICorDebugProcess5 heap
+            ? TextAt(heap, BinaryPrimitives.ReadUInt64LittleEndian(exception.Bytes.AsSpan((int)field.Offset)))
+            : null;
 
     /// <summary>Keeps a hit of the person's breakpoint that went on, and why, with its frame's values.</summary>
     private Task RecordPassedAsync(ICorDebugThread thread, Core.Words named, Core.Words why)
@@ -81,25 +103,24 @@ public partial class ManagedDebugger
             return Task.CompletedTask;
         }
         Core.Words said = DebuggerWords.MomentWentOn(named.Capitalized(), why);
-        return KeepInFrameAsync(thread, frame, MomentKind.Passed, said, async rows =>
+        return KeepInFrameAsync(thread, frame, MomentKind.Passed, said, capture =>
         {
-            ThreadId threadId = new(thread.Id);
-            await AddFrameVariables(module, frame.Function, rows, threadId, new FrameStackDepth(0));
+            List<VariableInfo> rows = [];
+            return ReadRecordedAsync(capture, rows, () => AddFrameVariables(module, frame.Function, rows, new ThreadId(thread.Id), new FrameStackDepth(0)));
         });
     }
 
     /// <summary>Keeps a moment that stands in a frame, not a call, after the calls recorded before it: in the recorded call
     /// the frame is (its callers and the call it ran in), else one deeper than the newest recorded call open on the thread,
-    /// its rows those <paramref name="read"/> adds.</summary>
-    private async Task KeepInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, MomentKind kind, Core.Words said, Func<List<VariableInfo>, Task> read)
+    /// its rows those <paramref name="read"/> adds to the capture it is given, by their reference there.</summary>
+    private async Task KeepInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, MomentKind kind, Core.Words said, Func<Capture, Task<int>> read)
     {
         (Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment)? newest = NewestOpen(thread.Id);
         bool inside = newest is { } open && _recorder is { } region && FunctionOf(region, open.Call.Function) is { } method && FindModule(frame.Function.Module) == method.Module
             && frame.Function.Token == method.Token;
         StackFrameInfo place = DescribeFrame(0, frame);
         Capture capture = NewRecordingCapture(null);
-        List<VariableInfo> rows = [];
-        int top = await ReadRecordedAsync(capture, rows, () => read(rows));
+        int top = await read(capture);
         int depth = newest is { } call ? call.Call.Depth + 1 : 0;
         IReadOnlyList<StackFrameInfo> callers = inside ? newest?.Moment?.Callers ?? [] : newest?.Moment is { } holding ? [holding.Moment.Place] : [];
         int? parent = inside ? newest?.Moment?.Parent : newest?.Moment?.Moment.Index;

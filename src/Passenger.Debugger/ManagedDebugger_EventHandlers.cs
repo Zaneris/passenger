@@ -913,12 +913,12 @@ public partial class ManagedDebugger
             return;
         }
 
-        if (RecordsMoments && !EvalStatus.IsRunning && !_stopShown)
-        {
-            await RecordExceptionAsync(corThread, exceptionEventArgs);
-        }
         ThreadId threadId = new ThreadId(corThread.Id);
         string exceptionType = GetCurrentExceptionType(corThread);
+        if (RecordsMoments && !EvalStatus.IsRunning && !_stopShown)
+        {
+            await RecordExceptionAsync(corThread, exceptionEventArgs, exceptionType);
+        }
         bool shouldStop = false;
         ExceptionBreakMode breakMode = ExceptionBreakMode.Unknown;
         StackRange? handler = null;

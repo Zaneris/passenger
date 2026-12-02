@@ -227,13 +227,22 @@ public partial class ManagedDebugger
         }
         if (layout.Element == CorElementType.STRING)
         {
-            byte[] length = Read(heap, address + 8, 4);
-            int count = length.Length == 4 ? Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(length), 0, 2048) : 0;
-            byte[] chars = Read(heap, address + 12, count * 2);
-            string text = new(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(chars.AsSpan(0, chars.Length / 2 * 2)));
-            return Row(name, SymbolDisplay.FormatLiteral(text, quote: true), "string");
+            return Row(name, SymbolDisplay.FormatLiteral(TextAt(heap, address) ?? string.Empty, quote: true), "string");
         }
         return Row(name, $"{{{layout.Name}}}", layout.Name);
+    }
+
+    /// <summary>The text of the string at an address as it is now, its first 2,048 characters; null for none there.</summary>
+    private static string? TextAt(ICorDebugProcess5 heap, ulong address)
+    {
+        if (address == 0)
+        {
+            return null;
+        }
+        byte[] length = Read(heap, address + 8, 4);
+        int count = length.Length == 4 ? Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(length), 0, 2048) : 0;
+        byte[] chars = Read(heap, address + 12, count * 2);
+        return new string(System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(chars.AsSpan(0, chars.Length / 2 * 2)));
     }
 
     /// <summary>Up to <paramref name="count"/> bytes of the program's memory as it is now, those the runtime could read.</summary>
