@@ -2084,7 +2084,8 @@ public sealed partial class BuildRunController
         {
             console?.Say(line, error);
             parts.Say(line);
-        }, cancellation: work.Stopping, edits: edits, handlers: handlers, app: app, builds: ProgramBuild.Of(started), own: session.Debug.OwnOf(started));
+        }, cancellation: work.Stopping, edits: edits, handlers: handlers, app: app, builds: ProgramBuild.Of(started), own: session.Debug.OwnOf(started),
+            firstCall: started.Godot is not null ? Godot.GodotDebugging.ThreadStarts : null);
         if (refused is null)
         {
             Running(work, running);

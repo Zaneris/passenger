@@ -107,7 +107,10 @@ An Azure Functions app's worker records none either, its own project's Debug or 
 hooks of its own in place of Passenger's, which a recorded program on .NET 9 or 10 takes as it starts, so the debugger's
 trace of each new thread's start finds the entry threads start through where .NET can read before it (dotnet/runtime's
 `PrecodeStubManager::DoTraceStub` reads the bytes before that entry, and recording, which compiles every method the
-program runs, moves where it falls). Restart to Record starts the program again recording: Debug's own program as
+program runs, moves where it falls). A Godot game, whose .NET Godot starts with no startup hooks, is given that entry by
+the debugger instead: as Godot first calls into the game's .NET (GodotPlugins' entry), before any of the game's code
+runs, the debugger stops there unseen and has Passenger's hook make it, on .NET 9 and 10, then lets the game go on.
+Restart to Record starts the program again recording: Debug's own program as
 Debug starts it, a run's service through its run; a test host or a game Godot's editor plays starts again only as the
 tests run or the game plays again. Recording turned off while such a program runs costs it a check at each call of its
 code.

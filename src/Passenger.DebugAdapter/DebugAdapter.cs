@@ -495,6 +495,7 @@ public sealed class DebugAdapter
         debugger.Carry(arguments.Carried ?? []);
         debugger.Own(arguments.Own ?? [], arguments.OwnAlone ?? false, arguments.OptimizedAdvice, arguments.OwnApart ?? []);
         debugger.AllowSymbolServers(arguments.SymbolServers ?? []);
+        debugger.EvaluateAtFirstCall(arguments.FirstCall);
     }
 
     private async Task Attach(AttachArguments arguments)

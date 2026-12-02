@@ -6,9 +6,10 @@ namespace Passenger.UpdateHandlers;
 /// a page of precodes, before the program starts a thread. A debugger traces that entry as every thread starts, and the
 /// runtime reads the bytes just before it as it does, which ends the program where nothing is committed before the page;
 /// recording compiles every method (enter and leave hooks keep ReadyToRun code out), which moves where the entry falls. Held
-/// to .NET 9 and 10, which make the entry as the first thread starts and trace the call through it (8 makes it as it starts,
-/// 11 calls it unmanaged), and to finding the precodes laid out as on those as it runs: it makes two or three of its own
-/// just before the entry, which the program would make a moment later.</summary>
+/// to .NET 9 and 10 (<see cref="Wire.PlacedOn"/>), which make the entry as the first thread starts and trace the call through
+/// it (8 makes it as it starts, 11 calls it unmanaged), and to finding the precodes laid out as on those as it runs: it makes
+/// two or three of its own just before the entry, which the program would make a moment later. Its name and its method's are
+/// <see cref="Wire.Placer"/>'s and <see cref="Wire.Place"/>'s.</summary>
 internal static class ThreadStartEntry
 {
     /// <summary>The least size of the runtime's pages of precodes, the system's page where that is larger.</summary>
@@ -21,7 +22,7 @@ internal static class ThreadStartEntry
     /// would open a page, a third's opens it first; then the thread start's, made next.</summary>
     public static void Place()
     {
-        if (Environment.Version.Major is not (9 or 10)
+        if (!Wire.PlacedOn.Contains(Environment.Version.Major)
             || typeof(Thread).GetMethod("StartCallback", BindingFlags.NonPublic | BindingFlags.Instance) is not { } start)
         {
             return;

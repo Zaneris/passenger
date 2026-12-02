@@ -1906,6 +1906,11 @@ public partial class ManagedDebugger
         }
         _entryBreakpoint = null;
         _stopAtEntry = false;
+        if (_firstCallBreakpoint is { } firstCall && !exited)
+        {
+            firstCall.TryActivate(false);
+        }
+        _firstCallBreakpoint = null;
         foreach (BreakpointManager.BreakpointInfo? bp in _breakpointManager.GetAllBreakpoints().Where(b => !exited))
         {
             foreach (BreakpointManager.BreakpointBinding binding in bp.Bindings)

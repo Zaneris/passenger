@@ -524,11 +524,11 @@ public sealed class DebugSession
     /// program under it, with the store's breakpoints. What the program writes, and the debugger's own words ("console"), go
     /// to <paramref name="output"/> on the connection's thread, in order; with <paramref name="runInTerminal"/> it runs in the
     /// terminal it starts, its output there. <paramref name="starting"/> is handed the session as it begins, so Stop can end
-    /// it while it starts; with <paramref name="elsewhere"/> the program is on another machine.</summary>
+    /// it while it starts; with <paramref name="elsewhere"/> the program is on another machine; <paramref name="firstCall"/>, evaluated as it first calls into its .NET.</summary>
     public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null, Func<string, int, string?, int?, int?>? columns = null, bool hotReload = false,
         Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true,
-        IReadOnlyList<string>? symbolServers = null)
+        IReadOnlyList<string>? symbolServers = null, DapFirstCall? firstCall = null)
     {
         return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host), plan.Built ?? plan.Program, DapCommands.Launch, Told(new LaunchArguments
         {
@@ -539,6 +539,7 @@ public sealed class DebugSession
             Console = runInTerminal is null ? ConsoleKinds.InternalConsole : ConsoleKinds.IntegratedTerminal,
             StopAtEntry = false,
             Unseen = plan.OnOwnDesktop ? true : null,
+            FirstCall = firstCall,
         }, justMyCode, symbolServers, hotReload, own), breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place,
             profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment));
     }
@@ -547,15 +548,15 @@ public sealed class DebugSession
     /// running .NET process (one Attach to Process chose, or a test host VSTest started), with the store's breakpoints;
     /// <paramref name="starting"/> is handed the session as it begins. With <paramref name="hotReload"/> it was started held
     /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug; with <paramref name="elsewhere"/> it is not on this machine, with <paramref
-    /// name="place"/> the adapter runs where it is; <paramref name="own"/>, its user code; <paramref name="profilesItself"/>, it loads a profiler of its own; <paramref name="functionsWorker"/>, a Functions app's worker.</summary>
+    /// name="place"/> the adapter runs where it is; <paramref name="own"/>, its user code; <paramref name="profilesItself"/>, it loads a profiler of its own; <paramref name="functionsWorker"/>, a Functions app's worker; <paramref name="firstCall"/>, evaluated as one started held first calls into its .NET.</summary>
     public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
         bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null, bool heldForDebugger = false, RecorderRegion? recorder = null,
-        bool profilesItself = false, bool functionsWorker = false) =>
+        bool profilesItself = false, bool functionsWorker = false, DapFirstCall? firstCall = null) =>
         StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
             place is null ? DebuggingWords.ProcessNamed(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)))
                 : DebuggingWords.ProcessIn(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), place.Where), DapCommands.Attach,
-            Told(new AttachArguments { ProcessId = processId, Recorder = recorder?.Name }, justMyCode, symbolServers, hotReload ? true : null, own),
+            Told(new AttachArguments { ProcessId = processId, Recorder = recorder?.Name, FirstCall = firstCall }, justMyCode, symbolServers, hotReload ? true : null, own),
             breakpoints, lines, log, output, null, columns, starting, elsewhere, place, quiet, heldForDebugger: heldForDebugger, recorder: recorder, profilesItself: profilesItself,
             functionsWorker: functionsWorker);
 

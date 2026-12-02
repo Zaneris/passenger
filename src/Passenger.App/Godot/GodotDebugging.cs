@@ -1,5 +1,6 @@
 using Passenger.App.Debugging;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Workspace;
 
 namespace Passenger.App.Godot;
@@ -17,4 +18,9 @@ public static class GodotDebugging
         bool held = own.Any(each => PathNames.Same(each, project) || PathNames.IsUnder(project, each));
         return new OwnCode(held ? own : [.. own, project], Alone: true, Apart: [Path.Combine(project, IgnoredFolders.GodotCache)]);
     }
+
+    /// <summary>What the debugger of a game evaluates as Godot first calls into the game's .NET (GodotPlugins' entry, before
+    /// any of the game's code), as Godot runs no startup hook: Passenger's hook makes the entry each thread starts through
+    /// where the debugger's trace of a thread's start can read before it (<see cref="UpdateHandlerHook.PlacingAt"/>).</summary>
+    public static DapFirstCall ThreadStarts => UpdateHandlerHook.PlacingAt("GodotPlugins", "GodotPlugins.Main", "InitializeFromEngine");
 }

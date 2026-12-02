@@ -43,4 +43,16 @@ internal static class Wire
 
     /// <summary>The name of the hook's thread in the program, as its threads list it.</summary>
     public const string ThreadName = "Passenger update handlers";
+
+    /// <summary>The hook's type that makes the entry each thread starts through where a debugger can trace it, by its full
+    /// name, and its method that does (<see cref="Place"/>), which a debugger calls itself in a program that runs no startup
+    /// hook.</summary>
+    public const string Placer = "Passenger.UpdateHandlers.ThreadStartEntry";
+
+    /// <summary><see cref="Placer"/>'s method, public and static, taking nothing.</summary>
+    public const string Place = "Place";
+
+    /// <summary>The .NET majors whose debugger trace of a thread's start reads before the entry it starts through, made as
+    /// the first thread starts, where <see cref="Placer"/> makes that entry.</summary>
+    public static ReadOnlySpan<int> PlacedOn => [9, 10];
 }

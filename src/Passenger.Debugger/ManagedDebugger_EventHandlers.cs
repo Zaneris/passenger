@@ -314,6 +314,7 @@ public partial class ManagedDebugger
         moduleInfo.CompiledOptimized = !(builtUnoptimized || isUserCode || moduleInfo.Editable);
         ModuleSet_Version++;
         TryBindEntryBreakpoint(moduleInfo);
+        TryBindFirstCall(moduleInfo);
 
         if (IsCoreLib(moduleInfo))
         {
@@ -449,6 +450,10 @@ public partial class ManagedDebugger
         ArgumentNullException.ThrowIfNull(breakpoint);
 
         if (PutOffDuringEvaluation(breakpointCorDebugManagedCallbackEventArgs, breakpointCorDebugManagedCallbackEventArgs.Thread))
+        {
+            return;
+        }
+        if (breakpoint is ICorDebugFunctionBreakpoint first && await TookFirstCallAsync(breakpointCorDebugManagedCallbackEventArgs.Thread, first))
         {
             return;
         }

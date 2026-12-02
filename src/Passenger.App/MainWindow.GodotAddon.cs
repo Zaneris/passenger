@@ -357,7 +357,7 @@ public partial class MainWindow
             }
             else if (await into.Debug.AttachAsync(process, game.Name, hotReload: true, edits: peer.Kept is { } kept ? into.Debug.Copied(kept) : null,
                 startedElsewhere: GodotWording.PlayedByGodotEditor(game.Name), own: into.Debug.OwnOfGodot(game.Folder), heldForDebugger: true,
-                recorder: TakeRecorder(peer)) is { } refused)
+                recorder: TakeRecorder(peer), firstCall: GodotDebugging.ThreadStarts) is { } refused)
             {
                 undebugged = refused;
             }

@@ -997,10 +997,12 @@ public sealed partial class DebugController : IDisposable
         {
             plan = plan with { Environment = UpdateHandlerHook.Placing(plan.RunsOn, plan.Environment) };
         }
+        // A Godot game runs no startup hook: the debugger has the hook place that entry as Godot first calls into the game's .NET.
+        DapFirstCall? firstCall = plan.Godot is not null && !elsewhere && place is null && (hook is not null || RecordsStarts) ? Godot.GodotDebugging.ThreadStarts : null;
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
         (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
         return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, OwnOf(refreshed), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
-            x86Host, JustMyCode, SymbolServers()),
+            x86Host, JustMyCode, SymbolServers(), firstCall),
             plan.Name, launched: true, inTerminal: inTerminal is not null, hotReloadOn: hotReloadOn, group: copies, tab: tab, app: app, plan: refreshed, edits: edits, hook: hook,
             browser: browser, unkept: unkept, copy: copies is not null);
     }
@@ -1041,11 +1043,11 @@ public sealed partial class DebugController : IDisposable
     /// is had (<see cref="X86HostAsync"/>, by <paramref name="work"/>). With <paramref name="hotReload"/> it started held for
     /// Hot Reload, offered while Settings has it on (its build checked, <paramref name="builds"/>), told to <paramref name="handlers"/>;
     /// <paramref name="elsewhere"/> runs it on another machine, <paramref name="place"/> the adapter where it is; Stop lets it go on running where
-    /// another program keeps it (<paramref name="startedElsewhere"/>) or the person does (<paramref name="kept"/>, an engine's editor); <paramref name="own"/>, its user code; <paramref name="functionsWorker"/>, a Functions app's worker (<see cref="DebugSession.FunctionsWorker"/>).</summary>
+    /// another program keeps it (<paramref name="startedElsewhere"/>) or the person does (<paramref name="kept"/>, an engine's editor); <paramref name="own"/>, its user code; <paramref name="functionsWorker"/>, a Functions app's worker (<see cref="DebugSession.FunctionsWorker"/>); <paramref name="firstCall"/>, evaluated as one started held first calls into its .NET, with Hot Reload or recording as the hook goes.</summary>
     public async Task<Words?> AttachAsync(int processId, string name, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null, string? group = null,
         LiveApp? app = null, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null, Words? startedElsewhere = null,
         ProgramBuild? builds = null, Working? work = null, OwnCode? own = null, bool kept = false, bool heldForDebugger = false, RecorderRegion? recorder = null,
-        bool functionsWorker = false)
+        bool functionsWorker = false, DapFirstCall? firstCall = null)
     {
         string? x86Host = null;
         Words? unattached;
@@ -1073,7 +1075,7 @@ public sealed partial class DebugController : IDisposable
             TakeRefusal(name);
             return DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host,
                 justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: heldForDebugger, recorder: recorder,
-                profilesItself: heldForDebugger && ProfilesItself(recorder), functionsWorker: functionsWorker);
+                profilesItself: heldForDebugger && ProfilesItself(recorder), functionsWorker: functionsWorker, firstCall: hotReloadOn || recorder is not null ? firstCall : null);
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
             browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds), recorder);
@@ -1731,13 +1733,13 @@ public sealed partial class DebugController : IDisposable
     /// game) held at its start with DOTNET_MODIFIABLE_ASSEMBLIES=debug: the attach lets it go. What its applies come to is said by
     /// <paramref name="says"/>, where its output is, each told to <paramref name="handlers"/> it started with; its build,
     /// which Hot Reload checks, <paramref name="builds"/>; its user code <paramref name="own"/>, the folders' own where not
-    /// given. Null once attached, else why not.</summary>
+    /// given; <paramref name="firstCall"/>, evaluated as it first calls into its .NET. Null once attached, else why not.</summary>
     public Task<Words?> AttachForHotReloadAsync(int processId, string name, Action<Words, bool> says, AdapterPlace? place = null,
         CancellationToken cancellation = default, BuiltEdits? edits = null, UpdateHandlerHook? handlers = null, BrowserRefresh? browser = null,
-        LiveTree.LiveApp? app = null, ProgramBuild? builds = null, OwnCode? own = null) =>
+        LiveTree.LiveApp? app = null, ProgramBuild? builds = null, OwnCode? own = null, DapFirstCall? firstCall = null) =>
         AttachQuietlyAsync(name, async (built, starting) => await DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, _ => { }, _ => { }, starting: starting,
             hotReload: true, place: place, quiet: true,
-            x86Host: await X86HostOrFailAsync(place is null && DotnetProcesses.Runs32Bit(processId), null)), says, cancellation, edits, handlers, browser, app, builds);
+            x86Host: await X86HostOrFailAsync(place is null && DotnetProcesses.Runs32Bit(processId), null), firstCall: firstCall), says, cancellation, edits, handlers, browser, app, builds);
 
     /// <summary>Attaches quietly for Hot Reload alone, as <see cref="AttachForHotReloadAsync"/> does, to an app Run started on
     /// a device through Passenger's relay in it (<see cref="Run.Devices.DeviceLaunches.PutRelayAsync"/>), whose start waits

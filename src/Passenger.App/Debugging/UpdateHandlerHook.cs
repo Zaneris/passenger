@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Dap;
 using Wire = Passenger.UpdateHandlers.Wire;
 
 namespace Passenger.App.Debugging;
@@ -91,6 +93,14 @@ public sealed class UpdateHandlerHook : IDisposable
         }
         return new Dictionary<string, string>(environment) { [RuntimeVariables.StartupHooks] = StartupHooks.First(environment, HookPath) };
     }
+
+    /// <summary>What a debugger evaluates in a program that runs no startup hook, at the first call of <paramref name="type"/>'s
+    /// <paramref name="method"/> in <paramref name="assembly"/>, before any code of the program's own: the hook loaded and its
+    /// way of making the entry each thread starts through run there, as <see cref="Placing"/>'s hook runs it before Main, on
+    /// the .NET it makes that entry on alone.</summary>
+    public static DapFirstCall PlacingAt(string assembly, string type, string method) => new(assembly, type, method,
+        $"System.Reflection.Assembly.LoadFrom({SymbolDisplay.FormatLiteral(HookPath, quote: true)}).GetType(\"{Wire.Placer}\").GetMethod(\"{Wire.Place}\").Invoke(null, null)",
+        Wire.PlacedOn.ToArray());
 
     /// <summary><see cref="Placing"/> for the test host a test assembly runs in, on the .NET its runtimeconfig.json names.</summary>
     public static IReadOnlyDictionary<string, string> PlacingInTestHost(string assembly, IReadOnlyDictionary<string, string> environment) =>

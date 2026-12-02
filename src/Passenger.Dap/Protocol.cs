@@ -97,10 +97,20 @@ public abstract record SessionArguments
     /// not the user's is not the user's code either.</summary>
     public IReadOnlyList<string>? OwnApart { get; init; }
 
+    /// <summary>Passenger's own: what the debugger evaluates once, unseen, as the program first calls a method it runs
+    /// before any code of the program's own (a Godot game's, whose engine runs no startup hook), the program going on once
+    /// it has.</summary>
+    public DapFirstCall? FirstCall { get; init; }
+
     /// <summary>Passenger's own: what the console says to do where the user's code was compiled optimized before the
     /// debugger came, in place of the debugger's own advice (how the program's host compiles it for debugging).</summary>
     public string? OptimizedAdvice { get; init; }
 }
+
+/// <summary>Passenger's own: the C# <see cref="Expression"/> the debugger evaluates in the frame of the first call of
+/// <see cref="Type"/>'s <see cref="Method"/> (the type's full name), declared in the assembly <see cref="Assembly"/>, where
+/// the program runs on one of the .NET majors <see cref="Runtimes"/> names.</summary>
+public sealed record DapFirstCall(string Assembly, string Type, string Method, string Expression, IReadOnlyList<int> Runtimes);
 
 /// <summary>The launch configuration a .NET adapter takes: a program (an apphost or a .dll, which runs
 /// under <c>dotnet</c>), its arguments, folder and environment.</summary>
