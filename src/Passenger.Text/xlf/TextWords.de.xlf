@@ -112,6 +112,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{key} = {value} in {file}</target>
         <note>Where an .editorconfig sets a key, as a status bar tip names it (end_of_line = lf in /src/.editorconfig).</note>
       </trans-unit>
+      <trans-unit id="NotTextFile">
+        <source>{file} is not a text file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ist keine Textdatei</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. a file Passenger was to change does not read as text; {file} its name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

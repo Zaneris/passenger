@@ -587,6 +587,16 @@ Cliquez pour copier la commande.</target>
         <target state="translated" state-qualifier="leveraged-mt">Nouveautés de Passenger {version}</target>
         <note>The heading a version's release notes are shown under; {version} is the version (0.5.0).</note>
       </trans-unit>
+      <trans-unit id="BundleNotOpened">
+        <source>macOS could not open {bundle}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS n’a pas pu ouvrir {bundle} : {why}</target>
+        <note>Why an update could not be applied, a sentence said where the update failed: the app in its disk image did not open. {bundle} the app's path; {why} what macOS said, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="UpdateExeMissing">
+        <source>Update.exe, which applies updates, is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Update.exe, qui applique les mises à jour, est introuvable</target>
+        <note>Why an update could not be applied, a sentence said where the update failed. Update.exe is a program's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

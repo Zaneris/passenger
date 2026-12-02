@@ -56,6 +56,7 @@ internal sealed class ContiguousWriter(Stream stream) : PipeWriter
     }
 
     /// <summary>Not taken: a flush is the stream's own write, which only its token cancels.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public override void CancelPendingFlush() => throw new NotSupportedException("A flush is the stream's own write, canceled by its token");
 
     /// <summary>Ends the writing, with no flush under way: what is not flushed is dropped, and the buffer kept for the next

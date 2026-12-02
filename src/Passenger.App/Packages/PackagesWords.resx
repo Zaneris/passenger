@@ -344,10 +344,6 @@
     <value>{action} failed in {project}</value>
     <comment>Why a package move failed in a project, where dotnet said nothing; {action} is the action's title.</comment>
   </data>
-  <data name="NotTextFile" xml:space="preserve">
-    <value>{file} is not a text file</value>
-    <comment>Why a package change could not read a file: it does not read as text.</comment>
-  </data>
   <data name="NotEvaluatedWhole" xml:space="preserve">
     <value>The project could not be evaluated completely</value>
     <comment>Why a package update could not read a project again: its evaluation did not end whole.</comment>

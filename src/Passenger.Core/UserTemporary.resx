@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="LinkNotOwn" xml:space="preserve">
+    <value>{folder} is a link, not a folder of the user's own</value>
+    <comment>Why something failed, said as a sentence of its own or after a colon. a folder in the temporary folder Passenger keeps its own files in is a link; {folder} its path.</comment>
+  </data>
+  <data name="NotOwn" xml:space="preserve">
+    <value>{folder} is another user's, or in one, not a folder of the user's own</value>
+    <comment>Why something failed, said as a sentence of its own or after a colon. a folder in the temporary folder Passenger keeps its own files in belongs to another user; {folder} its path.</comment>
+  </data>
+</root>

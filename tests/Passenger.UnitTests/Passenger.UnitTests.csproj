@@ -210,6 +210,8 @@
        compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/ConfigurationStart.cs" Link="App/ConfigurationStart.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/CommandLineWords.resx" WordsNamespace="Passenger.App" />
+    <EmbeddedResource Include="../../src/Passenger.App/CommandLineWords.resx" LogicalName="Passenger.App.CommandLineWords.resources" WordsNamespace="Passenger.App" />
   </ItemGroup>
 
   <!-- What .NET's browser debug proxy says of a stop and its values, read as JSON alone, compiled in since its project is
@@ -371,6 +373,8 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Tables/Table.cs" Link="App/Table.cs" />
     <Compile Include="../../src/Passenger.App/Tables/Workbook.cs" Link="App/Workbook.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Tables/TableWords.resx" WordsNamespace="Passenger.App.Tables" />
+    <EmbeddedResource Include="../../src/Passenger.App/Tables/TableWords.resx" LogicalName="Passenger.App.Tables.TableWords.resources" WordsNamespace="Passenger.App.Tables" />
     <Compile Include="../../src/Passenger.App/Tables/CellFormat.cs" Link="App/CellFormat.cs" />
     <Compile Include="../../src/Passenger.App/Tables/TableSort.cs" Link="App/TableSort.cs" />
     <Compile Include="../../src/Passenger.App/Tables/RowWriters.cs" Link="App/RowWriters.cs" />

@@ -192,4 +192,12 @@
     <value>{name}, {kind}</value>
     <comment>What a screen reader names a project's row by: {name} the project's name, {kind} its kind (a clause such as "console app").</comment>
   </data>
+  <data name="SharedStillTakes" xml:space="preserve">
+    <value>{projitems} would still take {file} as {type}</value>
+    <comment>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {file} the file's name; {type} the item type that takes it (Compile).</comment>
+  </data>
+  <data name="SharedNotXml" xml:space="preserve">
+    <value>{projitems} does not read as XML: {why}</value>
+    <comment>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {why} why, a sentence.</comment>
+  </data>
 </root>

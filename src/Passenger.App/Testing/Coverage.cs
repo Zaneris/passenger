@@ -171,6 +171,7 @@ public sealed class CoverageReport
     }
 
     /// <summary>One report taken in: module, file, class and method, each method's lines' runs and its branches' by their places.</summary>
+    [VerbatimWords("a coverage file another program wrote read wrongly, said in English as .NET's JSON reader says its own beside it")]
     private static void Take(JsonElement root, Dictionary<(string, string?, string, string), MethodRun> runs, Func<string, string?> fileOf)
     {
         if (root.ValueKind != JsonValueKind.Object)

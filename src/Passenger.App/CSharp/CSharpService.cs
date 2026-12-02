@@ -42,6 +42,7 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>Settings' Solution-wide analysis where no settings.json says otherwise: on, unless <see
     /// cref="SolutionWideVariable"/> is <c>off</c>, as a test run keeps it for the windows that never look at the
     /// solution's problems; a value other than <c>off</c> or <c>on</c> is fatal as the IDE starts.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static bool SolutionWideByDefault => Environment.GetEnvironmentVariable(SolutionWideVariable) switch
     {
         null or "" or "on" => true,

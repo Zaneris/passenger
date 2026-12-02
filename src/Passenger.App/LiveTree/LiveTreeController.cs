@@ -966,6 +966,7 @@ public sealed partial class LiveTreeController
     }
 
     /// <summary>The colour a game draws its outline of the node chosen in: the window's accent, red, green and blue from 0 to 1.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private (double Red, double Green, double Blue) Outline() =>
         Tokens.Find(parts.Dock, TokenKeys.Accent) is ISolidColorBrush { Color: var accent }
             ? (accent.R / 255.0, accent.G / 255.0, accent.B / 255.0)

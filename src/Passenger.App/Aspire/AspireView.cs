@@ -361,6 +361,7 @@ public sealed class AspireView : DockPanel, IDisposable
 
     /// <summary>The window's actions run by the toolbar's buttons (each showing its work), the tabs and the rows' menus, whose
     /// items <paramref name="item"/> makes as the window's row menus make them (greyed with why).</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public void BindActions(ActionRegistry actions, Func<string, bool> request, Func<string, MenuItem> item)
     {
         if (requestAction is not null)

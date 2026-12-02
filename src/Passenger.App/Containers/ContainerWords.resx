@@ -910,4 +910,72 @@
     <value>Restarting {services}: {why}</value>
     <comment>A container run's console: services it restarts, {services} their names, {why} why.</comment>
   </data>
+  <data name="ToolsStale" xml:space="preserve">
+    <value>{why} ({stale}, not this Passenger's {version}: just container-tools {rid} makes this version's)</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why the download failed, a sentence; {stale} the tools found and their version; {version} Passenger's version; just container-tools {rid} a command, as written.</comment>
+  </data>
+  <data name="NoToolsFor" xml:space="preserve">
+    <value>{container}'s image is for {architecture}, for which Passenger has no container tools</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {architecture} the image's processor (arm/v7).</comment>
+  </data>
+  <data name="ProcessorUnsaid" xml:space="preserve">
+    <value>The container engine did not say its processor: {why}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} what the engine said, a sentence.</comment>
+  </data>
+  <data name="NoImageNamed" xml:space="preserve">
+    <value>docker inspect named no image of {container}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. docker inspect is a command, as written.</comment>
+  </data>
+  <data name="ContainerSystemUnread" xml:space="preserve">
+    <value>Could not read the system of container {container}: {why}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</comment>
+  </data>
+  <data name="PathUnanswered" xml:space="preserve">
+    <value>Container {container} did not say within {limit} whether it has {path}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {limit} how long Passenger waited; {path} a path in the container.</comment>
+  </data>
+  <data name="ImageSystemUnread" xml:space="preserve">
+    <value>Could not read the system of image {image}: {why}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {image} the image's name; {why} why, a sentence.</comment>
+  </data>
+  <data name="ToolsMismatch" xml:space="preserve">
+    <value>Passenger's container tools at {folder} are version {other}, and this Passenger is {version}: they were not used (just container-tools {name} makes this version's)</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {folder} their folder; {other} and {version} versions; just container-tools {name} a command, as written.</comment>
+  </data>
+  <data name="ToolsNotCopied" xml:space="preserve">
+    <value>Could not copy Passenger's container tools into {container}: {why}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</comment>
+  </data>
+  <data name="ToolsDidNotRun" xml:space="preserve">
+    <value>Passenger's container tools copied into {container} did not run: {why}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</comment>
+  </data>
+  <data name="ProgramsTooMany" xml:space="preserve">
+    <value>Passenger's tools in {container} answered more than the {most} a list of programs takes, which was not read: {why}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {most} a size; {why} why, a sentence.</comment>
+  </data>
+  <data name="ProgramsUnlisted" xml:space="preserve">
+    <value>Passenger's tools could not list the programs in {container}: {why}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</comment>
+  </data>
+  <data name="NoPrograms" xml:space="preserve">
+    <value>Passenger's tools in {container} listed no programs</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. </comment>
+  </data>
+  <data name="ProgramsUnread" xml:space="preserve">
+    <value>Passenger's tools in {container} answered what is no list of programs: {why}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</comment>
+  </data>
+  <data name="ProgramNotStarted" xml:space="preserve">
+    <value>no .NET program running {assembly} started in its container {container} within a minute</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {assembly} the program's assembly; a clause said after a colon.</comment>
+  </data>
+  <data name="ProgramGone" xml:space="preserve">
+    <value>{program} no longer runs in {container}</value>
+    <comment>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {program} the program.</comment>
+  </data>
+  <data name="CopyOtherVersion" xml:space="preserve">
+    <value>the copy at {folder} is version {other}</value>
+    <comment>Why Passenger's own container tools found on this machine were passed over, a clause said inside parentheses after why their download failed; {folder} its folder; {other} its version.</comment>
+  </data>
 </root>

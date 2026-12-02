@@ -262,6 +262,7 @@ public sealed class GodotBinaryResource
     /// <summary>A stream compressed as Godot compresses a resource's: its magic, Zstandard, the block size, the stream's
     /// length and each block's compressed length, then the blocks and the magic again. A block the same as the file's keeps
     /// its compressed bytes.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private byte[] Compress(byte[] bytes)
     {
         int count = bytes.Length / blockSize + 1;

@@ -130,14 +130,15 @@ public sealed class CredentialProviders
             }
             catch (TimeoutException)
             {
-                throw new TimeoutException($"{name} did not answer {method} in {Durations.Said(limit)}");
+                throw new ChildTimeoutException(NuGetWords.ProviderUnanswered(Words.Verbatim(name), Words.Verbatim(method), Durations.Words(limit)));
             }
             finally
             {
                 pending.Forget(id, answer);
             }
             string? code = JsonMembers.Text(response, "ResponseCode");
-            return code == "Success" ? response : throw new InvalidOperationException($"{name} answered {method} with {code ?? "nothing"}");
+            return code == "Success" ? response : throw new RefusedOperationException(code is null ? NuGetWords.ProviderAnsweredNothing(Words.Verbatim(name), Words.Verbatim(method))
+                : NuGetWords.ProviderAnsweredCode(Words.Verbatim(name), Words.Verbatim(method), Words.Verbatim(code)));
         }
 
         public async ValueTask DisposeAsync()
@@ -174,7 +175,7 @@ public sealed class CredentialProviders
 
         private async Task ReadAsync()
         {
-            string ended = "ended";
+            bool misspoke = false;
             try
             {
                 TextReader output = ChildProcesses.Output(process);
@@ -200,20 +201,23 @@ public sealed class CredentialProviders
                     }
                     else if (type == "Fault" && Number(id) is { } failed)
                     {
-                        string why = JsonMembers.Text(payload, "Message") ?? "a fault";
-                        pending.Fail(failed, asked => new InvalidOperationException($"{name} answered {asked} with {why}"));
+                        string? why = JsonMembers.Text(payload, "Message");
+                        pending.Fail(failed, asked => new RefusedOperationException(why is null
+                            ? NuGetWords.ProviderAnsweredCode(Words.Verbatim(name), Words.Verbatim(asked), Words.Verbatim(type))
+                            : NuGetWords.ProviderFaulted(Words.Verbatim(name), Words.Verbatim(asked), Words.Verbatim(why))));
                     }
                 }
             }
             catch (JsonException)
             {
-                ended = "wrote what is no message of NuGet's plugin protocol";
+                misspoke = true;
             }
             catch (Exception broken) when (broken is IOException or KeyNotFoundException or InvalidOperationException or ObjectDisposedException)
             {
                 // A provider whose output can no longer be read has ended, as one that closed it has.
             }
-            pending.End(asked => new IOException($"{name} {ended} before it answered {asked}"));
+            pending.End(asked => new ChildOutputException(misspoke ? NuGetWords.ProviderMisspoke(Words.Verbatim(name), Words.Verbatim(asked))
+                : NuGetWords.ProviderEnded(Words.Verbatim(name), Words.Verbatim(asked))));
         }
 
         /// <summary>The number a response names, null for one no request of this connection's was given.</summary>

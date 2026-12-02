@@ -65,7 +65,7 @@ internal static class Program
         }
         catch (FormatException error)
         {
-            Console.Error.WriteLine($"passenger: {error.Message}");
+            Console.Error.WriteLine($"passenger: {SaidAtStart(error)}");
             return 2;
         }
         // Before anything reads the state folder, or leaves the folder a relative PASSENGER_SETTINGS is read from.
@@ -117,7 +117,7 @@ internal static class Program
         }
         catch (FormatException error)
         {
-            Console.Error.WriteLine($"passenger: {error.Message}");
+            Console.Error.WriteLine($"passenger: {SaidAtStart(error)}");
             return 2;
         }
 
@@ -242,6 +242,23 @@ internal static class Program
             SayNotStarted(refused);
             end(2);
         }
+    }
+
+    /// <summary>Why the start was refused, said on standard error before any window in the system's language, as a program
+    /// on a command line speaks: a worded failure in its words, any other as written.</summary>
+    private static string SaidAtStart(FormatException refused)
+    {
+        UiLanguage language;
+        try
+        {
+            language = Settings.LanguageSetting.InForce(null);
+        }
+        catch (FormatException)
+        {
+            // The variable standing in for the system's languages is what was refused.
+            language = UiLanguage.English;
+        }
+        return SystemFailures.Of(refused).In(language);
     }
 
     /// <summary>Says in the log and on standard error why what the command line asked to start did not.</summary>

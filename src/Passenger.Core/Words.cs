@@ -240,6 +240,7 @@ public sealed class Words : IEquatable<Words>
 
     /// <summary>The message read in the nearest culture of <paramref name="language"/>'s chain that gives the key with the
     /// English's arguments, else the English, and the culture it is written in (the invariant one for English).</summary>
+    [VerbatimWords("a message pattern written wrongly in a .resx, which the build refuses before any reader meets it")]
     private (MessagePattern Pattern, CultureInfo Written) Pattern(UiLanguage language)
     {
         MessagePattern english = Parsed(Set(CultureInfo.InvariantCulture)?.GetString(name)

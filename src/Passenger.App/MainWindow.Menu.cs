@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -429,7 +430,7 @@ public partial class MainWindow
         MainMenu.RecentSolutions => [.. RecentMenu().Select(r => new ListedItem(r.Title, r.Open))],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
         MainMenu.NewKinds => NewKinds(RowOf(context)),
-        _ => throw new InvalidOperationException($"No window lists a submenu called {submenu}"),
+        _ => throw new UnreachableException($"No window lists a submenu called {submenu}"),
     };
 
     private static NativeMenuItem NativeListed(ListedItem item) => new(NativeWords(item.Title.Shown))

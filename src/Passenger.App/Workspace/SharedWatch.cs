@@ -296,6 +296,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
     }
 
     /// <summary>One of macOS's FSEvents streams, on a dispatch queue of its own.</summary>
+    [VerbatimWords("the system's word about a folder's watch, which the watcher acts on and the log names")]
     private sealed class MacStream(string top) : Source(top)
     {
         private IntPtr stream;
@@ -389,6 +390,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
     /// <summary>One of .NET's watchers on Windows, of the folder and all below it, its events read into FSEvents' flags: a
     /// rename as the old name gone and the new one moved in, its buffer's overflow as a drop, any other error as the watch
     /// failed.</summary>
+    [VerbatimWords("the system's word about a folder's watch, which the watcher acts on and the log names")]
     private sealed class WindowsWatcher(string top) : Source(top)
     {
         /// <summary>How long a watcher another took in reads on beside it, for what it heard before that one began: .NET's

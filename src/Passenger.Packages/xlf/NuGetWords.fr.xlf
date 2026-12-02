@@ -147,6 +147,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} n’est pas un fichier texte</target>
         <note>Why a nuget.config could not be changed; {file} the file's name.</note>
       </trans-unit>
+      <trans-unit id="ProviderUnanswered">
+        <source>{name} did not answer {method} in {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} n’a pas répondu à {method} en {limit}</target>
+        <note>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. {limit} how long Passenger waited.</note>
+      </trans-unit>
+      <trans-unit id="ProviderAnsweredCode">
+        <source>{name} answered {method} with {code}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} a répondu à {method} par {code}</target>
+        <note>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. {code} its response code, as written.</note>
+      </trans-unit>
+      <trans-unit id="ProviderAnsweredNothing">
+        <source>{name} answered {method} with no response code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} a répondu à {method} sans code de réponse</target>
+        <note>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </note>
+      </trans-unit>
+      <trans-unit id="ProviderFaulted">
+        <source>{name} answered {method} with a fault: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} a répondu à {method} par une erreur : {why}</target>
+        <note>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. {why} the provider's own message, as it wrote it.</note>
+      </trans-unit>
+      <trans-unit id="ProviderEnded">
+        <source>{name} ended before it answered {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} s’est arrêté avant de répondre à {method}</target>
+        <note>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </note>
+      </trans-unit>
+      <trans-unit id="ProviderMisspoke">
+        <source>{name} wrote what is no message of NuGet's plugin protocol before it answered {method}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} a écrit ce qui n’est pas un message du protocole de plug-in de NuGet avant de répondre à {method}</target>
+        <note>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

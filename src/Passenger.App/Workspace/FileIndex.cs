@@ -117,6 +117,7 @@ public sealed class FileIndex
 
     /// <summary>Holds the index to <paramref name="files"/> from now on and walks the folder again, as a folder of more files
     /// than the limit is held to it: for a test of what a folder past it does.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public void LimitTo(int files)
     {
         limit = files;

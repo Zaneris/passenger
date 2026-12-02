@@ -76,13 +76,13 @@ public sealed class VsTestRunner : ITestRunner
         }
         catch (InvalidOperationException unnamed)
         {
-            throw new InvalidOperationException($"VSTest cannot start: the folder's .NET SDK could not be named ({unnamed.Message})", unnamed);
+            throw new RefusedException(TestingWords.VsTestNoSdk(SystemFailures.Of(unnamed)), unnamed);
         }
         string host = Dotnet.Host(folder);
         string console = System.IO.Path.Combine(Dotnet.Root(folder), "sdk", sdk, "vstest.console.dll");
         if (!File.Exists(console))
         {
-            throw new FileNotFoundException($"The SDK {sdk} has no vstest.console", console);
+            throw new HelperMissingException(TestingWords.VsTestMissing(Words.Verbatim(sdk)), console);
         }
         VsTestRunner runner = new(console, host, await SessionAsync(console, host));
         IdeLog.Write(IdeLog.Tests, $"vstest.console of the SDK {sdk} started for {folder}");
@@ -96,6 +96,7 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     /// <summary>vstest.console started, run by the dotnet given, its session begun.</summary>
+    [VerbatimWords("VSTest's own conversation answered wrongly, which only a change of VSTest's reaches and the log names")]
     private static async Task<VsTestConsoleWrapper> SessionAsync(string console, string host)
     {
         ConsoleParameters parameters = new()
@@ -777,6 +778,7 @@ public sealed class VsTestRunner : ITestRunner
     /// debugger instead, or attaches to the one it started, with Hot Reload and its hook where the host was started for
     /// them (<paramref name="reload"/>, taken by the first attach, as the region its recorder took is, <paramref name="recorder"/>).
     /// VSTest waits on its own thread for each answer.</summary>
+    [VerbatimWords("VSTest's own conversation answered wrongly, which only a change of VSTest's reaches and the log names")]
     private sealed class DebugLauncher(ITestDebugLauncher debugger, IReadOnlyDictionary<string, string>? environment, TestHostReload? reload,
         RecorderRegion? recorder) : ITestHostLauncher3
     {

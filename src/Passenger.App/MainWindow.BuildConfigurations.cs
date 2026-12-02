@@ -92,6 +92,7 @@ public partial class MainWindow
     /// <summary>Choose Build Configuration for an agent, which no menu reaches: <paramref name="input"/> names a configuration
     /// offered (Release, or Release|x64 where several platforms are), chosen as the widget chooses it; with none, what is
     /// chosen, what there is to choose and the input that switches. Why not, thrown.</summary>
+    [VerbatimWords("an agent's answer, English in every language")]
     internal async Task<string> ChooseBuildConfigurationForAgentAsync(string? input)
     {
         UiThread.Check();

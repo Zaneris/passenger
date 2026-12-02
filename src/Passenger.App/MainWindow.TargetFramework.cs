@@ -82,6 +82,7 @@ public partial class MainWindow
     /// <summary>Target Framework for an agent, which no menu reaches: <paramref name="input"/> names the framework, after its
     /// project's name and a colon where more than one project targets several (<c>Shop:net9.0</c>), else the active file's
     /// project's or the one project's; chosen as the context widget chooses it, and what follows it said. Why not, thrown.</summary>
+    [VerbatimWords("an agent's answer, English in every language")]
     internal string ChooseFrameworkForAgent(string input)
     {
         UiThread.Check();

@@ -254,6 +254,7 @@ internal sealed class ChildText : TextReader, IValueTaskSource<int>
     }
 
     /// <summary>What a read that has ended brought, a failure at its stream's socket said as a stream's.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private static int Brought(ValueTask<int> read)
     {
         try

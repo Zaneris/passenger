@@ -47,6 +47,7 @@ public sealed class AccessibleTextPeer : ControlAutomationPeer, IValueProvider
     public string? Value => Text.CaretLine;
 
     /// <summary>Puts a value in the place of the caret's line, refused where the text is read-only.</summary>
+    [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
     public void SetValue(string? value)
     {
         if (Text.IsReadOnly)

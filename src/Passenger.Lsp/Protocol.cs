@@ -509,6 +509,7 @@ public sealed class SemanticTokens
 /// which the serializer's own reading grows a list to hold, doubling it, before copying it out.</summary>
 public sealed class TokenData : JsonConverter<int[]>
 {
+    [VerbatimWords("a language server's message read wrongly, or Passenger's answer to one, which the server's log and Passenger's name in English")]
     public override int[] Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.StartArray)
@@ -599,6 +600,7 @@ public sealed class DiagnosticConverter : JsonConverter<Diagnostic>
     [ThreadStatic]
     private static int next;
 
+    [VerbatimWords("a language server's message read wrongly, or Passenger's answer to one, which the server's log and Passenger's name in English")]
     public override Diagnostic Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.StartObject)
@@ -840,6 +842,7 @@ public sealed class DiagnosticConverter : JsonConverter<Diagnostic>
         return href is null ? null : new CodeDescription(href);
     }
 
+    [VerbatimWords("a language server's message read wrongly, or Passenger's answer to one, which the server's log and Passenger's name in English")]
     private static List<DiagnosticTag>? Tags(ref Utf8JsonReader reader)
     {
         if (reader.TokenType == JsonTokenType.Null)

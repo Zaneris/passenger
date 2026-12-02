@@ -53,11 +53,11 @@ public sealed class JsonRpcPeer : IDisposable
         }
         catch (RemoteInvocationException refused)
         {
-            throw new JsonRpcFailed(refused.Message, refused: true, refused);
+            throw new JsonRpcFailed(Words.Verbatim(refused.Message), refused: true, refused);
         }
         catch (Exception error) when (error is RemoteRpcException or ObjectDisposedException or IOException)
         {
-            throw new JsonRpcFailed($"the conversation ended before {method} was answered", refused: false, error);
+            throw new JsonRpcFailed(LspWords.ConversationEndedUnanswered(Words.Verbatim(method)), refused: false, error);
         }
     }
 
@@ -70,7 +70,7 @@ public sealed class JsonRpcPeer : IDisposable
         }
         catch (Exception error) when (error is RemoteRpcException or ObjectDisposedException or IOException or InvalidOperationException)
         {
-            throw new JsonRpcFailed($"the conversation ended before {method} was sent", refused: false, error);
+            throw new JsonRpcFailed(LspWords.ConversationEndedUnsent(Words.Verbatim(method)), refused: false, error);
         }
     }
 
@@ -84,8 +84,11 @@ public sealed class JsonRpcPeer : IDisposable
 }
 
 /// <summary>A request a JSON-RPC peer refused (its words as the message) or never answered, the conversation having ended.</summary>
-public sealed class JsonRpcFailed(string message, bool refused, Exception inner) : Exception(message, inner)
+public sealed class JsonRpcFailed(Words why, bool refused, Exception inner) : Exception(why.English, inner), IWordedFailure
 {
+    /// <summary>Why: the peer's own message where it answered with an error, said as written.</summary>
+    public Words Why { get; } = why;
+
     /// <summary>Whether the peer answered with an error, rather than not at all.</summary>
     public bool Refused { get; } = refused;
 }

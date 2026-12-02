@@ -209,7 +209,7 @@ public static class TestHitsRun
         public async Task<Dictionary<string, int[]>> TakeAsync(CancellationToken cancel)
         {
             await writer.WriteLineAsync(Variables.Take.AsMemory(), cancel);
-            return Counted(await reader.ReadLineAsync(cancel) ?? throw new IOException("The test host's hook went before it answered"));
+            return Counted(await reader.ReadLineAsync(cancel) ?? throw new DiskRefusedException(TestingWords.HookGone));
         }
 
         public void Dispose()

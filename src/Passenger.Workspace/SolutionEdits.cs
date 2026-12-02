@@ -134,7 +134,7 @@ public static class SolutionEdits
         Func<string, SolutionFilter, (string? Text, Words? Problem)> change)
     {
         string name = Path.GetFileName(filter);
-        FileText read = FileText.Load(file) ?? throw new IOException($"{name} is not a text file");
+        FileText read = FileText.Load(file) ?? throw new NotTextFileException(file);
         if (SolutionFilter.Read(at, read.Text) is not { } listed)
         {
             return (false, ProjectWords.NotAFilter(name));
@@ -192,7 +192,7 @@ public static class SolutionEdits
         {
             FilePath = path;
             Root = Path.GetDirectoryName(path)!;
-            file = FileText.Load(path) ?? throw new IOException($"{Path.GetFileName(path)} is not a text file");
+            file = FileText.Load(path) ?? throw new NotTextFileException(path);
             Text = file.Text;
         }
 

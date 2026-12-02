@@ -7,6 +7,16 @@
         <target state="translated" state-qualifier="leveraged-mt">कोई .NET कमांड लाइन नहीं मिली: .NET SDK इंस्टॉल करें, या DOTNET_ROOT को उसके स्थान पर सेट करें।</target>
         <note>Why nothing that runs dotnet can start: no .NET installation was found on this machine.</note>
       </trans-unit>
+      <trans-unit id="VersionNotStarted">
+        <source>dotnet --version could not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet --version शुरू नहीं हो सका: {why}</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. dotnet --version is a command, as written; {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="VersionFailed">
+        <source>dotnet --version failed: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet --version विफल रहा: {said}</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. dotnet --version is a command, as written; {said} what it said.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

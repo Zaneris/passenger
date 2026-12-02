@@ -834,6 +834,31 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity-Tests laufen im Unity-Editor, mit dem hier kein Fenster verknüpft ist</target>
         <note>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</note>
       </trans-unit>
+      <trans-unit id="CodeNotInstrumented">
+        <source>{project}'s code could not be instrumented</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Code von {project} konnte nicht instrumentiert werden</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {project} the project's name; instrumenting adds the coverage counters.</note>
+      </trans-unit>
+      <trans-unit id="OutputsUnasked">
+        <source>MSBuild could not say where the test projects build: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild konnte nicht angeben, wohin die Testprojekte erstellt werden: {why}</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {why} why, a sentence or a list of them apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="HookGone">
+        <source>The test host's hook ended before it answered</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Hook des Testhosts wurde beendet, bevor er antwortete</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. </note>
+      </trans-unit>
+      <trans-unit id="VsTestNoSdk">
+        <source>VSTest cannot start: the folder's .NET SDK could not be named ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">VSTest kann nicht starten: Das .NET SDK des Ordners konnte nicht ermittelt werden ({why})</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="VsTestMissing">
+        <source>The SDK {sdk} has no vstest.console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das SDK {sdk} enthält kein vstest.console</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {sdk} the .NET SDK's version; vstest.console a program's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

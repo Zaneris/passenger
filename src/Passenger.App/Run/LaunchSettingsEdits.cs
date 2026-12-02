@@ -162,7 +162,7 @@ public static class LaunchSettingsEdits
             FileText.SaveNew(path, JsonText.Laid(new JsonObject { ["$schema"] = Schema, ["profiles"] = new JsonObject { [profile] = values.DeepClone() } }) + "\n");
             return null;
         }
-        FileText file = FileText.Load(path) ?? throw new IOException($"{Path.GetFileName(path)} is not a text file");
+        FileText file = FileText.Load(path) ?? throw new NotTextFileException(path);
         (string? text, Words? problem) = Added(file.Text, profile, values, Path.GetFileName(path));
         if (text is null)
         {
@@ -177,7 +177,7 @@ public static class LaunchSettingsEdits
     /// not read as JSON or has a profile of that name, its letter case aside, as dotnet run tells them apart.</summary>
     public static (string? Text, Words? Problem) Added(string text, string profile, JsonObject values, string named)
     {
-        if (!JsonText.TryRead(text, out JsonText.Node? root, out string? unread))
+        if (!JsonText.TryRead(text, out JsonText.Node? root, out Words? unread))
         {
             return (null, LaunchWords.SettingsUnread(named, unread));
         }
@@ -205,7 +205,7 @@ public static class LaunchSettingsEdits
     /// its encoding, byte order mark and line breaks as they were. Null once written, else why not.</summary>
     public static Words? Write(string path, string profile, IReadOnlyList<Change> changes)
     {
-        FileText file = FileText.Load(path) ?? throw new IOException($"{Path.GetFileName(path)} is not a text file");
+        FileText file = FileText.Load(path) ?? throw new NotTextFileException(path);
         (string? text, Words? problem) = Changed(file.Text, profile, changes, Path.GetFileName(path));
         if (text is null)
         {
@@ -224,7 +224,7 @@ public static class LaunchSettingsEdits
     {
         foreach (Change change in changes)
         {
-            if (!JsonText.TryRead(text, out JsonText.Node? root, out string? unread))
+            if (!JsonText.TryRead(text, out JsonText.Node? root, out Words? unread))
             {
                 return (null, LaunchWords.SettingsUnread(named, unread));
             }

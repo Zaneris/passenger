@@ -149,6 +149,7 @@ public sealed class CdpConnection : IAsyncDisposable
         stopping.Dispose();
     }
 
+    [VerbatimWords("a debug adapter's or browser's message read wrongly, which the log names in English")]
     private async Task ReadAsync()
     {
         using PooledBytes message = new();

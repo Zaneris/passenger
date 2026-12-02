@@ -417,11 +417,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} में {action} विफल</target>
         <note>Why a package move failed in a project, where dotnet said nothing; {action} is the action's title.</note>
       </trans-unit>
-      <trans-unit id="NotTextFile">
-        <source>{file} is not a text file</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} टेक्स्ट फ़ाइल नहीं है</target>
-        <note>Why a package change could not read a file: it does not read as text.</note>
-      </trans-unit>
       <trans-unit id="NotEvaluatedWhole">
         <source>The project could not be evaluated completely</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट पूरी तरह इवैल्यूएट नहीं हो सका</target>

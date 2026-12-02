@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
+using Passenger.Core;
 
 namespace Passenger.App.Tables;
 
@@ -67,7 +68,7 @@ public sealed class Workbook
         }
         List<(string, string)> sheets = [];
         bool from1904 = false;
-        ZipArchiveEntry book = parts.GetValueOrDefault("xl/workbook.xml") ?? throw new InvalidDataException($"{name} has no workbook part.");
+        ZipArchiveEntry book = parts.GetValueOrDefault("xl/workbook.xml") ?? throw new MalformedException(TableWords.NoWorkbookPart(Words.Verbatim(name)));
         using (XmlReader reader = Reader(book))
         {
             while (reader.Read())
@@ -98,7 +99,7 @@ public sealed class Workbook
         using ZipArchive zip = Zip(open);
         if (!Parts(zip).TryGetValue(Sheets[index].Part, out ZipArchiveEntry? entry))
         {
-            throw new InvalidDataException($"{name} has no part {Sheets[index].Part}.");
+            throw new MalformedException(TableWords.NoPart(Words.Verbatim(name), Words.Verbatim(Sheets[index].Part)));
         }
         List<SheetCell> cells = [];
         List<int> rows = [];

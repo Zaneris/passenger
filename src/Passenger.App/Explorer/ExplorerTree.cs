@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Media;
 using Passenger.Core;
@@ -775,7 +776,7 @@ public sealed class ExplorerTree
             node => Entries(folder.Children, node.Depth + 1, folder.Path)) { SolutionPath = folder.Path, Projects = [.. ProjectsIn(folder)] },
         ProjectModel project => Project(project, depth),
         SolutionItem item => new ExplorerNode(NodeKind.File, item.Name, item.Path, depth, !File.Exists(item.Path), null) { SolutionPath = parent },
-        _ => throw new InvalidOperationException($"Unknown solution entry {entry}"),
+        _ => throw new UnreachableException($"Unknown solution entry {entry}"),
     };
 
     /// <summary>The projects a solution folder holds, at any depth, by their files.</summary>

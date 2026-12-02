@@ -10,6 +10,7 @@ public static class Waits
     [IdentifierHome]
     public const string ScaleVariable = "PASSENGER_WAIT_SCALE";
 
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static double Scale => Environment.GetEnvironmentVariable(ScaleVariable) is { Length: > 0 } given
         ? double.TryParse(given, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double scale) && scale > 0 && double.IsFinite(scale)
             ? scale

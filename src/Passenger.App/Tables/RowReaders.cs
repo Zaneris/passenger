@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using Passenger.Core;
 
 namespace Passenger.App.Tables;
 
@@ -107,7 +108,7 @@ public static class JsonRecords
             row++;
             if (element.ValueKind != JsonValueKind.Object)
             {
-                throw new FormatException($"Row {row.ToString(System.Globalization.CultureInfo.InvariantCulture)} is no object of names and values");
+                throw new MalformedException(TableWords.RowNotObject(row));
             }
             yield return [.. element.EnumerateObject().Select(member => (member.Name, Text(member.Value)))];
         }

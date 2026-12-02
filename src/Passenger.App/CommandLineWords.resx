@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SourceAndNameTaken" xml:space="preserve">
+    <value>{flag} takes SOURCE::NAME, a source and a theme's name, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --look or --scheme; {text} the value given.</comment>
+  </data>
+  <data name="NoSourceNamed" xml:space="preserve">
+    <value>{flag} ''{text}'' names no source Passenger reads: {why}</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --look or --scheme; {text} the value given; {why} why its source does not read, a sentence of its own.</comment>
+  </data>
+  <data name="SecondPath" xml:space="preserve">
+    <value>''{given}'' would be a second folder or file after ''{path}''; Passenger opens one, and more files with --file</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {given} a second path given; {path} the first.</comment>
+  </data>
+  <data name="GivenTwice" xml:space="preserve">
+    <value>{flag} is given twice</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} a flag given twice that takes one.</comment>
+  </data>
+  <data name="AttachTakesProcess" xml:space="preserve">
+    <value>--mcp-attach takes the process id of a running Passenger, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="LookTakes" xml:space="preserve">
+    <value>--look takes passenger, {looks} or SOURCE::NAME, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {looks} the carried themes' names as the flag takes them, apart by commas; {text} the value given.</comment>
+  </data>
+  <data name="SchemeTakes" xml:space="preserve">
+    <value>--scheme takes theme, {former} or SOURCE::NAME, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {former} the one carried scheme's name as the flag takes it; {text} the value given.</comment>
+  </data>
+  <data name="LanguageTakes" xml:space="preserve">
+    <value>--language takes {tags} or a region's tag of one of them, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {tags} the language tags Passenger carries, apart by commas; {text} the value given.</comment>
+  </data>
+  <data name="SizeAtLeast" xml:space="preserve">
+    <value>--size is at least the window's smallest, {smallest}, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {smallest} the window's least size as WIDTHxHEIGHT (640x500); {text} the value given.</comment>
+  </data>
+  <data name="CropKeepsNothing" xml:space="preserve">
+    <value>--crop keeps nothing of the window with a width or height of 0: ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="OpenTakes" xml:space="preserve">
+    <value>--open takes a file or folder that is there, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="RunOrDebug" xml:space="preserve">
+    <value>--run and --debug each start a run configuration; give one of them</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </comment>
+  </data>
+  <data name="HoverTakes" xml:space="preserve">
+    <value>--hover takes the keys held before its point, such as meta+400,300, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="ClickNameTakes" xml:space="preserve">
+    <value>--click-name takes a control's x:Name, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="UnknownFlag" xml:space="preserve">
+    <value>unknown flag ''{flag}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given.</comment>
+  </data>
+  <data name="ZeroBasedAlone" xml:space="preserve">
+    <value>--zero-based says --caret counts its line and column from 0, and no --caret is given</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </comment>
+  </data>
+  <data name="HeadlessTakes" xml:space="preserve">
+    <value>--headless is a person's window with nobody at it, a test run's: it takes a path, files and a caret, not --mcp, --mcp-attach, --screenshot or --no-mcp</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </comment>
+  </data>
+  <data name="NewWindowAlone" xml:space="preserve">
+    <value>{flag} opens a window with nothing open, and takes nothing else, not {more}</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --new-window; {more} the next flag or path given.</comment>
+  </data>
+  <data name="AttachFile" xml:space="preserve">
+    <value>--mcp-attach finds the window by its folder, and ''{path}'' is a file</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the path given.</comment>
+  </data>
+  <data name="CaretNeedsFile" xml:space="preserve">
+    <value>--caret needs a file to put the caret in, the PATH or a --file</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </comment>
+  </data>
+  <data name="McpOrAttach" xml:space="preserve">
+    <value>--mcp starts a Passenger of its own and --mcp-attach joins a running one; give one of them</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </comment>
+  </data>
+  <data name="AttachTakesOnly" xml:space="preserve">
+    <value>--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not {flag}</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given beside it.</comment>
+  </data>
+  <data name="McpNoScreenshot" xml:space="preserve">
+    <value>--mcp does not take --screenshot; its agent takes one with the screenshot tool</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </comment>
+  </data>
+  <data name="McpNoStart" xml:space="preserve">
+    <value>--mcp does not take {flag}; its agent starts a configuration with its {run} and {debug} tools</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --run or --debug; {run} and {debug} the agent's tools' names, as written.</comment>
+  </data>
+  <data name="NoMcpScreenshot" xml:space="preserve">
+    <value>--no-mcp stops a window listening for agents, and --screenshot's lets in only its own --agent</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </comment>
+  </data>
+  <data name="NoMcpMcp" xml:space="preserve">
+    <value>--no-mcp stops a window listening for agents, and --mcp's never does</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </comment>
+  </data>
+  <data name="ScreenshotOnly" xml:space="preserve">
+    <value>{flag} is for a --screenshot, and none is asked for</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} a flag only a screenshot takes.</comment>
+  </data>
+  <data name="NeitherFolderNorFile" xml:space="preserve">
+    <value>''{path}'' is neither a folder nor a file</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the PATH given.</comment>
+  </data>
+  <data name="FileIsFolder" xml:space="preserve">
+    <value>--file ''{file}'' is a folder; a folder to open is the PATH</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {file} the value given.</comment>
+  </data>
+  <data name="FileMissing" xml:space="preserve">
+    <value>--file ''{file}'' does not exist ({full})</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {file} the value given; {full} its whole path.</comment>
+  </data>
+  <data name="ScreenshotIsFolder" xml:space="preserve">
+    <value>--screenshot takes the PNG file to write, and ''{path}'' is a folder</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the value given.</comment>
+  </data>
+  <data name="ScreenshotNoFolder" xml:space="preserve">
+    <value>--screenshot ''{path}'' would be written to a folder that does not exist</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the value given.</comment>
+  </data>
+  <data name="TooManyPixels" xml:space="preserve">
+    <value>--size {size} at --scale {scale} is {pixels} pixels, more than {largest} a side</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {size} and {pixels} WIDTHxHEIGHT, {scale} and {largest} numbers, each as the command line writes it.</comment>
+  </data>
+  <data name="CropPast" xml:space="preserve">
+    <value>--crop {crop} reaches past the {size} window</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {crop} X,Y,WIDTH,HEIGHT as given; {size} the window's WIDTHxHEIGHT.</comment>
+  </data>
+  <data name="PointOutside" xml:space="preserve">
+    <value>{flag} {point} is outside the {size} window</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} a step's flag (--click); {point} its value as given; {size} the window's WIDTHxHEIGHT.</comment>
+  </data>
+  <data name="AgentTakes" xml:space="preserve">
+    <value>--agent takes the agent's command line, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="AgentProgram" xml:space="preserve">
+    <value>--agent's program ''{program}'' is neither a file nor on the PATH</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {program} the program the agent's command line names.</comment>
+  </data>
+  <data name="NeedsValue" xml:space="preserve">
+    <value>{flag} needs a value</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} a flag given last, with nothing after it.</comment>
+  </data>
+  <data name="NumberFrom" xml:space="preserve">
+    <value>{flag} takes a number from {least} to {most}, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {least} and {most} numbers as the command line writes them; {text} the value given.</comment>
+  </data>
+  <data name="MillisecondsFrom" xml:space="preserve">
+    <value>{flag} takes milliseconds from {least} to {most}, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {least} and {most} numbers as the command line writes them; {text} the value given.</comment>
+  </data>
+  <data name="NumbersEach" xml:space="preserve">
+    <value>{flag} takes {shape}, each a number of 0 or more, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {shape} what it takes as the command line writes it (X,Y); {text} the value given.</comment>
+  </data>
+  <data name="NumbersShape" xml:space="preserve">
+    <value>{flag} takes {shape}, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {shape} what it takes as the command line writes it (X,Y); {text} the value given.</comment>
+  </data>
+  <data name="CaretTakes" xml:space="preserve">
+    <value>--caret takes LINE or LINE:COLUMN from 1, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="CaretTakesZeroBased" xml:space="preserve">
+    <value>--caret takes LINE or LINE:COLUMN from 0 with --zero-based, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
+  </data>
+  <data name="KeyTakes" xml:space="preserve">
+    <value>--key takes a keystroke such as cmd+shift+L, not ''{text}'': {why}</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given; {why} why it names no keystroke, a clause.</comment>
+  </data>
+  <data name="ThemeTakes" xml:space="preserve">
+    <value>--theme takes dark, light or system, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. dark, light and system are typed as written; {text} the value given.</comment>
+  </data>
+  <data name="RunNeedsFolder" xml:space="preserve">
+    <value>{flag} starts a run configuration of the folder Passenger opens, and none is given: passenger FOLDER {flag} [NAME], the folder first</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --run or --debug.</comment>
+  </data>
+</root>

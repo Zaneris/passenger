@@ -142,7 +142,7 @@ public static class ContainerTools
     public static async Task<string> FolderAsync(ContainerToolsSource source, string rid, Action<Words>? say, CancellationToken cancel)
     {
         string version = Product.Version;
-        string? stale = null;
+        Words? stale = null;
         foreach (string local in source.Local)
         {
             string folder = Path.Combine(local, rid);
@@ -151,7 +151,7 @@ public static class ContainerTools
                 // A copy of another version (a dev build's made before the version moved) is passed over, never used.
                 if (VersionOf(folder) is { } other && other != version)
                 {
-                    stale = $"the copy at {folder} is version {other}";
+                    stale = ContainerWords.CopyOtherVersion(Words.Verbatim(folder), Words.Verbatim(other));
                     IdeLog.Write(IdeLog.Debugger, $"Passenger's container tools at {folder} are version {other}, not {version}: passed over");
                     continue;
                 }
@@ -167,8 +167,8 @@ public static class ContainerTools
         }
         catch (ReleaseAssetException failed)
         {
-            throw new ContainerToolsException(stale is null ? failed.Message
-                : $"{failed.Message} ({stale}, not this Passenger's {version}: just container-tools {rid} makes this version's)");
+            throw new ContainerToolsException(stale is null ? failed.Why
+                : ContainerWords.ToolsStale(failed.Why, stale, Words.Verbatim(version), Words.Verbatim(rid)));
         }
     }
 
@@ -188,7 +188,7 @@ public static class ContainerTools
         string? tools = await InContainerAsync(engine, container, cancel).ConfigureAwait(false);
         if (tools is null)
         {
-            string rid = system.Rid ?? throw new ContainerToolsException($"{container}'s image is for {system.Architecture}, for which Passenger has no container tools");
+            string rid = system.Rid ?? throw new ContainerToolsException(ContainerWords.NoToolsFor(Words.Verbatim(container), Words.Verbatim(system.Architecture)));
             string folder = await FolderAsync(source, rid, say, cancel).ConfigureAwait(false);
             say?.Invoke(ContainerWords.CopyingTools(container));
             tools = await CopyIntoAsync(engine, container, folder, cancel).ConfigureAwait(false);
@@ -213,7 +213,7 @@ public static class ContainerTools
             return arch;
         }
         ChildResult result = await engine.RunAsync(["version", "--format", "{{.Server.Arch}}"], cancel: cancel).ConfigureAwait(false);
-        return result.Succeeded ? result.Output.Trim() : throw new ContainerToolsException($"The container engine did not say its processor: {ContainerEngine.Said(result)}");
+        return result.Succeeded ? result.Output.Trim() : throw new ContainerToolsException(ContainerWords.ProcessorUnsaid(ContainerEngine.Worded(result)));
     }
 
     /// <summary>A container's system: its image's processor, and musl when its /lib holds musl's loader (read by docker cp,
@@ -221,7 +221,7 @@ public static class ContainerTools
     public static async Task<ContainerSystem> SystemOfContainerAsync(ContainerEngine engine, string container, CancellationToken cancel)
     {
         JsonElement inspected = await engine.JsonAsync(["inspect", "--type", "container", container], cancel).ConfigureAwait(false);
-        string image = JsonMembers.Scalar(First(inspected), "Image") ?? throw new ContainerToolsException($"docker inspect named no image of {container}");
+        string image = JsonMembers.Scalar(First(inspected), "Image") ?? throw new ContainerToolsException(ContainerWords.NoImageNamed(Words.Verbatim(container)));
         if (Systems.TryGetValue(image, out ContainerSystem? known))
         {
             return known;
@@ -250,7 +250,7 @@ public static class ContainerTools
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            throw new ContainerToolsException($"Could not read the system of container {container}: {failed.Message}");
+            throw new ContainerToolsException(ContainerWords.ContainerSystemUnread(Words.Verbatim(container), SystemFailures.Of(failed)));
         }
         using (process)
         {
@@ -275,7 +275,7 @@ public static class ContainerTools
             }
             catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
             {
-                throw new ContainerToolsException($"Container {container} did not say within {Durations.Said(ContainerEngine.AskLimit)} whether it has {path}");
+                throw new ContainerToolsException(ContainerWords.PathUnanswered(Words.Verbatim(container), Durations.Words(ContainerEngine.AskLimit), Words.Verbatim(path)));
             }
             finally
             {
@@ -296,7 +296,7 @@ public static class ContainerTools
         ChildResult created = await engine.RunAsync(["create", .. labels, image], cancel: cancel).ConfigureAwait(false);
         if (!created.Succeeded)
         {
-            throw new ContainerToolsException($"Could not read the system of image {image}: {ContainerEngine.Said(created)}");
+            throw new ContainerToolsException(ContainerWords.ImageSystemUnread(Words.Verbatim(image), ContainerEngine.Worded(created)));
         }
         string container = created.Output.Trim();
         try
@@ -338,21 +338,20 @@ public static class ContainerTools
         ChildResult copied = await engine.RunAsync(["cp", Path.Combine(folder, "."), $"{container}:{Copied}"], TimeSpan.FromMinutes(2), cancel).ConfigureAwait(false);
         if (!copied.Succeeded)
         {
-            throw new ContainerToolsException($"Could not copy Passenger's container tools into {container}: {ContainerEngine.Said(copied)}");
+            throw new ContainerToolsException(ContainerWords.ToolsNotCopied(Words.Verbatim(container), ContainerEngine.Worded(copied)));
         }
         string executable = $"{Copied}/{Executable}";
         ChildResult said = await engine.RunAsync(["exec", .. Unheld, container, executable, Profiler.ContainerToolsWords.Version], cancel: cancel).ConfigureAwait(false);
         if (said.Output.Trim() != version)
         {
             throw new ContainerToolsException(said.Succeeded ? Mismatch(folder, said.Output.Trim())
-                : $"Passenger's container tools copied into {container} did not run: {ContainerEngine.Said(said)}");
+                : ContainerWords.ToolsDidNotRun(Words.Verbatim(container), ContainerEngine.Worded(said)));
         }
         CopiedInto[container] = Copied;
         return executable;
 
-        static string Mismatch(string folder, string other) =>
-            $"Passenger's container tools at {folder} are version {other}, and this Passenger is {Product.Version}: they were not used "
-            + $"(just container-tools {Path.GetFileName(Path.TrimEndingDirectorySeparator(folder))} makes this version's)";
+        static Words Mismatch(string folder, string other) => ContainerWords.ToolsMismatch(Words.Verbatim(folder), Words.Verbatim(other), Words.Verbatim(Product.Version),
+            Words.Verbatim(Path.GetFileName(Path.TrimEndingDirectorySeparator(folder))));
     }
 
     /// <summary>The most read of the tools' <c>processes</c> answer: a few hundred characters a program, so 4 MB is
@@ -371,19 +370,18 @@ public static class ContainerTools
         }
         catch (ChildOutputException overran)
         {
-            throw new ContainerToolsException($"Passenger's tools in {container} answered more than the {Sizes.Said(MostProcesses)} a list of programs takes, "
-                + $"which was not read: {overran.Message}");
+            throw new ContainerToolsException(ContainerWords.ProgramsTooMany(Words.Verbatim(container), Sizes.Words(MostProcesses), SystemFailures.Of(overran)));
         }
         if (!listed.Succeeded)
         {
-            throw new ContainerToolsException($"Passenger's tools could not list the programs in {container}: {ContainerEngine.Said(listed)}");
+            throw new ContainerToolsException(ContainerWords.ProgramsUnlisted(Words.Verbatim(container), ContainerEngine.Worded(listed)));
         }
         try
         {
             using JsonDocument document = JsonDocument.Parse(listed.Output);
             if (document.RootElement.ValueKind != JsonValueKind.Array)
             {
-                throw new ContainerToolsException($"Passenger's tools in {container} listed no programs");
+                throw new ContainerToolsException(ContainerWords.NoPrograms(Words.Verbatim(container)));
             }
             return [.. document.RootElement.EnumerateArray()
                 .Where(p => JsonMembers.Number(p, "id") is not null)
@@ -399,7 +397,7 @@ public static class ContainerTools
         }
         catch (JsonException unread)
         {
-            throw new ContainerToolsException($"Passenger's tools in {container} answered what is no list of programs: {unread.Message}");
+            throw new ContainerToolsException(ContainerWords.ProgramsUnread(Words.Verbatim(container), SystemFailures.Of(unread)));
         }
     }
 
@@ -428,5 +426,8 @@ public static class ContainerTools
 }
 
 /// <summary>Passenger's container tools could not be had or used: no copy and no download, a checksum that did not match, a
-/// container they could not be copied into. Its message says so in a line.</summary>
-public sealed class ContainerToolsException(string message) : Exception(message);
+/// container they could not be copied into. Its words say so in a line, in each reader's language.</summary>
+public sealed class ContainerToolsException(Words why) : Exception(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+}

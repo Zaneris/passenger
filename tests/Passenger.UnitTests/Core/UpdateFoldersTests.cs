@@ -133,13 +133,13 @@ public sealed class UpdateFoldersTests : IDisposable
         string copy = Directory.CreateDirectory(Path.Combine(root, "refused")).FullName;
         string data = Path.Combine(copy, ThisCopy.DataName);
         File.WriteAllText(data, "not a folder\n");
-        FormatException file = Assert.Throws<FormatException>(() => ThisCopy.Of(copy, []));
+        MalformedException file = Assert.Throws<MalformedException>(() => ThisCopy.Of(copy, []));
         Assert.True(file.Message.StartsWith($"{data} is no folder", StringComparison.Ordinal), $"A data file beside Passenger was refused saying: {file.Message}");
         File.Delete(data);
 
         string marker = Path.Combine(copy, ThisCopy.PackageManagerName);
         File.WriteAllText(marker, "one\ntwo\nthree\n");
-        FormatException mark = Assert.Throws<FormatException>(() => ThisCopy.Of(copy, []));
+        MalformedException mark = Assert.Throws<MalformedException>(() => ThisCopy.Of(copy, []));
         Assert.True(mark.Message.StartsWith($"{marker} is not a package manager's file", StringComparison.Ordinal), $"A package manager's file of three lines was refused saying: {mark.Message}");
         Assert.True(ThisCopy.MarkOf([0x70, 0xC3, 0x28, 0x0A]) is null, "A package manager's file that is not UTF-8 was read as one");
     }

@@ -22,7 +22,7 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
             }
             else if (key is not null)
             {
-                throw new FormatException($"'{text}' names two keys");
+                throw new MalformedException(KeymapWords.TwoKeys(Words.Verbatim(text)));
             }
             else if (Typing(part) is { } typing)
             {
@@ -34,7 +34,7 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
                 key = ParseKey(part);
             }
         }
-        return new Keystroke(key ?? KeyOf(modifiers) ?? throw new FormatException($"'{text}' names no key"), modifiers);
+        return new Keystroke(key ?? KeyOf(modifiers) ?? throw new MalformedException(KeymapWords.NoKey(Words.Verbatim(text))), modifiers);
     }
 
     /// <summary>A keystroke as a command line writes one, its parts joined by + ("cmd+shift+L", "meta+,"), each part as
@@ -296,7 +296,7 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
         { Length: 1 } digit when char.IsAsciiDigit(digit[0]) => Key.D0 + (digit[0] - '0'),
         // Only a key's name: Enum.TryParse would also take "1000" or "Left,Up" as some other key.
         _ when char.IsAsciiLetter(name[0]) && name.All(char.IsAsciiLetterOrDigit) && Enum.TryParse(name, true, out Key parsed) && parsed != Key.None => parsed,
-        _ => throw new FormatException($"unknown key '{name}'"),
+        _ => throw new MalformedException(KeymapWords.UnknownKey(Words.Verbatim(name))),
     };
 }
 
@@ -305,6 +305,7 @@ public readonly record struct Keystroke(Key Key, KeyModifiers Modifiers)
 public sealed record Shortcut(Keystroke First, Keystroke? Second = null)
 {
     /// <summary>"meta K , meta C" is a chord and "shift , shift" a double tap; anything else is one keystroke.</summary>
+    [VerbatimWords("a keymap's own binding refused, which only a keymap written wrongly reaches and a bug report reads")]
     public static Shortcut Parse(string text)
     {
         string[] halves = text.Split(',', StringSplitOptions.TrimEntries);
@@ -339,6 +340,7 @@ public sealed record Shortcut(Keystroke First, Keystroke? Second = null)
 /// and button5 the side buttons, Back and Forward. <see cref="Clicks"/> is which click of a run of them it is.</summary>
 public readonly record struct MouseShortcut(MouseButton Button, KeyModifiers Modifiers, int Clicks = 1)
 {
+    [VerbatimWords("a keymap's own gesture refused, which only a keymap written wrongly reaches and a bug report reads")]
     public static MouseShortcut Parse(string text)
     {
         KeyModifiers modifiers = KeyModifiers.None;
@@ -469,6 +471,7 @@ public sealed class Keymap
 
     /// <summary>Binds a key or gesture to an action, refused where the keymap binds it to another, as a keymap gives each one
     /// action.</summary>
+    [VerbatimWords("a keymap binding one key twice, which only a keymap written wrongly reaches and a bug report reads")]
     private void Claim<T>(Dictionary<T, string> bound, T key, string text, string action) where T : notnull
     {
         if (bound.TryGetValue(key, out string? taken) && taken != action)

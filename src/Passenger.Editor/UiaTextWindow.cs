@@ -201,6 +201,7 @@ internal sealed unsafe partial class UiaTextWindow
 
     /// <summary>A window of the class registered for these, of the styles given, in a parent; refused with no error code
     /// where Windows makes no layered child window (a process whose manifest names no Windows from 8).</summary>
+    [VerbatimWords("a system call's refusal, which only a broken system reaches and the log reads")]
     private static nint Made(uint extendedStyle, uint style, nint parent)
     {
         nint made = CreateWindowEx(extendedStyle, (char*)Register(), null, style, 0, 0, 0, 0, parent, 0, GetModuleHandle(null), 0);

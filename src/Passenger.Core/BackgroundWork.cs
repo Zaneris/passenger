@@ -132,6 +132,7 @@ public static class BackgroundWork
     }
 
     /// <summary>Work held until a task ends, however it ends; released after what the UI thread was given to do on it.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public static void Track(Task task, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         Action<Action> landing = toUiThread

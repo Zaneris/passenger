@@ -4,6 +4,7 @@ namespace Passenger.Core;
 
 /// <summary>What Passenger's own environment variables give, read as a flag is: a value that is not what its variable takes
 /// is fatal, never passed over for the default.</summary>
+[VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
 public static class EnvironmentValues
 {
     /// <summary>The time <paramref name="variable"/> gives as a whole number of milliseconds above 0, or

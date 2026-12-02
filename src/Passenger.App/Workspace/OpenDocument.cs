@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using Avalonia;
 using Microsoft.CodeAnalysis.CSharp;
@@ -1170,7 +1171,7 @@ public sealed class OpenDocument : Observable
     {
         if (Asset is not null)
         {
-            throw new InvalidOperationException("Asset previews do not have a text encoding.");
+            throw new UnreachableException("Asset previews do not have a text encoding.");
         }
         byte[]? bytes;
         try

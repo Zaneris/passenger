@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Passenger.App.Containers;
 using Passenger.App.Run;
@@ -85,7 +86,7 @@ public partial class MainWindow
                 AppActions.ContainersFiles => ActionTitles.ContainersFiles,
                 AppActions.ContainersDetails => ActionTitles.ContainersDetails,
                 AppActions.ContainersTelemetry => ActionTitles.ContainersTelemetry,
-                _ => throw new InvalidOperationException($"No title for the Containers window's {tab} tab"),
+                _ => throw new UnreachableException($"No title for the Containers window's {tab} tab"),
             };
             actions.Add(new IdeAction(shows, title, ActionGroups.Containers, _ =>
             {

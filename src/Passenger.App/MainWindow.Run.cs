@@ -362,6 +362,7 @@ public partial class MainWindow
 
     /// <summary>An agent's Save as Launch Profile (ide_action) of one of the folder's own configurations by name, else the
     /// one chosen: what was done, or why not as an <see cref="InvalidOperationException"/>.</summary>
+    [VerbatimWords("an agent's answer, English in every language")]
     public async Task<string> SaveAsLaunchProfileForAgentAsync(string? name)
     {
         string? why = RunConfigurationsDialog is not null ? "Run/Debug Configurations is open in the window, its changes not yet applied"
@@ -491,7 +492,7 @@ public partial class MainWindow
         ProjectSession reading = session;
         if (reading.Folder is not { } folder)
         {
-            return start.NoFolder;
+            return start.NoFolder.English;
         }
         string shown = PathNames.Shown(folder, folder);
         // As an agent's open waits: the walk for its projects, its single-file AppHosts and Node packages, then the evaluations those started.

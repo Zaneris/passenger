@@ -17,6 +17,7 @@ namespace Passenger.App;
 /// not a re-render into a bitmap, so it shows what a person would see minus the system's window chrome;
 /// <c>--window-buttons</c> draws macOS's traffic lights back in (<see cref="TrafficLights"/>). The window saves nothing
 /// by itself, as it only looks; a file a step wrote (a save, a close or a run that saves first) is said on standard error.</summary>
+[VerbatimWords("the headless screenshot run's words on standard error, which agents and tests drive and read in English")]
 public static class Screenshot
 {
     /// <summary>How long to wait for background work (colouring, indexing) before capturing anyway.</summary>

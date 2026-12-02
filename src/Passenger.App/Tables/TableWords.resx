@@ -92,4 +92,16 @@
     <value>Text</value>
     <comment>The bar's segment showing a CSV's or a resource's file as its text.</comment>
   </data>
+  <data name="RowNotObject" xml:space="preserve">
+    <value>Row {row, number} is no object of names and values</value>
+    <comment>Why a table file could not be read, said as a sentence of its own or after a colon. {row} the row's number in a JSON file of rows.</comment>
+  </data>
+  <data name="NoWorkbookPart" xml:space="preserve">
+    <value>{file} has no workbook part</value>
+    <comment>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; a part is a file inside it.</comment>
+  </data>
+  <data name="NoPart" xml:space="preserve">
+    <value>{file} has no part {part}</value>
+    <comment>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the part's path inside it.</comment>
+  </data>
 </root>

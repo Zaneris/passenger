@@ -957,7 +957,7 @@ public static class ProjectEdits
         public ProjectText(string path)
         {
             this.path = path;
-            file = FileText.Load(path) ?? throw new IOException($"{Path.GetFileName(path)} is not a text file");
+            file = FileText.Load(path) ?? throw new NotTextFileException(path);
             Text = file.Text;
         }
 

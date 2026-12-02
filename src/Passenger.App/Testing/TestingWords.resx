@@ -674,4 +674,24 @@
     <value>Unity's tests run in the Unity Editor, which no window here links to</value>
     <comment>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</comment>
   </data>
+  <data name="CodeNotInstrumented" xml:space="preserve">
+    <value>{project}'s code could not be instrumented</value>
+    <comment>Why tests could not be found or run, a sentence the Tests window says. {project} the project's name; instrumenting adds the coverage counters.</comment>
+  </data>
+  <data name="OutputsUnasked" xml:space="preserve">
+    <value>MSBuild could not say where the test projects build: {why}</value>
+    <comment>Why tests could not be found or run, a sentence the Tests window says. {why} why, a sentence or a list of them apart by semicolons.</comment>
+  </data>
+  <data name="HookGone" xml:space="preserve">
+    <value>The test host's hook ended before it answered</value>
+    <comment>Why tests could not be found or run, a sentence the Tests window says. </comment>
+  </data>
+  <data name="VsTestNoSdk" xml:space="preserve">
+    <value>VSTest cannot start: the folder's .NET SDK could not be named ({why})</value>
+    <comment>Why tests could not be found or run, a sentence the Tests window says. {why} why, a sentence.</comment>
+  </data>
+  <data name="VsTestMissing" xml:space="preserve">
+    <value>The SDK {sdk} has no vstest.console</value>
+    <comment>Why tests could not be found or run, a sentence the Tests window says. {sdk} the .NET SDK's version; vstest.console a program's name.</comment>
+  </data>
 </root>

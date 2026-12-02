@@ -504,7 +504,7 @@ public static class WorkspaceEdits
     {
         if (!recursive && Directory.Exists(path) && new DirectoryInfo(path).LinkTarget is null && Directory.EnumerateFileSystemEntries(path).Any())
         {
-            throw new IOException($"{Path.GetFileName(path)} is a folder that is not empty");
+            throw new DiskRefusedException(SystemFailures.FolderNotEmpty(Words.Verbatim(Path.GetFileName(path))));
         }
         recording.Deleted(path, Trash.Move(path));
         foreach (OpenDocument document in editors.Documents.Where(d => PathNames.Within(d.Path, path)).ToList())
@@ -604,6 +604,7 @@ public static class WorkspaceEdits
 
     /// <summary>One of an edit's file operations (create, rename or delete): its paths and its options. A rename's new
     /// name is the server's own spelling (<see cref="DocumentUris.ToNewPath"/>), so one changing only letter case moves.</summary>
+    [VerbatimWords("a language server's message read wrongly, or Passenger's answer to one, which the server's log and Passenger's name in English")]
     private sealed record Resource(string Kind, string Path, string? To, JsonElement Options)
     {
         public static Resource Read(JsonElement operation)

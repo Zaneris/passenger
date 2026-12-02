@@ -174,8 +174,10 @@ internal sealed partial class UiaTextRange : ITextRangeProvider
         Text.Select(TextRange.FromBounds(from, to));
     });
 
+    [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
     public void AddToSelection() => throw new InvalidOperationException("A reader chooses one range at a time");
 
+    [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
     public void RemoveFromSelection() => throw new InvalidOperationException("A reader chooses one range at a time");
 
     public void ScrollIntoView(int alignToTop) => element.OnUi(() =>

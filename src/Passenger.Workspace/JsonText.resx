@@ -36,4 +36,56 @@
     <value>{key} is a value there, not a section</value>
     <comment>Why a configuration key could not be set in a JSON file: a section on its way holds a value; {key} the key up to that section (Payments:ApiKey).</comment>
   </data>
+  <data name="MoreFollows" xml:space="preserve">
+    <value>more follows its value at {at, number}</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</comment>
+  </data>
+  <data name="EndsWhereValue" xml:space="preserve">
+    <value>it ends where a value should be</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </comment>
+  </data>
+  <data name="NestedTooDeeply" xml:space="preserve">
+    <value>it is nested too deeply to read at {at, number}</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</comment>
+  </data>
+  <data name="ObjectNotClosed" xml:space="preserve">
+    <value>an object is not closed</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </comment>
+  </data>
+  <data name="NameNotQuoted" xml:space="preserve">
+    <value>a property's name is not quoted at {at, number}</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</comment>
+  </data>
+  <data name="NameUnread" xml:space="preserve">
+    <value>a property's name does not read at {at, number}</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</comment>
+  </data>
+  <data name="NameNoColon" xml:space="preserve">
+    <value>a property's name is not followed by ':' at {at, number}</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</comment>
+  </data>
+  <data name="ListNotClosed" xml:space="preserve">
+    <value>an array is not closed</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </comment>
+  </data>
+  <data name="StringNotClosed" xml:space="preserve">
+    <value>a string is not closed</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </comment>
+  </data>
+  <data name="NoValue" xml:space="preserve">
+    <value>no value at {at, number}</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</comment>
+  </data>
+  <data name="CommentNotClosed" xml:space="preserve">
+    <value>a comment is not closed</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </comment>
+  </data>
+  <data name="PropertyNotFollowed" xml:space="preserve">
+    <value>a property is followed by neither ',' nor ''{close}'' at {at, number}</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0; {close} the bracket that would close it. </comment>
+  </data>
+  <data name="ItemNotFollowed" xml:space="preserve">
+    <value>an item is followed by neither ',' nor ''{close}'' at {at, number}</value>
+    <comment>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0; {close} the bracket that would close it. </comment>
+  </data>
 </root>

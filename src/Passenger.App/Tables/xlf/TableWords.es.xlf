@@ -102,6 +102,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Texto</target>
         <note>The bar's segment showing a CSV's or a resource's file as its text.</note>
       </trans-unit>
+      <trans-unit id="RowNotObject">
+        <source>Row {row, number} is no object of names and values</source>
+        <target state="translated" state-qualifier="leveraged-mt">La fila {row, number} no es un objeto de nombres y valores</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {row} the row's number in a JSON file of rows.</note>
+      </trans-unit>
+      <trans-unit id="NoWorkbookPart">
+        <source>{file} has no workbook part</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no tiene parte de libro</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; a part is a file inside it.</note>
+      </trans-unit>
+      <trans-unit id="NoPart">
+        <source>{file} has no part {part}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no tiene la parte {part}</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the part's path inside it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

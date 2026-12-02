@@ -353,7 +353,7 @@ public static class RunsFile
     /// changed; a file that does not read as runs is left as it is.</summary>
     public static bool Move(string file, IReadOnlyList<(string From, string To)> moves)
     {
-        FileText read = FileText.Load(file) ?? throw new IOException($"{FileName} is not a text file");
+        FileText read = FileText.Load(file) ?? throw new NotTextFileException(file);
         if (Moved(read.Text, Path.GetDirectoryName(file)!, moves) is not { } text || text == read.Text)
         {
             return false;

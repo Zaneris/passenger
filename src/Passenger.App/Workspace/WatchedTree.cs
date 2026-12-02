@@ -227,6 +227,7 @@ public abstract class WatchedTree : IDisposable
 
     /// <summary>The system's watch of <paramref name="at"/> failing with <paramref name="error"/>, as the system fails it
     /// (its watches used up, too many changes at once, its folder gone), heard however deaf: for a test.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public void Fail(string at, Exception error)
     {
         Watch? failed;
@@ -680,6 +681,7 @@ public abstract class WatchedTree : IDisposable
 
     /// <summary>Reads a folder, or the whole tree under it, through a shared watcher (<see cref="SharedWatch"/>), its word
     /// that it dropped changes taken as too many at once, its folder moved or deleted as gone, and its failure as a watch's.</summary>
+    [VerbatimWords("the system's word about a folder's watch, which the watcher acts on and the log names")]
     private bool StartShared(Watch watch, bool recursive)
     {
         if (!Directory.Exists(watch.Path))
@@ -719,6 +721,7 @@ public abstract class WatchedTree : IDisposable
         return watching;
     }
 
+    [VerbatimWords("the system's word about a folder's watch, which the watcher acts on and the log names")]
     private void OnShared(Watch watch, FolderEvent heard)
     {
         if (IsDeaf)
@@ -808,6 +811,7 @@ public abstract class WatchedTree : IDisposable
 
     /// <summary>The name <see cref="UnheardVariable"/> gives, or null; a value that is more than a file's name is fatal, as a
     /// malformed flag is.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     private static readonly string? Unheard = Environment.GetEnvironmentVariable(UnheardVariable) switch
     {
         null or "" => null,

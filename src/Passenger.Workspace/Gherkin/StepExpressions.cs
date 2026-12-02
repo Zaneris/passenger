@@ -270,6 +270,7 @@ public sealed class ReqnrollParameterTypes : IParameterTypeRegistry
     /// <summary>The names a Cucumber Expression may name, for completion.</summary>
     public IEnumerable<string> Names => byName.Keys.Where(n => n.Length > 0);
 
+    [VerbatimWords("Reqnroll's own message, ported, said as Reqnroll writes it")]
     public IParameterType? LookupByTypeName(string name)
     {
         if (byName.TryGetValue(name, out IParameterType? type))

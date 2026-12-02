@@ -110,7 +110,7 @@ public sealed class VelopackUpdater(IVelopackLocator locator, string? log = null
         {
             if (locator.UpdateExePath is not { } update || !File.Exists(update))
             {
-                throw new FileNotFoundException("Cannot find Update.exe to apply updates.", locator.UpdateExePath);
+                throw new HelperMissingException(UpdatesWords.UpdateExeMissing, locator.UpdateExePath ?? "Update.exe");
             }
             // Velopack's own words for it: quiet when only closing, its progress shown while a person waits for the restart.
             List<string> apply = restart ? [] : ["--silent"];

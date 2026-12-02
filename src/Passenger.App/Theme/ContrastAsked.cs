@@ -20,6 +20,7 @@ public sealed record ContrastAsked(bool High, bool? Dark)
 
     /// <summary>Reads a stand-in's words: <c>none</c>, <c>high</c>, <c>high-dark</c> or <c>high-light</c>; throws
     /// <see cref="FormatException"/> on any other.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static ContrastAsked Parse(string value) => value.Trim() switch
     {
         "none" => None,

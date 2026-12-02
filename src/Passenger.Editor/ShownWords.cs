@@ -81,6 +81,7 @@ public sealed class ShownWords
     /// clears it. A property the control has no registration of is refused at once: it would hold words nobody sees. An
     /// attached property of words given the control before (<see cref="TextProperty"/>) takes these words too, as it says
     /// only words other than those it holds.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public static void Set(AvaloniaObject target, AvaloniaProperty property, Words? words)
     {
         if (!AvaloniaPropertyRegistry.Instance.IsRegistered(target, property))
@@ -140,6 +141,7 @@ public sealed class ShownWords
 
     /// <summary>Has an attached property of words say them into the control's own property named <paramref name="target"/>,
     /// found by the control's type.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private static void Forward(AttachedProperty<Words?> property, string target) => property.Changed.AddClassHandler<AvaloniaObject>((control, change) =>
         Set(control, Targets.GetOrAdd((control.GetType(), target), key => AvaloniaPropertyRegistry.Instance.FindRegistered(control, key.Name))
             ?? throw new InvalidOperationException($"{control.GetType().Name} has no {target} for ShownWords.{property.Name}"), (Words?)change.NewValue));

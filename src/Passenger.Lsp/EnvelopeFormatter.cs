@@ -18,6 +18,7 @@ namespace Passenger.Lsp;
 /// object, by name or by place; results; errors with their data; cancellation's request ids; the trace context's
 /// properties; and the conversation's own tracing. Progress objects, streams, pipes, enumerables and remote objects are
 /// not marshaled, and a message's top-level properties of its own are neither read nor written.</summary>
+[VerbatimWords("JSON-RPC's own wire read or written wrongly, which StreamJsonRpc and the log name in English")]
 internal sealed class EnvelopeFormatter : IJsonRpcMessageTextFormatter, IJsonRpcInstanceContainer, IJsonRpcFormatterTracingCallbacks, IDisposable
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);

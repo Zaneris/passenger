@@ -368,6 +368,7 @@ public sealed record BuiltProject(string Path, RawJson Infos, IReadOnlyList<Stam
 {
     /// <summary>A reply's build read in place, its infos copied out of it as their bytes (from a string too, as a host
     /// before these wrote them) and the rest read by the serializer.</summary>
+    [VerbatimWords("the project host's wire read wrongly, which only a bug reaches and the log names")]
     public static BuiltProject Read(ReadOnlySpan<byte> json)
     {
         Utf8JsonReader reader = new(json);

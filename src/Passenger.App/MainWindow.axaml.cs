@@ -405,7 +405,7 @@ public partial class MainWindow : IdeWindow
         }
         if (options.Starts is { } start)
         {
-            StartedRun = begun is null ? Task.FromResult<string?>(start.NoFolder) : StartOnceBegunAsync(begun.Task, start);
+            StartedRun = begun is null ? Task.FromResult<string?>(start.NoFolder.English) : StartOnceBegunAsync(begun.Task, start);
         }
         PreloadTemplates();
         IdeErrors.Observe(ForgetUnmaskedCopiesAsync());

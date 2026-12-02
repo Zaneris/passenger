@@ -80,6 +80,7 @@ internal static partial class Installation
     /// programs that open it, and Passenger as its default only where no other program has claimed it. Windows keeps a
     /// choice the person made above either.</summary>
     [SupportedOSPlatform("windows")]
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private static void RegisterFileTypes()
     {
         string exe = Environment.ProcessPath ?? throw new InvalidOperationException("Passenger.exe has no path");

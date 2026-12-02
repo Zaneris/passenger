@@ -834,6 +834,31 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity 的测试在 Unity 编辑器中运行，而此处没有窗口与其关联</target>
         <note>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</note>
       </trans-unit>
+      <trans-unit id="CodeNotInstrumented">
+        <source>{project}'s code could not be instrumented</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法检测 {project} 的代码</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {project} the project's name; instrumenting adds the coverage counters.</note>
+      </trans-unit>
+      <trans-unit id="OutputsUnasked">
+        <source>MSBuild could not say where the test projects build: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild 无法说明测试项目的生成位置：{why}</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {why} why, a sentence or a list of them apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="HookGone">
+        <source>The test host's hook ended before it answered</source>
+        <target state="translated" state-qualifier="leveraged-mt">测试主机的挂钩在回答之前已结束</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. </note>
+      </trans-unit>
+      <trans-unit id="VsTestNoSdk">
+        <source>VSTest cannot start: the folder's .NET SDK could not be named ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">VSTest 无法启动：无法确定该文件夹的 .NET SDK（{why}）</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="VsTestMissing">
+        <source>The SDK {sdk} has no vstest.console</source>
+        <target state="translated" state-qualifier="leveraged-mt">SDK {sdk} 中没有 vstest.console</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {sdk} the .NET SDK's version; vstest.console a program's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

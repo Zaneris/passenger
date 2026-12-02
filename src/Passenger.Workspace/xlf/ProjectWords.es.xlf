@@ -227,6 +227,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name}, {kind}</target>
         <note>What a screen reader names a project's row by: {name} the project's name, {kind} its kind (a clause such as "console app").</note>
       </trans-unit>
+      <trans-unit id="SharedStillTakes">
+        <source>{projitems} would still take {file} as {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projitems} seguiría tomando {file} como {type}</target>
+        <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {file} the file's name; {type} the item type that takes it (Compile).</note>
+      </trans-unit>
+      <trans-unit id="SharedNotXml">
+        <source>{projitems} does not read as XML: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projitems} no se puede leer como XML: {why}</target>
+        <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {why} why, a sentence.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

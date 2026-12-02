@@ -102,6 +102,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} {often}, então foi deixado parado</target>
         <note>Why a language server was left stopped; {what} is what happened (The C# language server ended), {often} how often (4 times in 5 minutes).</note>
       </trans-unit>
+      <trans-unit id="ConversationEndedUnanswered">
+        <source>the conversation ended before {method} was answered</source>
+        <target state="translated" state-qualifier="leveraged-mt">a conversa terminou antes de {method} ser respondido</target>
+        <note>Why a request to a program Passenger talks to over JSON-RPC failed, a clause said after a colon; {method} the request's method, as written.</note>
+      </trans-unit>
+      <trans-unit id="ConversationEndedUnsent">
+        <source>the conversation ended before {method} was sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">a conversa terminou antes de {method} ser enviado</target>
+        <note>Why a message to a program Passenger talks to over JSON-RPC was not sent, a clause said after a colon; {method} the message's method, as written.</note>
+      </trans-unit>
+      <trans-unit id="RoslynServerMissing">
+        <source>The C# language server is missing from Passenger's folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">O servidor de linguagem C# está ausente da pasta do Passenger</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. Passenger's own installation lacks the server it carries.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotCopied">
+        <source>The C# language server could not be copied out of Passenger to {copy}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível copiar o servidor de linguagem C# do Passenger para {copy}: {why}</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. {copy} the folder it was to be copied to; {why} why, a sentence.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

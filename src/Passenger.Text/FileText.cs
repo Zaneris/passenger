@@ -662,3 +662,10 @@ public sealed class ReadOnlyFileException(string path) : IOException(TextWords.F
 {
     public Words Why { get; } = TextWords.FileReadOnly(Path.GetFileName(path));
 }
+
+/// <summary>A file Passenger was to read or change as text that does not read as text: an IOException, so every reader's
+/// failure says it, its words kept (<see cref="Why"/>).</summary>
+public sealed class NotTextFileException(string path) : IOException(TextWords.NotTextFile(Path.GetFileName(path)).English), IWordedFailure
+{
+    public Words Why { get; } = TextWords.NotTextFile(Path.GetFileName(path));
+}

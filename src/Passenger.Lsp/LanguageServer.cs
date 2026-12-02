@@ -419,6 +419,7 @@ public sealed class LanguageServer : IAsyncDisposable
     }
 
     /// <summary>Done once every message the server sent before now has been handled, in the order they are (one at a time).</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private Task HandledSoFarAsync()
     {
         TaskCompletionSource handled = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -459,7 +460,7 @@ public sealed class LanguageServer : IAsyncDisposable
         string carried = Path.Combine(from, RoslynServerFolder.Assembly);
         if (!File.Exists(carried))
         {
-            throw new FileNotFoundException("The Roslyn language server is missing from the app's folder.", carried);
+            throw new HelperMissingException(LspWords.RoslynServerMissing, carried);
         }
         string? copy = await RoslynServerFolder.CopyAsync(from, stateCache, cancel).ConfigureAwait(false);
         string server = Path.Combine(copy ?? from, RoslynServerFolder.Assembly);
@@ -1585,6 +1586,7 @@ public sealed class LanguageServer : IAsyncDisposable
         /// <summary>Content the server cannot fetch itself (the JSON server's schemas by their URI, which it is told to leave
         /// to the client); asked of the client's answer, awaited apart from the messages that follow.</summary>
         [JsonRpcMethod("vscode/content")]
+        [VerbatimWords("a language server's message read wrongly, or Passenger's answer to one, which the server's log and Passenger's name in English")]
         public async Task<string> Content(JsonElement asked)
         {
             string? uri = asked.ValueKind switch

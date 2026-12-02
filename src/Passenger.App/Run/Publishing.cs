@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -420,7 +421,7 @@ public static class PubXml
     public static string Apply(string text, IReadOnlyList<(string Name, string? Value)> properties)
     {
         XDocument document = XDocument.Parse(text, LoadOptions.PreserveWhitespace);
-        XElement project = document.Root ?? throw new XmlException("The profile has no Project element");
+        XElement project = document.Root ?? throw new UnreachableException("The profile has no Project element");
         XNamespace space = project.Name.Namespace;
         XElement? group = Groups(document).FirstOrDefault();
         if (group is null)

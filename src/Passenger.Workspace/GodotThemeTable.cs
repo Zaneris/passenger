@@ -16,6 +16,7 @@ public sealed class GodotThemeTable
 
     private const string Resource = "Passenger.Workspace.GodotDefaultTheme.json";
 
+    [VerbatimWords("a table or grammar the app carries gone, which only a broken build reaches and a bug report reads")]
     private static readonly Lazy<GodotThemeTable> carried = new(() =>
     {
         using Stream stream = typeof(GodotThemeTable).Assembly.GetManifestResourceStream(Resource)

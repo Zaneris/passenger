@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
@@ -440,7 +441,7 @@ public partial class MainWindow
         (LaunchPlan listened, Godot.GodotGame? listening) = running.Listened(plan, running.Debug.ScriptStart(folder));
         if (listening is null)
         {
-            throw new InvalidOperationException("The tests' run is not a Godot game the debugger can listen for");
+            throw new UnreachableException("The tests' run is not a Godot game the debugger can listen for");
         }
         Debugging.DebugSession? debugged;
         if (csharp)

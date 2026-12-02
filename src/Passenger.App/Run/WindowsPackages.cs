@@ -175,6 +175,7 @@ public static partial class WindowsPackages
     /// application with the variables given (its package's debug settings carry them, cleared once it runs), its process is
     /// held to end with this one, its id written where asked, and its exit code is this one's; else null, and Passenger
     /// starts as itself.</summary>
+    [VerbatimWords("the start Passenger hands its packaged-app starter read wrongly, which only a bug reaches and the log names")]
     public static int? Start()
     {
         if (Environment.GetEnvironmentVariable(StartVariable) is not { Length: > 0 } told)
@@ -302,6 +303,7 @@ public static partial class WindowsPackages
 
     private static readonly Guid ActivationManagerClass = new("45BA127D-10A8-46EA-8AB7-56EA9078943C");
     private static readonly Guid PackageDebugSettingsClass = new("B1AEC16F-2383-4852-B0E9-8F0B1DC66B4D");
+[VerbatimWords("a system call's refusal, which only a broken system reaches and the log reads")]
 
     private static unsafe T Create<T>(Guid type) where T : class
     {

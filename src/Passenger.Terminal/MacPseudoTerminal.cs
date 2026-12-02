@@ -106,6 +106,7 @@ internal sealed unsafe partial class MacPseudoTerminal : IPseudoTerminal
         }
     }
 
+    [VerbatimWords("a system call's refusal, which only a broken system reaches and the log reads")]
     public void Resize(int columns, int rows)
     {
         WindowSize size = new((ushort)rows, (ushort)columns);

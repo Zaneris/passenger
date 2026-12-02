@@ -61,6 +61,7 @@ public sealed class GodotShaderTable
 
     private const string Resource = "Passenger.Workspace.GodotShaderTypes.json";
 
+    [VerbatimWords("a table or grammar the app carries gone, which only a broken build reaches and a bug report reads")]
     private static readonly Lazy<GodotShaderTable> carried = new(() =>
     {
         using Stream stream = typeof(GodotShaderTable).Assembly.GetManifestResourceStream(Resource)

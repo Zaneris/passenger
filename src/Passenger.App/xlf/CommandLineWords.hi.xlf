@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="hi" original="../CommandLineWords.resx">
+    <body>
+      <trans-unit id="SourceAndNameTaken">
+        <source>{flag} takes SOURCE::NAME, a source and a theme's name, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} SOURCE::NAME लेता है, एक स्रोत और किसी थीम का नाम, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --look or --scheme; {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="NoSourceNamed">
+        <source>{flag} ''{text}'' names no source Passenger reads: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} “{text}” किसी ऐसे स्रोत का नाम नहीं देता जिसे Passenger पढ़ता है: {why}</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --look or --scheme; {text} the value given; {why} why its source does not read, a sentence of its own.</note>
+      </trans-unit>
+      <trans-unit id="SecondPath">
+        <source>''{given}'' would be a second folder or file after ''{path}''; Passenger opens one, and more files with --file</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{given}”, “{path}” के बाद दूसरा फ़ोल्डर या फ़ाइल होगा; Passenger एक खोलता है, और अधिक फ़ाइलें --file से</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {given} a second path given; {path} the first.</note>
+      </trans-unit>
+      <trans-unit id="GivenTwice">
+        <source>{flag} is given twice</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} दो बार दिया गया है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} a flag given twice that takes one.</note>
+      </trans-unit>
+      <trans-unit id="AttachTakesProcess">
+        <source>--mcp-attach takes the process id of a running Passenger, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp-attach किसी चल रहे Passenger की प्रोसेस ID लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="LookTakes">
+        <source>--look takes passenger, {looks} or SOURCE::NAME, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--look passenger, {looks} या SOURCE::NAME लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {looks} the carried themes' names as the flag takes them, apart by commas; {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="SchemeTakes">
+        <source>--scheme takes theme, {former} or SOURCE::NAME, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--scheme theme, {former} या SOURCE::NAME लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {former} the one carried scheme's name as the flag takes it; {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="LanguageTakes">
+        <source>--language takes {tags} or a region's tag of one of them, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--language {tags} या उनमें से किसी के क्षेत्र का टैग लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {tags} the language tags Passenger carries, apart by commas; {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="SizeAtLeast">
+        <source>--size is at least the window's smallest, {smallest}, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--size कम से कम विंडो का सबसे छोटा आकार, {smallest}, होता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {smallest} the window's least size as WIDTHxHEIGHT (640x500); {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="CropKeepsNothing">
+        <source>--crop keeps nothing of the window with a width or height of 0: ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--crop 0 चौड़ाई या ऊँचाई के साथ विंडो का कुछ भी नहीं रखता: “{text}”</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="OpenTakes">
+        <source>--open takes a file or folder that is there, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--open मौजूद फ़ाइल या फ़ोल्डर लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="RunOrDebug">
+        <source>--run and --debug each start a run configuration; give one of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">--run और --debug दोनों एक-एक रन कॉन्फ़िगरेशन शुरू करते हैं; उनमें से एक दें</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
+      </trans-unit>
+      <trans-unit id="HoverTakes">
+        <source>--hover takes the keys held before its point, such as meta+400,300, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--hover अपने बिंदु से पहले दबाई रखी कुंजियाँ लेता है, जैसे meta+400,300, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="ClickNameTakes">
+        <source>--click-name takes a control's x:Name, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--click-name किसी कंट्रोल का x:Name लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="UnknownFlag">
+        <source>unknown flag ''{flag}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">अज्ञात फ़्लैग “{flag}”</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given.</note>
+      </trans-unit>
+      <trans-unit id="ZeroBasedAlone">
+        <source>--zero-based says --caret counts its line and column from 0, and no --caret is given</source>
+        <target state="translated" state-qualifier="leveraged-mt">--zero-based कहता है कि --caret अपनी पंक्ति और कॉलम 0 से गिनता है, और कोई --caret नहीं दिया गया है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
+      </trans-unit>
+      <trans-unit id="HeadlessTakes">
+        <source>--headless is a person's window with nobody at it, a test run's: it takes a path, files and a caret, not --mcp, --mcp-attach, --screenshot or --no-mcp</source>
+        <target state="translated" state-qualifier="leveraged-mt">--headless किसी व्यक्ति की ऐसी विंडो है जिस पर कोई नहीं है, किसी टेस्ट रन की: यह एक पथ, फ़ाइलें और एक कर्सर लेता है, --mcp, --mcp-attach, --screenshot या --no-mcp नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
+      </trans-unit>
+      <trans-unit id="NewWindowAlone">
+        <source>{flag} opens a window with nothing open, and takes nothing else, not {more}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} बिना कुछ खुले एक विंडो खोलता है, और कुछ और नहीं लेता, {more} नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --new-window; {more} the next flag or path given.</note>
+      </trans-unit>
+      <trans-unit id="AttachFile">
+        <source>--mcp-attach finds the window by its folder, and ''{path}'' is a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp-attach विंडो को उसके फ़ोल्डर से ढूँढता है, और “{path}” एक फ़ाइल है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the path given.</note>
+      </trans-unit>
+      <trans-unit id="CaretNeedsFile">
+        <source>--caret needs a file to put the caret in, the PATH or a --file</source>
+        <target state="translated" state-qualifier="leveraged-mt">--caret को कर्सर रखने के लिए एक फ़ाइल चाहिए, PATH या कोई --file</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
+      </trans-unit>
+      <trans-unit id="McpOrAttach">
+        <source>--mcp starts a Passenger of its own and --mcp-attach joins a running one; give one of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp अपना Passenger शुरू करता है और --mcp-attach किसी चल रहे Passenger से जुड़ता है; उनमें से एक दें</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
+      </trans-unit>
+      <trans-unit id="AttachTakesOnly">
+        <source>--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not {flag}</source>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp-attach किसी चल रहे Passenger की विंडो से जुड़ता है और केवल उसकी प्रोसेस ID और एक फ़ोल्डर लेता है, {flag} नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given beside it.</note>
+      </trans-unit>
+      <trans-unit id="McpNoScreenshot">
+        <source>--mcp does not take --screenshot; its agent takes one with the screenshot tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp --screenshot नहीं लेता; उसका एजेंट स्क्रीनशॉट टूल से एक लेता है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
+      </trans-unit>
+      <trans-unit id="McpNoStart">
+        <source>--mcp does not take {flag}; its agent starts a configuration with its {run} and {debug} tools</source>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp {flag} नहीं लेता; उसका एजेंट अपने {run} और {debug} टूल से कॉन्फ़िगरेशन शुरू करता है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --run or --debug; {run} and {debug} the agent's tools' names, as written.</note>
+      </trans-unit>
+      <trans-unit id="NoMcpScreenshot">
+        <source>--no-mcp stops a window listening for agents, and --screenshot's lets in only its own --agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">--no-mcp किसी विंडो को एजेंटों के लिए सुनने से रोकता है, और --screenshot की विंडो केवल अपने --agent को आने देती है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
+      </trans-unit>
+      <trans-unit id="NoMcpMcp">
+        <source>--no-mcp stops a window listening for agents, and --mcp's never does</source>
+        <target state="translated" state-qualifier="leveraged-mt">--no-mcp किसी विंडो को एजेंटों के लिए सुनने से रोकता है, और --mcp की विंडो कभी नहीं सुनती</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
+      </trans-unit>
+      <trans-unit id="ScreenshotOnly">
+        <source>{flag} is for a --screenshot, and none is asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} किसी --screenshot के लिए है, और कोई नहीं माँगा गया</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} a flag only a screenshot takes.</note>
+      </trans-unit>
+      <trans-unit id="NeitherFolderNorFile">
+        <source>''{path}'' is neither a folder nor a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{path}” न तो फ़ोल्डर है न फ़ाइल</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the PATH given.</note>
+      </trans-unit>
+      <trans-unit id="FileIsFolder">
+        <source>--file ''{file}'' is a folder; a folder to open is the PATH</source>
+        <target state="translated" state-qualifier="leveraged-mt">--file “{file}” एक फ़ोल्डर है; खोलने वाला फ़ोल्डर PATH होता है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {file} the value given.</note>
+      </trans-unit>
+      <trans-unit id="FileMissing">
+        <source>--file ''{file}'' does not exist ({full})</source>
+        <target state="translated" state-qualifier="leveraged-mt">--file “{file}” मौजूद नहीं है ({full})</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {file} the value given; {full} its whole path.</note>
+      </trans-unit>
+      <trans-unit id="ScreenshotIsFolder">
+        <source>--screenshot takes the PNG file to write, and ''{path}'' is a folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">--screenshot लिखी जाने वाली PNG फ़ाइल लेता है, और “{path}” एक फ़ोल्डर है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the value given.</note>
+      </trans-unit>
+      <trans-unit id="ScreenshotNoFolder">
+        <source>--screenshot ''{path}'' would be written to a folder that does not exist</source>
+        <target state="translated" state-qualifier="leveraged-mt">--screenshot “{path}” ऐसे फ़ोल्डर में लिखा जाएगा जो मौजूद नहीं है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the value given.</note>
+      </trans-unit>
+      <trans-unit id="TooManyPixels">
+        <source>--size {size} at --scale {scale} is {pixels} pixels, more than {largest} a side</source>
+        <target state="translated" state-qualifier="leveraged-mt">--scale {scale} पर --size {size}, {pixels} पिक्सेल है, प्रति भुजा {largest} से अधिक</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {size} and {pixels} WIDTHxHEIGHT, {scale} and {largest} numbers, each as the command line writes it.</note>
+      </trans-unit>
+      <trans-unit id="CropPast">
+        <source>--crop {crop} reaches past the {size} window</source>
+        <target state="translated" state-qualifier="leveraged-mt">--crop {crop}, {size} विंडो से बाहर जाता है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {crop} X,Y,WIDTH,HEIGHT as given; {size} the window's WIDTHxHEIGHT.</note>
+      </trans-unit>
+      <trans-unit id="PointOutside">
+        <source>{flag} {point} is outside the {size} window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} {point}, {size} विंडो के बाहर है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} a step's flag (--click); {point} its value as given; {size} the window's WIDTHxHEIGHT.</note>
+      </trans-unit>
+      <trans-unit id="AgentTakes">
+        <source>--agent takes the agent's command line, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--agent एजेंट की कमांड लाइन लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="AgentProgram">
+        <source>--agent's program ''{program}'' is neither a file nor on the PATH</source>
+        <target state="translated" state-qualifier="leveraged-mt">--agent का प्रोग्राम “{program}” न तो फ़ाइल है न PATH पर है</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {program} the program the agent's command line names.</note>
+      </trans-unit>
+      <trans-unit id="NeedsValue">
+        <source>{flag} needs a value</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} को एक मान चाहिए</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} a flag given last, with nothing after it.</note>
+      </trans-unit>
+      <trans-unit id="NumberFrom">
+        <source>{flag} takes a number from {least} to {most}, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} {least} से {most} तक की संख्या लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {least} and {most} numbers as the command line writes them; {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="MillisecondsFrom">
+        <source>{flag} takes milliseconds from {least} to {most}, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} {least} से {most} तक मिलीसेकंड लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {least} and {most} numbers as the command line writes them; {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="NumbersEach">
+        <source>{flag} takes {shape}, each a number of 0 or more, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} {shape} लेता है, हर एक 0 या उससे बड़ी संख्या, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {shape} what it takes as the command line writes it (X,Y); {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="NumbersShape">
+        <source>{flag} takes {shape}, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} {shape} लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {shape} what it takes as the command line writes it (X,Y); {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="CaretTakes">
+        <source>--caret takes LINE or LINE:COLUMN from 1, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--caret 1 से LINE या LINE:COLUMN लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="CaretTakesZeroBased">
+        <source>--caret takes LINE or LINE:COLUMN from 0 with --zero-based, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--caret --zero-based के साथ 0 से LINE या LINE:COLUMN लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="KeyTakes">
+        <source>--key takes a keystroke such as cmd+shift+L, not ''{text}'': {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">--key cmd+shift+L जैसा कीस्ट्रोक लेता है, “{text}” नहीं: {why}</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given; {why} why it names no keystroke, a clause.</note>
+      </trans-unit>
+      <trans-unit id="ThemeTakes">
+        <source>--theme takes dark, light or system, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--theme dark, light या system लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. dark, light and system are typed as written; {text} the value given.</note>
+      </trans-unit>
+      <trans-unit id="RunNeedsFolder">
+        <source>{flag} starts a run configuration of the folder Passenger opens, and none is given: passenger FOLDER {flag} [NAME], the folder first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} Passenger द्वारा खोले गए फ़ोल्डर का रन कॉन्फ़िगरेशन शुरू करता है, और कोई फ़ोल्डर नहीं दिया गया: passenger FOLDER {flag} [NAME], पहले फ़ोल्डर</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --run or --debug.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -19,6 +19,7 @@ public static partial class SystemCredentials
     private static readonly ConcurrentDictionary<(string Service, string Account), string> Held = new();
 
     /// <summary>Whether secrets go to the system's store; false where they stay in memory.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static bool Kept => Environment.GetEnvironmentVariable(Variable) switch
     {
         null or "" => OperatingSystem.IsMacOS() || OperatingSystem.IsWindows() || OperatingSystem.IsLinux() && LinuxSecrets.Present,
@@ -176,6 +177,7 @@ public static partial class SystemCredentials
 
         private static nint Constant(nint library, string name) => Marshal.ReadIntPtr(NativeLibrary.GetExport(library, name));
 
+        [VerbatimWords("the system's store of secrets refusing, which the log names as Passenger keeps the secret otherwise")]
         private static bool Check(int status) => status == 0 ? true : throw new ExternalException($"Keychain error {status}", status);
 
         /// <summary>A Core Foundation object this side made or was given, released once.</summary>
@@ -227,6 +229,7 @@ public static partial class SystemCredentials
         private const int LocalMachine = 2;
         private const int NotFound = 1168;
 
+        [VerbatimWords("the system's store of secrets refusing, which the log names as Passenger keeps the secret otherwise")]
         public static bool Store(string service, string account, string secret)
         {
             byte[] blob = Encoding.Unicode.GetBytes(secret);
@@ -259,6 +262,7 @@ public static partial class SystemCredentials
             }
         }
 
+        [VerbatimWords("the system's store of secrets refusing, which the log names as Passenger keeps the secret otherwise")]
         public static string? Read(string service, string account)
         {
             if (!CredRead($"{service}/{account}", Generic, 0, out nint found))
@@ -276,6 +280,7 @@ public static partial class SystemCredentials
             }
         }
 
+        [VerbatimWords("the system's store of secrets refusing, which the log names as Passenger keeps the secret otherwise")]
         public static void Forget(string service, string account)
         {
             if (!CredDelete($"{service}/{account}", Generic, 0) && Marshal.GetLastPInvokeError() != NotFound)
@@ -393,6 +398,7 @@ public static partial class SystemCredentials
             return table;
         }
 
+        [VerbatimWords("the system's store of secrets refusing, which the log names as Passenger keeps the secret otherwise")]
         private static bool Checked(nint error)
         {
             if (error == 0)

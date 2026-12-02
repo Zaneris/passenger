@@ -92,4 +92,20 @@
     <value>{what} {often}, so it was left stopped</value>
     <comment>Why a language server was left stopped; {what} is what happened (The C# language server ended), {often} how often (4 times in 5 minutes).</comment>
   </data>
+  <data name="ConversationEndedUnanswered" xml:space="preserve">
+    <value>the conversation ended before {method} was answered</value>
+    <comment>Why a request to a program Passenger talks to over JSON-RPC failed, a clause said after a colon; {method} the request's method, as written.</comment>
+  </data>
+  <data name="ConversationEndedUnsent" xml:space="preserve">
+    <value>the conversation ended before {method} was sent</value>
+    <comment>Why a message to a program Passenger talks to over JSON-RPC was not sent, a clause said after a colon; {method} the message's method, as written.</comment>
+  </data>
+  <data name="RoslynServerMissing" xml:space="preserve">
+    <value>The C# language server is missing from Passenger's folder</value>
+    <comment>Why something failed, said as a sentence of its own or after a colon. Passenger's own installation lacks the server it carries.</comment>
+  </data>
+  <data name="ServerNotCopied" xml:space="preserve">
+    <value>The C# language server could not be copied out of Passenger to {copy}: {why}</value>
+    <comment>Why something failed, said as a sentence of its own or after a colon. {copy} the folder it was to be copied to; {why} why, a sentence.</comment>
+  </data>
 </root>

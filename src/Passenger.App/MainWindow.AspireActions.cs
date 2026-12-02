@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Passenger.App.Aspire;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -61,7 +62,7 @@ public partial class MainWindow
                 A.AspireGraph => ActionTitles.AspireGraph,
                 A.AspireTelemetry => ActionTitles.AspireTelemetry,
                 A.AspireAppHostConsole => ActionTitles.AspireAppHostConsole,
-                _ => throw new InvalidOperationException($"No title for the Aspire window's {page} page"),
+                _ => throw new UnreachableException($"No title for the Aspire window's {page} page"),
             };
             Add(id, title, ActionGroups.Aspire, _ =>
             {

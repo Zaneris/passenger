@@ -145,6 +145,7 @@ public sealed partial class TerminalView
         /// <summary>What the terminal shows is the programs' to change; typing goes to the program, never into the text.</summary>
         public override bool IsReadOnly => true;
 
+        [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
         public override void Replace(TextRange range, string text) => throw new InvalidOperationException("The terminal's text is its programs' to change");
 
         /// <summary>A rectangle for each row on screen holding a piece of the range: only the rows in view are visited, so a

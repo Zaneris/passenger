@@ -97,6 +97,7 @@ public sealed class GodotClassReference
     }
 
     /// <summary>The reference a compact file (<see cref="Reduce"/>) holds, each text's place in it found, none decoded.</summary>
+    [VerbatimWords("a cache Passenger keeps read wrongly, which the log names and Passenger makes again")]
     public static GodotClassReference Read(byte[] compact)
     {
         Dictionary<string, (int Start, int Length)> places = new(StringComparer.Ordinal);

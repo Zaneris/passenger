@@ -10,6 +10,7 @@ public static class AndroidEnvironment
 
     /// <summary>The variables a file holds, in its order; none where it is too short to hold its widths, and throws a
     /// <see cref="FormatException"/> where its widths are no numbers.</summary>
+    [VerbatimWords("a file Passenger put on the device read back wrongly, which only a bug reaches and the log names")]
     public static IReadOnlyList<KeyValuePair<string, string>> Read(ReadOnlySpan<byte> file)
     {
         if (file.Length < Header)
@@ -58,6 +59,7 @@ public static class AndroidEnvironment
         return merged;
     }
 
+    [VerbatimWords("a file Passenger put on the device read back wrongly, which only a bug reaches and the log names")]
     private static int Width(ReadOnlySpan<byte> written)
     {
         string text = Encoding.ASCII.GetString(written);

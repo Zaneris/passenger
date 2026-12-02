@@ -19,6 +19,7 @@ public static class NuGetSettings
     /// machine's: a config in a folder above where the walk ends, or one another user put in the person's, is left out
     /// unread, so nothing in it, nor its not reading, reaches them. A config nested too deeply is a
     /// <see cref="NuGetConfigurationException"/>, as one that does not read is.</summary>
+    [VerbatimWords("a nuget.config refused as NuGet refuses one, in English as NuGet's own configuration errors beside it")]
     public static ISettings Load(string root)
     {
         HashSet<string> persons = new(FoldersUp.From(root), PathNames.Comparer);

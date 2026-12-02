@@ -120,13 +120,13 @@ public static partial class UserTemporary
             Directory.CreateDirectory(folder, Owner);
             if (new DirectoryInfo(folder).LinkTarget is not null)
             {
-                throw new IOException($"{folder} is a link, not a folder of the user's own");
+                throw new DiskRefusedException(LinkNotOwn(Words.Verbatim(folder)));
             }
             File.SetUnixFileMode(folder, Owner);
         }
         catch (UnauthorizedAccessException another)
         {
-            throw new IOException($"{folder} is another user's, or in one, not a folder of the user's own", another);
+            throw new DiskRefusedException(NotOwn(Words.Verbatim(folder)), another);
         }
         return folder;
     }

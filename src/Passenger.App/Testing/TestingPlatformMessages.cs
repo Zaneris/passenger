@@ -50,6 +50,7 @@ internal sealed class TestUpdate
 
     /// <summary>An update read property by property: a property not a string where a string is read, or not a number
     /// where a number is, is taken for none, and a property named twice says what its last says.</summary>
+    [VerbatimWords("a converter's direction the test platform's conversation never takes, which only a bug reaches")]
     private sealed class Reader : JsonConverter<TestUpdate>
     {
         /// <summary>The longest property name read on the stack: any the reader looks for is shorter, even with each of its
@@ -519,6 +520,7 @@ internal sealed class TracedJson
         return document.RootElement.GetRawText();
     }
 
+    [VerbatimWords("a converter's direction the test platform's conversation never takes, which only a bug reaches")]
     private sealed class Reader : JsonConverter<TracedJson>
     {
         public override TracedJson Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -541,6 +543,7 @@ internal sealed class PlatformLog
     public string? Message { get; private init; }
     public string? Level { get; private init; }
 
+    [VerbatimWords("a converter's direction the test platform's conversation never takes, which only a bug reaches")]
     private sealed class Reader : JsonConverter<PlatformLog>
     {
         public override PlatformLog Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

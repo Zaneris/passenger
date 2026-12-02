@@ -36,6 +36,7 @@ public sealed record MotionAsked(bool ReducesMotion, CaretBlink Blink)
     /// <summary>Reads a stand-in's words: <c>full</c> or <c>reduced</c> and <c>blink=none</c>, <c>blink=MS</c> or
     /// <c>blink=SHOWN/HIDDEN</c>, comma-separated, each left out standing as Passenger's own; throws
     /// <see cref="FormatException"/> on any other.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static MotionAsked Parse(string value)
     {
         bool reduces = false;

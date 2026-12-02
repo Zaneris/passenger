@@ -227,7 +227,7 @@ public static class SharedProjects
             }
             if (Taking(xml.Text, projitems, file).FirstOrDefault() is { } still)
             {
-                throw new IOException($"{System.IO.Path.GetFileName(projitems)} would still take {System.IO.Path.GetFileName(file)} as {still.Type}");
+                throw new DiskRefusedException(ProjectWords.SharedStillTakes(Words.Verbatim(System.IO.Path.GetFileName(projitems)), Words.Verbatim(System.IO.Path.GetFileName(file)), Words.Verbatim(still.Type)));
             }
         }
         return xml.Text;
@@ -322,7 +322,7 @@ public static class SharedProjects
         }
         catch (XmlException error)
         {
-            throw new IOException($"{System.IO.Path.GetFileName(projitems)} does not read as XML: {error.Message}", error);
+            throw new DiskRefusedException(ProjectWords.SharedNotXml(Words.Verbatim(System.IO.Path.GetFileName(projitems)), SystemFailures.Of(error)), error);
         }
         if (changed == file.Text)
         {

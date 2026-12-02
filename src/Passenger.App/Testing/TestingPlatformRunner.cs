@@ -356,6 +356,7 @@ public sealed class TestingPlatformRunner : ITestRunner
     /// <summary>A discovery's or a run's parameters: the tests a run runs, by the nodes they were found as, then the
     /// request's id; written straight from the tests found.</summary>
     [JsonConverter(typeof(Writer))]
+    [VerbatimWords("a converter's direction the test platform's conversation never takes, which only a bug reaches")]
     private sealed record TestRequest(IReadOnlyList<Found>? Tests, Guid Run)
     {
         private sealed class Writer : JsonConverter<TestRequest>

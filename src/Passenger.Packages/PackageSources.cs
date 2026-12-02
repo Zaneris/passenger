@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -276,7 +277,7 @@ public sealed class PackageSourceSet
         XElement root;
         try
         {
-            root = XDocument.Load(path).Root ?? throw new XmlException("The file has no configuration element");
+            root = XDocument.Load(path).Root ?? throw new UnreachableException("The file has no configuration element");
         }
         catch (Exception failed) when (failed is XmlException or IOException or UnauthorizedAccessException)
         {

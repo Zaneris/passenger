@@ -436,6 +436,7 @@ public sealed class ProjectHost : IAsyncDisposable
 
     /// <summary>A reply's line read in place (<see cref="HostReply"/>): its request's id, and its value's bytes, partial or
     /// the result, or its error.</summary>
+    [VerbatimWords("the project host's wire read wrongly, which only a bug reaches and the log names")]
     private readonly ref struct Reply(int id, bool partial, ReadOnlySpan<byte> value, string? error)
     {
         public int Id { get; } = id;
@@ -563,6 +564,7 @@ public sealed class ProjectHost : IAsyncDisposable
 
     /// <summary>One reply, read in place: a partial answer handed to its request's reader, or its result read into what the
     /// request waits for, a result that does not read failing that request alone.</summary>
+    [VerbatimWords("the project host's wire read wrongly, which only a bug reaches and the log names")]
     private void Receive(ReadOnlySpan<byte> line)
     {
         Reply reply = Reply.Read(line);

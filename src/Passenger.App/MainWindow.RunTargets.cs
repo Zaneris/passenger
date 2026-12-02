@@ -191,6 +191,7 @@ public partial class MainWindow
     /// configuration or of the one <paramref name="input"/> names before a colon (Configuration:target), whose choice stays
     /// as it was, and the target it names (by its name, serial or AVD) chosen as the widget chooses it; with none named,
     /// what there is to choose. Why not, thrown.</summary>
+    [VerbatimWords("an agent's answer, English in every language")]
     internal async Task<string> ChooseRunTargetForAgentAsync(string? input)
     {
         UiThread.Check();

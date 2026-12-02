@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -86,6 +87,7 @@ internal static partial class TestDoubles
 
     /// <summary>The innermost call or object creation an offset is in that binds to nothing as written, its arguments all
     /// given by place, and the parameters the overload they fit best leaves without one (none of them ref or out), one of
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     /// them a double's; none for anything else.</summary>
     public static async Task<(ArgumentListSyntax List, IReadOnlyList<IParameterSymbol> Missing)?> ToFillAsync(Document document, int offset, CancellationToken cancel)
     {
@@ -586,10 +588,10 @@ internal static partial class TestDoubles
                 IPropertySymbol property => Overriding(generator.PropertyDeclaration(property), property, false,
                     get: property.GetMethod is null ? null : [ReturnStatement(Default(property.Type))], set: property.SetMethod is null ? null : []),
                 IEventSymbol @event => generator.CustomEventDeclaration(@event.Name, Type(@event.Type), addAccessorStatements: [], removeAccessorStatements: []),
-                _ => throw new InvalidOperationException($"{member.Name} is no member a fake implements"),
+                _ => throw new UnreachableException($"{member.Name} is no member a fake implements"),
             };
             members.Add(generator.AsPrivateInterfaceImplementation(declared, Type(holder)) as MemberDeclarationSyntax
-                ?? throw new InvalidOperationException($"{member.Name} cannot be implemented for {holder.Name} alone"));
+                ?? throw new UnreachableException($"{member.Name} cannot be implemented for {holder.Name} alone"));
         }
 
         /// <summary>A member made public and plain where it implements an interface, or an override of its class's member at

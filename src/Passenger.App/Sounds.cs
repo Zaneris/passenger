@@ -67,6 +67,7 @@ public static partial class Sounds
 
     /// <summary>Samples, from -1 to 1 and as many channels as given interleaved, written as a 16-bit PCM WAV: each read fills
     /// as much of the buffer as it has and says how much, none at the end.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     internal static void Write(Stream wav, int channels, int rate, Func<float[], int> read)
     {
         if (channels is < 1 or > 8 || rate <= 0)

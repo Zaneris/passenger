@@ -32,6 +32,71 @@
         <target state="translated" state-qualifier="leveraged-mt">{key} वहाँ एक मान है, सेक्शन नहीं</target>
         <note>Why a configuration key could not be set in a JSON file: a section on its way holds a value; {key} the key up to that section (Payments:ApiKey).</note>
       </trans-unit>
+      <trans-unit id="MoreFollows">
+        <source>more follows its value at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} पर उसके मान के बाद और भी है</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="EndsWhereValue">
+        <source>it ends where a value should be</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह वहाँ समाप्त होता है जहाँ कोई मान होना चाहिए</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="NestedTooDeeply">
+        <source>it is nested too deeply to read at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} पर यह पढ़ने के लिए बहुत गहराई तक नेस्टेड है</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="ObjectNotClosed">
+        <source>an object is not closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक ऑब्जेक्ट बंद नहीं है</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="NameNotQuoted">
+        <source>a property's name is not quoted at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} पर किसी प्रॉपर्टी का नाम उद्धरण चिह्नों में नहीं है</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="NameUnread">
+        <source>a property's name does not read at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} पर किसी प्रॉपर्टी का नाम पढ़ा नहीं जा सकता</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="NameNoColon">
+        <source>a property's name is not followed by ':' at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} पर किसी प्रॉपर्टी के नाम के बाद ':' नहीं है</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="ListNotClosed">
+        <source>an array is not closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक ऐरे बंद नहीं है</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="StringNotClosed">
+        <source>a string is not closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक स्ट्रिंग बंद नहीं है</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="NoValue">
+        <source>no value at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} पर कोई मान नहीं</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
+      </trans-unit>
+      <trans-unit id="CommentNotClosed">
+        <source>a comment is not closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक टिप्पणी बंद नहीं है</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
+      </trans-unit>
+      <trans-unit id="PropertyNotFollowed">
+        <source>a property is followed by neither ',' nor ''{close}'' at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} पर किसी प्रॉपर्टी के बाद न ',' है न “{close}”</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0; {close} the bracket that would close it. </note>
+      </trans-unit>
+      <trans-unit id="ItemNotFollowed">
+        <source>an item is followed by neither ',' nor ''{close}'' at {at, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} पर किसी आइटम के बाद न ',' है न “{close}”</target>
+        <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0; {close} the bracket that would close it. </note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -65,14 +65,13 @@ public static partial class ThisCopy
         if (!Directory.Exists(data))
         {
             return File.Exists(data) || new FileInfo(data).LinkTarget is not null
-                ? throw new FormatException($"{data} is no folder, where a folder named {DataName} beside Passenger makes it portable, keeping its state there: "
-                    + "remove it, or make it a folder")
+                ? throw new MalformedException(DataNotFolder(Words.Verbatim(data), Words.Verbatim(DataName)))
                 : null;
         }
         string canonical = PathNames.Canonical(data);
         if (AtomicFile.Unwritable(canonical) is { } refused)
         {
-            throw new FormatException($"{canonical}, the folder this portable Passenger keeps its state in, cannot be written: {refused.Message}", refused);
+            throw new MalformedException(DataUnwritable(Words.Verbatim(canonical), SystemFailures.Of(refused)), refused);
         }
         return canonical;
     }
@@ -84,7 +83,7 @@ public static partial class ThisCopy
         string path = Path.Combine(programs, PackageManagerName);
         if (Directory.Exists(path))
         {
-            throw new FormatException($"{path} is a folder, where a package manager's file says it installed Passenger");
+            throw new MalformedException(MarkIsFolder(Words.Verbatim(path)));
         }
         if (!File.Exists(path))
         {
@@ -97,10 +96,9 @@ public static partial class ThisCopy
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
-            throw new FormatException($"{path}, a package manager's file, cannot be read: {refused.Message}", refused);
+            throw new MalformedException(MarkUnread(Words.Verbatim(path), SystemFailures.Of(refused)), refused);
         }
-        return MarkOf(bytes) ?? throw new FormatException($"{path} is not a package manager's file: at most {MarkLimit} bytes of text, "
-            + "a line naming the manager and, after it, a line with the command that updates Passenger");
+        return MarkOf(bytes) ?? throw new MalformedException(MarkMalformed(Words.Verbatim(path), MarkLimit));
     }
 
     /// <summary>A package manager's file read, or null where it is no such file: UTF-8 text of at most two lines, the

@@ -20,7 +20,7 @@ public static class ProgramEdits
     /// A value naming a property or a list stays as written. Whether it changed; a file that does not read throws.</summary>
     public static bool MoveDirectives(string program, IReadOnlyList<(string From, string To)> moves)
     {
-        FileText file = FileText.Load(program) ?? throw new IOException($"{Path.GetFileName(program)} is not a text file");
+        FileText file = FileText.Load(program) ?? throw new NotTextFileException(program);
         string text = file.Text;
         string folder = Path.GetDirectoryName(program)!;
         string Moved(string path) => PathNames.AfterMoves(path, moves);

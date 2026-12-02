@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -116,7 +117,7 @@ public sealed partial class MSBuildSchema
         {
             items.TryAdd(own.Name, own);
         }
-        Project = project ?? throw new InvalidDataException("MSBuild's schema declares no Project element");
+        Project = project ?? throw new UnreachableException("MSBuild's schema declares no Project element");
         Dictionary<string, SchemaElement> structure = new(StringComparer.OrdinalIgnoreCase) { ["Project"] = Project };
         Queue<SchemaElement> walking = new([Project]);
         while (walking.TryDequeue(out SchemaElement? element))
@@ -135,6 +136,7 @@ public sealed partial class MSBuildSchema
         Tasks = tasks;
     }
 
+    [VerbatimWords("a table or grammar the app carries gone, which only a broken build reaches and a bug report reads")]
     private static XElement Load(string name)
     {
         using Stream stream = typeof(MSBuildSchema).Assembly.GetManifestResourceStream($"MSBuild/{name}")

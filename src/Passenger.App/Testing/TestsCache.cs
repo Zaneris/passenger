@@ -157,6 +157,7 @@ internal sealed class TestsCache(string path)
     }
 
     /// <summary>A count the file gives, refused where no file of its length could hold that many.</summary>
+    [VerbatimWords("a cache Passenger keeps read wrongly, which the log names and Passenger makes again")]
     private static int Count(BinaryReader reader)
     {
         int count = reader.Read7BitEncodedInt();
@@ -164,6 +165,7 @@ internal sealed class TestsCache(string path)
     }
 
     /// <summary>The table of strings a file holds, and the reader taking each by its number.</summary>
+    [VerbatimWords("a cache Passenger keeps read wrongly, which the log names and Passenger makes again")]
     private sealed record Strings(BinaryReader Reader, string[] All)
     {
         public string Next()

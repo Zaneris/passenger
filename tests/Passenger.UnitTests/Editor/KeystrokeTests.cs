@@ -1,4 +1,5 @@
 using Avalonia.Input;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.UnitTests.Editor;
@@ -166,7 +167,7 @@ public class KeystrokeTests
     ], row =>
     {
         (string joined, string why) = row;
-        FormatException refused = Assert.Throws<FormatException>(() => Keystroke.ParseJoined(joined));
+        MalformedException refused = Assert.Throws<MalformedException>(() => Keystroke.ParseJoined(joined));
         Assert.Contains(why, refused.Message, StringComparison.Ordinal);
     });
 }

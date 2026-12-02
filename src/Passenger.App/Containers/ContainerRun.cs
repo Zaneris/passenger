@@ -755,6 +755,7 @@ public static class ContainerPlans
     /// names by the host's folders (wwwroot, obj's, packages'): each folder mounted under /passenger/assets, and the manifest
     /// written again with those places into the state, mounted and named by ASPNETCORE_STATICWEBASSETS. Null for an app
     /// with none.</summary>
+    [VerbatimWords("a build's static web assets manifest read wrongly, which the log names")]
     private static (IReadOnlyList<(string Source, string Target)> Mounts, string Manifest)? StaticWebAssets(DotnetService built, string state, string name)
     {
         string manifest = Path.Combine(built.Output, $"{built.Assembly}.staticwebassets.runtime.json");
@@ -1307,7 +1308,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
             }
             if (until.Passed)
             {
-                throw new ContainerToolsException($"no .NET program running {assembly} started in its container {reach.Container} within a minute");
+                throw new ContainerToolsException(ContainerWords.ProgramNotStarted(Words.Verbatim(assembly), Words.Verbatim(reach.Container)));
             }
             await Task.Delay(TimeSpan.FromMilliseconds(250), stop);
         }

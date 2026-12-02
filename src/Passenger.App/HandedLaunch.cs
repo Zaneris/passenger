@@ -37,6 +37,7 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
     /// <summary>The launch a message's <c>launch</c> member asks for, or null for a message that asks none; a
     /// <see cref="FormatException"/> saying why for one malformed: a path that is not whole, a file that is no path, a caret not
     /// counted from 1 or with no file to go in.</summary>
+    [VerbatimWords("the hand-off between two Passengers, whose message only a bug writes malformed, read in English by the log")]
     public static HandedLaunch? Read(JsonElement message)
     {
         if (JsonMembers.Object(message, "launch") is not { } asked)

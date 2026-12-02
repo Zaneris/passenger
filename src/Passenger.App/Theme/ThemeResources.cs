@@ -77,6 +77,7 @@ public static class ThemeResources
         return dictionary;
     }
 
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private static object Resource(ThemeTokenKind kind, TokenValue value) => (kind, value) switch
     {
         (_, ColourValue colour) => Brush(colour),
@@ -128,6 +129,7 @@ public static class ThemeResources
         return names;
     }
 
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private static Dictionary<string, ThemeTokenKind> Read()
     {
         ResourceDictionary tokens = (ResourceDictionary)AvaloniaXamlLoader.Load(new Uri("avares://Passenger/Theme/Tokens.axaml"));

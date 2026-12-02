@@ -128,4 +128,28 @@
     <value>{file} is not a text file</value>
     <comment>Why a nuget.config could not be changed; {file} the file's name.</comment>
   </data>
+  <data name="ProviderUnanswered" xml:space="preserve">
+    <value>{name} did not answer {method} in {limit}</value>
+    <comment>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. {limit} how long Passenger waited.</comment>
+  </data>
+  <data name="ProviderAnsweredCode" xml:space="preserve">
+    <value>{name} answered {method} with {code}</value>
+    <comment>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. {code} its response code, as written.</comment>
+  </data>
+  <data name="ProviderAnsweredNothing" xml:space="preserve">
+    <value>{name} answered {method} with no response code</value>
+    <comment>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </comment>
+  </data>
+  <data name="ProviderFaulted" xml:space="preserve">
+    <value>{name} answered {method} with a fault: {why}</value>
+    <comment>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. {why} the provider's own message, as it wrote it.</comment>
+  </data>
+  <data name="ProviderEnded" xml:space="preserve">
+    <value>{name} ended before it answered {method}</value>
+    <comment>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </comment>
+  </data>
+  <data name="ProviderMisspoke" xml:space="preserve">
+    <value>{name} wrote what is no message of NuGet's plugin protocol before it answered {method}</value>
+    <comment>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </comment>
+  </data>
 </root>

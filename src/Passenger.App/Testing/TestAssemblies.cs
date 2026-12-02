@@ -42,7 +42,7 @@ public static class TestAssemblies
         }
         catch (ProjectHostFailed failed)
         {
-            throw new InvalidOperationException($"MSBuild could not say where the test projects build: {failed.Reason}", failed);
+            throw new RefusedException(TestingWords.OutputsUnasked(SystemFailures.Of(failed)), failed);
         }
         (IReadOnlyList<TestAssembly> Assemblies, string? Problem)[] each = await Task.WhenAll(projects.Select(p =>
             OfAsync(host, p, With(ProjectModels.Properties(workspace, p), also), cancel)));
@@ -54,7 +54,7 @@ public static class TestAssemblies
         List<TestAssembly> found = [.. each.SelectMany(e => e.Assemblies)];
         if (found.Count == 0 && problems.Count > 0)
         {
-            throw new InvalidOperationException($"MSBuild could not say where the test projects build: {string.Join("; ", problems)}");
+            throw new RefusedException(TestingWords.OutputsUnasked(Words.Verbatim(string.Join("; ", problems))));
         }
         return found;
     }
@@ -131,6 +131,7 @@ public static class TestAssemblies
     }
 
     /// <summary>What a run settings file says; null, said, for one that cannot be read. A worker's: it reads the file.</summary>
+    [VerbatimWords("words of an XML document that does not read, said in English as .NET's XML reader says its own beside them")]
     public static XElement? ReadRunSettings(string file, Action<Words>? log)
     {
         try

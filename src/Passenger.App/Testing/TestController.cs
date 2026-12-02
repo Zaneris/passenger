@@ -1079,6 +1079,7 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>The debugger for a run: the runner's test host started under it, or attached to, on the UI thread, from
     /// when the run is the debugger session's rather than work a screenshot waits for.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private sealed class DebugLauncher(TestController owner) : ITestDebugLauncher
     {
         private readonly CancellationToken run = owner.RunCancellation;

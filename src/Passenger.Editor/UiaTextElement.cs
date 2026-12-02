@@ -229,6 +229,7 @@ internal sealed partial class UiaTextElement :
     }
 
     /// <summary>Puts a value in the place of the caret's line, refused where the text is read-only.</summary>
+    [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
     public void SetValue(string value) => OnUi(() =>
     {
         if (Text.IsReadOnly)
@@ -291,6 +292,7 @@ internal sealed partial class UiaTextElement :
     private AutomationPeer? Peer => peer is not null && peer.TryGetTarget(out AutomationPeer? kept) ? kept : null;
 
     /// <summary>What the element's questions answer once its control is let go of: UIA_E_ELEMENTNOTAVAILABLE.</summary>
+    [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
     private static InvalidOperationException Gone() => new("The control was let go of") { HResult = Uia.ElementNotAvailable };
 
     /// <summary>A range of the text from <paramref name="start"/> to <paramref name="end"/>.</summary>
@@ -309,6 +311,7 @@ internal sealed partial class UiaTextElement :
     }
 
     /// <summary>Reads an answer on the control's UI thread for UI Automation's thread, which waits for it.</summary>
+    [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
     internal T OnUi<T>(Func<T> read)
     {
         if (dispatcher.CheckAccess())

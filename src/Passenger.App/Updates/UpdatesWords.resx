@@ -477,4 +477,12 @@ Click to copy the command.</value>
     <value>What's New in Passenger {version}</value>
     <comment>The heading a version's release notes are shown under; {version} is the version (0.5.0).</comment>
   </data>
+  <data name="BundleNotOpened" xml:space="preserve">
+    <value>macOS could not open {bundle}: {why}</value>
+    <comment>Why an update could not be applied, a sentence said where the update failed: the app in its disk image did not open. {bundle} the app's path; {why} what macOS said, a sentence.</comment>
+  </data>
+  <data name="UpdateExeMissing" xml:space="preserve">
+    <value>Update.exe, which applies updates, is not there</value>
+    <comment>Why an update could not be applied, a sentence said where the update failed. Update.exe is a program's name.</comment>
+  </data>
 </root>

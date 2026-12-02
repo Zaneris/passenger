@@ -136,6 +136,7 @@ public static class Shapes
         return files;
     }
 
+    [VerbatimWords("a language server's message read wrongly, or Passenger's answer to one, which the server's log and Passenger's name in English")]
     private static LspLocation Location(JsonElement item)
     {
         if (JsonMembers.Value(item, "targetUri") is not null)
@@ -149,6 +150,7 @@ public static class Shapes
 
     /// <summary>A string a server's answer cannot go without (an edit's or a location's uri): missing or of another kind, the
     /// answer does not read.</summary>
+    [VerbatimWords("a language server's message read wrongly, or Passenger's answer to one, which the server's log and Passenger's name in English")]
     private static string Needed(JsonElement holder, string name) =>
         JsonMembers.Text(holder, name) ?? throw new JsonException($"A language server's {name} is missing or no string");
 }

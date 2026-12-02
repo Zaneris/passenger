@@ -103,7 +103,7 @@ public class JsonTextTests
         SmallStack.Run(() =>
         {
             Assert.Contains("nested too deeply", JsonText.SetKey(text, ["b"], null).Problem?.English, StringComparison.Ordinal);
-            Assert.Throws<FormatException>(() => new JsonText.Reader(text).Document());
+            Assert.Throws<MalformedException>(() => new JsonText.Reader(text).Document());
         });
     });
 

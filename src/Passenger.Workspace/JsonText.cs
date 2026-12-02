@@ -17,16 +17,16 @@ public static partial class JsonText
     internal static readonly JsonSerializerOptions Written = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Whether a text reads as JSON: its document, else where and why it does not.</summary>
-    internal static bool TryRead(string text, [NotNullWhen(true)] out Node? root, [NotNullWhen(false)] out string? problem)
+    internal static bool TryRead(string text, [NotNullWhen(true)] out Node? root, [NotNullWhen(false)] out Words? problem)
     {
         try
         {
             (root, problem) = (new Reader(text).Document(), null);
             return true;
         }
-        catch (FormatException unreadable)
+        catch (MalformedException unreadable)
         {
-            (root, problem) = (null, unreadable.Message);
+            (root, problem) = (null, unreadable.Why);
             return false;
         }
     }
@@ -34,7 +34,7 @@ public static partial class JsonText
     /// <summary>A text's document whose root is an object; null with why where it does not read as JSON or its root is no
     /// object.</summary>
     private static (Node? Root, Words? Problem) ObjectRoot(string text) =>
-        !TryRead(text, out Node? root, out string? unread) ? (null, NotJson(Words.Verbatim(unread)))
+        !TryRead(text, out Node? root, out Words? unread) ? (null, NotJson(unread))
         : root.Kind != Kind.Object ? (null, RootNotObject)
         : (root, null);
 
@@ -237,9 +237,9 @@ public static partial class JsonText
         {
             return ArrayAt(text, path);
         }
-        if (!TryRead(text, out Node? root, out string? unread))
+        if (!TryRead(text, out Node? root, out Words? unread))
         {
-            return (null, null, 0, NotJson(Words.Verbatim(unread)));
+            return (null, null, 0, NotJson(unread));
         }
         return root.Kind == Kind.Array ? (root, root, 0, null) : (null, null, 0, RootNotList);
     }
@@ -570,7 +570,7 @@ public static partial class JsonText
             }
             Node root = Value();
             Trivia();
-            return at < text.Length ? throw new FormatException($"more follows its value at {at}") : root;
+            return at < text.Length ? throw new MalformedException(MoreFollows(at)) : root;
         }
 
         private Node Value()
@@ -578,11 +578,11 @@ public static partial class JsonText
             Trivia();
             if (at >= text.Length)
             {
-                throw new FormatException("it ends where a value should be");
+                throw new MalformedException(EndsWhereValue);
             }
             if (++nesting > DeepestNesting || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
             {
-                throw new FormatException($"it is nested too deeply to read at {at}");
+                throw new MalformedException(NestedTooDeeply(at));
             }
             Node value = text[at] switch
             {
@@ -603,7 +603,7 @@ public static partial class JsonText
                 Trivia();
                 if (at >= text.Length)
                 {
-                    throw new FormatException("an object is not closed");
+                    throw new MalformedException(ObjectNotClosed);
                 }
                 if (text[at] == '}')
                 {
@@ -613,7 +613,7 @@ public static partial class JsonText
                 }
                 if (text[at] != '"')
                 {
-                    throw new FormatException($"a property's name is not quoted at {at}");
+                    throw new MalformedException(NameNotQuoted(at));
                 }
                 int start = at;
                 Node key = String();
@@ -624,17 +624,17 @@ public static partial class JsonText
                 }
                 catch (JsonException unreadable)
                 {
-                    throw new FormatException($"a property's name does not read at {start}", unreadable);
+                    throw new MalformedException(NameUnread(start), unreadable);
                 }
                 Trivia();
                 if (at >= text.Length || text[at] != ':')
                 {
-                    throw new FormatException($"a property's name is not followed by ':' at {at}");
+                    throw new MalformedException(NameNoColon(at));
                 }
                 at++;
                 Member member = new(name, start, Value());
                 node.Members.Add(member);
-                member.Comma = Comma('}', "a property");
+                member.Comma = Comma('}', property: true);
             }
         }
 
@@ -646,7 +646,7 @@ public static partial class JsonText
                 Trivia();
                 if (at >= text.Length)
                 {
-                    throw new FormatException("an array is not closed");
+                    throw new MalformedException(ListNotClosed);
                 }
                 if (text[at] == ']')
                 {
@@ -656,13 +656,13 @@ public static partial class JsonText
                 }
                 Node item = Value();
                 node.Items.Add(item);
-                item.Comma = Comma(']', "an item");
+                item.Comma = Comma(']', property: false);
             }
         }
 
         /// <summary>Where the comma after an object's or an array's entry is, past the white space and comments before it;
         /// -1 where <paramref name="close"/> ends the collection next instead, which is left to read.</summary>
-        private int Comma(char close, string entry)
+        private int Comma(char close, bool property)
         {
             Trivia();
             if (at < text.Length && text[at] == ',')
@@ -671,7 +671,7 @@ public static partial class JsonText
             }
             if (at >= text.Length || text[at] != close)
             {
-                throw new FormatException($"{entry} is followed by neither ',' nor '{close}' at {at}");
+                throw new MalformedException(property ? PropertyNotFollowed(Words.Verbatim(close.ToString()), at) : ItemNotFollowed(Words.Verbatim(close.ToString()), at));
             }
             return -1;
         }
@@ -685,7 +685,7 @@ public static partial class JsonText
             }
             if (at >= text.Length)
             {
-                throw new FormatException("a string is not closed");
+                throw new MalformedException(StringNotClosed);
             }
             node.End = ++at;
             return node;
@@ -700,7 +700,7 @@ public static partial class JsonText
             }
             if (at == node.Start)
             {
-                throw new FormatException($"no value at {at}");
+                throw new MalformedException(NoValue(at));
             }
             node.End = at;
             return node;
@@ -725,7 +725,7 @@ public static partial class JsonText
                 else if (text[at] == '/' && at + 1 < text.Length && text[at + 1] == '*')
                 {
                     int end = text.IndexOf("*/", at + 2, StringComparison.Ordinal);
-                    at = end < 0 ? throw new FormatException("a comment is not closed") : end + 2;
+                    at = end < 0 ? throw new MalformedException(CommentNotClosed) : end + 2;
                 }
                 else
                 {

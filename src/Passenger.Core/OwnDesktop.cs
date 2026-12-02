@@ -25,6 +25,7 @@ public static partial class OwnDesktop
 
     /// <summary>Starts a program as <paramref name="start"/> says on a desktop of its own, held in a job that ends it with
     /// Passenger; suspended until <see cref="OwnDesktopStart.Resume"/> where asked. What CreateProcess refuses, this throws.</summary>
+    [VerbatimWords("a system call's refusal starting an app on a desktop of its own, which only a Passenger nobody sees makes and its agent or log reads")]
     public static OwnDesktopStart Start(ProcessStartInfo start, bool suspended)
     {
         string name = $"passenger-{Environment.ProcessId}-{Interlocked.Increment(ref made)}";
@@ -173,6 +174,7 @@ public static partial class OwnDesktop
 
     /// <summary>A pipe, its child's end inheritable and named in <paramref name="theirs"/>, its own end in
     /// <paramref name="ours"/>: (child's, ours) where the child reads, (ours, child's) where it writes.</summary>
+    [VerbatimWords("a system call's refusal starting an app on a desktop of its own, which only a Passenger nobody sees makes and its agent or log reads")]
     private static (nint First, nint Second) Pipe(bool childReads, List<nint> theirs, List<nint> ours)
     {
         SecurityAttributes inherited = new() { Length = Marshal.SizeOf<SecurityAttributes>(), InheritHandle = 1 };

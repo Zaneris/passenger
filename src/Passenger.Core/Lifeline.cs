@@ -631,7 +631,7 @@ internal static partial class Lifeline
                 RedirectStandardInput = true,
                 StartDetached = true,
             };
-            Process started = Process.Start(start) ?? throw new InvalidOperationException("The watchdog did not start");
+            Process started = Process.Start(start) ?? throw new UnreachableException("The watchdog did not start");
             foreach (int group in Groups)
             {
                 started.StandardInput.Write($"+{group}\n");

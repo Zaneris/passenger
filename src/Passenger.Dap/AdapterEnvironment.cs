@@ -119,6 +119,7 @@ public static class AdapterEnvironment
     public static string? EngineLog => Environment.GetEnvironmentVariable(EngineLogVariable) is { Length: > 0 } file ? file : null;
 
     /// <summary>A variable that is 1 or unset; any other value is fatal.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     private static bool Flag(string variable) => Environment.GetEnvironmentVariable(variable) switch
     {
         null or "" => false,

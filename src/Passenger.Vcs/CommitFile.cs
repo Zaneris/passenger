@@ -40,6 +40,7 @@ internal sealed class CommitFile : IDisposable
     public string Path => files[0];
 
     /// <summary>The folder of its own it was written in (<see cref="Ignoring"/>, <see cref="Replay"/>).</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public string Tree => tree ?? throw new InvalidOperationException($"{Path} was written in no tree of its own");
 
     /// <summary>An ignore file's lines at its path from a tree's top (<paramref name="relative"/>), written whole in a tree of

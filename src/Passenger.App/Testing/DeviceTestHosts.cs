@@ -149,7 +149,7 @@ public sealed class DeviceTestApp(LaunchPlan ready, bool unseen)
             IReadOnlyList<string> launch = launched.Launch(server ?? []);
             return plan with { Program = launched.Simctl, Arguments = launch, Leading = launch.Count - (server?.Count ?? 0), Device = device with { App = launched } };
         }
-        AndroidApp android = Android ?? throw new InvalidOperationException($"{ready.Name}'s app is on no device");
+        AndroidApp android = Android ?? throw new UnreachableException($"{ready.Name}'s app is on no device");
         return plan with { Program = android.Adb, Arguments = android.Instrument(), Leading = android.Instrument().Count };
     }
 }

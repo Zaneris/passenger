@@ -739,6 +739,7 @@ public static class BuildKitChecks
     public const string Variable = "PASSENGER_BUILDKIT_CHECKS";
 
     /// <summary>The setting's default; a value of the variable other than <c>off</c> or <c>on</c> is fatal as the IDE starts.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static bool ByDefault => Environment.GetEnvironmentVariable(Variable) switch
     {
         null or "" or "on" => true,

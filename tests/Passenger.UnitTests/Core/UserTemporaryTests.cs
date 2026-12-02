@@ -52,7 +52,7 @@ public class UserTemporaryTests
 
             string link = Path.Combine(parent, "link");
             Directory.CreateSymbolicLink(link, open);
-            Assert.Throws<IOException>(() => UserTemporary.Own(link));
+            Assert.Throws<DiskRefusedException>(() => UserTemporary.Own(link));
         }
         finally
         {

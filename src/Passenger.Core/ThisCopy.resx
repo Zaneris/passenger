@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DataNotFolder" xml:space="preserve">
+    <value>{data} is no folder, where a folder named {name} beside Passenger makes it portable, keeping its state there: remove it, or make it a folder</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: ": a file stands where a portable copy's state folder goes; {data} its path, {name} the folder's name as written.</comment>
+  </data>
+  <data name="DataUnwritable" xml:space="preserve">
+    <value>{folder}, the folder this portable Passenger keeps its state in, cannot be written: {why}</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: ": {folder} the path; {why} why, a sentence of its own.</comment>
+  </data>
+  <data name="MarkIsFolder" xml:space="preserve">
+    <value>{path} is a folder, where a package manager's file says it installed Passenger</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: ": a folder stands where the file a package manager writes beside Passenger goes; {path} its path.</comment>
+  </data>
+  <data name="MarkUnread" xml:space="preserve">
+    <value>{path}, a package manager's file, cannot be read: {why}</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: ": {path} the file's path; {why} why, a sentence of its own.</comment>
+  </data>
+  <data name="MarkMalformed" xml:space="preserve">
+    <value>{path} is not a package manager's file: at most {limit, number} bytes of text, a line naming the manager and, after it, a line with the command that updates Passenger</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: ": {path} the file's path; {limit} its most bytes.</comment>
+  </data>
+</root>

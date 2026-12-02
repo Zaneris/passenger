@@ -102,6 +102,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} {often}, ਇਸ ਲਈ ਇਸ ਨੂੰ ਰੁਕਿਆ ਛੱਡ ਦਿੱਤਾ</target>
         <note>Why a language server was left stopped; {what} is what happened (The C# language server ended), {often} how often (4 times in 5 minutes).</note>
       </trans-unit>
+      <trans-unit id="ConversationEndedUnanswered">
+        <source>the conversation ended before {method} was answered</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} ਦਾ ਜਵਾਬ ਮਿਲਣ ਤੋਂ ਪਹਿਲਾਂ ਗੱਲਬਾਤ ਖ਼ਤਮ ਹੋ ਗਈ</target>
+        <note>Why a request to a program Passenger talks to over JSON-RPC failed, a clause said after a colon; {method} the request's method, as written.</note>
+      </trans-unit>
+      <trans-unit id="ConversationEndedUnsent">
+        <source>the conversation ended before {method} was sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} ਭੇਜੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ ਗੱਲਬਾਤ ਖ਼ਤਮ ਹੋ ਗਈ</target>
+        <note>Why a message to a program Passenger talks to over JSON-RPC was not sent, a clause said after a colon; {method} the message's method, as written.</note>
+      </trans-unit>
+      <trans-unit id="RoslynServerMissing">
+        <source>The C# language server is missing from Passenger's folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੇ ਫੋਲਡਰ ਵਿੱਚ C# ਲੈਂਗਵੇਜ ਸਰਵਰ ਮੌਜੂਦ ਨਹੀਂ ਹੈ</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. Passenger's own installation lacks the server it carries.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotCopied">
+        <source>The C# language server could not be copied out of Passenger to {copy}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# ਲੈਂਗਵੇਜ ਸਰਵਰ ਨੂੰ Passenger ਤੋਂ {copy} ਵਿੱਚ ਕਾਪੀ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ: {why}</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. {copy} the folder it was to be copied to; {why} why, a sentence.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

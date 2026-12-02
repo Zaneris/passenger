@@ -16,6 +16,7 @@ public sealed record DiffContent(string Title, string Key, string Path, OpenDocu
     /// only its own view shows it again.</summary>
     public DiffContent Kept => Again is null ? this : this with { File = null, Make = Unmade };
 
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private static DiffView Unmade() => throw new InvalidOperationException("A diff kept to be asked for afresh is never made from what it showed");
 }
 

@@ -322,6 +322,7 @@ public partial class MainWindow
     /// FROM..TO, the environment's name (none answering the one in force and those offered). Answers what it came to with
     /// the context's migrations and what keeps dotnet ef from working, each with where its fixes are; refused, says why and
     /// where the fix is.</summary>
+    [VerbatimWords("an agent's answer, English in every language")]
     public async Task<string> MigrationsForAgentAsync(string action, string? input, CancellationToken cancel)
     {
         MigrationsController controller = migrations!;

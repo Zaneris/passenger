@@ -461,7 +461,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
         ChildResult opened = await ChildProcesses.RunAsync(ChildProcesses.Command("/usr/bin/open", [.. arguments, bundle]), limit: TimeSpan.FromSeconds(30)).ConfigureAwait(false);
         if (!opened.Succeeded)
         {
-            throw new InvalidOperationException($"open {bundle}: {opened.Said}");
+            throw new RefusedException(UpdatesWords.BundleNotOpened(Words.Verbatim(bundle), opened.Worded));
         }
     }
 

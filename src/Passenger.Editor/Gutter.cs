@@ -94,6 +94,7 @@ public sealed class GutterFrame
         this.editor = editor;
     }
 
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public DrawingContext Context => context ?? throw new InvalidOperationException("A gutter frame is read only while it draws.");
 
     /// <summary>Its strip's left edge and width, in the editor's coordinates.</summary>

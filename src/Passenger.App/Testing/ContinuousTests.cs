@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -376,7 +377,7 @@ public sealed class ContinuousTests : IDisposable
     /// to, and whether the map took it.</summary>
     private async Task<(Words Said, bool Kept)> RoundAsync(string opened, string[] saved, bool every, Working? work, CancellationToken cancel)
     {
-        string given = Root ?? throw new InvalidOperationException("Continuous testing has no folder of its own");
+        string given = Root ?? throw new UnreachableException("Continuous testing has no folder of its own");
         // Named as the disk names it, as MSBuild names what it builds there.
         string root = await BackgroundWork.Run(() =>
         {
@@ -450,7 +451,7 @@ public sealed class ContinuousTests : IDisposable
                         Uncopied(copy, renewed);
                     }
                 }
-                known = (known.Code.With(code ?? throw new InvalidOperationException($"{assembly.Project.Name}'s code could not be instrumented")), known.Found, known.Tests);
+                known = (known.Code.With(code ?? throw new RefusedException(TestingWords.CodeNotInstrumented(Words.Verbatim(assembly.Project.Name)))), known.Found, known.Tests);
             }
             runs[run.Path] = known;
             copies.Add(run);

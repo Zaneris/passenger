@@ -144,7 +144,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         {
             if (props is null)
             {
-                FileText had = FileText.Load(project) ?? throw new NotTextFile(project);
+                FileText had = FileText.Load(project) ?? throw new NotTextFileException(project);
                 (string? text, Words? why) = ProjectEdits.WithFrameworkPackage(had.Text, id, version, overriding: false, frameworks);
                 return text is null ? Refusing(PackagesWords.CannotTake(Words.Verbatim(Path.GetFileName(project)), Words.Verbatim(id), why ?? Words.Verbatim(string.Empty)))
                     : new CentralWrites(new Dictionary<string, (FileText, string)>(PathNames.Comparer) { [project] = (had, text) }, null);
@@ -197,7 +197,7 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         {
             if (!texts.TryGetValue(path, out (FileText Had, string Text) held))
             {
-                FileText had = FileText.Load(path) ?? throw new NotTextFile(path);
+                FileText had = FileText.Load(path) ?? throw new NotTextFileException(path);
                 texts[path] = held = (had, had.Text);
             }
             return held.Text;
@@ -233,10 +233,4 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
 
         public CentralWrites Written() => new(texts.Where(t => t.Value.Text != t.Value.Had.Text).ToDictionary(t => t.Key, t => t.Value, PathNames.Comparer), null);
     }
-}
-
-/// <summary>A file a package change reads that does not read as text, its words kept for the window and an agent alike.</summary>
-internal sealed class NotTextFile(string path) : IOException(PackagesWords.NotTextFile(Words.Verbatim(Path.GetFileName(path))).English), IWordedFailure
-{
-    public Words Why { get; } = PackagesWords.NotTextFile(Words.Verbatim(Path.GetFileName(path)));
 }

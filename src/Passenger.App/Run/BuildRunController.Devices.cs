@@ -113,7 +113,7 @@ public sealed partial class BuildRunController
     /// it is open, else an <see cref="InvalidOperationException"/> saying why not.</summary>
     public async Task<Task> DebugTestsOnDeviceAsync(LaunchPlan plan, Action<DebugTab> opened, Action<string>? heard, CancellationToken stopping)
     {
-        IDeviceApp app = plan.Device?.App ?? plan.MacCatalyst?.App ?? throw new InvalidOperationException($"{plan.Name} has no app on a device to debug");
+        IDeviceApp app = plan.Device?.App ?? plan.MacCatalyst?.App ?? throw new UnreachableException($"{plan.Name} has no app on a device to debug");
         (Words? refused, Task? ended) = await DebuggedOnDeviceAsync(plan, app, _ => { }, stopping, null, heard, opened);
         return ended ?? throw new RefusedException(refused ?? LaunchWords.DebugEndedAsStarted(plan.Name));
     }

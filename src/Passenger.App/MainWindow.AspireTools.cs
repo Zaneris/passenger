@@ -9,6 +9,7 @@ public partial class MainWindow
 {
     private readonly Dictionary<AspireAppRun, (string Name, AspireResourceRun Service)> startingAspireToolTargets = [];
 
+    [VerbatimWords("an agent's answer, English in every language")]
     internal async Task<AspireSelection?> ResolveOwnedAspireResourceAsync(string target, RunConfiguration? configuration, CancellationToken cancel, bool allowMissing = false)
     {
         ProjectSession current = session;
@@ -71,6 +72,7 @@ public partial class MainWindow
         };
     }
 
+    [VerbatimWords("an agent's answer, English in every language")]
     internal async Task<bool> StartAspireToolResourceAsync(string target, RunConfiguration configuration,
         string? arguments, RunStart mode, CancellationToken cancel)
     {
@@ -129,6 +131,7 @@ public partial class MainWindow
     /// <summary>The start of a service an agent's call asked for, once it runs (attached to, when <paramref name="debugging"/>)
     /// and its resource names it: a start after <paramref name="previous"/> of the same replica, else of the resource named
     /// (<paramref name="resourceName"/>) where its service runs several.</summary>
+    [VerbatimWords("an agent's answer, English in every language")]
     private Task<AspireResourceRun> WaitForAspireToolServiceAsync(ProjectSession current, AspireAppRun app,
         string name, string project, CancellationToken cancel, AspireResourceRun? previous = null, bool debugging = false,
         string? resourceName = null)
@@ -217,6 +220,7 @@ public partial class MainWindow
         }
     }
 
+    [VerbatimWords("an agent's answer, English in every language")]
     internal async Task<string?> RunAspireToolResourceAsync(AspireSelection selection, string action, CancellationToken cancel)
     {
         ProjectSession current = session;

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Passenger.Core;
 
@@ -29,7 +30,7 @@ public static partial class Trash
         {
             return MoveToMacTrash(path);
         }
-        string bin = Folder ?? throw new PlatformNotSupportedException("Passenger knows no Trash on this system");
+        string bin = Folder ?? throw new UnreachableException("Passenger knows no Trash on this system");
         Directory.CreateDirectory(bin);
         string name = Path.GetFileName(path);
         string target = Path.Combine(bin, name);
@@ -50,11 +51,11 @@ public static partial class Trash
         string name = Path.GetFileName(trashed.From);
         if (Stands(trashed.From))
         {
-            throw new IOException($"{name} is already there");
+            throw new DiskRefusedException(AlreadyThere(Words.Verbatim(name)));
         }
         if (!Stands(trashed.At))
         {
-            throw new IOException($"{name} is no longer in the Trash");
+            throw new DiskRefusedException(NoLongerInTrash(Words.Verbatim(name)));
         }
         Directory.CreateDirectory(Path.GetDirectoryName(trashed.From)!);
         MoveTo(trashed.At, trashed.From);
@@ -85,7 +86,7 @@ public static partial class Trash
         string full = Path.GetFullPath(path);
         if (!Stands(full))
         {
-            throw new FileNotFoundException($"{Path.GetFileName(full)} is not there", full);
+            throw new DiskRefusedException(NotThere(Words.Verbatim(Path.GetFileName(full))));
         }
         HashSet<string> before = RecycleBin.Records(full);
         // The shell takes a list of paths, each ended by a NUL and the list by another.

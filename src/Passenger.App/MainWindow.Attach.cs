@@ -183,7 +183,7 @@ public partial class MainWindow
             IReadOnlyList<DotnetProcess> there = await reach.ProcessesAsync(stop);
             DotnetProcess found = process.Id != 0 && there.FirstOrDefault(p => p.Id == process.Id && p.CommandLine == process.CommandLine) is { } same ? same
                 : there.FirstOrDefault(p => p.CommandLine == process.CommandLine)
-                ?? throw new ContainerToolsException($"{process.Program} no longer runs in {container}");
+                ?? throw new ContainerToolsException(ContainerWords.ProgramGone(Words.Verbatim(process.Program), Words.Verbatim(container)));
             return (found with { Note = reach.Noted(found.Note ?? process.Note) }, reach);
         }, stop);
     }

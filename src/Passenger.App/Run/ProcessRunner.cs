@@ -295,6 +295,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
 
     /// <summary>A start's program made ready to run in this console: its output read, its input the console's when it takes
     /// one, the environment given put in.</summary>
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     private void Prepare(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment)
     {
         UiThread.Check();

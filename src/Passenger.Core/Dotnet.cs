@@ -42,9 +42,9 @@ public static partial class Dotnet
         catch (System.ComponentModel.Win32Exception unstarted)
         {
             // Not started (its folder deleted since, say): it names no SDK.
-            throw new InvalidOperationException($"dotnet --version could not start: {unstarted.Message}", unstarted);
+            throw new RefusedOperationException(VersionNotStarted(SystemFailures.Of(unstarted)), unstarted);
         }
-        return version.Answer?.Trim() ?? throw new InvalidOperationException($"dotnet --version failed: {version.Said}");
+        return version.Answer?.Trim() ?? throw new RefusedOperationException(VersionFailed(Words.Verbatim(version.Said)));
     }
 
     /// <summary>Whether an SDK's dotnet build, publish or clean of a file-based program takes MSBuild's own switches beside

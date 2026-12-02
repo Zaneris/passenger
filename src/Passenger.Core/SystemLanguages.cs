@@ -19,6 +19,7 @@ public static partial class SystemLanguages
 
     /// <summary>The tags <see cref="Variable"/> names, or null where it names none; a malformed value is a
     /// <see cref="FormatException"/>, fatal as Passenger starts.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static IReadOnlyList<string>? Named
     {
         get

@@ -24,6 +24,7 @@ public static class RoslynServerFolder
 
     /// <summary>Where the server Passenger runs is: <see cref="Carried"/>, or the folder <see cref="ServerVariable"/> names;
     /// a value that is no full path is fatal as Passenger starts, as a malformed flag is.</summary>
+    [VerbatimWords("a stand-in variable's value refused as Passenger starts, read in English by the developer or test run that set it")]
     public static string ServerFrom => Environment.GetEnvironmentVariable(ServerVariable) switch
     {
         null or "" => Carried,
@@ -134,7 +135,7 @@ public static class RoslynServerFolder
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {
-            throw new IOException($"The C# language server could not be copied out of the app to {copy}: {failed.Message}", failed);
+            throw new DiskRefusedException(LspWords.ServerNotCopied(Words.Verbatim(copy), SystemFailures.Of(failed)), failed);
         }
         UsedCache cache = Copies(copies);
         cache.Touch(copy);

@@ -32,6 +32,7 @@ public static class AndroidLicences
 
     /// <summary>The licences a repository's XML gives the packages, each once; the SDK's own licence for a package it does
     /// not list. DTDs are refused.</summary>
+    [VerbatimWords("words of an XML document that does not read, said in English as .NET's XML reader says its own beside them")]
     public static IReadOnlyList<AndroidLicence> Read(Stream xml, IReadOnlyList<string> packages)
     {
         Dictionary<string, string> texts = new(StringComparer.Ordinal);

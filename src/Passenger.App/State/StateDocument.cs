@@ -466,6 +466,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     }
 
     /// <summary>A file's text as a document of this build's version and names, with the version it was written at.</summary>
+    [VerbatimWords("a state file read wrongly, set aside as .bad and named in the log")]
     private static (JsonObject Document, int Version) Upgraded(string text)
     {
         if (JsonNode.Parse(text, documentOptions: LenientJson.Document) is not JsonObject document)
@@ -692,6 +693,7 @@ internal static class StateFile
     /// <summary>A document's value read from its JSON, each of its own values whose kind its property cannot take (a hand
     /// edit's "16" where a number goes) passed over alone, its default standing, and said once for the file at
     /// <paramref name="path"/> (none for a document about to be written). What still does not read throws.</summary>
+    [VerbatimWords("a state file read wrongly, set aside as .bad and named in the log")]
     public static T Read<T>(string? path, JsonObject document) where T : class, new()
     {
         List<Words> passed = [];

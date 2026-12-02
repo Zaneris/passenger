@@ -172,7 +172,7 @@ public static class SolutionLaunch
         {
             return (JsonText.Laid(new JsonArray([.. values]), Unit, eol), null);
         }
-        if (!JsonText.TryRead(text, out JsonText.Node? root, out string? unread))
+        if (!JsonText.TryRead(text, out JsonText.Node? root, out Words? unread))
         {
             return (null, RunFileWords.FileNotJson(fileName, unread));
         }
@@ -189,7 +189,7 @@ public static class SolutionLaunch
     /// changed; a file that does not read as a list of profiles is left as it is.</summary>
     public static bool Move(string file, string before, string after, IReadOnlyList<(string From, string To)> moves)
     {
-        FileText read = FileText.Load(file) ?? throw new IOException($"{Path.GetFileName(file)} is not a text file");
+        FileText read = FileText.Load(file) ?? throw new NotTextFileException(file);
         if (Moved(read.Text, before, after, moves) is not { } text || text == read.Text)
         {
             return false;

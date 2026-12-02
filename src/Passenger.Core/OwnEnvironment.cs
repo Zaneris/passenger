@@ -9,6 +9,7 @@ namespace Passenger.Core;
 public static partial class OwnEnvironment
 {
     /// <summary>Sets a variable in both, or takes it out of both when null or empty, as .NET does.</summary>
+    [VerbatimWords("a system call's refusal, which only a broken system reaches and the log reads")]
     public static void Set(string variable, string? value)
     {
         Environment.SetEnvironmentVariable(variable, value);

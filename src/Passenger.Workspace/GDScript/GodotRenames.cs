@@ -10,6 +10,7 @@ internal static class GodotRenames
 {
     private const string Resource = "Passenger.Workspace.GodotRenames.json";
 
+    [VerbatimWords("a table or grammar the app carries gone, which only a broken build reaches and a bug report reads")]
     private static readonly Lazy<(Dictionary<string, string> Identifiers, Dictionary<string, string> Calls)> Carried = new(() =>
     {
         using Stream stream = typeof(GodotRenames).Assembly.GetManifestResourceStream(Resource) ?? throw new InvalidOperationException($"Passenger carries no {Resource}");

@@ -75,6 +75,7 @@ public sealed class DapConnection : IAsyncDisposable
     /// <summary>An event with no handler of its own: its name and body; raised on any thread.</summary>
     public event Action<string, JsonElement>? EventReceived;
 
+    [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public void Start()
     {
         if (reading is not null)
@@ -169,6 +170,7 @@ public sealed class DapConnection : IAsyncDisposable
         stopping.Dispose();
     }
 
+    [VerbatimWords("a debug adapter's or browser's message read wrongly, which the log names in English")]
     private static T Read<T>(JsonElement element)
     {
         if (element.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
@@ -298,6 +300,7 @@ public sealed class DapConnection : IAsyncDisposable
 
     /// <summary>Reads each whole message at the front of what the reader holds (in one piece) where it lies, and gives the bytes
     /// they took; what is left waits for the rest of its message.</summary>
+    [VerbatimWords("a debug adapter's or browser's message read wrongly, which the log names in English")]
     private int ReadMessages(ReadOnlySpan<byte> held)
     {
         int consumed = 0;
@@ -331,6 +334,7 @@ public sealed class DapConnection : IAsyncDisposable
     }
 
     /// <summary>What ends a conversation whose header gives no length, quoting the header's start.</summary>
+    [VerbatimWords("a debug adapter's or browser's message read wrongly, which the log names in English")]
     private static IOException NoLength(ReadOnlySpan<byte> header)
     {
         string shown = Encoding.ASCII.GetString(header[..Math.Min(header.Length, 200)]);
@@ -341,6 +345,7 @@ public sealed class DapConnection : IAsyncDisposable
     /// message does not read, as one whose JSON does not.</summary>
     private static int Needed(JsonElement message, string name) => JsonMembers.Number(message, name) ?? throw Missing(name);
 
+    [VerbatimWords("a debug adapter's or browser's message read wrongly, which the log names in English")]
     private static FormatException Missing(string name) => new($"A DAP message's {name} is missing or no whole number");
 
     /// <summary>A message, read where it lies: a response straight into what its request waits for, with no document made of
@@ -409,6 +414,7 @@ public sealed class DapConnection : IAsyncDisposable
     /// it is a response, and a response's request_seq, success, command, message and body's bytes (none where it has none).
     /// Each is read as <see cref="JsonMembers"/> reads a member, the last of its name, null where of another kind; a message
     /// whose JSON does not read throws.</summary>
+    [VerbatimWords("a debug adapter's or browser's message read wrongly, which the log names in English")]
     private readonly ref struct Heard(bool isResponse, int? requestSeq, bool? success, string? command, string? message, ReadOnlySpan<byte> body)
     {
         public bool IsResponse { get; } = isResponse;
