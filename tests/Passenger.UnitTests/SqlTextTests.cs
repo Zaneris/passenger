@@ -277,16 +277,21 @@ public sealed class SqlTextTests
             Assert.Equal(row.Laid, SqlFormatter.Format(row.Sql, DatabaseKind.Postgres, row.Options));
             Assert.Equal(row.Laid, SqlFormatter.Format(row.Laid, DatabaseKind.Postgres, row.Options));
         }, row => row.Holds);
-        object?[] values = [null, true, "it's a \\ path", new byte[] { 10, 255 }, new DateTime(2024, 5, 1, 13, 45, 0), 2.5m];
-        Passenger.App.Tables.RowColumn[] columns = [new("id"), new("ok"), new("note"), new("data"), new("at"), new("price")];
+        // A vector is shown as its type and its values, a float16's as exactly as it holds them, and inserted as their array.
+        DatabaseVector vector = DatabaseVector.Of([(Half)0.1, (Half)1.25, (Half)(-2)]);
+        Assert.Equal("vector(3, float16) [0.099975586,1.25,-2]", vector.ToString());
+        object?[] values = [null, true, "it's a \\ path", new byte[] { 10, 255 }, new DateTime(2024, 5, 1, 13, 45, 0), 2.5m, vector];
+        Passenger.App.Tables.RowColumn[] columns = [new("id"), new("ok"), new("note"), new("data"), new("at"), new("price"), new("v", "vector")];
         Cases.Each(new (string Holds, DatabaseKind Kind, string Table, string Inserts)[]
         {
             ("PostgreSQL's names double-quoted, TRUE, its bytea's hex", DatabaseKind.Postgres, "\"public\".\"t\"",
-                "INSERT INTO \"public\".\"t\" (\"id\", \"ok\", \"note\", \"data\", \"at\", \"price\") VALUES (NULL, TRUE, 'it''s a \\ path', '\\x0aff'::bytea, '2024-05-01 13:45:00', 2.5);\n"),
+                "INSERT INTO \"public\".\"t\" (\"id\", \"ok\", \"note\", \"data\", \"at\", \"price\", \"v\") VALUES (NULL, TRUE, 'it''s a \\ path', '\\x0aff'::bytea, '2024-05-01 13:45:00', 2.5, "
+                + "'[0.099975586,1.25,-2]');\n"),
             ("MySQL's backticks and a backslash doubled in its strings", DatabaseKind.MySql, "`t`",
-                "INSERT INTO `t` (`id`, `ok`, `note`, `data`, `at`, `price`) VALUES (NULL, TRUE, 'it''s a \\\\ path', X'0AFF', '2024-05-01 13:45:00', 2.5);\n"),
-            ("SQL Server's brackets, N'' text, 1 for true and 0x bytes", DatabaseKind.SqlServer, "[dbo].[t]",
-                "INSERT INTO [dbo].[t] ([id], [ok], [note], [data], [at], [price]) VALUES (NULL, 1, N'it''s a \\ path', 0x0AFF, N'2024-05-01 13:45:00', 2.5);\n"),
+                "INSERT INTO `t` (`id`, `ok`, `note`, `data`, `at`, `price`, `v`) VALUES (NULL, TRUE, 'it''s a \\\\ path', X'0AFF', '2024-05-01 13:45:00', 2.5, '[0.099975586,1.25,-2]');\n"),
+            ("SQL Server's brackets, N'' text, 1 for true, 0x bytes and a vector as the array it converts", DatabaseKind.SqlServer, "[dbo].[t]",
+                "INSERT INTO [dbo].[t] ([id], [ok], [note], [data], [at], [price], [v]) VALUES (NULL, 1, N'it''s a \\ path', 0x0AFF, N'2024-05-01 13:45:00', 2.5, "
+                + "N'[0.099975586,1.25,-2]');\n"),
         }, row => Assert.Equal(row.Inserts, Passenger.App.Tables.RowWriter.Written(into => new SqlInserts(into, new InsertTarget(row.Kind, row.Table), "\n"), columns, [values])),
             row => row.Holds);
         Cases.Each(new (string Sql, string? Table)[]

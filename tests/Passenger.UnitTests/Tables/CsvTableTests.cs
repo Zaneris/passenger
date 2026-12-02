@@ -64,11 +64,11 @@ public class CsvTableTests
 
     private static async Task Rows_written_as_json_read_back_as_their_values()
     {
-        RowColumn[] columns = [.. Columns, new("doc", "jsonb"), new("tags", "_text"), new("name", "text"), new("odd", "float8")];
-        object?[] row = [.. Row, "{\"a\": [1, 2]}", new[] { "x", "y" }, "é\t", double.NaN];
+        RowColumn[] columns = [.. Columns, new("doc", "jsonb"), new("tags", "_text"), new("name", "text"), new("odd", "float8"), new("embedding", "vector")];
+        object?[] row = [.. Row, "{\"a\": [1, 2]}", new[] { "x", "y" }, "é\t", double.NaN, Passenger.App.Database.DatabaseVector.Of([0.5f, 1.25f, -2f])];
         string text = RowWriter.Written(into => new JsonRows(into, "\n"), columns, [row]);
         Assert.Equal("[\n  {\"id\":7,\"name\":\"say \\\"hi\\\", twice\",\"note\":null,\"price\":2.50,\"on\":\"2024-05-01\",\"at\":\"2024-05-01T13:45:00.5\","
-            + "\"bytes\":\"AQL/\",\"ok\":true,\"doc\":{\"a\": [1, 2]},\"tags\":[\"x\",\"y\"],\"name_2\":\"é\\t\",\"odd\":\"NaN\"}\n]\n", text);
+            + "\"bytes\":\"AQL/\",\"ok\":true,\"doc\":{\"a\": [1, 2]},\"tags\":[\"x\",\"y\"],\"name_2\":\"é\\t\",\"odd\":\"NaN\",\"embedding\":[0.5,1.25,-2]}\n]\n", text);
         Assert.Equal("[]\n", RowWriter.Written(into => new JsonRows(into, "\n"), columns, []));
         foreach (string file in (string[])[text, "{\"id\": 1, \"name\": null}\n{\"id\": 2.5, \"ok\": false}\n"])
         {
@@ -80,7 +80,7 @@ public class CsvTableTests
             }
             (string Name, string? Value)[][] expected = file == text
                 ? [[("id", "7"), ("name", "say \"hi\", twice"), ("note", null), ("price", "2.50"), ("on", "2024-05-01"), ("at", "2024-05-01T13:45:00.5"), ("bytes", "AQL/"),
-                    ("ok", "true"), ("doc", "{\"a\": [1, 2]}"), ("tags", "[\"x\",\"y\"]"), ("name_2", "é\t"), ("odd", "NaN")]]
+                    ("ok", "true"), ("doc", "{\"a\": [1, 2]}"), ("tags", "[\"x\",\"y\"]"), ("name_2", "é\t"), ("odd", "NaN"), ("embedding", "[0.5,1.25,-2]")]]
                 : [[("id", "1"), ("name", null)], [("id", "2.5"), ("ok", "false")]];
             Assert.Equal(expected, read);
         }

@@ -9,6 +9,12 @@ namespace Passenger.App.Tables;
 /// <summary>A column as a writer of rows takes it: its name, and its type as its database names it (empty where none does).</summary>
 public readonly record struct RowColumn(string Name, string Type = "");
 
+/// <summary>A value whose text is JSON: a JSON file of rows holds it as the value it is, every other format as that text.</summary>
+public interface IJsonValue
+{
+    string Json { get; }
+}
+
 /// <summary>Writes rows one at a time as they come, a format's beginning before the first and its end after the last, so
 /// what it writes is never held whole: an export of a million rows holds the row it writes.</summary>
 public abstract class RowWriter(TextWriter into)
@@ -40,7 +46,7 @@ public abstract class RowWriter(TextWriter into)
 
 /// <summary>A value as a file of rows holds it, one rule for every format: no value is null, a date and a time ISO 8601's
 /// (2024-05-01 13:45:00, a date column's date alone, a UTC one ending in Z), a number as invariant culture writes it,
-/// true or false, bytes as Base64, and an array as PostgreSQL writes one ({1,2,3}).</summary>
+/// true or false, bytes as Base64, an array as PostgreSQL writes one ({1,2,3}), and a value that is JSON as its JSON.</summary>
 public static class RowValues
 {
     public static bool IsNull(object? value) => value is null or DBNull;
@@ -51,6 +57,7 @@ public static class RowValues
     {
         null or DBNull => null,
         string text => text,
+        IJsonValue json => json.Json,
         bool truth => truth ? "true" : "false",
         byte[] bytes => Convert.ToBase64String(bytes),
         DateTime date => Dated(date, type, between),
@@ -162,8 +169,9 @@ public sealed class CsvRows(TextWriter into, char separator, bool header, string
 }
 
 /// <summary>Rows as a JSON array of one object per row, each on a line of its own, its columns' names its keys (a name
-/// written twice taking a number after it): no value is null, a number and true or false bare, a JSON column's text the
-/// value it holds, an array a JSON array, and everything else text as <see cref="RowValues"/> writes it.</summary>
+/// written twice taking a number after it): no value is null, a number and true or false bare, a JSON column's text and a
+/// value that is JSON (<see cref="IJsonValue"/>) the value they hold, an array a JSON array, and everything else text as
+/// <see cref="RowValues"/> writes it.</summary>
 public sealed class JsonRows(TextWriter into, string lineBreak) : RowWriter(into)
 {
     private string[] names = [];
@@ -219,6 +227,9 @@ public sealed class JsonRows(TextWriter into, string lineBreak) : RowWriter(into
                 return;
             case string text when RowValues.IsJsonType(type) && IsJson(text):
                 Into.Write(text.Trim());
+                return;
+            case IJsonValue json:
+                Into.Write(json.Json);
                 return;
             case Array array when value is not (byte[] or char[]):
                 Into.Write('[');

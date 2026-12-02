@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlTypes;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
 using Npgsql;
@@ -1007,12 +1008,21 @@ internal static partial class DatabaseClient
             object?[] values = new object?[reader.FieldCount];
             for (int i = 0; i < values.Length; i++)
             {
-                values[i] = await reader.IsDBNullAsync(i, cancel) ? null : reader.GetValue(i);
+                values[i] = await reader.IsDBNullAsync(i, cancel) ? null : Cell(reader.GetValue(i));
             }
             rows.Add(values);
         }
         return new DatabaseRows(columns, [.. rows], more, reader.RecordsAffected) { Types = types, Into = into };
     }
+
+    /// <summary>A value as a row's cell holds it: a SQL Server vector as its values (<see cref="DatabaseVector"/>), any other
+    /// as its driver read it.</summary>
+    internal static object Cell(object value) => value switch
+    {
+        SqlVector<float> single => DatabaseVector.Of(single.Memory.Span),
+        SqlVector<Half> half => DatabaseVector.Of(half.Memory.Span),
+        _ => value,
+    };
 
     /// <summary>Each of a reader's columns' types as its database names them, empty where it names none.</summary>
     internal static string[] Types(DbDataReader reader) => [.. Enumerable.Range(0, reader.FieldCount).Select(i =>

@@ -7,13 +7,14 @@ using Microsoft.Azure.Cosmos;
 using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Driver;
+using Passenger.App.Tables;
 using Passenger.Core;
 
 namespace Passenger.App.Database;
 
-/// <summary>A field of a document that is itself a document or an array: shown as its JSON, and changed only by its whole
-/// document, never by a cell.</summary>
-public sealed record JsonText(string Json)
+/// <summary>A field of a document that is itself a document or an array: shown as its JSON, written into a JSON file as the
+/// value it is, and changed only by its whole document, never by a cell.</summary>
+public sealed record JsonText(string Json) : IJsonValue
 {
     public override string ToString() => Json;
 }

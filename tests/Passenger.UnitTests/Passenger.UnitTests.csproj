@@ -71,6 +71,7 @@
     <Compile Include="../../src/Passenger.App/Database/SqlChecks.cs" Link="App/SqlChecks.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlPlans.cs" Link="App/SqlPlans.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlInserts.cs" Link="App/SqlInserts.cs" />
+    <Compile Include="../../src/Passenger.App/Database/DatabaseVector.cs" Link="App/DatabaseVector.cs" />
     <Compile Include="../../src/Passenger.App/Database/ImportTypes.cs" Link="App/ImportTypes.cs" />
     <Compile Include="../../src/Passenger.App/Database/SshConfig.cs" Link="App/SshConfig.cs" />
     <Compile Include="../../src/Passenger.App/Database/KnownHosts.cs" Link="App/KnownHosts.cs" />

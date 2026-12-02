@@ -22,12 +22,12 @@ namespace Passenger.Tests;
 /// settings, its explorer down to a table's key column and trigger, the table's DDL as the server gives it, a console's
 /// statement run into a grid, its parameter asked for and kept in its history, completion of the table's columns, a table's
 /// changes submitted as one, a console's manual transaction rolled back and committed, the table exported as CSV, its rows
-/// copied as inserts and run again, a CSV imported into a new table and a refused row writing nothing, a production
-/// connection asking before an UPDATE, a connection made through an SSH bastion with its SSL verified, and a found one
-/// given a client certificate and a tunnel through ~/.ssh/config's jump host, signed in by the agent, its statement stopped
-/// through it, the schema drawn as a diagram, and a second server's schema (SQL Server's a second database) compared with it
-/// and made as it is by the script, each through its own driver. Skipped, naming the image, where the engine lacks it, as it
-/// is never pulled.</summary>
+/// copied as inserts and run again (SQL Server's vectors shown and exported as their values too), a CSV imported into a new
+/// table and a refused row writing nothing, a production connection asking before an UPDATE, a connection made through an
+/// SSH bastion with its SSL verified, and a found one given a client certificate and a tunnel through ~/.ssh/config's jump
+/// host, signed in by the agent, its statement stopped through it, the schema drawn as a diagram, and a second server's
+/// schema (SQL Server's a second database) compared with it and made as it is by the script, each through its own driver.
+/// Skipped, naming the image, where the engine lacks it, as it is never pulled.</summary>
 public sealed class DatabaseServersTests
 {
     private const string Password = "Passenger-db-7c1d";
@@ -73,7 +73,7 @@ public sealed class DatabaseServersTests
     [InlineData(DatabaseKind.Postgres, "postgres:17-alpine")]
     [InlineData(DatabaseKind.MySql, "mariadb:11.4")]
     [InlineData(DatabaseKind.MySql, MySqlImage)]
-    [InlineData(DatabaseKind.SqlServer, "mcr.microsoft.com/mssql/server:2022-latest")]
+    [InlineData(DatabaseKind.SqlServer, "mcr.microsoft.com/mssql/server:2025-latest")]
     [InlineData(DatabaseKind.ClickHouse, ClickHouseImage)]
     [InlineData(DatabaseKind.Snowflake, "")]
     [InlineData(DatabaseKind.MongoDb, MongoImage)]
@@ -377,6 +377,10 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => !console.Running && console.Results.Count > 0, () => console.Said.English, TimeSpan.FromMinutes(1));
                 Assert.True(console.Results.All(r => r.Error is null), console.Said.English);
                 Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
+                if (kind == DatabaseKind.SqlServer)
+                {
+                    Vectors(window, connection, sql, console, folder, told, tree);
+                }
 
                 // A CSV imports into a new table typed from its rows; a row its column's type refuses writes none of the next file.
                 File.WriteAllText(Path.Combine(folder, "items.csv"), "code,qty,price,made\nA1,3,2.5,2024-05-01\nB2,12,10,2024-06-30\n");
@@ -721,6 +725,90 @@ public sealed class DatabaseServersTests
             Docker.Remove(name, ssh, inner, second);
             Docker.Ask(["network", "rm", name]);
         }
+    }
+
+    /// <summary>The shop's embeddings opened as a table: a float32 vector shown as its type, its dimensions and its values, a
+    /// float16 one as its connection reads it (natively where SQL Server sends it so, else as the server's own text), each
+    /// copied whole, as JSON's arrays and as inserts that write them again, exported as JSON, and read by an agent as the
+    /// grid shows them; the table dropped after, so the schemas compared later hold none.</summary>
+    private static void Vectors(MainWindow window, string connection, Passenger.App.Workspace.OpenDocument sql, SqlConsole console, string folder, List<string> told,
+        ListBox tree)
+    {
+        window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "embeddings"));
+        Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run on the embeddings");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Table.Name: "embeddings", Rows.RowCount: 2 }, () => window.Database.Said.English);
+        DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
+        CellGrid grid = window.GetVisualDescendants().OfType<CellGrid>().Single(g => g.Name == "DatabaseTabResults");
+        Table shown = grid.Table!;
+        (int v32, int v16) = (Array.IndexOf(data.Rows!.Columns, "v32"), Array.IndexOf(data.Rows.Columns, "v16"));
+        Assert.True((shown.Cell(0, v32), shown.Cell(1, v32)) == ("vector(3, float32) [0.5,1.25,-2]", "vector(3, float32) [0.1,1E-05,3E+38]"),
+            $"The float32 vectors were shown as {shown.Cell(0, v32)} and {shown.Cell(1, v32)}, not as their type and values");
+        string half = data.Rows.Rows[0][v16] is DatabaseVector native ? native.Json : shown.Cell(0, v16);
+        Assert.True(data.Rows.Rows[0][v16] is not DatabaseVector || shown.Cell(0, v16) == "vector(3, float16) [0.5,1.25,-2]",
+            $"A float16 vector the server sent as one was shown as {shown.Cell(0, v16)}");
+        Assert.True(VectorValues(half).SequenceEqual([0.5, 1.25, -2]), $"The float16 vector was shown as {shown.Cell(0, v16)}, not its values");
+
+        grid.Focus();
+        grid.Choose((0, v32), (0, v32));
+        Assert.Equal("vector(3, float32) [0.5,1.25,-2]" + Environment.NewLine, grid.CopiedAs(AppActions.CopyAsTsv));
+        grid.Choose((0, 0), (1, shown.ColumnCount - 1));
+        using (System.Text.Json.JsonDocument copied = System.Text.Json.JsonDocument.Parse(grid.CopiedAs(AppActions.CopyAsJson)!))
+        {
+            Assert.True(VectorValues(copied.RootElement[1].GetProperty("v32")).SequenceEqual([0.1, 1E-05, 3E+38]) && VectorValues(copied.RootElement[0].GetProperty("v16")).SequenceEqual([0.5, 1.25, -2]),
+                $"The vectors were copied as JSON otherwise than as their values: {copied.RootElement}");
+        }
+        const string Stored = "SELECT STRING_AGG(CAST(v32 AS nvarchar(max)) + ' ' + CAST(v16 AS nvarchar(max)), '; ') WITHIN GROUP (ORDER BY id) FROM embeddings";
+        string? stored = Said(DatabaseKind.SqlServer, connection, Stored);
+        grid.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+        Ui.Settle();
+        Ui.Choose(grid.Menu, "Copy As", "SQL Inserts");
+        Ui.WaitFor(() => Ui.Clipboard(window)?.Contains("N'[0.1,1E-05,3E+38]'", StringComparison.Ordinal) == true, () => Ui.Clipboard(window) ?? "nothing on the clipboard");
+        Execute(DatabaseKind.SqlServer, connection, "DELETE FROM embeddings");
+        window.EditorArea.Activate(sql);
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        editor.Select(new TextRange(0, editor.Document.Snapshot.Length));
+        Assert.True(window.Perform(EditorActions.Paste), "Paste did not run in the console");
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("[embeddings]", StringComparison.Ordinal), () => editor.Document.Snapshot.ToString());
+        Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+        // SQL Server runs the inserts as one batch, as no GO line parts them.
+        Ui.WaitFor(() => !console.Running && console.Results is [{ Statement: var ran }] && ran.Contains("[embeddings]", StringComparison.Ordinal), () => console.Said.English,
+            TimeSpan.FromMinutes(1));
+        Assert.True(console.Results.All(r => r.Error is null), console.Said.English);
+        Assert.Equal(stored, Said(DatabaseKind.SqlServer, connection, Stored));
+
+        window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "embeddings"));
+        Ui.ChooseFromMenu(tree, "Export Data…");
+        Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseExportDialog>().Any(d => d.IsVisible), "the export dialog");
+        DatabaseExportDialog export = window.OwnedWindows.OfType<DatabaseExportDialog>().Single(d => d.IsVisible);
+        export.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "ExportFormat").SelectedIndex = (int)ExportFormat.Json;
+        string exported = Path.Combine(folder, "embeddings.json");
+        export.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "ExportFile").Text = exported;
+        Ui.ClickButton(export, "Export");
+        Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 2 rows", StringComparison.Ordinal)), () => string.Join("; ", told), TimeSpan.FromMinutes(1));
+        using (System.Text.Json.JsonDocument written = System.Text.Json.JsonDocument.Parse(File.ReadAllText(exported)))
+        {
+            Assert.True(VectorValues(written.RootElement[0].GetProperty("v32")).SequenceEqual([0.5, 1.25, -2]) && VectorValues(written.RootElement[0].GetProperty("v16")).SequenceEqual([0.5, 1.25, -2]),
+                $"The vectors were exported otherwise than as their values: {written.RootElement}");
+        }
+
+        object read = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Shop", sql: "SELECT v32 FROM embeddings ORDER BY id"), "an agent's query of the embeddings");
+        Passenger.App.Mcp.DatabaseQueryResult answer = Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(read));
+        Assert.True(answer is { Error: null, Sets: [{ Rows: [[var first], _] }] } && first == "vector(3, float32) [0.5,1.25,-2]",
+            $"An agent read the vectors as {string.Join("; ", answer.Sets.SelectMany(s => s.Rows).Select(r => string.Join(", ", r)))} {answer.Error}");
+        window.EditorArea.Close(data.Document);
+        Execute(DatabaseKind.SqlServer, connection, "DROP TABLE embeddings");
+    }
+
+    /// <summary>A vector's values from its JSON array, or from text holding one, as a float16 vector the server sends as text.</summary>
+    private static double[] VectorValues(System.Text.Json.JsonElement vector) => vector.ValueKind == System.Text.Json.JsonValueKind.String ? VectorValues(vector.GetString()!)
+        : [.. vector.EnumerateArray().Select(n => n.GetDouble())];
+
+    private static double[] VectorValues(string vector)
+    {
+        using System.Text.Json.JsonDocument read = System.Text.Json.JsonDocument.Parse(vector);
+        return VectorValues(read.RootElement);
     }
 
     /// <summary>Where a session's status is read: MySQL's performance_schema, MariaDB's information_schema.</summary>
@@ -2419,7 +2507,8 @@ public sealed class DatabaseServersTests
         return [.. names];
     }
 
-    /// <summary>Whether the server takes a connection, making the shop's tables in it the first time it does.</summary>
+    /// <summary>Whether the server takes a connection, making the shop's tables in it the first time it does (SQL Server's
+    /// embeddings too).</summary>
     private static bool Made(DatabaseKind kind, string connection)
     {
         string server = kind switch
@@ -2446,6 +2535,15 @@ public sealed class DatabaseServersTests
                 DatabaseKind.MySql => "CREATE TRIGGER stamp BEFORE UPDATE ON products FOR EACH ROW SET NEW.name = NEW.name",
                 _ => "CREATE TRIGGER stamp ON products AFTER UPDATE AS SET NOCOUNT ON",
             });
+            if (kind == DatabaseKind.SqlServer)
+            {
+                // Embeddings in vectors of each base type, float16's a preview feature of the database.
+                Execute(kind, connection, "ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON");
+                Execute(kind, connection, """
+                    CREATE TABLE embeddings (id int PRIMARY KEY, v32 vector(3), v16 vector(3, float16));
+                    INSERT INTO embeddings VALUES (1, '[0.5, 1.25, -2]', '[0.5, 1.25, -2]'), (2, '[0.1, 1e-5, 3e38]', '[0.1, 0.0001, 65504]')
+                    """);
+            }
             return true;
         }
         catch (DbException)
