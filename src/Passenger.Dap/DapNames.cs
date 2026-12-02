@@ -226,6 +226,15 @@ public static class PresentationHintKinds
     public const string Virtual = "virtual";
 }
 
+/// <summary>A value's presentation hint visibility, by the protocol's names, each written once for both ends: whether code
+/// outside the type declaring a member reads it.</summary>
+[IdentifierHome]
+public static class DapVisibilities
+{
+    public const string Public = "public";
+    public const string Private = "private";
+}
+
 /// <summary>A value's presentation hint attributes, the protocol's and Passenger's own, each written once for both ends.</summary>
 [IdentifierHome]
 public static class DapAttributes

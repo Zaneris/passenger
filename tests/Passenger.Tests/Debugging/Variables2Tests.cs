@@ -210,6 +210,11 @@ file static class TestExtensions
         List<DapVariable>? thisInstanceVariables = await debugProtocolHost.VariablesAsync(variablesReference);
         Assert.Equal(expectedVariables.Count, thisInstanceVariables.Count);
         thisInstanceVariables.ShouldBeEquivalentToDebuggerVariables(expectedVariables);
+        // Each member says whether it is a field or a property and whether code outside its type reads it.
+        (string?, string?) Hint(string name) => thisInstanceVariables.Single(v => v.Name == name).PresentationHint is { } hint ? (hint.Kind, hint.Visibility) : default;
+        Assert.Equal([(PresentationHintKinds.Data, DapVisibilities.Public), (PresentationHintKinds.Data, DapVisibilities.Private),
+            (PresentationHintKinds.Property, DapVisibilities.Public), (PresentationHintKinds.Property, DapVisibilities.Public)],
+            new[] { "ReadonlyField", "_stringFieldWithNewLine", "IntProperty", "ComputedProperty" }.Select(Hint));
         await debugProtocolHost.AssertStaticFieldsOnGenericType(thisInstanceVariables.Single(s => s.Name == "_genericTypeWithStaticField").VariablesReference);
         await debugProtocolHost.AssertInstanceThisStaticVariables(thisInstanceVariables.Single(s => s.Name == "Static members").VariablesReference);
         await debugProtocolHost.AssertMultiDimArrayVariables(thisInstanceVariables.Single(s => s.Name == "MultiDimArrayField").VariablesReference);

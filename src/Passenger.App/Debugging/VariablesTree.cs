@@ -97,6 +97,17 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>A snapshot's value, read as the program ran on, which has run on since: no expression reaches it now.</summary>
     public bool Captured { get; init; }
 
+    /// <summary>For a member of a value, whether it is a field or a property, as the debugger says; null for any other row.</summary>
+    public BadgeKind? MemberKind { get; init; }
+
+    /// <summary>A member only its own type's code reads (a private field beside the property that reads it out).</summary>
+    public bool NotPublic { get; init; }
+
+    /// <summary>A member's kind and visibility as the debugger's hint says them: only a member's hint says its visibility.</summary>
+    private static (BadgeKind? Kind, bool NotPublic) MemberOf(DapPresentationHint? hint) => hint is { Visibility: { } visibility }
+        ? (hint.Kind == PresentationHintKinds.Property ? BadgeKind.Property : hint.Kind == PresentationHintKinds.Data ? BadgeKind.Field : null, visibility != DapVisibilities.Public)
+        : default;
+
     /// <summary>Its value differs from what its expression read in its frame at the stop before: a step changed it.</summary>
     public bool Changed { get; set; }
 
@@ -147,11 +158,12 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>The colour a value of a colour type shows beside it (<see cref="Godot.GodotValues.Swatch"/>), null for any other.</summary>
     public Avalonia.Media.Color? Swatch => Godot.GodotValues.Swatch(Type, Value);
 
-    /// <summary>The type in braces before the value, unless the value already says it: the type, the type in braces (an object
-    /// with nothing else to show), a record's own name before its members, or an array's element type with its length.</summary>
+    /// <summary>The type in braces before the value by its short name (List&lt;Transfer&gt;, <see cref="TypeNames.Short"/>), its
+    /// full name its tip's, unless the value already says it: the type, the type in braces (an object with nothing else to
+    /// show), a record's own name before its members, or an array's element type with its length.</summary>
     public string TypeLabel => Type is { Length: > 0 } t && !Value.StartsWith(t, StringComparison.Ordinal) && Value != $"{{{t}}}"
         && !Value.StartsWith($"{TypeNames.Short(t)} {{", StringComparison.Ordinal)
-        && !(t.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(t[..^1], StringComparison.Ordinal)) ? $"{{{t}}} " : string.Empty;
+        && !(t.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(t[..^1], StringComparison.Ordinal)) ? $"{{{TypeNames.Short(t)}}} " : string.Empty;
 
     public Thickness Indent => new(Depth * Gaps.Indent, 0, 0, 0);
     public List<VariableNode>? Children { get; set; }
@@ -179,6 +191,8 @@ public sealed class VariableNode(string name, string value, string? type, int re
             MemoryReference = variable.MemoryReference,
             Failure = variable.ValueWords?.Said,
             NameWords = variable.NameWords?.Said,
+            MemberKind = MemberOf(variable.PresentationHint).Kind,
+            NotPublic = MemberOf(variable.PresentationHint).NotPublic,
         };
 
     /// <summary>A lazy row as what it read: the debugger's one variable in its place, by its name, or why it read none.</summary>
@@ -196,6 +210,8 @@ public sealed class VariableNode(string name, string value, string? type, int re
             MemoryReference = read?.MemoryReference,
             Failure = read is null ? refused ?? DebuggingWords.ReadNothing : read.ValueWords?.Said,
             NameWords = lazy.NameWords,
+            MemberKind = lazy.MemberKind,
+            NotPublic = lazy.NotPublic,
         };
 
     /// <summary>A row as its expression read again with every thread let go, in its place: a watch stays a watch.</summary>
@@ -212,6 +228,8 @@ public sealed class VariableNode(string name, string value, string? type, int re
             MemoryReference = read.MemoryReference,
             Failure = read.ResultWords?.Said,
             NameWords = row.NameWords,
+            MemberKind = row.MemberKind,
+            NotPublic = row.NotPublic,
         };
 }
 

@@ -14,6 +14,10 @@ public sealed class TypeNamesTests
         ("Shop.Specs.BasketSteps.Discounts", "Discounts"),
         ("System.Collections.Generic.List`1", "List`1"),
         ("BasketSteps", "BasketSteps"),
+        ("System.Collections.Generic.List<Ledger.Transfer>", "List<Transfer>"),
+        ("System.Collections.Generic.Dictionary<string, Ledger.Account>.ValueCollection", "Dictionary<string, Account>.ValueCollection"),
+        ("System.Collections.Generic.KeyValuePair<string, Shop.Item>[]", "KeyValuePair<string, Item>[]"),
+        ("(int Count, Shop.Item Last)?", "(int Count, Item Last)?"),
     ], row =>
     {
         (string fullName, string shown) = row;

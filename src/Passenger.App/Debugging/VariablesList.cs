@@ -258,6 +258,16 @@ public sealed class VariablesList : TreeList
         return items;
     }
 
+    /// <summary>A value's type in its row, which gives way before the value does, down to nothing; its full name its tip.</summary>
+    private sealed class TypeWords : TextBlock, IGivesWayFirst
+    {
+        protected override Type StyleKeyOverride => typeof(TextBlock);
+
+        public double LeastWidth => 0;
+
+        public double LeavesFree => 0;
+    }
+
     /// <summary>The menu's item for <see cref="RunWithThreads"/>.</summary>
     public static Words RunWithThreadsItem => DebuggingWords.RunWithThreadsItem;
 
@@ -279,8 +289,11 @@ public sealed class VariablesList : TreeList
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
         // In the icon's place, a colour's own.
         Border swatch = new() { Classes = { StyleClasses.Swatch }, Width = 12, Height = 12, Margin = new Thickness(Gaps.Hair, 0, Gaps.Normal, 0), VerticalAlignment = VerticalAlignment.Center };
+        // In the icon's place, a member's kind as a badge marks it everywhere: a field apart from a property.
+        Border badge = Tags.Kind(out TextBlock letter);
+        badge.Margin = new Thickness(0, 0, Gaps.Small, 0);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock type = new() { VerticalAlignment = VerticalAlignment.Center };
+        TypeWords type = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         type.Classes.Add(StyleClasses.Muted);
         TextBlock value = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 900 };
         // The marked object's label, after its value.
@@ -290,12 +303,14 @@ public sealed class VariablesList : TreeList
         // Before the words saying why, which a narrow row cuts first.
         Button again = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = RunWithThreads, Margin = new Thickness(0, 0, Gaps.Normal, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
         ShownWords.Set(again, ToolTip.TipProperty, DebuggingWords.RunWithThreadsTip);
-        // Narrower than its row, the value gives way first, ending in an ellipsis, then its type.
+        // Narrower than its row, the type gives way first, then the value, ending in an ellipsis.
         ShrinkingRow row = new()
         {
             Height = ListRow.Height,
-            Children = { chevron, icon, swatch, name, new TextBlock { Text = " = ", VerticalAlignment = VerticalAlignment.Center }, type, again, value, mark, editor },
+            Children = { chevron, icon, swatch, badge, name, new TextBlock { Text = " = ", VerticalAlignment = VerticalAlignment.Center }, type, again, value, mark, editor },
         };
+        // A reader names it by its name, never the badge's letter before it.
+        Avalonia.Automation.AutomationProperties.SetLabeledBy(row, name);
         again.Click += (_, e) =>
         {
             if (row.DataContext is VariableNode { NeedsThreads: true, Expression: not null } node)
@@ -334,6 +349,7 @@ public sealed class VariablesList : TreeList
         VariableNode? drawn = null;
         bool editing = false;
         string? valueColour = null;
+        string? badgeColour = null;
         return row.Showing<VariableNode>(node =>
         {
             if (node != drawn)
@@ -377,10 +393,22 @@ public sealed class VariablesList : TreeList
             };
             Color? colour = node.Swatch;
             swatch.IsVisible = colour is not null;
-            icon.IsVisible = colour is null;
+            badge.IsVisible = colour is null && node.MemberKind is not null;
+            icon.IsVisible = colour is null && !badge.IsVisible;
             swatch.Background = colour is { } shown ? new SolidColorBrush(shown) : null;
+            string? kindColour = null;
+            if (node.MemberKind is { } kind)
+            {
+                (letter.Text, kindColour) = KindBadges.Of(kind);
+            }
+            badge.Resource(Border.BackgroundProperty, ref badgeColour, kindColour);
             name.Text = node.NameShown;
-            type.Text = node.TypeLabel;
+            // A member only its own type reads stands back, so the property that reads it out reads first.
+            name.Classes.Set(StyleClasses.Muted, node.NotPublic);
+            // Its space after it a margin, as a line cut short drops the space it ends in.
+            type.Text = node.TypeLabel.TrimEnd();
+            type.Margin = node.TypeLabel.Length > 0 ? new Thickness(0, 0, Gaps.Tight, 0) : default;
+            ToolTip.SetTip(type, node.TypeLabel.Length > 0 ? node.Type : null);
             value.Text = node.Shown;
             value.Resource(TextBlock.ForegroundProperty, ref valueColour, node.Role == VariableRole.Error ? TokenKeys.Error : node.Changed ? TokenKeys.Debug_Changed : null);
             // A reader hears a value a step changed said so; any other row by its name, as the row's first words.

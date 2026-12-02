@@ -826,8 +826,21 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         VariableNode seen = Row(window, "seen")!;
         VariableNode turn = Row(window, "turn")!;
         VariableNode big = Row(window, "big")!;
-        Assert.True((seen.TypeLabel, seen.Value, turn.TypeLabel, turn.Value, big.TypeLabel) == ("{System.Collections.Generic.List<int>} ", "Count = 1", "", "Turn { Name = turn 1, Total = 1 }", ""),
-            $"The snapshot shows seen as {seen.TypeLabel}{seen.Value}, turn as {turn.TypeLabel}{turn.Value} and big as {big.TypeLabel}{big.Value}, a record's and an array's type said once");
+        Assert.True((seen.TypeLabel, seen.Value, turn.TypeLabel, turn.Value, big.TypeLabel) == ("{List<int>} ", "Count = 1", "", "Turn { Name = turn 1, Total = 1 }", ""),
+            $"The snapshot shows seen as {seen.TypeLabel}{seen.Value}, turn as {turn.TypeLabel}{turn.Value} and big as {big.TypeLabel}{big.Value}, a type by its short name and a record's and an array's said once");
+        // The short name's type whole in its tip, and narrower than its row, the type gives way before the value.
+        Ui.Settle();
+        Control seenRow = view.VariablesList.ContainerFromItem(seen)!;
+        TextBlock seenType = seenRow.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "{List<int>}");
+        TextBlock seenValue = seenRow.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Count = 1");
+        Assert.Equal("System.Collections.Generic.List<int>", ToolTip.GetTip(seenType));
+        ShrinkingRow narrowed = seenRow.GetVisualDescendants().OfType<ShrinkingRow>().First();
+        narrowed.Measure(Size.Infinity);
+        (double whole, double typeWide, double valueWide) = (narrowed.DesiredSize.Width, seenType.DesiredSize.Width, seenValue.DesiredSize.Width);
+        narrowed.Measure(new Size(whole - typeWide / 2, ListRow.Height));
+        Assert.True(seenValue.DesiredSize.Width >= valueWide - 0.5 && seenType.DesiredSize.Width < typeWide,
+            $"Narrowed by half its type, the row cut its value to {seenValue.DesiredSize.Width} of {valueWide} and its type to {seenType.DesiredSize.Width} of {typeWide}, where the type gives way first");
+        narrowed.InvalidateMeasure();
         Ui.Await(debug.Tree.Expand(seen), "seen's items to open");
         Assert.Equal(["1"], debug.Tree.Rows.Where(r => r.Parent == seen && r.Name.StartsWith('[')).Select(r => r.Value));
         // A million elements' ranges kept only as far as the snapshot's thousand values reach.
@@ -3159,7 +3172,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     private void A_value_set_on_a_hidden_base_field_changes_that_field_and_not_the_one_hiding_it()
     {
         Write("Program.cs", "Derived item = new();\nConsole.WriteLine($\"counts {((Base)item).count} {item.count}\");\n\n"
-            + "class Base\n{\n    public int count = 1;\n}\n\nclass Derived : Base\n{\n    public new int count = 2;\n}\n");
+            + "class Base\n{\n    public int count = 1;\n}\n\nclass Derived : Base\n{\n    public new int count = 2;\n    private int total = 3;\n\n    public int Total => total;\n}\n");
         MainWindow window = Open();
         window.EditorArea.CodeEditor.GoTo(new TextPosition(1, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -3173,6 +3186,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => opened.IsCompleted, "item's rows");
         VariableNode[] counts = [.. (item.Children ?? []).Where(c => c.Name == "count")];
         Assert.True(counts.Select(c => c.Value).SequenceEqual(["2", "1"]), $"item lists its counts as {string.Join(", ", counts.Select(c => c.Value))}, not the derived 2 and the base's 1");
+        // A field reads apart from the property beside it, by the badge a member's kind takes everywhere, and a private one stands back.
+        VariableNode field = item.Children!.Single(c => c.Name == "total");
+        VariableNode property = item.Children!.Single(c => c.Name == "Total");
+        Assert.True((counts[0].MemberKind, counts[0].NotPublic, field.MemberKind, field.NotPublic, property.MemberKind, property.NotPublic)
+            == (BadgeKind.Field, false, BadgeKind.Field, true, BadgeKind.Property, false),
+            $"count read {counts[0].MemberKind} public {!counts[0].NotPublic}, total {field.MemberKind} public {!field.NotPublic}, Total {property.MemberKind} public {!property.NotPublic}");
+        Ui.Settle();
+        TextBlock[] fieldRow = [.. window.DebugWindow.VariablesList.ContainerFromItem(field)!.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
+        TextBlock[] propertyRow = [.. window.DebugWindow.VariablesList.ContainerFromItem(property)!.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
+        Assert.True(fieldRow[0].Text == "f" && fieldRow[1] is { Text: "total" } fieldName && fieldName.Classes.Contains(StyleClasses.Muted)
+            && propertyRow[0].Text == "p" && propertyRow[1] is { Text: "Total" } propertyName && !propertyName.Classes.Contains(StyleClasses.Muted),
+            $"The rows read [{string.Join(" ", fieldRow.Select(t => t.Text))}] and [{string.Join(" ", propertyRow.Select(t => t.Text))}], where the private field's badge is f "
+            + "and its name muted and the property's badge is p");
         SetInRow(window, counts[1], "5");
         Assert.True(window.Status?.StartsWith("Could not set", StringComparison.Ordinal) != true, $"Set Value was refused: {window.Status}");
         Ui.Run(window, AppActions.Resume);

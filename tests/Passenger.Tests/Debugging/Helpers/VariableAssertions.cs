@@ -17,10 +17,12 @@ public static class VariableAssertions
         return [.. variables.Select(v => Describe(v, v.VariablesReference > 0 ? $"#{v.VariablesReference - lowest}" : "none")).Order(StringComparer.Ordinal)];
     }
 
+    /// <summary>A variable as a list's lines read it: a member's kind and visibility left out, which a test of them reads
+    /// on its own (Variables2Tests' instance members), so a list says its values.</summary>
     private static string Describe(DapVariable variable, string reference)
     {
         string hint = variable.PresentationHint is { } h
-            ? $"{h.Kind}/{string.Join('|', h.Attributes ?? [])}/{h.Visibility}"
+            ? $"{(h.Visibility is null ? h.Kind : null)}/{string.Join('|', h.Attributes ?? [])}/"
             : "//";
         return $"{variable.Name} = {variable.Value} : {variable.Type} (evaluate {variable.EvaluateName}, reference {reference}, hint {hint})";
     }

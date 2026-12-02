@@ -2795,7 +2795,7 @@ public sealed partial class DebugController : IDisposable
             {
                 return null;
             }
-            string code = $"{expression} = {(value.Type is { Length: > 0 } type && value.Result != type ? $"{{{type}}} " : "")}{VariableNode.Cut(value.Result)}";
+            string code = $"{expression} = {(value.Type is { Length: > 0 } type && value.Result != type ? $"{{{TypeNames.Short(type)}}} " : "")}{VariableNode.Cut(value.Result)}";
             // One that did not end with the other threads held is a row too, to be run again from its link.
             bool rows = value.VariablesReference > 0 || VariableNode.SaysNeedsThreads(value.PresentationHint);
             return new CSharp.DebuggerHover(code)

@@ -415,6 +415,43 @@ public partial class ManagedDebugger
             below > 0 ? ThroughInterface(corDebugType, declared) : null, owner, listed, levels);
     }
 
+    /// <summary>Has each of a type's members listed from <paramref name="first"/> say whether it is a field (before
+    /// <paramref name="properties"/>) or a property, and whether code outside its type reads it; a row a member opens into
+    /// in its place (a hidden root's elements) says neither.</summary>
+    private static void Kinds(List<VariableInfo> result, int first, int properties, IMetaDataImport metadataImport, mdFieldDef[] fields, mdProperty[] declared)
+    {
+        if (first == result.Count)
+        {
+            return;
+        }
+        HashSet<string> open = new(StringComparer.Ordinal);
+        foreach (mdFieldDef field in fields)
+        {
+            if (field.IsPublic(metadataImport) && metadataImport.GetFieldProps(field).szField is { } name)
+            {
+                open.Add(name);
+            }
+        }
+        foreach (mdProperty property in declared)
+        {
+            if (property.IsPublic(metadataImport) && metadataImport.GetPropertyProps(property).szProperty is { } name)
+            {
+                open.Add(name);
+            }
+        }
+        for (int at = first; at < result.Count; at++)
+        {
+            if (result[at] is { Member: { } member, PresentationHint: not { Kind: not null } } row)
+            {
+                row.PresentationHint = (row.PresentationHint ?? new VariablePresentationHint()) with
+                {
+                    Kind = at < properties ? PresentationHintKind.Data : PresentationHintKind.Property,
+                    NotPublic = !open.Contains(member),
+                };
+            }
+        }
+    }
+
     /// <summary>A type's members and then its base types', each saying its type where it lies <paramref name="below"/> the
     /// declared type (more than none) or a type between the declared one and its own took its name (<paramref name="hidden"/>),
     /// but for the first property, at or above the type implementing it, of each name a declared interface reaches
@@ -443,6 +480,7 @@ public partial class ManagedDebugger
         int properties = result.Count;
         // The reference itself, not unwrapped: the getters are called on it.
         await AddProperties(nonStaticProperties, metadataImport, corDebugType, threadId, stackDepth, corDebugValue, result, owner, listed);
+        Kinds(result, first, properties, metadataImport, nonStaticFieldDefs, nonStaticProperties);
         if (below > 0 || hidden.Count > 0)
         {
             for (int at = first; at < result.Count; at++)

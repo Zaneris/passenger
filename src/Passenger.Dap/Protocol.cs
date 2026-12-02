@@ -484,12 +484,13 @@ public sealed record DapVariable
     public string? Mark { get; init; }
 }
 
-/// <summary>How a variable shows: its kind (<see cref="PresentationHintKinds"/>), its attributes (<see cref="DapAttributes"/>),
-/// and whether it is lazy, its value read only as it is opened (its reference then names one variable, the value in its
-/// place).</summary>
+/// <summary>How a variable shows: its kind (<see cref="PresentationHintKinds"/>: a member's, a field's or a property's), its
+/// attributes (<see cref="DapAttributes"/>), a member's visibility (<see cref="DapVisibilities"/>), and whether it is lazy,
+/// its value read only as it is opened (its reference then names one variable, the value in its place).</summary>
 public sealed record DapPresentationHint(
     [IdentifierOf(typeof(PresentationHintKinds))][property: IdentifierOf(typeof(PresentationHintKinds))] string? Kind = null,
-    IReadOnlyList<string>? Attributes = null, string? Visibility = null, bool? Lazy = null)
+    IReadOnlyList<string>? Attributes = null,
+    [IdentifierOf(typeof(DapVisibilities))][property: IdentifierOf(typeof(DapVisibilities))] string? Visibility = null, bool? Lazy = null)
 {
     /// <summary>Whether it carries an attribute.</summary>
     public bool Has([IdentifierOf(typeof(DapAttributes))] string attribute) => Attributes?.Contains(attribute) == true;

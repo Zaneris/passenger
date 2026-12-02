@@ -947,7 +947,13 @@ public sealed class DebugAdapter
             AttributesValue.ReadOnly => [DapAttributes.ReadOnly],
             _ => throw new ArgumentOutOfRangeException(nameof(hint), h.Attributes, null),
         };
-        return new DapPresentationHint(kind, attributes, Lazy: h.Lazy);
+        string? visibility = h.NotPublic switch
+        {
+            null => null,
+            true => DapVisibilities.Private,
+            false => DapVisibilities.Public,
+        };
+        return new DapPresentationHint(kind, attributes, visibility, h.Lazy);
     }
 
     private static DapExceptionDetails ToProtocol(ExceptionInfo.ExceptionDetails details) => new()
