@@ -138,7 +138,7 @@ fi
 
 # The aspire and requests scenes' solution, services/ beside this script, copied beside the sample's copy.
 services="$tmp/passenger-site-shots/GreenhouseServices"
-# The AppHost's home of its own, short as macOS's socket paths ask, since its record of itself is a socket there.
+# The AppHost's home, and its Passenger's HOME, short as macOS's socket paths ask: its record of itself is a socket there.
 aspire_home=/private/tmp/passenger-site-shots-aspire
 # Aspire's home there too, so the CLI's bundle the AppHost's build unpacks never goes into the person's ~/.aspire.
 export ASPIRE_HOME="$aspire_home/.aspire"
@@ -414,8 +414,8 @@ shot() {
     fi
     rm -rf "$state"
     mkdir -p "$state"
-    # The sample's solution, unless the scene names another (solution=…, the services scenes').
-    PASSENGER_SETTINGS="$state" "$passenger" "${solution:-$folder/Greenhouse.slnx}" --theme "$theme" --look passenger \
+    # The sample's solution unless the scene names another (solution=…), under the HOME it names (home=…, never ~/.aspire's).
+    HOME="${home:-$HOME}" PASSENGER_SETTINGS="$state" "$passenger" "${solution:-$folder/Greenhouse.slnx}" --theme "$theme" --look passenger \
         --size 1200x750 --scale 2 ${language:+--language "$language"} ${extra[@]+"${extra[@]}"} "$@" --screenshot "$png"
     encode "$png" "$images/$name-$theme.webp"
 }
@@ -553,7 +553,7 @@ scene() {
         aspire)
             # The AppHost debugged, stopped in the API's handler while the sensors run on, beside the Aspire window.
             services_ready
-            solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/Program.cs \
+            home="$aspire_home" solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/Program.cs \
                 --caret 32:9 --key F9 --click 16,50 --drag 20,362,900,640 --click-name DebugButton --wait 30000 \
                 --drag 600,600,585,600 --wait 500 --drag 815,640,778,640 --wait 500 --click 921,531 --wait 1500 \
                 --hover 900,120 ;;
@@ -623,7 +623,7 @@ scene() {
         aspire-metrics)
             # The AppHost run, the sensors asking the API each second: the Aspire window's Stats charting the API's metrics.
             services_ready
-            solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/Program.cs \
+            home="$aspire_home" solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/Program.cs \
                 --caret 31:9 --click 16,50 --click-name RunButton --wait 25000 --drag 700,444,700,200 --wait 500 \
                 --drag 489,500,330,500 --wait 500 --click 82,281 --click 415,285 --wait 80000 --hover 200,600 ;;
         debug-ahead)
@@ -653,7 +653,7 @@ scene() {
         requests)
             # The AppHost run, the sensors asking the API each second: the Requests window, thirsty-plants marked N+1.
             services_ready
-            solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/Program.cs \
+            home="$aspire_home" solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/Program.cs \
                 --caret 31:9 --click 16,50 --click-name RunButton --wait 25000 --key "meta+shift+A" --type "Requests" \
                 --wait 1000 --key enter --click 578,463 --drag 700,444,700,290 --wait 8000 --hover 900,120 ;;
     esac
