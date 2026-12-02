@@ -953,6 +953,15 @@ public sealed class DatabaseTests
                 SqlConsole duckConsole = window.EditorArea.ActiveGroup.Console!.Console!;
                 Assert.True(duckConsole.Results is [{ Error: null }], duckConsole.Said.English);
                 Assert.Equal(["bolt 120", "nut 60"], Enumerable.Range(0, 2).Select(r => $"{duckConsole.Results[0].Sets[0].Cell(r, 0)} {duckConsole.Results[0].Sets[0].Cell(r, 1)}"));
+                // DuckDB's lists and structs show and copy as DuckDB writes them, a list holding a NULL too.
+                Run(window, "SELECT ['steel', 'm 6', 'a,b'] AS tags, [1, NULL] AS sizes, {'size': 6} AS fit;");
+                Assert.True(duckConsole.Results is [{ Error: null }], duckConsole.Said.English);
+                Assert.Equal(["[steel, m 6, 'a,b']", "[1, NULL]", "{'size': 6}"], Enumerable.Range(0, 3).Select(c => duckConsole.Results[0].Sets[0].Cell(0, c)));
+                CellGrid lists = Tab<CellGrid>(window, "ConsoleResults");
+                lists.Choose((0, 0), (0, 2));
+                Assert.Equal(("tags,sizes,fit" + Environment.NewLine + "\"[steel, m 6, 'a,b']\",\"[1, NULL]\",{'size': 6}" + Environment.NewLine,
+                    "[" + Environment.NewLine + "  {\"tags\":[\"steel\",\"m 6\",\"a,b\"],\"sizes\":[1,null],\"fit\":{\"size\":6}}" + Environment.NewLine + "]" + Environment.NewLine),
+                    (lists.CopiedAs(AppActions.CopyAsCsv), lists.CopiedAs(AppActions.CopyAsJson)));
 
                 // DuckDB binds an import's values, and a filtered table's export its filter, at its own $name places.
                 string duckFiles = TestFolders.Create("database-duck-");

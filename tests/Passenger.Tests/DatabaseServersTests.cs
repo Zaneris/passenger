@@ -18,16 +18,16 @@ using Passenger.Text;
 
 namespace Passenger.Tests;
 
-/// <summary>DB Deck against a server in a container of the test's own: its connection found in the folder's
-/// settings, its explorer down to a table's key column and trigger, the table's DDL as the server gives it, a console's
-/// statement run into a grid, its parameter asked for and kept in its history, completion of the table's columns, a table's
-/// changes submitted as one, a console's manual transaction rolled back and committed, the table exported as CSV, its rows
-/// copied as inserts and run again (SQL Server's vectors shown and exported as their values too), a CSV imported into a new
-/// table and a refused row writing nothing, a production connection asking before an UPDATE, a connection made through an
-/// SSH bastion with its SSL verified, and a found one given a client certificate and a tunnel through ~/.ssh/config's jump
-/// host, signed in by the agent, its statement stopped through it, the schema drawn as a diagram, and a second server's
-/// schema (SQL Server's a second database) compared with it and made as it is by the script, each through its own driver.
-/// Skipped, naming the image, where the engine lacks it, as it is never pulled.</summary>
+/// <summary>DB Deck against a server in a container of the test's own: its connection found in the folder's settings, its
+/// explorer down to a table's key column and trigger, the table's DDL, a console's statement run into a grid (PostgreSQL's
+/// arrays as it writes them), its parameter asked for and kept, completion of the table's columns, a table's changes
+/// submitted as one, a manual transaction rolled back and committed, the table exported as CSV, its rows copied as inserts
+/// and run again, a CSV imported and a refused row writing nothing, a production connection asking before an UPDATE, a
+/// connection through an SSH bastion with its SSL verified, and a found one given a client certificate and a tunnel through
+/// ~/.ssh/config's jump host, signed in by the agent, its statement stopped through it, the schema drawn as a diagram, a
+/// second server's schema (SQL Server's a second database) compared with it and made as it is by the script, and SQL
+/// Server 2025's vectors read, shown, written and made again, each through its own driver. Skipped, naming the image, where
+/// the engine lacks it, as it is never pulled.</summary>
 public sealed class DatabaseServersTests
 {
     private const string Password = "Passenger-db-7c1d";
@@ -66,6 +66,9 @@ public sealed class DatabaseServersTests
     /// <summary>MySQL's own server, its long-term release, beside MariaDB's: functional index key parts and no sequences.</summary>
     private const string MySqlImage = "mysql:8.4";
 
+    /// <summary>SQL Server 2025, the first with vectors, whose server the SQL Server row's vectors are read from.</summary>
+    private const string SqlServerVectorsImage = "mcr.microsoft.com/mssql/server:2025-latest";
+
     /// <summary>The bastion's image, pinned to the one the test was written against.</summary>
     private const string SshImage = "lscr.io/linuxserver/openssh-server@sha256:c8431b8982e7eb3935ebf9c46607d19c6417e39c12ce884cc66945df2e9334e8";
 
@@ -73,7 +76,7 @@ public sealed class DatabaseServersTests
     [InlineData(DatabaseKind.Postgres, "postgres:17-alpine")]
     [InlineData(DatabaseKind.MySql, "mariadb:11.4")]
     [InlineData(DatabaseKind.MySql, MySqlImage)]
-    [InlineData(DatabaseKind.SqlServer, "mcr.microsoft.com/mssql/server:2025-latest")]
+    [InlineData(DatabaseKind.SqlServer, "mcr.microsoft.com/mssql/server:2022-latest")]
     [InlineData(DatabaseKind.ClickHouse, ClickHouseImage)]
     [InlineData(DatabaseKind.Snowflake, "")]
     [InlineData(DatabaseKind.MongoDb, MongoImage)]
@@ -158,6 +161,7 @@ public sealed class DatabaseServersTests
         string ssh = name + "ssh";
         string inner = name + "inner";
         string second = name + "target";
+        bool vectors = kind == DatabaseKind.SqlServer && Docker.Said("image", "inspect", SqlServerVectorsImage) is not null;
         string? runsSshHome = Environment.GetEnvironmentVariable(SshFiles.HomeVariable);
         string agentSocket = Path.Combine(TestRun.Temporary, "agent" + ((int)kind).ToString(CultureInfo.InvariantCulture));
         Process? agent = null;
@@ -177,6 +181,7 @@ public sealed class DatabaseServersTests
             {
                 Docker.Run(["run", "-d", "--name", second, "--label", Docker.RunLabel, "-p", $"127.0.0.1::{port}", .. environment.SelectMany(e => new[] { "-e", e }), image]);
             }
+
             // The bastion forwards to the server, signing in with a password, or for PostgreSQL a key of the test's own.
             string sshd = Path.Combine(certificates, "sshd", "sshd_config.d");
             Directory.CreateDirectory(sshd);
@@ -281,6 +286,18 @@ public sealed class DatabaseServersTests
                 Assert.True(console.Results[0].Error is null, console.Said.English);
                 Assert.Equal("coffee", console.Results[0].Sets[0].Cell(0, 0));
                 Assert.Equal($"SELECT name FROM products WHERE id = {parameter}", window.Database.HistoryOf(source)[0].Statement);
+                if (kind == DatabaseKind.Postgres)
+                {
+                    // PostgreSQL's arrays show and copy as it writes them, one holding a NULL and one of two dimensions too.
+                    Run(window, "SELECT ARRAY[1, NULL, 3] AS a, ARRAY['b c', 'd'] AS t, ARRAY[[1, 2], [3, 4]] AS m");
+                    Assert.True(console.Results is [{ Error: null }], console.Said.English);
+                    Assert.Equal(["{1,NULL,3}", "{\"b c\",d}", "{{1,2},{3,4}}"], Enumerable.Range(0, 3).Select(c => console.Results[0].Sets[0].Cell(0, c)));
+                    CellGrid arrays = window.GetVisualDescendants().OfType<CellGrid>().Single(g => g.Name == "ConsoleResults");
+                    arrays.Choose((0, 0), (0, 2));
+                    Assert.Equal(("a,t,m" + Environment.NewLine + "\"{1,NULL,3}\",\"{\"\"b c\"\",d}\",\"{{1,2},{3,4}}\"" + Environment.NewLine,
+                        "[" + Environment.NewLine + "  {\"a\":[1,null,3],\"t\":[\"b c\",\"d\"],\"m\":[[1,2],[3,4]]}" + Environment.NewLine + "]" + Environment.NewLine),
+                        (arrays.CopiedAs(AppActions.CopyAsCsv), arrays.CopiedAs(AppActions.CopyAsJson)));
+                }
 
                 // The table's trigger is listed, and its DDL is the server's own, the trigger with it.
                 DatabaseTests.Open(window, "Triggers");
@@ -377,10 +394,6 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => !console.Running && console.Results.Count > 0, () => console.Said.English, TimeSpan.FromMinutes(1));
                 Assert.True(console.Results.All(r => r.Error is null), console.Said.English);
                 Assert.Equal(["oolong", "coffee", "water"], Names(kind, connection));
-                if (kind == DatabaseKind.SqlServer)
-                {
-                    Vectors(window, connection, sql, console, folder, told, tree);
-                }
 
                 // A CSV imports into a new table typed from its rows; a row its column's type refuses writes none of the next file.
                 File.WriteAllText(Path.Combine(folder, "items.csv"), "code,qty,price,made\nA1,3,2.5,2024-05-01\nB2,12,10,2024-06-30\n");
@@ -707,6 +720,14 @@ public sealed class DatabaseServersTests
                         Assert.Equal($"SELECT * FROM {inserted}", window.EditorArea.CodeEditor.Document.Snapshot.ToString());
                     }
                 }
+                if (kind == DatabaseKind.SqlServer)
+                {
+                    Assert.SkipUnless(vectors, $"The engine lacks {SqlServerVectorsImage}, which this test never pulls, so the vectors' step was not run: pull it to run it");
+                    // SQL Server 2022 makes room for 2025's server, which the vectors are read from.
+                    Docker.Remove(name);
+                    Docker.Run(["run", "-d", "--name", second, "--label", Docker.RunLabel, "-p", $"127.0.0.1::{port}", .. environment.SelectMany(e => new[] { "-e", e }), SqlServerVectorsImage]);
+                    Vectors(window, $"Server=127.0.0.1,{Published(second, port)};Initial Catalog=lab;User ID=sa;Password={Password};TrustServerCertificate=True", second, folder, told, tree);
+                }
             }
             finally
             {
@@ -727,30 +748,60 @@ public sealed class DatabaseServersTests
         }
     }
 
-    /// <summary>The shop's embeddings opened as a table: a float32 vector shown as its type, its dimensions and its values, a
-    /// float16 one as its connection reads it (natively where SQL Server sends it so, else as the server's own text), each
-    /// copied whole, as JSON's arrays and as inserts that write them again, exported as JSON, and read by an agent as the
-    /// grid shows them; the table dropped after, so the schemas compared later hold none.</summary>
-    private static void Vectors(MainWindow window, string connection, Passenger.App.Workspace.OpenDocument sql, SqlConsole console, string folder, List<string> told,
-        ListBox tree)
+    /// <summary>SQL Server 2025's embeddings in a float32 and a float16 vector column: each column's full type said by the
+    /// explorer, an agent and its header's tip, its cells shown and copied as their values, as JSON's arrays and as inserts
+    /// that write them again, exported as JSON and read by an agent, Enter on a vector and F2 on the key saying why no cell
+    /// writes them, and the table made in another database by Compare Schemas' script and by its DDL, each the same.</summary>
+    private static void Vectors(MainWindow window, string connection, string server, string folder, List<string> told, ListBox tree)
     {
-        window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "embeddings"));
+        Ui.WaitFor(() => MadeVectors(connection), () => $"{SqlServerVectorsImage} to take connections and hold the embeddings, its log ending {Docker.Said("logs", "--tail", "5", server)}",
+            TimeSpan.FromMinutes(3));
+        string copy = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connection) { InitialCatalog = "labcopy" }.ConnectionString;
+        MadeByHand(window, DatabaseKind.SqlServer, "Vectors", connection);
+        MadeByHand(window, DatabaseKind.SqlServer, "Copy", copy);
+        DatabaseNode Row(DatabaseNodeKind kind, string title) => window.DatabaseExplorer.Rows.Single(r => r.Source.Name == "Vectors" && r.Kind == kind && r.Title == title);
+        foreach (string title in (string[])["Vectors", "lab", "dbo", "Tables", "embeddings", "Columns"])
+        {
+            DatabaseNode node = window.DatabaseExplorer.Rows.FirstOrDefault(r => r.Source.Name == "Vectors" && r.Title == title && r.Expands)
+                ?? throw new Xunit.Sdk.XunitException($"No row {title} of Vectors among {string.Join(", ", window.DatabaseExplorer.Rows.Where(r => r.Source.Name == "Vectors").Select(r => r.Title))}");
+            if (!node.IsExpanded)
+            {
+                window.DatabaseExplorer.Choose(node);
+                Ui.Await(window.DatabaseExplorer.ToggleAsync(node), $"{title} to open");
+            }
+        }
+        Assert.True(Row(DatabaseNodeKind.Column, "v32").Detail.English.StartsWith("vector(3, float32)", StringComparison.Ordinal)
+            && Row(DatabaseNodeKind.Column, "v16").Detail.English.StartsWith("vector(3, float16)", StringComparison.Ordinal),
+            $"The explorer said the vectors' types as {Row(DatabaseNodeKind.Column, "v32").Detail} and {Row(DatabaseNodeKind.Column, "v16").Detail}");
+        Passenger.App.Mcp.PassengerTools tools = new(window);
+        Passenger.App.Mcp.DatabaseTableInfo described = Assert.IsType<Passenger.App.Mcp.DatabaseTableInfo>(Ui.Await(tools.Database(connection: "Vectors", table: "embeddings"), "an agent's read of the embeddings"));
+        Assert.Equal(["int", "vector(3, float32)", "vector(3, float16)"], described.Columns.Select(c => c.Type));
+
+        window.DatabaseExplorer.Choose(Row(DatabaseNodeKind.Table, "embeddings"));
         Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run on the embeddings");
         Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Table.Name: "embeddings", Rows.RowCount: 2 }, () => window.Database.Said.English);
         DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
-        CellGrid grid = window.GetVisualDescendants().OfType<CellGrid>().Single(g => g.Name == "DatabaseTabResults");
+        CellGrid grid = window.GetVisualDescendants().OfType<CellGrid>().Single(g => g.Name == "DatabaseTabResults" && g.IsEffectivelyVisible);
         Table shown = grid.Table!;
         (int v32, int v16) = (Array.IndexOf(data.Rows!.Columns, "v32"), Array.IndexOf(data.Rows.Columns, "v16"));
-        Assert.True((shown.Cell(0, v32), shown.Cell(1, v32)) == ("vector(3, float32) [0.5,1.25,-2]", "vector(3, float32) [0.1,1E-05,3E+38]"),
-            $"The float32 vectors were shown as {shown.Cell(0, v32)} and {shown.Cell(1, v32)}, not as their type and values");
-        string half = data.Rows.Rows[0][v16] is DatabaseVector native ? native.Json : shown.Cell(0, v16);
-        Assert.True(data.Rows.Rows[0][v16] is not DatabaseVector || shown.Cell(0, v16) == "vector(3, float16) [0.5,1.25,-2]",
-            $"A float16 vector the server sent as one was shown as {shown.Cell(0, v16)}");
-        Assert.True(VectorValues(half).SequenceEqual([0.5, 1.25, -2]), $"The float16 vector was shown as {shown.Cell(0, v16)}, not its values");
+        Assert.True((shown.Cell(0, v32), shown.Cell(1, v32)) == ("[0.5,1.25,-2]", "[0.1,1E-05,3E+38]"),
+            $"The float32 vectors were shown as {shown.Cell(0, v32)} and {shown.Cell(1, v32)}, not as their values");
+        Assert.True(VectorValues(shown.Cell(0, v16)).SequenceEqual([0.5, 1.25, -2]), $"The float16 vector was shown as {shown.Cell(0, v16)}, not its values");
+        Rect arrow = grid.SortArrow(v32);
+        Ui.Hover(grid, new Point(arrow.X - 4, arrow.Center.Y));
+        Assert.Equal("v32: vector(3, float32)", ToolTip.GetTip(grid) as string);
 
+        // A vector and a key column's cell take no writing, each saying why.
         grid.Focus();
         grid.Choose((0, v32), (0, v32));
-        Assert.Equal("vector(3, float32) [0.5,1.25,-2]" + Environment.NewLine, grid.CopiedAs(AppActions.CopyAsTsv));
+        Ui.Press(window, "ENTER");
+        Assert.True(grid.Writing is null && data.Said == Refusals.CellOfTypeNotWritten("vector(3, float32)"), $"Enter on a vector's cell said {data.Said}");
+        grid.Choose((0, 0), (0, 0));
+        Ui.Press(window, "F2");
+        Assert.True(grid.Writing is null && data.Said == Refusals.KeyCellNotWritten("id"), $"F2 on the key's cell said {data.Said}");
+
+        grid.Choose((0, v32), (0, v32));
+        Assert.Equal("[0.5,1.25,-2]" + Environment.NewLine, grid.CopiedAs(AppActions.CopyAsTsv));
         grid.Choose((0, 0), (1, shown.ColumnCount - 1));
         using (System.Text.Json.JsonDocument copied = System.Text.Json.JsonDocument.Parse(grid.CopiedAs(AppActions.CopyAsJson)!))
         {
@@ -764,11 +815,12 @@ public sealed class DatabaseServersTests
         Ui.Choose(grid.Menu, "Copy As", "SQL Inserts");
         Ui.WaitFor(() => Ui.Clipboard(window)?.Contains("N'[0.1,1E-05,3E+38]'", StringComparison.Ordinal) == true, () => Ui.Clipboard(window) ?? "nothing on the clipboard");
         Execute(DatabaseKind.SqlServer, connection, "DELETE FROM embeddings");
-        window.EditorArea.Activate(sql);
-        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
+        window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Vectors"));
+        Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run on Vectors");
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { Connection: { } opened } && window.Database.Find(opened)?.Name == "Vectors", "Vectors' console");
+        SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
-        editor.Select(new TextRange(0, editor.Document.Snapshot.Length));
         Assert.True(window.Perform(EditorActions.Paste), "Paste did not run in the console");
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("[embeddings]", StringComparison.Ordinal), () => editor.Document.Snapshot.ToString());
         Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
@@ -778,7 +830,7 @@ public sealed class DatabaseServersTests
         Assert.True(console.Results.All(r => r.Error is null), console.Said.English);
         Assert.Equal(stored, Said(DatabaseKind.SqlServer, connection, Stored));
 
-        window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "embeddings"));
+        window.DatabaseExplorer.Choose(Row(DatabaseNodeKind.Table, "embeddings"));
         Ui.ChooseFromMenu(tree, "Export Data…");
         Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseExportDialog>().Any(d => d.IsVisible), "the export dialog");
         DatabaseExportDialog export = window.OwnedWindows.OfType<DatabaseExportDialog>().Single(d => d.IsVisible);
@@ -786,19 +838,77 @@ public sealed class DatabaseServersTests
         string exported = Path.Combine(folder, "embeddings.json");
         export.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "ExportFile").Text = exported;
         Ui.ClickButton(export, "Export");
-        Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 2 rows", StringComparison.Ordinal)), () => string.Join("; ", told), TimeSpan.FromMinutes(1));
+        Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 2 rows", StringComparison.Ordinal) && t.Contains("embeddings", StringComparison.Ordinal)), () => string.Join("; ", told),
+            TimeSpan.FromMinutes(1));
         using (System.Text.Json.JsonDocument written = System.Text.Json.JsonDocument.Parse(File.ReadAllText(exported)))
         {
             Assert.True(VectorValues(written.RootElement[0].GetProperty("v32")).SequenceEqual([0.5, 1.25, -2]) && VectorValues(written.RootElement[0].GetProperty("v16")).SequenceEqual([0.5, 1.25, -2]),
                 $"The vectors were exported otherwise than as their values: {written.RootElement}");
         }
-
-        object read = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Shop", sql: "SELECT v32 FROM embeddings ORDER BY id"), "an agent's query of the embeddings");
-        Passenger.App.Mcp.DatabaseQueryResult answer = Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(read));
-        Assert.True(answer is { Error: null, Sets: [{ Rows: [[var first], _] }] } && first == "vector(3, float32) [0.5,1.25,-2]",
+        Passenger.App.Mcp.DatabaseQueryResult answer = Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(
+            Ui.Await(tools.Database(connection: "Vectors", sql: "SELECT v32 FROM embeddings ORDER BY id"), "an agent's query of the embeddings")));
+        Assert.True(answer is { Error: null, Sets: [{ Rows: [[var first], _] }] } && first == "[0.5,1.25,-2]",
             $"An agent read the vectors as {string.Join("; ", answer.Sets.SelectMany(s => s.Rows).Select(r => string.Join(", ", r)))} {answer.Error}");
-        window.EditorArea.Close(data.Document);
-        Execute(DatabaseKind.SqlServer, connection, "DROP TABLE embeddings");
+
+        // Compare Schemas' script makes the embeddings in another database as they are, and so does their DDL.
+        List<DatabaseSource> servers = [.. window.Database.Sources.Where(s => s.Kind == DatabaseKind.SqlServer)];
+        void Compared(bool same)
+        {
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Vectors"));
+            Ui.ClickButton(CompareWith(window, servers.FindIndex(s => s.Name == "Copy")), "Compare");
+            Ui.WaitFor(() => !window.Database.Busy && (same ? window.Database.Said.English.Contains("holds the same", StringComparison.Ordinal)
+                : window.EditorArea.Active?.Name == "Copy.sql" && window.EditorArea.CodeEditor.Document.Snapshot.ToString().Contains("-- Makes", StringComparison.Ordinal)),
+                () => window.Database.Said.English, TimeSpan.FromMinutes(1));
+        }
+        Compared(same: false);
+        string script = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
+        Assert.True(script.Contains("[v32] vector(3, float32)", StringComparison.Ordinal) && script.Contains("[v16] vector(3, float16)", StringComparison.Ordinal),
+            $"Compare Schemas wrote the vectors otherwise: {script}");
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the copy's console");
+        SqlConsole applying = window.EditorArea.ActiveGroup.Console!.Console!;
+        window.EditorArea.CodeEditor.Select(new TextRange(0, script.Length));
+        Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run the script");
+        Ui.WaitFor(() => !applying.Running && applying.Results.Count > 0, () => applying.Said.English, TimeSpan.FromMinutes(1));
+        Assert.True(applying.Results.All(r => r.Error is null), $"{applying.Said} running {applying.Results.LastOrDefault()?.Statement}");
+        Compared(same: true);
+        window.DatabaseExplorer.Choose(Row(DatabaseNodeKind.Table, "embeddings"));
+        Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("embeddings.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
+        string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
+        Assert.True(ddl.Contains("[v32] vector(3, float32) NULL", StringComparison.Ordinal) && ddl.Contains("[v16] vector(3, float16) NULL", StringComparison.Ordinal),
+            $"Show DDL wrote the vectors otherwise: {ddl}");
+        Execute(DatabaseKind.SqlServer, copy, "DROP TABLE embeddings");
+        foreach (string batch in System.Text.RegularExpressions.Regex.Split(ddl, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline).Where(b => b.Trim().Length > 0))
+        {
+            Execute(DatabaseKind.SqlServer, copy, batch);
+        }
+        Compared(same: true);
+    }
+
+    /// <summary>Whether SQL Server 2025 takes a connection, making its lab, holding embeddings in vectors of each base type,
+    /// and an empty labcopy the first time it does, float16 a preview feature of each.</summary>
+    private static bool MadeVectors(string connection)
+    {
+        Microsoft.Data.SqlClient.SqlConnectionStringBuilder lab = new(connection) { ConnectTimeout = 3 };
+        try
+        {
+            Execute(DatabaseKind.SqlServer, new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(lab.ConnectionString) { InitialCatalog = "master" }.ConnectionString,
+                "IF DB_ID('lab') IS NULL CREATE DATABASE lab; IF DB_ID('labcopy') IS NULL CREATE DATABASE labcopy");
+            foreach (string database in (string[])["lab", "labcopy"])
+            {
+                Execute(DatabaseKind.SqlServer, new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(lab.ConnectionString) { InitialCatalog = database }.ConnectionString,
+                    "ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON");
+            }
+            Execute(DatabaseKind.SqlServer, lab.ConnectionString, """
+                CREATE TABLE embeddings (id int PRIMARY KEY, v32 vector(3), v16 vector(3, float16));
+                INSERT INTO embeddings VALUES (1, '[0.5, 1.25, -2]', '[0.5, 1.25, -2]'), (2, '[0.1, 1e-5, 3e38]', '[0.1, 0.0001, 65504]')
+                """);
+            return true;
+        }
+        catch (DbException)
+        {
+            return false;
+        }
     }
 
     /// <summary>A vector's values from its JSON array, or from text holding one, as a float16 vector the server sends as text.</summary>
@@ -2507,8 +2617,7 @@ public sealed class DatabaseServersTests
         return [.. names];
     }
 
-    /// <summary>Whether the server takes a connection, making the shop's tables in it the first time it does (SQL Server's
-    /// embeddings too).</summary>
+    /// <summary>Whether the server takes a connection, making the shop's tables in it the first time it does.</summary>
     private static bool Made(DatabaseKind kind, string connection)
     {
         string server = kind switch
@@ -2535,15 +2644,6 @@ public sealed class DatabaseServersTests
                 DatabaseKind.MySql => "CREATE TRIGGER stamp BEFORE UPDATE ON products FOR EACH ROW SET NEW.name = NEW.name",
                 _ => "CREATE TRIGGER stamp ON products AFTER UPDATE AS SET NOCOUNT ON",
             });
-            if (kind == DatabaseKind.SqlServer)
-            {
-                // Embeddings in vectors of each base type, float16's a preview feature of the database.
-                Execute(kind, connection, "ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON");
-                Execute(kind, connection, """
-                    CREATE TABLE embeddings (id int PRIMARY KEY, v32 vector(3), v16 vector(3, float16));
-                    INSERT INTO embeddings VALUES (1, '[0.5, 1.25, -2]', '[0.5, 1.25, -2]'), (2, '[0.1, 1e-5, 3e38]', '[0.1, 0.0001, 65504]')
-                    """);
-            }
             return true;
         }
         catch (DbException)
