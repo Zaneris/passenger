@@ -12,15 +12,24 @@ namespace Passenger.App;
 /// (<see cref="ListRow.Height"/>) over the separator's rule, docked at the table's top, each over its column where the
 /// column's words start, a number's at its column's right, what a column holds in its title's tip (<see cref="Tips"/>).
 /// Its rows take the same columns through <see cref="Row"/>, a number in a <see cref="Number"/> cell, or
-/// <see cref="Ruled"/> where they are edited in place. UiRulesTests fails titles and ruled rows built by hand.</summary>
+/// <see cref="Ruled"/> where they are edited in place; a table whose rows take the widths it lays has each column of a
+/// fixed width at least as wide as its title in every language (<see cref="Fitting"/>). UiRulesTests fails titles and
+/// ruled rows built by hand.</summary>
 public sealed class ColumnTitles : Border
 {
     /// <summary>Where a tree list's rows start inside it, so titles over a list stand over its columns.</summary>
     public const double OverList = ListRow.TextStart;
 
-    private readonly string columns;
+    private string columns;
     private readonly Grid grid;
     private readonly TextBlock[] titles;
+
+    /// <summary>Each column's width as given, the least a column of a fixed width fits its title from; null while the
+    /// titles keep the widths given.</summary>
+    private double[]? least;
+
+    /// <summary>Told the widths the titles laid as they change, while they fit their titles (<see cref="Fitting"/>).</summary>
+    private Action<string>? laid;
 
     private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, bool numbers)
     {
@@ -68,8 +77,59 @@ public sealed class ColumnTitles : Border
     /// <summary>The titles' words, in their columns' order.</summary>
     public IReadOnlyList<TextBlock> Titles => titles;
 
-    /// <summary>The rows' column widths, as their grid has them.</summary>
+    /// <summary>The rows' column widths, as their grid has them: as given, or as their titles widened them (<see cref="Fitting"/>).</summary>
     public string Columns => columns;
+
+    /// <summary>Each column of a fixed width laid at least as wide as its title, in whatever language it is said, never
+    /// narrower than given; <paramref name="widened"/> is told the widths the rows are to take each time they change,
+    /// once the titles are laid out, outside the layout that laid them.</summary>
+    public ColumnTitles Fitting(Action<string> widened)
+    {
+        least = [.. grid.ColumnDefinitions.Select(c => c.Width.IsAbsolute ? c.Width.Value : 0)];
+        laid = widened;
+        return this;
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (least is not null)
+        {
+            bool changed = false;
+            for (int i = 0; i < titles.Length && i < least.Length; i++)
+            {
+                ColumnDefinition column = grid.ColumnDefinitions[i];
+                if (!column.Width.IsAbsolute)
+                {
+                    continue;
+                }
+                // A pressed title's margin is its button's.
+                Control title = titles[i].Parent as Button ?? (Control)titles[i];
+                title.Measure(Size.Infinity);
+                double wide = Math.Max(least[i], Math.Ceiling(title.DesiredSize.Width));
+                if (wide != column.Width.Value)
+                {
+                    column.Width = new GridLength(wide);
+                    changed = true;
+                }
+            }
+            if (changed)
+            {
+                columns = string.Join(",", grid.ColumnDefinitions.Select(Written));
+                string now = columns;
+                UiThread.Post(() => laid?.Invoke(now));
+            }
+        }
+        return base.MeasureOverride(availableSize);
+    }
+
+    /// <summary>A column's width as a grid's columns are written: a number of pixels, Auto, or a share of the rest.</summary>
+    private static string Written(ColumnDefinition column) => column.Width switch
+    {
+        { IsAuto: true } => "Auto",
+        { IsStar: true, Value: 1 } => "*",
+        { IsStar: true } star => $"{star.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}*",
+        var pixels => pixels.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+    };
 
     /// <summary>Each title a button that sorts the table by its column, its tip (<see cref="Tips"/>) going with it.</summary>
     public ColumnTitles Sorting(Action<int> sort) => Pressing(sort);

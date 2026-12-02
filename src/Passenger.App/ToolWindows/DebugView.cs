@@ -122,6 +122,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private readonly PaneSplit framesColumn;
     private readonly ToggleButton record;
     private readonly ToggleButton justMyCode;
+    private readonly ShrinkingRow steps;
     private bool showingFrames;
 
     public DebugView(DebugModel model)
@@ -393,12 +394,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             justMyCode.IsChecked = model.ShowsJustMyCode;
         };
 
-        ToolFlow top = new()
+        // Beside the tabs on one line, the tools after Step Out going whole where it is narrow, each still in the Run menu.
+        steps = new ShrinkingRow
         {
-            Margin = new Thickness(Gaps.Small, Gaps.Hair),
+            Spacing = Gaps.Hair,
             Children =
             {
-                tabs,
                 new Border { Width = 12 },
                 Tool(AppActions.StepOver, IconKeys.StepOver, ActionTitles.StepOver),
                 Tool(AppActions.StepInto, IconKeys.StepInto, ActionTitles.StepInto),
@@ -410,11 +411,11 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
         foreach ((string action, string icon, Words title, bool _, MomentStep _) in DebugModel.StepsInTime)
         {
-            top.Children.Add(Tool(action, icon, title));
+            steps.Children.Add(Tool(action, icon, title));
             // Its tip says why it goes nowhere again once shown, as a tip naming keys is said again then.
             tools[action].AttachedToVisualTree += (_, _) => ShowStepsInTime();
         }
-        top.Children.AddRange(
+        steps.Children.AddRange(
             [
                 Tool(AppActions.RunToCursor, IconKeys.RunToCursor, ActionTitles.RunToCursor),
                 Tool(AppActions.Evaluate, IconKeys.Evaluate, ActionTitles.Evaluate.TrimmedEnd('…')),
@@ -422,6 +423,13 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 model.Overlays,
                 model.GameAudio,
             ]);
+        foreach (Control going in steps.Children.Skip(5))
+        {
+            ShrinkingRow.SetGoesWhole(going, true);
+        }
+        ShrinkingRow.SetGoesWhole(tools[AppActions.SmartStepInto], true);
+        ToolFlow.SetFills(steps, new ToolLayout.Fills(0));
+        ToolFlow top = new() { Margin = new Thickness(Gaps.Small, Gaps.Hair), Spacing = Gaps.Hair, Children = { tabs, steps } };
         Border topBar = ToolBars.Top(top);
 
         // Under the program's own buttons: pressed while every breakpoint is muted.
@@ -489,6 +497,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>What the Timeline pane says over its moments.</summary>
     public string? TimelineWords => timelineSaid.IsVisible ? timelineSaid.Text : null;
+
+    /// <summary>The tools beside the tabs at the window's top, those with no room gone whole.</summary>
+    public ShrinkingRow Steps => steps;
 
     /// <summary>Whether the Debugger tab shows its Timeline pane.</summary>
     public bool ShowsTimeline => timelinePane.IsEffectivelyVisible;

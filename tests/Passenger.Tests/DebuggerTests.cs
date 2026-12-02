@@ -504,6 +504,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.EndsWith(" · plotting quantity", view.TimelineWords, StringComparison.Ordinal);
         Assert.True(view.CallsList.Bounds.Height >= DebugView.RowsKept * ListRow.Height,
             $"The calls list is {view.CallsList.Bounds.Height} high with quantity plotted, where the plot leaves room for {DebugView.RowsKept} rows");
+        // Beside the list at the docked window's height or over it maximized, the plot stands on the overview's axis (#2493).
+        SharesAxis(beside: true, "at the docked window's height");
+        view.Trend.Focus();
+        Assert.True(window.Perform(AppActions.MaximizeToolWindow), $"Maximize Tool Window did not run: {Ui.Said(window)}");
+        Ui.WaitFor(() => !Beside(), "the plot over the list in the Debug window maximized");
+        SharesAxis(beside: false, "in the Debug window maximized");
+        Assert.True(window.Perform(AppActions.MaximizeToolWindow), $"Maximize Tool Window did not restore the Debug window: {Ui.Said(window)}");
+        Ui.WaitFor(Beside, "the plot beside the list again at the docked window's height");
         // The plot's keys walk the calls as the overview's do: Home to the first, its quantity the least.
         view.Trend.Focus();
         Ui.Press(window, "home");
@@ -513,6 +521,32 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => !view.Trend.IsVisible && debug.Plotted is null && view.Overview.IsEffectivelyVisible, "the plotted title pressed again to stop plotting");
         Ui.Click(view.Overview, new Point(view.Overview.Bounds.Width - 2, view.Overview.Bounds.Height / 2));
         Ui.WaitFor(() => window.Debugger.MomentShown is null && debug.Frames.FirstOrDefault()?.Line == 12, "the overview's right edge to show the live stop again");
+        // At the smallest width the tools stand on one line beside the tabs; in the pseudo-locale each fixed column's title is whole (#2493).
+        window.Width = MainWindow.SmallestWidth;
+        try
+        {
+            Ui.Settle();
+            Panel bar = (Panel)view.Steps.Parent!;
+            Assert.True(bar.Children.All(c => c.Bounds.Y == 0) && view.Steps.Bounds.X > 0 && bar.Bounds.Height <= bar.Children.Max(c => c.Bounds.Height) + 0.5
+                && ShrinkingRow.HasGone(view.Steps.Children.Last(c => c.IsVisible)) && view.Steps.Children.Skip(1).Take(2).All(c => !ShrinkingRow.HasGone(c)),
+                $"At {window.Bounds.Width} wide the Debug window's tools stand at {view.Steps.Bounds} in a bar {bar.Bounds.Height} high, "
+                + "where they stand on one line beside its tabs, Step Over and Step Into kept and the last tools gone whole");
+            UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
+            Ui.Settle();
+            ColumnTitles titles = view.CallTitles!;
+            TextBlock[] cut = [.. new[] { titles.Titles[0], titles.Titles[^1] }.Where(TrimmedTip.IsCutShort)];
+            Grid row = view.CallsList.GetVisualDescendants().OfType<Grid>().First(g => g.ColumnDefinitions.Count == titles.Titles.Count && g.Height == ListRow.Height);
+            double took = row.Children.OfType<TextBlock>().First(t => Grid.GetColumn(t) == titles.Titles.Count - 1).TranslatePoint(default, view)!.Value.X;
+            Assert.True(cut.Length == 0 && Math.Abs(took - titles.Titles[^1].TranslatePoint(default, view)!.Value.X) < 1,
+                $"In the pseudo-locale {string.Join(" and ", cut.Select(t => t.Text))} end in an ellipsis, and the time a call took stands at {took:0.#} "
+                + $"under its title at {titles.Titles[^1].TranslatePoint(default, view)!.Value.X:0.#}, where each fixed column is as wide as its title and its cells under it");
+        }
+        finally
+        {
+            UiLanguage.Put(Passenger.App.Settings.LanguageSetting.InForce(null));
+            window.Width = 1200;
+            Ui.Settle();
+        }
         ShownAfter(AppActions.StepBackOut, "Main(", "the call holding the live stop");
         // Resume, its title saying so, goes on from the live stop, which it says as it goes.
         Assert.Equal(ActionTitles.ResumeFromLiveStop.English, window.Actions[AppActions.Resume]!.TitleWhere(window.Actions.Context()).English);
@@ -568,6 +602,21 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, () => $"{action} to show {what}, where it {Ui.Said(window)}");
             Assert.True(window.Debugger.MomentShown!.Said.Format.StartsWith(said, StringComparison.Ordinal),
                 $"{action} showed {window.Debugger.MomentShown.Said.Format}, where it shows {what}, {said}");
+        }
+
+        // The plot standing beside the calls' list, right of it, rather than over it.
+        bool Beside() => view.Trend.TranslatePoint(default, view)!.Value.X >= view.CallsList.TranslatePoint(default, view)!.Value.X + view.CallsList.Bounds.Width - 1;
+
+        // The plot's chart and the overview's begin and end at one place across, so a moment stands at one place on both.
+        void SharesAxis(bool beside, string where)
+        {
+            Ui.Settle();
+            Rect plot = new(view.Trend.Axis.TranslatePoint(default, view)!.Value, view.Trend.Axis.Bounds.Size);
+            Rect strip = new(view.Overview.Axis.TranslatePoint(default, view)!.Value, view.Overview.Axis.Bounds.Size);
+            Assert.True(Beside() == beside && view.Overview.IsEffectivelyVisible && Math.Abs(plot.X - strip.X) < 0.5 && Math.Abs(plot.Width - strip.Width) < 0.5,
+                $"{where} the plot stands {(Beside() ? "beside" : "over")} the list across {plot.X:0.#} to {plot.Right:0.#}, the overview "
+                + $"{(view.Overview.IsEffectivelyVisible ? "shown" : "hidden")} across {strip.X:0.#} to {strip.Right:0.#}, where the plot stands "
+                + $"{(beside ? "beside" : "over")} the list on the overview's axis");
         }
     }
 

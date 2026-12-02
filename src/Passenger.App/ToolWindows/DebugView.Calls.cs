@@ -41,11 +41,18 @@ public sealed partial class DebugView
     private readonly TimelineOverview overview = new() { [DockProperty] = Dock.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
     private readonly TimelineTrend trend = new() { [DockProperty] = Dock.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0), IsVisible = false };
 
+    /// <summary>The column beside the calls' list holding the overview over the plot, where the plot has no room over the list.</summary>
+    private readonly DockPanel chartsBeside = new() { [DockProperty] = Dock.Right, IsVisible = false };
+
     /// <summary>The calls' column titles, made again as the method's columns change.</summary>
     private ColumnTitles? callTitles;
 
     /// <summary>The column widths the rows are laid in, the titles'.</summary>
     private string callColumns = string.Empty;
+
+    /// <summary>The widths last asked of the titles and those they laid, fitting their words, which titles asked the same
+    /// widths again start from, so a new read lays its rows once.</summary>
+    private (string Asked, string Laid) callColumnsFitted = (string.Empty, string.Empty);
 
     /// <summary>The read the call rows were made of, and the column plotted as their titles were.</summary>
     private CallsResponse? callsShown;
@@ -72,6 +79,9 @@ public sealed partial class DebugView
 
     /// <summary>The Timeline's overview of the run.</summary>
     public TimelineOverview Overview => overview;
+
+    /// <summary>The titles over the Timeline's calls, as their columns' widths lay them.</summary>
+    public ColumnTitles? CallTitles => callTitles;
 
     /// <summary>The Timeline's plot of a column of its calls.</summary>
     public TimelineTrend Trend => trend;
@@ -106,6 +116,7 @@ public sealed partial class DebugView
             },
         });
         ListMenus.Attach(calls, CallsMenu);
+        callsTable.Children.Add(chartsBeside);
         callsTable.Children.Add(calls);
         overview.Widened += (_, bins) => model.WantBins(bins);
         overview.Picked += (_, at) => PickPlace(at);
@@ -193,47 +204,42 @@ public sealed partial class DebugView
     public const int RowsKept = 5;
 
     /// <summary>The charts a pane of a docked window's few rows has room for once its list keeps <see cref="RowsKept"/> rows
-    /// under its titles: the overview where it fits, and the plot asked for over the list where it fits too, else beside the
-    /// list, as tall as it, taking a third of its width.</summary>
+    /// under its titles: the overview where it fits, and the plot asked for over the list where it fits too, else the two
+    /// beside the list, the overview over the plot as tall as the list, taking a third of its width, so wherever the plot
+    /// stands it shares the overview's axis.</summary>
     private (bool Overview, bool Trend) ChartsFit()
     {
         double room = timelinePane.Bounds.Height - timelineBar.Bounds.Height - ListRow.Height * (RowsKept + 1);
         double strip = overview.Height + overview.Margin.Top + overview.Margin.Bottom;
         bool plots = model.TimelineShows == TimelineShows.Calls && model.Plotted is not null;
-        bool fits = room >= strip;
-        if (plots)
-        {
-            PlaceTrend(beside: room - (fits ? strip : 0) < TimelineTrend.Tall);
-        }
-        return (fits, plots);
+        bool beside = plots && room < strip + TimelineTrend.Tall;
+        PlaceCharts(beside);
+        return (beside || room >= strip, plots);
     }
 
-    /// <summary>The plot over the list, the overview's axis its own, or beside it on the right, as tall as the list.</summary>
-    private void PlaceTrend(bool beside)
+    /// <summary>The overview and the plot across the pane over the list, or in the column beside it, as tall as the list.</summary>
+    private void PlaceCharts(bool beside)
     {
-        bool isBeside = trend.Parent == callsTable;
-        if (beside == isBeside && trend.Parent is not null)
+        chartsBeside.Width = Math.Max(TimelineTrend.BesideWidth, timelinePane.Bounds.Width / 3);
+        if (beside == chartsBeside.IsVisible)
         {
-            if (beside)
-            {
-                trend.Width = Math.Max(TimelineTrend.BesideWidth, timelinePane.Bounds.Width / 3);
-            }
             return;
         }
-        ((Panel?)trend.Parent)?.Children.Remove(trend);
+        timelinePane.Children.Remove(overview);
+        timelinePane.Children.Remove(trend);
+        chartsBeside.Children.Clear();
+        trend.Height = beside ? double.NaN : TimelineTrend.Tall;
         if (beside)
         {
-            DockPanel.SetDock(trend, Dock.Right);
-            (trend.Height, trend.Width) = (double.NaN, Math.Max(TimelineTrend.BesideWidth, timelinePane.Bounds.Width / 3));
-            // Before the titles, so they and the rows share what it leaves.
-            callsTable.Children.Insert(0, trend);
+            // The plot last, taking the height the overview leaves.
+            chartsBeside.Children.AddRange([overview, trend]);
         }
         else
         {
-            DockPanel.SetDock(trend, Dock.Top);
-            (trend.Height, trend.Width) = (TimelineTrend.Tall, double.NaN);
-            timelinePane.Children.Insert(timelinePane.Children.IndexOf(overview) + 1, trend);
+            int under = timelinePane.Children.IndexOf(timelineBar) + 1;
+            timelinePane.Children.InsertRange(under, [overview, trend]);
         }
+        chartsBeside.IsVisible = beside;
     }
 
     /// <summary>A call's value in the plotted column, where it reads as a number.</summary>
@@ -261,9 +267,19 @@ public sealed partial class DebugView
         int ColumnAt(int at) => at == 2 + arguments.Count ? -1 : at - 2;
         callTitles = ColumnTitles.Of(columns, named, ColumnTitles.OverList)
             .Pressing(at => model.WantPlot(model.Plotted == ColumnAt(at) ? null : ColumnAt(at)), Numeric)
-            .Tips(at => Numeric(at) ? model.Plotted == ColumnAt(at) ? ToolWindowWords.StopPlotting : ToolWindowWords.PlotColumn(named[at]) : null);
+            .Tips(at => Numeric(at) ? model.Plotted == ColumnAt(at) ? ToolWindowWords.StopPlotting : ToolWindowWords.PlotColumn(named[at]) : null)
+            .Fitting(laid =>
+            {
+                // Words grown in another language widen their columns: the rows follow.
+                callColumnsFitted = (columns, laid);
+                if (laid != callColumns && callTitles?.Columns == laid)
+                {
+                    callColumns = laid;
+                    FilterCalls();
+                }
+            });
         callsTable.Children.Insert(callsTable.Children.IndexOf(calls), callTitles);
-        callColumns = columns;
+        callColumns = callColumnsFitted.Asked == columns ? callColumnsFitted.Laid : columns;
 
         Words Plotted(Words title, int column) => model.Plotted == column ? ToolWindowWords.PlottedTitle(title) : title;
     }

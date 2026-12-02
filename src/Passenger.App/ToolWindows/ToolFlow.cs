@@ -6,7 +6,8 @@ namespace Passenger.App.ToolWindows;
 /// <summary>The parts of a tool window's top bar (<see cref="ToolBars.Top"/>): one row of them, and in a window too narrow
 /// for that as many rows as they need, the bar growing with them, so none is drawn over another or cut off. A part given
 /// <see cref="FillsProperty"/> asks the least it can work in and takes what its row leaves, the whole row where it stands
-/// alone. A part that grows lays the bar out again (<see cref="RoomGiven"/>).</summary>
+/// alone, a row whose parts give way (<see cref="ShrinkingRow"/>) the least they give way to. A part that grows lays the
+/// bar out again (<see cref="RoomGiven"/>).</summary>
 public sealed class ToolFlow : Panel
 {
     /// <summary>How a part fills its row, if it does.</summary>
@@ -61,8 +62,13 @@ public sealed class ToolFlow : Panel
         return new Size(room, height);
     }
 
-    /// <summary>The least a part that fills asks, which is nothing for words not there to show.</summary>
-    private static double LeastOf(Control part, ToolLayout.Fills fills) => part is TextBlock { Text: null or "" } ? 0 : fills.Least;
+    /// <summary>The least a part that fills asks, which is nothing for words not there to show, and a row's least.</summary>
+    private static double LeastOf(Control part, ToolLayout.Fills fills) => part switch
+    {
+        TextBlock { Text: null or "" } => 0,
+        ShrinkingRow row => Math.Max(fills.Least, row.LeastWidth + part.Margin.Left + part.Margin.Right),
+        _ => fills.Least,
+    };
 
     protected override Size ArrangeOverride(Size finalSize)
     {

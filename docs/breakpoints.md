@@ -142,9 +142,10 @@ went out of it, or that it runs still at the stop) and how long it ran. Over the
 method's calls by how dense they are, a lane of the breakpoints passed and one of the exceptions thrown or caught in the
 error's color, the moment shown and the live stop marked: a click there shows the call nearest it (the live stop at its
 right edge), and Left, Right, Home and End walk the calls. A numeric column's title, or a row's menu, plots that column
-across the calls on the overview's axis, its range beside it; a point clicked shows its call, and the plot's keys walk them
-as the overview's do. All Moments lists the moments that led to the stop, each under the call it ran in (which Left closes
-over them and Right opens), marked by its kind, with where it ran and how long before the stop, the live stop last. In
+across the calls on the overview's axis, its range beside it, over the rows where the window has the height, else beside
+them under the overview; a point clicked shows its call, and the plot's keys walk them as the overview's do. All Moments
+lists the moments that led to the stop, each under the call it ran in (which Left closes over them and Right opens),
+marked by its kind, with where it ran and how long before the stop, the live stop last. In
 either the row chosen is the moment shown, a return's or a throw's choosing its call's row: choosing one shows it, and Up
 and Down walk them, Variables and the editor following, as each step back or forward chooses its row. Each reads 200 rows
 at a time round the moment shown, an earlier or later row standing for the rest, which choosing reads; its filter leaves
