@@ -77,8 +77,9 @@ public partial class MainWindow
         exceptionCard = card;
         exceptionLayer = Editors.AssistLayer;
         exceptionLayer.Children.Add(card);
-        // Under the line's code, where it starts.
+        // Under the line's code, where it starts, the line raised where the card would not fit under it.
         int start = text.GetLineStart(at.Line);
+        assist.RoomUnder(card, start);
         int code = start + TextNavigation.IndentOf(text, start).Length;
         assist.PlaceAtLine(card, new Point(editor.PointOf(code).X, editor.PointOf(start).Y), () => CloseExceptionCard());
     }

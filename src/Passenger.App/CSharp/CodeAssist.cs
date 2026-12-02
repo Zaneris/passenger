@@ -419,6 +419,10 @@ public sealed class CodeAssist
         closeOwn = close;
     }
 
+    /// <summary>Scrolls the active editor so a popup of the window's own fits whole under the line starting at
+    /// <paramref name="start"/> (<see cref="PopupPlacement.RoomUnder"/>), before it is placed there.</summary>
+    public void RoomUnder(Control popup, int start) => popups.RoomUnder(popup, start);
+
     /// <summary>What closes the window's own popup placed at a line (<see cref="PlaceAtLine"/>); null with none placed since
     /// the active editor last changed.</summary>
     private Action? closeOwn;

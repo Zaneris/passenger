@@ -2476,6 +2476,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.False(editor.IsChoosing);
         Assert.Contains(new LineMark(13, LineMarkKind.ExecutionPoint), editor.LineMarks);
 
+        // The window at its lowest, the throwing line near the editor's foot, where the card fits under it only once it rises.
+        double height = window.Height;
+        window.Height = MainWindow.SmallestHeight;
+        Ui.Settle();
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.ErrorOnGround), "the exception at its line");
         LineAnnotation thrown = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.ErrorOnGround);
@@ -2491,12 +2495,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.WaitFor(() => card.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsVisible) is { } first && ActionButtons.GetAction(first) == AppActions.StepBackToThrow,
             () => $"the card's first action to step back to the throw, recorded with nothing turned on, where it is {card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).FirstOrDefault() ?? "none"}");
         Point placed = card.TranslatePoint(default, editor) ?? default;
-        Assert.True(placed.Y >= editor.PointOf(editor.Document.Snapshot.GetLineStart(7)).Y + editor.LineHeight && placed.X + card.Bounds.Width <= editor.Bounds.Width,
-            $"The card stood at {placed}, {card.Bounds.Size}, where it stands under line 8 and inside the editor's {editor.Bounds.Size}");
+        double lineTop = editor.PointOf(editor.Document.Snapshot.GetLineStart(7)).Y;
+        Assert.True(placed.Y >= lineTop + editor.LineHeight && lineTop >= 0 && editor.ScrollOffset.Y > 0 && placed.X + card.Bounds.Width <= editor.Bounds.Width,
+            $"The card stood at {placed}, {card.Bounds.Size}, line 8 at {lineTop} scrolled {editor.ScrollOffset.Y}, where line 8 rises into the editor's "
+            + $"{editor.Bounds.Size} with the card under it, covering none of the code above it");
         Assert.EndsWith("Program.cs:line 8", ((TextBlock)Assert.Single(window.ExceptionCardLinks).Content!).Text, StringComparison.Ordinal);
         editor.Focus();
         Ui.Press(window, "Escape");
         Assert.Null(window.ExceptionCardShown);
+        window.Height = height;
+        Ui.Settle();
 
         WaitDebugging(window, () => Row(window, "$exception") is not null, "the exception in Variables");
         VariableNode exception = Row(window, "$exception")!;

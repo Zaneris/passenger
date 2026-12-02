@@ -168,6 +168,21 @@ internal sealed class PopupPlacement
         }
     }
 
+    /// <summary>Scrolls the active editor up so a popup about to be placed under the line starting at <paramref name="start"/>
+    /// fits there whole, the line rising at most to the editor's top, rather than standing over the code above it.</summary>
+    public void RoomUnder(Control popup, int start)
+    {
+        Passenger.Editor.CodeEditor editor = Editor;
+        (popup as IHeldToEditor)?.Within(Math.Max(0, HeldIn(editor, layer).Width - RightEdge));
+        (popup as IGivesWayInHeight)?.WithinHeight(double.PositiveInfinity);
+        double top = editor.PointOf(start).Y;
+        double lacking = top + editor.LineHeight + 2 + Measured(popup).Height - editor.Bounds.Height;
+        if (lacking > 0 && top > 0)
+        {
+            editor.ScrollTo(new Vector(editor.ScrollOffset.X, editor.ScrollOffset.Y + Math.Min(lacking, top)));
+        }
+    }
+
     /// <summary>Puts a card under a line of an editor no group shows, a diff's side, as at the active editor's
     /// (<see cref="Place(Control, Point, bool)"/>): on <paramref name="onto"/>, the layer over a diff's own window, else
     /// over the editors.</summary>
