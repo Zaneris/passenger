@@ -56,15 +56,15 @@ internal static class GcHeapDump
         }
         if (!ended)
         {
-            throw new InvalidOperationException("The runtime's heap dump did not end once its session stopped");
+            throw new ProfilerFailure(ProfilerWords.HeapDumpUnended);
         }
         if (!walked)
         {
-            throw new TimeoutException($"The program's runtime gave no heap dump within {Durations.Said(Waits.Of(Limit))}");
+            throw new ProfilerTimeout(ProfilerWords.NoHeapDumpWithin(Durations.Words(Waits.Of(Limit))));
         }
         if (source.EventsLost > 0)
         {
-            throw new InvalidOperationException($"The runtime's heap dump lost {Numbers.Said(source.EventsLost)} of its events, more than its buffer held: try again with the program quieter");
+            throw new ProfilerFailure(ProfilerWords.HeapDumpLostEvents(Numbers.Words(source.EventsLost)));
         }
         TimeSpan took = System.Diagnostics.Stopwatch.GetElapsedTime(began);
         HeapGraph graph = await BackgroundWork.Run(() => heard.Graph(cancel), cancel);
@@ -289,7 +289,7 @@ internal static class GcHeapDump
         {
             if (!Whole(nodes.Keys) || !Whole(edges.Keys))
             {
-                throw new InvalidOperationException("The runtime's heap dump lost some of its objects or references, so it cannot be read");
+                throw new ProfilerFailure(ProfilerWords.HeapDumpLostObjects);
             }
             HeapGraph.Building parts = new();
             int block = 0;
@@ -308,7 +308,7 @@ internal static class GcHeapDump
                         }
                         if (block == references.Length)
                         {
-                            throw new InvalidOperationException("The runtime's heap dump told fewer references than its objects hold, so it cannot be read");
+                            throw new ProfilerFailure(ProfilerWords.HeapDumpFewerReferences);
                         }
                         parts.Refers(references[block][next++], HeapGraph.UnnamedOffset);
                     }
@@ -325,7 +325,7 @@ internal static class GcHeapDump
             parts.EndObjects();
             foreach ((ulong owned, string field, bool thread) in statics)
             {
-                parts.Root(owned, new GcRoot(RootKind.StaticReference, thread ? $"{field} (thread static)" : field));
+                parts.Root(owned, new GcRoot(RootKind.StaticReference, field, thread ? -1 : 0));
             }
             foreach ((ulong owned, RootKind kind) in roots)
             {

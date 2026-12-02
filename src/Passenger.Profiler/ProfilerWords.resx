@@ -120,4 +120,372 @@
     <value>{phases}, sent out of the container {sent}</value>
     <comment>What a memory snapshot of a program in a container took, in brackets after its summary: its phases, then the while it took to come out of the container (1.2 s).</comment>
   </data>
+  <data name="StageFollowing" xml:space="preserve">
+    <value>starting to follow the program's collections</value>
+    <comment>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</comment>
+  </data>
+  <data name="StageSampling" xml:space="preserve">
+    <value>starting to sample the program as its heap is dumped</value>
+    <comment>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</comment>
+  </data>
+  <data name="StageDumping" xml:space="preserve">
+    <value>dumping the program's heap</value>
+    <comment>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</comment>
+  </data>
+  <data name="StageCollecting" xml:space="preserve">
+    <value>having the program's runtime collect in full</value>
+    <comment>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</comment>
+  </data>
+  <data name="StageReading" xml:space="preserve">
+    <value>reading the dump of the program's heap</value>
+    <comment>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</comment>
+  </data>
+  <data name="StageWalking" xml:space="preserve">
+    <value>having the program's runtime walk its heap</value>
+    <comment>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</comment>
+  </data>
+  <data name="NoDumpWritten" xml:space="preserve">
+    <value>{writer, select, windows {Windows} createdump {createdump} other {The program's runtime}} wrote no dump in {limit}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the dump's writer (Windows, .NET's createdump, or the program's own runtime) wrote nothing in {limit}, a while.</comment>
+  </data>
+  <data name="TimedOutWhile" xml:space="preserve">
+    <value>{failure} while {stage} ({why})</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: what ran out of time, the stage it was in, and in brackets what the program's diagnostic port shows.</comment>
+  </data>
+  <data name="LostEvents" xml:space="preserve">
+    <value>The profiler lost some of the program's events</value>
+    <comment>Why a memory snapshot comparison is inexact: the run stopped following its objects, a sentence.</comment>
+  </data>
+  <data name="LostCollectionUnderWay" xml:space="preserve">
+    <value>A collection was under way when the profiler began to follow the objects</value>
+    <comment>Why a memory snapshot comparison is inexact: the run stopped following its objects, a sentence.</comment>
+  </data>
+  <data name="LostCollectionBefore" xml:space="preserve">
+    <value>A collection began before the profiler began to follow the objects</value>
+    <comment>Why a memory snapshot comparison is inexact: the run stopped following its objects, a sentence.</comment>
+  </data>
+  <data name="LostGenerations" xml:space="preserve">
+    <value>The runtime did not say which generations a collection condemned</value>
+    <comment>Why a memory snapshot comparison is inexact: the run stopped following its objects, a sentence.</comment>
+  </data>
+  <data name="WireEndedInFrame" xml:space="preserve">
+    <value>The container tools' answer ended inside a frame</value>
+    <comment>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</comment>
+  </data>
+  <data name="WireVersion" xml:space="preserve">
+    <value>The container tools answer in version {sent} of the heap's wire, and the IDE reads version {read}</value>
+    <comment>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {sent} and {read} are numbers.</comment>
+  </data>
+  <data name="WireNotSnapshot" xml:space="preserve">
+    <value>The container tools' answer is not a heap snapshot</value>
+    <comment>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</comment>
+  </data>
+  <data name="WireTooLong" xml:space="preserve">
+    <value>The container tools' answer is {length} long, more than the {largest} the IDE reads of one</value>
+    <comment>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {length} and {largest} are sizes (1.5 GB).</comment>
+  </data>
+  <data name="WireInflatesPast" xml:space="preserve">
+    <value>The container tools' heap snapshot inflates to more than the {largest} the IDE reads of one</value>
+    <comment>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {largest} a size (1.5 GB).</comment>
+  </data>
+  <data name="WireGraphBroken" xml:space="preserve">
+    <value>The container tools' heap graph does not hold together</value>
+    <comment>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</comment>
+  </data>
+  <data name="FailedBecause" xml:space="preserve">
+    <value>{what}: {why}</value>
+    <comment>Why a live session (metrics, requests) could not start: what failed (Its metrics could not be read), then why.</comment>
+  </data>
+  <data name="NoSessionIn" xml:space="preserve">
+    <value>{what}: its runtime took no session in {limit}{asked, select, twice {, asked twice} other {}} ({why})</value>
+    <comment>Why a live session (metrics, requests) could not start: what failed, the while waited, whether it was asked twice, and in brackets what the program's diagnostic port shows.</comment>
+  </data>
+  <data name="RuntimeTookNoSession" xml:space="preserve">
+    <value>The program's runtime took no session in {limit}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's runtime did not start the profiler's session in {limit}, a while.</comment>
+  </data>
+  <data name="MetricsUnread" xml:space="preserve">
+    <value>Its metrics could not be read</value>
+    <comment>What failed as a program's live metrics were asked for, before a colon and why.</comment>
+  </data>
+  <data name="RequestsUnfollowed" xml:space="preserve">
+    <value>Its requests could not be followed</value>
+    <comment>What failed as a web app's requests were asked for, before a colon and why.</comment>
+  </data>
+  <data name="ToolsNotStarted" xml:space="preserve">
+    <value>Could not start Passenger's tools in {where} for {doing}: {why}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: Passenger's tools inside a container ({where}, the container's name) did not start for {doing} (recording Api, reading its metrics), then why.</comment>
+  </data>
+  <data name="ToolsEndedBefore" xml:space="preserve">
+    <value>Passenger's tools in {where} ended before {doing}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: Passenger's tools inside a container ({where}) ended before {doing} began (recording Api, taking a memory snapshot).</comment>
+  </data>
+  <data name="ToolsDidNotBegin" xml:space="preserve">
+    <value>Passenger's tools in {where} did not begin {doing} in {limit}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: Passenger's tools inside a container ({where}) did not begin {doing} (recording Api) in {limit}, a while.</comment>
+  </data>
+  <data name="RecordingOf" xml:space="preserve">
+    <value>recording {name}</value>
+    <comment>What Passenger's tools in a container start for, a clause after 'for' or 'before': recording the program {name}.</comment>
+  </data>
+  <data name="TakingSnapshot" xml:space="preserve">
+    <value>taking a memory snapshot</value>
+    <comment>What Passenger's tools in a container start for, a clause after 'for' or 'before'.</comment>
+  </data>
+  <data name="ToolsSnapshotUnread" xml:space="preserve">
+    <value>The snapshot Passenger's tools in {where} sent could not be read: {why}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name, then why.</comment>
+  </data>
+  <data name="ToolsTookNoSnapshot" xml:space="preserve">
+    <value>Passenger's tools in {where} took no memory snapshot in {limit}, and were ended</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name and a while.</comment>
+  </data>
+  <data name="ToolsTookNoSnapshotWhile" xml:space="preserve">
+    <value>Passenger's tools in {where} took no memory snapshot in {limit}, and were ended while {stage}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name, a while, and the stage it was in (dumping the program's heap).</comment>
+  </data>
+  <data name="SnapshotStoppedInContainer" xml:space="preserve">
+    <value>The memory snapshot of the program in {where} was stopped, and Passenger's tools there ended</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name.</comment>
+  </data>
+  <data name="SnapshotStoppedInContainerWhile" xml:space="preserve">
+    <value>The memory snapshot of the program in {where} was stopped while {stage}, and Passenger's tools there ended</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name and the stage it was in (dumping the program's heap).</comment>
+  </data>
+  <data name="ToolsTookNone" xml:space="preserve">
+    <value>Passenger's tools in {where} took no snapshot</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name.</comment>
+  </data>
+  <data name="PortProcessEnded" xml:space="preserve">
+    <value>process {process} has ended</value>
+    <comment>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id.</comment>
+  </data>
+  <data name="PortMissing" xml:space="preserve">
+    <value>process {process} runs, but its diagnostic port, the pipe dotnet-diagnostic-{process}, is not there</value>
+    <comment>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id (dotnet-diagnostic-{process} is the pipe's name, on Windows).</comment>
+  </data>
+  <data name="PortAnsweredOther" xml:space="preserve">
+    <value>process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} answered another request at once</value>
+    <comment>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id; on Windows its pipe's name follows.</comment>
+  </data>
+  <data name="PortAnsweredNone" xml:space="preserve">
+    <value>process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} is there but answered no other request either in {limit}</value>
+    <comment>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id; on Windows its pipe's name follows; {limit} a while.</comment>
+  </data>
+  <data name="PortFailedOther" xml:space="preserve">
+    <value>process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} failed another request: {failed}</value>
+    <comment>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id; on Windows its pipe's name follows; {failed} why that request failed.</comment>
+  </data>
+  <data name="NoDumpOfProgram" xml:space="preserve">
+    <value>{writer, select, windows {Windows} other {createdump}} wrote no dump of the program: {why}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the dump's writer (Windows, or .NET's createdump), then why.</comment>
+  </data>
+  <data name="DumpsNeedCreatedump" xml:space="preserve">
+    <value>Only Windows' dumps are written without createdump</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar (createdump is .NET's dump writer's name).</comment>
+  </data>
+  <data name="NotGameFrames" xml:space="preserve">
+    <value>{file} is not a game's frames Passenger wrote</value>
+    <comment>Why a Godot game's frames kept beside a run's trace cannot be read: the file's name.</comment>
+  </data>
+  <data name="HeapDumpUnended" xml:space="preserve">
+    <value>The runtime's heap dump did not end once its session stopped</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</comment>
+  </data>
+  <data name="NoHeapDumpWithin" xml:space="preserve">
+    <value>The program's runtime gave no heap dump within {limit}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {limit} a while.</comment>
+  </data>
+  <data name="HeapDumpLostEvents" xml:space="preserve">
+    <value>The runtime's heap dump lost {count} of its events, more than its buffer held: try again with the program quieter</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {count} a number.</comment>
+  </data>
+  <data name="HeapDumpLostObjects" xml:space="preserve">
+    <value>The runtime's heap dump lost some of its objects or references, so it cannot be read</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</comment>
+  </data>
+  <data name="HeapDumpFewerReferences" xml:space="preserve">
+    <value>The runtime's heap dump told fewer references than its objects hold, so it cannot be read</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</comment>
+  </data>
+  <data name="DumpWithoutRuntime" xml:space="preserve">
+    <value>The dump has no .NET runtime in it</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</comment>
+  </data>
+  <data name="RuntimeTooNew" xml:space="preserve">
+    <value>the program runs on .NET {version}, newer than the memory profiler can read</value>
+    <comment>Why a program's memory dump cannot be read, a clause after 'as': {version} the .NET version (11.0).</comment>
+  </data>
+  <data name="NoDacBeside" xml:space="preserve">
+    <value>the program's .NET {version} has no DAC beside it to read its heap with</value>
+    <comment>Why a program's memory dump cannot be read, a clause after 'as': {version} the .NET version (11.0); the DAC is .NET's data access library.</comment>
+  </data>
+  <data name="SnapshotNeedsRunning" xml:space="preserve">
+    <value>The program has ended; a memory snapshot needs it running</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</comment>
+  </data>
+  <data name="CouldNotListen" xml:space="preserve">
+    <value>The profiler could not listen for {name}: {why}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, then why.</comment>
+  </data>
+  <data name="NeverReachedEnded" xml:space="preserve">
+    <value>{name} never reached the profiler: it ended first, with {exit}. Is it a .NET program?</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and how it exited (exit code 1).</comment>
+  </data>
+  <data name="NeverReachedEndedSaying" xml:space="preserve">
+    <value>{name} never reached the profiler: it ended first, with {exit}: {said}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, how it exited (exit code 1), then the last thing it wrote, as written.</comment>
+  </data>
+  <data name="NeverReachedIn" xml:space="preserve">
+    <value>{name} never reached the profiler in {limit}: is it a .NET program?</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and a while.</comment>
+  </data>
+  <data name="EndedAsBegan" xml:space="preserve">
+    <value>{name} ended as the profiler began, with {exit}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and how it exited (exit code 1).</comment>
+  </data>
+  <data name="EndedAsBeganSaying" xml:space="preserve">
+    <value>{name} ended as the profiler began, with {exit}: {said}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, how it exited (exit code 1), then the last thing it wrote, as written.</comment>
+  </data>
+  <data name="CouldNotBeginRecording" xml:space="preserve">
+    <value>The profiler could not begin recording {name}: {why}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, then why.</comment>
+  </data>
+  <data name="NoPortIn" xml:space="preserve">
+    <value>The profiler could not reach {name}: it opened no diagnostic port in {limit}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and a while.</comment>
+  </data>
+  <data name="CouldNotReach" xml:space="preserve">
+    <value>The profiler could not reach {name}: {why}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, then why.</comment>
+  </data>
+  <data name="WorkingFolderMissing" xml:space="preserve">
+    <value>Could not profile {name}: its working folder {folder} does not exist</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and its folder's path.</comment>
+  </data>
+  <data name="ProgramMissing" xml:space="preserve">
+    <value>Could not profile {name}: {program} does not exist</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and its file's path.</comment>
+  </data>
+  <data name="CouldNotStartToProfile" xml:space="preserve">
+    <value>Could not start {program} to profile {name}: {why}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's file name, the run's name, then why.</comment>
+  </data>
+  <data name="ProgramEnded" xml:space="preserve">
+    <value>Could not profile {name}: it has ended</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name.</comment>
+  </data>
+  <data name="NoSnapshotIn" xml:space="preserve">
+    <value>Could not profile {name}: no snapshot can be written in {folder}: {why}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, the folder snapshots are kept in, then why.</comment>
+  </data>
+  <data name="SnapshotLetGo" xml:space="preserve">
+    <value>{snapshot}'s objects were let go</value>
+    <comment>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot #2).</comment>
+  </data>
+  <data name="SnapshotLetGoFor" xml:space="preserve">
+    <value>{snapshot}'s objects were let go as {taken} was taken: a run keeps those of its newest {count, plural, one {# snapshot} other {# snapshots}}</value>
+    <comment>Why a memory snapshot no longer holds its objects, a sentence and the tip of its row on the Memory page: its name, the newer one's (Snapshot #2), and how many a run keeps.</comment>
+  </data>
+  <data name="SnapshotRemoved" xml:space="preserve">
+    <value>{snapshot} was removed</value>
+    <comment>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot #2).</comment>
+  </data>
+  <data name="ComparedWithItself" xml:space="preserve">
+    <value>{snapshot} is the snapshot itself</value>
+    <comment>Why two memory snapshots cannot be compared, a sentence: the snapshot's name (Snapshot #2).</comment>
+  </data>
+  <data name="ComparedAcrossRuns" xml:space="preserve">
+    <value>{snapshot} and {other} are of different runs: objects are told apart only within one</value>
+    <comment>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot #2).</comment>
+  </data>
+  <data name="ObjectsNotFollowed" xml:space="preserve">
+    <value>The objects of {older} could not be followed to {newer}: the program's collections were not all seen</value>
+    <comment>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot #1, Snapshot #2).</comment>
+  </data>
+  <data name="RootStatic" xml:space="preserve">
+    <value>Static reference</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</comment>
+  </data>
+  <data name="RootHandle" xml:space="preserve">
+    <value>Handle</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</comment>
+  </data>
+  <data name="RootPinningHandle" xml:space="preserve">
+    <value>Handle (pinning)</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</comment>
+  </data>
+  <data name="RootAsyncPinningHandle" xml:space="preserve">
+    <value>Handle (async pinning)</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</comment>
+  </data>
+  <data name="RootRefCountedHandle" xml:space="preserve">
+    <value>Handle (ref-counted)</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</comment>
+  </data>
+  <data name="RootSizedRefHandle" xml:space="preserve">
+    <value>Handle (sized ref)</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</comment>
+  </data>
+  <data name="RootLocal" xml:space="preserve">
+    <value>Local Variable</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</comment>
+  </data>
+  <data name="RootRuntime" xml:space="preserve">
+    <value>Kept by the runtime</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</comment>
+  </data>
+  <data name="RootFinalizerQueue" xml:space="preserve">
+    <value>F-Reachable Queue</value>
+    <comment>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms) (the finalizer's queue of objects reachable only from it).</comment>
+  </data>
+  <data name="RootNamed" xml:space="preserve">
+    <value>{kind}: {name}</value>
+    <comment>A GC root on the Memory page: its kind (Static reference), then what names it (Holder.Items), as code names it.</comment>
+  </data>
+  <data name="PathStep" xml:space="preserve">
+    <value>{path} → {step}</value>
+    <comment>A path to a GC root on the Memory page, one step after another: the path so far, an arrow, the next step.</comment>
+  </data>
+  <data name="ElementsOf" xml:space="preserve">
+    <value>{type} elements</value>
+    <comment>A step of a path to a GC root on the Memory page: an array's elements; {type} the array's type as code names it (Item[]).</comment>
+  </data>
+  <data name="ElementAt" xml:space="preserve">
+    <value>{type} at [{index}]</value>
+    <comment>A step of a path to a GC root on the Memory page: an array's element; {type} the array's type as code names it (Item[]), {index} the element's index.</comment>
+  </data>
+  <data name="DependentHandle" xml:space="preserve">
+    <value>dependent handle</value>
+    <comment>What holds an object on a path to a GC root on the Memory page, after its holder's type and a dot: a dependent handle (.NET's term).</comment>
+  </data>
+  <data name="AnElement" xml:space="preserve">
+    <value>an element</value>
+    <comment>What holds an object on a path to a GC root on the Memory page, after its holder's type and a dot: an array's element the heap dump does not name.</comment>
+  </data>
+  <data name="AField" xml:space="preserve">
+    <value>a field</value>
+    <comment>What holds an object on a path to a GC root on the Memory page, after its holder's type and a dot: a field the heap dump does not name.</comment>
+  </data>
+  <data name="AtIndex" xml:space="preserve">
+    <value>at [{index}]</value>
+    <comment>What holds an object on a path to a GC root on the Memory page: an array's element at its index (a number).</comment>
+  </data>
+  <data name="MemberOf" xml:space="preserve">
+    <value>{type}.{member}</value>
+    <comment>A step of a path to a GC root on the Memory page: a holder's type and the field holding the object (List&lt;Item&gt;._items), as code writes it.</comment>
+  </data>
+  <data name="ThreadStatic" xml:space="preserve">
+    <value>{field} (thread static)</value>
+    <comment>A GC root on the Memory page: a static field each thread has its own of (a thread static); {field} as code names it.</comment>
+  </data>
+  <data name="OnThread" xml:space="preserve">
+    <value>{method} (thread #{thread})</value>
+    <comment>A GC root on the Memory page: a local variable's method, then the managed thread it runs on by its id (a number).</comment>
+  </data>
+  <data name="AfterKind" xml:space="preserve">
+    <value>: {name}</value>
+    <comment>A GC root's name on the Memory page's Paths to Roots, after its kind in bold (Static reference): a colon, then what names it.</comment>
+  </data>
 </root>

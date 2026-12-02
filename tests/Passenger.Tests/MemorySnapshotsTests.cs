@@ -541,7 +541,7 @@ public sealed class MemorySnapshotsTests : IDisposable
 
         const string Gone = "Snapshot #1's objects were let go as Snapshot #4 was taken: a run keeps those of its newest 3 snapshots";
         Assert.Equal([first, second, third, fourth], memory.Snapshots);
-        Assert.Equal([Gone, null, null, null], memory.SnapshotRows.Select(r => r.Gone));
+        Assert.Equal([Gone, null, null, null], memory.SnapshotRows.Select(r => r.Gone?.English));
         Assert.Single(memory.SnapshotList.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "objects let go" && t.IsEffectivelyVisible);
         Assert.Same(fourth, memory.Snapshot);
 
@@ -567,7 +567,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         Focus(memory.SnapshotList, memory.SnapshotRows[2]);
         Ui.Press(window, "delete");
         Assert.Equal([first, second, fourth], memory.Snapshots);
-        Assert.Equal("Snapshot #3 was removed", third.Gone);
+        Assert.Equal("Snapshot #3 was removed", third.Gone?.English);
         Assert.Same(fourth, memory.Snapshot);
 
         Assert.Null(window.CloseSolution());

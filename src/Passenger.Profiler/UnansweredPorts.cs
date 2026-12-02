@@ -1,4 +1,5 @@
 using System.Diagnostics.Tracing;
+using System.Globalization;
 using Microsoft.Diagnostics.NETCore.Client;
 using Passenger.Core;
 
@@ -15,28 +16,29 @@ internal static class UnansweredPorts
 
     /// <summary>What process <paramref name="processId"/>'s port, which left a request unanswered, shows now: the words, and
     /// whether it answered another request at once, its runtime slow to answer the first rather than held up.</summary>
-    public static async Task<(string Why, bool AnswersNow)> WhyAsync(int processId, CancellationToken cancel)
+    public static async Task<(Words Why, bool AnswersNow)> WhyAsync(int processId, CancellationToken cancel)
     {
+        Words process = Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture));
         if (!DotnetProcesses.Runs(processId))
         {
-            return ($"process {processId} has ended", false);
+            return (ProfilerWords.PortProcessEnded(process), false);
         }
+        string system = OperatingSystem.IsWindows() ? "windows" : "other";
         if (OperatingSystem.IsWindows() && !DiagnosticsClient.GetPublishedProcesses().Contains(processId))
         {
-            return ($"process {processId} runs, but its diagnostic port, the pipe dotnet-diagnostic-{processId}, is not there", false);
+            return (ProfilerWords.PortMissing(process), false);
         }
-        string port = OperatingSystem.IsWindows() ? $"its diagnostic port, the pipe dotnet-diagnostic-{processId}," : "its diagnostic port";
         return await AnswerAsync(processId, cancel).ConfigureAwait(false) switch
         {
-            null => ($"process {processId} runs, and {port} answered another request at once", true),
-            "" => ($"process {processId} runs, and {port} is there but answered no other request either in {Durations.Said(AnswerLimit)}", false),
-            { } failed => ($"process {processId} runs, and {port} failed another request: {failed}", false),
+            null => (ProfilerWords.PortAnsweredOther(process, system), true),
+            { IsEmpty: true } => (ProfilerWords.PortAnsweredNone(process, system, Durations.Words(AnswerLimit)), false),
+            { } failed => (ProfilerWords.PortFailedOther(process, system, failed), false),
         };
     }
 
     /// <summary>Null once the port started and stopped a session of no provider within <see cref="AnswerLimit"/>; empty
     /// when it gave no answer by then; else why it failed.</summary>
-    private static async Task<string?> AnswerAsync(int processId, CancellationToken cancel)
+    private static async Task<Words?> AnswerAsync(int processId, CancellationToken cancel)
     {
         using CancellationTokenSource answered = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         answered.CancelAfter(AnswerLimit);
@@ -46,11 +48,11 @@ internal static class UnansweredPorts
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            return string.Empty;
+            return Words.Verbatim(string.Empty);
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
-            return error.Message;
+            return SystemFailures.Of(error);
         }
         return null;
     }

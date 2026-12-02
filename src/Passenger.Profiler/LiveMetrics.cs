@@ -71,7 +71,7 @@ public sealed class LiveMetrics : IAsyncDisposable
         CancellationToken cancel = default)
     {
         string session = Guid.NewGuid().ToString();
-        return new LiveMetrics(await LiveSession.AtPortAsync(processId, Providers(session, meters), circularBufferMB: 16, "Its metrics could not be read",
+        return new LiveMetrics(await LiveSession.AtPortAsync(processId, Providers(session, meters), circularBufferMB: 16, ProfilerWords.MetricsUnread,
             source => Hear(source, session, meters, heard), waiting, cancel));
     }
 
@@ -80,7 +80,7 @@ public sealed class LiveMetrics : IAsyncDisposable
     /// program's own diagnostic port, its stream on their output). Tools that cannot start or reach it are a
     /// <see cref="ProfilingException"/> with their last word.</summary>
     public static async Task<LiveMetrics> AttachAsync(int processId, ProfilePlace place, MetricsHeard heard, CancellationToken cancel = default) =>
-        new(await LiveSession.InContainerAsync(processId, place, ContainerToolsWords.Metrics, "read its metrics", "reading its metrics",
+        new(await LiveSession.InContainerAsync(processId, place, ContainerToolsWords.Metrics, ProfilerWords.ReadingMetrics,
             source => Hear(source, ContainerSession, Shipped, heard), cancel));
 
     /// <summary>A stream's events heard, each interval's readings told together.</summary>

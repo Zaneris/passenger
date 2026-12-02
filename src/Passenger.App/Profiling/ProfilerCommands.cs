@@ -474,7 +474,7 @@ public sealed class ProfilerCommands
         }
         catch (LaunchException failed)
         {
-            throw new ProfilingException(failed.Message, failed);
+            throw new ProfilingException(RefusedException.Of(failed), failed);
         }
         try
         {
@@ -485,7 +485,7 @@ public sealed class ProfilerCommands
         }
         catch (LaunchException unfollowed)
         {
-            throw new ProfilingException(unfollowed.Message, unfollowed);
+            throw new ProfilingException(RefusedException.Of(unfollowed), unfollowed);
         }
         catch (Exception failed) when (failed is ProfilingException or OperationCanceledException)
         {
@@ -883,12 +883,12 @@ public sealed class ProfilerCommands
         }
         catch (OperationCanceledException) when (work.IsStopped)
         {
-            throw new ProfilingException($"Profiling {target.Name} was stopped as it started");
+            throw new ProfilingException(ProfilingWords.StoppedAsStarted(target.Name));
         }
         catch (Exception failed) when (failed is ContainerToolsException or ContainerCommandException or FileNotFoundException or TimeoutException
             or System.Text.Json.JsonException or OperationCanceledException)
         {
-            throw new ProfilingException($"Could not profile {target.Name}: {failed.Message}", failed);
+            throw new ProfilingException(ProfilingWords.CouldNotProfile(target.Name, RefusedException.Of(failed)), failed);
         }
     }
 

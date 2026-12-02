@@ -180,14 +180,15 @@ public sealed class ProfilingSession : IAsyncDisposable
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
             await FailAsync();
-            throw new ProfilingException($"The profiler could not listen for {target.Name}: {error.Message}", error);
+            throw new ProfilingException(ProfilerWords.CouldNotListen(target.Name, SystemFailures.Of(error)), error);
         }
         if (connector is null)
         {
             string? said = await SaidLastAsync();
-            string why = !DotnetProcesses.Runs(process)
-                ? $"{target.Name} never reached the profiler: it ended first, with {ExitCodes.Said(process.ExitCode)}{(said is null ? ". Is it a .NET program?" : $": {said}")}"
-                : $"{target.Name} never reached the profiler in 30 s: is it a .NET program?";
+            Words why = !DotnetProcesses.Runs(process)
+                ? said is null ? ProfilerWords.NeverReachedEnded(target.Name, ExitCodes.Words(process.ExitCode))
+                    : ProfilerWords.NeverReachedEndedSaying(target.Name, ExitCodes.Words(process.ExitCode), Words.Verbatim(said))
+                : ProfilerWords.NeverReachedIn(target.Name, Durations.Words(TimeSpan.FromSeconds(30)));
             await FailAsync();
             cancellation.ThrowIfCancellationRequested();
             throw new ProfilingException(why);
@@ -206,9 +207,10 @@ public sealed class ProfilingSession : IAsyncDisposable
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
             string? said = await SaidLastAsync();
-            string why = !DotnetProcesses.Runs(process)
-                ? $"{target.Name} ended as the profiler began, with {ExitCodes.Said(process.ExitCode)}{(said is null ? string.Empty : $": {said}")}"
-                : $"The profiler could not begin recording {target.Name}: {error.Message}";
+            Words why = !DotnetProcesses.Runs(process)
+                ? said is null ? ProfilerWords.EndedAsBegan(target.Name, ExitCodes.Words(process.ExitCode))
+                    : ProfilerWords.EndedAsBeganSaying(target.Name, ExitCodes.Words(process.ExitCode), Words.Verbatim(said))
+                : ProfilerWords.CouldNotBeginRecording(target.Name, SystemFailures.Of(error));
             session?.Dispose();
             await FailAsync();
             throw new ProfilingException(why, error);
@@ -315,7 +317,7 @@ public sealed class ProfilingSession : IAsyncDisposable
                 if (session is null)
                 {
                     throw new ProfilingException(waited == PortWait.Ended ? HasEnded(name)
-                        : $"The profiler could not reach {name}: it opened no diagnostic port in {Durations.Said(HeldStart.PortLimit)}");
+                        : ProfilerWords.NoPortIn(name, Durations.Words(HeldStart.PortLimit)));
                 }
                 // Recorded either way: a runtime not held at its start may refuse what it never waits for, and runs.
                 _ = await HeldStart.LetGoAsync(processId);
@@ -330,7 +332,7 @@ public sealed class ProfilingSession : IAsyncDisposable
             process.Dispose();
             throw new ProfilingException(gone ? HasEnded(name)
                 : reached ? NoSnapshot(name, folder, error)
-                : $"The profiler could not reach {name}: {error.Message}", error);
+                : ProfilerWords.CouldNotReach(name, SystemFailures.Of(error)), error);
         }
         catch
         {
@@ -352,7 +354,7 @@ public sealed class ProfilingSession : IAsyncDisposable
         ContainerTrace recording;
         try
         {
-            recording = await ContainerTrace.StartAsync(place, processId, resume, kind: null, $"profile {name}", $"recording {name}", cancellation).ConfigureAwait(false);
+            recording = await ContainerTrace.StartAsync(place, processId, resume, kind: null, ProfilerWords.RecordingOf(name), cancellation).ConfigureAwait(false);
         }
         catch
         {
@@ -418,11 +420,11 @@ public sealed class ProfilingSession : IAsyncDisposable
     {
         if (!Directory.Exists(target.WorkingDirectory))
         {
-            throw new ProfilingException($"Could not profile {target.Name}: its working folder {target.WorkingDirectory} does not exist");
+            throw new ProfilingException(ProfilerWords.WorkingFolderMissing(target.Name, target.WorkingDirectory));
         }
         if (Path.IsPathRooted(target.Program) && !File.Exists(target.Program))
         {
-            throw new ProfilingException($"Could not profile {target.Name}: {target.Program} does not exist");
+            throw new ProfilingException(ProfilerWords.ProgramMissing(target.Name, target.Program));
         }
     }
 
@@ -446,7 +448,7 @@ public sealed class ProfilingSession : IAsyncDisposable
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            throw new ProfilingException($"Could not start {Path.GetFileName(target.Program)} to profile {target.Name}: {error.Message}", error);
+            throw new ProfilingException(ProfilerWords.CouldNotStartToProfile(Path.GetFileName(target.Program), target.Name, SystemFailures.Of(error)), error);
         }
     }
 
@@ -495,10 +497,9 @@ public sealed class ProfilingSession : IAsyncDisposable
         return trace;
     }
 
-    private static string HasEnded(string name) => $"Could not profile {name}: it has ended";
+    private static Words HasEnded(string name) => ProfilerWords.ProgramEnded(name);
 
-    private static string NoSnapshot(string name, string folder, Exception error) =>
-        $"Could not profile {name}: no snapshot can be written in {folder}: {error.Message}";
+    private static Words NoSnapshot(string name, string folder, Exception error) => ProfilerWords.NoSnapshotIn(name, folder, SystemFailures.Of(error));
 
     /// <summary>Ends the wait for a program at the port: the listener goes, a connection that came all the same with it,
     /// and its socket file, which a listener ended mid-accept may leave.</summary>
@@ -602,7 +603,7 @@ public sealed class ProfilingSession : IAsyncDisposable
     {
         if (!DotnetProcesses.Runs(process))
         {
-            throw new InvalidOperationException("The program has ended; a memory snapshot needs it running");
+            throw new ProfilerFailure(ProfilerWords.SnapshotNeedsRunning);
         }
         if (!Samples)
         {
@@ -701,8 +702,10 @@ public sealed class ProfilingSession : IAsyncDisposable
 
 /// <summary>Why a program could not be profiled, in words for the person: its folder or program missing, a start that
 /// failed, or a program that never reached the profiler.</summary>
-public sealed class ProfilingException(string message, Exception? inner = null) : Exception(message, inner)
+public sealed class ProfilingException(Words why, Exception? inner = null) : Exception(why.English, inner), IWordedFailure
 {
+    public Words Why { get; } = why;
+
     /// <summary>Whether the program runs but its runtime has yet to open its diagnostic port, so the same start may succeed a
     /// moment later (<see cref="SessionStarts.AskAgain"/>).</summary>
     public bool NotYetOpen { get; init; }

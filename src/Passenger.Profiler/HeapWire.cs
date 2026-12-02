@@ -14,7 +14,7 @@ namespace Passenger.Profiler;
 internal static class HeapWire
 {
     /// <summary>Raised when what is written changes; a reader refuses another version rather than misread it.</summary>
-    public const byte Version = 2;
+    public const byte Version = 3;
 
     public const byte Snapshot = (byte)'S';
 
@@ -76,22 +76,21 @@ internal static class HeapWire
         }
         if (read < HeaderLength)
         {
-            throw new InvalidDataException("The container tools' answer ended inside a frame");
+            throw new ProfilerMisread(ProfilerWords.WireEndedInFrame);
         }
         if (header[1] != Version)
         {
-            throw new InvalidDataException($"The container tools answer in version {header[1]} of the heap's wire, and the IDE reads version {Version}");
+            throw new ProfilerMisread(ProfilerWords.WireVersion(Numbers.Words(header[1]), Numbers.Words(Version)));
         }
         long length = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(2));
         if (header[0] is not (Snapshot or Failure or IntoOutput) || length < 0)
         {
-            throw new InvalidDataException("The container tools' answer is not a heap snapshot");
+            throw new ProfilerMisread(ProfilerWords.WireNotSnapshot);
         }
         long largest = header[0] == Snapshot ? LargestBody : LargestFailure;
         if (length > largest)
         {
-            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture,
-                $"The container tools' answer is {Numbers.Said(length)} bytes long, more than the {Numbers.Said(largest)} the IDE reads of one"));
+            throw new ProfilerMisread(ProfilerWords.WireTooLong(Sizes.Words(length), Sizes.Words(largest)));
         }
         byte[] body = new byte[Math.Min(length, Chunk)];
         int filled = 0;
@@ -104,7 +103,7 @@ internal static class HeapWire
             int came = await input.ReadAsync(body.AsMemory(filled)).ConfigureAwait(false);
             if (came == 0)
             {
-                throw new InvalidDataException("The container tools' answer ended inside a frame");
+                throw new ProfilerMisread(ProfilerWords.WireEndedInFrame);
             }
             filled += came;
         }
@@ -141,7 +140,7 @@ internal static class HeapWire
             {
                 throw Unread();
             }
-            string? inexact = reader.ReadBoolean() ? reader.ReadString() : null;
+            FollowLost? inexact = reader.ReadBoolean() ? Lost(reader.ReadByte()) : null;
             earlier[before + older] = new Identity(Column(reader, inflated, 1, -1, graph.Count), inexact);
         }
         TimeSpan sent = asked > took ? asked - took : TimeSpan.Zero;
@@ -161,8 +160,7 @@ internal static class HeapWire
             if (inflated.Length + read > LargestInflated)
             {
                 inflated.Dispose();
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture,
-                    $"The container tools' heap snapshot inflates to more than the {Numbers.Said(LargestInflated)} bytes the IDE reads of one"));
+                throw new ProfilerMisread(ProfilerWords.WireInflatesPast(Sizes.Words(LargestInflated)));
             }
             inflated.Write(buffer, 0, read);
         }
@@ -170,7 +168,9 @@ internal static class HeapWire
         return inflated;
     }
 
-    private static InvalidDataException Unread() => new("The container tools' heap graph does not hold together");
+    private static ProfilerMisread Unread() => new(ProfilerWords.WireGraphBroken);
+
+    private static FollowLost Lost(byte sent) => Enum.IsDefined((FollowLost)sent) ? (FollowLost)sent : throw Unread();
 
     /// <summary>A count of things each written in at least <paramref name="least"/> bytes, refused when what is left of the
     /// body could not hold them.</summary>
@@ -224,7 +224,7 @@ internal static class HeapWire
             writer.Write(reading.Ticks);
         }
         writer.Write(taken.Phases.Retention.Ticks);
-        HeapGraph graph = taken.Graph ?? throw new InvalidOperationException(taken.Gone);
+        HeapGraph graph = taken.Graph ?? throw new ProfilerFailure(taken.Gone ?? ProfilerWords.SnapshotLetGo(taken.NameWords));
         writer.Write(graph.PointerSize);
         writer.Write(graph.Walked.Ticks);
         writer.Write(graph.Analysed.Ticks);
@@ -247,6 +247,7 @@ internal static class HeapWire
         {
             writer.Write((byte)root.Kind);
             writer.Write(root.Name);
+            writer.Write7BitEncodedInt(root.Thread);
         }
         int count = graph.Count;
         writer.Write7BitEncodedInt(count);
@@ -285,7 +286,7 @@ internal static class HeapWire
             writer.Write(identity.Inexact is not null);
             if (identity.Inexact is { } inexact)
             {
-                writer.Write(inexact);
+                writer.Write((byte)inexact);
             }
             Column(identity.Later, 1);
         }
@@ -336,7 +337,7 @@ internal static class HeapWire
         for (int r = 0; r < roots.Length; r++)
         {
             RootKind kind = (RootKind)reader.ReadByte();
-            roots[r] = Enum.IsDefined(kind) ? new GcRoot(kind, reader.ReadString()) : throw Unread();
+            roots[r] = Enum.IsDefined(kind) ? new GcRoot(kind, reader.ReadString(), reader.Read7BitEncodedInt()) : throw Unread();
         }
         // An object is at least a byte in each of its eleven columns.
         int count = Count(reader, inflated, 11);

@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Runtime;
+using Passenger.Core;
 
 namespace Passenger.Profiler;
 
@@ -24,7 +26,7 @@ public static class ProgramRuntimes
             .FirstOrDefault(File.Exists);
         if (dac is null)
         {
-            throw new InvalidOperationException($"the program's .NET {clr.Version.Major}.{clr.Version.Minor} has no DAC beside it to read its heap with");
+            throw new ProfilerFailure(ProfilerWords.NoDacBeside(Words.Verbatim(clr.Version.Major.ToString(CultureInfo.InvariantCulture) + "." + clr.Version.Minor.ToString(CultureInfo.InvariantCulture))));
         }
         if (!OperatingSystem.IsWindows())
         {

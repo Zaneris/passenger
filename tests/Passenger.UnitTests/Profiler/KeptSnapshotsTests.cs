@@ -23,12 +23,12 @@ public sealed class KeptSnapshotsTests
 
             Assert.Equal([2, 3, 4], kept.Held);
             string gone = "Snapshot #1's objects were let go as Snapshot #4 was taken: a run keeps those of its newest 3 snapshots";
-            Assert.Equal(gone, first.Gone);
+            Assert.Equal(gone, first.Gone?.English);
             Assert.All([second, third, fourth], s => Assert.Null(s.Gone));
-            Assert.Equal(gone, fourth.WhyNotComparable(first));
-            Assert.Equal(gone, first.WhyNotComparable(fourth));
-            Assert.Equal(gone, Assert.Throws<InvalidOperationException>(() => fourth.CompareWith(first)).Message);
-            Assert.Equal(gone, Assert.Throws<InvalidOperationException>(() => first.ObjectsOf(first.Types[0])).Message);
+            Assert.Equal(gone, fourth.WhyNotComparable(first)?.English);
+            Assert.Equal(gone, first.WhyNotComparable(fourth)?.English);
+            Assert.Equal(gone, Assert.Throws<ProfilerFailure>(() => fourth.CompareWith(first)).Message);
+            Assert.Equal(gone, Assert.Throws<ProfilerFailure>(() => first.ObjectsOf(first.Types[0])).Message);
             Assert.Equal(Objects, first.Types[0].Count);
             Assert.Equal([2, 3], fourth.Earlier.Keys.Order());
             Assert.Equal(Objects, fourth.CompareWith(second).SurvivedObjects);
@@ -46,7 +46,7 @@ public sealed class KeptSnapshotsTests
             second.Remove();
             Assert.Equal([1, 3], kept.Held);
             Assert.Equal([2], unfollowed);
-            Assert.Equal("Snapshot #2 was removed", second.Gone);
+            Assert.Equal("Snapshot #2 was removed", second.Gone?.English);
             Assert.Equal([1], third.Earlier.Keys);
             Assert.Equal(Objects, third.CompareWith(first).SurvivedObjects);
             Assert.True(Collected(secondGraph), "A removed snapshot's graph was still held");

@@ -59,7 +59,7 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
             }
             catch (Exception gone) when (gone is IOException or ObjectDisposedException)
             {
-                throw new InvalidOperationException(await GoneAsync().ConfigureAwait(false), gone);
+                throw new ProfilerFailure(await GoneAsync().ConfigureAwait(false), gone);
             }
             (byte Kind, byte[] Body)? frame;
             Task<(byte Kind, byte[] Body)?> reading = HeapWire.ReadFrameAsync(ChildProcesses.OutputStream(running));
@@ -71,22 +71,26 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
             catch (Exception stopped) when (stopped is TimeoutException or OperationCanceledException)
             {
                 // Its answer is never read now: the tools go, which ends the read, and the next snapshot starts them again.
-                string stage = Volatile.Read(ref lastStage) is { } heard && heard.Snapshot == snapshot ? $" while {heard.Stage}" : string.Empty;
+                Words? stage = Volatile.Read(ref lastStage) is { } heard && heard.Snapshot == snapshot ? SnapshotStages.Words(heard.Stage) : null;
                 await EndAsync(running).ConfigureAwait(false);
                 UnawaitedWork.Dismiss(reading);
-                throw new ProfilingException(stopped is TimeoutException
-                    ? $"Passenger's tools in {place.Where} took no memory snapshot in {Durations.Said(limit)}, and were ended{stage}"
-                    : $"The memory snapshot of the program in {place.Where} was stopped{stage}, and Passenger's tools there ended", stopped);
+                throw new ProfilingException((stopped is TimeoutException, stage) switch
+                {
+                    (true, null) => ProfilerWords.ToolsTookNoSnapshot(place.Where, Durations.Words(limit)),
+                    (true, { } during) => ProfilerWords.ToolsTookNoSnapshotWhile(place.Where, Durations.Words(limit), during),
+                    (false, null) => ProfilerWords.SnapshotStoppedInContainer(place.Where),
+                    (false, { } during) => ProfilerWords.SnapshotStoppedInContainerWhile(place.Where, during),
+                }, stopped);
             }
-            catch (InvalidDataException unreadable)
+            catch (Exception unreadable) when (unreadable is InvalidDataException or ProfilerMisread)
             {
                 // What comes after cannot be told apart from it: the tools go, and the next snapshot starts them again.
                 await EndAsync(running).ConfigureAwait(false);
-                throw new InvalidOperationException(unreadable.Message, unreadable);
+                throw new ProfilerFailure(SystemFailures.Of(unreadable), unreadable);
             }
             if (frame is not { } answer)
             {
-                throw new InvalidOperationException(await GoneAsync().ConfigureAwait(false));
+                throw new ProfilerFailure(await GoneAsync().ConfigureAwait(false));
             }
             if (answer.Kind == HeapWire.IntoOutput)
             {
@@ -94,7 +98,7 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
             }
             if (answer.Kind == HeapWire.Failure)
             {
-                throw new InvalidOperationException(ErrorLines.Last(Encoding.UTF8.GetString(answer.Body)) ?? $"Passenger's tools in {place.Where} took no snapshot");
+                throw new ProfilerFailure(ErrorLines.Last(Encoding.UTF8.GetString(answer.Body)) is { } said ? Words.Verbatim(said) : ProfilerWords.ToolsTookNone(place.Where));
             }
             TimeSpan asked = clock.Elapsed;
             int numberedAfter = before;
@@ -109,7 +113,7 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
             {
                 // A container's answer that does not hold together: nothing after it is trusted either.
                 await EndAsync(running).ConfigureAwait(false);
-                throw new InvalidOperationException($"The snapshot Passenger's tools in {place.Where} sent could not be read: {unreadable.Message}", unreadable);
+                throw new ProfilerFailure(ProfilerWords.ToolsSnapshotUnread(place.Where, SystemFailures.Of(unreadable)), unreadable);
             }
             last = taken.Number;
             kept.Took(taken);
@@ -144,7 +148,7 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            throw new InvalidOperationException($"Could not start Passenger's tools in {place.Where} for a memory snapshot: {error.Message}", error);
+            throw new ProfilerFailure(ProfilerWords.ToolsNotStarted(place.Where, ProfilerWords.TakingSnapshot, SystemFailures.Of(error)), error);
         }
         Process started = tools;
         errorsRead = ErrorLines.Hear(started, line =>
@@ -162,10 +166,10 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
     }
 
     /// <summary>Why the tools gave no snapshot: the last thing they said as they ended, else that they ended.</summary>
-    private async Task<string> GoneAsync()
+    private async Task<Words> GoneAsync()
     {
         await Task.WhenAny(errorsRead, Task.Delay(TimeSpan.FromSeconds(2))).ConfigureAwait(false);
-        return Volatile.Read(ref lastError) ?? $"Passenger's tools in {place.Where} ended before the snapshot was taken";
+        return Volatile.Read(ref lastError) is { } said ? Words.Verbatim(said) : ProfilerWords.ToolsEndedBefore(place.Where, ProfilerWords.TakingSnapshot);
     }
 
     /// <summary>Ends the tools whose answer could not be trusted, at once, so the next snapshot starts them again, never asks
@@ -193,7 +197,7 @@ internal sealed class ContainerHeap(ProfilePlace place, int processId) : IAsyncD
     }
 
     /// <summary>A stage the tools said they began, and the snapshot it is of.</summary>
-    private sealed record StageHeard(int Snapshot, string Stage);
+    private sealed record StageHeard(int Snapshot, SnapshotStage Stage);
 }
 
 /// <summary>What Passenger's tools in a container write to their errors, heard a line at a time as it comes, each line cut

@@ -72,6 +72,6 @@ dotnet_diagnostic.PSG0016.severity = none
 [src/Passenger.Core/MessagePattern.cs]
 dotnet_diagnostic.PSG0016.severity = none
 
-# Aspire's failures and the profiler's are still to be worded (#2495, #2494): PSG0016 holds them once they are.
-[src/{Passenger.Profiler/**.cs,Passenger.App/Aspire/**.cs,Passenger.App/MainWindow.Aspire*.cs,Passenger.App/Profiling/ProfilerCommands.cs}]
+# Aspire's failures are still to be worded (#2495): PSG0016 holds them once they are.
+[src/{Passenger.App/Aspire/**.cs,Passenger.App/MainWindow.Aspire*.cs}]
 dotnet_diagnostic.PSG0016.severity = none

@@ -27,7 +27,7 @@ public sealed class SnapshotComparison
         this.identity = identity;
         this.before = before;
         this.after = after;
-        Inexact = identity.Inexact;
+        Inexact = identity.Inexact is { } lost ? FollowLosses.Words(lost) : null;
         survived = new bool[after.Count];
         Dictionary<ulong, Tally> tallies = [];
         for (int i = 0; i < before.Count; i++)
@@ -103,7 +103,7 @@ public sealed class SnapshotComparison
 
     /// <summary>Why some objects may show as dead and new though they lived on (the profiler lost some of the program's
     /// events), or null.</summary>
-    public string? Inexact { get; }
+    public Words? Inexact { get; }
 
     /// <summary>The newer snapshot's objects of a type that the older did not have.</summary>
     public ObjectSet NewObjectsOf(TypeDelta type) => Of(Newer, after, type, j => !survived[j], ProfilerWords.NewObjectsOf(Words.Verbatim(type.Name)));

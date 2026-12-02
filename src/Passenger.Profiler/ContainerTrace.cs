@@ -16,9 +16,9 @@ internal sealed record ContainerTrace(Process Tools, Task Heard)
     /// <summary>Starts the tools' recording of <paramref name="processId"/> in <paramref name="place"/>: with <paramref name="resume"/>
     /// a program held at its start let go once recording, <paramref name="kind"/> naming another session (Requests', Metrics').
     /// Tools that cannot start, end first or have not begun in 30 s are ended, and a
-    /// <see cref="ProfilingException"/> says why: their last word, else that they could not <paramref name="to"/> or did not
-    /// begin <paramref name="doing"/>. <paramref name="cancel"/> ends them too, and throws.</summary>
-    public static async Task<ContainerTrace> StartAsync(ProfilePlace place, int processId, bool resume, string? kind, string to, string doing,
+    /// <see cref="ProfilingException"/> says why: their last word, else that they ended before or did not begin
+    /// <paramref name="doing"/>. <paramref name="cancel"/> ends them too, and throws.</summary>
+    public static async Task<ContainerTrace> StartAsync(ProfilePlace place, int processId, bool resume, string? kind, Words doing,
         CancellationToken cancel)
     {
         List<string> words = [ContainerToolsWords.Trace, ContainerToolsWords.Pid, processId.ToString(CultureInfo.InvariantCulture)];
@@ -41,7 +41,7 @@ internal sealed record ContainerTrace(Process Tools, Task Heard)
         }
         catch (Exception error) when (ChildFailures.Of(error))
         {
-            throw new ProfilingException($"Could not start Passenger's tools in {place.Where} to {to}: {error.Message}", error);
+            throw new ProfilingException(ProfilerWords.ToolsNotStarted(place.Where, doing, SystemFailures.Of(error)), error);
         }
         TaskCompletionSource recording = new(TaskCreationOptions.RunContinuationsAsynchronously);
         // The last line the tools said, all that is kept of what a container writes there.
@@ -71,7 +71,7 @@ internal sealed record ContainerTrace(Process Tools, Task Heard)
         tools.Dispose();
         cancel.ThrowIfCancellationRequested();
         throw new ProfilingException(ended
-            ? Volatile.Read(ref said) ?? $"Passenger's tools in {place.Where} could not {to}"
-            : $"Passenger's tools in {place.Where} did not begin {doing} in {Durations.Said(Limit)}");
+            ? Volatile.Read(ref said) is { } last ? Words.Verbatim(last) : ProfilerWords.ToolsEndedBefore(place.Where, doing)
+            : ProfilerWords.ToolsDidNotBegin(place.Where, doing, Durations.Words(Limit)));
     }
 }

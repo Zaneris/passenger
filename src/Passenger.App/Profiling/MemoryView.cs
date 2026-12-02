@@ -39,12 +39,12 @@ public sealed class RetentionRow(RetentionNode node, int depth) : Observable, IT
 /// <summary>A memory snapshot as the Memory page lists it, with whether it still keeps its objects as last read.</summary>
 public sealed class SnapshotRow(MemorySnapshot snapshot) : Observable
 {
-    private string? gone = snapshot.Gone;
+    private Words? gone = snapshot.Gone;
 
     public MemorySnapshot Snapshot { get; } = snapshot;
 
     /// <summary>Why its objects were let go of, or null while it keeps them.</summary>
-    public string? Gone
+    public Words? Gone
     {
         get => gone;
         private set => Set(ref gone, value);
@@ -196,7 +196,7 @@ public sealed class MemoryView : DockPanel
             (TextBlock name, TextBlock[] numbers) = (Cell(), Numbers(2));
             return keyTable.Row([name, .. numbers]).Showing<RetentionPath>(path =>
             {
-                Named(name, path.Text);
+                Named(name, path.TextWords);
                 Put(numbers, Count(path.Objects), Size(path.RetainedBytes));
             });
         });
@@ -332,7 +332,7 @@ public sealed class MemoryView : DockPanel
         }
         if (shown.WhyNotComparable(other) is { } why)
         {
-            ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(why));
+            ShownWords.Set(summary, TextBlock.TextProperty, why);
             return;
         }
         int load = Begin(ProfilingWords.ComparingSnapshots);
@@ -651,10 +651,10 @@ public sealed class MemoryView : DockPanel
             chevron.IsOpen = row.IsExpanded;
             text.IsVisible = row.Node.Root is null;
             root.IsVisible = row.Node.Root is not null;
-            Named(row.Node.Root is null ? text : root, row.Node.Text);
+            Named(row.Node.Root is null ? text : root, row.Node.TextWords);
             text.Classes.Set(StyleClasses.Strong, row.Depth == 0);
-            kind.Text = row.Node.Root?.KindName;
-            named.Text = row.Node.Root is { Name.Length: > 0 } rooted ? $": {rooted.Name}" : null;
+            ShownWords.Set(kind, Avalonia.Controls.Documents.Run.TextProperty, row.Node.Root?.KindWords);
+            ShownWords.Set(named, Avalonia.Controls.Documents.Run.TextProperty, row.Node.Root is { Name.Length: > 0 } rooted ? ProfilerWords.AfterKind(rooted.NameWords) : null);
         });
     }
 
@@ -675,7 +675,7 @@ public sealed class MemoryView : DockPanel
             ShownWords.Set(name, TextBlock.TextProperty, snapshot.NameWords);
             letGo.IsVisible = listed.Gone is not null;
             ShownWords.Set(said, TextBlock.TextProperty, ProfilingWords.SnapshotRow(snapshot.Taken.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), Core.Numbers.Words(snapshot.Objects), Sizes.Words(snapshot.Bytes)));
-            ToolTip.SetTip(row, listed.Gone);
+            ShownWords.Set(row, ToolTip.TipProperty, listed.Gone);
         });
     }
 
@@ -683,13 +683,13 @@ public sealed class MemoryView : DockPanel
     private static TextBlock Cell() => new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
 
     /// <summary>A name in its cell, whole in its tooltip.</summary>
-    private static void Named(TextBlock cell, string text)
+    private static void Named(TextBlock cell, Words text)
     {
         if (cell.Inlines is not { Count: > 0 })
         {
-            cell.Text = text;
+            ShownWords.Set(cell, TextBlock.TextProperty, text);
         }
-        ToolTip.SetTip(cell, text);
+        ShownWords.Set(cell, ToolTip.TipProperty, text);
     }
 
     private static TextBlock[] Numbers(int count)

@@ -28,7 +28,7 @@ internal sealed class LiveSession : IAsyncDisposable
     /// <summary>A session at a running program's diagnostic port, once it is past its start where its runtime could hang
     /// (<paramref name="waiting"/> told what it waits for). A program gone, with no port to reach, or whose runtime takes no
     /// session in time, is a <see cref="ProfilingException"/> beginning <paramref name="failed"/> (<see cref="SessionStarts"/>).</summary>
-    public static async Task<LiveSession> AtPortAsync(int processId, EventPipeProvider[] providers, int circularBufferMB, string failed,
+    public static async Task<LiveSession> AtPortAsync(int processId, EventPipeProvider[] providers, int circularBufferMB, Words failed,
         Action<EventPipeEventSource> follow, Action<SessionWait>? waiting, CancellationToken cancel)
     {
         EventPipeSession started = await SessionStarts.StartAsync(processId, providers, circularBufferMB, failed, waiting, cancel);
@@ -42,11 +42,11 @@ internal sealed class LiveSession : IAsyncDisposable
     /// <summary>A session of a program in a container (<paramref name="place"/>) through Passenger's tools there, their
     /// <see cref="ContainerToolsWords.Trace"/> with <paramref name="kind"/> at the program's own diagnostic port, its stream
     /// on their output. Tools that cannot start or reach it are a <see cref="ProfilingException"/> with their last word,
-    /// else that they could not <paramref name="to"/> or did not begin <paramref name="doing"/>.</summary>
-    public static async Task<LiveSession> InContainerAsync(int processId, ProfilePlace place, string kind, string to, string doing,
+    /// else that they ended before or did not begin <paramref name="doing"/>.</summary>
+    public static async Task<LiveSession> InContainerAsync(int processId, ProfilePlace place, string kind, Words doing,
         Action<EventPipeEventSource> follow, CancellationToken cancel)
     {
-        ContainerTrace recording = await ContainerTrace.StartAsync(place, processId, resume: false, kind, to, doing, cancel);
+        ContainerTrace recording = await ContainerTrace.StartAsync(place, processId, resume: false, kind, doing, cancel);
         Process tools = recording.Tools;
         return new LiveSession(ChildProcesses.OutputStream(tools), follow, async () =>
         {

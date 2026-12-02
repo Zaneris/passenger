@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Runtime;
+using Passenger.Core;
 
 namespace Passenger.Profiler;
 
@@ -20,23 +22,38 @@ public enum RootKind
 }
 
 /// <summary>A GC root: its kind, and what names it (a static field, the method whose local it is).</summary>
-public sealed record GcRoot(RootKind Kind, string Name)
+public sealed record GcRoot(RootKind Kind, string Name, int Thread = 0)
 {
-    /// <summary>The kind as shown, with a handle's flag.</summary>
-    public string KindName => Kind switch
+    /// <summary>What names it in the person's language: a static field's name, one of a thread's own (<see cref="Thread"/>
+    /// -1), a method whose local it is on a managed thread by its id (<see cref="Thread"/> above 0).</summary>
+    public Words NameWords => Thread switch
     {
-        RootKind.StaticReference => "Static reference",
-        RootKind.Handle => "Handle",
-        RootKind.PinningHandle => "Handle (pinning)",
-        RootKind.AsyncPinningHandle => "Handle (async pinning)",
-        RootKind.RefCountedHandle => "Handle (ref-counted)",
-        RootKind.SizedRefHandle => "Handle (sized ref)",
-        RootKind.LocalVariable => "Local Variable",
-        RootKind.Runtime => "Kept by the runtime",
-        _ => "F-Reachable Queue",
+        0 => Words.Verbatim(Name),
+        < 0 => ProfilerWords.ThreadStatic(Name),
+        _ => ProfilerWords.OnThread(Name, Words.Verbatim(Thread.ToString(CultureInfo.InvariantCulture))),
     };
 
-    public string Text => Name.Length == 0 ? KindName : $"{KindName}: {Name}";
+    /// <summary>The kind as shown, with a handle's flag, in English as an agent reads it.</summary>
+    public string KindName => KindWords.English;
+
+    /// <summary>The kind as shown, said in the person's language.</summary>
+    public Words KindWords => Kind switch
+    {
+        RootKind.StaticReference => ProfilerWords.RootStatic,
+        RootKind.Handle => ProfilerWords.RootHandle,
+        RootKind.PinningHandle => ProfilerWords.RootPinningHandle,
+        RootKind.AsyncPinningHandle => ProfilerWords.RootAsyncPinningHandle,
+        RootKind.RefCountedHandle => ProfilerWords.RootRefCountedHandle,
+        RootKind.SizedRefHandle => ProfilerWords.RootSizedRefHandle,
+        RootKind.LocalVariable => ProfilerWords.RootLocal,
+        RootKind.Runtime => ProfilerWords.RootRuntime,
+        _ => ProfilerWords.RootFinalizerQueue,
+    };
+
+    public string Text => TextWords.English;
+
+    /// <summary>The root as a step of a path says it, in the person's language.</summary>
+    public Words TextWords => Name.Length == 0 ? KindWords : ProfilerWords.RootNamed(KindWords, NameWords);
 }
 
 /// <summary>A type on the heap and the names of its reference fields by offset, kept while the dump is read since the
@@ -112,23 +129,30 @@ internal sealed class HeapGraph
     /// <summary>The object at an address, or -1.</summary>
     public int IndexOf(ulong address) => Array.BinarySearch(Address, address) is var at and >= 0 ? at : -1;
 
-    /// <summary>How the field or element at an offset in an object is written: "_items", "at [3]".</summary>
-    public string Holder(int holder, int offset)
+    /// <summary>How the field or element at an offset in an object is said: "_items", "at [3]".</summary>
+    public Words Holder(int holder, int offset)
     {
         HeapTypeInfo type = Types[Type[holder]];
         if (offset == DependentOffset)
         {
-            return "dependent handle";
+            return ProfilerWords.DependentHandle;
         }
         if (offset == UnnamedOffset)
         {
-            return type.IsVector ? "an element" : "a field";
+            return type.IsVector ? ProfilerWords.AnElement : ProfilerWords.AField;
         }
-        if (type.IsVector && type.ComponentSize > 0)
+        if (ElementIndex(holder, offset) is { } index)
         {
-            return $"at [{(offset - PointerSize) / type.ComponentSize}]";
+            return ProfilerWords.AtIndex(Words.Verbatim(index.ToString(CultureInfo.InvariantCulture)));
         }
-        return type.Fields.TryGetValue(offset, out string? field) ? field : $"+{offset}";
+        return Words.Verbatim(type.Fields.TryGetValue(offset, out string? field) ? field : "+" + offset.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The index of the element at an offset in an array; null where the holder is no array or names no element.</summary>
+    public int? ElementIndex(int holder, int offset)
+    {
+        HeapTypeInfo type = Types[Type[holder]];
+        return offset != DependentOffset && offset != UnnamedOffset && type.IsVector && type.ComponentSize > 0 ? (offset - PointerSize) / type.ComponentSize : null;
     }
 
     /// <summary>What some objects keep alive together: their bytes, and those of every object no root reaches without them
@@ -184,7 +208,7 @@ internal sealed class HeapGraph
         using DataTarget target = DataTarget.LoadDump(dump, new DataTargetOptions { FileLocator = NothingDownloaded.Locator });
         if (target.ClrVersions.Length == 0)
         {
-            throw new InvalidOperationException("The dump has no .NET runtime in it");
+            throw new ProfilerFailure(ProfilerWords.DumpWithoutRuntime);
         }
         ClrInfo clr = target.ClrVersions[0];
         using ClrRuntime runtime = ProgramRuntimes.Open(clr);
@@ -196,7 +220,7 @@ internal sealed class HeapGraph
         catch (NotSupportedException)
         {
             // ClrMD reads no runtime newer than it knows (.NET 11's for ClrMD 3).
-            throw new InvalidOperationException($"the program runs on .NET {clr.Version.Major}.{clr.Version.Minor}, newer than the memory profiler can read");
+            throw new ProfilerFailure(ProfilerWords.RuntimeTooNew(Words.Verbatim(clr.Version.Major.ToString(CultureInfo.InvariantCulture) + "." + clr.Version.Minor.ToString(CultureInfo.InvariantCulture))));
         }
         if (!heap.CanWalkHeap)
         {
@@ -654,7 +678,7 @@ internal sealed class HeapGraph
             {
                 Root(root.Object.Address, root.RootKind switch
                 {
-                    ClrRootKind.Stack when root is ClrStackRoot { StackFrame: { } frame } => new GcRoot(RootKind.LocalVariable, Method(frame)),
+                    ClrRootKind.Stack when root is ClrStackRoot { StackFrame: { } frame } => new GcRoot(RootKind.LocalVariable, Method(frame), frame.Thread?.ManagedThreadId ?? 0),
                     ClrRootKind.Stack => new GcRoot(RootKind.LocalVariable, string.Empty),
                     ClrRootKind.PinnedHandle => new GcRoot(RootKind.PinningHandle, string.Empty),
                     ClrRootKind.AsyncPinnedHandle => new GcRoot(RootKind.AsyncPinningHandle, string.Empty),
@@ -668,8 +692,7 @@ internal sealed class HeapGraph
 
         private static string Method(ClrStackFrame frame)
         {
-            string method = frame.Method is { } m ? $"{m.Type?.Name}.{m.Name}" : frame.FrameName ?? "?";
-            return frame.Thread is { } thread ? $"{method} (thread #{thread.ManagedThreadId})" : method;
+            return frame.Method is { } m ? $"{m.Type?.Name}.{m.Name}" : frame.FrameName ?? "?";
         }
 
         /// <summary>Where a static reference is kept, once its type's statics are made.</summary>

@@ -232,7 +232,7 @@ public sealed class GameProfile
         using BinaryReader reader = new(File.OpenRead(path));
         if (reader.ReadString() != Magic || reader.ReadInt32() != Version)
         {
-            throw new IOException($"{Path.GetFileName(path)} is not a game's frames Passenger wrote");
+            throw new ProfilerFileMisread(ProfilerWords.NotGameFrames(Path.GetFileName(path)));
         }
         string engine = reader.ReadString();
         string folder = reader.ReadString();

@@ -44,7 +44,7 @@ public static class SessionStarts
     /// <summary>A session of <paramref name="providers"/> at process <paramref name="processId"/>'s port, its failure said
     /// after <paramref name="unread"/> ("Its metrics could not be read"); <paramref name="waiting"/> told what it waits for
     /// as it begins to: the program to finish starting, or its runtime asked again.</summary>
-    internal static async Task<EventPipeSession> StartAsync(int processId, IEnumerable<EventPipeProvider> providers, int circularBufferMB, string unread,
+    internal static async Task<EventPipeSession> StartAsync(int processId, IEnumerable<EventPipeProvider> providers, int circularBufferMB, Words unread,
         Action<SessionWait>? waiting, CancellationToken cancel)
     {
         TimeSpan due = await BackgroundWork.Run(() => ProgramStarts.DueAt(processId), cancel);
@@ -68,17 +68,17 @@ public static class SessionStarts
             catch (Exception error) when (DiagnosticsFailures.Of(error))
             {
                 // No port to reach while the program runs: one that has just started opens it a moment later.
-                throw new ProfilingException($"{unread}: {error.Message}", error) { NotYetOpen = error is ServerNotAvailableException && DotnetProcesses.Runs(processId) };
+                throw new ProfilingException(ProfilerWords.FailedBecause(unread, SystemFailures.Of(error)), error) { NotYetOpen = error is ServerNotAvailableException && DotnetProcesses.Runs(processId) };
             }
             catch (OperationCanceledException unanswered) when (!cancel.IsCancellationRequested)
             {
-                (string why, bool answersNow) = await UnansweredPorts.WhyAsync(processId, cancel);
+                (Words why, bool answersNow) = await UnansweredPorts.WhyAsync(processId, cancel);
                 if (answersNow && !again)
                 {
                     waiting?.Invoke(new RuntimeAskedAgain(limit));
                     continue;
                 }
-                throw new ProfilingException($"{unread}: its runtime took no session in {Durations.Said(limit)}{(again ? ", asked twice" : string.Empty)} ({why})", unanswered);
+                throw new ProfilingException(ProfilerWords.NoSessionIn(unread, Durations.Words(limit), again ? "twice" : "once", why), unanswered);
             }
         }
     }
@@ -105,7 +105,7 @@ public static class SessionStarts
         }
         catch (OperationCanceledException unanswered) when (!cancel.IsCancellationRequested)
         {
-            throw new TimeoutException($"The program's runtime took no session in {Durations.Said(limit)}", unanswered);
+            throw new ProfilerTimeout(ProfilerWords.RuntimeTookNoSession(Durations.Words(limit)), unanswered);
         }
     }
 

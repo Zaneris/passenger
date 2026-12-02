@@ -117,7 +117,7 @@ public sealed class ContainerProfilingTests(ContainerProfilingTests.Spins.Built 
                 Ui.ClickButton(window.ProfilerView, "Get Memory Snapshot");
                 Ui.WaitFor(() => window.Status?.StartsWith("No memory snapshot", StringComparison.Ordinal) == true,
                     () => $"the held program's memory snapshot to fail, where the status bar says \"{window.Status}\"");
-                Assert.True(window.Status!.Contains($" while {SnapshotStages.Following} (", StringComparison.Ordinal) && window.ProfilerView.Memory is null,
+                Assert.True(window.Status!.Contains($" while {SnapshotStages.Words(SnapshotStage.Following).English} (", StringComparison.Ordinal) && window.ProfilerView.Memory is null,
                     $"The held program's memory snapshot did not fail naming the stage it stopped at: {window.Status}");
             }
             finally

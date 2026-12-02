@@ -9,10 +9,13 @@ public sealed record HeapObject(ulong Address, string Type, long Bytes, long Ret
 /// <summary>A step of the shortest paths to roots, merged across a set's objects: the set itself at the top, what holds
 /// its objects under it (a field of a type, an array's elements), down to the GC roots, each step counting the set's
 /// objects kept through it and the bytes they retain.</summary>
-public sealed class RetentionNode(string text, GcRoot? root, int objects, long retainedBytes, IReadOnlyList<RetentionNode> children)
+public sealed class RetentionNode(Words text, GcRoot? root, int objects, long retainedBytes, IReadOnlyList<RetentionNode> children)
 {
-    /// <summary>"List&lt;Item&gt;._items", "Item[] at [3]", "Static reference: Holder.Items".</summary>
-    public string Text { get; } = text;
+    /// <summary>"List&lt;Item&gt;._items", "Item[] at [3]", "Static reference: Holder.Items", in English as an agent reads it.</summary>
+    public string Text => TextWords.English;
+
+    /// <summary>The step said in the person's language.</summary>
+    public Words TextWords { get; } = text;
 
     /// <summary>The root this step is, at a path's end; null for the set and its holders.</summary>
     public GcRoot? Root { get; } = root;
@@ -27,10 +30,13 @@ public sealed class RetentionNode(string text, GcRoot? root, int objects, long r
 
 /// <summary>One of a set's key retention paths: a GC root, the holders after it, and how many of the set's objects it keeps
 /// with the bytes they retain.</summary>
-public sealed record RetentionPath(GcRoot Root, IReadOnlyList<string> Steps, int Objects, long RetainedBytes)
+public sealed record RetentionPath(GcRoot Root, IReadOnlyList<Words> Steps, int Objects, long RetainedBytes)
 {
-    /// <summary>The path written out, root first.</summary>
-    public string Text => string.Join(" → ", [Root.Text, .. Steps]);
+    /// <summary>The path written out, root first, in English as an agent reads it.</summary>
+    public string Text => TextWords.English;
+
+    /// <summary>The path written out, root first, said in the person's language.</summary>
+    public Words TextWords => Steps.Aggregate(Root.TextWords, ProfilerWords.PathStep);
 }
 
 /// <summary>A set of a snapshot's objects: a type's, a comparison's new or dead objects of a type, or a single object.
@@ -113,7 +119,7 @@ public sealed class ObjectSet
     /// are of one type and field, from the set at the top down to the roots.</summary>
     public RetentionNode ShortestPathsToRoots()
     {
-        Step top = new(Title, null);
+        Step top = new(TitleWords, null);
         for (int i = 0; i < members.Length; i++)
         {
             int member = members[i];
@@ -138,12 +144,12 @@ public sealed class ObjectSet
             }
             // Every object on a path has the path's root.
             int root = graph.Root[member];
-            at = at.Child(-2L - root, string.Empty, graph.Roots[root]);
+            at = at.Child(-2L - root, Words.Verbatim(string.Empty), graph.Roots[root]);
             at.Count(retained);
         }
         // The set's own step retains what the set does together; each path what its objects do alone.
         RetentionNode whole = top.Finish(graph);
-        return new RetentionNode(whole.Text, null, whole.Objects, RetainedBytes, whole.Children);
+        return new RetentionNode(whole.TextWords, null, whole.Objects, RetainedBytes, whole.Children);
     }
 
     /// <summary>The set's key retention paths: the distinct paths from a root that keep its objects, the most retained
@@ -151,7 +157,7 @@ public sealed class ObjectSet
     public IReadOnlyList<RetentionPath> KeyRetentionPaths()
     {
         // The path ends at what the set's objects are: their type.
-        List<string> from = [members.Length == 0 ? Title : graph.Types[graph.Type[members[0]]].Name];
+        List<Words> from = [members.Length == 0 ? TitleWords : Words.Verbatim(graph.Types[graph.Type[members[0]]].Name)];
         List<RetentionPath> paths = [];
         foreach (RetentionNode child in ShortestPathsToRoots().Children)
         {
@@ -163,12 +169,12 @@ public sealed class ObjectSet
         {
             if (node.Root is { } root)
             {
-                List<string> steps = [.. from];
+                List<Words> steps = [.. from];
                 steps.Reverse();
                 paths.Add(new RetentionPath(root, steps, node.Objects, node.RetainedBytes));
                 return;
             }
-            from.Add(node.Text);
+            from.Add(node.TextWords);
             foreach (RetentionNode child in node.Children)
             {
                 Walk(child);
@@ -178,7 +184,7 @@ public sealed class ObjectSet
     }
 
     /// <summary>A step while paths are merged: what it counts, its holders, and the steps after it by key.</summary>
-    private sealed class Step(string text, GcRoot? root)
+    private sealed class Step(Words text, GcRoot? root)
     {
         private Dictionary<long, Step>? children;
         private int objects;
@@ -206,7 +212,7 @@ public sealed class ObjectSet
             }
         }
 
-        public Step Child(long key, string text, GcRoot? root)
+        public Step Child(long key, Words text, GcRoot? root)
         {
             children ??= [];
             if (!children.TryGetValue(key, out Step? child))
@@ -219,15 +225,15 @@ public sealed class ObjectSet
 
         public RetentionNode Finish(HeapGraph graph)
         {
-            string shown = root?.Text ?? text;
+            Words shown = root?.TextWords ?? text;
             if (holder >= 0)
             {
                 string type = graph.Types[graph.Type[holder]].Name;
-                string field = graph.Holder(holder, offset);
                 // A heap dump's holder names no field, so it is its type, or an array's elements.
-                shown = offset == HeapGraph.UnnamedOffset ? graph.Types[graph.Type[holder]].IsVector ? $"{type} elements" : type
-                    : field.StartsWith("at [", StringComparison.Ordinal) ? many ? $"{type} elements" : $"{type} {field}"
-                    : $"{type}.{field}";
+                shown = offset == HeapGraph.UnnamedOffset ? graph.Types[graph.Type[holder]].IsVector ? ProfilerWords.ElementsOf(type) : Words.Verbatim(type)
+                    : graph.ElementIndex(holder, offset) is { } index
+                        ? many ? ProfilerWords.ElementsOf(type) : ProfilerWords.ElementAt(type, index.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    : ProfilerWords.MemberOf(type, graph.Holder(holder, offset));
             }
             RetentionNode[] next = children is null ? [] : [.. children.Values
                 .Select(c => c.Finish(graph))

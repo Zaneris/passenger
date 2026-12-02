@@ -116,14 +116,14 @@ public sealed class LiveRequests : IAsyncDisposable
     /// that reads the stream. A program gone, with no port to reach, or whose runtime takes no session in time, is a
     /// <see cref="ProfilingException"/> saying why (<see cref="SessionStarts"/>).</summary>
     public static async Task<LiveRequests> AttachAsync(int processId, Action<WebEvent> heard, Action<SessionWait>? waiting = null, CancellationToken cancel = default) =>
-        new(await LiveSession.AtPortAsync(processId, Providers, circularBufferMB: 64, "Its requests could not be followed", source => Hear(source, heard), waiting, cancel));
+        new(await LiveSession.AtPortAsync(processId, Providers, circularBufferMB: 64, ProfilerWords.RequestsUnfollowed, source => Hear(source, heard), waiting, cancel));
 
     /// <summary>Starts hearing a program in a container (<paramref name="place"/>) through Passenger's tools there (their
     /// <see cref="ContainerToolsWords.Trace"/> with <see cref="ContainerToolsWords.Requests"/>: the same session at the
     /// program's own diagnostic port, its stream on their output). Tools that cannot start or reach it are a
     /// <see cref="ProfilingException"/> with their last word.</summary>
     public static async Task<LiveRequests> AttachAsync(int processId, ProfilePlace place, Action<WebEvent> heard, CancellationToken cancel = default) =>
-        new(await LiveSession.InContainerAsync(processId, place, ContainerToolsWords.Requests, "follow its requests", "following its requests",
+        new(await LiveSession.InContainerAsync(processId, place, ContainerToolsWords.Requests, ProfilerWords.FollowingRequests,
             source => Hear(source, heard), cancel));
 
     /// <summary>A stream's events heard, the bridge's told as they come.</summary>

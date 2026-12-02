@@ -36,7 +36,7 @@ internal sealed class KeptSnapshots(Action<int>? removed = null)
             foreach (MemorySnapshot old in held.Where(s => s.Number <= taken.Number - Count).ToList())
             {
                 held.Remove(old);
-                old.LetGo($"{old.Name}'s objects were let go as {taken.Name} was taken: a run keeps those of its newest {Numbers.Said(Count)} snapshots");
+                old.LetGo(ProfilerWords.SnapshotLetGoFor(old.NameWords, taken.NameWords, Count));
                 Forget(old.Number);
             }
         }
@@ -51,7 +51,7 @@ internal sealed class KeptSnapshots(Action<int>? removed = null)
             {
                 return;
             }
-            snapshot.LetGo($"{snapshot.Name} was removed");
+            snapshot.LetGo(ProfilerWords.SnapshotRemoved(snapshot.NameWords));
             Forget(snapshot.Number);
         }
         removed?.Invoke(snapshot.Number);

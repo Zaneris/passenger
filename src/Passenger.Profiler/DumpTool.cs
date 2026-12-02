@@ -103,7 +103,7 @@ internal static class DumpTool
             {
                 if (!OperatingSystem.IsWindows())
                 {
-                    throw new PlatformNotSupportedException("Only Windows' dumps are written without createdump");
+                    throw new ProfilerUnsupported(ProfilerWords.DumpsNeedCreatedump);
                 }
                 DotnetProcesses.WriteHeapDump(processId, dump);
                 return new ChildResult(0, string.Empty, string.Empty);
@@ -120,11 +120,11 @@ internal static class DumpTool
         }
         catch (System.ComponentModel.Win32Exception refused)
         {
-            throw new InvalidOperationException($"Windows wrote no dump of the program: {refused.Message}", refused);
+            throw new ProfilerFailure(ProfilerWords.NoDumpOfProgram("windows", SystemFailures.Of(refused)), refused);
         }
         if (!result.Succeeded)
         {
-            throw new InvalidOperationException($"createdump wrote no dump of the program: {result.Said}");
+            throw new ProfilerFailure(ProfilerWords.NoDumpOfProgram("createdump", Words.Verbatim(result.Said)));
         }
     }
 

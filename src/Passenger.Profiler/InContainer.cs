@@ -22,9 +22,10 @@ public static class InContainer
 
     /// <summary>The snapshot's count and its stage that a line of <see cref="HeapAsync"/>'s error stream tells; null for any
     /// other line.</summary>
-    internal static (int Snapshot, string Stage)? StageOf(string line) =>
-        line.Trim().Split(' ', 3) is [Stage, { } count, { Length: > 0 } words] && int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out int snapshot)
-            ? (snapshot, words)
+    internal static (int Snapshot, SnapshotStage Stage)? StageOf(string line) =>
+        line.Trim().Split(' ', 3) is [Stage, { } count, { Length: > 0 } named] && int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out int snapshot)
+            && Enum.TryParse(named, out SnapshotStage stage) && Enum.IsDefined(stage)
+            ? (snapshot, stage)
             : null;
 
     /// <summary>The command <see cref="HeapAsync"/> takes a snapshot for, one a line.</summary>
