@@ -727,6 +727,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} (levée, non interceptée dans votre code)</target>
         <note>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</note>
       </trans-unit>
+      <trans-unit id="ValueChangedSaid">
+        <source>{name}, changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, modifié</target>
+        <note>What a screen reader says of a row of Variables or of a debugger's hover card whose value changed since the program's last stop, {name} the value's name (a local, a member, a watch's expression).</note>
+      </trans-unit>
+      <trans-unit id="ValueChangedNote">
+        <source>Changed since the last stop</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modifié depuis le dernier arrêt</target>
+        <note>Under a value in the debugger's hover card, in the colour of a value a step changed: its value differs from what it was at the program's last stop.</note>
+      </trans-unit>
       <trans-unit id="ThrownCardName">
         <source>Exception</source>
         <target state="translated" state-qualifier="leveraged-mt">Exception</target>

@@ -3042,12 +3042,35 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StepOver();
         Assert.True(Value(window, "total") == "101", $"After a step total was {Value(window, "total")}: the expression evaluated at the stop before ran again");
         Assert.DoesNotContain(view.Tree.Rows, r => r.Role == VariableRole.Result);
+        // The value the step changed is marked so, in Variables and after its line; the one it left is not.
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Assert.True(Row(window, "total") is { Changed: true } && Row(window, "i") is { Changed: false }
+            && editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.Changed && a.Text.English == "total: 101")
+            && !editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.Changed && a.Text.English.StartsWith("i: ", StringComparison.Ordinal)),
+            $"After the step that added to total, the rows marked changed were [{string.Join(", ", view.Tree.Rows.Where(r => r.Changed).Select(r => r.Name))}] and the lines' "
+            + $"[{string.Join(", ", editor.LineAnnotations.Where(a => a.Look == LineAnnotationLook.Changed).Select(a => a.Text.English))}], where total alone changed");
+        // Its hover card says so too, under the value; the keys back in the editor from the evaluate box.
+        editor.Focus();
+        Ui.Settle();
+        Ui.RestOn(editor, editor.Document.Snapshot.ToString().IndexOf("total += i", StringComparison.Ordinal) + 1);
+        Ui.WaitFor(() => window.Assist.HoverText?.StartsWith("total = ", StringComparison.Ordinal) == true, () => $"the hover card on total, not \"{window.Assist.HoverText}\"");
+        Assert.True(window.Assist.HoverText!.Contains("Changed since the last stop", StringComparison.Ordinal),
+            $"total's hover card did not say the step changed it: {window.Assist.HoverText}");
         StepOver();
         Assert.True(Value(window, "total") == "101", $"After a second step total was {Value(window, "total")}: the expression ran again");
+        Assert.True(Row(window, "total") is { Changed: false }, "total was marked changed by a step that left it as it was");
 
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => Value(window, "i") == "2" && Value(window, "total") == "101", "the loop's next turn");
         ListBox list = window.DebugWindow.VariablesList;
+        // The loop's count changed since the stop before, in the value's own colour and in what a reader hears of its row.
+        VariableNode turn = view.Tree.Rows.First(r => r.Name == "i");
+        ShrinkingRow drawn = list.ContainerFromItem(turn)!.GetVisualDescendants().OfType<ShrinkingRow>().First();
+        Assert.True(turn.Changed && list.TryFindResource(TokenKeys.Debug_Changed, list.ActualThemeVariant, out object? changedColour)
+            && drawn.Children.OfType<TextBlock>().Single(t => t.Text == "2").Foreground is Avalonia.Media.ISolidColorBrush shownColour
+            && shownColour.Color == ((Avalonia.Media.ISolidColorBrush)changedColour!).Color
+            && Avalonia.Automation.AutomationProperties.GetName(drawn) == "i, changed",
+            $"The loop's count was not shown changed: {(turn.Changed ? "its row drew it otherwise, its reader's words " + Avalonia.Automation.AutomationProperties.GetName(drawn) : "not marked")}");
         VariableNode total = view.Tree.Rows.First(r => r.Name == "total");
         Control row = list.ContainerFromItem(total)!;
         Ui.Click(row, settle: false);

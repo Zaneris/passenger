@@ -17,8 +17,9 @@ public static class InlineValues
     /// <summary>The longest value shown in full; a longer one is cut.</summary>
     private const int Longest = 60;
 
-    /// <summary>The values to show from the file's syntax, by the editor's lines (from zero).</summary>
-    public static IReadOnlyList<LineAnnotation> For(ParsedText syntax, int stopLine, IReadOnlyDictionary<string, string> values)
+    /// <summary>The values to show from the file's syntax, by the editor's lines (from zero), those a step changed
+    /// (<paramref name="changed"/>, by name) marked so.</summary>
+    public static IReadOnlyList<LineAnnotation> For(ParsedText syntax, int stopLine, IReadOnlyDictionary<string, string> values, IReadOnlySet<string>? changed = null)
     {
         TextSnapshot text = syntax.Text;
         if (values.Count == 0 || stopLine < 0 || stopLine >= text.LineCount)
@@ -51,7 +52,7 @@ public static class InlineValues
             }
         }
         return [.. named.OrderBy(p => p.Key).SelectMany(p => p.Value.Select(name =>
-            new LineAnnotation(p.Key, $"{name}: {Cut(values[name])}", LineAnnotationLook.Muted)))];
+            new LineAnnotation(p.Key, $"{name}: {Cut(values[name])}", changed?.Contains(name) == true ? LineAnnotationLook.Changed : LineAnnotationLook.Muted)))];
     }
 
     /// <summary>A token that names a local or parameter: declaring one, or used alone (not as a member of

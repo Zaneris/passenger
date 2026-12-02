@@ -97,6 +97,9 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>A snapshot's value, read as the program ran on, which has run on since: no expression reaches it now.</summary>
     public bool Captured { get; init; }
 
+    /// <summary>Its value differs from what its expression read in its frame at the stop before: a step changed it.</summary>
+    public bool Changed { get; set; }
+
     /// <summary>Its value is being typed over, in its row (Set Value, F2).</summary>
     public bool IsEditing
     {
@@ -232,13 +235,24 @@ public sealed class VariablesTree
     /// <summary>Asks the debugger for a reference's children: the session's, while one runs.</summary>
     public Func<int, Task<IReadOnlyList<DapVariable>>>? Load { get; set; }
 
+    /// <summary>Whether a row's value differs from what its expression read at the stop before (<see cref="ChangedValues"/>),
+    /// asked of each row as it comes, which keeps its value for the next stop.</summary>
+    public Func<VariableNode, bool>? Compared { get; set; }
+
     public void Show(IEnumerable<VariableNode> top)
     {
         Rows.Clear();
         foreach (VariableNode node in top)
         {
-            Rows.Add(node);
+            Rows.Add(Marked(node));
         }
+    }
+
+    /// <summary>A row marked as a step changed it or not, before it is shown.</summary>
+    private VariableNode Marked(VariableNode node)
+    {
+        node.Changed = Compared?.Invoke(node) == true;
+        return node;
     }
 
     /// <summary>Shows rows read again in place of these, those open opened again by the names that reach them: what the
@@ -280,7 +294,7 @@ public sealed class VariablesTree
             using IDisposable held = Passenger.Core.BackgroundWork.Scope();
             try
             {
-                node.Children = [.. (await Load!(node.Reference)).Select(v => VariableNode.From(v, node.Depth + 1, node))];
+                node.Children = [.. (await Load!(node.Reference)).Select(v => Marked(VariableNode.From(v, node.Depth + 1, node)))];
             }
             catch (DapException error)
             {
@@ -321,7 +335,7 @@ public sealed class VariablesTree
         {
             reading.Remove(lazy);
         }
-        lazy.ReadAs = read;
+        lazy.ReadAs = Marked(read);
         Replace(lazy, read);
     }
 

@@ -592,6 +592,14 @@
     <value>{type} (thrown, not caught in your code)</value>
     <comment>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</comment>
   </data>
+  <data name="ValueChangedSaid" xml:space="preserve">
+    <value>{name}, changed</value>
+    <comment>What a screen reader says of a row of Variables or of a debugger's hover card whose value changed since the program's last stop, {name} the value's name (a local, a member, a watch's expression).</comment>
+  </data>
+  <data name="ValueChangedNote" xml:space="preserve">
+    <value>Changed since the last stop</value>
+    <comment>Under a value in the debugger's hover card, in the colour of a value a step changed: its value differs from what it was at the program's last stop.</comment>
+  </data>
   <data name="ThrownCardName" xml:space="preserve">
     <value>Exception</value>
     <comment>What a screen reader calls the card under the line an exception was thrown at, which shows its message, inner exceptions and stack trace.</comment>

@@ -117,6 +117,9 @@ public sealed class DebugSession
     /// <summary>How many stops the adapter has told of, the one paused at now the last.</summary>
     public int Stops => stops;
 
+    /// <summary>The values its stops read, so those a step changed are marked.</summary>
+    public ChangedValues Changes { get; } = new();
+
     /// <summary>Whether an attached agent set the program going last (its start, a resume, a step or a pause came from an
     /// agent's tool call, an action it ran or its input into Passenger's windows), so the stop it comes to is the agent's.</summary>
     public bool AgentDrives { get; private set; } = AgentsFlow;

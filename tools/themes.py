@@ -673,6 +673,7 @@ def variant(theme, p, dark):
     t["Passenger.Editor.ExecutionPoint"] = legible(glance, [editor], M, dark)
     t["Passenger.Editor.ExceptionBack"] = mix(editor, hue("red"), 0.18)
     t["Passenger.Editor.InlineValue"] = legible(muted, [editor, execution], T, dark)
+    t["Passenger.Debug.Changed"] = legible(hue("orange"), [panel, popup, editor, execution], T, dark)
     hint_back = mix(editor, text, 0.06)
     t["Passenger.Editor.InlayHint"] = legible(muted, [hint_back], T, dark)
     t["Passenger.Editor.InlayHintBack"] = hint_back

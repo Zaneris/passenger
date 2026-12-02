@@ -78,7 +78,8 @@ as that is from its `Accent`. One that leaves out `Debug` or `TitleBar.Debug`, t
 its own `Icon` and `TitleBar.Icon`; one that leaves out `Editor.Fine`, a measure's mark on the code where it is fine (a
 function's cognitive complexity below yellow), draws it in its own `Test.Passed`; one that leaves out `Memory.Changed`,
 a byte the debugged program changed since it last stopped, draws it in its own `Error`; one that leaves out
-`Banner.Past`, the ground of the banner over a recorded moment shown in step back debugging, draws it on its own `Banner`.
+`Debug.Changed`, a value the debugged program changed since it last stopped, draws it in its own `Warning`; one that
+leaves out `Banner.Past`, the ground of the banner over a recorded moment shown in step back debugging, draws it on its own `Banner`.
 
 A theme may give three more for its icons, each left out of Passenger's own, whose icons are drawn as they are:
 `IconSaturation` and `IconBrightness`, numbers working on every icon's colors as CSS's `saturate()` and `brightness()`

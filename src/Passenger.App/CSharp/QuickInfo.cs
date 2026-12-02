@@ -331,6 +331,10 @@ internal sealed class QuickInfo
         else if (value.Code.Length > 0)
         {
             hoverCard.AddCode(value.Code);
+            if (value.Changed)
+            {
+                hoverCard.AddText(Debugging.DebuggingWords.ValueChangedNote.Shown, InfoCard.Brush(TokenKeys.Debug_Changed));
+            }
         }
         return true;
     }

@@ -344,12 +344,14 @@ public sealed partial class CodeEditor
             bool ground = annotation.Look == LineAnnotationLook.ErrorOnGround;
             bool chip = annotation.Look == LineAnnotationLook.Chip;
             bool error = ground || annotation.Look == LineAnnotationLook.Error;
+            bool changed = annotation.Look == LineAnnotationLook.Changed;
             // A chip's label is a folded placeholder's, in its colour upright.
-            int style = chip ? -8 : error ? -4 : -3;
+            int style = chip ? -8 : error ? -4 : changed ? -5 : -3;
             string said = annotation.Text.Shown;
             if (!labels.TryGet((said, style), out TextLine? text))
             {
-                text = labels.Add((said, style), Format(said, [], chip ? RunWith(palette.Annotation) : error ? annotationRuns.Error : annotationRuns.Value));
+                text = labels.Add((said, style), Format(said, [], chip ? RunWith(palette.Annotation) : error ? annotationRuns.Error
+                    : changed ? annotationRuns.Changed : annotationRuns.Value));
             }
             double top = y + (metrics.LineHeight - text.Height) / 2;
             if (ground)
@@ -629,6 +631,9 @@ public sealed partial class CodeEditor
         public IBrush Faded { get; private init; } = None;
         public IBrush SearchCurrent { get; private init; } = None;
         public IBrush Annotation { get; private init; } = None;
+
+        /// <summary>A value after a line that changed since it was last shown.</summary>
+        public IBrush ChangedValue { get; private init; } = None;
         public IBrush Bookmark { get; private init; } = None;
         public IBrush DiffAdded { get; private init; } = None;
         public IBrush DiffModified { get; private init; } = None;
@@ -719,6 +724,7 @@ public sealed partial class CodeEditor
                 Faded = Fade(F(TokenKeys.Editor_Background), 0.5) ?? defaults.Faded,
                 SearchCurrent = F(TokenKeys.Editor_SearchCurrent) ?? defaults.SearchCurrent,
                 Annotation = F(TokenKeys.Editor_InlineValue) ?? defaults.Annotation,
+                ChangedValue = F(TokenKeys.Debug_Changed) ?? defaults.ChangedValue,
                 Bookmark = F(TokenKeys.Editor_Bookmark) ?? defaults.Bookmark,
                 DiffAdded = F(TokenKeys.Diff_Added) ?? defaults.DiffAdded,
                 DiffModified = F(TokenKeys.Diff_Modified) ?? defaults.DiffModified,

@@ -275,6 +275,7 @@ public static class ThemePalettes
         t["Editor.ExecutionPoint"] = Legible(glance, [gutterGround], Mark, dark);
         t["Editor.ExceptionBack"] = Mix(editor, p.Red, 0.18);
         t["Editor.InlineValue"] = Legible(muted, [editor, execution], Text, dark);
+        t["Debug.Changed"] = Legible(p.Orange, [panel, popup, editor, execution], Text, dark);
         uint hintBack = Over(G("Editor.InlayHintBack", Mix(editor, text, 0.06)), editor);
         t["Editor.InlayHint"] = L("Editor.InlayHint", muted, [hintBack], Text, dark);
         t["Editor.InlayHintBack"] = hintBack;

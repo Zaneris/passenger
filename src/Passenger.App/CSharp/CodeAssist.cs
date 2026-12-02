@@ -1176,5 +1176,9 @@ public sealed record DebuggerHover(string Code, Words? Problem = null)
 
     /// <summary>Cancelled once the stop the value was read at is gone: the card goes with it.</summary>
     public CancellationToken Gone { get; init; }
+
+    /// <summary>A value with no members whose value differs from what its expression read at the stop before, which the card
+    /// says under it; a value with members says so in its row.</summary>
+    public bool Changed { get; init; }
 }
 

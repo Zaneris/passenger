@@ -131,6 +131,8 @@ public sealed partial class DebugController : IDisposable
     {
         this.editors = editors;
         this.view = view;
+        // The live stop's values marked where a step changed them; a snapshot's, read as the program ran on, never.
+        view.Tree.Compared = row => view.ShownSnapshot is null && Session is { State: DebugState.Paused } session && frame is { } at && ChangedSince(session, at, row);
         // The window's Debug tabs are this folder's from now: the last folder's, ended or ending, are let go.
         view.ForgetSessions();
         // The folder's snapshots are its own: another folder's go with it.
@@ -2794,12 +2796,16 @@ public sealed partial class DebugController : IDisposable
                 return null;
             }
             string code = $"{expression} = {(value.Type is { Length: > 0 } type && value.Result != type ? $"{{{type}}} " : "")}{VariableNode.Cut(value.Result)}";
+            // One that did not end with the other threads held is a row too, to be run again from its link.
+            bool rows = value.VariablesReference > 0 || VariableNode.SaysNeedsThreads(value.PresentationHint);
             return new CSharp.DebuggerHover(code)
             {
-                // One that did not end with the other threads held is a row too, to be run again from its link.
-                Values = value.VariablesReference > 0 || VariableNode.SaysNeedsThreads(value.PresentationHint)
-                    ? HoverValues(session, at, stop, expression, value, pinTo: (file.Path, editors.CodeEditor.Document.Snapshot.GetLineFromOffset(offset)))
-                    : null,
+                Values = rows ? HoverValues(session, at, stop, expression, value, pinTo: (file.Path, editors.CodeEditor.Document.Snapshot.GetLineFromOffset(offset))) : null,
+                Changed = !rows && ChangedSince(session, at, new VariableNode(expression, value.Result, value.Type, 0, 0, VariableRole.Value)
+                {
+                    EvaluateName = expression,
+                    Failure = value.ResultWords?.Said,
+                }),
                 Gone = gone,
             };
         }
@@ -2926,6 +2932,7 @@ public sealed partial class DebugController : IDisposable
             Load = async reference => stop == shown && session.State == DebugState.Paused
                 ? await session.VariablesAsync(reference)
                 : throw new DapException(DapCommands.Variables, DebuggingWords.GoneOnFromStop),
+            Compared = row => stop == shown && session.State == DebugState.Paused && ChangedSince(session, at, row),
         };
         tree.Show([value is not null ? Hovered(value) : new VariableNode(expression, error?.English ?? string.Empty, null, 0, 0, VariableRole.Error) { Failure = error }]);
         VariablesList list = new(tree) { DataWatch = DataWatchAsync };
@@ -3656,6 +3663,7 @@ public sealed partial class DebugController : IDisposable
             {
                 aheadShown = null;
             }
+            changedShown = new HashSet<string>(rows.Where(row => row.Changed).Select(row => row.Name), StringComparer.Ordinal);
             ShowInlineValues(current, values);
             LocalsShown();
             await ShowPinsAsync();
@@ -3722,6 +3730,9 @@ public sealed partial class DebugController : IDisposable
     /// <summary>The frame whose values the lines show and the values, until the program goes on.</summary>
     private (DapStackFrame Frame, IReadOnlyDictionary<string, string> Values)? inlineShown;
 
+    /// <summary>The live frame's values a step changed, by name, which its lines show as changed.</summary>
+    private IReadOnlySet<string> changedShown = new HashSet<string>();
+
     /// <summary>The chosen frame's values after the lines of its method, in its file and no other; a <paramref name="past"/>
     /// stop's without how long the program ran to the live one, a recorded return's value (<paramref name="returned"/>) on
     /// a chip at its line.</summary>
@@ -3748,7 +3759,7 @@ public sealed partial class DebugController : IDisposable
                 continue;
             }
             int line = Current(document.Path, current.Line - 1);
-            IReadOnlyList<LineAnnotation> inline = document.Syntax is { } syntax ? InlineValues.For(syntax.Current, line, values) : [];
+            IReadOnlyList<LineAnnotation> inline = document.Syntax is { } syntax ? InlineValues.For(syntax.Current, line, values, past ? null : changedShown) : [];
             // The code ahead a live stop won't run is faded, and the values its locals will take shown after their lines.
             document.Faded = past ? [] : FadedAhead(document, current);
             inline = past ? inline : [.. inline, .. ValuesAhead(document, current, line)];
@@ -3914,6 +3925,26 @@ public sealed partial class DebugController : IDisposable
     private (string Path, int Line)? PinPlace() => frame?.Source?.Path is { } source
         ? (PathNames.Canonical(source), Current(PathNames.Canonical(source), frame).Line) : null;
 
+    /// <summary>Whether a row read in a frame of the session's stop differs from what its expression read there at the stop
+    /// before (<see cref="ChangedValues"/>): a value of the program's own read whole, the debugger's own rows (what a call
+    /// returned, the exception stopped at, a marked object's label) passed over.</summary>
+    private bool ChangedSince(DebugSession session, DapStackFrame at, VariableNode row)
+    {
+        if (row is not { Expression: { } expression, Failure: null, IsReturnValue: false, IsException: false, Role: VariableRole.Value or VariableRole.Watch }
+            || expression.StartsWith('$') || Stop is not { } stop)
+        {
+            return false;
+        }
+        for (int place = 0; place < stop.Frames.Count; place++)
+        {
+            if (stop.Frames[place].Id == at.Id)
+            {
+                return session.Changes.Changed(session.Stops, ChangedValues.FrameOf(stop.Thread, stop.Frames.Count - place, at.Name), expression, row.Value);
+            }
+        }
+        return false;
+    }
+
     /// <summary>An exception as a stop names it: its type without the namespace, and its message.</summary>
     public static string Describe(ExceptionInfoResponse info) =>
         MessageOf(info) is { Length: > 0 } message ? $"{ShortType(info)}: {message}" : ShortType(info);
@@ -3945,6 +3976,7 @@ public sealed partial class DebugController : IDisposable
     private void ClearInlineValues()
     {
         inlineShown = null;
+        changedShown = new HashSet<string>();
         aheadShown = null;
         PlaceException(null);
         foreach (OpenDocument document in editors.Documents)

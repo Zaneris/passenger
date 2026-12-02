@@ -8,6 +8,9 @@ public enum LineAnnotationLook
     /// <summary>Grey italic.</summary>
     Muted,
 
+    /// <summary>Italic in a colour of its own: a value that changed since it was last shown.</summary>
+    Changed,
+
     /// <summary>In the error colour, italic, on no ground.</summary>
     Error,
 

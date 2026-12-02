@@ -382,7 +382,9 @@ public sealed class VariablesList : TreeList
             name.Text = node.NameShown;
             type.Text = node.TypeLabel;
             value.Text = node.Shown;
-            value.Resource(TextBlock.ForegroundProperty, ref valueColour, node.Role == VariableRole.Error ? TokenKeys.Error : null);
+            value.Resource(TextBlock.ForegroundProperty, ref valueColour, node.Role == VariableRole.Error ? TokenKeys.Error : node.Changed ? TokenKeys.Debug_Changed : null);
+            // A reader hears a value a step changed said so; any other row by its name, as the row's first words.
+            ShownWords.Set(row, Avalonia.Automation.AutomationProperties.NameProperty, node.Changed ? DebuggingWords.ValueChangedSaid(node.NameShown) : null);
             Tags.WordsOf(mark).Text = node.Mark;
             mark.IsVisible = node.Mark is not null && node.Mark != node.Name;
             ToolTip.SetTip(value, node.Lines);
