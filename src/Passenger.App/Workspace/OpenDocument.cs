@@ -1502,7 +1502,7 @@ public sealed class OpenDocument : Observable
         : Database.DatabaseDdl.IsCopy(Path) ? WorkspaceWords.OriginDatabase
         : Path.Contains("SourceLink", StringComparison.OrdinalIgnoreCase) || Path.Contains("Embedded", StringComparison.OrdinalIgnoreCase)
         ? WorkspaceWords.OriginSourceLink
-        : PathNames.IsUnder(Path, PathNames.Canonical(Xaml.LibrarySources.Folder)) ? WorkspaceWords.OriginDecompiled
+        : Xaml.LibrarySources.Holds(Path) ? WorkspaceWords.OriginDecompiled
         : WorkspaceWords.OriginServerDecompiled;
     /// <summary>The editable text, or an empty placeholder for an asset that must never be serialized over its file.</summary>
     public TextDocument Text { get; }

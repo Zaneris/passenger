@@ -1,0 +1,131 @@
+using System.Collections.Concurrent;
+using System.Composition;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Extensions;
+using Microsoft.CodeAnalysis.Host;
+using Microsoft.CodeAnalysis.LanguageServer;
+using Microsoft.CodeAnalysis.MetadataAsSource;
+using Microsoft.CodeAnalysis.PdbSourceDocument;
+using Microsoft.CodeAnalysis.Structure;
+using Passenger.Core;
+using Roslyn.LanguageServer.Protocol;
+
+namespace Passenger.Roslyn.Extension;
+
+/// <summary>Library code the server holds beside what it writes for Go to Declaration, through the place its writer of
+/// library code gives a writer of its own: Passenger's own copies of a library's code (the debugger's decompiled and Source
+/// Link files, XAML's), each entry's files a project of the server's library workspace made as the server makes its own
+/// and mapped, as its own are, to the solution's project the code was written for (<see cref="MapDocument"/>), so the
+/// server's Go to Declaration, Quick Info and Find Usages read them as they read its own copies.</summary>
+[ExportMetadataAsSourceFileProvider(ProviderName), Shared]
+[ExtensionOrder(Before = PdbSourceDocumentMetadataAsSourceFileProvider.ProviderName)]
+[method: ImportingConstructor]
+internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
+{
+    public const string ProviderName = "Passenger";
+
+    /// <summary>Each entry's project in the library workspace, by the entry's folder.</summary>
+    private readonly ConcurrentDictionary<string, ProjectId> entries = new(PathNames.Comparer);
+
+    /// <summary>The solution's project each entry's project was made for, in the workspace holding it.</summary>
+    private readonly ConcurrentDictionary<ProjectId, (Microsoft.CodeAnalysis.Workspace Workspace, ProjectId Project)> writtenFor = new();
+
+    /// <summary>The writer of the server's own, of a solution, as the server's writer of library code holds it: made
+    /// through that writer's own list, so the writer asks it to map what it holds as it asks its own.</summary>
+    public static LibraryFiles? Of(MetadataAsSourceFileService service) =>
+        service._providers.Value.Select(p => p.Value).OfType<LibraryFiles>().FirstOrDefault();
+
+    public Task<MetadataAsSourceFile?> GetGeneratedFileAsync(MetadataAsSourceWorkspace metadataWorkspace, Microsoft.CodeAnalysis.Workspace sourceWorkspace,
+        Project sourceProject, ISymbol symbol, bool signaturesOnly, MetadataAsSourceOptions options, string tempPath, TelemetryMessage? telemetryMessage,
+        CancellationToken cancellationToken) => Task.FromResult<MetadataAsSourceFile?>(null);
+
+    /// <summary>Holds a file of Passenger's own copy of a library's code (a path as the server names it) in the library
+    /// workspace, beside the other files of its entry (<paramref name="entry"/>, the folder one version of a library's files
+    /// are kept in): its entry's project, made once, of the assembly named, compiled as the project of the solution's that
+    /// references an assembly of that name (else the first C# project) is. False where the solution has no C# project.</summary>
+    public async Task<bool> HoldAsync(MetadataAsSourceFileService service, Solution solution, string path, string entry, string? assembly, CancellationToken cancel)
+    {
+        if (await WrittenForAsync(solution, assembly, cancel).ConfigureAwait(false) is not { } written)
+        {
+            return false;
+        }
+        await service._gate.WaitAsync(cancel).ConfigureAwait(false);
+        try
+        {
+            MetadataAsSourceWorkspace workspace = service._workspace ??= new MetadataAsSourceWorkspace(service, solution.Workspace.Services.HostServices);
+            if (!workspace.CurrentSolution.GetDocumentIdsWithFilePath(path).IsEmpty)
+            {
+                return true;
+            }
+            if (entries.TryGetValue(entry, out ProjectId? kept) && workspace.CurrentSolution.ContainsProject(kept))
+            {
+                workspace.OnDocumentAdded(DocumentOf(workspace, kept, path));
+                return true;
+            }
+            ProjectId project = ProjectId.CreateNewId();
+            string name = assembly ?? Path.GetFileName(entry);
+            workspace.OnProjectAdded(ProjectInfo.Create(project, VersionStamp.Default, name, name, LanguageNames.CSharp,
+                compilationOptions: workspace.Services.SolutionServices.GetLanguageServices(LanguageNames.CSharp).GetRequiredService<ICompilationFactoryService>()
+                    .GetDefaultCompilationOptions().WithOutputKind(OutputKind.DynamicallyLinkedLibrary),
+                parseOptions: written.ParseOptions, documents: [DocumentOf(workspace, project, path)], metadataReferences: written.MetadataReferences));
+            entries[entry] = project;
+            writtenFor[project] = (solution.Workspace, written.Id);
+            return true;
+        }
+        finally
+        {
+            service._gate.Release();
+        }
+    }
+
+    /// <summary>A held file as a document of its entry's project, read from the disk as the server reads its own copies.</summary>
+    private static DocumentInfo DocumentOf(MetadataAsSourceWorkspace workspace, ProjectId project, string path) =>
+        DocumentInfo.Create(DocumentId.CreateNewId(project), Path.GetFileName(path), loader: new WorkspaceFileTextLoader(workspace.Services.SolutionServices, path, Encoding.UTF8),
+            filePath: path, isGenerated: true).WithDesignTimeOnly(true);
+
+    /// <summary>The solution's C# project a library's code is read as written for: the first referencing an assembly of its
+    /// name, else the first; null for none.</summary>
+    private static async Task<Project?> WrittenForAsync(Solution solution, string? assembly, CancellationToken cancel)
+    {
+        Project[] projects = [.. solution.Projects.Where(p => p.Language == LanguageNames.CSharp)];
+        if (assembly is not null)
+        {
+            foreach (Project project in projects)
+            {
+                if (await project.GetCompilationAsync(cancel).ConfigureAwait(false) is { } compilation
+                    && compilation.ReferencedAssemblyNames.Any(r => string.Equals(r.Name, assembly, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return project;
+                }
+            }
+        }
+        return projects.FirstOrDefault();
+    }
+
+    public void CleanupGeneratedFiles(MetadataAsSourceWorkspace workspace)
+    {
+        foreach (ProjectId project in entries.Values)
+        {
+            workspace.OnProjectRemoved(project);
+        }
+        entries.Clear();
+        writtenFor.Clear();
+    }
+
+    public bool ShouldCollapseOnOpen(MetadataAsSourceWorkspace workspace, string filePath, BlockStructureOptions blockStructureOptions) => false;
+
+    public Project? MapDocument(Document document) =>
+        writtenFor.TryGetValue(document.Project.Id, out (Microsoft.CodeAnalysis.Workspace Workspace, ProjectId Project) written)
+            ? written.Workspace.CurrentSolution.GetProject(written.Project) : null;
+}
+
+/// <summary>Holds a file of Passenger's own copy of a library's code in the server, as its own copies are held
+/// (<see cref="LibraryFiles"/>): asked before the file is opened in the server, so the server reads it there from the first.</summary>
+public sealed class LibraryHold : IExtensionWorkspaceMessageHandler<LibraryFileGiven, LibraryFileHeld>
+{
+    public async Task<LibraryFileHeld> ExecuteAsync(LibraryFileGiven message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
+        new(LibraryCode.Writer(context.Solution) is MetadataAsSourceFileService service && LibraryFiles.Of(service) is { } files
+            && await files.HoldAsync(service, context.Solution, new DocumentUri(message.Uri).GetDocumentFilePathFromUri(), message.Entry, message.Assembly, cancellationToken)
+                .ConfigureAwait(false));
+}

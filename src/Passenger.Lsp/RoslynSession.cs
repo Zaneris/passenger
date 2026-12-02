@@ -344,6 +344,14 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         [.. (await ExtensionAsync<Roslyn.Extension.LibraryDeclared>(Roslyn.Extension.Handlers.LibraryDeclaration, new Roslyn.Extension.LibraryAsked(path, type, member, kind), cancel)
             .ConfigureAwait(false)).Places.Select(p => new LspLocation(p.Uri, new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character))))];
 
+    /// <summary>Has the server hold a file of Passenger's own copy of a library's code as it holds its own copies, before the
+    /// file is opened in it (<see cref="Roslyn.Extension.Handlers.LibraryHold"/>): <paramref name="entry"/> the folder its
+    /// library's version's files are kept in, <paramref name="assembly"/> the assembly they are of where known. False where
+    /// the server holds it nowhere: it has no extension to ask, or no C# project to read it for.</summary>
+    public async Task<bool> HoldLibraryAsync(string path, string entry, string? assembly, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null && (await ExtensionAsync<Roslyn.Extension.LibraryFileHeld>(Roslyn.Extension.Handlers.LibraryHold,
+            new Roslyn.Extension.LibraryFileGiven(DocumentUris.FromPath(path), entry, assembly), cancel).ConfigureAwait(false)).Held;
+
     /// <summary>The texts the server holds for files of the solution, by their fingerprints (null for one it has no
     /// document of), which an edit placed by its lines and columns needs the disk to match.</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.TextHeld>> HeldTextsAsync(IReadOnlyList<string> paths, CancellationToken cancel = default) =>
@@ -962,9 +970,19 @@ public sealed class LspDocument : IDisposable
     private bool CodedCards => Server.ExtensionProblem is null && !IsRazor;
 
     /// <summary>Where the symbol at an offset is declared. Like every answer that grows with the solution or the file, read
-    /// on the thread pool before the caller resumes (<see cref="Read"/>).</summary>
-    public async Task<IReadOnlyList<LspLocation>> DefinitionAsync(int offset, CancellationToken cancel = default) =>
-        Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel)));
+    /// on the thread pool before the caller resumes (<see cref="Read"/>). In a library's code, where the server answers
+    /// nothing for a symbol that code declares itself, where it declares it (<see cref="Roslyn.Extension.Handlers.LibraryDeclaredHere"/>).</summary>
+    public async Task<IReadOnlyList<LspLocation>> DefinitionAsync(int offset, CancellationToken cancel = default)
+    {
+        IReadOnlyList<LspLocation> found = Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel)));
+        return found.Count > 0 || !MetadataAsSource.HoldsDocument(Uri) || Server.ExtensionProblem is not null ? found
+            : [.. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(Server, Roslyn.Extension.Handlers.LibraryDeclaredHere,
+                new Roslyn.Extension.LibraryCaret(Uri, PlaceOf(offset)), cancel).ConfigureAwait(false)).Places.Select(Located)];
+    }
+
+    /// <summary>A place Passenger's extension names, as the protocol's.</summary>
+    private static LspLocation Located(Roslyn.Extension.UriSpan place) =>
+        new(place.Uri, new LspRange(new LspPosition(place.Start.Line, place.Start.Character), new LspPosition(place.End.Line, place.End.Character)));
 
     /// <summary>Where the parts source generators made of the type at an offset declare it (<see cref="Roslyn.Extension.PartsFound"/>);
     /// none for anything else, or from a server with no extension to ask.</summary>
@@ -1005,8 +1023,7 @@ public sealed class LspDocument : IDisposable
         if (MetadataAsSource.HoldsDocument(document.Uri) && server.ExtensionProblem is null)
         {
             served = [.. served, .. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryUsages,
-                new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places
-                .Select(p => new LspLocation(p.Uri, new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character))))];
+                new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places.Select(Located)];
         }
         served = await LibraryDeclaredAsync(server, document, at, served, cancel);
         return [.. served.Concat(await HalvesAsync(server, document, at, cancel)).DistinctBy(place => (place.Uri, place.Range.Start))];
@@ -1026,8 +1043,7 @@ public sealed class LspDocument : IDisposable
         }
         IReadOnlyList<LspLocation> declared = MetadataAsSource.HoldsDocument(document.Uri) && server.ExtensionProblem is null
             ? [.. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryDeclaredHere,
-                new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places
-                .Select(p => new LspLocation(p.Uri, new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character))))]
+                new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places.Select(Located)]
             : [];
         if (declared.Count == 0)
         {

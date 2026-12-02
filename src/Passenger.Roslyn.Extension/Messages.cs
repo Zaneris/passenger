@@ -41,6 +41,7 @@ public static class Handlers
     public const string LibrarySymbolAt = "Passenger.Roslyn.Extension.LibrarySymbolAt";
     public const string LibraryDeclaredHere = "Passenger.Roslyn.Extension.LibraryDeclaredHere";
     public const string LibraryUsages = "Passenger.Roslyn.Extension.LibraryUsages";
+    public const string LibraryHold = "Passenger.Roslyn.Extension.LibraryHold";
     public const string LibraryDeclaration = "Passenger.Roslyn.Extension.LibraryDeclaration";
     public const string ParameterAliases = "Passenger.Roslyn.Extension.ParameterAliases";
     public const string SymbolContainers = "Passenger.Roslyn.Extension.SymbolContainers";
@@ -100,7 +101,7 @@ public static class Handlers
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
-        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
+        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
@@ -288,6 +289,16 @@ public sealed record SymbolsFound([property: JsonPropertyName("symbols")] IReadO
 /// <summary>A place in a library's code the server wrote for Go to Declaration (<see cref="Handlers.LibrarySymbolAt"/>, <see
 /// cref="Handlers.LibraryDeclaredHere"/>, <see cref="Handlers.LibraryUsages"/>), by the server's URI of its file.</summary>
 public sealed record LibraryCaret([property: JsonPropertyName("uri")] string Uri, [property: JsonPropertyName("at")] Place At);
+
+/// <summary>A file of Passenger's own copy of a library's code for the server to hold (<see cref="Handlers.LibraryHold"/>): its
+/// URI as it is opened, the folder its library's version's files are kept in, and the assembly they are of, where known.</summary>
+public sealed record LibraryFileGiven(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("entry")] string Entry,
+    [property: JsonPropertyName("assembly")] string? Assembly);
+
+/// <summary>Whether the server holds a file of a library's code given it (<see cref="Handlers.LibraryHold"/>).</summary>
+public sealed record LibraryFileHeld([property: JsonPropertyName("held")] bool Held);
 
 /// <summary>A library's type, or a member of it, that a XAML file names, whose declaration is asked for in the compilation of
 /// the project holding the file (<see cref="Handlers.LibraryDeclaration"/>): the type by its metadata name (a nested type's after a

@@ -36,6 +36,17 @@ public static partial class LibrarySources
     /// <summary>Where the decompiled files are kept.</summary>
     public static string Folder => Path.Combine(StateStore.DefaultRoot, MetadataAsSource.Folder);
 
+    /// <summary>Whether a file (a canonical path) is one kept here, Passenger's own copy of a library's code.</summary>
+    public static bool Holds(string path) => PathNames.IsUnder(path, PathNames.Canonical(Folder));
+
+    /// <summary>The entry a file kept here is in (a canonical path): its folder and the name it is kept under, the assembly's
+    /// for a decompile and XAML's library files; null for a file kept nowhere here.</summary>
+    public static (string Folder, string Name)? EntryOf(string path)
+    {
+        string root = PathNames.Canonical(Folder);
+        return PathNames.Relative(path, root)?.Split('/') is [var kind, var name, var stamp, _, ..] ? (Path.Combine(root, kind, name, stamp), name) : null;
+    }
+
     /// <summary>The cache at <see cref="Folder"/>, an entry a folder of one version's files (<c>kind/Name/stamp</c>).</summary>
     private static UsedCache Cache => new(Folder, UsedEntries.Folders(3), new UsedLimits(UnusedFor, InUse, MostBytes, Abandoned),
         static line => IdeErrors.Write($"Library sources: {line}"));

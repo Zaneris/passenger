@@ -1392,6 +1392,14 @@ public sealed partial class CSharpService : IAsyncDisposable
         TimeSpan? held = null;
         foreach ((OpenDocument open, CSharpDocument features) in documents)
         {
+            if (features.Lsp is null && Xaml.LibrarySources.EntryOf(open.Path) is { } entry)
+            {
+                if (started.IsLoaded && libraryHolds.Add(open))
+                {
+                    IdeErrors.Observe(HoldLibraryAsync(started, open, features, entry));
+                }
+                continue;
+            }
             if (features.Lsp is null && HeldBack(open.Path, out TimeSpan left))
             {
                 held = held is { } shorter && shorter < left ? shorter : left;
@@ -1406,6 +1414,36 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         HoldBack(held);
         foreach (OpenDocument open in connected ?? [])
+        {
+            Connected?.Invoke(this, open);
+        }
+    }
+
+    /// <summary>The open files of Passenger's own copies of a library's code the server is being asked to hold.</summary>
+    private readonly HashSet<OpenDocument> libraryHolds = [];
+
+    /// <summary>Opens in the server a file of Passenger's own copy of a library's code once the server holds it as it holds
+    /// its own copies, with the solution's projects loaded to read it for (<see cref="RoslynSession.HoldLibraryAsync"/>), so
+    /// it is never one of its Miscellaneous Files; as one where the server can't hold it.</summary>
+    private async Task HoldLibraryAsync(RoslynSession started, OpenDocument open, CSharpDocument features, (string Folder, string Name) entry)
+    {
+        using (BackgroundWork.Scope())
+        {
+            try
+            {
+                await started.HoldLibraryAsync(open.Path, entry.Folder, entry.Name);
+            }
+            catch (LanguageServerFailed)
+            {
+                // A server that ended is started again, which asks anew.
+                return;
+            }
+            finally
+            {
+                libraryHolds.Remove(open);
+            }
+        }
+        if (session == started && !disposed && documents.GetValueOrDefault(open) == features && features.Connect(started))
         {
             Connected?.Invoke(this, open);
         }

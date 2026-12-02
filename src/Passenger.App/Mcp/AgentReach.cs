@@ -87,7 +87,7 @@ public static class AgentReach
     /// <summary>Whether an agent may read a file or folder (a canonical path): those of the folders it may change, and the
     /// files outside them made or installed to be read.</summary>
     public static bool Reads(string path, string? folder, IReadOnlyList<string> reached) => Within(path, folder, reached) || PackageFolders.Holds(path) || MSBuildFiles.IsInstalled(path)
-        || GeneratedCode.IsCopy(path) || RemoteStylesheets.IsCopy(path) || PathNames.IsUnder(path, PathNames.Canonical(LibrarySources.Folder))
+        || GeneratedCode.IsCopy(path) || RemoteStylesheets.IsCopy(path) || LibrarySources.Holds(path)
         || IsServerStub(path);
 
     /// <summary>Whether a file or folder (a canonical path) is the open folder's or of the folders its trusted solution and

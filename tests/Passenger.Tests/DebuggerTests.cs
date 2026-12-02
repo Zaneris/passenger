@@ -2480,14 +2480,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Force Step Over passes a call's breakpoint by, Force Run to Cursor runs past it to the caret's line, Force Step
     /// Into steps into what Just My Code passes by; Just My Code turned off as the program runs, Step Into a library's call
-    /// stops in its decompiled code, read-only, the decompile said while it lasts, and a breakpoint set there binds and stops
-    /// the program; Remove All Breakpoints takes them all away; Exception Settings opens the exceptions' breakpoints.</summary>
+    /// stops in its decompiled code, read-only, the decompile said while it lasts, a breakpoint set there binds and stops the
+    /// program, and Go to Declaration and Find Usages go on from there as from the program's own code; Remove All Breakpoints
+    /// takes them all away; Exception Settings opens the exceptions' breakpoints.</summary>
     private void Forced_steps_and_run_to_cursor_pass_breakpoints_by_and_step_into_what_just_my_code_passes_and_just_my_code_off_steps_into_a_library_and_stops_at_a_breakpoint_set_there()
     {
         Write("Program.cs", "int total = 0;\nfor (int i = 1; i <= 3; i++)\n{\n    total += Calc.Twice(i);\n}\ntotal = Calc.Hidden(total);\n"
             + "Console.Write(\"total \"); Console.WriteLine(total);\n\nstatic class Calc\n{\n    public static int Twice(int value)\n    {\n        return value * 2;\n    }\n\n"
             + "    [System.Diagnostics.DebuggerNonUserCode]\n    public static int Hidden(int value)\n    {\n        return value + 1;\n    }\n}\n");
-        MainWindow window = Open();
+        MainWindow window = Open(languageServer: true);
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(0, 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -2558,6 +2559,19 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             WaitDebugging(window, () => session is { State: DebugState.Paused, Stops: 8 }, "the stop at the breakpoint in decompiled Console.WriteLine(int)");
             Assert.True(window.EditorArea.Active?.Path == library.Path && Shown(window) == call,
                 $"The breakpoint in decompiled Console.WriteLine(int) at line {call + 1} stopped at line {Shown(window) + 1} of {window.EditorArea.Active?.Path ?? "no file"}");
+
+            // On from the library's code as from the program's own: to Console.Out's declaration there, and WriteLine(int)'s use in the program.
+            editor.GoTo(new TextPosition(call, lines[call].IndexOf("Out.", StringComparison.Ordinal) + 1));
+            Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+            Ui.WaitFor(() => window.EditorArea.Active?.Path == library.Path && editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("TextWriter Out", StringComparison.Ordinal),
+                () => $"Go to Declaration on Console.Out in the decompiled {library.Name} to land on its declaration there, where the window shows "
+                    + $"{window.EditorArea.Active?.Path}:{editor.CaretPosition.Line + 1}, saying {window.Status}");
+            editor.GoTo(new TextPosition(signature, lines[signature].IndexOf("WriteLine", StringComparison.Ordinal) + 1));
+            Ui.Run(window, AppActions.FindUsages);
+            Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == Program),
+                () => $"Find Usages of Console.WriteLine(int) in the decompiled {library.Name} to list the program's call, where it lists "
+                    + $"{string.Join(", ", window.Find.Rows.Select(r => r.Usage?.Path).OfType<string>().Distinct().Select(Path.GetFileName))}, saying {window.Status}");
+            window.ShowToolWindow(ToolWindowIds.Debug);
         }
         finally
         {
@@ -5020,14 +5034,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>A window on the folder with its Program.cs open: on Sum, the server the last window on it left, never saving
     /// what the test types, so the build stays the one the files were built into; on the test's own folder, with no C#
     /// language server unless the test applies its edits to the program (<paramref name="hotReload"/>), which the server
-    /// works out, since the debugger and the file's own parse answer the rest.</summary>
-    private MainWindow Open(bool hotReload = false)
+    /// works out, or goes on through code (<paramref name="languageServer"/>), since the debugger and the file's own parse
+    /// answer the rest.</summary>
+    private MainWindow Open(bool hotReload = false, bool languageServer = false)
     {
         if (fresh is null)
         {
-            return sum.Open(Program, languageServer: hotReload);
+            return sum.Open(Program, languageServer: hotReload || languageServer);
         }
-        MainWindow window = Ui.OpenFolder(fresh, languageServer: hotReload);
+        MainWindow window = Ui.OpenFolder(fresh, languageServer: hotReload || languageServer);
         window.OpenFile(Program);
         Ui.Settle();
         return window;
